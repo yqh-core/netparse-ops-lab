@@ -1,0 +1,293 @@
+from __future__ import annotations
+import ipaddress, struct
+from .models import ParsedPacket, CapturePacket
+from .protocols.common import add_field, diag, checksum16, hx
+from .protocols.tcp import decode_tcp
+
+DLT_EN10MB=1
+DLT_RAW_VALUES={12,101,228,229}
+DLT_LINUX_SLL=113
+DLT_LINUX_SLL2=276
+
+ETHERTYPES={0x0800:"IPv4",0x86DD:"IPv6",0x0806:"ARP",0x8100:"802.1Q VLAN",0x88A8:"802.1ad VLAN"}
+IP_PROTOCOLS={1:"ICMP",2:"IGMP",6:"TCP",17:"UDP",41:"IPv6 encapsulation",47:"GRE",50:"ESP",51:"AH",58:"ICMPv6",89:"OSPF",112:"VRRP"}
+
+
+def _mac(b: bytes) -> str: return ":".join(f"{x:02x}" for x in b)
+
+def _ip4(b: bytes) -> str: return str(ipaddress.IPv4Address(b))
+def _ip6(b: bytes) -> str: return str(ipaddress.IPv6Address(b))
+
+
+def decode_packet(packet: CapturePacket) -> ParsedPacket:
+    out=ParsedPacket(packet.index,packet.timestamp,packet.captured_len,packet.original_len,packet.link_type)
+    out.diagnostics.extend([])
+    if packet.original_len > packet.captured_len:
+        diag(out.diagnostics,"warning","CAPTURE_TRUNCATED","Captured frame is shorter than original frame",f"Capture stored {packet.captured_len} bytes while original frame length is {packet.original_len} bytes.","Increase snaplen or capture full packets on the source device.")
+    for w in packet.capture_warnings:
+        diag(out.diagnostics,"info","CAPTURE_METADATA", "Capture metadata notice", w)
+    data=packet.data
+    out.frame_hex = hx(data[:4096])
+    out.frame_hex_truncated = len(data) > 4096
+    try:
+        ethertype, l3off = _decode_link(data,packet.link_type,out)
+        if ethertype is None:
+            out.summary=f"Unsupported link type {packet.link_type}"
+            return out
+        if ethertype == 0x0800:
+            _decode_ipv4(data,l3off,out)
+        elif ethertype == 0x86DD:
+            _decode_ipv6(data,l3off,out)
+        elif ethertype == 0x0806:
+            _decode_arp(data,l3off,out)
+        else:
+            out.protocol_stack.append(ETHERTYPES.get(ethertype,f"EtherType 0x{ethertype:04X}"))
+            out.summary=f"{out.protocol_stack[-1]} frame ({packet.captured_len} bytes)"
+    except Exception as exc:
+        out.error=str(exc)
+        diag(out.diagnostics,"error","DECODER_INTERNAL_ERROR","Packet decoder stopped safely",str(exc),"Save the capture and report this packet as a parser bug.")
+    out.fields.sort(key=lambda f:(f.bit_offset,f.bit_length,f.name))
+    if not out.summary:
+        out.summary=" / ".join(out.protocol_stack) or "Unclassified frame"
+    return out
+
+
+def _decode_link(data: bytes, link_type: int, out: ParsedPacket):
+    if link_type == DLT_EN10MB:
+        if len(data)<14:
+            diag(out.diagnostics,"error","ETHERNET_HEADER_TRUNCATED","Ethernet header truncated",f"Only {len(data)} bytes available; need 14.")
+            return None,None
+        dst,src,et= data[:6],data[6:12],struct.unpack("!H",data[12:14])[0]
+        out.protocol_stack.append("Ethernet II")
+        add_field(out.fields,"Destination MAC","Ethernet",0,0,48,data[:6],_mac(dst),description="Destination hardware address",spec="IEEE 802.3")
+        add_field(out.fields,"Source MAC","Ethernet",0,6,48,data[6:12],_mac(src),description="Source hardware address",spec="IEEE 802.3")
+        add_field(out.fields,"EtherType","Ethernet",0,12,16,data[12:14],f"0x{et:04X} ({ETHERTYPES.get(et,'Unknown')})",description="Payload protocol identifier",spec="IEEE 802.3")
+        off=14; vlan_index=0
+        while et in (0x8100,0x88A8,0x9100):
+            if len(data)<off+4:
+                diag(out.diagnostics,"error","VLAN_HEADER_TRUNCATED","VLAN tag truncated","Ethernet VLAN tag is incomplete.")
+                return None,None
+            tci,inner=struct.unpack("!HH",data[off:off+4]); vlan_index+=1
+            pcp=(tci>>13)&7; dei=(tci>>12)&1; vid=tci&0x0fff
+            out.protocol_stack.append("VLAN")
+            add_field(out.fields,f"VLAN {vlan_index} Tag Control Information","VLAN",0,off,16,data[off:off+2],tci,description="PCP, DEI and VLAN Identifier",spec="IEEE 802.1Q")
+            add_field(out.fields,f"VLAN {vlan_index} PCP","VLAN",0,off,3,data[off:off+2],pcp,description="Priority Code Point",spec="IEEE 802.1Q",bit_in_byte=0)
+            add_field(out.fields,f"VLAN {vlan_index} DEI","VLAN",0,off,1,data[off:off+2],dei,description="Drop Eligible Indicator",spec="IEEE 802.1Q",bit_in_byte=3)
+            add_field(out.fields,f"VLAN {vlan_index} VID","VLAN",0,off,12,data[off:off+2],vid,description="VLAN Identifier",spec="IEEE 802.1Q",bit_in_byte=4)
+            add_field(out.fields,f"VLAN {vlan_index} Inner EtherType","VLAN",0,off+2,16,data[off+2:off+4],f"0x{inner:04X}",spec="IEEE 802.1Q")
+            et=inner; off+=4
+        return et,off
+    if link_type in DLT_RAW_VALUES:
+        if not data: return None,None
+        version=data[0]>>4
+        if link_type==228 or version==4: return 0x0800,0
+        if link_type==229 or version==6: return 0x86DD,0
+        return None,None
+    if link_type == DLT_LINUX_SLL:
+        if len(data)<16: return None,None
+        pkttype,hatype,halen,addr,proto=struct.unpack("!HHH8sH",data[:16])
+        out.protocol_stack.append("Linux cooked capture (SLL)")
+        add_field(out.fields,"SLL Protocol","Linux SLL",0,14,16,data[14:16],f"0x{proto:04X}",spec="Linux cooked capture v1")
+        return proto,16
+    if link_type == DLT_LINUX_SLL2:
+        if len(data)<20: return None,None
+        proto=struct.unpack("!H",data[:2])[0]
+        out.protocol_stack.append("Linux cooked capture (SLL2)")
+        add_field(out.fields,"SLL2 Protocol","Linux SLL2",0,0,16,data[:2],f"0x{proto:04X}",spec="Linux cooked capture v2")
+        return proto,20
+    diag(out.diagnostics,"warning","LINKTYPE_NOT_SUPPORTED","Capture link type not yet supported",f"Link type {link_type} is not handled by this prototype.","Use Ethernet, raw IP, Linux SLL or SLL2 captures for this build.")
+    return None,None
+
+
+def _decode_ipv4(data: bytes, off: int, out: ParsedPacket):
+    if len(data)<off+20:
+        diag(out.diagnostics,"error","IPV4_HEADER_TRUNCATED","IPv4 header truncated","Not enough bytes for the minimum IPv4 header.")
+        return
+    first,ds,totlen,ident,frag,ttl,proto,check,src,dst=struct.unpack("!BBHHHBBH4s4s",data[off:off+20])
+    ver=first>>4; ihl=first&0x0f; hlen=ihl*4
+    if ver!=4: diag(out.diagnostics,"error","IPV4_VERSION_INVALID","Invalid IPv4 version",f"Version nibble is {ver}.")
+    if ihl<5: diag(out.diagnostics,"error","IPV4_IHL_INVALID","Invalid IPv4 IHL",f"IHL is {ihl}; minimum is 5."); return
+    if len(data)<off+hlen:
+        diag(out.diagnostics,"error","IPV4_OPTIONS_TRUNCATED","IPv4 header/options truncated",f"IHL declares {hlen} bytes but fewer are captured."); return
+    srcs,dsts=_ip4(src),_ip4(dst); flags=(frag>>13)&7; fragoff=frag&0x1fff; mf=bool(flags&1); df=bool(flags&2)
+    out.protocol_stack.append("IPv4")
+    fields=out.fields
+    add_field(fields,"Version","IPv4",0,off,4,data[off:off+1],ver,spec="RFC 791",bit_in_byte=0)
+    add_field(fields,"IHL","IPv4",0,off,4,data[off:off+1],ihl,unit="32-bit words",description=f"Header length = {hlen} bytes",spec="RFC 791",bit_in_byte=4)
+    add_field(fields,"DSCP","IPv4",0,off+1,6,data[off+1:off+2],ds>>2,spec="RFC 2474",bit_in_byte=0)
+    add_field(fields,"ECN","IPv4",0,off+1,2,data[off+1:off+2],ds&3,spec="RFC 3168",bit_in_byte=6)
+    for name,p,bits,raw,val,unit,desc in [
+        ("Total Length",2,16,data[off+2:off+4],totlen,"bytes","IPv4 datagram length including header"),
+        ("Identification",4,16,data[off+4:off+6],ident,None,"Fragment reassembly identification"),
+        ("Flags",6,3,data[off+6:off+8],flags,None,"Reserved, DF and MF flags"),
+        ("Fragment Offset",6,13,data[off+6:off+8],fragoff,"8-byte units","Fragment offset in units of 8 bytes"),
+        ("TTL",8,8,data[off+8:off+9],ttl,"hops","Time To Live"),
+        ("Protocol",9,8,data[off+9:off+10],f"{proto} ({IP_PROTOCOLS.get(proto,'Unknown')})",None,"Next protocol"),
+        ("Header Checksum",10,16,data[off+10:off+12],f"0x{check:04X}",None,"IPv4 header checksum")]:
+        add_field(fields,name,"IPv4",0,off+p,bits,raw,val,unit=unit,description=desc,spec="RFC 791",bit_in_byte=3 if name=="Fragment Offset" else 0)
+    add_field(fields,"Reserved Fragment Flag","IPv4",0,off+6,1,data[off+6:off+8],bool(flags&4),spec="RFC 791",bit_in_byte=0)
+    add_field(fields,"Don't Fragment (DF)","IPv4",0,off+6,1,data[off+6:off+8],df,spec="RFC 791",bit_in_byte=1)
+    add_field(fields,"More Fragments (MF)","IPv4",0,off+6,1,data[off+6:off+8],mf,spec="RFC 791",bit_in_byte=2)
+    add_field(fields,"Source Address","IPv4",0,off+12,32,data[off+12:off+16],srcs,spec="RFC 791")
+    add_field(fields,"Destination Address","IPv4",0,off+16,32,data[off+16:off+20],dsts,spec="RFC 791")
+    ipv4_checksum_valid = checksum16(data[off:off+hlen]) == 0
+    add_field(fields,"IPv4 Header Checksum Verification (derived)","IPv4 Verification",0,off+10,0,data[off+10:off+12],"valid" if ipv4_checksum_valid else "invalid",description="One's-complement checksum over the IPv4 header including options",spec="RFC 791",status="derived" if ipv4_checksum_valid else "warning")
+    if not ipv4_checksum_valid:
+        diag(out.diagnostics,"warning","IPV4_CHECKSUM_MISMATCH","IPv4 header checksum mismatch","IPv4 header checksum verification failed. Capture/offload effects should be considered.")
+    if totlen < hlen:
+        diag(out.diagnostics,"error","IPV4_TOTAL_LENGTH_LT_HEADER","IPv4 total length smaller than header",f"Total Length {totlen} is smaller than IHL {hlen}."); return
+    if totlen > len(data)-off:
+        diag(out.diagnostics,"warning","IPV4_PACKET_TRUNCATED","IPv4 datagram truncated in capture",f"IPv4 Total Length is {totlen} bytes; captured bytes from IP header are {len(data)-off}.")
+    if df and mf: diag(out.diagnostics,"warning","IPV4_DF_AND_MF","DF and MF both set","Fragmentation flags form an unusual combination.")
+    if flags&4: diag(out.diagnostics,"warning","IPV4_RESERVED_FLAG","IPv4 reserved fragment flag is set","Reserved IPv4 flag bit must be zero.")
+    if mf or fragoff:
+        diag(out.diagnostics,"info","IPV4_FRAGMENT","IPv4 fragmentation present",f"DF={df}, MF={mf}, fragment offset={fragoff*8} bytes. This prototype does not reassemble IPv4 fragments yet.")
+    ipopt=data[off+20:off+hlen]
+    if ipopt: _parse_ipv4_options(ipopt,off+20,out)
+    ip_end=min(len(data),off+totlen)
+    l4start=off+hlen
+    payload=data[l4start:ip_end] if l4start<=ip_end else b""
+    complete=(off+totlen<=len(data) and not mf and fragoff==0)
+    out.ip={"version":4,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,"header_length":hlen,"total_length":totlen,"ttl":ttl,"protocol":proto,"df":df,"mf":mf,"fragment_offset":fragoff*8,"complete":complete}
+    _dispatch_l4(proto,payload,l4start,out,complete,fragoff)
+
+
+def _parse_ipv4_options(options: bytes, abs_off: int, out: ParsedPacket):
+    off=0
+    while off<len(options):
+        kind=options[off]
+        if kind==0:
+            add_field(out.fields,"IPv4 Option: End", "IPv4 Option",0,abs_off+off,8,options[off:off+1],0,spec="RFC 791"); break
+        if kind==1:
+            add_field(out.fields,"IPv4 Option: NOP", "IPv4 Option",0,abs_off+off,8,options[off:off+1],1,spec="RFC 791"); off+=1; continue
+        if off+2>len(options):
+            diag(out.diagnostics,"warning","IPV4_OPTION_TRUNCATED","IPv4 option truncated","IPv4 option is missing its length byte."); break
+        ln=options[off+1]
+        if ln<2 or off+ln>len(options):
+            diag(out.diagnostics,"warning","IPV4_OPTION_LENGTH_INVALID","IPv4 option length invalid",f"Option kind {kind}, length {ln}."); break
+        add_field(out.fields,f"IPv4 Option Kind {kind}","IPv4 Option",0,abs_off+off,8,options[off:off+1],kind,spec="RFC 791")
+        add_field(out.fields,"Option Length","IPv4 Option",0,abs_off+off+1,8,options[off+1:off+2],ln,unit="bytes",spec="RFC 791")
+        add_field(out.fields,"Option Data","IPv4 Option",0,abs_off+off+2,(ln-2)*8,options[off+2:off+ln],hx(options[off+2:off+ln]),spec="RFC 791")
+        off+=ln
+
+
+def _decode_ipv6(data: bytes, off: int, out: ParsedPacket):
+    if len(data)<off+40:
+        diag(out.diagnostics,"error","IPV6_HEADER_TRUNCATED","IPv6 header truncated","Not enough bytes for the fixed 40-byte IPv6 header."); return
+    first,plen,next_header,hop,src,dst=struct.unpack("!IHBB16s16s",data[off:off+40])
+    ver=(first>>28)&15; tc=(first>>20)&255; flow=first&0xfffff
+    srcs,dsts=_ip6(src),_ip6(dst)
+    out.protocol_stack.append("IPv6")
+    add_field(out.fields,"Version","IPv6",0,off,4,data[off:off+4],ver,spec="RFC 8200",bit_in_byte=0)
+    add_field(out.fields,"Traffic Class","IPv6",0,off,8,data[off:off+4],tc,spec="RFC 8200",bit_in_byte=4)
+    add_field(out.fields,"Flow Label","IPv6",0,off,20,data[off:off+4],flow,spec="RFC 8200",bit_in_byte=12)
+    add_field(out.fields,"Payload Length","IPv6",0,off+4,16,data[off+4:off+6],plen,unit="bytes",spec="RFC 8200")
+    add_field(out.fields,"Next Header","IPv6",0,off+6,8,data[off+6:off+7],f"{next_header} ({IP_PROTOCOLS.get(next_header,'Extension/Unknown')})",spec="RFC 8200")
+    add_field(out.fields,"Hop Limit","IPv6",0,off+7,8,data[off+7:off+8],hop,spec="RFC 8200")
+    add_field(out.fields,"Source Address","IPv6",0,off+8,128,data[off+8:off+24],srcs,spec="RFC 8200")
+    add_field(out.fields,"Destination Address","IPv6",0,off+24,128,data[off+24:off+40],dsts,spec="RFC 8200")
+    if plen==0:
+        diag(out.diagnostics,"info","IPV6_JUMBOGRAM_UNSUPPORTED","IPv6 payload length is zero","Could be an IPv6 jumbogram; Jumbo Payload option parsing is not implemented in this prototype.")
+    ip_end=min(len(data),off+40+plen) if plen else len(data)
+    pos=off+40; nh=next_header; frag_offset=0; fragmented=False
+    ext_names={0:"Hop-by-Hop Options",43:"Routing",60:"Destination Options",135:"Mobility",139:"HIP",140:"Shim6"}
+    while nh in ext_names or nh in (44,51):
+        if nh==44:
+            if len(data)<pos+8: diag(out.diagnostics,"error","IPV6_FRAGMENT_HEADER_TRUNCATED","IPv6 Fragment header truncated","Fragment header needs 8 bytes."); return
+            next_nh=data[pos]; offbits=struct.unpack("!H",data[pos+2:pos+4])[0]; frag_offset=((offbits>>3)&0x1fff)*8; fragmented=True
+            out.protocol_stack.append("IPv6 Fragment")
+            add_field(out.fields,"Fragment Offset","IPv6 Fragment",0,pos+2,13,data[pos+2:pos+4],frag_offset,unit="bytes",spec="RFC 8200",bit_in_byte=3)
+            add_field(out.fields,"More Fragments","IPv6 Fragment",0,pos+3,1,data[pos+3:pos+4],bool(offbits&1),spec="RFC 8200",bit_in_byte=7)
+            nh=next_nh; pos+=8
+            if frag_offset: break
+            continue
+        if nh==51:
+            if len(data)<pos+2: diag(out.diagnostics,"error","IPV6_AH_TRUNCATED","IPv6 AH header truncated","AH header is incomplete."); return
+            next_nh=data[pos]; extlen=(data[pos+1]+2)*4
+        else:
+            if len(data)<pos+2: diag(out.diagnostics,"error","IPV6_EXTENSION_TRUNCATED","IPv6 extension header truncated",f"{ext_names.get(nh,'Extension')} header is incomplete."); return
+            next_nh=data[pos]; extlen=(data[pos+1]+1)*8
+        if len(data)<pos+extlen: diag(out.diagnostics,"error","IPV6_EXTENSION_LENGTH_INVALID","IPv6 extension length exceeds capture",f"Extension length declares {extlen} bytes."); return
+        out.protocol_stack.append(ext_names.get(nh,"AH" if nh==51 else "Extension"))
+        add_field(out.fields,f"{ext_names.get(nh,'AH')} Header Length","IPv6 Extension",0,pos+1,8,data[pos+1:pos+2],extlen,unit="bytes",spec="RFC 8200 / RFC 4302")
+        nh=next_nh; pos+=extlen
+    if pos>ip_end: pos=ip_end
+    payload=data[pos:ip_end]
+    complete=(off+40+plen<=len(data) and not fragmented and plen>0)
+    out.ip={"version":6,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,"header_length":pos-off,"total_length":40+plen,"ttl":hop,"protocol":nh,"complete":complete,"fragmented":fragmented,"fragment_offset":frag_offset}
+    _dispatch_l4(nh,payload,pos,out,complete,frag_offset)
+
+
+def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, complete: bool, fragment_offset: int):
+    name=IP_PROTOCOLS.get(proto,f"IP Protocol {proto}")
+    if fragment_offset > 0:
+        out.protocol_stack.append(f"{name} Fragment Payload")
+        out.payload_hex=hx(payload[:256])
+        out.summary=f"{out.ip['src']} → {out.ip['dst']} {name} non-initial fragment ({len(payload)} captured bytes)"
+        diag(out.diagnostics,"info","NON_INITIAL_FRAGMENT_NOT_DECODED","Non-initial IP fragment not passed to transport decoder","This fragment starts after the beginning of the original IP payload, so it does not contain the TCP/UDP header. Fragment reassembly is not implemented in this prototype.","Analyze the complete fragment set or use a capture with reassembly support.")
+        return
+    if proto==6:
+        out.protocol_stack.append("TCP")
+        meta,tcp_label=decode_tcp(payload,abs_off,out.ip,out.fields,out.diagnostics,complete)
+        if meta is None:
+            out.protocol_stack[-1]=tcp_label
+        out.tcp=meta; out.transport=meta
+        if meta:
+            out.summary=f"{out.ip['src']}:{meta['src_port']} → {out.ip['dst']}:{meta['dst_port']} [ {' '.join(meta['flags']) or 'no flags'} ] {meta['payload_length']} bytes"
+            out.payload_hex=meta["payload_hex"]
+            _hl=int(meta.get("header_length",0) or 0)
+            out.payload_bytes=(payload[_hl:] if (complete and _hl<=len(payload)) else b"")
+            _hl=int(meta.get("header_length",0) or 0)
+            out.payload_bytes=(payload[_hl:] if (complete and _hl<=len(payload)) else b"")
+            hints={20:"FTP Data",21:"FTP Control",22:"SSH",23:"Telnet",25:"SMTP",53:"DNS",80:"HTTP",110:"POP3",143:"IMAP",443:"TLS",465:"SMTPS",587:"SMTP Submission",993:"IMAPS",995:"POP3S",8080:"HTTP Alternate",8443:"TLS Alternate"}
+            hint=hints.get(meta['dst_port']) or hints.get(meta['src_port'])
+            if hint:
+                out.protocol_stack.append(f"{hint} (port heuristic; payload not decoded)")
+    elif proto==17:
+        out.protocol_stack.append("UDP")
+        if len(payload)<8:
+            diag(out.diagnostics,"error","UDP_HEADER_TRUNCATED","UDP header truncated","UDP header needs 8 bytes."); return
+        src,dst,ln,cs=struct.unpack("!HHHH",payload[:8])
+        for n,o,b,r,v,u,d in [("Source Port",0,16,payload[:2],src,"port","Sender UDP port"),("Destination Port",2,16,payload[2:4],dst,"port","Receiver UDP port"),("Length",4,16,payload[4:6],ln,"bytes","UDP header plus payload length"),("Checksum",6,16,payload[6:8],f"0x{cs:04X}",None,"UDP checksum")]:
+            add_field(out.fields,n,"UDP",0,abs_off+o,b,r,v,unit=u,description=d,spec="RFC 768")
+        udp_payload=payload[8:min(len(payload),ln)] if ln>=8 else b""
+        if ln<8: diag(out.diagnostics,"error","UDP_LENGTH_LT8","Invalid UDP length",f"UDP Length is {ln}; minimum is 8.")
+        if ln>len(payload): diag(out.diagnostics,"warning","UDP_TRUNCATED","UDP datagram truncated",f"UDP Length is {ln}, captured transport payload is {len(payload)}.")
+        out.transport={"src_port":src,"dst_port":dst,"length":ln,"checksum":cs,"payload_length":len(udp_payload)}
+        out.summary=f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} UDP {len(udp_payload)} bytes"
+        out.payload_hex=hx(udp_payload[:256])
+        if src in (53,67,68,69,123,161,162) or dst in (53,67,68,69,123,161,162):
+            hint={53:"DNS",67:"DHCP",68:"DHCP",69:"TFTP",123:"NTP",161:"SNMP",162:"SNMP Trap"}
+            p=hint.get(dst) or hint.get(src)
+            out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
+    elif proto==89:
+        out.protocol_stack.append("OSPF (payload decoder pending)")
+        out.summary=f"{out.ip['src']} → {out.ip['dst']} OSPF ({len(payload)} bytes)"
+        out.payload_hex=hx(payload[:256])
+    elif proto==1: out.protocol_stack.append("ICMP (decoder pending)"); out.payload_hex=hx(payload[:128])
+    elif proto==58: out.protocol_stack.append("ICMPv6 (decoder pending)"); out.payload_hex=hx(payload[:128])
+    else:
+        out.protocol_stack.append(name); out.payload_hex=hx(payload[:256])
+        if not out.summary: out.summary=f"{out.ip['src']} → {out.ip['dst']} {name} ({len(payload)} bytes)"
+
+
+def _decode_arp(data: bytes, off: int, out: ParsedPacket):
+    if len(data)<off+8: diag(out.diagnostics,"error","ARP_HEADER_TRUNCATED","ARP header truncated","ARP fixed header needs 8 bytes."); return
+    htype,ptype,hlen,plen,op=struct.unpack("!HHBBH",data[off:off+8])
+    total=8+2*hlen+2*plen
+    if len(data)<off+total: diag(out.diagnostics,"error","ARP_ADDRESS_FIELDS_TRUNCATED","ARP address fields truncated",f"Address lengths require {total} bytes."); return
+    pos=off+8; sha=data[pos:pos+hlen]; pos+=hlen; spa=data[pos:pos+plen]; pos+=plen; tha=data[pos:pos+hlen]; pos+=hlen; tpa=data[pos:pos+plen]
+    out.protocol_stack.append("ARP")
+    add_field(out.fields,"Hardware Type","ARP",0,off,16,data[off:off+2],htype,description="Link-layer address type",spec="RFC 826")
+    add_field(out.fields,"Protocol Type","ARP",0,off+2,16,data[off+2:off+4],f"0x{ptype:04X}",spec="RFC 826")
+    add_field(out.fields,"Hardware Address Length","ARP",0,off+4,8,data[off+4:off+5],hlen,unit="bytes",spec="RFC 826")
+    add_field(out.fields,"Protocol Address Length","ARP",0,off+5,8,data[off+5:off+6],plen,unit="bytes",spec="RFC 826")
+    add_field(out.fields,"Operation","ARP",0,off+6,16,data[off+6:off+8],{1:"request",2:"reply"}.get(op,f"unknown ({op})"),spec="RFC 826")
+    if hlen==6 and plen==4:
+        vals=[("Sender MAC",off+8,sha,_mac(sha)),("Sender IPv4",off+14,spa,_ip4(spa)),("Target MAC",off+18,tha,_mac(tha)),("Target IPv4",off+24,tpa,_ip4(tpa))]
+    else:
+        vals=[("Sender Hardware Address",off+8,sha,hx(sha)),("Sender Protocol Address",off+8+hlen,spa,hx(spa)),("Target Hardware Address",off+8+hlen+plen,tha,hx(tha)),("Target Protocol Address",off+8+2*hlen+plen,tpa,hx(tpa))]
+    for n,o,r,v in vals: add_field(out.fields,n,"ARP",0,o,len(r)*8,r,v,spec="RFC 826")
+    out.transport={"arp_operation":op,"sender_mac":_mac(sha) if hlen==6 else hx(sha),"sender_ip":_ip4(spa) if plen==4 else hx(spa),"target_mac":_mac(tha) if hlen==6 else hx(tha),"target_ip":_ip4(tpa) if plen==4 else hx(tpa)}
+    op_name={1:"request",2:"reply"}.get(op,f"operation {op}")
+    out.summary=f"ARP {op_name} {out.transport['sender_ip']} → {out.transport['target_ip']}"

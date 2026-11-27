@@ -1,0 +1,235 @@
+from __future__ import annotations
+from .pcap import read_capture
+from .decoder import decode_packet
+from .sessions import analyze_sessions
+from .triage import scenario_catalog
+import hashlib
+from . import __version__
+
+MAX_CAPTURE_BYTES=100*1024*1024
+MAX_PACKETS=100_000
+MAX_BATCH_FILES=8
+MAX_BATCH_BYTES=200*1024*1024
+MAX_BATCH_PACKETS=150_000
+
+
+def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown") -> dict:
+    if len(data)>MAX_CAPTURE_BYTES:
+        raise ValueError(f"Capture exceeds the {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file prototype limit")
+    capture=read_capture(data)
+    if len(capture)>MAX_PACKETS:
+        raise ValueError(f"Capture contains more than {MAX_PACKETS} packets; narrow the capture before analysis")
+    parsed=[decode_packet(p) for p in capture]
+    sessions=analyze_sessions(parsed)
+    for session in sessions:
+        session["capture_point"] = capture_point
+        session["capture_role"] = capture_role
+        session["capture_file"] = filename
+    counts={}
+    for p in parsed:
+        for layer in p.protocol_stack:
+            root=layer.split(" (")[0]
+            counts[root]=counts.get(root,0)+1
+    diagnostic_counts={}
+    for p in parsed:
+        for d in p.diagnostics:
+            diagnostic_counts[d.code]=diagnostic_counts.get(d.code,0)+1
+    return {
+        "filename":filename,"capture_point":capture_point,"capture_role":capture_role,
+        "capture_sha256":hashlib.sha256(data).hexdigest(),"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
+        "packet_count":len(parsed),"session_count":len(sessions),
+        "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
+        "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),
+        "sessions":sessions,"packets":[p.to_dict() for p in parsed],
+        "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
+                        "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP"],
+                        "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
+                        "tcp_stream_reassembly":{"status":"phase_1","scope":"TCP sequence-space byte reconstruction per direction and connection generation",
+                                                "features":["sequence-number wraparound","SYN-relative or explicitly unknown base","first-captured overlap preservation","gap separation","duplicate/conflicting overlap accounting","out-of-order detection"]},
+                        "not_implemented":["IPv4/IPv6 fragment reassembly","application-layer framing and protocol decoders","ICMP PMTU message decoding","IPsec decryption"]},
+        "scenarios":scenario_catalog(),
+        "capture_limitations":[
+            "TCP byte-stream reassembly is available at sequence-space phase 1; application-layer framing (HTTP messages, chunked transfer coding, TLS records) is not implemented.",
+            "Retransmission, sequence-gap and persist-probe findings are heuristics and must be checked against both directions and capture-point metadata.",
+            "A checksum mismatch in a host-side capture may be caused by checksum offload; verify at a receiving-side TAP/SPAN before concluding corruption.",
+            "MSS is a TCP option and is not the same as interface MTU or path MTU; this build does not infer a numeric PMTU from MSS alone."
+        ]
+    }
+
+
+def analyze_capture_batch(captures: list[dict]) -> dict:
+    if not captures:
+        raise ValueError("Select at least one PCAP/PCAPNG capture")
+    if len(captures)>MAX_BATCH_FILES:
+        raise ValueError(f"At most {MAX_BATCH_FILES} capture files can be compared in one batch")
+    total_bytes=sum(len(x.get("data",b"")) for x in captures)
+    if total_bytes>MAX_BATCH_BYTES:
+        raise ValueError(f"Combined capture size exceeds {MAX_BATCH_BYTES//(1024*1024)} MB")
+    reports=[]
+    total_packets=0
+    for item in captures:
+        report=analyze_capture(item["data"],item.get("filename","capture.pcap"),item.get("capture_point","Unspecified observation point"),item.get("capture_role","unknown"))
+        total_packets += report["packet_count"]
+        if total_packets>MAX_BATCH_PACKETS:
+            raise ValueError(f"Combined captures contain more than {MAX_BATCH_PACKETS} packets; narrow the files before analysis")
+        reports.append(report)
+
+    # Keep packet/session evidence independent at every capture point. Correlate
+    # full-handshake sessions by 4-tuple + initiator ISN. If a capture starts
+    # mid-stream, allow a fallback only when an exact segment fingerprint gives
+    # one unambiguous match; never merge two reused 4-tuple generations blindly.
+    sessions_by_tuple = {}
+    for capture_index, report in enumerate(reports):
+        for session in report["sessions"]:
+            ea, eb = session["endpoint_a"], session["endpoint_b"]
+            endpoint_pair = tuple(sorted(((ea["ip"], int(ea["port"])), (eb["ip"], int(eb["port"])))) )
+            base_key = "|".join(f"{ip}:{port}" for ip, port in endpoint_pair)
+            observation = {
+                "capture_index": capture_index,
+                "capture_file": report["filename"],
+                "capture_point": report["capture_point"],
+                "capture_role": report["capture_role"],
+                "endpoint_a": session["endpoint_a"], "endpoint_b": session["endpoint_b"],
+                "packets": session["packets"], "first_packet": session["first_packet"],
+                "last_packet": session["last_packet"], "duration_seconds": session["duration_seconds"],
+                "handshake": session["handshake"], "handshake_rtt_ms": session["handshake_rtt_ms"],
+                "connection_generation": session.get("connection_generation", 1),
+                "connection_fingerprint": session.get("connection_fingerprint", ""),
+                "issues": session["issues"], "findings": session["findings"],
+                "directional_counters": session["directional_counters"],
+                "packet_signatures": session.get("packet_signatures", []),
+            }
+            sessions_by_tuple.setdefault(base_key, {}).setdefault(capture_index, []).append(observation)
+
+    grouped_observations = []
+    correlation_warnings = []
+    for base_key, captures_for_tuple in sessions_by_tuple.items():
+        tuple_groups = []
+        for capture_index in sorted(captures_for_tuple):
+            for observation in captures_for_tuple[capture_index]:
+                fingerprint = observation.get("connection_fingerprint", "")
+                is_midstream = fingerprint.startswith("midstream-generation=") or not fingerprint
+                all_signatures = {x["signature"] for x in observation.get("packet_signatures", [])}
+                anchor_signatures = {
+                    x["signature"] for x in observation.get("packet_signatures", [])
+                    if x.get("anchor_eligible")
+                }
+                exact_matches = []
+                strong_midstream_matches = []
+                weak_midstream_matches = []
+                for group in tuple_groups:
+                    if any(x["capture_index"] == capture_index for x in group):
+                        continue
+                    anchor = group[0]
+                    anchor_fp = anchor.get("connection_fingerprint", "")
+                    anchor_midstream = anchor_fp.startswith("midstream-generation=") or not anchor_fp
+                    if fingerprint and anchor_fp and fingerprint == anchor_fp:
+                        exact_matches.append(group)
+                    elif is_midstream or anchor_midstream:
+                        anchor_all = {x["signature"] for x in anchor.get("packet_signatures", [])}
+                        anchor_eligible = {
+                            x["signature"] for x in anchor.get("packet_signatures", [])
+                            if x.get("anchor_eligible")
+                        }
+                        if anchor_signatures & anchor_eligible:
+                            strong_midstream_matches.append(group)
+                        elif all_signatures & anchor_all:
+                            # Pure ACK-only overlap is too common to identify a TCP
+                            # connection generation safely. Keep the observations separate.
+                            weak_midstream_matches.append(group)
+
+                candidates = exact_matches if exact_matches else strong_midstream_matches
+                if len(candidates) == 1:
+                    candidates[0].append(observation)
+                elif len(candidates) > 1:
+                    tuple_groups.append([observation])
+                    correlation_warnings.append({
+                        "tuple": base_key, "capture_file": observation["capture_file"],
+                        "capture_point": observation["capture_point"],
+                        "reason": "ambiguous_midstream_match" if not exact_matches else "ambiguous_exact_fingerprint",
+                        "candidate_group_count": len(candidates),
+                        "message": "The observation matches multiple connection generations; it was not auto-merged.",
+                    })
+                else:
+                    tuple_groups.append([observation])
+                    if weak_midstream_matches:
+                        correlation_warnings.append({
+                            "tuple": base_key, "capture_file": observation["capture_file"],
+                            "capture_point": observation["capture_point"],
+                            "reason": "insufficient_midstream_anchor",
+                            "candidate_group_count": len(weak_midstream_matches),
+                            "message": "Only pure ACK fingerprints overlap; payload or SYN/FIN/RST evidence is required for safe mid-stream correlation.",
+                        })
+        grouped_observations.extend((base_key, group) for group in tuple_groups)
+
+    correlated=[]
+    for base_key,observations in grouped_observations:
+        points={x["capture_point"] for x in observations}
+        signatures={}
+        for observation_index, observation in enumerate(observations):
+            per_observation={}
+            for packet in observation.get("packet_signatures",[]):
+                per_observation.setdefault(packet["signature"],[]).append(packet)
+            observation["unique_tcp_segment_signatures"] = len(per_observation)
+            for signature, packet_occurrences in per_observation.items():
+                signatures.setdefault(signature,[]).append({
+                    "observation_index":observation_index,
+                    "capture_file":observation["capture_file"],
+                    "capture_point":observation["capture_point"],
+                    "capture_role":observation["capture_role"],
+                    "packet_indices":[x["packet_index"] for x in packet_occurrences],
+                    "timestamps":[x["timestamp"] for x in packet_occurrences],
+                })
+        visibility=[]
+        for signature, occurrences in signatures.items():
+            if len(occurrences)>1 or len(observations)>1:
+                present_indices={x["observation_index"] for x in occurrences}
+                visibility.append({
+                    "signature":signature,
+                    "present_at":[{k:v for k,v in x.items() if k!="observation_index"} for x in occurrences],
+                    "missing_from":[{"capture_file":o["capture_file"],"capture_point":o["capture_point"],"capture_role":o["capture_role"]} for i,o in enumerate(observations) if i not in present_indices],
+                    "timestamp_spread_seconds":round(max((t for x in occurrences for t in x["timestamps"]),default=0)-min((t for x in occurrences for t in x["timestamps"]),default=0),6) if len(occurrences)>1 else None,
+                })
+        visibility.sort(key=lambda x:(len(x["missing_from"]),-len(x["present_at"]),x["signature"]))
+        common_signatures=sum(1 for x in visibility if not x["missing_from"] and len(x["present_at"])>1)
+        only_at_counts={}
+        for item in visibility:
+            if len(item["present_at"])==1:
+                point=item["present_at"][0]["capture_point"]
+                only_at_counts[point]=only_at_counts.get(point,0)+1
+        observed_fingerprints = {x.get("connection_fingerprint", "") for x in observations}
+        has_midstream = any(str(x.get("connection_fingerprint", "")).startswith("midstream-generation=") for x in observations)
+        if len(observations) == 1:
+            correlation_method = "single_observation"
+        elif len(observed_fingerprints) == 1 and not has_midstream:
+            correlation_method = "exact_4tuple_and_simultaneous_open_syns" if any(str(x).startswith("simultaneous-open=") for x in observed_fingerprints) else "exact_4tuple_and_initial_syn_isn"
+        else:
+            correlation_method = "midstream_exact_segment_overlap"
+        correlated.append({
+            "flow_key":f"{base_key}|{observations[0].get('connection_fingerprint','')}",
+            "endpoint_a":observations[0]["endpoint_a"],"endpoint_b":observations[0]["endpoint_b"],
+            "observation_count":len(observations),"distinct_capture_points":len(points),
+            "same_tuple_seen_at_multiple_points":len(points)>1,
+            "correlation_method":correlation_method,
+            "common_segment_count":common_signatures,
+            "segment_visibility_count":len(visibility),
+            "segments_seen_at_one_point_only":only_at_counts,
+            "segment_visibility":visibility,
+            "observations":observations,
+        })
+    correlated.sort(key=lambda x:(-int(x["same_tuple_seen_at_multiple_points"]),-x["observation_count"],x["flow_key"]))
+    return {
+        "analysis_mode":"multi-point-capture-comparison" if len(reports)>1 else "single-capture-analysis",
+        "file_count":len(reports),"total_bytes":total_bytes,"total_packets":total_packets,
+        "total_sessions_per_capture":sum(x["session_count"] for x in reports),
+        "correlated_flow_count":len(correlated),"multi_point_flow_count":sum(1 for x in correlated if x["same_tuple_seen_at_multiple_points"]),
+        "captures":reports,"correlated_flows":correlated,"scenarios":scenario_catalog(),
+        "correlation_warnings":correlation_warnings,
+        "correlation_limitations":[
+            "Packets and TCP sessions are analyzed independently per capture point; packet counts are not merged across observation points.",
+            "Cross-point matching prefers the same 4-tuple and initial-SYN fingerprint; mid-stream fallback requires a unique exact sequence-bearing segment (payload or SYN/FIN/RST). Pure ACK overlap is insufficient, and ambiguous reused-tuple matches are not merged.",
+            "Automatic cross-point correlation requires the same source and destination IP addresses and TCP ports. NAT, proxies and load balancers may change the tuple.",
+            "Capture timestamps are not clock-normalized. For latency comparison, synchronize capture clocks (e.g. NTP/PTP) and account for timestamp precision.",
+            "A packet absent from one capture is not proof of a network drop unless capture filters, interface direction, snaplen and capture-drop counters are verified."
+        ]
+    }

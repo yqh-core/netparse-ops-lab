@@ -1,0 +1,447 @@
+from __future__ import annotations
+from collections import defaultdict
+import hashlib
+from .models import ParsedPacket, FieldNode
+from .triage import decorate_finding
+from .stream import analyze_streams
+
+
+def _endpoint(ip, port): return (ip, int(port))
+def _flow_key(a, b): return tuple(sorted((a, b)))
+def _seq_delta(a: int, b: int) -> int:
+    """Signed 32-bit sequence-space distance a-b, safe across wrap for distances < 2^31."""
+    return ((int(a) - int(b) + (1 << 31)) % (1 << 32)) - (1 << 31)
+
+
+def _finding(severity, code, title, detail, recommendation, packet_indices):
+    return decorate_finding({"severity":severity,"code":code,"title":title,"detail":detail,
+                             "recommendation":recommendation,"packet_indices":packet_indices})
+
+
+def _option_value(meta, kind):
+    for option in meta.get("options", []):
+        if option.get("kind") == kind:
+            return option.get("value")
+    return None
+
+
+def _split_flow_generations(items):
+    """Split a canonical 4-tuple when a different initial SYN starts a new connection."""
+    ordered=sorted(items,key=lambda x:(x[0].timestamp,x[0].index))
+    generations=[]; current=[]; initial_syns=defaultdict(set)
+    for item in ordered:
+        _packet,src,dst,meta=item
+        flags=set(meta.get("flags",[]))
+        is_initial_syn="SYN" in flags and "ACK" not in flags
+        if is_initial_syn and current:
+            same_syn=int(meta["seq"]) in initial_syns.get(src,set())
+            prior_synack_or_data=any(
+                ("SYN" in x[3].get("flags",[]) and "ACK" in x[3].get("flags",[]))
+                or int(x[3].get("payload_length",0))>0 for x in current)
+            simultaneous_open=bool(initial_syns.get(dst)) and not prior_synack_or_data
+            if not same_syn and not simultaneous_open:
+                generations.append(current); current=[]; initial_syns=defaultdict(set)
+        current.append(item)
+        if is_initial_syn: initial_syns[src].add(int(meta["seq"]))
+    if current: generations.append(current)
+    return generations
+
+
+def _connection_fingerprint(items,generation):
+    # A normal active open has one initial SYN. A simultaneous open can contain
+    # initial SYNs in both directions; sort them so timestamp skew between
+    # observation points cannot change the connection fingerprint.
+    initial_syns = sorted({
+        f"{src[0]}:{src[1]}>{dst[0]}:{dst[1]}:isn={int(meta['seq'])}"
+        for _packet, src, dst, meta in items
+        if "SYN" in set(meta.get("flags", [])) and "ACK" not in set(meta.get("flags", []))
+    })
+    if len(initial_syns) == 1:
+        return initial_syns[0]
+    if initial_syns:
+        return "simultaneous-open=" + "|".join(initial_syns)
+    return f"midstream-generation={generation}"
+
+
+def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
+    flows=defaultdict(list)
+    for p in packets:
+        if not p.tcp or not p.ip: continue
+        m=p.tcp
+        a=_endpoint(p.ip["src"],m["src_port"]); b=_endpoint(p.ip["dst"],m["dst_port"])
+        flows[_flow_key(a,b)].append((p,a,b,m))
+
+    result=[]
+    for key,items in flows.items():
+        for connection_generation,items in enumerate(_split_flow_generations(items),start=1):
+            items.sort(key=lambda x:(x[0].timestamp,x[0].index))
+            a,b=key
+            connection_fingerprint=_connection_fingerprint(items,connection_generation)
+            syn_by_direction=defaultdict(list); ws={}; mss={}; sack_permitted={}
+            seen={}; retrans=[]; zero_windows=[]; resets=[]; fins=[]; dupacks=[]
+            duplicate_run=defaultdict(int); last_ack={}; greatest_ack_by_sender={}; duplicate_ack_events=[]; fast_retransmit_triggers=[]; fast_retransmit_candidates=[]
+            directional={a:{"packets":0,"payload_bytes":0},b:{"packets":0,"payload_bytes":0}}
+            last_window={}; window_updates=[]; zero_window_probe_candidates=[]
+            sequence_highwater={}; sequence_gap_events=[]; overlap_events=[]
+            first_syn_time=None; first_synack_time=None; matched_handshake=None
+            rst_events=[]; fin_events=[]; packet_mss_excess=[]; max_payload_by_sender=defaultdict(int)
+            ip_fragment_packets=[]; max_ip_packet_size_by_sender=defaultdict(int)
+            ecn_packets=[]; sack_packets=[]; timestamp_packets=[]; next_seq_by_sender={}; keepalive_candidates=[]
+            timestamp_warnings=[]
+
+            # First pass: extract handshake negotiation, directional counters and packet-level events.
+            for p,src,dst,m in items:
+                flags=set(m["flags"]); direction=(src,dst)
+                directional[src]["packets"]+=1; directional[src]["payload_bytes"]+=m["payload_length"]
+                max_payload_by_sender[src]=max(max_payload_by_sender[src], int(m["payload_length"]))
+                max_ip_packet_size_by_sender[src]=max(max_ip_packet_size_by_sender[src], int((p.ip or {}).get("total_length",0)))
+                if (p.ip or {}).get("fragmented") or (p.ip or {}).get("mf") or (p.ip or {}).get("fragment_offset",0):
+                    ip_fragment_packets.append(p.index)
+
+                if "SYN" in flags:
+                    syn_by_direction[direction].append({"packet":p.index,"timestamp":p.timestamp,"seq":m["seq"],"ack":m["ack"],"syn_ack":"ACK" in flags})
+                    if first_syn_time is None and "ACK" not in flags: first_syn_time=p.timestamp
+                    if "ACK" in flags and first_synack_time is None: first_synack_time=p.timestamp
+                    # Only SYN-bearing segments can negotiate these options (RFC 7323).
+                    for o in m["options"]:
+                        if o["kind"]==3 and isinstance(o["value"],int): ws[src]=min(o["value"],14)
+                        if o["kind"]==2 and isinstance(o["value"],int): mss[src]=o["value"]
+                        if o["kind"]==4: sack_permitted[src]=True
+
+                if "ECE" in flags or "CWR" in flags or m.get("ae"):
+                    ecn_packets.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","flags":[x for x in ("ECE","CWR") if x in flags],"ae":bool(m.get("ae"))})
+                if any(o.get("kind")==5 for o in m.get("options", [])):
+                    sack_packets.append(p.index)
+                if any(o.get("kind")==8 for o in m.get("options", [])):
+                    timestamp_packets.append(p.index)
+
+                # Keep-alive is only exposed as a low-confidence candidate when a zero-payload
+                # ACK uses SND.NXT-1. A matching ACK response is checked after the first pass.
+                prior_next=next_seq_by_sender.get(src)
+                if (m["payload_length"]==0 and "ACK" in flags and not (flags & {"SYN","FIN","RST"})
+                        and prior_next is not None and m["seq"]==((prior_next-1)&0xffffffff)):
+                    keepalive_candidates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","seq":m["seq"],"timestamp":p.timestamp,"response":False})
+                consumed=int(m["payload_length"])+int("SYN" in flags)+int("FIN" in flags)
+                if consumed:
+                    current_next=(m["seq"]+consumed)&0xffffffff
+                    existing_next=next_seq_by_sender.get(src)
+                    if existing_next is None or _seq_delta(current_next, existing_next)>0:
+                        next_seq_by_sender[src]=current_next
+
+                # Receive window is advertised by the sender to its peer. RST and SYN windows
+                # have special semantics; do not classify them as ordinary flow-control updates.
+                if "SYN" not in flags and "RST" not in flags:
+                    prev=last_window.get(src)
+                    current=int(m["window_raw"])
+                    if current==0:
+                        zero_windows.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","time":p.timestamp})
+                    if prev == 0 and current > 0:
+                        window_updates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","time":p.timestamp,"window_raw":current})
+                    last_window[src]=current
+
+                if "RST" in flags:
+                    resets.append(p.index)
+                    rst_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","timestamp":p.timestamp,"seq":m["seq"],"ack":m["ack"]})
+                if "FIN" in flags:
+                    fins.append(p.index)
+                    fin_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}"})
+
+                # Exact duplicate segment signature; payload hash is computed over the full captured payload,
+                # not just the 256-byte UI preview.
+                payload_digest=m.get("payload_sha256",hashlib.sha256(bytes.fromhex(m["payload_hex"].replace(" ",""))).hexdigest())
+                signature=(direction,m["seq"],m["payload_length"],payload_digest,int("SYN" in flags),int("FIN" in flags))
+                if m["payload_length"]>0 or "SYN" in flags or "FIN" in flags:
+                    if signature in seen:
+                        retrans.append(p.index)
+                        for trigger in reversed(fast_retransmit_triggers):
+                            if trigger["sender"]==src and trigger["ack"]==m["seq"] and trigger["packet"]<p.index:
+                                fast_retransmit_candidates.append({"packet":p.index,"trigger_ack_packet":trigger["packet"],"seq":m["seq"]})
+                                break
+                    else:
+                        seen[signature]=p.index
+                # Low-confidence sequence gap/overlap heuristic. It is intentionally not labelled
+                # definitive packet loss: packet order, asymmetric capture, reordering and offload matter.
+                seq_consumed=int(m["payload_length"])+int("SYN" in flags)+int("FIN" in flags)
+                if m["payload_length"]>0:
+                    previous_end=sequence_highwater.get(src)
+                    if previous_end is not None:
+                        delta=_seq_delta(m["seq"],previous_end)
+                        if delta>0:
+                            sequence_gap_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","gap_bytes":delta,"seq":m["seq"],"expected_seq":previous_end})
+                            sequence_highwater[src]=(m["seq"]+seq_consumed)&0xffffffff
+                        elif delta<0:
+                            # Overlap could be retransmission OR out-of-order arrival.
+                            overlap_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","overlap_bytes":min(-delta,seq_consumed),"seq":m["seq"]})
+                        else:
+                            sequence_highwater[src]=(m["seq"]+seq_consumed)&0xffffffff
+                    else:
+                        sequence_highwater[src]=(m["seq"]+seq_consumed)&0xffffffff
+
+                # Candidate persist probe: one-byte sender payload after the opposite endpoint advertised 0.
+                if m["payload_length"]==1:
+                    peer_zero=next((z for z in reversed(zero_windows) if z["sender"]==f"{dst[0]}:{dst[1]}" and z["time"]<=p.timestamp),None)
+                    if peer_zero:
+                        zero_window_probe_candidates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","after_zero_window_packet":peer_zero["packet"],"time":p.timestamp})
+
+                # Conservative duplicate-ACK candidate: unchanged SEQ/ACK/window, no payload,
+                # no SYN/FIN/RST, and outstanding peer sequence space is visible.
+                if "ACK" in flags and not (flags & {"SYN","FIN","RST"}):
+                    # An advancing cumulative ACK from the receiver closes the earlier
+                    # fast-retransmit trigger window; do not attribute later repeats to it.
+                    fast_retransmit_triggers[:] = [
+                        trigger for trigger in fast_retransmit_triggers
+                        if not (trigger["receiver"] == src and _seq_delta(m["ack"], trigger["ack"]) > 0)
+                    ]
+
+                if "ACK" in flags and not (flags & {"SYN","FIN","RST"}) and m["payload_length"]==0:
+                    sig_ack=(m["seq"],m["ack"],m["window_raw"])
+                    prev=last_ack.get(src)
+                    peer_next=next_seq_by_sender.get(dst)
+                    has_outstanding=peer_next is not None and _seq_delta(peer_next,m["ack"])>0
+                    greatest_ack=greatest_ack_by_sender.get(src)
+                    ack_is_current_or_forward=(greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>=0)
+                    if ack_is_current_or_forward:
+                        if greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>0:
+                            greatest_ack_by_sender[src]=m["ack"]
+                            duplicate_run[src]=0
+                        elif prev==sig_ack and has_outstanding:
+                            duplicate_run[src]+=1
+                            duplicate_ack_events.append({"packet":p.index,"receiver":f"{src[0]}:{src[1]}","sender":f"{dst[0]}:{dst[1]}","ack":m["ack"],"duplicate_count":duplicate_run[src]})
+                            if duplicate_run[src]>=3 and p.index not in dupacks:
+                                dupacks.append(p.index)
+                                fast_retransmit_triggers.append({"packet":p.index,"receiver":src,"sender":dst,"ack":m["ack"]})
+                        else:
+                            duplicate_run[src]=0
+                    else:
+                        # A delayed lower ACK is reordered evidence, not a duplicate ACK.
+                        duplicate_run[src]=0
+                    last_ack[src]=sig_ack
+            for candidate in keepalive_candidates:
+                for p,src,dst,m in items:
+                    if src==_endpoint(candidate["sender"].rsplit(":",1)[0], int(candidate["sender"].rsplit(":",1)[1])):
+                        continue
+                    if p.timestamp < candidate["timestamp"]:
+                        continue
+                    if p.timestamp-candidate["timestamp"] > 5.0:
+                        break
+                    if m["ack"] == ((candidate["seq"]+1)&0xffffffff) and "ACK" in m["flags"]:
+                        candidate["response"] = True
+                        candidate["response_packet"] = p.index
+                        break
+
+            # Match the three-way handshake by sequence/acknowledgment numbers, not just timing.
+            initiator=responder=None; first_syn=None; first_synack=None; final_ack_packet=None
+            for (src,dst), syns in syn_by_direction.items():
+                for syn in syns:
+                    if syn["syn_ack"]: continue
+                    reverse_synacks=syn_by_direction.get((dst,src),[])
+                    matching=next((x for x in reverse_synacks if x["syn_ack"] and x["ack"]==((syn["seq"]+1)&0xffffffff)),None)
+                    if matching:
+                        initiator,responder=src,dst; first_syn=syn; first_synack=matching; break
+                if initiator: break
+
+            handshake="not_observed (mid-stream capture)"
+            if initiator:
+                for p,src,dst,m in items:
+                    if src==initiator and dst==responder and "ACK" in m["flags"] and "SYN" not in m["flags"] and "RST" not in m["flags"] and m["ack"]==((first_synack["seq"]+1)&0xffffffff):
+                        # ACK must also acknowledge the client SYN sequence space.
+                        if m["seq"] == ((first_syn["seq"]+1)&0xffffffff):
+                            final_ack_packet=p; break
+                handshake="complete" if final_ack_packet else "SYN and matching SYN/ACK observed; final ACK not captured"
+            elif any(not x["syn_ack"] for seqs in syn_by_direction.values() for x in seqs):
+                handshake="SYN observed; no matching SYN/ACK captured"
+            elif any(x["syn_ack"] for seqs in syn_by_direction.values() for x in seqs):
+                handshake="SYN/ACK observed without initiating SYN in this capture"
+            elif syn_by_direction:
+                handshake="partial handshake / incomplete capture"
+
+            duration=max(0,items[-1][0].timestamp-items[0][0].timestamp)
+            window_scaling_negotiated = initiator is not None and initiator in ws and responder in ws
+            # A complete Window Scale negotiation requires both sides' SYN-bearing option advertisements.
+            if not initiator:
+                directions_with_syn={src for (src,dst), vals in syn_by_direction.items() if any(not x["syn_ack"] for x in vals)}
+                directions_with_synack={dst for (src,dst), vals in syn_by_direction.items() if any(x["syn_ack"] for x in vals)}
+                window_scaling_negotiated=bool(len(directions_with_syn)==1 and len(directions_with_synack)==1 and directions_with_syn|directions_with_synack=={a,b} and a in ws and b in ws)
+
+            findings=[]
+            if connection_generation > 1:
+                syn_packets=[x[0].index for x in items if "SYN" in x[3]["flags"] and "ACK" not in x[3]["flags"]]
+                findings.append(_finding("info","TCP_FOUR_TUPLE_REUSE","TCP 4-tuple reused for a new connection",
+                    f"A new initial SYN with a different Initial Sequence Number starts connection generation {connection_generation} on the same endpoint 4-tuple.",
+                    "Treat this as a separate TCP connection. Compare each generation independently; do not combine handshake, sequence or reset evidence across reused ports.",
+                    syn_packets[:1] or [items[0][0].index]))
+            syn_retransmission_packets=[]
+            for direction, syns in syn_by_direction.items():
+                initial=[x for x in syns if not x["syn_ack"]]
+                by_seq=defaultdict(list)
+                for item in initial: by_seq[item["seq"]].append(item)
+                for seq, group in by_seq.items():
+                    if len(group)>1:
+                        syn_retransmission_packets.extend(x["packet"] for x in group[1:])
+            if syn_retransmission_packets:
+                findings.append(_finding("warning","TCP_SYN_RETRANSMISSION","Repeated SYN with same initial sequence number",f"SYN retransmission candidates: {syn_retransmission_packets}.","Compare client-side and server-side capture points to locate where SYN or SYN/ACK visibility changes; check listener and policy-device state.",syn_retransmission_packets))
+
+            initial_syn=next(((p,src,dst,m) for p,src,dst,m in items if "SYN" in m["flags"] and "ACK" not in m["flags"]),None)
+            if initial_syn:
+                syn_packet,syn_src,syn_dst,syn_meta=initial_syn
+                refused_packets=[]
+                for p,src,dst,m in items:
+                    flags=set(m["flags"])
+                    if src==syn_dst and dst==syn_src and "RST" in flags and "ACK" in flags and m["ack"]==((syn_meta["seq"]+1)&0xffffffff):
+                        refused_packets.append(p.index)
+                if refused_packets:
+                    findings.append(_finding("warning","TCP_CONNECTION_REFUSED_CANDIDATE","Connection refusal / active reset candidate",
+                        f"The responder sent RST+ACK acknowledging the initiating SYN sequence space in packets {refused_packets}.",
+                        "Confirm the RST source at endpoint and middlebox observation points. Check listener state, local firewall/ACL policy, service health and stateful-device reset behavior.",
+                        [syn_packet.index]+refused_packets))
+
+            if handshake!="complete" and syn_by_direction:
+                syn_indices=[x["packet"] for seqs in syn_by_direction.values() for x in seqs]
+                findings.append(_finding("warning","TCP_HANDSHAKE_INCOMPLETE","TCP handshake is not fully observed",handshake+". This may be a real connection-establishment failure or an incomplete/asymmetric capture.","Capture both directions at client and server; verify SYN arrival, SYN/ACK return, final ACK and host/firewall session state.",syn_indices))
+
+            if handshake=="complete" and first_syn and first_synack:
+                findings.append(_finding("info","TCP_HANDSHAKE_COMPLETE","Three-way handshake observed",f"A matching SYN / SYN-ACK / final ACK sequence was observed; SYN to SYN/ACK delta is {round((first_synack['timestamp']-first_syn['timestamp'])*1000,3)} ms.","Compare the observed handshake delay with the normal baseline and inspect whether application data follows the final ACK.",[first_syn["packet"],first_synack["packet"],final_ack_packet.index]))
+                findings.append(_finding("info","TCP_HANDSHAKE_RTT_OBSERVED","Handshake response time observed",f"Observed SYN-to-matching-SYN/ACK interval: {round((first_synack['timestamp']-first_syn['timestamp'])*1000,3)} ms.","Compare this observation with a healthy baseline and confirm capture clocks and observation points before attributing the delay to the network.",[first_syn["packet"],first_synack["packet"]]))
+
+            if window_scaling_negotiated:
+                shift_text = ", ".join(f"{ip}:{port} → shift {value}" for (ip,port),value in sorted(ws.items()))
+                findings.append(_finding("info","TCP_WINDOW_SCALE_CONTEXT","Window Scale negotiated in both directions",f"Sender shift values: {shift_text}. Non-SYN Window fields can be interpreted using the shift advertised by that sender in its SYN.","Compare raw Window and effective Window when evaluating receive-buffer pressure; do not scale SYN/SYN-ACK Window fields.",[x["packet"] for seqs in syn_by_direction.values() for x in seqs]))
+            if mss:
+                mss_text = ", ".join(f"{ip}:{port} → {value} bytes" for (ip,port),value in sorted(mss.items()))
+                findings.append(_finding("info","TCP_MSS_CONTEXT","Peer MSS advertisements observed",f"MSS values advertised by each sender in SYN: {mss_text}. MSS is a TCP receive capability and is not the path MTU.","Compare each sender's data payload against the peer-advertised MSS, and check IP/PMTU and tunnel overhead separately.",[x["packet"] for seqs in syn_by_direction.values() for x in seqs]))
+            if sack_packets or any(sack_permitted.values()):
+                sack_syn_packets = [x["packet"] for (src0,dst0), seqs in syn_by_direction.items() for x in seqs if sack_permitted.get(src0)]
+                sack_evidence = sorted(set(sack_packets + sack_syn_packets))
+                sack_senders = ", ".join(f"{ip}:{port}" for (ip,port),permitted in sorted(sack_permitted.items()) if permitted) or "none observed"
+                findings.append(_finding("info","TCP_SACK_CONTEXT","SACK capability or blocks observed",f"SACK Permitted advertised by: {sack_senders}; packets containing SACK blocks: {sack_packets}.","Use SACK blocks to identify non-contiguous received sequence ranges and correlate them with retransmissions.",sack_evidence))
+            if ecn_packets:
+                findings.append(_finding("info","TCP_ECN_SIGNALING_OBSERVED","ECN-related TCP signaling observed",f"ECE/CWR/AE signals were present in packets {[x['packet'] for x in ecn_packets]}.","Correlate the TCP flags with IP ECN codepoints, congestion marks and throughput; these flags alone do not prove congestion or loss.",[x["packet"] for x in ecn_packets]))
+            if timestamp_packets:
+                findings.append(_finding("info","TCP_TIMESTAMP_OPTION_OBSERVED","TCP Timestamp option observed",f"Timestamp option was present in packets {sorted(set(timestamp_packets))}.","Use TSval/TSecr pairs to inspect timestamp echo and potential RTT samples; account for PAWS and implementation behavior.",sorted(set(timestamp_packets))))
+            if keepalive_candidates:
+                findings.append(_finding("info","TCP_KEEPALIVE_CANDIDATE","TCP keep-alive probe candidate observed",f"SND.NXT-1 style probes were observed in packets {[x['packet'] for x in keepalive_candidates]}; matching ACK response: {any(x['response'] for x in keepalive_candidates)}.","Confirm the idle interval, sequence number and response ACK; inspect endpoint keep-alive configuration and application idle policy.",[x["packet"] for x in keepalive_candidates]+[x["response_packet"] for x in keepalive_candidates if x.get("response_packet")]))
+
+            if resets:
+                first=rst_events[0]
+                findings.append(_finding("warning","TCP_RST_SEEN","Connection reset observed",f"RST was sent by {first['sender']} in packet {resets[0]}.","Identify the RST sender and inspect the preceding handshake/data, endpoint application logs and stateful-device session logs.",resets))
+
+            if zero_windows:
+                findings.append(_finding("warning","TCP_ZERO_WINDOW_SEEN","Receiver advertised a zero window",f"Zero Window was observed {len(zero_windows)} time(s). The peer may be unable to accept more data.","Inspect the receiver process, socket receive queue, application read loop and memory pressure; then check Window Update and sender probes.",[z["packet"] for z in zero_windows]))
+            if window_updates:
+                findings.append(_finding("info","TCP_WINDOW_UPDATE","Receive window reopened",f"A zero-to-nonzero Window Update was observed in packets {[x['packet'] for x in window_updates]}.","Check whether the sender resumes data transfer and whether the window repeatedly collapses.",[x["packet"] for x in window_updates]))
+            if zero_window_probe_candidates:
+                findings.append(_finding("info","TCP_ZERO_WINDOW_PROBE_CANDIDATE","Possible Zero-Window Probe observed",f"One-byte payload packets following a peer Zero Window: {[x['packet'] for x in zero_window_probe_candidates]}.","Inspect the receiver ACK/window and probe timing; confirm sequence semantics before treating these as persist probes.",[x["packet"] for x in zero_window_probe_candidates]))
+
+            if retrans:
+                findings.append(_finding("warning","TCP_RETRANSMISSION_CANDIDATE","Repeated TCP segment observed",f"Exact segment-signature repeats were seen in packets {retrans}. This is a retransmission candidate, not proof of network loss.","Check sequence ranges, ACK/SACK progress and other observation points; exclude duplicate capture and offload effects.",retrans))
+            if sequence_gap_events:
+                findings.append(_finding("warning","TCP_SEQUENCE_GAP_CANDIDATE","Sequence-space gap candidate",f"Higher sequence ranges were observed before missing lower ranges in packets {[x['packet'] for x in sequence_gap_events]}.","Inspect reverse ACK/SACK, later gap-filling segments, packet reordering and capture drop counters.",[x["packet"] for x in sequence_gap_events]))
+            if dupacks:
+                findings.append(_finding("info","TCP_DUPACK_CANDIDATE","Repeated ACK number observed",f"At least three qualified duplicate ACKs were observed while peer sequence space remained outstanding; threshold packets: {dupacks}.","Inspect SACK blocks, sequence gaps, retransmissions and reverse-direction packet visibility before diagnosing loss.",dupacks))
+            if fast_retransmit_candidates:
+                fast_packets=sorted({x["packet"] for x in fast_retransmit_candidates})
+                trigger_packets=sorted({x["trigger_ack_packet"] for x in fast_retransmit_candidates})
+                findings.append(_finding("warning","TCP_FAST_RETRANSMIT_CANDIDATE","Fast retransmit pattern candidate",
+                    f"A previously observed sequence-space payload was seen again after at least three qualifying duplicate ACKs. Retransmission candidates: {fast_packets}; triggering ACK packets: {trigger_packets}.",
+                    "Correlate the duplicate ACK run with SACK blocks and the retransmitted sequence range. Verify sender-side and receiver-side captures; reordering, duplicate capture and offload can still imitate this pattern.",
+                    sorted(set(fast_packets+trigger_packets))))
+
+            if fins and not resets:
+                both_fin=any(src==a for p,src,dst,m in items if "FIN" in m["flags"]) and any(src==b for p,src,dst,m in items if "FIN" in m["flags"])
+                close_detail="Both endpoints sent FIN (orderly close observed)." if both_fin else "FIN observed from one endpoint only; this can be a half-close or an incomplete capture."
+                findings.append(_finding("info","TCP_FIN_CLOSE","TCP FIN close observed",close_detail,"Check FIN acknowledgments in both directions and whether application data completed before close.",fins))
+
+            # Path / MTU context is descriptive unless direct ICMP PMTU evidence is implemented.
+            mss_excess=[]
+            for p,src,dst,m in items:
+                peer_mss=mss.get(dst)
+                if peer_mss and m["payload_length"]>peer_mss:
+                    mss_excess.append(p.index)
+            if mss_excess:
+                findings.append(_finding("info","TCP_PACKET_LARGER_THAN_PEER_MSS","Observed TCP payload exceeds peer-advertised MSS",f"Packets {mss_excess} carry captured TCP payload longer than the peer's SYN-advertised MSS.","Check host capture location and TSO/GSO/LRO offload first; then compare receiver-side capture and PMTUD / tunnel overhead.",mss_excess))
+            if ip_fragment_packets:
+                findings.append(_finding("info","TCP_FRAGMENTED_TRANSPORT","IP fragmentation observed for this flow",f"IP fragmentation was observed in packets {sorted(set(ip_fragment_packets))}; transport reconstruction may be incomplete.","Collect all fragments and check path MTU, tunnel overhead and ICMP Packet Too Big / Fragmentation Needed signaling.",sorted(set(ip_fragment_packets))))
+
+            # Unidirectional visibility is a capture-quality hint, not a loss verdict.
+            if any(directional[x]["packets"]==0 for x in (a,b)):
+                directional_text = f"{a[0]}:{a[1]}: {directional[a]['packets']} packets; {b[0]}:{b[1]}: {directional[b]['packets']} packets"
+                findings.append(_finding("warning","TCP_SINGLE_DIRECTION_CAPTURE","Only one direction is visible in this capture",f"Directional packet counts: {directional_text}.","Capture both ingress and egress directions; validate SPAN/TAP direction, capture filters and drop counters. Across NAT, document tuple translation before correlating capture points.",[items[0][0].index]))
+
+            # Bubble up packet-level protocol/format anomalies into scenario triage so the
+            # operator can select the "Malformed packets" scenario without opening every frame.
+            packet_diagnostics = defaultdict(list)
+            for p, src, dst, m in items:
+                for d in p.diagnostics:
+                    if d.severity in ("warning", "error"):
+                        packet_diagnostics[d.code].append((p.index, d))
+            for code, occurrences in packet_diagnostics.items():
+                # Session-level rules already summarize these conditions with richer context.
+                if code in {"TCP_ZERO_WINDOW", "TCP_RST", "NON_INITIAL_FRAGMENT_NOT_DECODED"}:
+                    continue
+                first_diag = occurrences[0][1]
+                indices = sorted({idx for idx, _ in occurrences})
+                detail = first_diag.detail
+                if len(indices) > 1:
+                    detail = f"{detail} Observed in {len(indices)} packets: {indices}."
+                findings.append(_finding(first_diag.severity, code, first_diag.title, detail,
+                                         first_diag.recommendation or "Review the raw bytes and the referenced protocol requirement.", indices))
+
+            if not findings:
+                findings.append(_finding("info","TCP_NO_OBVIOUS_SYMPTOM","No obvious TCP symptom detected in captured packets","The enabled session heuristics did not find an incomplete handshake, RST, zero window or repeated segment.","This is not a health guarantee; inspect application response, latency, path MTU, both directions and capture coverage.",[]))
+
+            handshake_rtt_ms=None
+            if first_syn and first_synack and first_synack["timestamp"]>=first_syn["timestamp"]:
+                handshake_rtt_ms=round((first_synack["timestamp"]-first_syn["timestamp"])*1000,3)
+
+            for p,src,dst,m in items:
+                if "SYN" not in m["flags"] and "RST" not in m["flags"] and window_scaling_negotiated and src in ws:
+                    m["window_effective"] = m["window_raw"] << ws[src]
+                    m["window_scale_shift"] = ws[src]
+                    p.fields.append(FieldNode(id="window_effective", name="Effective Window (derived)", layer="TCP Session Context",
+                        byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"],
+                        value=m["window_effective"], unit="bytes", description=f"Derived from raw Window {m['window_raw']} × 2^{ws[src]}; both endpoints advertised Window Scale in their SYN-bearing handshake segments.",
+                        spec="RFC 7323", status="derived"))
+                elif "RST" in m["flags"]:
+                    m["window_effective"] = None; m["window_scale_shift"] = None
+                    p.fields.append(FieldNode(id="window_effective", name="Effective Window (derived)", layer="TCP Session Context",
+                        byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"], value=None, unit="bytes",
+                        description="Not applicable: an RST segment is not interpreted as an ordinary receive-window advertisement.",spec="RFC 9293",status="unavailable"))
+                elif "SYN" not in m["flags"]:
+                    m["window_effective"] = None; m["window_scale_shift"] = None
+                    p.fields.append(FieldNode(id="window_effective", name="Effective Window (derived)", layer="TCP Session Context",
+                        byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"], value=None, unit="bytes",
+                        description="Not calculated: Window Scale negotiation was not fully observed in both SYN directions.",spec="RFC 7323",status="unavailable"))
+
+            mss_by_sender={f"{ip}:{port}":val for (ip,port),val in mss.items()}
+            ws_by_sender={f"{ip}:{port}":shift for (ip,port),shift in ws.items()}
+            mss_limits={f"{sender[0]}:{sender[1]}":mss.get(peer) for sender,peer in ((a,b),(b,a))}
+            stream_result=analyze_streams(items)
+            findings=list(findings)+list(stream_result.get('findings',[]))
+            stream_public={"summary":stream_result["summary"],"directions":{k:{kk:vv for kk,vv in v.items() if kk!='findings'} for k,v in stream_result["directions"].items()}}
+            result.append({
+                "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}","endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},
+                "flow_key":f"{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}",
+                "connection_generation":connection_generation,"connection_fingerprint":connection_fingerprint,
+                "packets":len(items),"duration_seconds":round(duration,6),"first_packet":items[0][0].index,"last_packet":items[-1][0].index,
+                "handshake":handshake,"handshake_rtt_ms":handshake_rtt_ms,"window_scaling_negotiated":window_scaling_negotiated,
+                "window_scale_by_sender":ws_by_sender,"mss_by_sender":mss_by_sender,"mss_limit_by_sender":mss_limits,
+                "directional_counters":{f"{ip}:{port}":v for (ip,port),v in directional.items()},
+                "max_tcp_payload_by_sender":{f"{ip}:{port}":v for (ip,port),v in max_payload_by_sender.items()},
+                "max_ip_packet_size_by_sender":{f"{ip}:{port}":v for (ip,port),v in max_ip_packet_size_by_sender.items()},
+                "zero_window_events":zero_windows,"window_update_events":window_updates,"zero_window_probe_candidates":zero_window_probe_candidates,
+                "reset_packets":resets,"reset_events":rst_events,"fin_packets":fins,"fin_events":fin_events,
+                "retransmission_candidates":retrans,"sequence_gap_events":sequence_gap_events,"sequence_overlap_events":overlap_events,
+                "duplicate_ack_candidates":dupacks,"duplicate_ack_events":duplicate_ack_events,
+                "fast_retransmit_candidates":fast_retransmit_candidates,"syn_retransmission_candidates":syn_retransmission_packets,
+                "ecn_packets":ecn_packets,"sack_packets":sorted(set(sack_packets)),"timestamp_option_packets":sorted(set(timestamp_packets)),
+                "keepalive_candidates":keepalive_candidates,
+                "ip_fragment_packets":sorted(set(ip_fragment_packets)),
+                "packet_signatures":[{
+                    "signature":"|".join((str(src[0]),str(src[1]),str(dst[0]),str(dst[1]),str(m["seq"]),str(m["ack"]),str(m["flags_raw"]),str(m["payload_length"]),str(m.get("payload_sha256","")))),
+                    "packet_index":p.index,"timestamp":p.timestamp,
+                    "anchor_eligible":bool(m["payload_length"]>0 or any(flag in m["flags"] for flag in ("SYN","FIN","RST")))
+                } for p,src,dst,m in items],
+                "stream_analysis":stream_public,"issues":[f["code"] for f in findings if f["severity"] in ("warning","error")],"findings":findings,
+            })
+    result.sort(key=lambda x:(-len(x["issues"]),-x["packets"]))
+    return result
