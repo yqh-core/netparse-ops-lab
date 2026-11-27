@@ -1,0 +1,182 @@
+################ Frame 2010 ################
+Info    : 58014 → 8504 [SYN] Seq=0 Win=42340 Len=0 MSS=1460 SACK_PERM TSval=549957613 TSecr=0 WS=2048
+Time    : epoch=1795679937.513083000  rel=4.031358000
+5-tuple : 192.168.220.70:58014 -> 192.168.220.82:8504   flags=[··········S·]
+Seq/Ack : seq_raw=2357207599  ack_raw=0
+Lengths : tcp.hdr=40  ip.hdr=20  ip.len=60  tcp.payload=0  cap_len=92
+Window  : raw16=42340  scale_mult=1  effective=42340
+Options : MSS=1460  WS.shift=11  TSval=549957613  TSecr=0  checksum_status=2  ack_rtt=
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  e2 9e 21 38 8c 80 22 2f  |..!8.."/|
+      00 00 00 00 a0 02 a5 64  |.......d|
+0034  3a 19 00 00 02 04 05 b4  |:.......|
+      04 02 08 0a 20 c7 af ed  |.... ...|
+0044  00 00 00 00 01 03 03 0b  |........|
+                               |        |
+
+################ Frame 2011 ################
+Info    : 8504 → 58014 [SYN, ACK] Seq=0 Ack=1 Win=28960 Len=0 MSS=1460 SACK_PERM TSval=549956706 TSecr=549957613 WS=512
+Time    : epoch=1795679937.513163000  rel=4.031438000
+5-tuple : 192.168.220.82:8504 -> 192.168.220.70:58014   flags=[·······A··S·]
+Seq/Ack : seq_raw=1944629134  ack_raw=2357207600
+Lengths : tcp.hdr=40  ip.hdr=20  ip.len=60  tcp.payload=0  cap_len=92
+Window  : raw16=28960  scale_mult=1  effective=28960
+Options : MSS=1460  WS.shift=9  TSval=549956706  TSecr=549957613  checksum_status=2  ack_rtt=0.000080000
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  21 38 e2 9e 73 e8 af 8e  |!8..s...|
+      8c 80 22 30 a0 12 71 20  |.."0..q |
+0034  29 06 00 00 02 04 05 b4  |).......|
+      04 02 08 0a 20 c7 ac 62  |.... ..b|
+0044  20 c7 af ed 01 03 03 09  | .......|
+                               |        |
+
+################ Frame 2012 ################
+Info    : 58014 → 8504 [ACK] Seq=1 Ack=1 Win=43008 Len=0 TSval=549957613 TSecr=549956706
+Time    : epoch=1795679937.513173000  rel=4.031448000
+5-tuple : 192.168.220.70:58014 -> 192.168.220.82:8504   flags=[·······A····]
+Seq/Ack : seq_raw=2357207600  ack_raw=1944629135
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=52  tcp.payload=0  cap_len=84
+Window  : raw16=21  scale_mult=2048  effective=43008
+Options : MSS=  WS.shift=  TSval=549957613  TSecr=549956706  checksum_status=2  ack_rtt=0.000010000
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  e2 9e 21 38 8c 80 22 30  |..!8.."0|
+      73 e8 af 8f 80 10 00 15  |s.......|
+0034  3a 11 00 00 01 01 08 0a  |:.......|
+      20 c7 af ed 20 c7 ac 62  | ... ..b|
+
+################ Frame 2013 ################
+Info    : GET /coreNetwork/system/v3/pcapPackage HTTP/1.1 
+Time    : epoch=1795679937.513271000  rel=4.031546000
+5-tuple : 192.168.220.70:58014 -> 192.168.220.82:8504   flags=[·······AP···]
+Seq/Ack : seq_raw=2357207600  ack_raw=1944629135
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=213  tcp.payload=161  cap_len=245
+Window  : raw16=21  scale_mult=2048  effective=43008
+Options : MSS=  WS.shift=  TSval=549957613  TSecr=549956706  checksum_status=2  ack_rtt=
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  e2 9e 21 38 8c 80 22 30  |..!8.."0|
+      73 e8 af 8f 80 18 00 15  |s.......|
+0034  3a b2 00 00 01 01 08 0a  |:.......|
+      20 c7 af ed 20 c7 ac 62  | ... ..b|
+---- first 48 payload bytes ----
+0044  47 45 54 20 2f 63 6f 72  |GET /cor|
+      65 4e 65 74 77 6f 72 6b  |eNetwork|
+0054  2f 73 79 73 74 65 6d 2f  |/system/|
+      76 33 2f 70 63 61 70 50  |v3/pcapP|
+0064  61 63 6b 61 67 65 20 48  |ackage H|
+      54 54 50 2f 31 2e 31 0d  |TTP/1.1.|
+
+################ Frame 2014 ################
+Info    : GET /coreNetwork/system/v3/pcapPackage HTTP/1.1  [TCP PDU reassembled in 2014]
+Time    : epoch=1795679937.513301000  rel=4.031576000
+5-tuple : 192.168.220.70:58014 -> 192.168.220.82:8504   flags=[·······AP···]
+Seq/Ack : seq_raw=2357207761  ack_raw=1944629135
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=58  tcp.payload=6  cap_len=90
+Window  : raw16=21  scale_mult=2048  effective=43008
+Options : MSS=  WS.shift=  TSval=549957613  TSecr=549956706  checksum_status=2  ack_rtt=
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  e2 9e 21 38 8c 80 22 d1  |..!8..".|
+      73 e8 af 8f 80 18 00 15  |s.......|
+0034  3a 17 00 00 01 01 08 0a  |:.......|
+      20 c7 af ed 20 c7 ac 62  | ... ..b|
+---- first 6 payload bytes ----
+0044  31 0d 0a 7b 0d 0a        |1..{..  |
+                               |        |
+
+################ Frame 2015 ################
+Info    : GET /coreNetwork/system/v3/pcapPackage HTTP/1.1 
+Time    : epoch=1795679937.513409000  rel=4.031684000
+5-tuple : 192.168.220.70:58014 -> 192.168.220.82:8504   flags=[·······AP···]
+Seq/Ack : seq_raw=2357207767  ack_raw=1944629135
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=322  tcp.payload=270  cap_len=354
+Window  : raw16=21  scale_mult=2048  effective=43008
+Options : MSS=  WS.shift=  TSval=549957613  TSecr=549956706  checksum_status=2  ack_rtt=
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  e2 9e 21 38 8c 80 22 d7  |..!8..".|
+      73 e8 af 8f 80 18 00 15  |s.......|
+0034  3b 1f 00 00 01 01 08 0a  |;.......|
+      20 c7 af ed 20 c7 ac 62  | ... ..b|
+---- first 48 payload bytes ----
+0044  31 30 32 0d 0a 22 61 63  |102.."ac|
+      63 65 73 73 5f 74 6f 6b  |cess_tok|
+0054  65 6e 22 3a 20 22 65 79  |en": "ey|
+      4a 68 62 47 63 69 4f 69  |JhbGciOi|
+0064  4a 49 55 7a 49 31 4e 69  |JIUzI1Ni|
+      49 73 49 6e 52 35 63 43  |IsInR5cC|
+
+################ Frame 2016 ################
+Info    : 8504 → 58014 [ACK] Seq=1 Ack=162 Win=30208 Len=0 TSval=549956707 TSecr=549957613
+Time    : epoch=1795679937.513439000  rel=4.031714000
+5-tuple : 192.168.220.82:8504 -> 192.168.220.70:58014   flags=[·······A····]
+Seq/Ack : seq_raw=1944629135  ack_raw=2357207761
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=52  tcp.payload=0  cap_len=84
+Window  : raw16=59  scale_mult=512  effective=30208
+Options : MSS=  WS.shift=  TSval=549956707  TSecr=549957613  checksum_status=2  ack_rtt=0.000168000
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  21 38 e2 9e 73 e8 af 8f  |!8..s...|
+      8c 80 22 d1 80 10 00 3b  |.."....;|
+0034  c8 17 00 00 01 01 08 0a  |........|
+      20 c7 ac 63 20 c7 af ed  | ..c ...|
+
+################ Frame 2017 ################
+Info    : 8504 → 58014 [ACK] Seq=1 Ack=168 Win=30208 Len=0 TSval=549956707 TSecr=549957613
+Time    : epoch=1795679937.513551000  rel=4.031826000
+5-tuple : 192.168.220.82:8504 -> 192.168.220.70:58014   flags=[·······A····]
+Seq/Ack : seq_raw=1944629135  ack_raw=2357207767
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=52  tcp.payload=0  cap_len=84
+Window  : raw16=59  scale_mult=512  effective=30208
+Options : MSS=  WS.shift=  TSval=549956707  TSecr=549957613  checksum_status=2  ack_rtt=0.000250000
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  21 38 e2 9e 73 e8 af 8f  |!8..s...|
+      8c 80 22 d7 80 10 00 3b  |.."....;|
+0034  c8 11 00 00 01 01 08 0a  |........|
+      20 c7 ac 63 20 c7 af ed  | ..c ...|
+
+################ Frame 2018 ################
+Info    : 8504 → 58014 [ACK] Seq=1 Ack=438 Win=31232 Len=0 TSval=549956707 TSecr=549957613
+Time    : epoch=1795679937.513554000  rel=4.031829000
+5-tuple : 192.168.220.82:8504 -> 192.168.220.70:58014   flags=[·······A····]
+Seq/Ack : seq_raw=1944629135  ack_raw=2357208037
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=52  tcp.payload=0  cap_len=84
+Window  : raw16=61  scale_mult=512  effective=31232
+Options : MSS=  WS.shift=  TSval=549956707  TSecr=549957613  checksum_status=2  ack_rtt=0.000145000
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  21 38 e2 9e 73 e8 af 8f  |!8..s...|
+      8c 80 23 e5 80 10 00 3d  |..#....=|
+0034  c7 01 00 00 01 01 08 0a  |........|
+      20 c7 ac 63 20 c7 af ed  | ..c ...|
+
+################ Frame 2020 ################
+Info    : HTTP/1.1 200 OK  (text/plain)
+Time    : epoch=1795679937.521807000  rel=4.040082000
+5-tuple : 192.168.220.82:8504 -> 192.168.220.70:58014   flags=[·······AP···]
+Seq/Ack : seq_raw=1944629135  ack_raw=2357208037
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=1086  tcp.payload=1034  cap_len=1118
+Window  : raw16=61  scale_mult=512  effective=31232
+Options : MSS=  WS.shift=  TSval=549956715  TSecr=549957613  checksum_status=2  ack_rtt=
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  21 38 e2 9e 73 e8 af 8f  |!8..s...|
+      8c 80 23 e5 80 18 00 3d  |..#....=|
+0034  f4 0a 00 00 01 01 08 0a  |........|
+      20 c7 ac 6b 20 c7 af ed  | ..k ...|
+---- first 48 payload bytes ----
+0044  48 54 54 50 2f 31 2e 31  |HTTP/1.1|
+      20 32 30 30 20 4f 4b 0d  | 200 OK.|
+0054  0a 44 61 74 65 3a 20 54  |.Date: T|
+      68 75 2c 20 32 36 20 4e  |hu, 26 N|
+0064  6f 76 20 32 30 32 36 20  |ov 2026 |
+      30 37 3a 35 38 3a 35 37  |07:58:57|
+
+################ Frame 2021 ################
+Info    : 58014 → 8504 [ACK] Seq=438 Ack=1035 Win=45056 Len=0 TSval=549957622 TSecr=549956715
+Time    : epoch=1795679937.521812000  rel=4.040087000
+5-tuple : 192.168.220.70:58014 -> 192.168.220.82:8504   flags=[·······A····]
+Seq/Ack : seq_raw=2357208037  ack_raw=1944630169
+Lengths : tcp.hdr=32  ip.hdr=20  ip.len=52  tcp.payload=0  cap_len=84
+Window  : raw16=22  scale_mult=2048  effective=45056
+Options : MSS=  WS.shift=  TSval=549957622  TSecr=549956715  checksum_status=2  ack_rtt=0.000005000
+---- raw TCP segment bytes (file offset 0x24) ----
+0024  e2 9e 21 38 8c 80 23 e5  |..!8..#.|
+      73 e8 b3 99 80 10 00 16  |s.......|
+0034  3a 11 00 00 01 01 08 0a  |:.......|
+      20 c7 af f6 20 c7 ac 6b  | ... ..k|
+
