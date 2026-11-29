@@ -1,0 +1,806 @@
+SOURCE FILE: network_protocol_analysis_research_report(1).docx
+SOURCE SIZE: 56,618 bytes
+SOURCE SHA-256: be924a641886f8ff42432adc92a989a13cc238d7c8036a460803b98bcfba0403
+SOURCE EDITION: 11 pages; research baseline 2026-11-27; 308 research/design records
+EXTRACTION TYPE: searchable text extraction from the DOCX. This text file does not preserve original DOCX styles, layout, embedded objects, or exact pagination. Keep the original DOCX as the authoritative source.
+
+================================================================
+
+<PARSED TEXT FOR PAGE: 1 / 11>
+                                                      数通协议深度解析平台｜第一轮调研报告
+
+
+
+
+数通协议
+
+深度解析平台
+竞品调研、开源基座评估与 TCP 首协议技术方案
+
+
+第一轮研究与决策稿
+
+研究日期：2026 年 11 月 27 日
+
+研究范围：国际开源项目、商业分析产品、国内工具、IETF/RFC、Wireshark 字段参考与抓包样本
+
+研究数据：308 条研究/设计记录（不是 308 个独立成熟产品）
+
+
+
+
+本报告的决策原则
+
+优先复用成熟解析内核，不从零重写全部协议；以协议标准定义字段，以差分对照和可复现样本验收；先完成后端解析的正确
+
+性与可扩展性，再投入前端视觉和交互。
+
+
+
+
+                        研究基线 2026-11-27 | 内部研究稿 | 1
+<PARSED TEXT FOR PAGE: 2 / 11>
+                                                                       数通协议深度解析平台｜第一轮调研报告
+
+0. 执行摘要
+这不是单一 PCAP 查看器需求，而是一套可持续扩展的协议解码与语义分析系统。目标能力应拆成：报文容器读取、分层协议
+
+解码、字段级字节映射、跨包/跨方向状态分析、异常诊断、结构化输出和可视化。每种协议必须独立通过标准字段、偏移/长
+
+度、合法性、异常样本及差分测试验收。
+
+    决策项                        当前结论                               原因
+
+                                                                  前者应用层覆盖广、C++/Unlicense；后者
+
+                               PcapPlusPlus 与 GoPacket 做同题 PoC，   Go/BSD-3 且已找到 OSPFv2、DHCPv4、
+    主解析基座
+                               暂不拍板                               DNS 的源码实现。两者对目标协议覆盖各有
+
+                                                                  缺口。
+
+                                                                  与 Wireshark 共用 dissector；支持
+
+    参照解析器                      TShark                             JSON/PDML/fields/raw hex 输出，适合建
+
+                                                                  立差分 oracle。
+
+                               TCP 深度解码（先搭最小 Ethernet/IPv4 输      能同时验证位字段、变长 options、校验、
+    第一协议
+                               入链）                                流重组、会话状态与 UI 字节映射。
+
+                               Scapy、Kaitai                       分别承担测试报文生成、字段 schema 描
+    辅助技术
+                               Struct/Construct、BER/ASN.1 codec   述、SNMP BER 解码补充。
+
+                                                                  静态路由不是单一线上的报文协议；CLI 文
+    CLI/静态路由                   TextFSM + NTC Templates 独立子系统
+                                                                  本解析与二进制 PCAP 解析要分开。
+
+                                                                  先冻结字段模型、错误模型和协议插件接
+    前端策略                       后端稳定后再做 Web UI
+                                                                  口，避免 UI 反向绑死解析器。
+
+
+
+
+关键判断
+     “协议已识别”不等于“协议已深度解析”。Arkime 明确区分 classifier 与 parser：classifier 只打标签，parser 才提取
+
+      结构化字段。今后协议覆盖率必须按字段级 parser 统计，不能用协议识别数量充数。[R10]
+
+     TCP Window、Window Scale、MSS、MTU 不是同一层的字段。必须分别展示报文原始值、握手协商上下文、由上下文
+
+      计算的有效值，以及 IP/路径层 MTU 证据。[R1][R2][R5]
+
+     SNMPv3 authPriv 的 scoped PDU 可能加密；没有密钥时只能显示可见的外层结构并明确标为 encrypted，不得伪造内部
+
+      PDU 解码结果。[R4]
+
+     HTTP/1.1、HTTP/2、HTTP/3 解码路径不同；HTTP/3 基于 QUIC/UDP，而不是 TCP。首期 HTTP 应锁定明文
+
+      HTTP/1.1，再分阶段扩展。[R15][R16]
+
+
+
+
+                                   研究基线 2026-11-27 | 内部研究稿 | 2
+<PARSED TEXT FOR PAGE: 3 / 11>
+                                                                                 数通协议深度解析平台｜第一轮调研报告
+
+1. 需求边界与系统分层
+1.1 必须区分的解析对象
+对象                 输入示例                                处理方式                           是否属于 packet dissector
+
+                   PCAP、PCAPNG、HEX、实时抓                 按网络层次和协议标准逐字节/逐
+线上报文/抓包                                                                               是
+                   包                                   位解析，记录 offset/length
+
+                   TCP flow、DNS transaction、
+                                                       跨包重组、请求响应关联、握手协
+协议会话               DHCP exchange、FTP                                                  是，但属于流/会话层
+                                                       商与状态机
+                   control/data
+
+                   show ip route、display ip            TextFSM/NTC Templates/Genie
+设备 CLI 文本                                                                             否，单独 CLI parser
+                   routing-table、接口/邻居输出               或厂商解析器
+
+                   NETCONF/RESTCONF/YANG               直接解析 JSON/XML/YANG 模           否，单独 management data
+结构化管理接口
+                   RIB、接口状态                            型，优先于 CLI scraping             adapter
+
+
+
+
+因此，“静态路由”建议做成 Route Data Parser：先支持常见设备输出（Cisco、Huawei、H3C、Juniper），再支持结构化
+
+接口。路由表项至少包括 VRF、地址族、前缀/掩码、下一跳、出接口、优先级/管理距离、metric、路由来源、
+
+flags、age/time 等；具体字段由厂商和数据源定义。
+
+
+1.2 目标架构
+层次                            模块                                            职责与输出
+
+                                                                            PCAP/PCAPNG 读取、原始 HEX 粘贴、可选实
+
+L0 输入                         File/Hex/Live Capture Adapter                 时抓包；保留 capture metadata、
+
+                                                                            timestamp、interface、snaplen。
+
+                                                                            区分 Ethernet、Linux SLL/SLL2、RAW IP 等
+
+L1 容器                         Capture Reader                                linktype；不把 PCAP 容器格式误认为网络协
+
+                                                                            议。
+
+                                                                            Ethernet/VLAN → IPv4/IPv6/ARP/ICMP →
+
+L2-L4 解码                      Layer Decoder Registry                        TCP/UDP；每层解析均消费明确切片并返回
+
+                                                                            offset、length、remaining bytes。
+
+                                                                            IP 分片重组、TCP 双向五元组流重组、乱序/重
+L4.5 状态                       Fragment & Flow Engine
+                                                                            复/重传/重叠策略；原始单包视图始终保留。
+
+                                                                            DNS、DHCP、HTTP、FTP、SNMP、OSPF 等
+
+L5-L7 解码                      Application Protocol Plugins                  协议插件；支持端口、IP Protocol number、
+
+                                                                            内容签名和上下文识别。
+
+                                                                            字段树、原始 bytes、bit offset、bit length、
+
+字段归一化                         Field Schema + Diagnostic Model               raw value、decoded value、单位、RFC、校
+
+                                                                            验状态、警告、子字段。
+
+                                                                            统一 JSON schema、过滤、批量分析、导出、
+
+应用接口                          Analysis API                                  session APIs；版本化 schema，避免前端依赖
+
+                                                                            引擎私有字段名。
+
+
+                                  研究基线 2026-11-27 | 内部研究稿 | 3
+<PARSED TEXT FOR PAGE: 4 / 11>
+                                                                                            数通协议深度解析平台｜第一轮调研报告
+
+层次                                       模块                                            职责与输出
+
+                                                                                       十六进制/ASCII 字节窗、字段树、字段详情、
+
+前端                                       Byte View + Protocol Tree + Field Inspector   点击双向高亮、异常面板、过滤器、会话时间
+
+                                                                                       线。
+
+                                                                                       规范样本、边界/畸形包、字段覆盖、偏移回
+质量体系                                     Golden PCAP + Differential + Fuzz
+                                                                                       归、与 TShark 对照、模糊测试。
+
+
+
+
+2. 竞品与开源基座评估
+第一轮整理 24 项工具/产品、60 个 GitHub 候选仓库。成熟竞品矩阵与仓库发现池分别列在 Excel。这里仅展开最有参考价值
+
+的项目；长尾候选仅代表搜索命中，不表示已完成代码质量、活跃度或许可证审计。
+
+项目                          类别/许可要点                              核心价值                            建议用法
+
+                                                                 最强字段解码参照；dissector、协议           作为 oracle 与测试基准；集成/分发
+Wireshark / TShark          成熟完整协议分析器；GPL 系列许可
+                                                                 树、过滤器和专家信息体系成熟                  前做 GPL 合规评估
+
+                                                                 PCAP 读取、抓包、解析/构造；
+
+                                                                 IPv4/IPv6/ARP/TCP/UDP/DHCP/DN   主基座候选之一；补 OSPF/SNMP 前
+PcapPlusPlus                C++ 库；Unlicense
+                                                                 S/FTP/HTTP headers/ASN.1/BGP    先确认项目自身协议表和字段深度
+
+                                                                 等
+
+                                                                 已有 OSPFv2、DHCPv4、DNS；           主基座候选之一；PoC 重点测 TCP
+GoPacket                    Go 库；BSD-3-Clause
+                                                                 TCP stream assembly 组件          options 与字段 offset 完整度
+
+                                                                                                 测试样本和异常包生成；不是默认生
+Scapy                       Python 框架；GPLv2                      多协议报文构造、解码、PCAP 读写
+                                                                                                 产吞吐内核
+
+                                                                 DHCP/DNS/FTP/HTTP/SNMP 等        为应用层语义、事务和跨包关联提供
+Zeek                        语义分析框架
+                                                                 analyzer；会话/事件型输出               参照
+
+                                                                 TCP stream reassembly、IP
+                                                                                                 畸形报文健壮性、流重组和协议识别
+Suricata                    IDS/IPS/NSM 引擎；GPL 相关                fragment、HTTP/DNS/DHCP/FTP/
+                                                                                                 的参照
+                                                                 SNMP app parsers
+
+                                                                 Session JSON、查询与浏览器 UI；         产品搜索字段、Session 数据模型和
+Arkime                      PCAP 搜索分析平台；Apache-2.0
+                                                                 203 种协议，但部分只是 classifier        UI 信息架构参考
+
+                                                                 整合 PCAP 上传、Zeek、Suricata、       学习系统级数据管线，不建议整套作
+Malcolm                     组合式流量分析套件
+                                                                 Arkime、OpenSearch               为轻量内核 fork
+
+                            Wireshark WASM 封装；GPLv2              浏览器/Node 端协议树与 Wireshark        研究浏览器解码方式；注意 GPL/包
+Wiregasm
+                            derivative                           解析能力                            体/性能
+
+                            DSL + 多语言 parser 生成；编译器              用 schema 描述字节、位域、条件长            协议字段定义与代码生成辅助，不能
+Kaitai Struct
+                            GPLv3+，runtime 分别看许可                 度、重复结构                          代替状态机/流重组
+
+                                                                 16 种电力通信协议字段表、Hex 双             强烈借鉴字段与字节联动、parser
+                            中国电力通信桌面工具；README 声
+南网协议解析工具                                                         向高亮、批量解析、校验/组帧/时序               registry、测试报告 UX；领域不等于
+                            明 MIT
+                                                                 图                               TCP/IP 通用解析
+
+                            中文设备 CLI 工具；README 声明                TextFSM + 规则表，解析华               借鉴静态路由/设备基线 CLI 子系统；
+Network Baseline Analysis
+                            MIT                                  为/H3C/Cisco/锐捷设备日志              不是 PCAP parser
+
+                                                                 浏览器上传、Wireshark 风格              产品工作流和 UX 竞品；闭源，不作
+PacketSafari / CloudShark   商业 Web PCAP 分析产品
+                                                                 filter、Hex、流、时间线与协作             为代码依赖
+
+
+                                           研究基线 2026-11-27 | 内部研究稿 | 4
+<PARSED TEXT FOR PAGE: 5 / 11>
+                                                                         数通协议深度解析平台｜第一轮调研报告
+
+
+
+
+2.1 初步选择矩阵
+ 维度                   PcapPlusPlus                 GoPacket                 TShark
+
+ 语言/生态                C++，可经 C ABI/服务封装            Go，服务化/并发较方便             C 二进制进程/共享生态
+
+                      IP/ARP/TCP/UDP/DHCP/DNS/     已找到 OSPFv2、DHCPv4、
+ 已确认协议特征                                                                    大量成熟 dissector，覆盖最广
+                      FTP/HTTP headers/ASN.1/BGP   DNS、TCP 等层
+
+                                                   有 tcpassembly 组件；需验证行
+ TCP stream           需 PoC 验证重组 API 适配与语义                                  成熟协议重组能力
+                                                   为与边界
+
+                      官方 v25.05 list 未列出           OSPFv2 已找到实现；SNMP 未找
+ SNMP / OSPF                                                                有 SNMP/OSPF dissector
+                      OSPF/SNMP                    到核心实现证据
+
+                      Unlicense，商业使用相对友好，                                   GPL 系列，适合参照，闭源集成要
+ 许可初判                                              BSD-3-Clause，商业集成友好
+                      仍需审查依赖                                                法务评估
+
+                                                                            oracle/reference，不先作为产品
+ 当前定位                 首选 PoC A                     首选 PoC B
+                                                                            核心
+
+
+
+
+最终选择不是“谁支持协议多”，而是：单帧字段完整度、bit offset 正确性、可变长 options、畸形包安全、流重组、扩展插
+
+件难度、跨平台、性能、许可证总成本及我们是否能控制输出 schema。
+
+
+3. TCP 深度解析：首个协议的字段验收规范
+基准规范采用 RFC 9293（2022），而不是仅照搬旧 RFC 793 的图。RFC 9293 明确更新 TCP 控制位定义，并规范固定头部与
+
+Options；扩展选项需叠加 RFC 7323（Window Scale/Timestamp）、RFC 2018（SACK）、RFC 3168（ECN）等。[R1][R2]
+
+[R3][R4]
+
+ Byte Offset          字段                           长度                       规范解释 / 展示要求
+
+                                                                            原始 unsigned 值；附加显示
+
+ 0-1                  Source Port                  16 bits                  service 名称，但 service 名称不能
+
+                                                                            替代原始端口值。
+
+ 2-3                  Destination Port             16 bits                  原始 unsigned 值；同上。
+
+                                                                            SYN 时表示 ISN；非 SYN 时表示该
+
+                                                                            segment 首字节序列号。显示
+ 4-7                  Sequence Number              32 bits
+                                                                            raw decimal/hex，并在 flow 视
+
+                                                                            图中可换算相对序列号。
+
+                                                                            ACK=1 时表示下一期望序列号；
+
+ 8-11                 Acknowledgment Number        32 bits                  ACK=0 时仍保留原始字段，但不
+
+                                                                            要解释为有效确认号。
+
+                                                                            单位为 32-bit words；header
+
+                                                                            length = value × 4 bytes。基础
+ 12 高 4 bit           Data Offset                  4 bits
+                                                                            值 5 即 20 bytes；合法范围需结合
+
+                                                                            可用数据校验。
+
+
+
+                                    研究基线 2026-11-27 | 内部研究稿 | 5
+<PARSED TEXT FOR PAGE: 6 / 11>
+                                                                            数通协议深度解析平台｜第一轮调研报告
+
+Byte Offset    字段                            长度                                规范解释 / 展示要求
+
+                                                                               按 RFC 9293 位图保留 raw bit
+12 低 4 bit     Reserved                      4 bits
+                                                                               pattern；非零时提示，不丢弃。
+
+                                                                               CWR、ECE、URG、ACK、PSH、
+
+                                                                               RST、SYN、FIN；逐位展示并显
+13             Control Flags                 8 bits
+                                                                               示组合。旧 NS 位需按 RFC 9293
+
+                                                                               的保留位/历史定义谨慎呈现。
+
+                                                                               无符号原始接收窗口字段。该值不
+
+14-15          Window                        16 bits                           是自动乘过 Window Scale 的结
+
+                                                                               果；保存 raw value。
+
+                                                                               TCP 头+数据+IP pseudo-header
+
+                                                                               的 16-bit one’s complement
+16-17          Checksum                      16 bits
+                                                                               checksum。要标记校验范围和结
+
+                                                                               果。
+
+                                                                               仅当 URG=1 时有意义；解释需结
+18-19          Urgent Pointer                16 bits
+                                                                               合序列空间和 RFC 6093。
+
+                                                                               由 Data Offset 决定上限；解析
+
+                                                                               EOL/NOP/Kind-Length-Value、
+20-60          Options + Padding             0-40 bytes
+                                                                               unknown options 和 padding；
+
+                                                                               保留每项独立 byte range。
+
+                                                                               payload 起点必须由 Data Offset
+Header End     Payload                       可变长
+                                                                               推导，不可写死 20 bytes。
+
+
+
+
+3.1 最容易出错的几个字段关系
+概念             所在位置                          应该如何显示                            不能做的错误
+
+Raw Window     TCP 固定头 16-bit 字段             每包原始无符号窗口值                        不能一律显示成放大后的窗口
+
+                                             单独显示选项值；完整三次握手后显                  缺少握手/单向未协商时不能推断
+Window Scale   TCP Option，SYN 协商
+                                             示每个方向有效 shift 和计算窗口               effective window
+
+                                             显示对端通告 MSS；可补充
+                                                                               MSS 不是 TCP 固定头字段，也不是
+MSS            TCP Option，Kind=2 Len=4       effective send MSS 公式和协议上下
+                                                                               当前链路 MTU
+                                             文
+
+                                             IP 总长度、分片字段、DF、ICMP               不能把 MTU 作为 TCP header 字段
+
+MTU / PMTU     链路/IP 路径层                     Packet Too Big/Fragmentation      直接显示；不能从单个 TCP 包凭空
+
+                                             Needed 和证据来源分开显示                  推断 Path MTU
+
+                                             说明计算还需要源/目的 IP、
+TCP Checksum   TCP 头/数据+IP pseudo-header                                       不能只对 TCP 字节单独计算校验和
+                                             protocol、TCP length
+
+                                             原始 frame/segment 与重组 stream       不能把重组后的字节误认为单个
+Reassembly     TCP flow 层
+                                             两种视图并存                            frame 中存在
+
+
+
+
+                               研究基线 2026-11-27 | 内部研究稿 | 6
+<PARSED TEXT FOR PAGE: 7 / 11>
+                                                                                数通协议深度解析平台｜第一轮调研报告
+
+3.2 TCP Options 第一批字段
+    Option                 Kind                          典型长度                      处理要求
+
+                                                                                   结束 option 列表；剩余 header
+    End of Option List     0                             1 byte
+                                                                                   bytes 按 padding 解释并检查。
+
+    No-Operation           1                             1 byte                    单字节对齐，不含 length。
+
+                                                                                   Kind/Length + 16-bit MSS；一般出
+    Maximum Segment Size   2                             4 bytes
+                                                                                   现在 SYN。
+
+                                                                                   Kind/Length + shift count；只有
+    Window Scale           3                             3 bytes
+                                                                                   SYN 协商有效，需双向握手上下文。
+
+    SACK Permitted         4                             2 bytes                   SYN 协商选项。
+
+                                                                                   按 left/right edge block 成对解析；
+    SACK                   5                             可变
+                                                                                   长度不合法必须报错。
+
+                                                                                   TSval/TSecr 两个 32-bit 数值；跨包
+    Timestamp              8                             10 bytes
+                                                                                   关系另行呈现。
+
+                                                                                   不得丢弃；原样显示
+
+    Unknown/Experimental   其他                            按 option length           Kind/Length/Data/byte range，并
+
+                                                                                   给 Unknown 状态。
+
+
+
+
+3.3 TCP 测试验收门槛
+       固定头字段覆盖率：RFC 9293 的每一个字段、位宽、偏移、长度与字节序都有机器可读定义；每条字段能回溯到原始
+
+        bytes。
+
+       变长头部：Data Offset=5/最大值、Options 混排、EOL/NOP、未知 option、错误 length、截断 options 全部测试。
+
+       会话上下文：三次握手完整/部分捕获/中途加入/单向捕获；Window Scale 必须尊重握手协商状态。
+
+       校验逻辑：IPv4/IPv6 pseudo-header、奇数 payload 长度、非法 checksum、checksum offload 造成的捕获端假阳性。
+
+       流行为：重传、乱序、重复、重叠片段、序列号回绕、FIN/RST、零窗口和 zero-window probe。
+
+       安全性：所有长度字段都必须先做边界检查；无论畸形输入如何都不能崩溃、越界或无限递归。
+
+       差分验收：对每份 golden PCAP 与同版本 TShark 比较字段值；差异必须有解释（如显示过滤字段派生、校验 offload、
+
+        启发式判定差别）。
+
+
+4. 首批协议推进顺序
+    次序                     协议/模块                         原因                        阶段完成定义
+
+                                                                                   读包稳定，timestamp/interface/
+                                                         所有后续协议都依赖 capture
+    0                      PCAP/PCAPNG + Ethernet 最小层                              captured length/original length 保
+                                                         container 和 linktype
+                                                                                   留
+
+                                                         TCP 解析离不开上下层地址和
+    1                      IPv4 + TCP 固定头                                          单包所有固定字段和位域准确映射
+                                                         protocol/length 信息
+
+                                                                                   option registry、checksum、SYN
+                                                         体现真正深度解析能力；先建立可复
+    2                      TCP Options + 校验 + TCP flow                             negotiation、stream reassembly
+                                                         用状态模型
+                                                                                   和畸形包门槛通过
+
+
+                                        研究基线 2026-11-27 | 内部研究稿 | 7
+<PARSED TEXT FOR PAGE: 8 / 11>
+                                                                                                         数通协议深度解析平台｜第一轮调研报告
+
+次序                                     协议/模块                                 原因                              阶段完成定义
+
+                                                                                                             DNS name
+                                                                             字段清晰，能验证 TLV/压缩指针/嵌
+3                                      UDP + DNS                                                             compression、RR/RDLENGTH、
+                                                                             套数据和事务关联
+                                                                                                             EDNS0、TCP DNS framing 正确
+
+                                                                                                             DHCP option
+                                                                             覆盖 TLV options、可变长度硬件地
+4                                      DHCP + ARP                                                            overload/concatenation；ARP
+                                                                             址和跨包事务
+                                                                                                             HLEN/PLEN 动态偏移
+
+                                                                             用户目标路由协议；不同 OSPF                Hello/DBD/LSR/LSU/LSAck、LSA
+5                                      OSPFv2（后续 OSPFv3）
+                                                                             packet type 与 LSA 嵌套结构复杂        类型、校验/认证可识别
+
+                                                                                                             Get/Response/GetBulk/Trap/
+                                                                             BER TLV 和 OID/VarBind 解析；
+6                                      SNMPv1/v2c/v3                                                         Inform 等 PDU；SNMPv3
+                                                                             SNMPv3 有安全层/加密边界
+                                                                                                             encrypted subtree 正确标识
+
+                                                                                                             分段请求头、chunked、重复字
+                                                                             应用协议要先依赖 TCP
+7                                      HTTP/1.1 + FTP                                                        段/消息边界、FTP control/data 关
+                                                                             reassembly；HTTP/2/3 再单独增量
+                                                                                                             联
+
+                                                                                                             TextFSM/NTC Templates 解析常用
+独立支线                                   Static Route CLI / YANG               不是单一 wire protocol
+                                                                                                             厂商输出；结构化 YANG 接口优先
+
+
+
+
+规范更新关系必须进入 Parser Spec，而不能只摘抄基础 RFC：OSPFv2 的 RFC 2328 被 RFC 9355（BFD Strict-Mode）与 RFC
+
+9454（术语更新，DD 包中的 MS bit 改称 Leader/L bit）更新；DNS 的 RFC 1035 被 RFC 9619 更新，OPCODE=0 时
+
+QDCOUNT 不得大于 1；HTTP/1.1 的 RFC 9112 被 2026 年 3 月发布的 RFC 9931 补充了协议升级/转换阶段的安全要求。字段
+
+表和合法性测试应跟踪这些更新，而不是只按旧版本字段图实现。[R27][R28][R29][R30]
+
+
+5. 统一字段模型与 API 输出设计
+每个协议 plugin 不应该直接返回 UI 私有格式。建议先定义统一 Field Node，再由 API 层归一化。推荐字段如下：
+
+字段                                                  含义                                            备注
+
+field_id / protocol_id                              稳定唯一标识，如 tcp.window                           不能依赖中文显示名；便于版本升级/测试引用
+
+name_en / name_zh                                   英文规范名称和中文显示名称                                 支持术语表、语言切换
+
+layer / parent_id / children                        层次结构                                          协议树可嵌套字段与子字段
+
+                                                                                                  保存绝对 packet offset 与相对当前 protocol
+byte_offset / bit_offset                            相对 frame 的字节/位偏移
+                                                                                                  offset；bit offset 不能只存 byte
+
+bit_length / byte_length                            字段长度                                          对于非整字节字段，必须精确保存 bit length
+
+raw_bytes_hex / raw_value                           线上原始 bytes 和未解释数值                             不得只保留 format 后字符串
+
+decoded_value / display_value / unit                解析/格式化后的结果                                    MAC/IP/enum/flags/时间等
+
+                                                                                                  如 scaled window、relative seq、RTT；记录依
+semantic_value / derivation                         由会话状态计算出的派生值
+                                                                                                  赖数据包/公式
+
+                                                    valid、invalid、truncated、unknown、
+status / diagnostics                                                                              每个诊断包含代码、严重性、offset、说明
+                                                    encrypted、unverified 等
+
+spec_refs / registry_refs                           RFC、IANA、厂商规范引用                               可点击跳转；版本固定，保留规范版本与勘误记录
+
+                                                                                                  端口匹配、内容启发式、明确协议号等识别路径必
+confidence / decode_path                            解析依据和置信度
+                                                                                                  须可见
+
+
+                                                        研究基线 2026-11-27 | 内部研究稿 | 8
+<PARSED TEXT FOR PAGE: 9 / 11>
+                                                                             数通协议深度解析平台｜第一轮调研报告
+
+
+
+建议 API 保留双视图：`packet_tree`（单帧严格字段树）与 `flow_analysis`（会话级推导）。协议层的 raw packet bytes
+
+必须不可变；重组 stream、归一化 header 与推导指标都作为独立对象。
+
+
+6. 正确性、测试和版本治理
+    测试类别                          样本来源/构造                                必须保留的证据
+
+                                  Wireshark SampleCaptures、规范中的示例、       原始文件、来源 URL、SHA-256、linktype、
+    标准样本
+                                  厂商公开 PCAP                              解析版本
+
+    合成报文                          Scapy 或自有 packet builder 按 schema 生成   输入参数、期望 bytes、期望字段、构造器版本
+
+                                  长度过短、TLV 长度越界、option length 错
+    畸形报文                                                                 预期错误代码/offset，不崩溃/无越界
+                                  误、循环 DNS 压缩指针
+
+                                                                         字段级 diff、known exception 列表、工具版
+    差分测试                          同一 PCAP 送入自有解析器和固定版本 TShark
+                                                                         本
+
+                                  字段长度/计数/位域随机化、AFL/libFuzzer/
+    属性测试/Fuzz                                                            crash corpus、最小化输入、回归测试用例
+                                  Go fuzz
+
+                                  不同 frame 数、大小、协议比例、PCAPNG              吞吐、峰值内存、CPU、p50/p95 时间；先准
+    性能测试
+                                  block 类型                               确再优化
+
+
+
+
+每种协议发布必须有 Parser Spec、字段覆盖清单、合法/畸形样本、测试报告、已知限制和版本变更记录。不能以“样本看起
+
+来能解析”代替规范覆盖证明。
+
+
+7. 许可与复用边界
+     PcapPlusPlus 的官方特性页列出协议能力并标注 Unlicense；仍要对其依赖库、捕获 backend 和实际分发包做完整
+
+      SBOM/许可证扫描。[R7]
+
+     GoPacket 项目声明 BSD-3-Clause，适合纳入候选；实际代码和间接依赖仍需要锁定版本并扫描。
+
+     Wireshark/TShark 及 Wiregasm 与 GPL 相关，特别适合参照测试，但将其代码/库合并进闭源分发物前应完成法务评估；
+
+      单独启动外部程序也不应被未经评估地断言“自动规避许可义务”。[R8]
+
+     Scapy GPLv2；nDPI 存在双许可 dissector；NetworkMiner 有 GPL/商业授权路径。不要在未审查许可前将它们作为产品
+
+      内核。
+
+     TextFSM Apache 2.0；NTC Templates 的项目许可仍应按仓库当前 LICENSE 逐项确认，模板集合与解析器引擎要分开记
+
+      录。[R13][R14]
+
+
+8. 下一步执行计划与退出标准
+    工作包                 执行内容                           交付物                       退出标准
+
+                        固定 PcapPlusPlus 与 GoPacket 版
+                                                                                 关键风险可解释；确定 PoC 可运行
+    WP0：依赖准入            本；检查代码、API、许可证、活跃              候选技术评估记录 + SBOM 初稿
+                                                                                 环境
+                        度、测试和平台
+
+
+
+
+                                    研究基线 2026-11-27 | 内部研究稿 | 9
+<PARSED TEXT FOR PAGE: 10 / 11>
+                                                                                                    数通协议深度解析平台｜第一轮调研报告
+
+    工作包                             执行内容                             交付物                               退出标准
+
+                                    准备 20-30 个 TCP/IPv4 PCAP、合成
+
+    WP1：共同测试框架                      样本和 edge corpus；固定 TShark        Golden PCAP v0.1 + 期望字段 JSON      每个输入可重现、可校验 SHA256
+
+                                    版本
+
+                                                                                                       至少 100% 覆盖基础 header 字段；
+                                    两引擎解析相同样本；提取全部 TCP               字段覆盖矩阵、正确率/差异清单、
+    WP2：同题 PoC                                                                                         options 和 malformed 样本差异可
+                                    字段/options/offset/length/错误      性能基线
+                                                                                                       解释
+
+                                    评估 C++/Go 主基座与 API               Architecture Decision Record      依据证据选定主引擎，不因个人偏好
+    WP3：确定引擎
+                                    adapter、SNMP 补充策略                （ADR-001）                         选型
+
+                                    实现固定头、options、checksum、
+    WP4：TCP production parser                                        TCP Parser v1 + 自动化测试             字段/偏移/异常/差分门槛全过
+                                    diagnostics、flow state
+
+                                    冻结统一 JSON schema、错误状                                               前端只依赖规范化 API，不依赖具体
+    WP5：前端设计输入                                                       API schema 与交互线框规范
+                                    态、层级和 offset contract                                              解析库
+
+
+
+
+本轮完成范围与未完成事项
+本轮已完成桌面/网页/开源/规范资料的第一轮检索与分类，形成 308 条可追踪研究/设计记录（24 项工具/产品、60 个 GitHub
+
+候选仓库、79 条 RFC/标准、62 个字段定义、40 个回归测试场景、31 项官方资料、12 个 PCAP 样本来源/条目），并给出技术
+
+路线、首协议字段表、架构和测试门槛。这里的 308 是研究与工程设计记录，不代表 308 个独立竞品，也不代表所有仓库都完
+
+成了源码级审计。尚未完成：60 个 GitHub 候选的逐仓库深审；全部 RFC 勘误/更新关系核对；所有字段定义的规范逐段引
+
+用；PCAP 实际下载/哈希；PcapPlusPlus/GoPacket 的本地构建与同题运行。因此本报告是有证据的第一轮选型稿，不宣称
+
+已经完成 200 个成熟竞品的源码级审计，也不宣称代码 PoC 已通过。
+
+下一轮应直接执行 WP0/WP1：把候选依赖固定版本、跑通两引擎、用同一批 TCP PCAP 对照字段级结果。只有看到真实的字
+
+段覆盖和畸形包行为，才能做最终主引擎决策。
+
+
+附录 A：关键来源
+      [R1] RFC 9293 — Transmission Control Protocol (TCP) — https://www.rfc-editor.org/rfc/rfc9293.html
+
+      [R2] RFC 7323 — TCP Extensions for High Performance — https://www.rfc-editor.org/rfc/rfc7323.html
+
+      [R3] RFC 2018 — TCP Selective Acknowledgment Options — https://www.rfc-editor.org/rfc/rfc2018.html
+
+      [R4] RFC 3414 — SNMPv3 USM — https://www.rfc-editor.org/rfc/rfc3414.html
+
+      [R5] RFC 1191 — Path MTU Discovery — https://www.rfc-editor.org/rfc/rfc1191.html
+
+      [R6] RFC 2328 — OSPF Version 2 — https://www.rfc-editor.org/rfc/rfc2328.html
+
+      [R7] PcapPlusPlus v25.05 Feature Overview — https://pcapplusplus.github.io/docs/v25.05/features
+
+      [R8] TShark manual — https://www.wireshark.org/docs/man-pages/tshark.html
+
+      [R9] Wireshark licensing information — https://github.com/wireshark/wireshark/blob/master/COPYING
+
+      [R10] Arkime supported protocols / parsers vs classifiers — https://arkime.com/protocols
+
+      [R11] Zeek protocol analyzers — https://docs.zeek.org/en/current/reference/zeekscript/proto-analyzers.html
+
+      [R12] Suricata protocol rule support — https://docs.suricata.io/en/latest/rules/intro.html
+
+      [R13] Google TextFSM — https://github.com/google/textfsm
+
+      [R14] NTC Templates — https://ntc-templates.readthedocs.io/en/latest/
+
+                                                 研究基线 2026-11-27 | 内部研究稿 | 10
+<PARSED TEXT FOR PAGE: 11 / 11>
+                                                                                            数通协议深度解析平台｜第一轮调研报告
+   [R15] RFC 9112 — HTTP/1.1 — https://www.rfc-editor.org/rfc/rfc9112.html
+
+   [R16] RFC 9114 — HTTP/3 — https://www.rfc-editor.org/rfc/rfc9114.html
+
+   [R17] RFC 2131 — DHCP — https://www.rfc-editor.org/rfc/rfc2131.html
+
+   [R18] RFC 2132 — DHCP Options — https://www.rfc-editor.org/rfc/rfc2132.html
+
+   [R19] RFC 1035 — DNS — https://www.rfc-editor.org/rfc/rfc1035.html
+
+   [R20] Wireshark Sample Captures — https://wiki.wireshark.org/SampleCaptures
+
+   [R21] South Network Protocol Analysis Tool (MIT declared) —
+
+    https://github.com/Liruitao1993/South_Network_Protocol_Analysis_Tool
+
+   [R22] Network Baseline Analysis (TextFSM CLI example) — https://github.com/haisi-ai/Network-Baseline-Analysis
+
+   [R23] Online Protocol Parser UI example — https://protocolparser.toolcraft.org.uk/zh/
+
+   [R24] GoPacket — https://github.com/google/gopacket
+
+   [R25] Kaitai Struct — https://kaitai.io/
+
+   [R26] PySNMP documentation — https://docs.lextudio.com/pysnmp/
+
+   [R27] RFC 9355 — OSPF BFD Strict-Mode — https://www.rfc-editor.org/rfc/rfc9355.html
+
+   [R28] RFC 9454 — Update to OSPF Terminology — https://www.rfc-editor.org/rfc/rfc9454.html
+
+   [R29] RFC 9619 — In the DNS, QDCOUNT Is (Usually) One — https://www.rfc-editor.org/rfc/rfc9619.html
+
+   [R30] RFC 9931 — Security Considerations for Optimistic Protocol Transitions in HTTP/1.1 —
+
+    https://www.rfc-editor.org/rfc/rfc9931.html
+
+说明：项目许可、版本、协议支持与网页产品功能会随时间变化。以上来源用于说明本轮调研依据；正式采用前，需重新检查
+
+当前 tag/release、LICENSE、依赖清单、数据处理条款和协议规范更新。
+
+
+
+
+                                               研究基线 2026-11-27 | 内部研究稿 | 11

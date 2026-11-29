@@ -1,0 +1,485 @@
+SOURCE FILE: network_protocol_analysis_research_register.xlsx
+SOURCE SIZE: 62,826 bytes
+SOURCE SHA-256: 4fe358a9240892166db81aac4006ff82dc5349d76317c8a23cb56e3389dea001
+SOURCE DATE: 2026-11-27
+EXTRACTION TYPE: searchable text dump from the 9-sheet workbook; this is not a byte-identical replacement for the original XLSX. Cell styles, formulas, charts, and workbook-specific structure may not be represented. Preserve the original workbook separately.
+
+================================================================
+
+<PARSED TEXT FOR SHEET: 1 / 9 TABS
+TAB NAME: 竞品对标>
+index,竞品与技术基座对标矩阵,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5,Unnamed: 6,Unnamed: 7,Unnamed: 8
+0,评分：A=优先研究/成熟基础设施，B=有用但需验证，C=仅作长尾/交互参考；成熟度不是商业产品评分。所有集成前均需复核当前版本与许可证。,,,,,,,,
+1,,,,,,,,,
+2,项目/产品,类型,成熟度判断,适配度,许可/商业风险,值得借鉴的能力,主要差距/限制,建议用法,官方来源
+3,Wireshark,完整协议分析器/权威基准,A,C,GPL-2.0 family,L2-L7 解码树、字段注册、Lua dissector、专家信息、Follow TCP Stream；协议覆盖深,GPL/二次分发与嵌入方式需法务审查；不是最轻量可嵌入基座,参考解析结果、字段命名、专家提示、异常处理；不用未经许可直接吸收代码,https://www.wireshark.org/
+4,TShark,命令行解析引擎,A,C,随 Wireshark；GPL 相关义务需审查,与 Wireshark 共用 dissector；支持 JSON/PDML/fields/raw hex 输出，适合批量 PCAP 解码,依赖外部二进制和 Wireshark 版本；字段结构复杂，需归一化；部署许可审查,PoC 期间作为 oracle/差分测试引擎；先用子进程 JSON/PDML 导出验证架构,https://www.wireshark.org/docs/man-pages/tshark.html
+5,PcapPlusPlus,C++ 报文解析/构造库,A,A,Unlicense,跨平台抓包、解析、构包；IPv4/IPv6/ARP/TCP/UDP/DHCP/DNS/FTP/HTTP headers/BGP/ASN.1 等,官方协议表未列出 OSPF/SNMP；应用层有的仅解析头或仅解析不编辑,主解析候选一；优先 PoC，确认 TCP options 完整度、层次树、字段偏移、畸形容错,https://pcapplusplus.github.io/docs/features
+6,GoPacket,Go 报文解码库,A,A,BSD-3-Clause,L2-L4、DNS、DHCPv4、OSPFv2；TCP stream reassembly；适合清晰模块化实现,核心协议集需逐个审计；暂未找到内置 SNMP parser 的证据,主解析候选二；若 Go 生态更符合后台部署，优先评估,https://github.com/google/gopacket
+7,Scapy,Python 报文解析/构造实验框架,A,A,GPL-2.0,支持解码/构造大量协议、PCAP 读写、层组合；测试样本生成方便,GPL；高吞吐批量生产解析不是其强项；语义和流状态需补充,测试生成器和协议实验台；产品主运行时谨慎选用,https://scapy.net/
+8,PyShark,Python TShark wrapper,B,B,GPL/Wireshark dependency chain; check,复用现成 Wireshark dissectors，Python API 快速获取 XML/JSON,本身不解析包，依赖 TShark；维护节奏需核查,可作为快速 PoC adapter，不把它误认为独立解析引擎,https://github.com/KimiNewt/pyshark
+9,dpkt,Python 轻量解析库,B,A,BSD-style; verify exact file license,快速、简单的经典 TCP/IP 数据包解析定义,重点覆盖经典协议；不是 Wireshark 等级字段树或流重组框架,作为简洁 Python parser 对照、单元测试参考,https://github.com/kbandla/dpkt
+10,Zeek,网络流量语义分析框架,A,B,BSD-style; verify release license,DNS/DHCP/FTP/HTTP/SNMP analyzers；连接/事务日志、脚本扩展,偏连接和协议事件元数据，不是每帧逐字段 offset 树,协议语义和跨包事件参考；后期加会话摘要,https://zeek.org/
+11,Suricata,IDS/IPS/NSM 协议分析引擎,A,B,GPL-2.0,L2-L4 解码、TCP 流重组、IP 分片、HTTP/DNS/DHCP/FTP/SNMP 等 app-layer parsers,偏检测/规则/事件，字段树 UI 不是目标；集成许可要审查,畸形包、安全健壮性、流重组差分参照,https://suricata.io/
+12,Arkime,大规模 PCAP 搜索分析平台,A,B,Apache-2.0,索引 PCAP、Session JSON API、网页检索；203 种识别标签中明确区分 classifier 与 parser；现行列表中 OSPF、SNMP 均有 parser,203 种识别项并不等于 203 个深度 parser；字段抽取以 session 元数据为主，不是逐帧完整 bit/byte offset 解码树,产品信息架构、搜索字段、会话模型和 UI 参考,https://arkime.com/protocols
+13,Malcolm,网络流量分析套件,A,B,Mixed components; inventory license per component,整合 PCAP 上传、Zeek、Suricata、Arkime、OpenSearch；浏览器分析体验,偏部署型分析套件；依赖栈庞大，不是轻量解析库,学习端到端数据流和多引擎组合，不直接 fork 整套,https://github.com/cisagov/Malcolm
+14,nDPI,深度包检测库,A,B,Dual-licensed dissectors; commercial license risk,高性能 L7 协议识别和 DPI，协议覆盖广,有些 dissectors 双许可/商业授权限制；偏分类/元数据,协议识别、流分类可选补充，不作为字段树核心,https://github.com/ntop/nDPI
+15,ntopng,流量监控 Web 产品,A,B,GPLv3 / commercial editions,实时流量监控、协议统计、连接指标、Web UI,偏流/统计/监控，不是单报文字段深度工具,首页、统计图和网络流可视化参考,https://github.com/ntop/ntopng
+16,NetworkMiner,PCAP 网络取证工具,B,B,GPLv2; commercial licensing path,PCAP 文件取证、主机/文件/证书提取；支持 DHCP/DNS/FTP/HTTP/SNMP 等,GPL 及商用授权需审查；Windows forensic UI 定位,取证工作流、会话/主机/文件提取参考,https://www.netresec.com/?page=NetworkMiner
+17,PacketSafari,Web PCAP 分析 SaaS,B,C,Commercial SaaS,上传 PCAP/PCAPNG、过滤、解码/Hex、follow streams、时间线、吞吐/重传分析、AI 助手,闭源 SaaS；服务端数据处理和隐私政策须评估,直接用户流程与 Web UI 竞品；重点做任务路径对标,https://packetsafari.com/
+18,CloudShark,Web PCAP 分析产品,B,C,Commercial product,浏览器 Wireshark 风格 PCAP 分析、协作、共享、API,闭源商业产品；不是代码复用对象,商业功能、分享和协作体验参考,https://www.cloudshark.org/
+19,Wiregasm,WebAssembly Wireshark 封装,A,B,GPL-2.0 derivative,浏览器/Node 运行 Wireshark WASM；完整 protocol tree、过滤、流分析等 API,GPL；构建体积、性能和 WASM 资源要评估,浏览器端渲染技术参考，不作为闭源产品未经审查引入,https://github.com/good-tools/wiregasm
+20,Kaitai Struct,声明式二进制格式描述/代码生成,A,A,Compiler GPLv3+; runtime permissive variants,用 .ksy 描述 bit/byte 字段、重复结构、条件字段；生成多语言 parser,不是协议识别/流重组/状态机框架；编译器与 runtime 许可要分开,维护字段规范和自动生成 parser 的重要候选,https://kaitai.io/
+21,Construct,Python 声明式二进制解析/构造,B,A,MIT,Python 声明式、对称 parse/build、bit/byte struct、adapter,生态/性能和协议库丰富度不如专业 dissector,快速验证字段 schema、生成样本帧；不作为唯一主引擎,https://construct.readthedocs.io/
+22,libtins,C++ 网络报文构造/分析库,B,A,MIT,抓包、解析、构造；支持 TCP/UDP/IP/ARP/DHCP/DNS 等并有 stream handling,需核实当前维护状态和所需协议字段深度,与 PcapPlusPlus 做 C++ 备选对比,https://libtins.github.io/
+23,Ostinato,协议流量生成/测试工具,B,B,GPL-family; inspect,图形化流量生成、可配置协议层组合、测试网络设备,不是深度解析器；原仓库状态/版本需审查,测试用流量和边界报文构造参考,https://github.com/pstavirs/ostinato
+24,南网协议解析工具,中文报文解析产品/UX参考,B,C,MIT (README declared),16 种电力通信协议逐字段解析；解析行与 Hex 字节双向高亮；批量分析、CRC、帧生成、时序图、报告,领域是电力通信专用帧（DLMS/645/698 等），不是 IP/TCP 网络协议通用 dissector,非常值得研究字段树/字节高亮、registry、frame schema、测试报告设计；不直接作为数通 parser,https://github.com/Liruitao1993/South_Network_Protocol_Analysis_Tool
+25,网络协议解析器 ToolCraft,在线协议 Hex/字节解析 UI,B,C,Unknown / service-side data handling warning,页面显示 HEX/BASE64/文件输入、字段树、偏移/长度、选择字段高亮及 JSON 导出,页面提示解析会发送当前数据；协议覆盖和后端实现尚未审计,交互布局参考；不得上传真实敏感报文进行验证,https://protocolparser.toolcraft.org.uk/zh/
+26,Network Baseline Analysis（海思）,中文 CLI / 设备基线解析工具,B,C,MIT (README declared),使用 TextFSM + 规则表解析华为/H3C/Cisco/锐捷等设备日志，规则驱动导出 Excel,解析的是设备命令文本而非以太网/IP/TCP 报文；不适合作为 packet dissector,静态路由和设备配置子系统参考；特别适合验证 TextFSM 的边界,https://github.com/haisi-ai/Network-Baseline-Analysis
+<PARSED TEXT FOR SHEET: 2 / 9 TABS
+TAB NAME: GitHub项目池>
+index,开源代码库候选池（60个）,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5,Unnamed: 6
+0,这是发现池而非60个已批准依赖。A类优先做源码与许可证核验；B/C类需检查 README、最近提交、测试、issue、license、协议字段深度后再决定是否保留。,,,,,,
+1,,,,,,,
+2,GitHub项目,方向,候选等级,建议定位,当前已掌握证据/备注,仓库链接,审查状态
+3,seladb/PcapPlusPlus,核心解析库,A,首选 PoC,已审阅官方协议清单；C++，Unlicense,https://github.com/seladb/PcapPlusPlus,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+4,google/gopacket,核心解析库,A,首选 PoC,已搜到 OSPFv2、DHCPv4、DNS 源码层与测试,https://github.com/google/gopacket,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+5,wireshark/wireshark,解析器/参照实现,A,参照引擎,TShark 与 GUI 共用 dissector；GPL 系列许可,https://github.com/wireshark/wireshark,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+6,secdev/scapy,报文构造/解析,A,测试生成,支持多协议组包与 PCAP；GPLv2,https://github.com/secdev/scapy,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+7,kbandla/dpkt,Python 解析库,A,轻量对照,基本 TCP/IP；轻量快速,https://github.com/kbandla/dpkt,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+8,KimiNewt/pyshark,TShark wrapper,B,PoC adapter,依赖 tshark，本身不解析；README 提到维护资源不足,https://github.com/KimiNewt/pyshark,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+9,dreadl0ck/netcap,PCAP→结构化记录,A,输出数据参考,Protobuf 审计记录、Go，GPLv3,https://github.com/dreadl0ck/netcap,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+10,zeek/zeek,协议分析框架,A,会话语义参考,日志/事件型分析，含 SNMP/DNS/DHCP/FTP/HTTP,https://github.com/zeek/zeek,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+11,OISF/suricata,IDS/IPS 协议引擎,A,健壮性参考,TCP stream、IP fragment、L7 parser,https://github.com/OISF/suricata,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+12,arkime/arkime,PCAP 分析平台,A,UI/搜索参考,Apache 2.0，203 protocols，parser/classifier 区分,https://github.com/arkime/arkime,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+13,cisagov/Malcolm,分析套件,A,整套产品参考,组合 Arkime/Zeek/Suricata,https://github.com/cisagov/Malcolm,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+14,ntop/nDPI,DPI 库,A,协议识别参考,部分 dissector 双许可风险,https://github.com/ntop/nDPI,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+15,ntop/ntopng,流量分析平台,A,UI/指标参考,GPLv3,https://github.com/ntop/ntopng,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+16,rusticata/pcap-parser,PCAP/PCAPNG parser,A,文件容器层,Rust pcap/pcapng reader，不等同协议解析器,https://github.com/rusticata/pcap-parser,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+17,JulianSchmid/etherparse,L2-L4 Rust parser,A,零拷贝/性能参考,Ethernet/VLAN/ARP/IP/TCP/UDP/ICMP,https://github.com/JulianSchmid/etherparse,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+18,good-tools/wiregasm,WASM Wireshark,A,浏览器渲染参考,Wireshark WASM protocol tree API，GPLv2,https://github.com/good-tools/wiregasm,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+19,mfontanini/libtins,C++ packet library,B,C++ 备选,Packet sniffing/crafting/stream parsing，需评估当前维护,https://github.com/mfontanini/libtins,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+20,rshk/python-pcapng,PCAPNG parser,B,容器层,仅 PCAPNG 文件解析层,https://github.com/rshk/python-pcapng,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+21,richo/pcapng-rs,PCAPNG parser,B,容器层,Rust PCAPNG reader,https://github.com/richo/pcapng-rs,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+22,google/textfsm,CLI text parser,A,独立 CLI 子系统,半结构化文本模板状态机，Apache 2.0,https://github.com/google/textfsm,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+23,networktocode/ntc-templates,CLI parser templates,A,静态路由/CLI,设备 show 命令模板集合,https://github.com/networktocode/ntc-templates,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+24,ktbyers/netmiko,设备 CLI automation,A,CLI 获取/自动化,SSH/Telnet 网络设备连接，不做 packet decoding,https://github.com/ktbyers/netmiko,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+25,pysnmp/pysnmp,SNMP stack,A,SNMP 语义参考,SNMPv1/v2c/v3 Python implementation；非 PCAP dissector,https://github.com/pysnmp/pysnmp,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+26,pyasn1/pyasn1,ASN.1/BER codec,A,SNMP wire decode,BER/DER 与 ASN.1；需自建 SNMP message/PDU model,https://github.com/pyasn1/pyasn1,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+27,NetGauze/NetGauze,网络协议解析框架,B,路由协议专项评估,Rust network protocol crates，需逐 crate 审核,https://github.com/NetGauze/NetGauze,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+28,cisagov/ICSNPP,Zeek ICS analyzers,B,扩展 dissector 参考,工业网络协议 Zeek plugins,https://github.com/cisagov/ICSNPP,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+29,amzn/zeek-plugin-profinet,Zeek 专用解析插件,B,扩展模式,Profinet analyzer plugin,https://github.com/amzn/zeek-plugin-profinet,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+30,amzn/zeek-plugin-s7comm,Zeek 专用解析插件,B,扩展模式,S7comm analyzer plugin,https://github.com/amzn/zeek-plugin-s7comm,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+31,amzn/zeek-plugin-enip,Zeek 专用解析插件,B,扩展模式,EtherNet/IP analyzer plugin,https://github.com/amzn/zeek-plugin-enip,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+32,amzn/zeek-plugin-bacnet,Zeek 专用解析插件,B,扩展模式,BACnet analyzer plugin,https://github.com/amzn/zeek-plugin-bacnet,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+33,project-chip/matter-dissector,Wireshark dissector,B,插件模式,Matter protocol dissector,https://github.com/project-chip/matter-dissector,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+34,128technology/protobuf_dissector,Wireshark dissector,B,插件模式,Protocol Buffers dissector,https://github.com/128technology/protobuf_dissector,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+35,davidgfnet/wireshark-whatsapp,Wireshark dissector,C,样例/插件模式,单协议 dissector 示例,https://github.com/davidgfnet/wireshark-whatsapp,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+36,jzwinck/redis-wireshark,Wireshark dissector,C,样例/插件模式,Redis dissector,https://github.com/jzwinck/redis-wireshark,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+37,opendroneid/wireshark-dissector,Wireshark dissector,B,插件模式,OpenDroneID protocol,https://github.com/opendroneid/wireshark-dissector,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+38,Open-Markets-Initiative/omi-wireshark-lua,Wireshark Lua plugin,B,插件模式,OMI protocol dissector,https://github.com/Open-Markets-Initiative/omi-wireshark-lua,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+39,ChargePoint/wireshark-v2g,Wireshark dissector,B,插件模式,Vehicle-to-grid dissector,https://github.com/ChargePoint/wireshark-v2g,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+40,whitequark/zmtp-wireshark,Wireshark dissector,C,样例/插件模式,ZeroMQ protocol dissector,https://github.com/whitequark/zmtp-wireshark,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+41,sipcapture/hep-wireshark,Wireshark dissector,B,插件模式,HEP capture protocol,https://github.com/sipcapture/hep-wireshark,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+42,bearxiong99/wireshark-dlms,Wireshark dissector,C,电力协议旁支参考,DLMS dissector,https://github.com/bearxiong99/wireshark-dlms,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+43,JuergenKosel/s7commwireshark,Wireshark dissector,B,插件模式,S7comm dissector,https://github.com/JuergenKosel/s7commwireshark,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+44,DE-CIX/pbgp-parser,BGP parser,B,路由协议专项评估,BGP parser source,https://github.com/DE-CIX/pbgp-parser,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+45,tailhook/dns-parser,DNS parser,B,专用协议补充,Rust DNS parser,https://github.com/tailhook/dns-parser,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+46,insomniacslk/dnsparse,DNS parser,B,专用协议补充,DNS parser,https://github.com/insomniacslk/dnsparse,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+47,lvfrazao/dhcppython,DHCP library,C,专用协议补充,Python DHCP parsing/crafting,https://github.com/lvfrazao/dhcppython,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+48,dhcpdump-org/dhcpdump,DHCP packet analyzer,C,专用协议补充,DHCP packet dump utility,https://github.com/dhcpdump-org/dhcpdump,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+49,dotpcap/packetnet,C# packet parsing,B,语言备选,Packet.Net packet parsing,https://github.com/dotpcap/packetnet,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+50,olbat/groinc,Network traffic analyzer,C,长尾候选,需确认当前活跃度与协议覆盖,https://github.com/olbat/groinc,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+51,onotelli/justniffer,TCP traffic analyzer,B,流量/HTTP参考,HTTP/TCP stream-oriented sniffer,https://github.com/onotelli/justniffer,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+52,orhun/k3pler,Network packet analyzer,C,长尾候选,需代码/测试/许可审计,https://github.com/orhun/k3pler,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+53,skydive-project/skydive,Network topology/flow analyzer,B,产品参考,拓扑与流量观察,https://github.com/skydive-project/skydive,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+54,higebu/packet-dissector,Packet dissector,C,长尾候选,需检查字段完整度与测试覆盖,https://github.com/higebu/packet-dissector,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+55,RunxiaWan/PcapParser,PCAP parser,C,长尾候选,需审查代码/协议支持,https://github.com/RunxiaWan/PcapParser,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+56,danielmiessler/Caparser,PCAP parser,C,长尾候选,需审查代码与维护状态,https://github.com/danielmiessler/Caparser,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+57,saagpatel/NetworkDecoder,Network decoder,C,长尾候选,GitHub search hit; not maturity assessed,https://github.com/saagpatel/NetworkDecoder,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+58,paresh2806/PCAP-Analyzer,PCAP analyzer,C,长尾候选,GitHub search hit; verify implementation,https://github.com/paresh2806/PCAP-Analyzer,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+59,cuishark/cuishark,PCAP analyzer,C,长尾候选,GitHub search hit; verify implementation,https://github.com/cuishark/cuishark,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+60,hvaandres/PcapAnalyzer,PCAP analyzer,C,长尾候选,GitHub search hit; verify implementation,https://github.com/hvaandres/PcapAnalyzer,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+61,Kpa-clawbot/CoreScope,Network packet analyzer,C,长尾候选,GitHub search hit; verify source and provenance,https://github.com/Kpa-clawbot/CoreScope,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+62,neatlabs-ai/packet-capture-analyzer,PCAP analyzer,C,长尾候选,GitHub search hit; check code maturity,https://github.com/neatlabs-ai/packet-capture-analyzer,A重点项目已读部分README/代码；B/C搜索命中候选，未完成代码/活跃度/许可证审计
+<PARSED TEXT FOR SHEET: 3 / 9 TABS
+TAB NAME: 协议标准库>
+index,协议标准与扩展规范库（79条）,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5,Unnamed: 6
+0,以 RFC Editor / IETF Datatracker 为规范锚点。这里是初始标准清单，不等于完整合规声明；每个协议编码实现前还要核对勘误、更新、废止、IANA 注册及厂商扩展。,,,,,,
+1,,,,,,,
+2,RFC/标准号,协议/主题,规范名称,协议层/范围,解析关注点,官方规范链接,状态/备注
+3,RFC 826,ARP,ARP packet format / address resolution,Link layer,Address resolution mapping IPv4 to MAC,https://www.rfc-editor.org/rfc/rfc826.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+4,RFC 5227,IPv4 ARP probing,Address Conflict Detection,Link/network edge,ARP probe/announcement behaviors,https://www.rfc-editor.org/rfc/rfc5227.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+5,RFC 791,IPv4,Internet Protocol,Network layer,"IPv4 base header, IHL, total length, ID, flags, fragment offset, TTL, protocol, checksum",https://www.rfc-editor.org/rfc/rfc791.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+6,RFC 1122,Host requirements,Requirements for Internet Hosts—Communication Layers,Cross-layer,Host requirements; TCP/IP behavior and network layer,https://www.rfc-editor.org/rfc/rfc1122.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+7,RFC 1191,IPv4 PMTUD,Path MTU Discovery,IP/path,DF and ICMP-based path MTU discovery; MTU is not TCP header field,https://www.rfc-editor.org/rfc/rfc1191.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+8,RFC 6864,IPv4 ID,Updated Specification of the IPv4 ID Field,IPv4,IPv4 Identification field semantics,https://www.rfc-editor.org/rfc/rfc6864.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+9,RFC 8200,IPv6,"Internet Protocol, Version 6",Network layer,IPv6 base header and extension-header model,https://www.rfc-editor.org/rfc/rfc8200.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+10,RFC 8201,IPv6 PMTUD,Path MTU Discovery for IP version 6,IP/path,IPv6 path MTU discovery,https://www.rfc-editor.org/rfc/rfc8201.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+11,RFC 4861,IPv6 NDP,Neighbor Discovery for IP version 6,IPv6/ICMPv6,"Neighbor Solicitation/Advertisement, router discovery",https://www.rfc-editor.org/rfc/rfc4861.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+12,RFC 4443,ICMPv6,ICMPv6 for IPv6,IPv6 control,ICMPv6 message headers and types,https://www.rfc-editor.org/rfc/rfc4443.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+13,RFC 9293,TCP,Transmission Control Protocol,Transport,"TCP fixed header, flags, window, checksum, options, connection semantics",https://www.rfc-editor.org/rfc/rfc9293.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+14,RFC 7323,TCP extensions,TCP Extensions for High Performance,Transport/options,"Window Scale, Timestamp options",https://www.rfc-editor.org/rfc/rfc7323.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+15,RFC 3168,TCP ECN,Addition of Explicit Congestion Notification to IP,IP/TCP flags,ECE/CWR bits and ECN behavior,https://www.rfc-editor.org/rfc/rfc3168.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+16,RFC 2018,TCP SACK,TCP Selective Acknowledgment Options,TCP options,SACK permitted and SACK blocks,https://www.rfc-editor.org/rfc/rfc2018.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+17,RFC 6691,TCP MSS,TCP Options and Maximum Segment Size (MSS),TCP/options,MSS calculation constraints and IP/TCP option interactions,https://www.rfc-editor.org/rfc/rfc6691.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+18,RFC 5681,TCP congestion control,TCP Congestion Control,Transport semantics,"Slow start, congestion avoidance, fast retransmit/recovery",https://www.rfc-editor.org/rfc/rfc5681.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+19,RFC 6298,TCP RTO,Computing TCP's Retransmission Timer,Transport semantics,"RTO calculations; useful for session analytics, not wire header",https://www.rfc-editor.org/rfc/rfc6298.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+20,RFC 5961,TCP security,Improving TCP's Robustness to Blind In-Window Attacks,TCP behavior,RST/SYN challenge ACK behavior,https://www.rfc-editor.org/rfc/rfc5961.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+21,RFC 7413,TCP Fast Open,TCP Fast Open,TCP options,Fast Open option and SYN data,https://www.rfc-editor.org/rfc/rfc7413.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+22,RFC 6093,TCP urgent,On the Implementation of the TCP Urgent Mechanism,TCP semantics,Urgent pointer semantics and interoperability,https://www.rfc-editor.org/rfc/rfc6093.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+23,RFC 768,UDP,User Datagram Protocol,Transport,"UDP source/destination port, length, checksum",https://www.rfc-editor.org/rfc/rfc768.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+24,RFC 8085,UDP usage,UDP Usage Guidelines,Transport semantics,UDP application behavior and message sizing,https://www.rfc-editor.org/rfc/rfc8085.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+25,RFC 2328,OSPFv2,OSPF Version 2,Routing protocol,OSPF packet header; Hello/DBD/LSR/LSU/LSAck; LSA structures,https://www.rfc-editor.org/rfc/rfc2328.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+26,RFC 5340,OSPFv3,OSPF for IPv6,Routing protocol,OSPFv3 packet formats and IPv6-specific behavior,https://www.rfc-editor.org/rfc/rfc5340.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+27,RFC 5709,OSPF auth,OSPFv2 HMAC-SHA Cryptographic Authentication,OSPFv2 extension,Authentication trailer/algorithm details,https://www.rfc-editor.org/rfc/rfc5709.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+28,RFC 7474,OSPF auth update,Security Extension for OSPFv2 When Using Manual Key Management,OSPFv2 extension,Authentication sequence number and security hardening,https://www.rfc-editor.org/rfc/rfc7474.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+29,RFC 3623,OSPF graceful restart,Graceful OSPF Restart,OSPF behavior,Grace-LSA and graceful restart semantics,https://www.rfc-editor.org/rfc/rfc3623.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+30,RFC 3101,OSPF NSSA,The OSPF Not-So-Stubby Area (NSSA) Option,OSPF LSA,NSSA LSA types and route propagation,https://www.rfc-editor.org/rfc/rfc3101.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+31,RFC 3137,OSPF stub router,OSPF Stub Router Advertisement,OSPF behavior,Router-LSA metric handling,https://www.rfc-editor.org/rfc/rfc3137.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+32,RFC 5838,OSPF multi-instance,Support of Address Families in OSPFv3,OSPFv3,Address family and instance extension,https://www.rfc-editor.org/rfc/rfc5838.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+33,RFC 1157,SNMPv1,Simple Network Management Protocol,Management,SNMPv1 message / PDU baseline,https://www.rfc-editor.org/rfc/rfc1157.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+34,RFC 3411,SNMP architecture,An Architecture for Describing SNMP Management Frameworks,Management,SNMPv1/v2c/v3 framework architecture,https://www.rfc-editor.org/rfc/rfc3411.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+35,RFC 3412,SNMP message processing,Message Processing and Dispatching for SNMP,Management,SNMPv3 message processing model,https://www.rfc-editor.org/rfc/rfc3412.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+36,RFC 3414,SNMPv3 USM,User-based Security Model (USM) for SNMPv3,Management/security,"Authentication, privacy, engine boots/time, security parameters",https://www.rfc-editor.org/rfc/rfc3414.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+37,RFC 3415,SNMP VACM,View-based Access Control Model (VACM) for SNMP,Management/security,Access control model; mostly semantic layer,https://www.rfc-editor.org/rfc/rfc3415.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+38,RFC 3416,SNMP operations,Version 2 of the Protocol Operations for SNMP,Management/PDU,Get/GetNext/Response/Set/GetBulk/Inform/Trap/Report PDUs,https://www.rfc-editor.org/rfc/rfc3416.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+39,RFC 3417,SNMP transports,Transport Mappings for SNMP,Management/transport,UDP transport mapping and BER message framing,https://www.rfc-editor.org/rfc/rfc3417.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+40,RFC 3418,SNMP MIB,Management Information Base (MIB) for SNMP,Management/objects,SNMP standard MIB objects,https://www.rfc-editor.org/rfc/rfc3418.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+41,RFC 3584,SNMP coexistence,Coexistence between SNMP versions,Management,SNMPv1/v2c/v3 coexistence,https://www.rfc-editor.org/rfc/rfc3584.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+42,RFC 3826,SNMPv3 AES,AES Cipher Algorithm in the SNMP User-based Security Model,Security,SNMPv3 privacy encryption protocol,https://www.rfc-editor.org/rfc/rfc3826.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+43,RFC 2131,DHCPv4,Dynamic Host Configuration Protocol,Application,"BOOTP fixed fields, DHCP state/message behavior, relay giaddr",https://www.rfc-editor.org/rfc/rfc2131.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+44,RFC 2132,DHCP options,DHCP Options and BOOTP Vendor Extensions,Application/options,Option code/length/value registry and semantics,https://www.rfc-editor.org/rfc/rfc2132.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+45,RFC 3396,DHCP long options,Encoding Long Options in DHCPv4,Application/options,Repeated option concatenation and overflow handling,https://www.rfc-editor.org/rfc/rfc3396.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+46,RFC 3046,DHCP relay info,DHCP Relay Agent Information Option,DHCP extension,Option 82 suboptions,https://www.rfc-editor.org/rfc/rfc3046.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+47,RFC 6842,DHCP client ID,Client Identifier Option in DHCP,DHCP extension,Client ID behavior updates,https://www.rfc-editor.org/rfc/rfc6842.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+48,RFC 4361,DHCP client ID,Node-specific Client Identifiers for DHCPv4,DHCP extension,Option 61 node-specific identifier,https://www.rfc-editor.org/rfc/rfc4361.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+49,RFC 3925,DHCP vendor options,Vendor-Identifying Vendor Options for DHCPv4,DHCP extension,Options 124/125 and vendor identification,https://www.rfc-editor.org/rfc/rfc3925.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+50,RFC 3442,DHCP classless route,The Classless Static Route Option for DHCPv4,DHCP/routing,Option 121 carries classless static routes,https://www.rfc-editor.org/rfc/rfc3442.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+51,RFC 1034,DNS concepts,Domain Names - Concepts and Facilities,Application,"DNS namespace, resolver and delegation concepts",https://www.rfc-editor.org/rfc/rfc1034.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+52,RFC 1035,DNS implementation,Domain Names - Implementation and Specification,Application,"DNS message header, question, answer, authority, additional records",https://www.rfc-editor.org/rfc/rfc1035.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+53,RFC 6891,EDNS(0),Extension Mechanisms for DNS,DNS extension,"OPT pseudo-RR, UDP payload size, extended RCODE, flags and options",https://www.rfc-editor.org/rfc/rfc6891.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+54,RFC 4033,DNSSEC intro,DNS Security Introduction and Requirements,DNS security,DNSSEC overview and flags,https://www.rfc-editor.org/rfc/rfc4033.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+55,RFC 4034,DNSSEC records,Resource Records for DNS Security Extensions,DNS security,"DNSKEY, RRSIG, DS, NSEC record formats",https://www.rfc-editor.org/rfc/rfc4034.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+56,RFC 4035,DNSSEC protocol,Protocol Modifications for the DNS Security Extensions,DNS security,DNSSEC validation and protocol handling,https://www.rfc-editor.org/rfc/rfc4035.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+57,RFC 7766,DNS over TCP,DNS Transport over TCP - Implementation Requirements,DNS transport,TCP framing and message handling,https://www.rfc-editor.org/rfc/rfc7766.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+58,RFC 7858,DNS over TLS,Specification for DNS over Transport Layer Security (TLS),DNS transport/security,DoT framing and TLS transport,https://www.rfc-editor.org/rfc/rfc7858.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+59,RFC 8484,DNS over HTTPS,DNS Queries over HTTPS (DoH),DNS transport/security,DNS message encapsulation in HTTP,https://www.rfc-editor.org/rfc/rfc8484.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+60,RFC 8198,DNS aggressive caching,Aggressive Use of DNSSEC-Validated Cache,DNSSEC semantics,NSEC/NSEC3 aggressive cache semantics,https://www.rfc-editor.org/rfc/rfc8198.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+61,RFC 9110,HTTP semantics,HTTP Semantics,Application,"Methods, status codes, headers semantics and fields common to HTTP versions",https://www.rfc-editor.org/rfc/rfc9110.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+62,RFC 9111,HTTP caching,HTTP Caching,Application,"Cache-Control, Age, validators, freshness",https://www.rfc-editor.org/rfc/rfc9111.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+63,RFC 9112,HTTP/1.1,HTTP/1.1,Application/wire syntax,"Start line, header fields, framing, chunked transfer and connection management",https://www.rfc-editor.org/rfc/rfc9112.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+64,RFC 9113,HTTP/2,HTTP/2,Application/binary framing,"Frame layer, streams, HPACK, SETTINGS, DATA/HEADERS",https://www.rfc-editor.org/rfc/rfc9113.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+65,RFC 9114,HTTP/3,HTTP/3,Application over QUIC,"HTTP/3 frames, streams, QPACK, QUIC dependency",https://www.rfc-editor.org/rfc/rfc9114.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+66,RFC 6265,HTTP cookies,HTTP State Management Mechanism,Application,Set-Cookie / Cookie structure and semantics,https://www.rfc-editor.org/rfc/rfc6265.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+67,RFC 959,FTP,File Transfer Protocol,Application,"FTP control commands/replies, data connections and modes",https://www.rfc-editor.org/rfc/rfc959.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+68,RFC 1579,FTP firewall,Firewall-Friendly FTP,Application extension,Passive mode operational context,https://www.rfc-editor.org/rfc/rfc1579.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+69,RFC 2428,FTP extensions,FTP Extensions for IPv6 and NATs,Application extension,EPRT/EPSV commands and address formats,https://www.rfc-editor.org/rfc/rfc2428.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+70,RFC 2640,FTP internationalization,Internationalization of the File Transfer Protocol,Application extension,UTF-8 pathname handling,https://www.rfc-editor.org/rfc/rfc2640.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+71,RFC 3659,FTP extensions,Extensions to FTP,Application extension,"MLST/MLSD, SIZE, MDTM and restart markers",https://www.rfc-editor.org/rfc/rfc3659.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+72,RFC 8349,Routing YANG,A YANG Data Model for Routing Management,Routing management,RIB/FIB and route data model; not packet protocol,https://www.rfc-editor.org/rfc/rfc8349.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+73,RFC 8022,Routing YANG,A YANG Data Model for Routing Management (replaced/updated context),Routing management,Routing model context; use current RFC8349 as main baseline,https://www.rfc-editor.org/rfc/rfc8022.html,历史路由 YANG 模型；已被 RFC 8349 更新/替代，留作演进追溯
+74,RFC 7950,YANG 1.1,The YANG 1.1 Data Modeling Language,Configuration model,Structured configuration/state schema,https://www.rfc-editor.org/rfc/rfc7950.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+75,RFC 8345,Network topology YANG,A YANG Data Model for Network Topologies,Network model,"Network topology, node and link representations",https://www.rfc-editor.org/rfc/rfc8345.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+76,RFC 8343,Interface YANG,A YANG Data Model for Interface Management,Network model,Interface operational/configuration state including MTU,https://www.rfc-editor.org/rfc/rfc8343.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+77,RFC 792,ICMPv4,Internet Control Message Protocol,Network control,ICMP message types/codes; PMTU related error delivery,https://www.rfc-editor.org/rfc/rfc792.html,核心规范候选；落地前核对 RFC 状态、勘误及更新/废止关系
+78,RFC 9768,TCP Accurate ECN,Accurate Explicit Congestion Notification (AccECN),Transport / TCP,AE flag and AccECN TCP option kinds 172/174; current flag and option registry semantics,https://www.rfc-editor.org/rfc/rfc9768.html,2026-11-27核验 IANA TCP 参数注册表；实现时按 RFC 9768 处理 AE/AccECN
+79,RFC 6691,TCP MSS,TCP Options and Maximum Segment Size (MSS),Transport / TCP,MSS advertisement semantics; do not conflate MSS with MTU or subtract options incorrectly,https://www.rfc-editor.org/rfc/rfc6691.html,TCP MSS 与 IP MTU/PMTU 的关系补充规范
+80,RFC 8311,ECN experimentation,Relaxing Restrictions on Explicit Congestion Notification (ECN) Experimentation,Transport / ECN,RFC 3540 NS nonce sum was moved to Historic; bit 7 later used by AccECN,https://www.rfc-editor.org/rfc/rfc8311.html,历史背景；当前 AE 应以 RFC 9768/IANA registry 为准
+81,RFC 3540,TCP NS historical,Robust Explicit Congestion Notification (ECN) Signaling with Nonces,Transport / TCP flags,Historical NS/Nonce Sum flag formerly used at TCP header bit 7,https://www.rfc-editor.org/rfc/rfc3540.html,Historic；不要将 NS 作为当前独立标志显示，当前 bit 7 为 AE
+<PARSED TEXT FOR SHEET: 4 / 9 TABS
+TAB NAME: 字段与测试库>
+index,字段定义与回归测试矩阵（114条）,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5,Unnamed: 6
+0,字段条目用于建字段字典；测试条目为建议构造/纳入 Golden PCAP 的验收场景。测试设计不是已运行通过的测试结果。,,,,,,
+1,,,,,,,
+2,记录类型,协议,字段/测试主题,位宽/编码/结构,规范依据,字段解释/测试目标,验收关注点
+3,字段定义,TCP,Source Port,16 bits,RFC9293,Unsigned network-order port; identify endpoints,必测 0/1/65535; verify offset 0
+4,字段定义,TCP,Destination Port,16 bits,RFC9293,"Unsigned network-order port; display service name as annotation, never replace raw",必测 0/80/443/65535
+5,字段定义,TCP,Sequence Number,32 bits,RFC9293,ISN in SYN; otherwise first data octet sequence,"wrap-around, SYN consumes one seq number"
+6,字段定义,TCP,Acknowledgment Number,32 bits,RFC9293,Next sequence expected; meaningful only when ACK flag set,ACK=0 flag false must not explain as valid ack
+7,字段定义,TCP,Data Offset,4 bits,RFC9293,Header length in 32-bit words; min 5; max 15 in base header,"5, 6, 15; invalid <5; captured bytes shorter than computed"
+8,字段定义,TCP,Reserved,4 bits,RFC9293,Reserved bits; preserve raw bit pattern and warn when non-zero,Each reserved bit independently toggle
+9,字段定义,TCP,CWR/ECE/URG/ACK/PSH/RST/SYN/FIN,8 bits,RFC9293/RFC3168,8 control bits in current base header diagram,all flags single-set and selected combinations
+10,字段定义,TCP,Window,16 bits,RFC9293,Unsigned raw advertised receive window; window scaling is separate stateful interpretation,0/1/65535; SYN vs non-SYN
+11,字段定义,TCP,Checksum,16 bits,RFC9293,One's complement checksum over TCP header+data+pseudo-header; offload captures may appear invalid,valid/invalid; IPv4 & IPv6 pseudo headers
+12,字段定义,TCP,Urgent Pointer,16 bits,RFC9293/RFC6093,Only meaningful if URG=1; pointer interpretation contextual,URG on/off; pointer out of sequence range
+13,字段定义,TCP,Options,variable; 32-bit aligned,RFC9293/RFC7323/RFC2018,"Parse EOL, NOP and kind/length/data options; unknown preserve bytes","MSS, WS, SACK Permitted, SACK, TS, unknown, malformed length"
+14,字段定义,TCP,MSS option,"Kind=2, Len=4, 16-bit value",RFC9293,Advertised max segment; relation to effective MTU depends on IP and TCP headers/options,"SYN-only, IPv4/IPv6, missing option defaults"
+15,字段定义,TCP,Window Scale option,"Kind=3, Len=3, shift count",RFC7323,Only negotiate during SYN exchange; effective window requires flow context,"both sides, one side missing, midstream, invalid shift"
+16,字段定义,TCP,Timestamp option,"Kind=8, Len=10",RFC7323,TSval/TSecr; show raw and cross-packet relations separately,"SYN/SYN-ACK/data, timestamp echo"
+17,字段定义,TCP,SACK option,"Kind=5, variable",RFC2018,"SACK blocks are [left edge,right edge), parse multiple blocks","odd/invalid lengths, multiple blocks"
+18,字段定义,IPv4,Version,4 bits,RFC791,Must equal 4,wrong version and truncation
+19,字段定义,IPv4,IHL,4 bits,RFC791,Header length in 32-bit words; options enlarge header,"IHL 5, max 15, <5, exceeds capture"
+20,字段定义,IPv4,DSCP/ECN,6+2 bits,RFC2474/RFC3168,Display traffic class and ECN separately,all common codepoints
+21,字段定义,IPv4,Total Length,16 bits,RFC791,Whole IPv4 datagram length incl header; compare with captured length,"less than IHL, greater captured frame"
+22,字段定义,IPv4,Identification,16 bits,RFC791/RFC6864,Fragment association; current semantics caveats,"same/different IDs, atomic datagram"
+23,字段定义,IPv4,Flags,3 bits,RFC791,Reserved/DF/MF; DF/MF must be separate bits,DF+MF invalid combination test
+24,字段定义,IPv4,Fragment Offset,13 bits,RFC791,Offset in 8-byte units; reassemble with payload and ID context,"out-of-order, overlap, missing fragments"
+25,字段定义,IPv4,TTL,8 bits,RFC791,Hop limit; only IP field not a TCP parameter,0/1/64/255
+26,字段定义,IPv4,Protocol,8 bits,IANA protocol numbers,"Select next header decoder (TCP=6, UDP=17, OSPF=89)","unknown values, protocol mismatch"
+27,字段定义,IPv4,Header Checksum,16 bits,RFC791,Checksum covers IPv4 header only; validate independently,"valid/invalid, options"
+28,字段定义,IPv4,Source/Destination Address,32 bits each,RFC791,Render dotted decimal plus raw bytes,"0.0.0.0, broadcast, multicast"
+29,字段定义,UDP,Source/Destination Port,16 bits each,RFC768,Transport endpoints,0/53/67/68/65535
+30,字段定义,UDP,Length,16 bits,RFC768,"Header + payload, minimum 8; compare to IP payload and captured bytes","<8, mismatch, truncated"
+31,字段定义,UDP,Checksum,16 bits,RFC768,IPv4 zero checksum allowed; IPv6 generally mandatory; pseudo-header context,"zero, invalid, IPv4/IPv6"
+32,字段定义,ARP,HTYPE/PTYPE/HLEN/PLEN,16/16/8/8 bits,RFC826,Address family and address lengths determine variable fields,"Ethernet/IPv4, non-Ethernet hardware type"
+33,字段定义,ARP,Operation,16 bits,RFC826,"Request=1, reply=2; retain unknown op code",request/reply/unknown
+34,字段定义,ARP,Sender/Target hardware+protocol address,variable,RFC826,Length driven by HLEN/PLEN; don't hardcode Ethernet-only lengths,variable address sizes
+35,字段定义,DHCP,op/htype/hlen/hops,8 bits each,RFC2131,BOOTP fixed header fields,client/bootreply; various hlen
+36,字段定义,DHCP,xid/secs/flags,32/16/16 bits,RFC2131,Transaction ID; broadcast flag; elapsed seconds,"client-server match, flags bits"
+37,字段定义,DHCP,ciaddr/yiaddr/siaddr/giaddr,4 x 32 bits,RFC2131,"Client, offered, next server, relay gateway IPv4 addresses",discover/offer/request/ack/relay
+38,字段定义,DHCP,chaddr/sname/file,16/64/128 bytes,RFC2131,Fixed length fields with padding and optional overload semantics,"hlen short, overloaded file/sname"
+39,字段定义,DHCP,Magic Cookie,32 bits,RFC2131,99.130.83.99 indicates DHCP options following BOOTP fixed header,valid/missing/incorrect
+40,字段定义,DHCP,Options code/length/value,variable,RFC2132,TLV options; pad/end special codes; validate length before decode,"duplicate, malformed, vendor options"
+41,字段定义,DHCP,Option overload,Option 52,RFC2132,Options may be encoded in sname/file fields,file-only/sname-only/both
+42,字段定义,DHCP,Option concatenation,RFC3396,RFC3396,Repeated long options may need concatenation prior to interpretation,"split option >255, repeated pieces"
+43,字段定义,DNS,ID/Flags,16+16 bits,RFC1035,QR/opcode/AA/TC/RD/RA/Z/RCODE bit fields,"query/response, TC, rcode"
+44,字段定义,DNS,QD/AN/NS/ARCOUNT,4 x 16 bits,RFC1035,Counts drive the repeated sections; must guard count/length,zero/large/exceeds capture
+45,字段定义,DNS,Question section,variable,RFC1035,Compressed/uncompressed name + QTYPE/QCLASS,compression pointer loops/bounds
+46,字段定义,DNS,Resource records,variable,RFC1035,NAME/TYPE/CLASS/TTL/RDLENGTH/RDATA; type-specific RDATA,A/AAAA/CNAME/MX/TXT/NS/SRV
+47,字段定义,DNS,Name compression,pointer encoding,RFC1035,Decode pointers safely; detect loops/out-of-bounds,pointer loops/cycles/truncated
+48,字段定义,DNS,EDNS OPT,RFC6891,RFC6891,"OPT pseudo-record includes UDP payload size, extended RCODE, version, flags, options","DO bit, option TLVs"
+49,字段定义,OSPF,Version/Type/Packet Length,8/8/16 bits,RFC2328,OSPF packet header,version 2/3; all packet types
+50,字段定义,OSPF,Router ID/Area ID,32 bits each,RFC2328,Render IPv4 dotted-decimal representation,"0.0.0.0, duplicate ID"
+51,字段定义,OSPF,Checksum/Auth Type/Auth data,16-bit checksum/type + auth,RFC2328/RFC5709,Authentication and checksum variants; legacy auth can differ,null/simple/cryptographic
+52,字段定义,OSPF,Hello fields,variable by network type,RFC2328,"Network mask, hello interval, options, priority, dead interval, DR/BDR, neighbor list","timer mismatch, adjacency state"
+53,字段定义,OSPF,DBD fields,variable,RFC2328,"Interface MTU, options, flags, DD sequence and LSA headers","MTU mismatch, init/more/master"
+54,字段定义,OSPF,LSR/LSU/LSAck and LSA,variable,RFC2328,"LSA type, LSID, advertising router, sequence, age, checksum, length","all standard LSA types, unknown type"
+55,字段定义,SNMP,BER TLV envelope,tag/length/value,X.690/RFC3416,Nested BER with definite/indefinite length rules as supported,"long-form length, truncation, invalid length"
+56,字段定义,SNMP,version/community,integer/octet string,RFC1157/RFC3416,Version value then community for v1/v2c,"v1/v2c, empty and binary community"
+57,字段定义,SNMP,PDU type/request-id/error status/index,context-specific tags + integers,RFC3416,Get/GetNext/Response/Set/GetBulk/Inform/Trap/Report,PDU variants and malformed varbind list
+58,字段定义,SNMP,VarBind OID/value,OID + ASN.1 typed values,RFC3416/RFC3418,"OID arcs plus typed value (Integer, Counter32, Gauge32, TimeTicks, Opaque, etc.)","OID multi-byte arcs, exceptions, noSuchObject"
+59,字段定义,SNMPv3,HeaderData/securityParameters/scopedPDU,nested BER,RFC3412/RFC3414,"msgID, msgMaxSize, flags, securityModel; USM auth/priv parameters","auth/noAuth, privacy, encrypted scopedPDU"
+60,字段定义,HTTP/1.1,Start line,text line,RFC9112,Request/status line parsing; preserve raw case/spacing where appropriate,"invalid method, malformed status line"
+61,字段定义,HTTP/1.1,Header fields,text field lines,RFC9110/RFC9112,Repeated fields and combined values rules; case-insensitive names,"duplicate Content-Length, whitespace attacks"
+62,字段定义,HTTP/1.1,Body framing,Content-Length/chunked/close,RFC9112,"Message boundary logic; parse chunk sizes, trailers","conflicting CL/TE, malformed chunk, truncation"
+63,字段定义,FTP,Control commands/replies,text lines,RFC959/RFC2428,PORT/PASV/EPRT/EPSV; numeric reply codes; separate data channel,"active/passive, multi-line replies"
+64,字段定义,Static route,Destination/prefix/next-hop/metric/interface/protocol,CLI / structured RIB,RFC8349/vendor docs,Not one universal packet header; parse outputs or structured APIs by vendor/model,"Cisco/Huawei/H3C/Juniper, IPv4/IPv6, default route"
+65,回归测试,TCP,minimum header,"20-byte header, no options","base header, Data Offset=5",field offsets/lengths and payload start,应保留原始字节与偏移；错误要结构化报告，不崩溃
+66,回归测试,TCP,maximum header,Data Offset=15 with 40-byte options,header length=60 bytes,options boundary and payload offset,应保留原始字节与偏移；错误要结构化报告，不崩溃
+67,回归测试,TCP,MSS option,SYN with MSS=1460,Kind=2 Len=4,decode uint16 and SYN applicability,应保留原始字节与偏移；错误要结构化报告，不崩溃
+68,回归测试,TCP,Window Scale handshake,SYN and SYN-ACK with WS values,RFC7323 negotiation,raw Window kept distinct from scaled effective window,应保留原始字节与偏移；错误要结构化报告，不崩溃
+69,回归测试,TCP,midstream capture,capture begins after handshake,no WS negotiation visible,show raw window; mark effective window unknown,应保留原始字节与偏移；错误要结构化报告，不崩溃
+70,回归测试,TCP,SACK blocks,SACK with two blocks,variable option length,parse edge pairs; reject malformed lengths,应保留原始字节与偏移；错误要结构化报告，不崩溃
+71,回归测试,TCP,Timestamp,TSval/TSecr,Kind=8 Len=10,show values and echo relation,应保留原始字节与偏移；错误要结构化报告，不崩溃
+72,回归测试,TCP,Reserved bits set,toggle reserved nibble bits,malformed / nonconforming diagnostic,preserve raw bits and warn,应保留原始字节与偏移；错误要结构化报告，不崩溃
+73,回归测试,TCP,Invalid Data Offset,offset less than 5,malformed,do not read beyond available buffer,应保留原始字节与偏移；错误要结构化报告，不崩溃
+74,回归测试,TCP,Truncated options,option length exceeds TCP header,malformed/truncated,fail gracefully and identify byte offset,应保留原始字节与偏移；错误要结构化报告，不崩溃
+75,回归测试,TCP,Checksum invalid,corrupt checksum bytes,bad checksum,explain IP pseudo-header and possible offload caveat,应保留原始字节与偏移；错误要结构化报告，不崩溃
+76,回归测试,TCP,Sequence wrap-around,seq near 0xffffffff then wraps,multi-packet stream,sequence arithmetic modulo 2^32,应保留原始字节与偏移；错误要结构化报告，不崩溃
+77,回归测试,TCP,Retransmission/out-of-order,same seq and reordered segments,flow reassembly,keep packet parse separate from stream diagnostics,应保留原始字节与偏移；错误要结构化报告，不崩溃
+78,回归测试,IPv4,IP options,IHL > 5,variable header,offset and length based on IHL,应保留原始字节与偏移；错误要结构化报告，不崩溃
+79,回归测试,IPv4,Fragmented datagram,first/middle/final fragments,MF/offset/ID,reassemble only when complete; show per-packet fields,应保留原始字节与偏移；错误要结构化报告，不崩溃
+80,回归测试,IPv4,DF and oversized packet,DF=1 with ICMP fragmentation-needed response,PMTUD,distinguish observed interface MTU from path MTU evidence,应保留原始字节与偏移；错误要结构化报告，不崩溃
+81,回归测试,IPv4,Total Length mismatch,length beyond capture bytes,truncated,warn not silently clamp without provenance,应保留原始字节与偏移；错误要结构化报告，不崩溃
+82,回归测试,UDP,zero checksum IPv4,checksum=0,allowed IPv4 behavior,do not treat as automatically invalid,应保留原始字节与偏移；错误要结构化报告，不崩溃
+83,回归测试,UDP,IPv6 zero checksum,zero checksum IPv6 normal UDP,protocol exception only special tunnels,mark invalid except explicitly allowed cases,应保留原始字节与偏移；错误要结构化报告，不崩溃
+84,回归测试,ARP,non-Ethernet address lengths,HLEN/PLEN differ from 6/4,variable structure,derive address offsets from lengths,应保留原始字节与偏移；错误要结构化报告，不崩溃
+85,回归测试,DHCP,Discover→Offer→Request→ACK,xid and chaddr correlate,stateful exchange,match transaction ID/client hardware address,应保留原始字节与偏移；错误要结构化报告，不崩溃
+86,回归测试,DHCP,Option 52 overload,options in sname and file,RFC2132,parse overloaded areas in correct order,应保留原始字节与偏移；错误要结构化报告，不崩溃
+87,回归测试,DHCP,Repeated option >255 bytes,RFC3396 concatenation,option fragments,concatenate only when protocol rules say so,应保留原始字节与偏移；错误要结构化报告，不崩溃
+88,回归测试,DNS,Name compression pointer,compressed owner/question name,RFC1035,pointer recursion bounds and cycle detection,应保留原始字节与偏移；错误要结构化报告，不崩溃
+89,回归测试,DNS,RR RDLENGTH mismatch,RDATA shorter/longer than typed structure,malformed,typed decoding must respect RDLENGTH,应保留原始字节与偏移；错误要结构化报告，不崩溃
+90,回归测试,DNS,EDNS OPT,OPT pseudo RR payload size and flags,RFC6891,extended RCODE/version/options,应保留原始字节与偏移；错误要结构化报告，不崩溃
+91,回归测试,OSPF,Hello,hello packet with neighbor list,RFC2328,fixed header + variable fields,应保留原始字节与偏移；错误要结构化报告，不崩溃
+92,回归测试,OSPF,DBD MTU field,Database Description interface MTU,RFC2328,don't confuse OSPF interface MTU with IP path MTU,应保留原始字节与偏移；错误要结构化报告，不崩溃
+93,回归测试,OSPF,LSU with multiple LSAs,multiple LSA structures,RFC2328,count/length nested parsing,应保留原始字节与偏移；错误要结构化报告，不崩溃
+94,回归测试,OSPF,Auth,crypto auth trailer,RFC5709/RFC7474,validate variant-specific length,应保留原始字节与偏移；错误要结构化报告，不崩溃
+95,回归测试,SNMP,SNMPv1 GetRequest,BER sequence + community + PDU + varbinds,RFC1157,BER lengths/OID/value types,应保留原始字节与偏移；错误要结构化报告，不崩溃
+96,回归测试,SNMP,SNMPv2c GetBulk,GetBulk PDU with non-repeaters/max repetitions,RFC3416,PDU-specific fields,应保留原始字节与偏移；错误要结构化报告，不崩溃
+97,回归测试,SNMP,SNMPv3 authNoPriv,USM security parameters visible,RFC3414,engine ID/boots/time/user/auth parameters,应保留原始字节与偏移；错误要结构化报告，不崩溃
+98,回归测试,SNMP,SNMPv3 authPriv,encrypted scoped PDU,RFC3414/RFC3826,"show envelope and mark encrypted subtree, no false decode",应保留原始字节与偏移；错误要结构化报告，不崩溃
+99,回归测试,HTTP,split header across TCP segments,request line/header boundaries split,RFC9112 + TCP reassembly,stream-level parser must stitch bytes,应保留原始字节与偏移；错误要结构化报告，不崩溃
+100,回归测试,HTTP,chunked transfer,chunk sizes/data/trailers,RFC9112,decode framing; detect invalid size,应保留原始字节与偏移；错误要结构化报告，不崩溃
+101,回归测试,FTP,active/passive transfer,control channel announces data channel,RFC959/RFC2428,pair data channel when observable; parse EPRT/EPSV,应保留原始字节与偏移；错误要结构化报告，不崩溃
+102,回归测试,Static route,Cisco show ip route,CLI text table,TextFSM/NTC templates,extract prefix/next-hop/metric/interface,应保留原始字节与偏移；错误要结构化报告，不崩溃
+103,回归测试,Static route,Huawei display ip routing-table,CLI text table,TextFSM vendor-specific,vendor schema and VRF/context,应保留原始字节与偏移；错误要结构化报告，不崩溃
+104,回归测试,Static route,structured NETCONF/RESTCONF route data,YANG structured object,RFC8349/RFC7950,prefer structured data over scraping text,应保留原始字节与偏移；错误要结构化报告，不崩溃
+105,字段定义,TCP,AE (Accurate ECN),"1 bit; TCP header bit offset 7 (byte 12, least-significant bit)",RFC9768 / IANA TCP Header Flags,"Current Accurate ECN flag; previously NS/Nonce Sum in RFC3540, now historic",AE=0/1; ensure it is shown separately from three reserved bits and from byte-13 CWR/ECE
+106,字段定义,TCP,Reserved bits (current),3 bits; TCP header bit offsets 4-6 (byte 12),RFC9293 / IANA TCP Header Flags,Only these three bits remain reserved in the high/low nibble mapping when AE occupies bit 7,Toggle each bit independently; retain raw bits and emit conformance diagnostic
+107,回归测试,TCP,Accurate ECN AE flag,byte 12 least-significant bit; IANA flag bit offset 7,RFC9768 / IANA TCP Header Flags,Decode AE independently; do not label it as legacy NS,bit set/clear; maintain exact bit offset and raw byte mapping
+108,回归测试,TCP,Reserved bits vs AE,three reserved bits + AE bit share the 4-bit area after Data Offset,RFC9293 / RFC9768,Warn on reserved bits while accepting/decoding AE as a defined flag,toggle reserved bits independently from AE
+109,回归测试,TCP,End-of-Option-List padding,Kind=0 followed by padding to Data Offset boundary,RFC9293,After EOL the remaining TCP header bytes must be zero padding,all-zero padding pass; non-zero padding diagnostic
+110,回归测试,TCP,NOP option single-byte handling,Kind=1 has no length octet,RFC9293 / IANA TCP Option Kind Numbers,Do not parse a length octet for kinds 0 and 1,sequential NOPs and NOP before multi-byte option
+111,回归测试,TCP,Malformed option lengths,Kinds other than 0/1 use Kind+Length; length includes kind and length octets,RFC9293 / IANA TCP Option Kind Numbers,"Reject length < 2, length beyond remaining header, and truncated value without out-of-bounds reads",length 0/1/overrun/truncated
+112,回归测试,TCP,TCP-AO option envelope,Kind=29; variable-length authentication option,RFC5925 / IANA TCP Option Kind Numbers,Decode visible structure and offsets; do not claim MAC validation without key and connection state,"missing key, variable key/MAC fields, truncated"
+113,回归测试,TCP,MPTCP option subtype,Kind=30; subtype registry,RFC8684 / IANA MPTCP Option Subtypes,"Decode MP_CAPABLE, MP_JOIN, DSS, ADD_ADDR, REMOVE_ADDR, MP_PRIO, MP_FAIL, MP_FASTCLOSE, MP_TCPRST",known/unknown subtype; variable-length fields
+114,回归测试,TCP,TCP Fast Open Cookie,Kind=34; variable length,RFC7413 / IANA TCP Option Kind Numbers,Decode cookie length/value without assuming one fixed size,empty/typical/max-in-header/truncated
+115,回归测试,TCP,TCP-ENO option,Kind=69,RFC8547 / IANA TCP Option Kind Numbers,Decode negotiation envelope; mark subsequent encrypted payload as opaque absent keys,known/unknown encryption protocol identifiers
+116,回归测试,TCP,AccECN option kinds,Kind=172 and Kind=174,RFC9768 / IANA TCP Option Kind Numbers,Recognize current AccECN options and preserve unrecognized substructure safely,valid/invalid lengths; mixed with standard options
+<PARSED TEXT FOR SHEET: 5 / 9 TABS
+TAB NAME: 文档与PCAP>
+index,官方文档、字段参考与样本抓包索引（44条）,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4
+0,Wireshark SampleCaptures 的每条文件记录当前都指向同一官方目录页；文件是否仍可下载、压缩格式和 SHA256 需在实测时确认。不要将此页当作数据下载直链。,,,,
+1,,,,,
+2,资料类型,资料/文件名,用途/覆盖范围,来源链接,核验状态
+3,官方文档/字段参考,TCP Display Filter Reference,TCP field names incl seq/ack/window/options/analysis,https://www.wireshark.org/docs/dfref/t/tcp.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+4,官方文档/字段参考,IPv4 Display Filter Reference,IPv4 header and fragmentation fields,https://www.wireshark.org/docs/dfref/i/ip.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+5,官方文档/字段参考,IPv6 Display Filter Reference,IPv6 base and extension fields,https://www.wireshark.org/docs/dfref/i/ipv6.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+6,官方文档/字段参考,UDP Display Filter Reference,"UDP ports, length, checksum",https://www.wireshark.org/docs/dfref/u/udp.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+7,官方文档/字段参考,ARP Display Filter Reference,ARP addresses/operation/hardware types,https://www.wireshark.org/docs/dfref/a/arp.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+8,官方文档/字段参考,DNS Display Filter Reference,"DNS flags, questions, answers, resource record fields",https://www.wireshark.org/docs/dfref/d/dns.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+9,官方文档/字段参考,BOOTP/DHCP Display Filter Reference,BOOTP/DHCP fixed fields and options,https://www.wireshark.org/docs/dfref/b/bootp.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+10,官方文档/字段参考,OSPF Display Filter Reference,OSPF packet types and LSA/Hello fields,https://www.wireshark.org/docs/dfref/o/ospf.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+11,官方文档/字段参考,SNMP Display Filter Reference,"SNMP PDU, varbind, OID fields",https://www.wireshark.org/docs/dfref/s/snmp.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+12,官方文档/字段参考,HTTP Display Filter Reference,HTTP request/response/header fields,https://www.wireshark.org/docs/dfref/h/http.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+13,官方文档/字段参考,FTP Display Filter Reference,FTP command/response and data fields,https://www.wireshark.org/docs/dfref/f/ftp.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+14,官方文档/字段参考,Ethernet Display Filter Reference,Ethernet addresses/type/FCS fields,https://www.wireshark.org/docs/dfref/e/eth.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+15,官方文档/字段参考,ICMP Display Filter Reference,ICMPv4 type/code/checksum,https://www.wireshark.org/docs/dfref/i/icmp.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+16,官方文档/字段参考,TLS Display Filter Reference,TLS handshake/certificate/record fields,https://www.wireshark.org/docs/dfref/t/tls.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+17,官方文档/字段参考,TShark command-line manual,"JSON/PDML/fields output, raw hex and filters",https://www.wireshark.org/docs/man-pages/tshark.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+18,官方文档/字段参考,Wireshark Developer's Guide,Dissector architecture and protocol tree,https://www.wireshark.org/docs/wsdg_html_chunked/,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+19,官方文档/字段参考,Wireshark Lua dissectors,Plugin dissector API and protocol tree,https://wiki.wireshark.org/Lua/Dissectors,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+20,官方文档/字段参考,Wireshark Sample Captures,Reference PCAP/PCAPNG collection for regression tests,https://wiki.wireshark.org/SampleCaptures,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+21,官方文档/字段参考,PcapPlusPlus packet reassembly,Stream/session assembly support,https://pcapplusplus.github.io/docs/features/packet-reassembly,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+22,官方文档/字段参考,PcapPlusPlus packet file support,PCAP and PCAPNG read/write support,https://pcapplusplus.github.io/docs/features/packet-capture,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+23,官方文档/字段参考,GoPacket TCP stream reassembly,tcpassembly package,https://pkg.go.dev/github.com/google/gopacket/tcpassembly,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+24,官方文档/字段参考,Zeek protocol analyzers,Analyzer registry for DNS/DHCP/FTP/HTTP/SNMP etc.,https://docs.zeek.org/en/current/reference/zeekscript/proto-analyzers.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+25,官方文档/字段参考,Suricata app-layer protocol list,L7 protocol detection and rule proto set,https://docs.suricata.io/en/latest/rules/intro.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+26,官方文档/字段参考,Arkime supported protocols,Parser vs classifier and field list,https://arkime.com/protocols,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+27,官方文档/字段参考,NTC Templates documentation,TextFSM device CLI parsing templates,https://ntc-templates.readthedocs.io/en/latest/,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+28,官方文档/字段参考,TextFSM README,Semi-structured text parser for CLI output,https://github.com/google/textfsm,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+29,官方文档/字段参考,Construct docs,Declarative binary parsing and building,https://construct.readthedocs.io/en/latest/,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+30,官方文档/字段参考,Kaitai Struct user guide,Declarative binary parser compiler,https://doc.kaitai.io/user_guide.html,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+31,官方文档/字段参考,PySNMP documentation,SNMPv1/v2c/v3 API and MIB support,https://docs.lextudio.com/pysnmp/,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+32,官方文档/字段参考,PyASN.1 documentation,ASN.1 BER/DER codec foundation,https://pyasn1.readthedocs.io/en/latest/,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+33,官方文档/字段参考,IANA protocol numbers registry,"IP Protocol numbers incl TCP=6, UDP=17, OSPF=89",https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml,已确认来源/用途；个别具体字段覆盖需打开页面逐项复核
+34,PCAP样本,ipv4frags.pcap,IPv4：IP fragmentation and reassembly; sample notes MTU=1000,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+35,PCAP样本,dhcp-auth.pcap.gz,DHCP：DHCP authentication option/case handling,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+36,PCAP样本,PRIV_bootp-both_overload.pcap,DHCP/BOOTP：Option overload in both sname and file fields,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+37,PCAP样本,PRIV_bootp-both_overload_empty-no_end.pcap,DHCP/BOOTP：Option overload edge case with missing END marker,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+38,PCAP样本,dns.cap,DNS：DNS baseline query/response decode,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+39,PCAP样本,dhcp.pcapng,DHCP：DHCP exchange capture in PCAPNG container,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+40,PCAP样本,dns_port.pcap,DNS：DNS traffic on non-default port / heuristic decode,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+41,PCAP样本,hsrp-and-ospf-in-LAN,OSPF/HSRP：OSPF and HSRP coexistence in LAN capture,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+42,PCAP样本,ospf.cap,OSPFv2：OSPF packet types and LSAs,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+43,PCAP样本,ospf-md5.cap,OSPFv2：OSPF cryptographic authentication scenario,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+44,PCAP样本,b6300a.cap,SNMP：SNMP GET and RESPONSE packets,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+45,PCAP样本,snmp_usm.pcap,SNMPv3：USM auth/privacy and encrypted scoped PDU behavior,https://wiki.wireshark.org/SampleCaptures,样本名来自 Wireshark SampleCaptures 搜索结果；下载/校验哈希与具体字段需二次检查
+46,IANA协议参数注册表,TCP Parameters: Option Kind Numbers + Header Flags,Current assigned/obsolete/reserved TCP option kinds and header flag bit assignments; last updated 2026-11-12,https://www.iana.org/assignments/tcp-parameters,已核验；以注册表更新为准，非所有注册项都应实现语义解码
+<PARSED TEXT FOR SHEET: 6 / 9 TABS
+TAB NAME: 决策总览>
+index,数通协议深度解析平台｜调研决策总览,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5,Unnamed: 6,Unnamed: 7,Unnamed: 8,分类,记录数
+0,研究基线：2026-11-27。共 389 条研究/设计记录：24 项工具/产品、60 个 GitHub 候选、79 条 RFC、64 个字段定义、50 个回归测试、32 项官方资料、12 个 PCAP 样本、48 条 TCP IANA Options 记录、20 项 TCP 位字段映射。不是 389 个独立成熟产品。,,,,,,,,,对标工具/产品,24.0
+1,,,,,,,,,,GitHub候选,60.0
+2,研究记录总量,,成熟工具/项目对标,,GitHub候选仓库,,,,,RFC规范,79.0
+3,389,,24,,60,,,,,字段定义,64.0
+4,,,,,,,,,,回归测试,50.0
+5,协议规范/RFC,,字段与测试条目,,资料与抓包样本,,,,,官方文档,32.0
+6,79,,114,,44,,,,,PCAP样本,12.0
+7,,,,,,,,,,TCP IANA Options,48.0
+8,,,,,,,,,,TCP Header 位字段,20.0
+9,当前建议结论,,,,,,,,,,
+10,主解析引擎,,不立即定案；PcapPlusPlus 与 GoPacket 做同题 PoC。两者均有可靠技术价值，协议覆盖侧重点不同。,,,,,,,,
+11,权威参照引擎,,TShark：批量输出 JSON/PDML/fields/raw hex，用于 differential testing；GPL 相关许可需评估。,,,,,,,,
+12,第一协议,,TCP 深度解析：以 RFC9293 为基线，叠加 RFC7323 / RFC2018 / RFC3168 等扩展。,,,,,,,,
+13,必选辅助模块,,PCAP/PCAPNG reader、TCP flow reassembly、BER/ASN.1（SNMP）、schema/field registry、golden corpus、fuzz/negative tests。,,,,,,,,
+14,TextFSM 边界,,独立 CLI 解析模块，解析 Cisco/Huawei/H3C/Juniper 等 show route / interface / neighbor 输出；不用于二进制报文解析。,,,,,,,,
+15,商业化门槛,,在封装/部署/分发方式确认后完成依赖许可证清单；尤其审查 Wireshark/GPL、Scapy/GPL、nDPI dual licensing、NetworkMiner/GPL。,,,,,,,,
+16,质量门槛,,每个字段保留 raw bytes、bit offset、bit length、raw value、decoded value、RFC reference、validity；derived/session values 与 wire fields 分开。,,,,,,,,
+17,,,,,,,,,,,
+18,,,,,,,,,,,
+19,建议推进顺序,,,,,,,,,,
+20,阶段 0,,依赖/许可审计 + 两引擎 PoC + 测试样本基线,,,,1 个决策记录：选定主引擎与 reference adapter,,,,
+21,阶段 1,,PCAP/PCAPNG 输入层 + Ethernet/IPv4/TCP packet parser,,,,单帧字段 100% 规范映射；offset/length 与 bytes 可反查,,,,
+22,阶段 2,,TCP Options、校验、畸形包、流重组与会话语义,,,,测试矩阵通过；raw vs derived 分层正确,,,,
+23,阶段 3,,UDP/DNS、DHCP、ARP,,,,协议插件规范和回归框架可复用,,,,
+24,阶段 4,,OSPFv2/v3、SNMPv1/v2c/v3、HTTP/FTP、CLI 静态路由,,,,按协议逐个增量；每个协议单独完成标准映射和验收,,,,
+25,阶段 5,,专业 Web UI,,,,Hex/ASCII 字节窗、protocol tree、field detail、filter、stream timeline、export,,,,
+<PARSED TEXT FOR SHEET: 7 / 9 TABS
+TAB NAME: TCP位字段图谱>
+index,TCP Header 位字段图谱｜RFC 9293 + RFC 9768,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5,Unnamed: 6,Unnamed: 7
+0,Bit offset 为从 TCP Header 起始处按网络位序（每字节从最高有效位到最低有效位）计数的 0-based 偏移。AE 位由 RFC 9768/IANA 当前注册表定义；其余 3 位为 Reserved。,,,,,,,
+1,,,,,,,,
+2,字段,Byte Offset,Bit Offset (header-relative),Bit Length / Size,原始字段/编码,规范语义与展示规则,规范依据,验收/边界
+3,Source Port,0,0,16,"Unsigned, network byte order",16-bit source port; keep raw decimal/hex; service-name lookup is annotation only,RFC9293,0/1/65535; offset=0
+4,Destination Port,2,16,16,"Unsigned, network byte order",16-bit destination port; keep raw value; don't replace it with a service label,RFC9293,0/80/443/65535; offset=2
+5,Sequence Number,4,32,32,Unsigned 32-bit,Sequence number of first data octet; SYN uses ISN and consumes one sequence number,RFC9293,0xffffffff wrap; SYN payload starts at ISN+1
+6,Acknowledgment Number,8,64,32,Unsigned 32-bit,Meaningful when ACK=1; represents next sequence number expected from peer,RFC9293,ACK=0: preserve raw field but don't report as active ACK
+7,Data Offset,12,96,4,Unsigned 4-bit nibble,TCP header length in 32-bit words; header_length_bytes = value × 4; base header 20 bytes; max 60 bytes,RFC9293,5/6/15; reject <5 and values exceeding captured IP payload
+8,Reserved,12,100,3,3 bits,Current reserved bits; generated segments must set zero; preserve and diagnose non-zero bits,RFC9293 / IANA TCP Header Flags,Toggle each of the three bits independently
+9,AE (Accurate ECN),12,103,1,"1 bit, least-significant bit of byte 12",Current AccECN flag. This bit was historically NS (Nonce Sum) in RFC3540; NS is Historic. Do not label current bit as NS.,RFC9768 / RFC8311 / IANA TCP Header Flags,AE=0/1; map to byte 12 low-order bit
+10,CWR,13,104,1,1 flag bit,Congestion Window Reduced,RFC3168 / RFC9293,Single flag set/clear
+11,ECE,13,105,1,1 flag bit,ECN-Echo,RFC3168 / RFC9293,Single flag set/clear
+12,URG,13,106,1,1 flag bit,Urgent Pointer field is significant,RFC9293,Show relation to Urgent Pointer
+13,ACK,13,107,1,1 flag bit,Acknowledgment Number field is significant,RFC9293,ACK false: don't semantically interpret ACK field
+14,PSH,13,108,1,1 flag bit,Push function,RFC9293,Single flag set/clear
+15,RST,13,109,1,1 flag bit,Reset the connection,RFC9293,RST behavior must be kept separate from malformed status
+16,SYN,13,110,1,1 flag bit,Synchronize sequence numbers,RFC9293,SYN consumes one sequence number; options negotiation
+17,FIN,13,111,1,1 flag bit,No more data from sender,RFC9293,FIN consumes one sequence number
+18,Window,14,112,16,Unsigned 16-bit,"Raw advertised receive window. Effective scaled value is derived from negotiated Window Scale, direction-specific, and absent if handshake context is missing.",RFC9293 / RFC7323,SYN windows are not scaled; test shift values 0-14
+19,Checksum,16,128,16,One's-complement 16-bit,Checksum covers TCP header+data and the IPv4/IPv6 pseudo-header; explain checksum-offload capture caveats,RFC9293,IPv4/IPv6; odd payload; pseudo-header; offload
+20,Urgent Pointer,18,144,16,Unsigned 16-bit,Only significant when URG=1; preserve raw value when URG=0,RFC9293 / RFC6093,URG on/off; pointer interpretation boundary
+21,Options + Padding,20,160,0–40 bytes,Kind/Length/Value; 0/1 one-byte special forms,Options consume remaining bytes through Data Offset; each option gets its own byte/bit range; EOL padding must be zero,RFC9293 / IANA TCP Option Kind Numbers,"EOL, NOP, known, obsolete, reserved, unknown, malformed lengths"
+22,Payload,Data Offset × 4,dynamic,variable,Raw TCP segment payload,payload begins exactly at TCP header length; reassembled stream is a separate flow-level object,RFC9293,Captured segment length minus header length; separate from reassembled stream
+<PARSED TEXT FOR SHEET: 8 / 9 TABS
+TAB NAME: TCP选项注册表>
+index,TCP Option Kind Numbers｜48项记录｜IANA snapshot 2026-11-12,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5,Unnamed: 6
+0,登记表覆盖已分配、过时、历史、保留、实验及未分配区间。每个 TCP option 先无损保留 kind/length/raw bytes；仅对标准有定义且通过测试的条目做语义解码。Kind 0/1 是单字节格式，其余 kind 使用 kind+length+data。,,,,,,
+1,,,,,,,
+2,Kind,IANA Length,IANA Name / Range,Classification,Implementation policy,Reference,Notes
+3,0,—,End of Option List,Current standard,Decode one byte; remaining header padding must be zero,RFC9293,Kind only
+4,1,—,No-Operation,Current standard,Decode one byte; continue scanning next byte,RFC9293,Kind only
+5,2,4,Maximum Segment Size (MSS),Current standard,Decode 16-bit value; separate advertised MSS from MTU/PMTU,RFC9293 / RFC6691,Kind+Length+2-byte value
+6,3,3,Window Scale,Current standard,Decode shift count; SYN-only negotiation; effective window is session-derived,RFC7323,Shift count 0-14; 15 reserved
+7,4,2,SACK Permitted,Current standard,Decode negotiation capability in SYN exchange,RFC2018,SYN negotiation context
+8,5,N,Selective Acknowledgment (SACK),Current standard,Decode repeated left/right edge blocks; validate length and block count,RFC2018,Variable length
+9,6,6,Echo,Obsolete,Display as obsolete/legacy option and preserve bytes,RFC1072 / RFC6247,Obsoleted by Timestamp option 8
+10,7,6,Echo Reply,Obsolete,Display as obsolete/legacy option and preserve bytes,RFC1072 / RFC6247,Obsoleted by Timestamp option 8
+11,8,10,Timestamps,Current standard,Decode TSval and TSecr as separate 32-bit fields,RFC7323,Timestamp PAWS/RTT interpretation is session level
+12,9,2,Partial Order Connection Permitted,Obsolete,Preserve raw; identify as obsolete,RFC1693 / RFC6247,Obsolete
+13,10,3,Partial Order Service Profile,Obsolete,Preserve raw; identify as obsolete,RFC1693 / RFC6247,Obsolete
+14,11,—,CC,Obsolete,Preserve raw; no current semantic behavior,RFC1644 / RFC6247,T/TCP obsolete
+15,12,—,CC.NEW,Obsolete,Preserve raw; no current semantic behavior,RFC1644 / RFC6247,T/TCP obsolete
+16,13,—,CC.ECHO,Obsolete,Preserve raw; no current semantic behavior,RFC1644 / RFC6247,T/TCP obsolete
+17,14,3,TCP Alternate Checksum Request,Obsolete,Preserve and label obsolete; do not enable legacy alternate checksum by default,RFC1146 / RFC6247,Obsolete
+18,15,N,TCP Alternate Checksum Data,Obsolete,Preserve and label obsolete,RFC1146 / RFC6247,Obsolete
+19,16,—,Skeeter,Legacy / undocumented,Preserve raw; unknown semantics,IANA TCP Parameters,Allocated before 1994; no specification
+20,17,—,Bubba,Legacy / undocumented,Preserve raw; unknown semantics,IANA TCP Parameters,Allocated before 1994; no specification
+21,18,3,Trailer Checksum Option,Legacy / limited documentation,Preserve raw; do not claim validation without full specification,IANA TCP Parameters,No full current RFC semantics in registry
+22,19,18,MD5 Signature Option,Obsoleted,Decode envelope for display; prefer TCP-AO for new deployments,RFC2385 / RFC5925,Obsoleted by option 29
+23,20,—,SCPS Capabilities,Legacy / vendor-specific,Preserve raw; optional plugin only if required by corpus,IANA TCP Parameters,No length given in registry
+24,21,—,Selective Negative Acknowledgements,Legacy / undocumented,Preserve raw; unknown semantics,IANA TCP Parameters,No length given in registry
+25,22,—,Record Boundaries,Legacy / undocumented,Preserve raw; unknown semantics,IANA TCP Parameters,No length given in registry
+26,23,—,Corruption Experienced,Legacy / undocumented,Preserve raw; unknown semantics,IANA TCP Parameters,No length given in registry
+27,24,—,SNAP,Legacy / undocumented,Preserve raw; unknown semantics,IANA TCP Parameters,No length given in registry
+28,25,—,Unassigned (released 2000-12-18),Unassigned,Preserve as unknown kind; never infer semantics,IANA TCP Parameters,Released
+29,26,—,TCP Compression Filter,Legacy / undocumented,Preserve raw; optional extension only with a normative spec,IANA TCP Parameters,No length given in registry
+30,27,8,Quick-Start Response,Defined extension,Decode only when implementing RFC4782; otherwise preserve raw and label,RFC4782,Legacy/infrequent
+31,28,4,User Timeout Option (UTO),Defined extension / deployment caveat,Decode advertised timeout and granularity; note non-standard deployed use,RFC5482,IANA notes unauthorized uses also deployed
+32,29,—,TCP Authentication Option (TCP-AO),Defined security extension,Decode visible key ID/next key ID/MAC structure; MAC validation needs key material and connection state,RFC5925 / RFC5926,Variable-length auth option
+33,30,N,Multipath TCP (MPTCP),Defined extension,Decode subtype then route to MPTCP subtype schema,RFC8684,Variable; subtypes separately registered
+34,31-33,—,Reserved; known unauthorized use,Reserved / caution,Preserve raw; flag use of unassigned kind; never enable interpretation by default,IANA TCP Parameters,Known unofficial deployments
+35,34,variable,TCP Fast Open Cookie,Defined extension,Decode variable cookie; parse client/server roles and handshake context,RFC7413,Variable length
+36,35-68,—,Reserved,Reserved,Preserve unknown option bytes and emit registry status,IANA TCP Parameters,Range
+37,69,N,TCP Encryption Negotiation (TCP-ENO),Defined security extension,Decode negotiation envelope and identifiers; later encrypted data remains opaque absent keys,RFC8547 / RFC8548,IANA requires current implementations to use kind 69
+38,70,—,Reserved; known unauthorized use,Reserved / caution,Preserve raw; flag known unofficial assignment,IANA TCP Parameters,Known unofficial deployment
+39,71-75,—,Reserved,Reserved,Preserve raw; no semantic decode,IANA TCP Parameters,Range
+40,76,—,Reserved; known unauthorized use,Reserved / caution,Preserve raw; flag known unofficial assignment,IANA TCP Parameters,Known unofficial deployment
+41,77,—,Reserved; known unauthorized use,Reserved / caution,Preserve raw; flag known unofficial assignment,IANA TCP Parameters,Known unofficial deployment
+42,78,—,Reserved; known unauthorized use,Reserved / caution,Preserve raw; flag known unofficial assignment,IANA TCP Parameters,Known unofficial deployment
+43,79-171,—,Reserved,Reserved,Preserve raw; no semantic decode,IANA TCP Parameters,Range
+44,172,N,"Accurate ECN Option, Order 0 (AccECN0)",Defined extension,Decode according to RFC9768; preserve order and subtype semantics,RFC9768,AccECN current option kind
+45,173,—,Reserved,Reserved,Preserve raw; no semantic decode,IANA TCP Parameters,Single value
+46,174,N,"Accurate ECN Option, Order 1 (AccECN1)",Defined extension,Decode according to RFC9768; preserve order and subtype semantics,RFC9768,AccECN current option kind
+47,175-252,—,Reserved,Reserved,Preserve raw; no semantic decode,IANA TCP Parameters,Range
+48,253,N,RFC3692-style Experiment 1,Experimental,Only decode in explicitly configured experiments; never ship as default,RFC4727,Experimental use only
+49,254,N,RFC3692-style Experiment 2,Experimental,Only decode in explicitly configured experiments; never ship as default,RFC4727,Experimental use only
+<PARSED TEXT FOR SHEET: 9 / 9 TABS
+TAB NAME: PoC决策矩阵>
+index,WP0｜PcapPlusPlus vs GoPacket vs TShark 同题 PoC 决策矩阵,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5,Unnamed: 6,Unnamed: 7
+0,评分暂不预填：必须以固定版本、相同 Golden PCAP、统一 Field Node schema 和可重复运行结果打分。TShark 是参照 Oracle，不是当然的产品主引擎。,,,,,,,
+1,,,,,,,,
+2,维度,权重,验收方法,PcapPlusPlus v26.07 现有证据,GoPacket 当前证据,TShark 参照方式,实测分数(0-5),证据/差异备注
+3,TCP fixed header 字段完整度,15,逐字段对照 RFC 9293 + RFC 9768，检查值/位宽/偏移/原始字节,有 TCP layer；细粒度 field offset 和 AE 覆盖待 PoC,已有 TCP layer；逐字段/AE覆盖待 PoC,PDML/JSON/fields 对照,,
+4,TCP Options 覆盖,15,遍历 IANA TCP Option Kind Numbers；核对 known/obsolete/reserved/unknown,选项 API 与各 kind 支持度待审计,选项 API 与各 kind 支持度待审计,对照 dissected tree / fields,,
+5,TCP/IP checksum,8,IPv4/IPv6 pseudo-header、奇数长度、offload,待实测,待实测,checksum status 与 raw checksum 字段,,
+6,Malformed packet 安全,12,截断/长度越界/无效 options/异常 linktype/fuzz,待实测,待实测,作为行为参照，不把 Wireshark warning 直接等同于完全合规,,
+7,TCP flow reassembly,10,握手、乱序、重传、重叠片段、序列号回绕,官方文档确认有 TCP reassembly,有 tcpassembly 组件,Follow TCP Stream / reassembly output,,
+8,PCAP/PCAPNG 与 linktype,8,多个 capture linktype、snaplen、timestamp precision、pcapng block,v26.07 支持 PCAP/PCAPNG 读写；linktype逐个PoC,pcap/pcapng reader需逐个PoC,同一 capture 读入,,
+9,目标协议覆盖面,8,目标清单 TCP/UDP/IPv4/ARP/DHCP/DNS/OSPF/SNMP/HTTP/FTP,官方表有 TCP/UDP/IPv4/ARP/DHCP/DNS/FTP/HTTP headers；OSPF/SNMP未列,OSPFv2/DHCPv4/DNS/TCP已找到；SNMP需另查,覆盖最广，用作参照,,
+10,统一字段输出/扩展,8,adapter 能否产出稳定 Field Node，不暴露引擎私有对象,需自建 adapter/schema,Go structs 易映射但仍需 adapter,JSON/PDML字段归一化,,
+11,性能与内存,5,同 PCAP、相同字段抽取、单线程与并发,待实测,待实测,不作为目标吞吐，主要做准确性,,
+12,跨平台与部署,4,Linux/Windows/macOS 构建、依赖和服务部署,跨平台 C++，具体构建 matrix 待跑,Go；纯 Go 与 pcap backend 分开验证,外部程序部署和 version pin,,
+13,许可证与供应链,5,逐级依赖 SBOM + SPDX 许可核验,Unlicense；依赖链需 SBOM,BSD-3-Clause；依赖链需 SBOM,GPL 相关，保持外部 reference process 并法务审查,,
+14,可测试性 / CI,2,fixtures、unit、fuzz、differential regression,待实测,已有 tests 与 layer tests，仍需扩充,pin version and test output,,
