@@ -56,7 +56,78 @@ def load_sums():
     return table
 
 
-def find_python():
+def _probe(python, modules=("pytest", "fastapi")):
+    try:
+        p = subprocess.run([python, "-c", "import " + ", ".join(modules)],
+                           capture_output=True, timeout=60)
+        return p.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _scan_venvs():
+    """Bounded search for existing virtual environments that hold the deps."""
+    found = []
+    home = os.path.expanduser("~")
+    roots = [os.path.join(home, "xwechat_files"),
+             os.path.join(home, "Documents"),
+             os.path.join(home, "Desktop")]
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for dirpath, dirnames, _files in os.walk(root):
+            if dirpath[len(root):].count(os.sep) > 5:
+                dirnames[:] = []
+                continue
+            if os.path.basename(dirpath).lower() in (".venv", "venv"):
+                exe = os.path.join(dirpath, "Scripts", "python.exe")
+                if os.path.exists(exe):
+                    found.append(exe)
+                exe = os.path.join(dirpath, "bin", "python")
+                if os.path.exists(exe):
+                    found.append(exe)
+                dirnames[:] = []
+    return found
+
+
+def find_python(explicit=None):
+    """Pick an interpreter that can actually run the test suite.
+
+    The archive carries no virtual environment, and the interpreter running this
+    script may lack pytest/fastapi. Candidates are probed in order; the first
+    usable one wins. If none works, a throw-away environment is created.
+    """
+    candidates = []
+    if explicit:
+        candidates.append(explicit)
+    venv = os.environ.get("VIRTUAL_ENV")
+    if venv:
+        candidates.append(os.path.join(venv, "Scripts", "python.exe"))
+        candidates.append(os.path.join(venv, "bin", "python"))
+    candidates.append(os.path.join(REPO, ".venv", "Scripts", "python.exe"))
+    candidates.append(sys.executable)
+    candidates.extend(_scan_venvs())
+
+    seen = set()
+    for candidate in candidates:
+        if candidate and candidate not in seen and os.path.exists(candidate):
+            seen.add(candidate)
+            if _probe(candidate):
+                return candidate
+
+    # last resort: build a disposable environment with the test dependencies.
+    # Note the httpx story: starlette < 1.0 needs `httpx`, starlette >= 1.0
+    # needs `httpx2` for starlette.testclient, so both are installed.
+    scratch = os.path.join(tempfile.gettempdir(), "netparse_verify_venv")
+    exe = os.path.join(scratch, "Scripts", "python.exe")
+    if not os.path.exists(exe):
+        subprocess.run([sys.executable, "-m", "venv", scratch], capture_output=True)
+    if os.path.exists(exe):
+        subprocess.run([exe, "-m", "pip", "install", "--quiet",
+                        "pytest>=8,<10", "fastapi>=0.115,<1", "python-multipart>=0.0.9",
+                        "httpx>=0.27,<1", "httpx2"], capture_output=True)
+        if _probe(exe):
+            return exe
     return sys.executable
 
 
@@ -72,7 +143,7 @@ def ensure_httpx(python):
     return target
 
 
-def verify_one(archive, sums, verbose=True):
+def verify_one(archive, sums, verbose=True, python_hint=None):
     result = {"archive": os.path.relpath(archive, REPO).replace("\\", "/"), "checks": []}
 
     def record(name, ok, detail=""):
@@ -97,7 +168,7 @@ def verify_one(archive, sums, verbose=True):
         root = roots[0] if len(roots) == 1 and os.path.isdir(roots[0]) else workdir
         record("archive extracts cleanly", os.path.isdir(root), root)
 
-        python = find_python()
+        python = find_python(python_hint)
         pylibs = ensure_httpx(python)
         env = dict(os.environ)
         if pylibs:
@@ -107,8 +178,8 @@ def verify_one(archive, sums, verbose=True):
                               capture_output=True, text=True, encoding="utf-8",
                               errors="replace", env=env)
         tail = [ln for ln in (proc.stdout or "").splitlines() if ln.strip()]
-        summary = tail[-1] if tail else "(no output)"
-        record("test suite passes", proc.returncode == 0, summary)
+        summary = tail[-1] if tail else ("stderr: " + (proc.stderr or "")[-200:] if proc.stderr else "(no output)")
+        record("test suite passes", proc.returncode == 0, "%s  [python: %s]" % (summary, python))
 
         diff = subprocess.run([python, "tools/diff_tshark.py", "samples/tcp_ops_lab.pcap",
                                "--golden", "golden/tcp_ops_lab.tshark-4.6.6.json", "--fail-on-mismatch"],
@@ -132,6 +203,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify release archives of netparse-ops-lab")
     parser.add_argument("archive", nargs="?", help="release archive to verify")
     parser.add_argument("--all-versions", action="store_true", help="verify every archive in releases/")
+    parser.add_argument("--python", default=None, help="interpreter to run the test suite with")
     args = parser.parse_args(argv)
 
     sums = load_sums()
@@ -147,7 +219,7 @@ def main(argv=None):
     results = []
     for archive in archives:
         print("\n== %s ==" % os.path.basename(archive))
-        results.append(verify_one(archive, sums))
+        results.append(verify_one(archive, sums, python_hint=args.python))
 
     print("\n" + "=" * 64)
     failed = [r for r in results if not r["ok"]]
