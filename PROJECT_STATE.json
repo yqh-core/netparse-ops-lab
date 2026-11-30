@@ -138,7 +138,7 @@
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
     "current_work_package_status": "IN_PROGRESS — RFC 5681 duplicate-ACK base rule correction merged (737b012); CI green on Python 3.10–3.13, 119 passed/2 skipped per matrix, TShark golden value/position/frame diff all 0, project integrity/plaintext guard passed. Remaining: re-run original authorized field PCAPs and attribute 78 duplicate-ACK soft deltas; SACK alternative and FIN/RST lifecycle/streaming engine remain open.",
-    "next_action": "继续只做 TCP：1) 在原授权现场PCAP目录重跑增强后的 tcp_finding_parity.py，保存本地 JSON 与样本 SHA，不上传PCAP本体；逐帧归因旧78条 duplicate-ACK delta，未解释项保持 UNATTRIBUTED；2) 单独评估 RFC 5681 SACK 新信息例外并补确定性测试；3) 增加 FIN/RST 后迟到payload、乱序缓存、连接延迟清理、四元组复用、per-flow/global-flow caps 与长时 soak oracle；4) 继续验证 TShark 取消/超时/子进程与临时文件清理；5) 只有语义、资源、许可与部署门禁通过后再决定 streaming adapter/生产引擎。不要扩展未验证场景或其他协议。",
+    "next_action": "Merge PR #3 only after Python 3.10–3.13 full tests, TShark golden replay, project integrity and plaintext guard pass. Then return to the original local authorized captures for duplicate-ACK post-change frame attribution; implement SACK new-information path separately; extend reset/FIN live lifecycle, resource caps, cancel/timeout and soak tests.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "Scale facts: 10/100 MiB packet/session parity only; 500 MiB Python MemoryError under 6 GB cap while TShark completed. Finding baseline: 1667 connections, 0 hard, 197 soft, 30 blind. RFC 5681 duplicate-ACK base predicate correction merged in 737b012; PR #2 CI passed Python 3.10–3.13 (119 passed/2 skipped each), TShark golden diffs all 0, project integrity and plaintext guard passed. Still open: post-change rerun on original local authorized PCAPs and frame attribution of 78 duplicate-ACK deltas; SACK exception; FIN/RST lifecycle/soak; streaming engine selection."
+        "current_session_result": "Scale facts: 10/100 MiB packet/session parity only; 500 MiB Python MemoryError under 6 GB cap while TShark completed. Finding baseline: 1667 connections, 0 hard, 197 soft, 30 blind. RFC 5681 duplicate-ACK base predicate correction merged in 737b012; PR #2 CI passed Python 3.10–3.13 (119 passed/2 skipped each), TShark golden diffs all 0, project integrity and plaintext guard passed. Still open: post-change rerun on original local authorized PCAPs and frame attribution of 78 duplicate-ACK deltas; SACK exception; FIN/RST lifecycle/soak; streaming engine selection. Additional deterministic test branch `test/tcp-fin-reordering-and-tuple-reuse-2026-11-30` adds: FIN-before-gap-fill payload test (A,C,FIN,B -> contiguous 12 bytes, late B marked out-of-order), and generated-PCAP assertion that a new SYN on the same 4-tuple creates generation 2 with TCP_FOUR_TUPLE_REUSE and RST. PR #3 CI pending; no production code changed."
       }
     ],
     "milestone_status": {
@@ -207,7 +207,7 @@
       "TCP-SCALE-POC-01": "IN_PROGRESS — scale counts match only at 10/100 MiB; Python MemoryError at 500 MiB under 6 GB cap. Finding parity baseline 1667 connections / 0 hard / 197 soft / 30 blind. RFC 5681 duplicate-ACK base rule correction merged in 737b012; PR CI passed on Python 3.10–3.13 (119 passed, 2 skipped each), golden diffs all 0 and project integrity/plaintext guard passed. Original field PCAP re-run, SACK alternative, FIN/RST lifecycle/soak, and production engine decision remain open."
     },
     "latest_session_memo": "docs/conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md",
-    "latest_sync_commit": "737b01202077f6e6e8f1b4731ca8bf3f225e3929 (PR #2 squash merge to main)",
+    "latest_sync_commit": "pending PR #3",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -343,7 +343,8 @@
       "parser_run_id": 46456512446,
       "project_integrity_run_id": 46456512371,
       "matrix": "Python 3.10/3.11/3.12/3.13 each 119 passed, 2 skipped; golden value diff 0, position diff 0, frame diff 0; project integrity and plaintext guard passed."
-    }
+    },
+    "active_test_branch": "test/tcp-fin-reordering-and-tuple-reuse-2026-11-30"
   },
   "project_controls": {
     "source_of_truth_order": [
