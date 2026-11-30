@@ -6,21 +6,61 @@
     "repository": "yqh-core/netparse-ops-lab",
     "default_branch": "main",
     "visibility": "private",
-    "purpose": "Evidence-driven, field-level PCAP/PCAPNG analysis and network-operations troubleshooting."
+    "purpose": "A straightforward TCP troubleshooting helper and plain-language knowledge base for common network-operations problems."
   },
   "product_strategy": {
-    "primary_goal": "Finish TCP deeply before expanding to other network-operation protocols.",
-    "protocol_expansion_order": [
+    "primary_goal": "Help general network operations and support staff understand and troubleshoot common TCP problems with short, clear explanations and practical next steps.",
+    "primary_audience": "General network operators, technical support staff and IT engineers; the product must remain understandable without deep TCP protocol expertise.",
+    "product_shape": "A simple PCAP-assisted TCP troubleshooting tool plus a scenario-based knowledge base.",
+    "user_workflow": [
+      "Choose a symptom in plain language, or upload a PCAP/PCAPNG capture.",
+      "The tool highlights the relevant TCP behaviour and evidence.",
+      "Show a short explanation, likely causes and a few next checks.",
+      "Allow optional expansion for packet details, technical terms and standards references."
+    ],
+    "initial_tcp_scenarios": [
+      "Cannot connect / TCP handshake does not complete",
+      "Connection is slow or data transfer is slow",
+      "Repeated retransmissions / possible packet loss",
+      "Connection is unexpectedly reset (RST)",
+      "Connection times out / peer does not respond",
+      "Data transfer stalls / zero window",
+      "Only one direction appears to work",
+      "Connection closes unexpectedly / FIN versus RST"
+    ],
+    "result_format": {
+      "default_sections": [
+        "What we observed",
+        "Possible reasons",
+        "What to check next"
+      ],
+      "limits": "Keep the default result short; show at most three likely reasons and three next checks. Packet-level evidence and technical detail are expandable.",
+      "language": "Use plain language first. Explain a technical term the first time it appears."
+    },
+    "engineering_principles": [
+      "Build features around common operational problems, not exhaustive protocol-field coverage.",
+      "Only parse and display the TCP fields needed to support the selected troubleshooting scenarios.",
+      "Keep specialist details, raw fields, IANA metadata and standards references out of the default view.",
+      "Do not claim a definite root cause when one capture only provides clues.",
+      "Prefer a small number of useful, tested scenarios over a large catalogue of unfinished features.",
+      "Keep implementation, knowledge articles and UI copy concise."
+    ],
+    "scope_limits": [
+      "Do not pursue full RFC/IANA TCP Option semantic coverage as a product objective.",
+      "Do not expand exhaustive Kind×Length matrices unless a real troubleshooting scenario requires them.",
+      "Do not build a Wireshark replacement, full TCP conformance suite or general protocol laboratory.",
+      "Do not add HTTP/TLS deep analysis, a complete TCP state machine or engine benchmark project unless required by an agreed user scenario.",
+      "Do not start DNS/DHCP/SNMP/OSPF/BGP analyzers in the current TCP-focused product phase."
+    ],
+    "retained_internal_assets": [
+      "TCP Field Schema v1.0.0 and the IANA Option snapshot remain available as internal engineering support; they are not user-facing goals or M1 release gates."
+    ],
+    "future_protocols_not_scheduled": [
       "DNS",
       "DHCP",
       "SNMP",
       "OSPF",
       "BGP"
-    ],
-    "non_goals_until_tcp_acceptance": [
-      "Do not implement full non-TCP analyzers before M6.",
-      "Do not select a production parser engine before M5 same-corpus comparison.",
-      "Do not report heuristic candidates as confirmed root causes."
     ]
   },
   "baseline": {
@@ -109,11 +149,19 @@
     }
   },
   "execution": {
-    "current_milestone": "M1",
-    "current_work_package": "NP-M1-01",
+    "current_milestone": "TCP-OPS-01 · TCP常见故障排查与知识库",
+    "current_work_package": "TCP-OPS-01",
     "current_work_package_status": "IN_PROGRESS",
-    "next_action": "Expand versioned Golden captures and authorized corpus; obtain live TShark value/byte-position comparison; run clean dependency installs and Python 3.10–3.13 matrix. Keep M1 and NP-M1-01 IN_PROGRESS until all remaining gates pass.",
+    "next_action": "Create concise knowledge entries for the 8 common TCP symptoms, then map only the packet evidence needed for each scenario and simplify the default result view. Validate each scenario with a small example capture; defer full protocol conformance and unrelated protocol expansion.",
     "active_work_packages": [
+      {
+        "id": "TCP-OPS-01",
+        "title": "Build a simple TCP common-issues troubleshooting tool and plain-language knowledge base",
+        "status": "IN_PROGRESS",
+        "priority": "P0",
+        "acceptance_reference": "docs/19_TCP常见问题排查与知识库产品原则.md",
+        "current_session_result": "Scope reset by user on 2026-11-30: prioritize common symptoms, concise explanations and practical checks for general network-operations staff. The next task is the first set of eight scenario-based knowledge entries."
+      },
       {
         "id": "ARCH-BASE-01",
         "title": "Establish canonical baseline, active worktree and session synchronization control plane",
@@ -122,10 +170,10 @@
       {
         "id": "NP-M1-01",
         "title": "Freeze TCP field contract and verify coverage matrix",
-        "status": "IN_PROGRESS",
-        "priority": "P0",
+        "status": "PAUSED_SCOPE_RESET",
+        "priority": "REFERENCE",
         "acceptance_reference": "docs/11_长期研发总控台.md",
-        "current_session_result": "TCP Field Schema v1.0.0 (54 stable IDs), complete IANA 2026-11-12 Kind 0..255 snapshot, centralized registry notes, 65,024 Kind×Length cases and per-Kind truncation boundaries. Local verification: 99 passed / 1 skipped; compileall passed; TShark 10-frame Golden diff 0/0/0. Expanded Golden/authorized corpus, live TShark, Python 3.10–3.13 clean matrix and Actions startup remain open."
+        "current_session_result": "Prior engineering work retained as internal foundation (field schema, IANA registry snapshot and boundary tests). User clarified that the product goal is a simple common-TCP troubleshooting helper and knowledge base, not exhaustive protocol conformance. Further expansion of this package is paused unless a user-facing scenario requires it."
       },
       {
         "id": "ARC-BACKFILL-01",
@@ -142,12 +190,13 @@
       }
     ],
     "milestone_status": {
-      "M1": "IN_PROGRESS — TCP Field Schema v1.0.0 implemented (54 field types); IANA Kind 0..255 snapshot and exhaustive 65,024 Kind×Length structural matrix locally verified. Expanded Golden/authorized corpus, live TShark, clean Python 3.10–3.13 dependency matrix and CI startup remain open.",
-      "M2": "PARTIAL — stream reassembly phase 1 delivered; full state-machine and real-corpus validation remain open.",
-      "M3": "BACKLOG",
-      "M4": "BACKLOG",
-      "M5": "BACKLOG",
-      "M6": "BACKLOG"
+      "TCP-OPS-01": "IN_PROGRESS — Build and validate a concise, scenario-based TCP troubleshooting helper and knowledge base for general network operations staff.",
+      "NP-M1-01": "PAUSED_SCOPE_RESET — Existing schema and IANA registry work retained internally; exhaustive protocol completeness is no longer a product acceptance gate.",
+      "M2": "REFERENCE_ONLY — Keep existing stream reassembly where it helps common troubleshooting scenarios; do not pursue a complete formal TCP state machine without a user need.",
+      "M3": "NOT_SCHEDULED — HTTP/TLS deep framing is not part of the current common-TCP troubleshooting goal.",
+      "M4": "LIGHTWEIGHT — Use a small set of representative, authorized captures to validate real scenarios; do not build a large corpus for its own sake.",
+      "M5": "NOT_SCHEDULED — No multi-engine comparison project unless a practical requirement justifies it.",
+      "M6": "REPLACED_AS_CURRENT_GATE — Product acceptance is based on common-scenario usefulness, clarity and safe evidence handling, not exhaustive TCP protocol conformance."
     }
   },
   "project_controls": {

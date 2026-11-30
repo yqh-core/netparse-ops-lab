@@ -1,22 +1,32 @@
 # NetParse Ops Lab — Active Development Worktree
 
-Product baseline: v0.3.1 Preview. This directory is the sole active development worktree; it is not a new product release. Historical source snapshots remain under src/.
+This is the active development workspace based on v0.3.1 Preview. Historical release snapshots under src/ remain unchanged.
 
-## Operator workflow
-1. Load one or multiple PCAP/PCAPNG captures and label capture point/role.
-2. Inspect packets, protocol stack, TCP fixed-header fields, Options and raw byte offsets.
-3. Select an operational scenario and review evidence, expected signaling, RFC/IANA basis, confidence, caveats and verification steps.
-4. Export reports for review.
+## Product goal
 
-## Current scope
-Classic PCAP and basic PCAPNG, common Ethernet/VLAN/SLL/raw-IP link types, IPv4/IPv6, ARP, UDP and TCP; TCP fixed header, flags, AE, common Options, session-level evidence, bidirectional stream reassembly phase 1, bilingual UI and a committed TShark 4.6.6 Golden comparison.
+Build a straightforward TCP troubleshooting helper and a plain-language knowledge base for common network-operations problems. It should be useful to general operators and support staff, not only protocol specialists.
 
-## Active unreleased work
-AccECN0/AccECN1 counter decoding; Fast Open option length and SYN-context checks; EOL padding and malformed/truncated Option byte preservation; explicit Starlette test dependency upper bound below 1.0.
+## User flow
 
-## Limits
-Stable field-ID/schema version is not frozen. Full TCP stream state-machine validation, IP fragment reassembly, application framing, real authorized corpus coverage and production parser-engine selection remain open. DNS/DHCP/SNMP/OSPF/BGP are not full analyzers. The demo is local-only and must not be exposed to untrusted networks.
+1. Select a symptom in plain language, or upload a PCAP/PCAPNG capture.
+2. Show the important TCP behaviour observed in the capture.
+3. Explain likely causes and the next practical checks in a few short sentences.
+4. Keep packet fields, abbreviations and RFC/IANA references behind expandable details.
 
-TCP field identity: schema v1.0.0 (`netparse/field_schema.py`, `docs/TCP_FIELD_SCHEMA_V1.json`).
+## Initial scenarios
 
-See docs/TCP_FIELD_COVERAGE.md, docs/TCP_FIELD_SCHEMA_V1.md and docs/IMPLEMENTATION_PLAN.md for current verified scope and acceptance gaps.
+Connection failure; slow connection or transfer; repeated retransmissions; RST reset; timeout/no response; zero-window/transfer stall; one-way communication; unexpected close (FIN/RST).
+
+## Scope rules
+
+- Implement only the packet fields and logic needed by these scenarios.
+- Keep default UI copy concise and understandable without deep TCP knowledge.
+- Treat packet evidence as clues, not automatic root-cause proof.
+- Do not pursue exhaustive IANA Option semantics, full TCP conformance, HTTP/TLS deep framing, multi-engine benchmarking or other protocol analyzers unless a real user scenario requires them.
+- Existing field schema, registry snapshots and tests remain internal foundations, not user-facing product goals.
+
+## Existing technical status
+
+PCAP/basic PCAPNG parsing, common TCP field decoding, session clues and phase-one stream reassembly already exist. The local demo must not be exposed to untrusted networks without appropriate access control.
+
+See `docs/19_TCP常见问题排查与知识库产品原则.md` and `docs/IMPLEMENTATION_PLAN.md` for the current, deliberately simplified scope.

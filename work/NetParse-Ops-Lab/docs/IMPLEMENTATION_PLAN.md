@@ -1,60 +1,66 @@
-# Implementation Plan and Current Status
+# TCP Troubleshooting — Current Implementation Plan
 
-Product baseline v0.3.1 Preview. Updated 2026-11-30. Current package NP-M1-01. Status IN_PROGRESS; no release tag or version bump.
+Product baseline: v0.3.1 Preview. Current work package: **TCP-OPS-01**. Status: **IN_PROGRESS**.
 
-## Product workflow
-Load one or more PCAP/PCAPNG files, assign capture points/roles, inspect packet list/protocol stack/TCP fields, select an operational scenario and review evidence, expected signaling, RFC/IANA basis, confidence, caveats and verification steps. Keep raw packet facts, session-derived values and heuristic candidates distinct. Current web UI is a local review demo; do not expose unauthenticated.
+## Product goal
 
-## Frozen milestone sequence
-1. M1 TCP field contract: fixed header, flags, AE/Reserved, full IANA Kind inventory, stable field IDs, raw/value/offset/bit-width contract, negative cases and Golden checks.
-2. M2 TCP stream semantics: phase 1 delivered; full state machine and larger/real-corpus validation remain open gates for M3/M4/M6.
-3. M3 TCP application framing: HTTP/1.1 first; TLS record-boundary identification only, no decryption; preserve packet/stream offsets and incomplete/ambiguous states.
-4. M4 authorized corpus with provenance, SHA-256, real/synthetic marker, capture point, authorization, anonymization and redistribution rights.
-5. M5 compare Python reference, PcapPlusPlus and GoPacket on identical corpus with TShark/Wireshark as oracle; compare fidelity, malformed safety, PCAPNG, reassembly, speed, memory, platform and license.
-6. M6 TCP production acceptance: resource bounds, broad corpus, clean install, cross-platform tests, evidence-qualified diagnostics and operator task acceptance.
+Build a simple TCP troubleshooting helper plus a plain-language knowledge base for common network-operations problems. The primary users are general network operators and support staff, not protocol specialists.
 
-Only after M6 may DNS→DHCP→SNMP→OSPF→BGP proceed. Do not select a production engine before M5.
+## User experience
 
-## NP-M1-01 work completed this session
-- AccECN Kind 172/174 24-bit counter ordering, abbreviated lengths, noncanonical remainder padding and initial-SYN diagnostic.
-- Fast Open Length=2 empty-cookie request and even cookie lengths 6–18; invalid lengths and non-SYN placement warn.
-- Malformed option Kind/Length/value bytes retained.
-- EOL remainder preserved as padding, with non-zero padding diagnostic.
-- Crafted tests for AccECN, Fast Open, malformed lengths, overrun and EOL padding.
-- Explicit Starlette >=0.40,<1.0 test dependency.
-- TCP Field Schema v1.0.0 with 54 stable field-type IDs; runtime, machine-readable JSON mirror and API output version are aligned.
+1. Pick a symptom using ordinary wording, or upload a PCAP/PCAPNG capture.
+2. See what the capture actually shows.
+3. Read a short explanation of likely reasons.
+4. Get a few practical next checks.
+5. Expand technical evidence only when needed.
 
-## Verification 2026-11-30
-- pytest: 98 passed, 1 skipped; skipped test is live TShark invocation, unavailable in this environment.
-- compileall: passed.
-- TShark 4.6.6 committed Golden CLI: 10 frames; 0 value mismatch, 0 byte-position mismatch, 0 frame mismatch; 22 engine-only coverage fields.
-- pip check: unrelated ambient conflict, moviepy 2.2.1 requires pillow<12 but installed pillow is 12.3.0. No unrelated package changed.
+Default output sections: **What we observed / Possible reasons / What to check next**. Keep each section short; explain technical terms and avoid unexplained abbreviations.
 
-## Dependency risk K1
-FastAPI <1 currently resolves Starlette <1.0; active test extra explicitly declares Starlette >=0.40,<1.0 with HTTPX >=0.27,<1. Prior CI addition of httpx2 was removed because it masked the dependency contract. K1 is MITIGATED_PENDING_CLEAN_ENV_MATRIX, not closed; clean venv and Python 3.10–3.13 matrix remain. Historical releases untouched.
+## Initial scenarios
 
-## Active-worktree source integrity
-Active GitHub blobs for README, TCP_FIELD_COVERAGE, IMPLEMENTATION_PLAN and requirements did not decode as UTF-8 and did not match readable v0.3.1 distribution contents. This update restores readable copies under work/NetParse-Ops-Lab only; immutable src/ snapshots and published packages are untouched. This is repository repair, not product release.
+1. Cannot establish a TCP connection.
+2. Connection is established but access/transfer is slow.
+3. Repeated retransmissions / possible packet loss.
+4. Unexpected RST reset.
+5. Timeout / peer does not respond.
+6. Transfer stalls / zero window.
+7. One-way communication.
+8. Unexpected close / FIN versus RST.
 
-## Remaining gates
-Expanded authorized Golden corpus; live TShark run; clean dependency matrix; further API/UI/doc consistency review. The IANA Kind×Length/status matrix is now implemented and locally verified. Stable TCP field-ID/schema v1.0.0 is implemented but is not an M1 acceptance shortcut. CI bootstrap remains blocked and not green. GitHub Issues are disabled, and private rulesets are not configured. M1 remains IN_PROGRESS.
+## Work order
+
+- Write one short knowledge entry for each initial scenario.
+- For each entry, identify only the packet evidence needed to recognize the symptom.
+- Connect the existing parser to those checks; add parsing only when required by a scenario.
+- Simplify the main UI so non-specialists see a short explanation first and packet details only on expansion.
+- Validate every scenario with a small, repeatable capture and check whether a general operator can understand the result.
+
+## Knowledge-entry template
+
+**What you see → What it may mean → What the capture shows → Common causes → What to check next → When the capture is not enough.** Keep each entry short and action-oriented.
+
+## Scope limits
+
+- Existing TCP Field Schema v1.0.0, IANA registry and matrix tests remain internal engineering assets; they are not goals for further expansion by themselves.
+- Do not chase full RFC/IANA Option semantics or exhaustive protocol conformance unless a common troubleshooting scenario requires it.
+- Do not start a full TCP state machine, HTTP/TLS deep framing, multi-engine benchmarks or DNS/DHCP/SNMP/OSPF/BGP analyzers without a clear user-facing need.
+- Do not make a root-cause claim from weak or one-sided evidence. State what is visible, what is only suspected and what additional capture is needed.
+- Avoid lengthy technical documents and jargon-heavy default UI copy.
+
+## Acceptance
+
+- A user can choose a common problem without knowing its protocol field name.
+- The result clearly states the observed symptom, plausible reasons and concrete next checks.
+- Every diagnosis points to understandable packet evidence and explains its limits.
+- A non-specialist operator can follow the main result without first reading RFC documents.
+- The eight initial scenarios each have a short knowledge entry and a repeatable validation capture.
+
+## Retained foundation and current status
+
+The existing parser already reads PCAP/basic PCAPNG, common TCP fields, session clues and phase-one stream reassembly. The schema, registry and test work already completed is retained; no need to delete it. Continue using only the parts that help the scenarios above.
+
+Local technical baseline previously verified: 99 passed / 1 skipped; compileall passed; the committed 10-frame TShark Golden has zero value, byte-position and frame mismatches. GitHub Actions bootstrap is still blocked before readable steps/logs. These are engineering status notes, not the product's main acceptance criteria.
 
 ## Next action
-Expand versioned Golden inputs and authorized corpus evidence; independently run TShark and clean Python 3.10–3.13 dependency matrices. Keep M1 open until every gate is proven. Do not begin other protocol analyzers.
 
-
-## IANA TCP Option registry and exhaustive boundary matrix — 2026-11-30
-
-- Added `netparse/protocols/tcp_option_registry.py` as a versioned mapping of the complete Kind space against the IANA snapshot last updated 2026-11-12, including IANA deployment notes for RFC 3692 experimental, unauthorized reserved, and incompatible assigned codepoints.
-- Added `docs/TCP_OPTION_REGISTRY_2026-11-12.json` with all 256 Kind records, names, registration classes and IANA length rules.
-- Parser registry name/status lookup and explicit numeric fixed-length checks now use the central mapping rather than inline ad-hoc range branches. Parsed Option records carry `iana_note` where IANA publishes material deployment cautions.
-- Added independent all-256 status assertions, JSON mirror parity, exhaustive 65,024 Kind×Length cases, representative truncation cases across every length-coded Kind, plus EOL/NOP/padding tests.
-- Local active-workspace validation: 99 passed / 1 skipped; `compileall` passed; committed TShark 4.6.6 Golden comparison remains 10 frames / 0 value differences / 0 byte-position differences / 0 frame differences (22 engine-only coverage fields).
-- These tests prove the tested mapping and structural boundary behavior; unsupported option semantics remain raw-only. M1 remains IN_PROGRESS.
-
-
-### IANA deployment-note refinement
-
-- The IANA footnote for Kinds 253/254 is preserved in each parsed Option record: explicit experiments only, not implementation defaults, and IANA notes improper use in shipping products.
-- Reserved Kinds with known unauthorized use and Kind 28's incompatible deployment note are also exposed as `iana_note` in the parsed Option record.
-- This communicates registry context only; it does not label an observed packet as malicious or establish root cause.
+Create the eight concise TCP knowledge entries, beginning with connection failure, slow transfer and repeated retransmissions. Then simplify the main screen and result card around the user's problem rather than protocol fields.
