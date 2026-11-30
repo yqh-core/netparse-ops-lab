@@ -80,11 +80,10 @@ Measured scale results (WSL2 Ubuntu 24.04, 16 vCPU, 8 GB RAM, Python 3.12.3, TSh
 
 Finding-level comparison baseline: 1,667 connections, 0 hard mismatches, 197 soft deltas and 30 blind spots. The 78 duplicate-ACK deltas were previously attributed to window updates, but that attribution was withdrawn after RFC 5681 `2 and Wireshark documentation review. A narrow rule correction removes the unrequired SEG.SEQ equality condition while retaining unchanged advertised-window requirements; SACK alternative is not implemented. The parity tool now records frame/time/SEQ/ACK/window/SACK/Window Update evidence and spools TShark output to temporary disk with a 900-second default timeout.
 
-The correction is on branch `fix/tcp-ack-semantic-evidence-2026-11-30`; CI for that branch is pending. The authorized field PCAPs remain local and must be re-run post-change. Do not describe 197 soft deltas as already causally attributed, 500 MiB as parity-passed, or choose a production engine.
+The correction was merged in PR #2 as `737b01202077f6e6e8f1b4731ca8bf3f225e3929`. CI passed on Python 3.10–3.13 (119 passed, 2 skipped per matrix); TShark golden value/position/frame diffs were 0; Project integrity and plaintext guard passed. The authorized field PCAPs remain local and must be re-run post-change. Do not describe 197 soft deltas as already causally attributed, 500 MiB as parity-passed, or choose a production engine.
 
 Next actions:
-1. Verify PR CI: full pytest, golden replay and plaintext guard.
-2. Re-run the same four authorized field captures with the enhanced parity tool. Attribute each duplicate-ACK delta by frame evidence; unknown cases remain UNATTRIBUTED.
+1. CI validation is complete (Parser CI run 46456512446; Project integrity run 46456512371). Re-run the same four authorized field captures with the enhanced parity tool. Attribute each duplicate-ACK delta by frame evidence; unknown cases remain UNATTRIBUTED.
 3. Evaluate the RFC 5681 SACK new-information alternative as a separate tested capability.
 4. Build FIN/RST late-payload, delayed close-state cleanup, tuple-reuse, out-of-order buffer/global flow cap and long-running soak oracles from the PcapPlusPlus/GoPacket evidence.
 5. Test timeout, cancellation, child process termination and temp-file cleanup.
