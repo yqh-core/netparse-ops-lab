@@ -35,7 +35,7 @@
 | RST / FIN | 标志位事件 | 同 |
 | 零窗口 | 通告窗口为 0 的报文 | `tcp.analysis.zero_window` |
 | 重传 | 与已观测序列空间重叠（先到者为准） | 自身重组引擎分类，拆 fast/spurious |
-| 重复 ACK | RFC 5681 `2 基础规则：纯 ACK、无 SYN/FIN、ACK 等于当前最大累计确认号、对端有未确认数据、通告窗口与上一 ACK 相同；SEG.SEQ 相等不是基础条件 | Wireshark 文档要求零 payload，非零且未变化的窗口**或**有效 SACK，且连接已建立、SYN/FIN/RST 关闭 |
+| 重复 ACK | RFC 5681 Section 2 基础规则：纯 ACK、无 SYN/FIN、ACK 等于当前最大累计确认号、对端有未确认数据、通告窗口与上一 ACK 相同；SEG.SEQ 相等不是基础条件 | Wireshark 文档要求零 payload，非零且未变化的窗口**或**有效 SACK，且连接已建立、SYN/FIN/RST 关闭 |
 | 乱序 | 落在尚未到达的序列空间之前的段 | 相对其重组窗口 |
 | 缺口 | 序列空间实际缺口（`TCP_SEQUENCE_GAP_CANDIDATE` / `gap_regions_total`） | 推断丢包 `tcp.analysis.lost_segment` |
 | keep-alive | 零载荷 ACK 且 seq = SND.NXT-1，且有匹配响应 | 直接识别 keep-alive 模式 |
@@ -66,10 +66,10 @@
 
 ### 5.1 标准与竞品规则核验
 
-RFC 5681 `2 的基础重复 ACK 定义包含：接收 ACK 的一侧仍有未确认数据；ACK 不携带数据；SYN/FIN 关闭；ACK number 等于当前最大累计确认号；通告窗口与上一 ACK 相同。RFC 另允许支持 SACK 的 TCP 利用此前未知的 SACK 信息作为重复 ACK 依据。  
+RFC 5681 Section 2 的基础重复 ACK 定义包含：接收 ACK 的一侧仍有未确认数据；ACK 不携带数据；SYN/FIN 关闭；ACK number 等于当前最大累计确认号；通告窗口与上一 ACK 相同。RFC 另允许支持 SACK 的 TCP 利用此前未知的 SACK 信息作为重复 ACK 依据。  
 Wireshark TCP Analysis 文档对其 Duplicate ACK 标记说明为：零 payload；非零且未变化的窗口，**或**有效 SACK；连接状态已建立；SYN/FIN/RST 未设置。它并不是“只要 ACK 不前进”。
 
-- RFC 5681 `2：<https://www.rfc-editor.org/rfc/rfc5681.html#section-2>
+- RFC 5681 Section 2：<https://www.rfc-editor.org/rfc/rfc5681.html#section-2>
 - Wireshark User’s Guide — TCP Analysis：<https://www.wireshark.org/docs/wsug_html_chunked/ChAdvTCPAnalysis.html>
 
 ### 5.2 已确认的 NetParse 规则问题与本次修正
