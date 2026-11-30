@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: netparse-ops-lab
+Version: 0.3.1
+Summary: Bilingual, operations-focused PCAP/PCAPNG TCP troubleshooting, sequence-space reassembly and field differential prototype
+Requires-Python: >=3.10
+Provides-Extra: web
+Requires-Dist: fastapi<1,>=0.115; extra == "web"
+Requires-Dist: uvicorn[standard]<1,>=0.30; extra == "web"
+Requires-Dist: python-multipart>=0.0.9; extra == "web"
+Provides-Extra: test
+Requires-Dist: pytest<10,>=8; extra == "test"
+Requires-Dist: httpx<1,>=0.27; extra == "test"
+Requires-Dist: starlette<1.0,>=0.40; extra == "test"
