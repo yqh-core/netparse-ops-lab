@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #2 的 RFC 5681 基础 duplicate-ACK 修正已合并并通过 CI。新专题分支 feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01 已实现经双方协商的 SACK 新信息替代分支、ACK-bearing baseline 更新、ACK-relative 持久 scoreboard 与 4,096 区间上限，并新增 FIN/RST 先到、迟到 payload 的离线重组测试。该分支 CI 尚未运行；原授权现场 PCAP 修正后重跑仍待用户本地语料目录执行。",
-    "next_action": "继续只做 TCP：1) 完成专题分支代码/测试/文档回读后创建 PR，等待 Python 3.10–3.13 全量测试、TShark golden replay、project-state 与 plaintext guard；2) CI 通过后，将新版本 tcp_finding_parity.py 在原授权现场四份 PCAP 上重跑，保存本地 JSON 与样本 SHA，不上传 PCAP；逐帧归因旧 78 条 duplicate-ACK delta，未解释项保持 UNATTRIBUTED；3) 继续构造 FIN/RST 关闭状态延迟清理、四元组复用、乱序缓存和 per-flow/global byte/flow 限制测试；4) 验证 TShark 超时、取消、子进程终止和临时文件回收；5) 仅在语义、资源、许可证和部署门禁通过后决定 streaming adapter/生产引擎，不扩展其他协议或未验证 TCP 场景。",
+    "current_work_package_status": "IN_PROGRESS — mainline PR #2 (737b012) remains CI-green. Feature branch feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01 implements the negotiated SACK duplicate-ACK alternative, tracks last incoming ACK window state separately from greatest ACK, preserves ACK-relative SACK coverage over cumulative ACK advancement, bounds the scoreboard at 4096 intervals, and adds FIN/RST late-payload offline reassembly oracles. Branch CI/PR is pending. Original authorized field PCAP rerun remains pending in the user's local corpus.",
+    "next_action": "继续只做 TCP：1) 完成 branch static review/docs sync and create PR; require Python 3.10–3.13 full test suite, TShark golden replay, project-state validation and plaintext guard to pass; 2) run revised parity tool on original four authorized local captures (save local JSON + PCAP SHA only, do not upload PCAP), and frame-attribute every duplicate-ACK delta; 3) test live TCP session lifecycle separately from offline stream evidence: FIN/RST close retention, tuple reuse, idle expiry, per-flow/global buffered bytes/flows and long soak; 4) verify TShark timeout/cancel/child process/temp file cleanup; 5) only after semantics/resources/license/deployment gates decide streaming adapter or engine. No other protocols or unvalidated feature expansion.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "Mainline CI baseline from PR #2 is green (Python 3.10–3.13 each 119 passed/2 skipped, golden diffs 0, project integrity/plaintext guard pass). New branch implements RFC 5681 negotiated-SACK duplicate-ACK alternative: bilateral SACK Permitted handshake gate; ACK-relative scoreboard persists still-unacknowledged blocks over cumulative ACK advancement, prunes acknowledged ranges, handles 32-bit wrap, excludes blocks below cumulative ACK, caps at 4096 disjoint ranges and emits a warning on overflow; all ACK-bearing segments update last ACK/greatest ACK baseline while only pure ACK is counted. Adds 12 extra duplicate-ACK tests (18 total) and 2 FIN/RST late-payload stream tests (19 total). Branch CI and original authorized field PCAP rerun are pending; production parser engine remains undecided."
+        "current_session_result": "Mainline PR #2 is green (Python 3.10–3.13 each 119 passed/2 skipped, all TShark golden diffs 0, project integrity/plaintext guard pass). Current feature branch adds RFC 5681 negotiated-SACK duplicate-ACK alternative, per-direction ACK-relative scoreboard (preserves still-unacknowledged blocks across ACK advances, prunes cumulatively ACKed ranges), ACK-window baseline update for every ACK-bearing segment, pure-ACK counting, 4096-range scoreboard cap, and FIN/RST late-payload offline reassembly oracles. Inventory: duplicate-ACK rule tests 21, stream tests 19, parity tests 12. Branch CI pending; original four authorized field PCAP rerun still local/pending."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — scale evidence remains 10/100 MiB count parity only; Python MemoryError at 500 MiB under 6 GB cap. Finding baseline 1667 connections / 0 hard / 197 soft / 30 blind. PR #2 RFC 5681 base ACK correction merged and CI green. New branch adds negotiated-SACK alternative, ACK-baseline semantics, bounded ACK-relative SACK scoreboard, and FIN/RST late-payload oracles; CI pending. Original 78 duplicate-ACK field deltas must be re-run and frame-attributed on local authorized PCAPs. Streaming engine/production decision remains open."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — scale results: only 10/100 MiB packet/session parity; Python MemoryError at 500 MiB under 6 GB cap. Finding baseline 1667 connections / 0 hard / 197 soft / 30 blind; 78 duplicate-ACK differences still need field-level re-attribution. PR #2 base RFC correction is merged/CI green. Current branch implements negotiated SACK alternative, last-ACK-window baseline semantics, persistent ACK-relative bounded scoreboard and FIN/RST late payload oracles; CI pending. Original local authorized PCAPs, live connection lifecycle/resource limits, timeout/cancel/cleanup and engine decision remain open."
     },
     "latest_session_memo": "docs/conversations/2026-12-01_TCP_SACK与FIN重组回归推进.md",
-    "latest_sync_commit": "branch:feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01 (PR pending; CI pending)",
+    "latest_sync_commit": "feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01 / code+tests+docs sync complete; PR/CI pending",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -281,7 +281,7 @@
         "10/100 MiB packet/session parity不等于TCP finding、stream reassembly或逐帧诊断语义一致。",
         "500 MiB Python未完成，因此该档无双边parity。",
         "发现级对照的197个soft delta尚未全部逐帧归因；78个duplicate-ACK delta需要按修正后的规则重跑授权语料。",
-        "NetParse尚未实现RFC 5681 SACK新信息重复ACK例外；分片、IPv6扩展头、隧道、多点抓包和长时soak也未完成。",
+        "SACK new-information branch is implemented on a separate feature branch but has not passed CI or field-PCAP parity yet.",
         "生产解析引擎与是否建设streaming adapter仍未决定。"
       ],
       "reference": "work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md"
@@ -289,7 +289,7 @@
     "tcp_finding_parity_01_results_2026_11_30": {
       "status": "EXECUTED",
       "tool": "work/NetParse-Ops-Lab/tools/tcp_finding_parity.py",
-      "tests": "Mainline PR #2 CI: 119 passed, 2 skipped on each Python 3.10–3.13 matrix. New branch adds tests/test_tcp_duplicate_ack_rules.py (18 tests total), tests/test_stream_reassembly.py (19 tests total), tests/test_tcp_finding_parity.py (12 tests); these branch additions are pending CI.",
+      "tests": "Mainline PR #2 green baseline: Python 3.10–3.13 each 119 passed/2 skipped. Current feature branch test inventory (pending CI): tests/test_tcp_duplicate_ack_rules.py 21 tests; tests/test_stream_reassembly.py 19 tests; tests/test_tcp_finding_parity.py 12 tests.",
       "reference": "work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md",
       "method": "hard facts (connection set, packet count, payload bytes, RST/FIN, zero window) must agree; engine-rule differences are reported as attributed soft deltas; claims the capture cannot support are listed as blind spots",
       "totals": {
@@ -315,11 +315,12 @@
         "field_ims_abnormal": 420
       },
       "findings": [
-        "RFC 5681 base duplicate ACK correction remains merged in main at 737b012.",
-        "New branch implements RFC 5681 SACK alternative only when both endpoints negotiated SACK Permitted in SYNs; a SACK block must contain previously unseen sequence-space data to count when the advertised window changed.",
-        "SACK scoreboard is relative to cumulative ACK; it shifts surviving ranges on ACK advancement, prunes cumulatively acknowledged regions, handles wraparound, ignores blocks below ACK, and is bounded at 4096 disjoint ranges. Overflow suspends SACK inference with an explicit warning until a forward ACK reinitializes the scoreboard.",
-        "Every ACK-bearing segment updates the last incoming ACK/window and greatest ACK baseline; only pure ACKs with no SYN/FIN/RST and no payload are counted as duplicate ACKs.",
-        "FIN/RST-arrival-order offline reassembly oracles added: later-captured lower-sequence payload must remain visible in reconstructed evidence; this does not prove a live connection-state timeout/cleanup design."
+        "RFC 5681 base duplicate ACK correction is already merged in main (737b012): remove unrequired SEG.SEQ equality, keep unchanged advertised-window base condition.",
+        "Feature branch: negotiated-SACK alternative only after both SYNs advertise SACK Permitted; previously unseen SACK sequence-space information can qualify even when the advertised window changes.",
+        "The SACK scoreboard is stored as offsets from the cumulative ACK. On ACK advancement it shifts still-unacknowledged blocks and removes only cumulatively acknowledged ranges; blocks below ACK (DSACK/history) do not become new data evidence. Wraparound is handled.",
+        "Every ACK-bearing segment updates greatest-ACK/last-incoming-window history; only pure ACKs with no payload and SYN/FIN/RST clear are counted. The RFC comparison uses the previous incoming ACK's advertised-window value, not equality of the previous ACK number.",
+        "Per-direction SACK scoreboard is bounded at 4096 disjoint ranges; overflow suspends SACK-based inference with an explicit finding until a forward cumulative ACK reinitializes tracking.",
+        "Offline reassembly tests now verify that a FIN or RST seen earlier in frame order does not cause later-captured lower-sequence payload to disappear from forensic reconstruction. Live session close retention/resource lifecycle is still not implemented or accepted."
       ],
       "not_concluded": [
         "IP fragmentation, IPv6 extension headers and tunnelling are not covered.",
@@ -333,7 +334,7 @@
         "expected_command": "python tools/tcp_finding_parity.py --pcap <authorized-capture.pcap> --json artifacts/tcp-parity/post-sack/<capture-name>.json --fail-on-hard-mismatch --tshark-timeout 900",
         "acceptance": "0 hard mismatch; preserve frame/time/SEQ/ACK/window/SACK evidence; individually classify every duplicate-ACK delta as ATTRIBUTED/PARTIALLY_ATTRIBUTED/UNATTRIBUTED."
       },
-      "methodology_update": "D21: standard-first, competitor-version-aware, frame-level attribution; preserve uncertainty. See docs/04, docs/21 and docs/TCP_FINDING_PARITY.md."
+      "methodology_update": "D21/D22: standard-first duplicate ACK rule; validate current ACK against greatest ACK and compare only window against last incoming ACK; SACK alternative requires bilateral negotiation and unseen relative sequence ranges; maintain bounded ACK-relative scoreboard across cumulative ACK advancement; tests must cover wrap, overlap, prior ACK reordering, ACK-with-data, overflow and FIN/RST arrival order."
     },
     "pull_request": {
       "number": null,
@@ -341,7 +342,7 @@
       "head_branch": "feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01",
       "status": "BRANCH IMPLEMENTED / PR NOT YET CREATED / CI PENDING",
       "test_inventory": {
-        "duplicate_ack_rules": 18,
+        "duplicate_ack_rules": 21,
         "stream_reassembly": 19,
         "finding_parity": 12
       }
@@ -361,7 +362,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "Mainline PR #2 remains GREEN (run 46456512446, 119 passed/2 skipped each on Python 3.10–3.13; golden diffs 0; project integrity/plaintext guard passed). New SACK+FIN/RST branch feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01 is not yet in PR/CI; do not infer branch tests pass until Actions completes.",
+    "ci_status": "Mainline PR #2 remains GREEN (run 46456512446; Python 3.10–3.13 each 119 passed/2 skipped; TShark golden value/position/frame diffs 0; project integrity/plaintext guard passed). Feature branch feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01 has not yet run PR CI; do not claim its new tests pass until Actions completes.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -468,7 +469,7 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "PENDING — branch feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01 has not yet run CI. Mainline PR #2 merge 737b012 remains green.",
+      "current_branch_status": "PENDING — feature branch feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01 PR checks not yet run. Mainline PR #2 merge 737b012 remains green.",
       "last_verified_green_commit": "737b01202077f6e6e8f1b4731ca8bf3f225e3929",
       "parser_run_id": 46456512446,
       "project_integrity_run_id": 46456512371,
