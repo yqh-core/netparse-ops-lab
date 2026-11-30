@@ -89,3 +89,19 @@ Next actions:
 4. Build FIN/RST late-payload, delayed close-state cleanup, tuple-reuse, out-of-order buffer/global flow cap and long-running soak oracles from the PcapPlusPlus/GoPacket evidence.
 5. Test timeout, cancellation, child process termination and temp-file cleanup.
 6. Only then decide whether a streaming adapter is warranted and compare deployment/license implications. No production engine selection or PRODUCTION_PASS at this stage.
+
+
+## TCP SACK and FIN/RST oracle update (2026-12-01, branch pending CI)
+
+The next evidence-backed correctness increment is implemented on branch `feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01`:
+
+- RFC 5681 SACK alternative: only when both endpoints negotiated SACK Permitted in SYNs; a duplicate ACK may use previously unseen SACK sequence-space information when the advertised window changed.
+- ACK state: every ACK-bearing segment updates greatest cumulative ACK and last incoming ACK/window baseline; only pure ACK segments can be counted as duplicate ACK.
+- SACK scoreboard stores offsets relative to the cumulative ACK. On ACK advancement, it shifts surviving SACKed ranges forward and drops ranges now cumulatively acknowledged; old still-unacknowledged blocks must not be re-counted as new. Blocks below the cumulative ACK (DSACK/history) are excluded from new-data inference.
+- Sequence wrap is handled by TCP serial-number arithmetic. Per-direction scoreboard is bounded at 4,096 disjoint intervals; overflow disables SACK inference with a warning until cumulative ACK advances and creates a fresh scoreboard.
+- New tests cover bilateral negotiation, window-change/new-SACK, repeated blocks, partial extensions, wrap, malformed/ambiguous SACK, scoreboard overflow, payload-bearing ACK baseline, and preservation of old SACK coverage across cumulative ACK advancement.
+- Added offline stream oracles where FIN or RST appears before lower-sequence payload frames arrive later; the analyzer must preserve captured bytes rather than truncate evidence.
+
+Test inventory in this branch: duplicate-ACK rules 18 tests; stream reassembly 19 tests; parity tests 12 tests. This is a static inventory only until GitHub Actions completes.
+
+Open gates remain: branch CI, same four authorized field captures post-change (local corpus only), attribution of the historical 78 duplicate-ACK deltas, full FIN/RST state lifecycle/resource policy, TShark cancellation/cleanup, and production engine/license/deployment decision. Do not claim production readiness.
