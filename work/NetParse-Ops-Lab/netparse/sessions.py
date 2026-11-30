@@ -185,7 +185,7 @@ def _connection_fingerprint(items,generation):
     return f"midstream-generation={generation}"
 
 
-def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool = False) -> list[dict]:
+def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool | set[int] = False) -> list[dict]:
     flows=defaultdict(list)
     for p in packets:
         if not p.tcp or not p.ip: continue
