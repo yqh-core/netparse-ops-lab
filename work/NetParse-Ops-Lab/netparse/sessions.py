@@ -275,10 +275,14 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                     has_outstanding=peer_next is not None and _seq_delta(peer_next,m["ack"])>0
                     greatest_ack=greatest_ack_by_sender.get(src)
                     ack_is_current_or_forward=(greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>=0)
+                    # SACK blocks are valid duplicate-ACK evidence only when
+                    # both endpoints negotiated SACK Permitted in their SYNs.
+                    sack_negotiated = bool(sack_permitted.get(src) and sack_permitted.get(dst))
                     sack_blocks=[
                         block
                         for option in (m.get("options") or [])
-                        if option.get("kind")==5 and isinstance(option.get("value"),list)
+                        if sack_negotiated and option.get("kind")==5
+                        and isinstance(option.get("value"),list)
                         for block in option["value"]
                         if isinstance(block,dict)
                     ]
