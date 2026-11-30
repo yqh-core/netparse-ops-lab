@@ -3,7 +3,7 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格与 SemVer 预发布约定。
 `0.X.Y Preview`：`0.X` = 能力批次，`Y` = 该批次内修正级别。
 
-## [Unreleased] — 文档与项目归档补全（2026-11-29）
+## [Unreleased] — NP-M1-01 TCP 字段与 Option 完善（2026-11-30）
 
 ### 新增
 - 增加历史资料与制品追溯索引，明确已归档版本、缺失二进制制品、研究登记工作簿与原始对话导出的状态。
@@ -18,6 +18,23 @@
 ### 说明
 - 本次为文档/归档提交，不改变已发布源码与版本包，不新增产品能力，不变更历史制品摘要。
 - 原始对话全文与两项缺失二进制归档仍列为待补档，不将摘要或目录伪装成完整原始记录。
+
+
+### 新增
+- 活动工作树为 TCP AccECN Kind 172/174 增加 24-bit counter 解析、顺序映射、缩短形式/填充处理与初始 SYN 诊断。
+- 增加 TCP Fast Open Length=2 空 Cookie 请求及偶数长度 6–18 Cookie 校验，并提示非法长度和非 SYN 场景。
+- 畸形/截断 Option 的 Kind、Length、Value 与 EOL 后 padding 均保留在字段树。
+- 活动工作树 test extra 显式约束 Starlette <1.0；CI 不再额外安装 httpx2。
+- 修复 active worktree 下 README、TCP 字段覆盖、实现计划及 requirements 的 UTF-8 内容；不改历史 release snapshots。
+
+### 验收记录
+- 活动工作树 89 passed / 1 skipped（未安装 TShark，跳过实时对拍）。
+- TShark 4.6.6 Golden：10 frames；value/byte-position/frame mismatch 均为 0；22 个 engine-only coverage fields。
+- compileall 通过；pip check 发现独立环境冲突 moviepy 2.2.1 / Pillow 12.3.0，未改无关依赖。
+- NP-M1-01 仍 IN_PROGRESS；stable field-ID schema、完整 IANA Kind×Length 测试、扩展授权语料和 clean-install matrix 未完成。
+
+### 说明
+- 本次只推进未发布活动工作树；不更新产品版本号、不创建 release tag、不修改 src/ 历史快照。
 
 ## [0.3.1] — 2026-11-29
 

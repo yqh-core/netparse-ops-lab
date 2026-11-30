@@ -37,13 +37,21 @@
     "committed_golden_capture_frames": 10,
     "historical_independent_verification": "78 passed / 0 skipped; zero value, byte-position and frame mismatches for the committed 10-frame corpus",
     "production_engine_selected": false,
-    "production_ready": false
+    "production_ready": false,
+    "current_active_worktree_verification": {
+      "date": "2026-11-30",
+      "python": "3.13.5",
+      "pytest": "89 passed / 1 skipped (live TShark unavailable)",
+      "golden_tshark_4_6_6": "10 frames; 0 value mismatches; 0 byte-position mismatches; 0 frame mismatches; 22 engine-only coverage fields",
+      "compileall": "passed",
+      "pip_check": "unrelated environment conflict: moviepy 2.2.1 requires pillow<12 while environment has pillow 12.3.0"
+    }
   },
   "execution": {
     "current_milestone": "M1",
     "current_work_package": "NP-M1-01",
-    "current_work_package_status": "READY",
-    "next_action": "Inventory every TCP fixed-header field and IANA TCP Option Kind against v0.3.1 code, standards and Golden baseline; publish a frozen contract and gap matrix before implementation changes.",
+    "current_work_package_status": "IN_PROGRESS",
+    "next_action": "Freeze a versioned TCP field-ID/schema v1, map fixed-header and Option subfields, then generate the IANA Kind × Length test matrix; keep M1 open until clean-install and expanded-corpus gates pass.",
     "active_work_packages": [
       {
         "id": "ARCH-BASE-01",
@@ -53,9 +61,10 @@
       {
         "id": "NP-M1-01",
         "title": "Freeze TCP field contract and verify coverage matrix",
-        "status": "READY",
+        "status": "IN_PROGRESS",
         "priority": "P0",
-        "acceptance_reference": "docs/11_长期研发总控台.md"
+        "acceptance_reference": "docs/11_长期研发总控台.md",
+        "current_session_result": "AccECN 172/174, Fast Open, malformed-option preservation and EOL padding implemented; 89 passed / 1 skipped; TShark 10-frame Golden diff 0 value/byte-position/frame mismatches."
       },
       {
         "id": "ARC-BACKFILL-01",
@@ -72,7 +81,7 @@
       }
     ],
     "milestone_status": {
-      "M1": "READY",
+      "M1": "IN_PROGRESS — AccECN/Fast Open and malformed-option coverage improved; stable field IDs, exhaustive registry matrix, expanded corpus and clean dependency matrix remain open.",
       "M2": "PARTIAL — stream reassembly phase 1 delivered; full state-machine and real-corpus validation remain open.",
       "M3": "BACKLOG",
       "M4": "BACKLOG",
@@ -115,9 +124,9 @@
     {
       "id": "K1",
       "severity": "P0",
-      "status": "OPEN_FOR_NEXT_RELEASE",
-      "summary": "Starlette >= 1.0 TestClient may require httpx2; historical v0.3.0/v0.3.1 requirements only declared httpx.",
-      "rule": "Do not mutate historical release artifacts; validate both dependency paths in the active worktree before the next release."
+      "status": "MITIGATED_PENDING_CLEAN_ENV_MATRIX",
+      "summary": "FastAPI <1 currently resolves Starlette below 1.0; active test extra explicitly declares Starlette >=0.40,<1.0 with HTTPX >=0.27,<1. Current FastAPI TestClient tests pass in the available Starlette 0.50 / HTTPX 0.28 environment.",
+      "rule": "Do not add httpx2 to mask dependency resolution. Close only after clean virtualenv installs and Python 3.10–3.13 tests pass."
     },
     {
       "id": "K2",
@@ -130,8 +139,15 @@
       "id": "CI-BOOTSTRAP",
       "severity": "P1",
       "status": "BLOCKED",
-      "summary": "Both newly added GitHub Actions workflows were triggered but failed within seconds before any readable steps; no job logs were available from the connected GitHub integration.",
-      "rule": "Do not report CI as passing. Keep the workflows and local state validator; inspect Actions settings/run annotations or rerun after confirming the repository runner/action policy."
+      "summary": "Previous Actions runs failed within seconds with no readable job steps/logs. Parser workflow no longer injects httpx2; CI has not been rerun because runner/bootstrap cause remains unknown.",
+      "rule": "Do not report CI as passing. Inspect Actions policy/runner allocation or readable annotations before a targeted rerun."
+    },
+    {
+      "id": "ACTIVE-WORKTREE-BLOB-ENCODING",
+      "severity": "P1",
+      "status": "REPAIRED_IN_ACTIVE_WORKTREE_PENDING_READBACK",
+      "summary": "Active-worktree README, TCP_FIELD_COVERAGE, IMPLEMENTATION_PLAN and requirements blobs were non-UTF-8/opaque and differed from readable distribution contents. This commit restores reviewed UTF-8 active copies only.",
+      "rule": "Keep historical src snapshots and published packages immutable; investigate original archive/source discrepancy separately."
     }
   ],
   "archive_gaps": [

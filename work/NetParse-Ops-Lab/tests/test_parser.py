@@ -1,4 +1,5 @@
 from pathlib import Path
+import pytest
 import struct
 from netparse.pcap import read_capture, read_capture_file, CaptureError
 from netparse.decoder import decode_packet
@@ -370,3 +371,92 @@ def test_fallback_diagnostic_localization_is_used_in_session_findings():
     assert finding["detail_zh"]
     assert finding["recommendation_zh"]
     assert finding["category"] == "format"
+
+
+def test_accecn_options_decode_both_orders_and_abbreviated_lengths():
+    from netparse.protocols.tcp import parse_options
+    counters = bytes.fromhex("01 02 03 04 05 06 07 08 09")
+    for kind, expected in (
+        (172, {"EE0B": 0x010203, "ECEB": 0x040506, "EE1B": 0x070809}),
+        (174, {"EE1B": 0x010203, "ECEB": 0x040506, "EE0B": 0x070809}),
+    ):
+        fields = []; diagnostics = []
+        result = parse_options(bytes([kind, 11]) + counters, 100, fields, diagnostics)
+        assert result[0]["value"]["counters"] == expected
+        counter_fields = [f for f in fields if f.name.startswith("AccECN ") and f.bit_length == 24]
+        assert [f.byte_offset for f in counter_fields] == [102, 105, 108]
+        assert not diagnostics
+    for length, count in ((2, 0), (5, 1), (8, 2), (11, 3)):
+        fields = []; diagnostics = []
+        payload = bytes(range(1, length - 1))
+        parsed = parse_options(bytes([172, length]) + payload, 0, fields, diagnostics)
+        assert len(parsed[0]["value"]["counters"]) == count
+        assert not diagnostics
+
+
+def test_accecn_noncanonical_padding_and_initial_syn_warning():
+    from netparse.protocols.tcp import parse_options
+    fields = []; diagnostics = []
+    parsed = parse_options(bytes([172, 6, 1, 2, 3, 0xAA]), 0, fields, diagnostics, syn=True)
+    assert parsed[0]["value"]["counters"] == {"EE0B": 0x010203}
+    assert parsed[0]["value"]["trailing_padding_hex"] == "AA"
+    assert any(x.name == "AccECN Trailing Padding" and x.raw_hex == "AA" for x in fields)
+    assert {d.code for d in diagnostics} == {"TCP_ACCECN_NONCANONICAL_LENGTH", "TCP_ACCECN_ON_SYN"}
+
+
+def test_accecn_is_allowed_on_syn_ack():
+    from netparse.protocols.tcp import parse_options
+    fields = []; diagnostics = []
+    parse_options(bytes([174, 2]), 0, fields, diagnostics, syn=True, syn_ack=True)
+    assert not diagnostics
+
+
+def test_fast_open_accepts_empty_request_and_even_cookie_lengths():
+    from netparse.protocols.tcp import parse_options
+    for length in (2, 6, 8, 18):
+        fields = []; diagnostics = []
+        parsed = parse_options(bytes([34, length]) + bytes(length - 2), 0, fields, diagnostics, syn=True)
+        assert parsed[0]["value"]["length_valid"] is True
+        assert not diagnostics
+
+
+@pytest.mark.parametrize("length", [3, 4, 5, 7, 19])
+def test_fast_open_rejects_invalid_lengths(length):
+    from netparse.protocols.tcp import parse_options
+    fields = []; diagnostics = []
+    parsed = parse_options(bytes([34, length]) + bytes(max(0, length - 2)), 0, fields, diagnostics, syn=True)
+    assert parsed[0]["value"]["length_valid"] is False
+    assert "TCP_FAST_OPEN_LENGTH_INVALID" in {d.code for d in diagnostics}
+    assert any(f.name == "Fast Open Cookie" and f.status == "invalid" for f in fields)
+
+
+def test_fast_open_outside_syn_is_reported_and_preserved():
+    from netparse.protocols.tcp import parse_options
+    fields = []; diagnostics = []
+    parsed = parse_options(bytes([34, 6, 1, 2, 3, 4]), 0, fields, diagnostics, syn=False)
+    assert parsed[0]["value"]["cookie_hex"] == "01 02 03 04"
+    assert "TCP_FAST_OPEN_OUTSIDE_SYN" in {d.code for d in diagnostics}
+
+
+def test_malformed_option_length_and_overrun_preserve_captured_bytes():
+    from netparse.protocols.tcp import parse_options
+    fields = []; diagnostics = []
+    parse_options(bytes([2, 1]), 10, fields, diagnostics)
+    assert any(f.name == "Option Kind" and f.value == 2 and f.status == "invalid" for f in fields)
+    fields = []; diagnostics = []
+    parse_options(bytes([2, 8, 0x05, 0xB4]), 10, fields, diagnostics)
+    assert any(f.name == "Option Value (truncated)" and f.raw_hex == "05 B4" for f in fields)
+
+
+def test_eol_retains_all_option_area_padding_bytes():
+    from netparse.protocols.tcp import parse_options
+    fields = []; diagnostics = []
+    parsed = parse_options(bytes([0, 0, 1, 0xAA]), 40, fields, diagnostics)
+    assert parsed[0]["kind"] == 0
+    assert parsed[0]["padding_hex"] == "00 01 AA"
+    padding = next(f for f in fields if f.name == "Option Padding After EOL")
+    assert padding.byte_offset == 41
+    assert padding.raw_hex == "00 01 AA"
+    assert padding.bit_length == 24
+    assert padding.status == "padding"
+    assert "TCP_OPTION_PADDING_NONZERO" in {d.code for d in diagnostics}

@@ -8,7 +8,7 @@ TCP_SPEC = "RFC 9293; RFC 7323; RFC 2018; RFC 3168; RFC 9768; IANA TCP Parameter
 FLAG_NAMES = [("CWR",0x80),("ECE",0x40),("URG",0x20),("ACK",0x10),("PSH",0x08),("RST",0x04),("SYN",0x02),("FIN",0x01)]
 
 
-def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnostics: list[Diagnostic], syn: bool = False):
+def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnostics: list[Diagnostic], syn: bool = False, syn_ack: bool = False):
     options, off = [], 0
     while off < len(data):
         kind = data[off]
@@ -17,8 +17,17 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
             options.append({"kind":0,"name":"EOL","length":1,"value":None,"iana_status":"Assigned","raw_hex":hx(data[off:off+1])})
             add_field(fields,"IANA Option Status","TCP Option",abs_offset,off,8,data[off:off+1],"Assigned",description="IANA registration status for TCP Option Kind 0",spec="IANA TCP Parameters")
             off += 1
-            if any(data[off:]):
-                diag(diagnostics,"info","TCP_OPTION_PADDING_NONZERO","Non-zero bytes after EOL","Bytes after End of Option List are padding or malformed option data.")
+            padding = data[off:]
+            if padding:
+                add_field(
+                    fields, "Option Padding After EOL", "TCP Option", abs_offset,
+                    off, len(padding) * 8, padding, hx(padding),
+                    description="All bytes after End of Option List are retained as option-area padding; inspect non-zero bytes as malformed or non-canonical padding",
+                    spec="RFC 9293 §3.1", status="padding",
+                )
+                options[-1]["padding_hex"] = hx(padding)
+                if any(padding):
+                    diag(diagnostics,"info","TCP_OPTION_PADDING_NONZERO","Non-zero bytes after EOL","Bytes after End of Option List are retained as padding but contain non-zero values; inspect as malformed or non-canonical option padding.")
             break
         if kind == 1:  # NOP
             add_field(fields, "Option: No-Operation", "TCP Option", abs_offset, off, 8, data[off:off+1], 1, description="One-byte alignment option", spec="RFC 9293")
@@ -31,6 +40,7 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
             break
         length = data[off+1]
         if length < 2:
+            add_field(fields,"Option Kind","TCP Option",abs_offset,off,8,data[off:off+1],kind,description="Option Kind is present, but its Length is invalid",spec=TCP_SPEC,status="invalid")
             add_field(fields,"Option Length","TCP Option",abs_offset,off+1,8,data[off+1:off+2],length,description="Option length must be at least 2",spec=TCP_SPEC,status="invalid")
             diag(diagnostics,"error","TCP_OPTION_LENGTH_INVALID","Invalid TCP option length",f"Option Kind {kind} declares length {length}; minimum valid length is 2.")
             break
@@ -39,6 +49,7 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
             raw = data[off:]
             add_field(fields,"Option Kind","TCP Option",abs_offset,off,8,raw[:1],kind,spec=TCP_SPEC)
             add_field(fields,"Option Length","TCP Option",abs_offset,off+1,8,raw[1:2],length,spec=TCP_SPEC,status="truncated")
+            add_field(fields,"Option Value (truncated)","TCP Option",abs_offset,off+2,max(0,len(raw)-2)*8,raw[2:],hx(raw[2:]),description="Captured remainder of an option that extends beyond the declared TCP header",spec=TCP_SPEC,status="truncated")
             diag(diagnostics,"error","TCP_OPTION_OVERRUN","TCP option exceeds header boundary",f"Option Kind {kind} declares {length} bytes, but only {len(data)-off} remain.","Check Data Offset and capture truncation.")
             break
         raw = data[off:end]; value_bytes = raw[2:]
@@ -118,9 +129,37 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
             add_field(fields,"MPTCP Subtype","TCP Option",abs_offset,off+2,4,value_bytes[:1],decoded["subtype_name"],spec="RFC 8684",bit_in_byte=0)
             add_field(fields,"MPTCP Flags","TCP Option",abs_offset,off+2,4,value_bytes[:1],value_bytes[0]&0x0f,spec="RFC 8684",bit_in_byte=4)
             add_field(fields,"MPTCP Data","TCP Option",abs_offset,off+3,max(0,(len(value_bytes)-1)*8),value_bytes[1:],hx(value_bytes[1:]),spec="RFC 8684")
-        elif kind == 34 and 2 <= length <= 18:
-            decoded={"cookie_hex":hx(value_bytes)}
-            add_field(fields,"Fast Open Cookie","TCP Option",abs_offset,off+2,len(value_bytes)*8,value_bytes,decoded["cookie_hex"],description="TCP Fast Open cookie or request",spec="RFC 7413")
+        elif kind in (172, 174):
+            # RFC 9768 §3.2.3: 24-bit network-order counters; Kind selects order.
+            order = 0 if kind == 172 else 1
+            ordered_names = ["EE0B", "ECEB", "EE1B"] if order == 0 else ["EE1B", "ECEB", "EE0B"]
+            whole_bytes = (len(value_bytes) // 3) * 3
+            present = ordered_names[:whole_bytes // 3]
+            counters = {}
+            for index, counter_name in enumerate(present):
+                start = index * 3
+                counter_raw = value_bytes[start:start + 3]
+                counter_value = int.from_bytes(counter_raw, "big")
+                counters[counter_name] = counter_value
+                add_field(fields, f"AccECN {counter_name}", "TCP Option", abs_offset, off + 2 + start, 24, counter_raw, counter_value,
+                          description="24 least-significant bits of corresponding AccECN byte counter; wrap interpretation requires connection context",
+                          spec="RFC 9768 §3.2.3", field_id=f"tcp_option_{kind}_{counter_name.lower()}")
+            padding = value_bytes[whole_bytes:]
+            decoded = {"order": order, "counters": counters, "trailing_padding_hex": hx(padding)}
+            if padding:
+                add_field(fields,"AccECN Trailing Padding","TCP Option",abs_offset,off+2+whole_bytes,len(padding)*8,padding,hx(padding),description="Remainder that does not form a complete 24-bit counter; ignored as padding",spec="RFC 9768 §3.2.3",status="padding")
+            if length not in (2, 5, 8, 11):
+                diag(diagnostics,"info","TCP_ACCECN_NONCANONICAL_LENGTH","Non-canonical AccECN option length",f"Kind {kind} has Length {length}; complete 24-bit counters were decoded and remainder retained as padding (RFC 9768 §3.2.3).")
+            if syn and not syn_ack:
+                diag(diagnostics,"warning","TCP_ACCECN_ON_SYN","AccECN option observed on an initial SYN","RFC 9768 §3.2.3.2.1 says a client MUST NOT include an AccECN TCP Option on the SYN.")
+        elif kind == 34:
+            valid_length = length == 2 or (6 <= length <= 18 and length % 2 == 0)
+            decoded = {"cookie_hex": hx(value_bytes), "is_cookie_request": length == 2, "length_valid": valid_length}
+            add_field(fields,"Fast Open Cookie","TCP Option",abs_offset,off+2,len(value_bytes)*8,value_bytes,decoded["cookie_hex"],description="Opaque Fast Open cookie; Length 2 is an empty-cookie request; valid cookie lengths are even 6..18",spec="RFC 7413 §4.1.1",status="ok" if valid_length else "invalid")
+            if not valid_length:
+                diag(diagnostics,"warning","TCP_FAST_OPEN_LENGTH_INVALID","Invalid TCP Fast Open option length",f"Kind 34 has Length {length}; RFC 7413 permits Length 2 or even lengths 6 through 18.")
+            if not syn:
+                diag(diagnostics,"warning","TCP_FAST_OPEN_OUTSIDE_SYN","TCP Fast Open option outside SYN","RFC 7413 requires Fast Open options without the SYN flag to be ignored.")
         else:
             add_field(fields,"Option Value","TCP Option",abs_offset,off+2,len(value_bytes)*8,value_bytes,hx(value_bytes),description="Raw option-specific data; decoder not yet implemented for this Kind/Length",spec=TCP_SPEC,status="raw")
         options.append({"kind":kind,"name":name,"length":length,"value":decoded,"raw_hex":hx(value_bytes),"iana_status":iana_status})
@@ -182,7 +221,7 @@ def decode_tcp(segment: bytes, frame_offset: int, ip_info: dict, fields: list[Fi
     if flags & 0x20 == 0 and urgent != 0:
         diag(diagnostics,"info","TCP_URGENT_POINTER_WITHOUT_URG","Urgent Pointer is non-zero while URG is clear","The Urgent Pointer field is not significant when URG is not set.")
     option_data = segment[20:header_len] if header_len >= 20 and header_len <= len(segment) else b""
-    options = parse_options(option_data, frame_offset+20, fields, diagnostics, syn=bool(flags & 0x02)) if option_data else []
+    options = parse_options(option_data, frame_offset+20, fields, diagnostics, syn=bool(flags & 0x02), syn_ack=bool(flags & 0x02 and flags & 0x10)) if option_data else []
     payload = segment[payload_start:] if valid_data_offset else b""
     if not complete:
         diag(diagnostics,"warning","TCP_CHECKSUM_INCOMPLETE","TCP checksum not fully verifiable","Capture is truncated or packet is fragmented; checksum calculation is incomplete.")

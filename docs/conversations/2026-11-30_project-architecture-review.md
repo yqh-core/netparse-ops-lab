@@ -32,3 +32,27 @@
 - 两轮执行及一次 rerun 仍失败；GitHub 作业步骤列表为空，日志下载端点返回 404。
 - 失败原因未被可用接口提供，不能臆测为 parser tests 不通过，也不能把 CI 记为绿色。
 - 当前 CI 状态登记为 BLOCKED_UNKNOWN_STARTUP_FAILURE；后续需从 GitHub Actions 页面取得 runner/权限具体提示，再完成自动化验证。
+
+
+## 2026-11-30 · NP-M1-01 TCP Option 与活动工作树修复
+
+### 本次启动
+用户使用项目启动语句：“按 GitHub 的项目计划和工作方法进行推进。”按 docs/15 从 GitHub main 恢复项目状态，继续 NP-M1-01，不改变 TCP 优先顺序。
+
+### 本次代码与验证
+- TCP Option Kind 172/174 增加 AccECN 24-bit 计数器解析，覆盖两种顺序、RFC 9768 指定的 2/5/8/11 字节形式、非规范 remainder padding 和 initial-SYN 诊断；SYN/ACK 不误报。
+- TCP Fast Open 增加 Length=2 empty-cookie request、偶数 6–18 byte cookie 的有效性检查；非法长度和非 SYN 选项产生告警。
+- Option 长度非法/越界保留 Kind、Length 和已捕获 Value；EOL 后所有字节保留为 padding，非零 padding 给出 info 诊断。
+- 活动工作树 test extra 增加 starlette>=0.40,<1.0；workflow 安装依赖去掉 httpx2。
+- pytest 89 passed / 1 skipped；skip 是环境没有安装 TShark。compileall 通过。
+- TShark Golden CLI：10 帧、0 value mismatch、0 byte-position mismatch、0 frame mismatch、22 coverage-only fields。
+- pip check 报告无关环境冲突 moviepy 2.2.1 需 pillow<12，而环境 pillow 为12.3.0；未更改环境包。
+
+### 活动工作树完整性核验
+GitHub 原活动工作树 README、TCP_FIELD_COVERAGE、IMPLEMENTATION_PLAN、requirements 四个文件不能按 UTF-8 解码，Git Blob 与可读 v0.3.1 分发包内容不同。本次将其替换为经过审阅的可读活动副本，仅限 work/NetParse-Ops-Lab；不改 src/NetParse-Ops-Lab-v0.3.1/ 或历史发布文件。此事作为活动工作树源文件完整性修复记录，不计为产品版本发布。
+
+### 状态边界与下一步
+- NP-M1-01 与 M1 保持 IN_PROGRESS；stable field ID/schema v1、IANA Kind×Length 全覆盖、扩展 Golden/授权语料、clean dependency matrix 仍未完成。
+- M2 仍是 stream reassembly phase 1；M3–M6 不启动；生产解析引擎未选择。
+- GitHub Actions bootstrap 仍 BLOCKED_UNKNOWN_STARTUP_FAILURE；本次没有重跑 CI，也不宣称 CI 通过。
+- 不创建产品 tag，不变更 v0.3.1 历史快照。
