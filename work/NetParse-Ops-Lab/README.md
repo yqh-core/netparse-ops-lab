@@ -10,9 +10,10 @@ Build an integrated network-protocol and PCAP troubleshooting platform from real
 
 The current evidence-backed slice is a deterministic scale/reassembly POC. The market-research gate remains active: user cases and mature-tool evidence control the scope; do not expand the TCP feature list independently.
 
-- Run the committed deterministic PCAP harness at 10 MiB, then 100 MiB and 500 MiB.
-- Compare current in-memory NetParse processing with TShark -T ek streaming for packet count, throughput and peak RSS.
-- Extend to TCP event/session/frame semantic parity, FIN/RST edge cases, cancellation and cleanup before any production engine decision.
+- Executed deterministic scale runs at 10 / 100 / 500 MiB. Packet/session count parity is verified only at 10 / 100 MiB; Python failed with MemoryError under a 6 GB address-space cap at 500 MiB while TShark completed.
+- Executed finding-level comparison on 1,667 connections: 0 hard mismatches, 197 soft deltas, 30 blind spots. This is not full semantic parity.
+- Current branch corrects the duplicate-ACK base predicate per RFC 5681 `2, adds frame/ACK/window/SACK evidence and bounds TShark output via temporary disk spool + timeout. SACK alternative and post-change field-capture rerun remain pending.
+- Next: run PR CI; re-run the four authorized field captures in their local corpus; attribute duplicate-ACK deltas frame-by-frame; add FIN/RST lifecycle oracle and soak/cancellation tests.
 
 ## Existing technical assets
 
@@ -24,4 +25,4 @@ Every new feature must point to a user problem, source evidence, an existing too
 
 See docs/20_市场调研驱动的数通工具整合原则.md and docs/research/market_signal_evidence_2026-11-30.md.
 
-TCP-focused audit: [competitor source review and problem/tool/gap matrix](../../../docs/research/tcp_tool_competitor_audit_2026-11-30.md). POC harness: [TCP_SCALE_POC_01.md](docs/TCP_SCALE_POC_01.md). Reusable method: [market-driven protocol integration](../../../docs/21_数通协议工具市场驱动整合方法论.md). Status: HARNESS_ADDED / EXECUTION_PENDING; GitHub Actions jobs currently fail before exposing any steps/logs. No production parser engine has been selected.
+TCP-focused audit: [competitor source review and problem/tool/gap matrix](../../../docs/research/tcp_tool_competitor_audit_2026-11-30.md). Scale POC: [TCP_SCALE_POC_01.md](docs/TCP_SCALE_POC_01.md). Finding parity: [TCP_FINDING_PARITY.md](docs/TCP_FINDING_PARITY.md). Reusable method: [market-driven protocol integration](../../../docs/21_数通协议工具市场驱动整合方法论.md). CI was recorded green on baseline commit 60c1dc8 after repository visibility/packaging corrections; this RFC-alignment branch still awaits its own PR checks. No production parser engine has been selected.
