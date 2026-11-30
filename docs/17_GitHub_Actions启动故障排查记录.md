@@ -94,3 +94,13 @@ commit `60c1dc8` 的绿色检查记录（后续由 commit `02884da` 写入 state
 - Baseline packaging fix: <https://github.com/yqh-core/netparse-ops-lab/commit/60c1dc82cac936bc31e11b20ef2b684cdf2e98b1>
 - Green baseline state: <https://github.com/yqh-core/netparse-ops-lab/commit/02884da91fb90abb7395944207ca7421e05721bd>
 - Current TCP correction PR: <https://github.com/yqh-core/netparse-ops-lab/pull/2>
+
+
+## PR #3 FIN/tuple regression tests CI（2026-11-30）
+
+- PR #3: <https://github.com/yqh-core/netparse-ops-lab/pull/3>
+- Merge: `19ad1425f11a2e593dc5f1104a669d56596f8f0e>
+- Parser CI run `46458772416`：Python 3.10/3.11/3.12/3.13 全部成功；每个矩阵 `120 passed, 2 skipped`。
+- Golden replay 每个矩阵均为 `value diff 0 / pos diff 0 / frame diff 0`。
+- Project integrity run `46458772447` 所有步骤成功，包括 project-state/JSON 校验和 plaintext guard。
+- 新增 FIN 越过缺口重组及四元组复用测试已通过；该 CI 仍不替代现场 PCAP post-rule-change 重跑或 live reassembly 生命周期/soak。
