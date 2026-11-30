@@ -34,3 +34,11 @@
 2. 解决 Actions 0-step runner bootstrap 问题，实际执行 pytest Python 3.10–3.13 与 TShark golden。
 3. 补充许可可用的公开 PCAP 或生成等价最小 PCAP，验证 FIN capture-order / sequence-space cases。
 4. 完成代码验收后再合并；不发布未验证的产品版本。
+
+## Exact-head GitHub Actions result
+- Draft PR #1: https://github.com/yqh-core/netparse-ops-lab/pull/1
+- Exact head: 674be2d8f29698e6bc90a50f58e99983d723e690
+- Parser CI run 46350131221 and Project integrity run 46350131254 both completed FAILURE in ~2–3 seconds.
+- All five jobs report runner_id=0, empty runner_name and empty steps; log downloads return 404 BlobNotFound.
+- Therefore no pytest or project-state validator execution is evidenced. Root cause remains UNKNOWN; this is not classified as a code test failure or pass.
+- PR #1 stays DRAFT; no merge, release or field reproduction claimed.

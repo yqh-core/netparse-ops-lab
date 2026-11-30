@@ -75,53 +75,55 @@
       "tcp_fin_slice": "CODE_PREPARED_DRAFT_PR; exact-head pytest/TShark/PCAP verification pending; no PASS claim."
     },
     "latest_actions_diagnostic": {
-      "commit": "092c36c3c294cbf7902c5782cdae5264ff7cad45",
-      "parser_ci_run": 46341298953,
-      "parser_ci_jobs": [
+      "commit": "674be2d8f29698e6bc90a50f58e99983d723e690",
+      "parser_ci_run": 46350131221,
+      "parser_jobs": [
         {
-          "id": 141593354957,
+          "id": 141621505431,
           "name": "parser-tests (Python 3.10)",
           "conclusion": "failure",
-          "steps": [],
-          "annotations_count": 1
+          "runner_id": 0,
+          "runner_name": "",
+          "steps": []
         },
         {
-          "id": 141593355301,
-          "name": "parser-tests (Python 3.12)",
-          "conclusion": "failure",
-          "steps": [],
-          "annotations_count": 1
-        },
-        {
-          "id": 141593355327,
-          "name": "parser-tests (Python 3.13)",
-          "conclusion": "failure",
-          "steps": [],
-          "annotations_count": 1
-        },
-        {
-          "id": 141593355557,
+          "id": 141621505340,
           "name": "parser-tests (Python 3.11)",
           "conclusion": "failure",
-          "steps": [],
-          "annotations_count": 1
+          "runner_id": 0,
+          "runner_name": "",
+          "steps": []
+        },
+        {
+          "id": 141621505091,
+          "name": "parser-tests (Python 3.12)",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "steps": []
+        },
+        {
+          "id": 141621505334,
+          "name": "parser-tests (Python 3.13)",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "steps": []
         }
       ],
-      "project_integrity_run": 46341298605,
+      "project_integrity_run": 46350131254,
       "project_integrity_job": {
-        "id": 141593353767,
+        "id": 141621505000,
         "name": "project-state",
         "conclusion": "failure",
-        "steps": [],
-        "annotations_count": 1
+        "runner_id": 0,
+        "runner_name": "",
+        "steps": []
       },
-      "started_at": "2026-11-30T02:30:28Z",
-      "completed_at": "2026-11-30T02:30:31Z",
-      "logs_url": null,
-      "step_endpoint": "empty arrays for all 5 jobs",
-      "job_logs_download": "404 BlobNotFound (verified for parser Python 3.10 and project-state jobs)",
-      "annotation_content": "One annotation exists per job; check-run annotations content is not exposed by the connected GitHub integration (summary/text null).",
-      "diagnosis": "Unknown pre-step failure; no evidence that pytest or project-state validator ran; root cause remains unknown."
+      "started_at": "2026-11-30T03:56:30Z",
+      "completed_at": "2026-11-30T03:56:33Z",
+      "logs": "404 BlobNotFound for Python 3.10 and project-state jobs; all step endpoints empty",
+      "diagnosis": "All five jobs failed within about 2-3 seconds before any runner was assigned or steps created. This is an Actions runner/bootstrap failure, not evidence that pytest or project-state validation ran. Root cause UNKNOWN."
     },
     "field_schema_version": "1.0.0",
     "iana_tcp_option_registry": {
@@ -214,7 +216,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — previous 0-step Actions bootstrap failures remain unresolved; current TCP-OPS-02 change must not be merged or released until exact-head tests actually execute.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — Exact TCP-OPS-02 PR head 674be2d8f29698e6bc90a50f58e99983d723e690 triggered Parser CI run 46350131221 (Python 3.10–3.13) and Project integrity run 46350131254. All 5 jobs ended within ~2–3 seconds with runner_id=0, empty runner_name, steps=[], logs 404 BlobNotFound. No test or state validator executed; root cause UNKNOWN. PR #1 remains DRAFT.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
