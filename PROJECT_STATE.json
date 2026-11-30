@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — 10/100/500 MiB规模实验已执行；仅10/100 MiB的Python/TShark报文与会话计数一致，500 MiB时Python在6 GB地址空间限制下MemoryError。发现级对照为1667条连接、0 hard mismatch、197 soft delta、30 blind；重复ACK旧归因已撤回，按RFC 5681修正基础条件并增强逐帧证据，原授权现场样本重跑与78条差异归因仍待完成。生产引擎未选定。",
-    "next_action": "继续只做TCP：1) 在WSL/CI运行新增重复ACK规则及对拍测试；2) 对原授权现场PCAP重跑tcp_finding_parity.py，逐帧归因78条duplicate-ACK delta，分开标记SEG.SEQ额外条件、SACK新信息、窗口变化、outstanding不可见与捕获位置因素；3) 按RFC与确定性样本评估SACK新信息例外；4) 建立FIN/RST迟到数据、四元组复用、乱序缓存上限、关闭连接延迟清理与资源回收oracle/soak；5) 验证取消、超时、临时文件和子进程清理；6) 仅在语义、资源、许可和部署验收后决定streaming adapter/生产引擎。不要扩展未经验证的TCP场景或其他协议。",
+    "current_work_package_status": "IN_PROGRESS — RFC 5681 duplicate-ACK base rule correction merged (737b012); CI green on Python 3.10–3.13, 119 passed/2 skipped per matrix, TShark golden value/position/frame diff all 0, project integrity/plaintext guard passed. Remaining: re-run original authorized field PCAPs and attribute 78 duplicate-ACK soft deltas; SACK alternative and FIN/RST lifecycle/streaming engine remain open.",
+    "next_action": "继续只做 TCP：1) 在原授权现场PCAP目录重跑增强后的 tcp_finding_parity.py，保存本地 JSON 与样本 SHA，不上传PCAP本体；逐帧归因旧78条 duplicate-ACK delta，未解释项保持 UNATTRIBUTED；2) 单独评估 RFC 5681 SACK 新信息例外并补确定性测试；3) 增加 FIN/RST 后迟到payload、乱序缓存、连接延迟清理、四元组复用、per-flow/global-flow caps 与长时 soak oracle；4) 继续验证 TShark 取消/超时/子进程与临时文件清理；5) 只有语义、资源、许可与部署门禁通过后再决定 streaming adapter/生产引擎。不要扩展未验证场景或其他协议。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — scale runs complete but only 10/100 MiB Python/TShark count parity; Python fails at 500 MiB under 6 GB cap. Finding parity baseline: 1667 connections, 0 hard mismatch, 197 soft deltas, 30 blind spots. K3 old attribution withdrawn; RFC-aligned base rule correction and evidence collection committed to PR branch. Original authorized captures must be re-run; lifecycle/reassembly/streaming engine decisions remain open."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — scale counts match only at 10/100 MiB; Python MemoryError at 500 MiB under 6 GB cap. Finding parity baseline 1667 connections / 0 hard / 197 soft / 30 blind. RFC 5681 duplicate-ACK base rule correction merged in 737b012; PR CI passed on Python 3.10–3.13 (119 passed, 2 skipped each), golden diffs all 0 and project integrity/plaintext guard passed. Original field PCAP re-run, SACK alternative, FIN/RST lifecycle/soak, and production engine decision remain open."
     },
     "latest_session_memo": "docs/conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md",
-    "latest_sync_commit": "PR #2 / fix/tcp-ack-semantic-evidence-2026-11-30 / docs+code synchronized; PR CI pending",
+    "latest_sync_commit": "737b01202077f6e6e8f1b4731ca8bf3f225e3929 (PR #2 squash merge to main)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -289,7 +289,7 @@
     "tcp_finding_parity_01_results_2026_11_30": {
       "status": "EXECUTED",
       "tool": "work/NetParse-Ops-Lab/tools/tcp_finding_parity.py",
-      "tests": "tests/test_tcp_finding_parity.py (原10项+新增2项) and tests/test_tcp_duplicate_ack_rules.py (新增6项); execution in WSL/CI pending for this branch",
+      "tests": "PR #2: Python 3.10/3.11/3.12/3.13 each 119 passed, 2 skipped; complete test suite and TShark golden replay passed. Run 46456512446. The original authorized field-capture post-rule-change parity rerun remains PENDING.",
       "reference": "work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md",
       "method": "hard facts (connection set, packet count, payload bytes, RST/FIN, zero window) must agree; engine-rule differences are reported as attributed soft deltas; claims the capture cannot support are listed as blind spots",
       "totals": {
@@ -337,8 +337,12 @@
       "number": 2,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/2",
       "head_branch": "fix/tcp-ack-semantic-evidence-2026-11-30",
-      "head_commit_before_ci_doc": "d8933e939f6b8455fc6bbfb0bea20ef524e5b7ed",
-      "status": "OPEN / PENDING_CI; workflow-runs and combined-status queries returned empty arrays"
+      "head_sha": "43c4328db286465dd3efa20bcd998aeab4a87a95",
+      "merge_commit_sha": "737b01202077f6e6e8f1b4731ca8bf3f225e3929",
+      "status": "MERGED / CI GREEN",
+      "parser_run_id": 46456512446,
+      "project_integrity_run_id": 46456512371,
+      "matrix": "Python 3.10/3.11/3.12/3.13 each 119 passed, 2 skipped; golden value diff 0, position diff 0, frame diff 0; project integrity and plaintext guard passed."
     }
   },
   "project_controls": {
@@ -355,7 +359,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "CI was proven green at commit 60c1dc8 after public visibility and packaging fix (project-state 9 steps; parser-tests Python 3.10–3.13 including full suite and TShark golden replay). CI for this RFC correction PR is pending; this session cannot access user's WSL runtime. Combined-status connector response for 02884da/60c1dc8 was empty, so do not infer current branch green until PR checks are read.",
+    "ci_status": "GREEN for merged PR #2 (head 43c4328, merge 737b012): Parser CI run 46456512446; Python 3.10–3.13 each 119 passed/2 skipped; all jobs completed full test suite and TShark golden replay (value/position/frame diff = 0). Project integrity run 46456512371 passed all steps, including machine state validation, JSON syntax, and transparent-encryption plaintext guard. This does not constitute field-capture semantic parity or production approval.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -396,9 +400,9 @@
     {
       "id": "CI-BOOTSTRAP",
       "severity": "P1",
-      "status": "MITIGATED_AFTER_PUBLIC_VISIBILITY; BRANCH_CI_PENDING",
-      "summary": "Earlier private-repository Actions runs failed before steps because no runner was allocated. After repository visibility changed to public, CI executed and exposed packaging issue K4; packaging fix 60c1dc8 is recorded green across project-state and parser tests on Python 3.10–3.13. The current RFC duplicate-ACK PR's workflow outcome remains pending.",
-      "rule": "Inspect PR workflow runs/jobs/logs for this branch. Do not mark the current changes as passing until editable install, full pytest, TShark golden replay and plaintext guard all complete."
+      "status": "RESOLVED_FOR_CURRENT_MAINLINE",
+      "summary": "Historical pre-step Actions failure was mitigated after repository visibility and packaging corrections. Current PR #2 on main is green: all parser tests passed on Python 3.10–3.13 (119 passed, 2 skipped each), TShark golden diffs all zero, project integrity and plaintext guard passed.",
+      "rule": "For future changes, inspect actual run/job/step results; do not infer green from prior runs, nor infer field-capture correctness from the unit/CI suite."
     },
     {
       "id": "ACTIVE-WORKTREE-BLOB-ENCODING",
@@ -462,8 +466,10 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "PENDING — RFC duplicate ACK fix branch/PR checks not yet verified.",
-      "last_verified_green_commit": "60c1dc82cac936bc31e11b20ef2b684cdf2e98b1"
+      "current_branch_status": "GREEN — PR #2 merge commit 737b012; Python 3.10–3.13 each 119 passed/2 skipped; golden value/position/frame diff 0; project integrity and plaintext guard passed.",
+      "last_verified_green_commit": "737b01202077f6e6e8f1b4731ca8bf3f225e3929",
+      "parser_run_id": 46456512446,
+      "project_integrity_run_id": 46456512371
     },
     "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences"
   },
