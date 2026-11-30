@@ -156,7 +156,7 @@ def _tcp_packet(index, timestamp, src, dst, seq, ack, flags, window,
     )
 
 
-def _sack_test_session(negotiate_sack=True, repeat_sack=False, include_ack_decisions=False):
+def _sack_test_session(negotiate_sack=True, repeat_sack=False, include_ack_decisions=False, sack_window=2048):
     from netparse.sessions import analyze_sessions
 
     client, server = ("10.1.0.1", 40000), ("10.1.0.2", 443)
@@ -167,7 +167,7 @@ def _sack_test_session(negotiate_sack=True, repeat_sack=False, include_ack_decis
         _tcp_packet(3, 3, client, server, 101, 501, ["ACK"], 4096),
         _tcp_packet(4, 4, server, client, 501, 101, ["ACK"], 4096, b"abcdefgh"),
         _tcp_packet(5, 5, client, server, 101, 501, ["ACK"], 4096),
-        _tcp_packet(6, 6, client, server, 101, 501, ["ACK"], 2048,
+        _tcp_packet(6, 6, client, server, 101, 501, ["ACK"], sack_window,
                     options=[{"kind": 5, "name": "SACK", "value": [
                         {"left": 505, "right": 509}
                     ]}]),
@@ -389,3 +389,43 @@ def test_ack_decision_capture_is_limited_to_requested_frames_plus_np_duplicates(
     # NetParse itself classified it as a duplicate ACK; ordinary ACK baselines
     # are not retained, keeping this diagnostic mode bounded.
     assert {item["packet"] for item in session["duplicate_ack_decisions"]} == {5, 6}
+
+
+
+def test_ack_reason_prefers_unchanged_window_when_sack_is_also_new():
+    session = _sack_test_session(
+        negotiate_sack=True, include_ack_decisions=True, sack_window=4096
+    )
+    decisions = {item["packet"]: item for item in session["duplicate_ack_decisions"]}
+
+    assert decisions[6]["new_sack_information"] is True
+    assert decisions[6]["duplicate_ack"] is True
+    assert decisions[6]["reason"] == "unchanged_ack_window"
+
+
+def test_ack_reason_distinguishes_sack_scoreboard_overflow_from_no_new_information():
+    from netparse.sessions import analyze_sessions
+
+    client, server = ("10.5.0.1", 44000), ("10.5.0.2", 443)
+    permitted = [{"kind": 4, "name": "SACK Permitted", "value": True}]
+    packets = [
+        _tcp_packet(1, 1, client, server, 100, 0, ["SYN"], 4096, options=permitted),
+        _tcp_packet(2, 2, server, client, 500, 101, ["SYN", "ACK"], 4096, options=permitted),
+        _tcp_packet(3, 3, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(4, 4, server, client, 501, 101, ["ACK"], 4096, b"x" * 8192),
+        _tcp_packet(5, 5, client, server, 101, 501, ["ACK"], 4096),
+    ]
+    blocks = [
+        {"left": 1000 + 2 * index, "right": 1001 + 2 * index}
+        for index in range(4097)
+    ]
+    packets.append(_tcp_packet(
+        6, 6, client, server, 101, 501, ["ACK"], 2048,
+        options=[{"kind": 5, "name": "SACK", "value": blocks}],
+    ))
+    session = analyze_sessions(packets, include_ack_decisions=True)[0]
+    decisions = {item["packet"]: item for item in session["duplicate_ack_decisions"]}
+
+    assert decisions[6]["duplicate_ack"] is False
+    assert decisions[6]["reason"] == "sack_scoreboard_overflow"
+    assert "TCP_SACK_SCOREBOARD_LIMIT" in session["issues"]
