@@ -430,3 +430,11 @@ def test_ack_reason_distinguishes_sack_scoreboard_overflow_from_no_new_informati
     assert decisions[6]["duplicate_ack"] is False
     assert decisions[6]["reason"] == "sack_scoreboard_overflow"
     assert "TCP_SACK_SCOREBOARD_LIMIT" in session["issues"]
+
+
+
+def test_verbose_ack_decisions_are_not_retained_by_default():
+    session = _sack_test_session(negotiate_sack=True, repeat_sack=True)
+
+    assert session["duplicate_ack_decisions"] == []
+    assert [event["packet"] for event in session["duplicate_ack_events"]] == [5, 6]
