@@ -1,6 +1,6 @@
 # Market Research & Open-Source Integration — Current Plan
 
-Product baseline: v0.3.1 Preview. Current work package: **MARKET-01**. Status: **IN_PROGRESS**.
+Product baseline: v0.3.1 Preview. Current work package: **TCP-OPS-02**. Status: **IN_PROGRESS**.
 
 ## Goal
 
@@ -50,3 +50,16 @@ Existing PCAP/TCP parsing, stream reassembly phase 1, field schema, IANA snapsho
 ## Next action
 
 Reconcile the existing 389-record register with the fresh evidence slice, audit the strongest open-source candidates, and produce the problem/tool/gap matrix before starting the next feature implementation.
+
+
+## Selected TCP integration slice — TCP-OPS-02
+
+**Problem evidence:** PcapPlusPlus #1979 documents 14 incomplete FTP extractions in 355 transfers when FIN frames appeared early in capture-file order while later-recorded payload sequence ranges were still before FIN. PcapPlusPlus #1333 and #1450 are same-project corroborating engineering cases, not independent market samples. Wireshark already has TCP sequence analysis and out-of-order reassembly; we should not replace it.
+
+**Gap:** our session layer records FIN events but does not explicitly compare FIN sequence position with payload sequence ranges and capture-file order.
+
+**Implementation:** add conservative, evidence-linked TCP_FIN_CAPTURE_ORDER_REVERSED and TCP_DATA_AFTER_FIN_CANDIDATE findings. Never infer endpoint violation or physical root cause from one capture.
+
+**Acceptance:** unit tests cover (1) FIN file-order before earlier sequence-space data, (2) payload beyond FIN, (3) FIN carrying payload, sequence wrap, and (4) no false-positive for payload ending exactly at FIN. Then run the full Python matrix and differential TShark checks. Real field reproduction remains UNKNOWN because the reporter cannot publish the original PCAP.
+
+**Reusable rule:** keep capture order, TCP sequence-space order, and endpoint delivery order as three distinct concepts. This protocol-neutral rule belongs in the reusable protocol-analysis SOP.

@@ -45,3 +45,35 @@
 - 对 PcapAnalyzer、Arkime、Malcolm、Zeek、Suricata 做同一工作流对照：导入 → 快速发现 → 会话定位 → 证据 → 下一步操作 → 导出。
 - 把每个用户问题映射到“现有工具已解决 / 可以组合解决 / 仍存在空白”；只把最后一类以及明显的整合痛点作为候选开发项。
 - 依据独立案例重复度、影响、现有方案不足、集成成本和许可/隐私风险排序；先确定一个最小集成切片再开发。
+
+
+## E. TCP 方向的新增用户案例与源码核验（2026-11-30 补充）
+
+### MS-008 — 现场 FTP 抓包中 FIN 提前出现，导致 TCP 流提取缺数据
+
+- 来源：[PcapPlusPlus issue #1979 — TcpReassembly: data frames after FIN](https://github.com/seladb/PcapPlusPlus/issues/1979)，创建于 2025-09-29，最近更新 2025-12-03，当前仍为 OPEN。
+- 用户报告：在 355 次被动 FTP 传输中有 14 次提取数据不足；环境为交换机与终端之间 TAP、双 USB 网卡分开接收两个方向、Linux bonding 合并后送入 PcapPlusPlus；设备端为 VxWorks。14 次异常中都看到 FIN 帧在抓包文件顺序上提前出现，随后还有数据帧。用户不能公开完整抓包，但提供了多组截图，并询问 FIN 的序列位置、TCP 规范及重组器应如何处理。
+- 用户价值：这是可量化的现场数据提取问题，不是“想要更多字段”。它同时暴露了文件捕获顺序、TCP 序列空间、双接口合并和 FIN 状态处理之间的关系。
+- 证据等级：B（单个细节充分、带数量与采集拓扑的真实现场案例；由 RFC 9293 和 Wireshark TCP analysis 能力交叉佐证）。不是普遍发生率统计。
+
+### MS-009 — PcapPlusPlus TCP reassembly 相关工程问题
+
+- [Issue #1333](https://github.com/seladb/PcapPlusPlus/issues/1333)，2024-03-05：用户提供 PCAP，指出一个丢段与乱序组合使重组器把缺失字节算成 2697，而依据 Wireshark 对序列号的分析应为 1460，导致后续数据未进入重组流；该问题已关闭。
+- [Issue #1450](https://github.com/seladb/PcapPlusPlus/issues/1450)，2024-06-16：FIN 后立即出现 RST 时，重组器将该方向视为已关闭并忽略 RST，另一方向连接状态可能一直未关闭；该问题已关闭。
+- [Issue #1979](https://github.com/seladb/PcapPlusPlus/issues/1979)，2025-09-29：现场 FTP 多次出现 FIN 帧在文件顺序上提前，导致重组提取不完整；当前 OPEN。
+- 这些案例来自同一项目仓库，不能计为三个独立市场来源；它们用于确认 TCP 重组的具体边界和真实工程复杂度，不单独提升需求等级。
+
+### 成熟工具核验与差距
+
+- Wireshark 官方指南已提供 TCP Analysis、重组和 out-of-order 分析；TCP Analysis 按每个 TCP 会话追踪序列状态，并将提示放在 SEQ/ACK analysis。重组可处理 TCP 上层协议跨段数据；对 out-of-order segment 的重组有显式偏好设置及抓包丢包 caveat。参考：[TCP Analysis](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvTCPAnalysis)、[TCP Reassembly](https://www.wireshark.org/docs/wsug_html/index)。
+- PcapPlusPlus TcpReassembly 源码会把 FIN/RST 当作连接控制事件，并对已 FIN/RST 的方向忽略后续包；这能解释为何 FIN 提前到达时，后续较早序列空间的数据可能受关闭状态影响。参考：[TcpReassembly.cpp](https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/src/TcpReassembly.cpp)。
+- RFC 9293 §3.4/§3.6 是序列空间和关闭语义的规范依据；FIN 表示发送方不再发送数据，分析时必须将 FIN 的序列位置与 payload 序列范围分开核对。
+- 我方当前代码已记录 FIN 包和常规 FIN close finding，但原有流重组只输入有 payload 的 segment，缺少 FIN 与 payload 的序列空间/抓包文件顺序关系提示。这是一个有明确来源的可补差距，不代表要重写 TCP 重组器。
+
+### 选择的最小开发切片（TCP-OPS-02）
+
+为避免把抓包文件顺序误判为 TCP 序列顺序，在会话层新增两种保守提示：
+1. TCP_FIN_CAPTURE_ORDER_REVERSED：FIN 在文件中先出现，后出现的数据段在序列空间上实际位于 FIN 之前；标为信息提示，不判定端点违规。
+2. TCP_DATA_AFTER_FIN_CANDIDATE：同方向 payload 序列区间落在 FIN 序列位置之后或与之重叠；只作为候选，必须提醒核验连接代际、多接口合并、重传和端点状态。
+
+验收使用可重复合成 PCAP/报文序列：FIN 先于前序数据出现在文件中时只产生第一条提示；真正位于 FIN 序列位置之后的数据才产生第二条候选；FIN 携带 payload 时 FIN 序列位置应位于该 payload 之后。真实 MS-008 PCAP 未公开，因此不能宣称已在该现场样本复现。

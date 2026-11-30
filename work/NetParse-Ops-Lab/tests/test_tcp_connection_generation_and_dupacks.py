@@ -184,3 +184,43 @@ def test_simultaneous_open_is_one_connection_generation():
     sessions = analyze_sessions(packets)
     assert len(sessions) == 1
     assert sessions[0]["connection_fingerprint"].startswith("simultaneous-open=")
+
+
+
+def test_fin_captured_before_earlier_sequence_payload_is_not_data_after_fin():
+    # Mirrors the field report in PcapPlusPlus #1979: the FIN frame appears
+    # earlier in capture-file order although its sequence position is after
+    # the payload that is recorded later.
+    packets = complete_handshake(1, 1.0, 1000, 9000) + [
+        packet(4, 1.03, CLIENT, SERVER, 1101, 9001, flags=("FIN", "ACK")),
+        packet(5, 1.04, CLIENT, SERVER, 1001, 9001, flags=("ACK",), payload=b"A" * 100),
+    ]
+    session = analyze_sessions(packets)[0]
+    codes = [x["code"] for x in session["findings"]]
+    assert "TCP_FIN_CAPTURE_ORDER_REVERSED" in codes
+    assert "TCP_DATA_AFTER_FIN_CANDIDATE" not in codes
+    finding = next(x for x in session["findings"] if x["code"] == "TCP_FIN_CAPTURE_ORDER_REVERSED")
+    assert finding["packet_indices"] == [4, 5]
+    assert session["fin_capture_order_reversed"] == [[4, 5]]
+
+
+def test_payload_sequence_beyond_fin_is_reported_as_candidate():
+    packets = complete_handshake(1, 1.0, 1000, 9000) + [
+        packet(4, 1.03, CLIENT, SERVER, 1101, 9001, flags=("FIN", "ACK")),
+        packet(5, 1.04, CLIENT, SERVER, 1102, 9001, flags=("ACK",), payload=b"X"),
+    ]
+    session = analyze_sessions(packets)[0]
+    codes = [x["code"] for x in session["findings"]]
+    assert "TCP_DATA_AFTER_FIN_CANDIDATE" in codes
+    finding = next(x for x in session["findings"] if x["code"] == "TCP_DATA_AFTER_FIN_CANDIDATE")
+    assert finding["packet_indices"] == [4, 5]
+    assert session["data_after_fin_candidates"] == [5]
+
+
+def test_fin_with_payload_uses_fin_sequence_after_its_payload():
+    packets = complete_handshake(1, 1.0, 1000, 9000) + [
+        packet(4, 1.03, CLIENT, SERVER, 1001, 9001, flags=("FIN", "ACK"), payload=b"A" * 100),
+    ]
+    session = analyze_sessions(packets)[0]
+    assert "TCP_DATA_AFTER_FIN_CANDIDATE" not in [x["code"] for x in session["findings"]]
+    assert session["fin_events"][0]["fin_seq"] == 1101

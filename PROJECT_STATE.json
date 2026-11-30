@@ -71,7 +71,8 @@
       "golden_tshark_4_6_6": "10 frames; 0 value mismatches; 0 byte-position mismatches; 0 frame mismatches; 22 engine-only coverage fields",
       "compileall": "passed",
       "pip_check": "unrelated environment conflict: moviepy 2.2.1 requires pillow<12 while environment has pillow 12.3.0",
-      "iana_registry_notes": "Parsed Option records carry deployment notes for experimental Kinds 253/254, reserved known-unauthorized Kinds 31-33/70/76-78 and Kind 28 known incompatible deployment."
+      "iana_registry_notes": "Parsed Option records carry deployment notes for experimental Kinds 253/254, reserved known-unauthorized Kinds 31-33/70/76-78 and Kind 28 known incompatible deployment.",
+      "tcp_fin_slice": "CODE_PREPARED_DRAFT_PR; exact-head pytest/TShark/PCAP verification pending; no PASS claim."
     },
     "latest_actions_diagnostic": {
       "commit": "092c36c3c294cbf7902c5782cdae5264ff7cad45",
@@ -131,13 +132,13 @@
       "kind_count": 256,
       "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
     },
-    "product_strategy_status": "Market research and mature open-source tool integration now control product direction; previous TCP-only/eight-scenario backlog is superseded."
+    "product_strategy_status": "TCP tool execution is currently focused on a single market-evidence-backed FIN sequence/capture-order slice; other TCP features and protocols remain evidence-driven."
   },
   "execution": {
-    "current_milestone": "MARKET-01 · 市场问题核验与开源工具整合",
-    "current_work_package": "MARKET-01",
+    "current_milestone": "TCP-MARKET-01 · 真实 TCP 排障问题驱动的整合改进",
+    "current_work_package": "TCP-OPS-02",
     "current_work_package_status": "IN_PROGRESS",
-    "next_action": "Reconcile the existing 389-record research register with fresh community and GitHub user reports; separate user pain from product features, repository candidates, standards and analyst inference; map validated problems to mature open-source components and integration gaps; then choose one small, evidence-backed integration slice.",
+    "next_action": "Run exact-head TCP tests and TShark differential checks for FIN sequence-space/capture-order diagnostics; verify against public/synthetic PCAP and preserve the distinction between capture-file order and TCP sequence order.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -145,7 +146,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/20_市场调研驱动的数通工具整合原则.md",
-        "current_session_result": "User clarified that product direction must be based on research in open-source communities, forums and GitHub, then integrate mature capabilities. Initial evidence slice recorded in docs/research/market_signal_evidence_2026-11-30.md; it is a hypothesis source, not a final priority ranking."
+        "current_session_result": "Initial broad market research established the evidence-led integration method. Current user instruction narrows execution to the TCP tool; TCP-OPS-02 is the active evidence-backed slice. Do not branch into other protocols or DigDevBox sites in this workstream."
       },
       {
         "id": "TCP-OPS-01",
@@ -180,14 +181,23 @@
         "title": "Import original QwenWork/ChatGPT conversation exports when available",
         "status": "BLOCKED",
         "blocker": "Original conversation export is not currently accessible; summaries must not be presented as raw transcripts."
+      },
+      {
+        "id": "TCP-OPS-02",
+        "title": "Distinguish FIN capture-file order from TCP sequence-space order and identify data-after-FIN candidates",
+        "status": "IN_PROGRESS",
+        "priority": "P0",
+        "acceptance_reference": "docs/research/market_signal_evidence_2026-11-30.md; docs/21_协议工具市场驱动开发与验收SOP.md",
+        "current_session_result": "Selected from PcapPlusPlus #1979 field report (14/355 FTP extractions) and corroborated by Wireshark TCP Analysis, RFC 9293 and related PcapPlusPlus reassembly issues. Implementation and regression tests prepared; execution is pending because current GitHub Actions runner fails before steps and local environment cannot resolve github.com."
       }
     ],
     "milestone_status": {
       "MARKET-01": "IN_PROGRESS — Reconcile existing research with fresh user reports; map demand to mature open-source capabilities and integration gaps. No feature backlog is locked until evidence is ranked.",
-      "TCP-OPS-01": "SUPERSEDED_MARKET_REBASE — The eight proposed TCP scenarios were not market-validated; retain as unranked hypotheses only.",
+      "TCP-OPS-01": "SUPERSEDED_MARKET_REBASE — prior unvalidated eight-scenario list remains superseded.",
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
-      "Implementation": "NOT_SCHEDULED — Wait for MARKET-01 to select a smallest validated integration slice.",
-      "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability."
+      "Implementation": "TCP-OPS-02 is the only active implementation slice; no other protocol/site work in this workstream.",
+      "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
+      "TCP-OPS-02": "IN_PROGRESS — FIN capture-order / sequence-space diagnostics implemented in a draft change; exact-head test execution, TShark differential and PCAP acceptance pending."
     }
   },
   "project_controls": {
@@ -204,7 +214,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — Latest code commit 092c36c3c294cbf7902c5782cdae5264ff7cad45 triggered Parser CI 46341298953 (Python 3.10–3.13) and Project integrity 46341298605. All 5 jobs failed within about 3 seconds, steps endpoints returned empty arrays, logs_url=null, and log download returned 404 BlobNotFound. Each check run reports annotations_count=1 but annotation body is not exposed through the connected GitHub integration (summary/text null). No parser test or state-validator result is available; root cause unknown.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — previous 0-step Actions bootstrap failures remain unresolved; current TCP-OPS-02 change must not be merged or released until exact-head tests actually execute.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",

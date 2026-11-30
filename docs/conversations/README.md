@@ -26,3 +26,4 @@
 
 ## 已归档的当前会话摘录
 - 2026-11-29 GitHub 历史归档完整性任务：见 [2026-11-29_github-archive-completion.md](2026-11-29_github-archive-completion.md)。该文件保存当前会话可见的两条用户原文，不代表历史聊天全部导出。
+- [2026-11-30 TCP FIN 序列关系证据驱动切片](2026-11-30_tcp-fin-sequence-evidence-slice.md)
