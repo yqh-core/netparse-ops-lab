@@ -449,7 +449,7 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
                             else:
                                 duplicate_reason="duplicate_ack_conditions_not_met"
 
-                    if include_ack_decisions is True or (include_ack_decisions and p.index in include_ack_decisions) or duplicate_decision:
+                    if include_ack_decisions is True or (include_ack_decisions and p.index in include_ack_decisions):
                         duplicate_ack_decisions.append({
                             "packet":p.index,
                             "timestamp":p.timestamp,
