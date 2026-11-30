@@ -37,12 +37,12 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 - TCP 三次握手；
 - 完全相同的数据重传；
 - 乱序到达的数据；
-- 先到达 FIN、后到达其序列空间之前的数据；
+- FIN 后同序列号 payload 的边界样本（这是控制序列空间重叠的异常样本，不是合法的 FIN 越过缺口乱序 oracle）；
 - RST；
 - 相同四元组的新连接代际；
 - 后续多流大批量 payload 用于规模测量。
 
-注意：当前生成器覆盖了 FIN 到达顺序这一问题线索，但**还没有实现独立、可证明的 FIN/RST 重组状态机 oracle**。也尚未覆盖 IPv6、PCAPNG 多接口、截断包、复杂 TCP options、真实双向应用数据和 12 小时 soak。不得把这些未覆盖项目宣称为通过。
+注意：原规模生成器的 FIN 后同序列号 payload 只是异常重叠样本，不能证明 FIN 越过缺口后迟到数据的正确处理。新增的 `tests/test_stream_reassembly.py::test_fin_arrives_before_missing_earlier_payload_and_gap_is_filled` 以确定性包序列验证：较高序列空间的 FIN 先于缺失的较低序列数据到达，后到数据填补缺口后得到连续 12-byte stream。`tests/test_tcp_scale_poc.py` 另断言相同四元组在新 SYN 后拆为 generation 1/2，并识别 `TCP_FOUR_TUPLE_REUSE` 与新代际 RST。以上是离线 PCAP 语义测试，不等同于在线 reassembly state-cache 生命周期验收。仍未覆盖 IPv6、PCAPNG 多接口、截断包、复杂 TCP options、真实双向应用数据和 12 小时 soak。不得把这些未覆盖项目宣称为通过。
 
 ## 4. 当前对比范围与解释边界
 
