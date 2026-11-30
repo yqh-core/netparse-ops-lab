@@ -6,6 +6,8 @@ from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .triage import decorate_finding
 from .stream import analyze_streams
 
+MAX_SACK_SCOREBOARD_RANGES = 4096
+
 
 def _endpoint(ip, port): return (ip, int(port))
 def _flow_key(a, b): return tuple(sorted((a, b)))
@@ -14,19 +16,122 @@ def _seq_delta(a: int, b: int) -> int:
     return ((int(a) - int(b) + (1 << 31)) % (1 << 32)) - (1 << 31)
 
 
-def _is_duplicate_ack_base_candidate(previous_ack_window, ack: int, window_raw: int,
-                                     has_outstanding: bool) -> bool:
-    """RFC 5681 §2 base duplicate-ACK test (the SACK alternative is not implemented).
+def _merge_linear_sack_ranges(ranges):
+    """Merge non-wrapping half-open SACK ranges in the [0, 2^32] space."""
+    merged = []
+    for start, end in sorted((int(a), int(b)) for a, b in ranges if int(b) > int(a)):
+        if not merged or start > merged[-1][1]:
+            merged.append([start, end])
+        else:
+            merged[-1][1] = max(merged[-1][1], end)
+    return [(start, end) for start, end in merged]
 
-    SEG.SEQ equality is deliberately not required: RFC 5681's base definition
-    compares the cumulative ACK and advertised window, not the sender sequence
-    field. The advertised window MUST remain unchanged unless new SACK
-    information provides the alternative evidence described by RFC 5681.
+
+def _advance_sack_scoreboard(previous_ranges, ack_advance: int):
+    """Rebase SACK ranges from the previous cumulative ACK to the new ACK.
+
+    Stored ranges are non-negative offsets from the current cumulative ACK.
+    Regions cumulatively acknowledged by the advancing ACK are discarded;
+    still-unacknowledged ranges retain their coverage so they are not counted
+    as new SACK information again.
     """
+    if previous_ranges is None:
+        # A prior overflow disables inference until an ACK advance creates a
+        # fresh scoreboard epoch.
+        return []
+    advance = max(0, int(ack_advance))
+    shifted = []
+    for start, end in previous_ranges:
+        new_start = int(start) - advance
+        new_end = int(end) - advance
+        if new_end <= 0:
+            continue
+        shifted.append((max(0, new_start), new_end))
+    return _merge_linear_sack_ranges(shifted)
+
+
+def _sack_information_delta(previous_ranges, sack_blocks, cumulative_ack: int = 0):
+    """Return (has_new_information, merged_seen_ranges) in ACK-relative space.
+
+    SACK blocks before the cumulative ACK (including DSACK-style ranges) are
+    not used as new out-of-order information. Remaining block edges are mapped
+    with TCP serial-number arithmetic, so a block crossing 32-bit wrap stays a
+    contiguous half-open interval in the current ACK-relative sequence space.
+    Invalid, empty or >= 2^31 ranges are ignored.
+    """
+    if previous_ranges is None:
+        # A prior overflow disables SACK-based duplicate-ACK inference until
+        # the cumulative ACK advances and the scoreboard is reset.
+        return False, None
+    known = _merge_linear_sack_ranges(previous_ranges or [])
+    incoming = []
+    ack = int(cumulative_ack) & 0xffffffff
+    for block in sack_blocks or []:
+        try:
+            left = int(block["left"]) & 0xffffffff
+            right = int(block["right"]) & 0xffffffff
+        except (KeyError, TypeError, ValueError):
+            continue
+        length = (right - left) & 0xffffffff
+        if length == 0 or length >= (1 << 31):
+            continue
+        start = _seq_delta(left, ack)
+        # A SACK block wholly below the cumulative ACK is DSACK/history, not
+        # newly received out-of-order sequence space for this duplicate ACK.
+        if start < 0:
+            continue
+        incoming.append((start, start + length))
+
+    incoming = _merge_linear_sack_ranges(incoming)
+    has_new = False
+    for start, end in incoming:
+        cursor = start
+        for known_start, known_end in known:
+            if known_end <= cursor:
+                continue
+            if known_start >= end:
+                break
+            if known_start > cursor:
+                has_new = True
+                break
+            cursor = max(cursor, known_end)
+            if cursor >= end:
+                break
+        if cursor < end:
+            has_new = True
+    merged = _merge_linear_sack_ranges(known + incoming)
+    if len(merged) > MAX_SACK_SCOREBOARD_RANGES:
+        return False, None
+    return has_new, merged
+
+
+def _is_duplicate_ack_base_candidate(previous_ack_window, ack: int, window_raw: int,
+                                     has_outstanding: bool, greatest_ack: int | None,
+                                     new_sack_information: bool = False) -> bool:
+    """RFC 5681 §2 duplicate-ACK test, including its optional SACK alternative.
+
+    The current ACK must equal the greatest cumulative ACK observed. The base
+    rule compares only the advertised-window value with the last incoming ACK;
+    the previous ACK number itself need not equal the current ACK. A sender
+    that uses SACK may alternatively signal previously unknown SACK information.
+    SEG.SEQ equality is not part of either condition.
+    """
+    ack_is_greatest = (
+        greatest_ack is not None
+        and _seq_delta(ack, greatest_ack) == 0
+    )
+    if isinstance(previous_ack_window, (tuple, list)) and len(previous_ack_window) >= 2:
+        previous_window_raw = previous_ack_window[1]
+    else:
+        previous_window_raw = previous_ack_window
+    unchanged_window = (
+        previous_window_raw is not None
+        and int(previous_window_raw) == int(window_raw)
+    )
     return (
-        previous_ack_window is not None
-        and previous_ack_window == (int(ack), int(window_raw))
+        ack_is_greatest
         and bool(has_outstanding)
+        and (unchanged_window or bool(new_sack_information))
     )
 
 
@@ -96,7 +201,10 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
             connection_fingerprint=_connection_fingerprint(items,connection_generation)
             syn_by_direction=defaultdict(list); ws={}; mss={}; sack_permitted={}
             seen={}; retrans=[]; zero_windows=[]; resets=[]; fins=[]; dupacks=[]
-            duplicate_run=defaultdict(int); last_ack={}; greatest_ack_by_sender={}; duplicate_ack_events=[]; fast_retransmit_triggers=[]; fast_retransmit_candidates=[]
+            duplicate_run=defaultdict(int); last_ack={}; greatest_ack_by_sender={}; sack_coverage_by_sender={}
+            sack_ack_by_sender={}
+            sack_tracking_overflow=set()
+            duplicate_ack_events=[]; fast_retransmit_triggers=[]; fast_retransmit_candidates=[]
             directional={a:{"packets":0,"payload_bytes":0},b:{"packets":0,"payload_bytes":0}}
             last_window={}; window_updates=[]; zero_window_probe_candidates=[]
             sequence_highwater={}; sequence_gap_events=[]; overlap_events=[]
@@ -200,11 +308,10 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                     if peer_zero:
                         zero_window_probe_candidates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","after_zero_window_packet":peer_zero["packet"],"time":p.timestamp})
 
-                # RFC 5681 §2 base duplicate-ACK evidence: pure ACK, no SYN/FIN/RST,
-                # ACK equals the greatest observed ACK, unchanged advertised window,
-                # and outstanding peer sequence space is visible. SEG.SEQ equality
-                # is not a base criterion; the new-SACK-information alternative is
-                # not implemented yet.
+                # RFC 5681 §2 duplicate-ACK evidence: pure ACK, no SYN/FIN/RST,
+                # ACK equals the greatest observed ACK and peer data remains
+                # outstanding. The base path requires an unchanged window; a SACK
+                # sender may alternatively signal previously unknown SACK ranges.
                 if "ACK" in flags and not (flags & {"SYN","FIN","RST"}):
                     # An advancing cumulative ACK from the receiver closes the earlier
                     # fast-retransmit trigger window; do not attribute later repeats to it.
@@ -213,26 +320,74 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                         if not (trigger["receiver"] == src and _seq_delta(m["ack"], trigger["ack"]) > 0)
                     ]
 
-                if "ACK" in flags and not (flags & {"SYN","FIN","RST"}) and m["payload_length"]==0:
+                if "ACK" in flags:
+                    # RFC 5681 compares against the greatest ACK and the last
+                    # incoming ACK segment, not only the last pure ACK. Payload-
+                    # bearing ACKs update the baseline but cannot themselves be
+                    # counted as duplicate ACKs.
                     sig_ack=(m["ack"],m["window_raw"])
                     prev=last_ack.get(src)
                     peer_next=next_seq_by_sender.get(dst)
                     has_outstanding=peer_next is not None and _seq_delta(peer_next,m["ack"])>0
                     greatest_ack=greatest_ack_by_sender.get(src)
                     ack_is_current_or_forward=(greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>=0)
+
+                    sack_negotiated = bool(sack_permitted.get(src) and sack_permitted.get(dst))
+                    sack_blocks=[
+                        block
+                        for option in (m.get("options") or [])
+                        if sack_negotiated and option.get("kind")==5
+                        and isinstance(option.get("value"),list)
+                        for block in option["value"]
+                        if isinstance(block,dict)
+                    ]
+
                     if ack_is_current_or_forward:
-                        if greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>0:
+                        ack_advanced = greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>0
+                        if ack_advanced:
+                            previous_sack_ack = sack_ack_by_sender.get(src, greatest_ack)
+                            ack_advance = 0 if previous_sack_ack is None else _seq_delta(m["ack"], previous_sack_ack)
+                            prior_sack_ranges = _advance_sack_scoreboard(
+                                sack_coverage_by_sender.get(src, []), ack_advance
+                            )
+                        else:
+                            prior_sack_ranges = sack_coverage_by_sender.get(src, [])
+                        new_sack_information, merged_sack_ranges = _sack_information_delta(
+                            prior_sack_ranges, sack_blocks, cumulative_ack=m["ack"]
+                        )
+                        sack_coverage_by_sender[src]=merged_sack_ranges
+                        sack_ack_by_sender[src]=m["ack"]
+                        if merged_sack_ranges is None:
+                            sack_tracking_overflow.add(src)
+                        else:
+                            sack_tracking_overflow.discard(src)
+                        if ack_advanced:
                             greatest_ack_by_sender[src]=m["ack"]
                             duplicate_run[src]=0
-                        elif _is_duplicate_ack_base_candidate(
-                                prev, m["ack"], m["window_raw"], has_outstanding):
-                            duplicate_run[src]+=1
-                            duplicate_ack_events.append({"packet":p.index,"receiver":f"{src[0]}:{src[1]}","sender":f"{dst[0]}:{dst[1]}","ack":m["ack"],"duplicate_count":duplicate_run[src]})
-                            if duplicate_run[src]>=3 and p.index not in dupacks:
-                                dupacks.append(p.index)
-                                fast_retransmit_triggers.append({"packet":p.index,"receiver":src,"sender":dst,"ack":m["ack"]})
                         else:
-                            duplicate_run[src]=0
+                            is_pure_ack = (
+                                m["payload_length"]==0
+                                and not (flags & {"SYN","FIN","RST"})
+                            )
+                            if is_pure_ack and _is_duplicate_ack_base_candidate(
+                                    prev, m["ack"], m["window_raw"], has_outstanding,
+                                    greatest_ack=greatest_ack,
+                                    new_sack_information=new_sack_information):
+                                duplicate_run[src]+=1
+                                duplicate_ack_events.append({
+                                    "packet":p.index,
+                                    "receiver":f"{src[0]}:{src[1]}",
+                                    "sender":f"{dst[0]}:{dst[1]}",
+                                    "ack":m["ack"],
+                                    "duplicate_count":duplicate_run[src],
+                                    "duplicate_reason":"new_sack_information" if new_sack_information else "unchanged_ack_window",
+                                    "sack_blocks":sack_blocks,
+                                })
+                                if duplicate_run[src]>=3 and p.index not in dupacks:
+                                    dupacks.append(p.index)
+                                    fast_retransmit_triggers.append({"packet":p.index,"receiver":src,"sender":dst,"ack":m["ack"]})
+                            else:
+                                duplicate_run[src]=0
                     else:
                         # A delayed lower ACK is reordered evidence, not a duplicate ACK.
                         duplicate_run[src]=0
@@ -330,6 +485,13 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
             if mss:
                 mss_text = ", ".join(f"{ip}:{port} → {value} bytes" for (ip,port),value in sorted(mss.items()))
                 findings.append(_finding("info","TCP_MSS_CONTEXT","Peer MSS advertisements observed",f"MSS values advertised by each sender in SYN: {mss_text}. MSS is a TCP receive capability and is not the path MTU.","Compare each sender's data payload against the peer-advertised MSS, and check IP/PMTU and tunnel overhead separately.",[x["packet"] for seqs in syn_by_direction.values() for x in seqs]))
+            if sack_tracking_overflow:
+                overflow_senders = sorted(f"{ip}:{port}" for ip,port in sack_tracking_overflow)
+                findings.append(_finding(
+                    "warning","TCP_SACK_SCOREBOARD_LIMIT","SACK evidence tracking reached its safety limit",
+                    f"The SACK range scoreboard exceeded {MAX_SACK_SCOREBOARD_RANGES} disjoint ranges for: {', '.join(overflow_senders)}. SACK-based duplicate-ACK inference is suspended for those directions until the cumulative ACK advances.",
+                    "Treat SACK-derived duplicate-ACK counts for these directions as incomplete; rely on the unchanged-window base rule and inspect a narrower capture window if SACK-specific attribution is required.",
+                    [p.index for p,src,dst,m in items if src in sack_tracking_overflow and any(o.get("kind")==5 for o in (m.get("options") or []))]))
             if sack_packets or any(sack_permitted.values()):
                 sack_syn_packets = [x["packet"] for (src0,dst0), seqs in syn_by_direction.items() for x in seqs if sack_permitted.get(src0)]
                 sack_evidence = sorted(set(sack_packets + sack_syn_packets))
@@ -454,7 +616,9 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                 "retransmission_candidates":retrans,"sequence_gap_events":sequence_gap_events,"sequence_overlap_events":overlap_events,
                 "duplicate_ack_candidates":dupacks,"duplicate_ack_events":duplicate_ack_events,
                 "fast_retransmit_candidates":fast_retransmit_candidates,"syn_retransmission_candidates":syn_retransmission_packets,
-                "ecn_packets":ecn_packets,"sack_packets":sorted(set(sack_packets)),"timestamp_option_packets":sorted(set(timestamp_packets)),
+                "ecn_packets":ecn_packets,"sack_packets":sorted(set(sack_packets)),
+                "sack_tracking_overflow_senders":sorted(f"{ip}:{port}" for ip,port in sack_tracking_overflow),
+                "timestamp_option_packets":sorted(set(timestamp_packets)),
                 "keepalive_candidates":keepalive_candidates,
                 "ip_fragment_packets":sorted(set(ip_fragment_packets)),
                 "packet_signatures":[{

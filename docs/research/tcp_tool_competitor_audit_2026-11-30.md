@@ -125,3 +125,32 @@
 GoPacket #1106 的使用者报告称长时间运行 12 小时后，`reassembly.Stream` 与连接对象分别累积到约 5600 万和 5790 万个 in-use object。它不是通用性能基准，但足以说明一次性吞吐测试不能替代长时状态生命周期/回收测试。
 
 **对 NetParse 的可执行启示**：FIN/RST 状态不能简单收到关闭标志就立即释放；要测试迟到数据、对向新数据触发缺口关闭、连接四元组复用、超时清理、每流乱序缓存上限和全局活动流上限。资源策略必须与重组语义一起验收，不能为降低 RSS 牺牲证据正确性。
+
+
+## 10. 重组资源默认值的反向审查（2026-12-01）
+
+本次不仅核对竞品“有没有缓冲上限”，还读了默认值，避免把可配置项误认为默认安全策略。
+
+### PcapPlusPlus current master
+- `TcpReassemblyConfiguration` 默认 `closedConnectionDelay=5s`、`maxNumToClean=30`；
+- **`maxOutOfOrderFragments=0` 的含义是乱序 fragments 无限期保留**，直到配对方向报文出现或配置/逻辑触发处理；不能把“存在此参数”说成“默认已限流”；
+- `TcpReassembly.cpp` 读取配置，按 purge frequency 自动调用 cleanup，关闭状态排队清理，说明关闭状态延迟保留和周期回收是两个独立机制。
+
+来源：<https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/header/TcpReassembly.h>；<https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/src/TcpReassembly.cpp>
+
+### GoPacket current master
+- `tcpassembly.Assembler` 具备 per-connection 与 global buffered-page limits；超限时有明确的 flush/degrade 行为；
+- **默认 `MaxBufferedPagesPerConnection=0`、`MaxBufferedPagesTotal=0` 表示 unlimited**；
+- 官方注释指出默认配置若不定期调用 Flush 方法，可能造成持续增长的内存占用；
+- `FlushOlderThan`/关闭操作同时承担推进乱序数据和回收长期无活动连接的职责，流对象回调数据在后续调用中会复用，消费者必须在回调后自行复制需要长期保留的字节。
+
+来源：<https://github.com/google/gopacket/blob/master/tcpassembly/assembly.go>
+
+### 对 NetParse 的选择性借鉴
+1. 不把“默认 unlimited”直接复制到产品；必须确定 per-flow / global / total bytes 三类上限。
+2. 先确保序列语义和 FIN/RST 迟到包正确，再设计超限行为；超限时应该产生可解释的 incomplete/gap 证据，不应悄悄丢弃。
+3. 分开验收 closed-state retention、idle timeout、buffer quota、cleanup batch 和 flush behavior。
+4. 对回调/缓冲区 ownership 明确生命周期，避免为省复制引入 use-after-free 或数据被重用。
+5. 用多流不均衡负载、单流极端乱序、长时 idle 流和 FIN 后迟到包四种组合压力测试。
+
+这些是竞品当前源码的实现事实和配置默认值，不代表 NetParse 已有相同故障；也不意味着必须引入其代码或依赖。

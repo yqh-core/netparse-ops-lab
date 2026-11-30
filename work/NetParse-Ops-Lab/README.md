@@ -26,3 +26,8 @@ Every new feature must point to a user problem, source evidence, an existing too
 See docs/20_市场调研驱动的数通工具整合原则.md and docs/research/market_signal_evidence_2026-11-30.md.
 
 TCP-focused audit: [competitor source review and problem/tool/gap matrix](../../../docs/research/tcp_tool_competitor_audit_2026-11-30.md). Scale POC: [TCP_SCALE_POC_01.md](docs/TCP_SCALE_POC_01.md). Finding parity: [TCP_FINDING_PARITY.md](docs/TCP_FINDING_PARITY.md). Reusable method: [market-driven protocol integration](../../../docs/21_数通协议工具市场驱动整合方法论.md). PR #2 merged as 737b012. Its Parser CI passed on Python 3.10–3.13 (119 passed, 2 skipped per matrix); TShark golden value/position/frame diffs were all 0; Project integrity and plaintext guard passed. The original field-capture post-change rerun is still pending. No production parser engine has been selected.
+
+
+### TCP SACK/RST increment (2026-12-01)
+
+The rebased branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01` starts from current main after PR #3, keeps FIN-overtakes-gap and 4-tuple reuse regressions, and adds bilateral SACK negotiation, an ACK-relative bounded scoreboard, exact last-incoming-window semantics, and an RST-before-late-payload offline oracle. CI is pending. Mainline PR #3 passed Python 3.10–3.13 with 120 passed / 2 skipped each and golden diff 0.

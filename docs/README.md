@@ -87,3 +87,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - 新会话从 PROJECT_STATE.json 和 docs/11 开始；当前只做 TCP，不启动其他协议。
 
 - [TCP 语义对照纠偏与证据工具增强会话纪要](conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md)：记录本轮 RFC 规则修正、现场差异归因要求、测试边界和新会话接续顺序。
+
+- [TCP SACK scoreboard 与 RST 迟到包回归推进纪要](conversations/2026-12-01_TCP_SACK与FIN重组回归推进.md)：当前 rebased 分支、RFC 规则、SACK 状态边界、测试清单和新会话接续步骤。
