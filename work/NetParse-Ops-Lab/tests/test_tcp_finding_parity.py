@@ -156,7 +156,7 @@ def test_tshark_facts_spools_output_and_collects_ack_context(monkeypatch, tmp_pa
     def fake_run(cmd, stdout, stderr, timeout, check):
         captured["cmd"] = cmd
         captured["timeout"] = timeout
-        stdout.write(("\\t".join(values[field] for field in parity.TSHARK_FIELDS) + "\\n").encode())
+        stdout.write(("\t".join(values[field] for field in parity.TSHARK_FIELDS) + "\n").encode())
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(parity, "_find_tshark", lambda: "tshark-test")
