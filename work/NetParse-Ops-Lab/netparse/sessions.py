@@ -27,12 +27,37 @@ def _merge_linear_sack_ranges(ranges):
     return [(start, end) for start, end in merged]
 
 
-def _sack_information_delta(previous_ranges, sack_blocks):
-    """Return (has_new_information, merged_seen_ranges) for valid SACK blocks.
+def _advance_sack_scoreboard(previous_ranges, ack_advance: int):
+    """Rebase SACK ranges from the previous cumulative ACK to the new ACK.
 
-    Each block is mapped to one or two linear intervals so ranges crossing the
-    32-bit wrap boundary remain comparable. Invalid, empty or >= 2^31 ranges
-    are ignored because serial-number ordering is ambiguous for those spans.
+    Stored ranges are non-negative offsets from the current cumulative ACK.
+    Regions cumulatively acknowledged by the advancing ACK are discarded;
+    still-unacknowledged ranges retain their coverage so they are not counted
+    as new SACK information again.
+    """
+    if previous_ranges is None:
+        # A prior overflow disables inference until an ACK advance creates a
+        # fresh scoreboard epoch.
+        return []
+    advance = max(0, int(ack_advance))
+    shifted = []
+    for start, end in previous_ranges:
+        new_start = int(start) - advance
+        new_end = int(end) - advance
+        if new_end <= 0:
+            continue
+        shifted.append((max(0, new_start), new_end))
+    return _merge_linear_sack_ranges(shifted)
+
+
+def _sack_information_delta(previous_ranges, sack_blocks, cumulative_ack: int = 0):
+    """Return (has_new_information, merged_seen_ranges) in ACK-relative space.
+
+    SACK blocks before the cumulative ACK (including DSACK-style ranges) are
+    not used as new out-of-order information. Remaining block edges are mapped
+    with TCP serial-number arithmetic, so a block crossing 32-bit wrap stays a
+    contiguous half-open interval in the current ACK-relative sequence space.
+    Invalid, empty or >= 2^31 ranges are ignored.
     """
     if previous_ranges is None:
         # A prior overflow disables SACK-based duplicate-ACK inference until
@@ -40,6 +65,7 @@ def _sack_information_delta(previous_ranges, sack_blocks):
         return False, None
     known = _merge_linear_sack_ranges(previous_ranges or [])
     incoming = []
+    ack = int(cumulative_ack) & 0xffffffff
     for block in sack_blocks or []:
         try:
             left = int(block["left"]) & 0xffffffff
@@ -49,11 +75,12 @@ def _sack_information_delta(previous_ranges, sack_blocks):
         length = (right - left) & 0xffffffff
         if length == 0 or length >= (1 << 31):
             continue
-        end = left + length
-        if end <= (1 << 32):
-            incoming.append((left, end))
-        else:
-            incoming.extend(((left, 1 << 32), (0, end - (1 << 32))))
+        start = _seq_delta(left, ack)
+        # A SACK block wholly below the cumulative ACK is DSACK/history, not
+        # newly received out-of-order sequence space for this duplicate ACK.
+        if start < 0:
+            continue
+        incoming.append((start, start + length))
 
     incoming = _merge_linear_sack_ranges(incoming)
     has_new = False
@@ -161,6 +188,7 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
             syn_by_direction=defaultdict(list); ws={}; mss={}; sack_permitted={}
             seen={}; retrans=[]; zero_windows=[]; resets=[]; fins=[]; dupacks=[]
             duplicate_run=defaultdict(int); last_ack={}; greatest_ack_by_sender={}; sack_coverage_by_sender={}
+            sack_ack_by_sender={}
             sack_tracking_overflow=set()
             duplicate_ack_events=[]; fast_retransmit_triggers=[]; fast_retransmit_candidates=[]
             directional={a:{"packets":0,"payload_bytes":0},b:{"packets":0,"payload_bytes":0}}
@@ -302,13 +330,23 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
 
                     if ack_is_current_or_forward:
                         ack_advanced = greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>0
-                        prior_sack_ranges = [] if ack_advanced else sack_coverage_by_sender.get(src,[])
+                        if ack_advanced:
+                            previous_sack_ack = sack_ack_by_sender.get(src, greatest_ack)
+                            ack_advance = 0 if previous_sack_ack is None else _seq_delta(m["ack"], previous_sack_ack)
+                            prior_sack_ranges = _advance_sack_scoreboard(
+                                sack_coverage_by_sender.get(src, []), ack_advance
+                            )
+                        else:
+                            prior_sack_ranges = sack_coverage_by_sender.get(src, [])
                         new_sack_information, merged_sack_ranges = _sack_information_delta(
-                            prior_sack_ranges, sack_blocks
+                            prior_sack_ranges, sack_blocks, cumulative_ack=m["ack"]
                         )
                         sack_coverage_by_sender[src]=merged_sack_ranges
+                        sack_ack_by_sender[src]=m["ack"]
                         if merged_sack_ranges is None:
                             sack_tracking_overflow.add(src)
+                        else:
+                            sack_tracking_overflow.discard(src)
                         if ack_advanced:
                             greatest_ack_by_sender[src]=m["ack"]
                             duplicate_run[src]=0
