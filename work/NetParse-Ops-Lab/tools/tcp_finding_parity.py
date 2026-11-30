@@ -36,6 +36,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,7 @@ if str(ROOT) not in sys.path:
 
 TSHARK_FIELDS = [
     "frame.number",
+    "frame.time_epoch",
     "tcp.stream",
     "ip.src",
     "tcp.srcport",
@@ -52,11 +54,17 @@ TSHARK_FIELDS = [
     "tcp.len",
     "tcp.flags",
     "tcp.seq_raw",
+    "tcp.ack_raw",
+    "tcp.window_size_value",
+    "tcp.options.sack.count",
+    "tcp.options.sack_le",
+    "tcp.options.sack_re",
     "tcp.analysis.retransmission",
     "tcp.analysis.fast_retransmission",
     "tcp.analysis.spurious_retransmission",
     "tcp.analysis.out_of_order",
     "tcp.analysis.duplicate_ack",
+    "tcp.analysis.window_update",
     "tcp.analysis.zero_window",
     "tcp.analysis.zero_window_probe",
     "tcp.analysis.lost_segment",
@@ -87,11 +95,13 @@ SOFT_REASON = {
         "candidate after three qualifying duplicate ACKs; TShark applies its own reordering window."
     ),
     "duplicate_acks": (
-        "NetParse counts a duplicate ACK only when consecutive pure ACKs from the same sender carry "
-        "an identical (seq, ack, window) triple and the peer still has unacknowledged data, so a "
-        "window update ends the duplicate run. TShark only requires that the ACK number does not "
-        "advance. Consequence: NetParse can under-report duplicate ACKs while the receiver is "
-        "window-updating, which is exactly the situation where fast retransmit matters."
+        "Attribution is not yet proven. RFC 5681 §2's base definition requires outstanding data, "
+        "a pure ACK, SYN/FIN off, the greatest cumulative ACK, and an unchanged advertised window; "
+        "new SACK information is an alternative signal. Wireshark documents the same unchanged-window "
+        "or valid-SACK distinction and established-flow checks. NetParse previously added an extra "
+        "SEG.SEQ-equality requirement that RFC 5681's base definition does not list. The report now "
+        "preserves per-frame sequence, ACK, raw window, SACK and window-update evidence so the 78 "
+        "observed deltas can be attributed rather than guessed."
     ),
     "out_of_order": (
         "TShark flags out-of-order relative to its reassembly window; NetParse flags a segment that "
@@ -143,83 +153,123 @@ def _canonical(a: str, b: str) -> str:
 # --------------------------------------------------------------------------
 # TShark side (single streaming pass)
 # --------------------------------------------------------------------------
-def tshark_facts(pcap: Path) -> dict:
+def tshark_facts(pcap: Path, timeout: int = 900) -> dict:
+    """Collect TShark TCP facts with bounded Python memory.
+
+    TShark output is spooled to temporary disk and parsed line-by-line. This
+    avoids capture_output=True retaining the complete text in RAM. The timeout
+    bounds a hung subprocess; TemporaryFile closes on every exit path.
+    """
+    if timeout <= 0:
+        raise ValueError("timeout must be a positive number of seconds")
     exe = _find_tshark()
-    cmd = [exe, "-n", "-r", str(pcap), "-T", "fields"]
+    cmd = [exe, "-n", "-r", str(pcap), "-T", "fields",
+           "-E", "occurrence=a", "-E", "aggregator=,"]
     for field in TSHARK_FIELDS:
         cmd += ["-e", field]
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace")
-    if proc.returncode:
-        raise RuntimeError("tshark failed: %s" % proc.stderr[-800:])
 
     streams = {}
-    for line in proc.stdout.splitlines():
-        if not line:
-            continue
-        parts = line.split("\t")
-        if len(parts) < len(TSHARK_FIELDS):
-            parts += [""] * (len(TSHARK_FIELDS) - len(parts))
-        row = dict(zip(TSHARK_FIELDS, parts))
-        if not row["tcp.stream"]:
-            continue
-        stream = streams.setdefault(row["tcp.stream"], {
-            "stream_index": int(row["tcp.stream"]),
-            "packets": 0,
-            "payload_bytes": 0,
-            "rst_events": 0,
-            "fin_events": 0,
-            "zero_window_events": 0,
-            "retransmissions": 0,
-            "fast_retransmissions": 0,
-            "spurious_retransmissions": 0,
-            "duplicate_acks": 0,
-            "out_of_order": 0,
-            "gap_evidence": 0,
-            "keepalives": 0,
-            "isn": "",
-            "flow": None,
-        })
-        stream["packets"] += 1
+    with tempfile.TemporaryFile(mode="w+b") as stdout_file, tempfile.TemporaryFile(mode="w+b") as stderr_file:
         try:
-            length = int(row["tcp.len"] or 0)
-        except ValueError:
-            length = 0
-        stream["payload_bytes"] += length
+            proc = subprocess.run(cmd, stdout=stdout_file, stderr=stderr_file,
+                                  timeout=timeout, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError("TShark analysis exceeded %d seconds" % timeout) from exc
+        if proc.returncode:
+            stderr_file.seek(0)
+            stderr = stderr_file.read().decode("utf-8", errors="replace")
+            raise RuntimeError("tshark failed: %s" % stderr[-800:])
 
-        try:
-            flags = int(row["tcp.flags"] or "0", 16)
-        except ValueError:
-            flags = 0
-        if flags & 0x004:
-            stream["rst_events"] += 1
-        if flags & 0x001:
-            stream["fin_events"] += 1
-        if row["tcp.analysis.zero_window"]:
-            stream["zero_window_events"] += 1
-        if row["tcp.analysis.retransmission"] or row["tcp.analysis.fast_retransmission"]:
-            stream["retransmissions"] += 1
-        if row["tcp.analysis.fast_retransmission"]:
-            stream["fast_retransmissions"] += 1
-        if row["tcp.analysis.spurious_retransmission"]:
-            stream["spurious_retransmissions"] += 1
-        if row["tcp.analysis.duplicate_ack"]:
-            stream["duplicate_acks"] += 1
-        if row["tcp.analysis.out_of_order"]:
-            stream["out_of_order"] += 1
-        if row["tcp.analysis.lost_segment"]:
-            stream["gap_evidence"] += 1
-        if row["tcp.analysis.keep_alive"]:
-            stream["keepalives"] += 1
+        stdout_file.seek(0)
+        for raw_line in stdout_file:
+            line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
+            if not line:
+                continue
+            parts = line.split("\\t")
+            if len(parts) < len(TSHARK_FIELDS):
+                parts += [""] * (len(TSHARK_FIELDS) - len(parts))
+            row = dict(zip(TSHARK_FIELDS, parts))
+            if not row["tcp.stream"]:
+                continue
+            stream = streams.setdefault(row["tcp.stream"], {
+                "stream_index": int(row["tcp.stream"]),
+                "packets": 0,
+                "payload_bytes": 0,
+                "rst_events": 0,
+                "fin_events": 0,
+                "zero_window_events": 0,
+                "retransmissions": 0,
+                "fast_retransmissions": 0,
+                "spurious_retransmissions": 0,
+                "duplicate_acks": 0,
+                "duplicate_ack_observations": [],
+                "window_update_observations": [],
+                "out_of_order": 0,
+                "gap_evidence": 0,
+                "keepalives": 0,
+                "isn": "",
+                "flow": None,
+            })
+            stream["packets"] += 1
+            try:
+                length = int(row["tcp.len"] or 0)
+            except ValueError:
+                length = 0
+            stream["payload_bytes"] += length
 
-        src = _endpoint(row["ip.src"], row["tcp.srcport"])
-        dst = _endpoint(row["ip.dst"], row["tcp.dstport"])
-        if stream["flow"] is None:
-            stream["flow"] = _canonical(src, dst)
-        if flags & 0x002 and not stream["isn"]:
-            stream["isn"] = row["tcp.seq_raw"] or ""
+            try:
+                flags = int(row["tcp.flags"] or "0", 16)
+            except ValueError:
+                flags = 0
+            if flags & 0x004:
+                stream["rst_events"] += 1
+            if flags & 0x001:
+                stream["fin_events"] += 1
+            if row["tcp.analysis.zero_window"]:
+                stream["zero_window_events"] += 1
+            if row["tcp.analysis.retransmission"] or row["tcp.analysis.fast_retransmission"]:
+                stream["retransmissions"] += 1
+            if row["tcp.analysis.fast_retransmission"]:
+                stream["fast_retransmissions"] += 1
+            if row["tcp.analysis.spurious_retransmission"]:
+                stream["spurious_retransmissions"] += 1
+            if row["tcp.analysis.duplicate_ack"]:
+                stream["duplicate_acks"] += 1
+                stream["duplicate_ack_observations"].append({
+                    "frame": row["frame.number"],
+                    "timestamp": row["frame.time_epoch"],
+                    "seq_raw": row["tcp.seq_raw"],
+                    "ack_raw": row["tcp.ack_raw"],
+                    "window_raw": row["tcp.window_size_value"],
+                    "sack_count": row["tcp.options.sack.count"],
+                    "sack_left_edges": row["tcp.options.sack_le"],
+                    "sack_right_edges": row["tcp.options.sack_re"],
+                    "window_update": bool(row["tcp.analysis.window_update"]),
+                    "payload_length": length,
+                    "tcp_flags": row["tcp.flags"],
+                })
+            if row["tcp.analysis.window_update"]:
+                stream["window_update_observations"].append({
+                    "frame": row["frame.number"],
+                    "timestamp": row["frame.time_epoch"],
+                    "seq_raw": row["tcp.seq_raw"],
+                    "ack_raw": row["tcp.ack_raw"],
+                    "window_raw": row["tcp.window_size_value"],
+                })
+            if row["tcp.analysis.out_of_order"]:
+                stream["out_of_order"] += 1
+            if row["tcp.analysis.lost_segment"]:
+                stream["gap_evidence"] += 1
+            if row["tcp.analysis.keep_alive"]:
+                stream["keepalives"] += 1
+
+            src = _endpoint(row["ip.src"], row["tcp.srcport"])
+            dst = _endpoint(row["ip.dst"], row["tcp.dstport"])
+            if stream["flow"] is None:
+                stream["flow"] = _canonical(src, dst)
+            if flags & 0x002 and not stream["isn"]:
+                stream["isn"] = row["tcp.seq_raw"] or ""
     return {"streams": list(streams.values()), "tshark_version": _version(exe)}
-
 
 def _version(exe: str) -> str:
     proc = subprocess.run([exe, "--version"], capture_output=True, text=True)
@@ -237,6 +287,7 @@ def netparse_facts(pcap: Path) -> dict:
     capture = read_capture(pcap.read_bytes())
     parsed = [decode_packet(packet) for packet in capture]
     sessions = analyze_sessions(parsed)
+    packets_by_index = {int(packet.index): packet for packet in parsed}
 
     facts = []
     for session in sessions:
@@ -250,6 +301,19 @@ def netparse_facts(pcap: Path) -> dict:
             directions[sender] = {"packets": counters.get("packets", 0),
                                   "payload_bytes": counters.get("payload_bytes", 0)}
         finding_codes = [f.get("code") for f in (session.get("findings") or [])]
+        duplicate_ack_observations = []
+        for event in (session.get("duplicate_ack_events") or []):
+            packet = packets_by_index.get(int(event.get("packet", -1)))
+            meta = (packet.tcp or {}) if packet is not None else {}
+            duplicate_ack_observations.append({
+                "frame": event.get("packet"),
+                "timestamp": getattr(packet, "timestamp", None) if packet is not None else None,
+                "seq_raw": meta.get("seq"),
+                "ack_raw": meta.get("ack", event.get("ack")),
+                "window_raw": meta.get("window_raw"),
+                "payload_length": meta.get("payload_length"),
+                "duplicate_count": event.get("duplicate_count"),
+            })
         gap_regions = 0
         gap_bytes = 0
         base_unknown = False
@@ -270,6 +334,7 @@ def netparse_facts(pcap: Path) -> dict:
             "retransmissions": len(session.get("retransmission_candidates") or []),
             "fast_retransmissions": len(session.get("fast_retransmit_candidates") or []),
             "duplicate_acks": len(session.get("duplicate_ack_events") or []),
+            "duplicate_ack_observations": duplicate_ack_observations,
             "out_of_order": finding_codes.count("TCP_STREAM_OUT_OF_ORDER"),
             "gap_evidence": finding_codes.count("TCP_SEQUENCE_GAP_CANDIDATE"),
             "keepalives": len(session.get("keepalive_candidates") or []),
@@ -316,6 +381,11 @@ def compare(netparse: dict, tshark: dict) -> dict:
             "stream_base_known": left.get("stream_base_known", True),
             "hard": {},
             "soft": {},
+            "duplicate_ack_evidence": {
+                "netparse": left.get("duplicate_ack_observations", []),
+                "tshark": right.get("duplicate_ack_observations", []),
+            },
+            "window_update_evidence": right.get("window_update_observations", []),
             "netparse_only": {},
         }
         for name in HARD_CLASSES:
@@ -407,13 +477,15 @@ def main() -> int:
     parser.add_argument("--fail-on-hard-mismatch", action="store_true",
                         help="exit 1 when a hard class disagrees")
     parser.add_argument("--quiet", action="store_true", help="only print the summary")
+    parser.add_argument("--tshark-timeout", type=int, default=900,
+                        help="maximum TShark run time in seconds (default: 900)")
     args = parser.parse_args()
 
     if not args.pcap.is_file():
         parser.error("capture not found: %s" % args.pcap)
 
     netparse = netparse_facts(args.pcap)
-    tshark = tshark_facts(args.pcap)
+    tshark = tshark_facts(args.pcap, timeout=args.tshark_timeout)
     report = compare(netparse, tshark)
     report["capture"] = str(args.pcap)
 
