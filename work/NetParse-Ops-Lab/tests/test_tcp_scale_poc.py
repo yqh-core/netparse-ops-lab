@@ -23,7 +23,9 @@ def test_synthetic_tcp_frame_has_valid_ipv4_and_tcp_headers():
     assert "IPV4_CHECKSUM_MISMATCH" not in [d.code for d in parsed.diagnostics]
 
 
-def test_edge_case_prelude_contains_fin_before_later_sequence_payload():
+def test_edge_case_prelude_contains_same_sequence_payload_after_fin():
+    # Deliberately invalid post-FIN overlap fixture. The valid FIN-overtakes-gap
+    # case is asserted separately in test_stream_reassembly.py.
     items = scenarios()
     fin = next(i for i, item in enumerate(items) if item[6] == 0x11)
     later_payload = next(i for i, item in enumerate(items)
@@ -46,3 +48,17 @@ def test_generated_capture_is_deterministic_and_decodable(tmp_path: Path):
     sessions = analyze_sessions(parsed)
     assert sessions
     assert any(len(session["findings"]) for session in sessions)
+
+    # The generator intentionally reuses the original 4-tuple after a new SYN.
+    reused = [
+        session for session in sessions
+        if 51000 in (session["endpoint_a"]["port"], session["endpoint_b"]["port"])
+        and 443 in (session["endpoint_a"]["port"], session["endpoint_b"]["port"])
+    ]
+    assert len(reused) == 2
+    assert [session["connection_generation"] for session in reused] == [1, 2]
+    assert any(
+        finding["code"] == "TCP_FOUR_TUPLE_REUSE"
+        for finding in reused[1]["findings"]
+    )
+    assert reused[1]["reset_packets"]
