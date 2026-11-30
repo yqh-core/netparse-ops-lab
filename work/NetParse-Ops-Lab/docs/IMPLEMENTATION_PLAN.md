@@ -78,14 +78,14 @@ Measured scale results (WSL2 Ubuntu 24.04, 16 vCPU, 8 GB RAM, Python 3.12.3, TSh
 - 100 MiB: 82,579 packets / 66 sessions; Python 55.93 s, 2.74 GiB RSS; TShark 18.59 s, 18.5 MiB RSS; packet/session counts agree.
 - 500 MiB: 412,839 packets / 66 sessions; Python MemoryError under a 6 GB address-space cap; TShark 472.0 s, 18.7 MiB RSS. No Python-side parity result exists for this size.
 
-Finding-level comparison baseline: 1,667 connections, 0 hard mismatches, 197 soft deltas and 30 blind spots. The 78 duplicate-ACK deltas were previously attributed to window updates, but that attribution was withdrawn after RFC 5681 Section 2 and Wireshark documentation review. A narrow rule correction removes the unrequired SEG.SEQ equality condition while retaining unchanged advertised-window requirements; SACK alternative is not implemented. The parity tool now records frame/time/SEQ/ACK/window/SACK/Window Update evidence and spools TShark output to temporary disk with a 900-second default timeout.
+Finding-level comparison baseline: 1,667 connections, 0 hard mismatches, 197 soft deltas and 30 blind spots. The 78 duplicate-ACK deltas were previously attributed to window updates, but that attribution was withdrawn after RFC 5681 Section 2 and Wireshark documentation review. PR #2 removed the unrequired SEG.SEQ equality condition and retained the RFC unchanged-advertised-window base rule. The new branch implements the negotiated-SACK alternative, ACK-bearing baseline semantics and an ACK-relative bounded SACK scoreboard. The parity tool now records frame/time/SEQ/ACK/window/SACK/Window Update evidence and spools TShark output to temporary disk with a 900-second default timeout.
 
 The correction was merged in PR #2 as `737b01202077f6e6e8f1b4731ca8bf3f225e3929`. CI passed on Python 3.10–3.13 (119 passed, 2 skipped per matrix); TShark golden value/position/frame diffs were 0; Project integrity and plaintext guard passed. The authorized field PCAPs remain local and must be re-run post-change. Do not describe 197 soft deltas as already causally attributed, 500 MiB as parity-passed, or choose a production engine.
 
 Next actions:
 1. CI validation is complete (Parser CI run 46456512446; Project integrity run 46456512371).
 2. Re-run the same four authorized field captures with the enhanced parity tool. Attribute each duplicate-ACK delta by frame evidence; unknown cases remain UNATTRIBUTED.
-3. Evaluate the RFC 5681 SACK new-information alternative as a separate tested capability.
+3. SACK new-information alternative is implemented on the current feature branch; verify it under CI and run the same four authorized field captures.
 4. Build FIN/RST late-payload, delayed close-state cleanup, tuple-reuse, out-of-order buffer/global flow cap and long-running soak oracles from the PcapPlusPlus/GoPacket evidence.
 5. Test timeout, cancellation, child process termination and temp-file cleanup.
 6. Only then decide whether a streaming adapter is warranted and compare deployment/license implications. No production engine selection or PRODUCTION_PASS at this stage.
@@ -99,9 +99,9 @@ The next evidence-backed correctness increment is implemented on branch `feat/tc
 - ACK state: every ACK-bearing segment updates greatest cumulative ACK and last incoming ACK/window baseline; only pure ACK segments can be counted as duplicate ACK.
 - SACK scoreboard stores offsets relative to the cumulative ACK. On ACK advancement, it shifts surviving SACKed ranges forward and drops ranges now cumulatively acknowledged; old still-unacknowledged blocks must not be re-counted as new. Blocks below the cumulative ACK (DSACK/history) are excluded from new-data inference.
 - Sequence wrap is handled by TCP serial-number arithmetic. Per-direction scoreboard is bounded at 4,096 disjoint intervals; overflow disables SACK inference with a warning until cumulative ACK advances and creates a fresh scoreboard.
-- New tests cover bilateral negotiation, window-change/new-SACK, repeated blocks, partial extensions, wrap, malformed/ambiguous SACK, scoreboard overflow, payload-bearing ACK baseline, and preservation of old SACK coverage across cumulative ACK advancement.
+- New tests cover bilateral negotiation, window-change/new-SACK, repeated blocks, partial extensions, wrap, malformed/ambiguous SACK, scoreboard overflow, payload-bearing ACK baseline, prior ACK number reordering with unchanged advertised window, the RFC-permitted unchanged zero-window case, and preservation of old SACK coverage across cumulative ACK advancement.
 - Added offline stream oracles where FIN or RST appears before lower-sequence payload frames arrive later; the analyzer must preserve captured bytes rather than truncate evidence.
 
-Test inventory in this branch: duplicate-ACK rules 18 tests; stream reassembly 19 tests; parity tests 12 tests. This is a static inventory only until GitHub Actions completes.
+Test inventory in this branch: duplicate-ACK rules 21 tests; stream reassembly 19 tests; parity tests 12 tests. Against the PR #2 green baseline (119 passed, 2 skipped), the feature branch is expected to add 17 test cases; actual totals must be read from Actions rather than inferred from this inventory. This is a static inventory only until GitHub Actions completes.
 
 Open gates remain: branch CI, same four authorized field captures post-change (local corpus only), attribution of the historical 78 duplicate-ACK deltas, full FIN/RST state lifecycle/resource policy, TShark cancellation/cleanup, and production engine/license/deployment decision. Do not claim production readiness.
