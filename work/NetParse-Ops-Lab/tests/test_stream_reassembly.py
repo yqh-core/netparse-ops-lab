@@ -253,3 +253,43 @@ def test_randomized_overlap_counters_match_first_arrival_reference():
         assert result["retransmitted_bytes"] == overlap_bytes
         assert result["conflicting_bytes"] == conflicting_bytes
         assert len(result["out_of_order_packets"]) == out_of_order
+
+
+def test_fin_arrives_before_missing_earlier_payload_and_gap_is_filled():
+    """A later-sequence FIN may be observed before a segment that fills an earlier gap."""
+    class FakePacket:
+        def __init__(self, index, payload, timestamp):
+            self.index = index
+            self.payload_bytes = payload
+            self.payload_hex = payload.hex()
+            self.timestamp = timestamp
+
+    src = ("10.0.0.1", 1000)
+    dst = ("10.0.0.2", 443)
+    items = [
+        (FakePacket(1, b"", 1.0), src, dst,
+         {"seq": 1000, "flags": ["SYN"], "payload_length": 0}),
+        (FakePacket(2, b"AAAA", 2.0), src, dst,
+         {"seq": 1001, "flags": ["ACK"], "payload_length": 4}),
+        (FakePacket(3, b"CCCC", 3.0), src, dst,
+         {"seq": 1009, "flags": ["ACK"], "payload_length": 4}),
+        # FIN sequence is immediately after CCCC. It overtakes bytes 1005..1008.
+        (FakePacket(4, b"", 4.0), src, dst,
+         {"seq": 1013, "flags": ["FIN", "ACK"], "payload_length": 0}),
+        # The missing lower sequence range is observed after the FIN.
+        (FakePacket(5, b"BBBB", 5.0), src, dst,
+         {"seq": 1005, "flags": ["ACK"], "payload_length": 4}),
+    ]
+
+    result = analyze_streams(items)
+    direction = result["directions"]["10.0.0.1:1000"]
+
+    assert direction["unique_bytes"] == 12
+    assert direction["gaps"] == []
+    assert direction["gap_regions_total"] == 0
+    assert direction["out_of_order_packets"] == [5]
+    assert len(direction["reassembled"]) == 1
+    assert direction["reassembled"][0]["offset"] == 0
+    assert direction["reassembled"][0]["length"] == 12
+    assert direction["stream_preview_hex"] == b"AAAABBBBCCCC".hex()
+    assert direction["stream_sha256"] == hashlib.sha256(b"AAAABBBBCCCC").hexdigest()
