@@ -313,6 +313,8 @@ def netparse_facts(pcap: Path) -> dict:
                 "window_raw": meta.get("window_raw"),
                 "payload_length": meta.get("payload_length"),
                 "duplicate_count": event.get("duplicate_count"),
+                "duplicate_reason": event.get("duplicate_reason"),
+                "sack_blocks": event.get("sack_blocks", []),
             })
         gap_regions = 0
         gap_bytes = 0
