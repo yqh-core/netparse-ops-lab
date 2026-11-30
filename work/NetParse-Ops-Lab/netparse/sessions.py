@@ -185,7 +185,7 @@ def _connection_fingerprint(items,generation):
     return f"midstream-generation={generation}"
 
 
-def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
+def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool = False) -> list[dict]:
     flows=defaultdict(list)
     for p in packets:
         if not p.tcp or not p.ip: continue
@@ -444,8 +444,9 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                             else:
                                 duplicate_reason="duplicate_ack_conditions_not_met"
 
-                    duplicate_ack_decisions.append({
-                        "packet":p.index,
+                    if include_ack_decisions:
+                        duplicate_ack_decisions.append({
+                            "packet":p.index,
                         "timestamp":p.timestamp,
                         "receiver":f"{src[0]}:{src[1]}",
                         "sender":f"{dst[0]}:{dst[1]}",
@@ -468,9 +469,9 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                         "usable_sack_blocks":sack_blocks,
                         "new_sack_information":bool(new_sack_information),
                         "duplicate_ack":duplicate_decision,
-                        "duplicate_count":duplicate_count,
-                        "reason":duplicate_reason,
-                    })
+                            "duplicate_count":duplicate_count,
+                            "reason":duplicate_reason,
+                        })
                     last_ack[src]=sig_ack
             for candidate in keepalive_candidates:
                 for p,src,dst,m in items:
@@ -695,7 +696,7 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                 "reset_packets":resets,"reset_events":rst_events,"fin_packets":fins,"fin_events":fin_events,
                 "retransmission_candidates":retrans,"sequence_gap_events":sequence_gap_events,"sequence_overlap_events":overlap_events,
                 "duplicate_ack_candidates":dupacks,"duplicate_ack_events":duplicate_ack_events,
-                "duplicate_ack_decisions":duplicate_ack_decisions,
+                "duplicate_ack_decisions":duplicate_ack_decisions if include_ack_decisions else [],
                 "fast_retransmit_candidates":fast_retransmit_candidates,"syn_retransmission_candidates":syn_retransmission_packets,
                 "ecn_packets":ecn_packets,"sack_packets":sorted(set(sack_packets)),
                 "sack_tracking_overflow_senders":sorted(f"{ip}:{port}" for ip,port in sack_tracking_overflow),
