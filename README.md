@@ -31,3 +31,5 @@
 - [当前研发总控台](docs/11_长期研发总控台.md)
 
 已有 TCP 解析代码和测试保留为可复用基础，但不再以协议字段完整度或自拟场景清单决定产品方向。
+
+Current TCP-only follow-up is on branch `feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01`: negotiated SACK duplicate-ACK evidence and FIN/RST arrival-order regression oracles are added; CI and original local field-capture rerun are pending.
