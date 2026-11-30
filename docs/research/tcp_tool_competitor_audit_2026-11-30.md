@@ -218,3 +218,27 @@ Wireshark 用户指南把 TCP analysis 与更高层协议的 TCP reassembly 区�
 5. **先测量再设默认值**：用多流不均衡、单流极端乱序、长时间 idle、FIN/RST 后迟到数据、同四元组重用和 buffer overflow 样本，测量 RSS/cleanup latency/证据丢失情况，然后冻结默认值。
 
 注意：当前 NetParse 的 `analyze_sessions()` 仍会执行双向 stream analysis；以上是经竞品对标得到的下一项架构候选，不表示诊断/重组分离已经在产品中实现。需先盘点所有 API/UI consumer 对 `stream_analysis` 的依赖，再做最小兼容改造。
+
+
+
+### Current NetParse consumers inventory (2026-12-01; source-verified)
+
+A repository-wide source inventory was performed before proposing a stream-reassembly default change:
+
+| Layer | Current path | Verified dependency |
+|---|---|---|
+| Core service | `work/NetParse-Ops-Lab/netparse/service.py::analyze_capture` | Calls `analyze_sessions(parsed)` with the current default; returns `sessions` directly in the report. |
+| REST single capture | `netparse/api.py::POST /api/analyze` | Wraps `analyze_capture(...)` in JSONResponse; no stream-specific transformation. |
+| REST batch | `netparse/api.py::POST /api/analyze-batch` | Calls `analyze_capture_batch`; complete per-capture reports remain in the response. Cross-point observation summaries preserve findings/counters and do not create an alternate stream-analysis API. |
+| Sample endpoint | `netparse/api.py::GET /api/sample` | Returns the standard service report, including the current session shape. |
+| CLI | `netparse/cli.py analyze` | Calls `analyze_capture`, then serializes the same JSON report. |
+| Browser UI | `web/index.html::renderSessions / renderStreamPanel` | Calls `renderStreamPanel(session)`; reads `session.stream_analysis.directions`, including `gaps`, `reassembled`, `coverage_ratio`, `payload_bytes_received`, `unique_bytes`, `retransmitted_bytes`, `overlaps`, and `stream_preview_hex`. |
+
+### Compatibility decision
+
+- Current stream reconstruction is not an internal-only optimization: it is in the public response shape and is rendered in the default UI.
+- **Do not change the current default to diagnosis-only** as a side effect of a memory optimization.
+- A safe future design should introduce an explicit request-level mode (for example, keep current `full` mode as default and allow an opt-in `diagnostics_only` mode), and return a machine-readable status such as `stream_analysis.status = "not_requested"` rather than silently omitting a field. Exact naming and UI wording require a small UX pass.
+- Update REST form/query and CLI flag together. Batch mode must support per-batch or per-file mode consistently. Browser UI should make the resource/coverage trade-off visible before the user starts analysis.
+- Tests required before rollout: existing default API/CLI/web sample contract unchanged; diagnostics-only mode contains all TCP finding/event and packet evidence but no retained stream byte buffers; no `stream_preview_hex` or reconstructed chunks; incomplete/disabled reason explicit; multi-point correlation unchanged; bounded-memory benchmark confirms the difference.
+- Since `analyze_capture()` also returns all decoded packets, `frame_hex` and `payload_hex` previews remain another memory cost even in diagnosis-only mode. The future mode must audit packet preview retention as well; switching off stream reassembly alone may not solve the 500 MiB full-materialization failure.
