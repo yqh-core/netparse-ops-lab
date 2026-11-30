@@ -138,7 +138,7 @@
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
     "current_work_package_status": "IN_PROGRESS — execution environment restored in WSL (WSL2 Ubuntu 24.04, 16 vCPU, 8 GB RAM, TShark 4.2.2); 10 / 100 / 500 MiB executed with packet/session parity achieved; finding-level TCP semantic parity and the production engine decision remain open.",
-    "next_action": "TCP-SCALE-POC-01 next step: compare TCP findings level by level (reassembly gaps/overlaps, connection generations, duplicate ACK, fast retransmit candidates, out-of-order, zero window, RTT) between the NetParse path and the TShark reference on the same capture, then decide whether to build a streaming adapter. The generated captures stay out of git; archive report.json, machine context and sample SHA-256 only. See work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md.",
+    "next_action": "TCP-SCALE-POC-01 continues with: (1) decide the duplicate-ACK rule change (K3) and record an ADR; (2) extend the parity tool to IP fragmentation / IPv6 extension headers / tunnelling and to multi-point captures; (3) decide whether to build a streaming adapter on the TShark path now that the hard facts are proven equivalent. The generated captures stay out of git; archive report JSON, machine context and sample SHA-256 only. See work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md and work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -282,6 +282,45 @@
         "The production parsing engine is still undecided."
       ],
       "reference": "work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md"
+    },
+    "tcp_finding_parity_01_results_2026_11_30": {
+      "status": "EXECUTED",
+      "tool": "work/NetParse-Ops-Lab/tools/tcp_finding_parity.py",
+      "tests": "work/NetParse-Ops-Lab/tests/test_tcp_finding_parity.py (10 tests)",
+      "reference": "work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md",
+      "method": "hard facts (connection set, packet count, payload bytes, RST/FIN, zero window) must agree; engine-rule differences are reported as attributed soft deltas; claims the capture cannot support are listed as blind spots",
+      "totals": {
+        "connections_compared": 1667,
+        "hard_mismatches": 0,
+        "soft_deltas": 197,
+        "blind_spots": 30,
+        "soft_by_class": {
+          "duplicate_acks": 78,
+          "gap_evidence": 58,
+          "keepalives": 55,
+          "out_of_order": 4,
+          "retransmissions": 2
+        }
+      },
+      "captures": {
+        "built_in_sample": 1,
+        "poc_synthetic_10MiB": 66,
+        "poc_synthetic_100MiB": 66,
+        "field_core_net_abnormal": 420,
+        "field_ims_normal": 369,
+        "field_core_net_normal": 325,
+        "field_ims_abnormal": 420
+      },
+      "findings": [
+        "K3: the duplicate-ACK rule requires an identical (seq, ack, window) triple, so a window update ends the duplicate run; field captures show TShark 8 duplicate ACKs where NetParse reports 0. Recorded in docs/08; rule change awaits an ADR.",
+        "The earlier sequence-gap delta on the synthetic captures was a口径 difference, not a disagreement: NetParse observes gaps, TShark infers loss."
+      ],
+      "not_concluded": [
+        "IP fragmentation, IPv6 extension headers and tunnelling are not covered.",
+        "Multi-point capture correlation is not covered.",
+        "No frame-by-frame GUI cross-check against Wireshark was performed.",
+        "The production parsing engine is still undecided."
+      ]
     }
   },
   "project_controls": {

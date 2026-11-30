@@ -33,3 +33,16 @@
   `.github/workflows/project-integrity.yml`.
 - Development now happens in the WSL working tree (`~/work/netparse-ops-lab`); the
   Windows-side copy is read-only.
+
+## 2026-11-30 · TCP finding-level parity (TCP-FINDING-PARITY-01)
+
+- Added `work/NetParse-Ops-Lab/tools/tcp_finding_parity.py`: compares NetParse and TShark
+  TCP findings on the same capture. Hard facts (connection set, packet count, payload bytes,
+  RST/FIN, zero window) must agree; engine-rule differences are reported as attributed soft
+  deltas; claims the capture cannot support are listed as blind spots.
+- Added `work/NetParse-Ops-Lab/tests/test_tcp_finding_parity.py` (10 tests).
+- Measured on 1667 connections (133 synthetic + 1534 from authorized field captures):
+  **0 hard mismatches**, 197 attributed soft deltas, 30 blind spots.
+- Recorded K3 in `docs/08_已知问题与修复建议.md`: the duplicate-ACK rule requires an identical
+  (seq, ack, window) triple, so a window update ends the duplicate run and field captures show
+  duplicate ACKs that NetParse does not report. Rule change awaits an ADR.

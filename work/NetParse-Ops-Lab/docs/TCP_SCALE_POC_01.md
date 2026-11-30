@@ -114,3 +114,12 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 ### 7.5 归档范围
 
 生成的三份 PCAP（10/100/500 MiB）**不入 Git**，只归档 `report.json`、机器环境与样本 SHA-256（见 `.gitignore`）。
+
+## 8. 下一步的进展：TCP 发现级对照已完成
+
+`TCP-FINDING-PARITY-01` 已执行：1667 条连接（合成 133 + 现场 1534），**hard mismatch 0 处**，
+197 处 soft delta 全部可归因到两侧判定规则差异，30 处为抓包本身不支持的结论（中途抓包无 ISN）。
+详情与产品级发现（K3 重复 ACK 判定过严）见 `work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md`。
+
+本工作包剩余未完成项：重复 ACK 规则决策与 ADR、分片/扩展头/隧道与多点抓包纳入对照、
+以及"是否基于已证明等价的 TShark 路径构建流式适配器"的决策。**生产解析引擎仍未选定。**
