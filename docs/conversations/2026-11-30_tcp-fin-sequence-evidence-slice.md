@@ -42,3 +42,8 @@
 - All five jobs report runner_id=0, empty runner_name and empty steps; log downloads return 404 BlobNotFound.
 - Therefore no pytest or project-state validator execution is evidenced. Root cause remains UNKNOWN; this is not classified as a code test failure or pass.
 - PR #1 stays DRAFT; no merge, release or field reproduction claimed.
+
+## Corrected exact-head state
+- A literal escaped newline in the session result mapping was detected during GitHub readback and corrected in commit d540b2f8258dcaf33535db73d8a3cd8f527e9cd2.
+- Latest Parser CI run 46350346735 and Project integrity run 46350346712 again failed before runner assignment: runner_id=0, runner_name empty, steps=[] for all five jobs.
+- The branch is syntactically corrected by source inspection, but no Python test, compile or project-state check has executed. Keep all test status UNKNOWN/BLOCKED, not PASS.
