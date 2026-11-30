@@ -363,17 +363,25 @@ def _frame_number(value):
         return None
 
 
-def attribute_duplicate_ack_frames(netparse_decisions, tshark_observations):
-    """Match TShark duplicate-ACK frames to NetParse's per-ACK decision record.
+def attribute_duplicate_ack_frames(netparse_decisions, tshark_observations,
+                                     netparse_duplicate_observations=None):
+    """Join duplicate-ACK frames while keeping verbose state evidence opt-in.
 
-    A TShark-only frame is classified by the exact reason NetParse did not
-    accept it. Missing frame mappings remain explicitly UNATTRIBUTED.
+    NetParse's already-existing duplicate-ACK event list is sufficient to
+    classify its own positive frames. Full state-machine decisions are needed
+    only for TShark-marked frames and are requested selectively by frame ID.
     """
     netparse_by_frame = {}
     for decision in netparse_decisions or []:
         frame = _frame_number(decision.get("packet", decision.get("frame")))
         if frame is not None:
             netparse_by_frame[frame] = decision
+
+    netparse_duplicate_by_frame = {}
+    for observation in netparse_duplicate_observations or []:
+        frame = _frame_number(observation.get("frame", observation.get("packet")))
+        if frame is not None:
+            netparse_duplicate_by_frame[frame] = observation
 
     tshark_frames = set()
     tshark_only = []
@@ -391,14 +399,8 @@ def attribute_duplicate_ack_frames(netparse_decisions, tshark_observations):
             continue
         tshark_frames.add(frame)
         decision = netparse_by_frame.get(frame)
-        if decision is None:
-            unattributed.append({
-                "frame": frame,
-                "classification": "UNATTRIBUTED",
-                "reason": "No NetParse ACK decision record exists for this frame",
-                "tshark": observation,
-            })
-        elif decision.get("duplicate_ack"):
+        existing_event = netparse_duplicate_by_frame.get(frame)
+        if decision is not None and decision.get("duplicate_ack"):
             both.append({
                 "frame": frame,
                 "classification": "BOTH_CLASSIFIED_DUPLICATE_ACK",
@@ -406,7 +408,18 @@ def attribute_duplicate_ack_frames(netparse_decisions, tshark_observations):
                 "tshark": observation,
                 "netparse": decision,
             })
-        else:
+        elif existing_event is not None:
+            # The selected full decision record may be absent if the capture
+            # path did not decode this frame, but a NetParse event still proves
+            # that NetParse classified the frame as duplicate ACK.
+            both.append({
+                "frame": frame,
+                "classification": "BOTH_CLASSIFIED_DUPLICATE_ACK",
+                "reason": existing_event.get("duplicate_reason"),
+                "tshark": observation,
+                "netparse_event": existing_event,
+            })
+        elif decision is not None:
             tshark_only.append({
                 "frame": frame,
                 "classification": "TSHARK_ONLY_NETPARSE_REJECTED",
@@ -414,22 +427,27 @@ def attribute_duplicate_ack_frames(netparse_decisions, tshark_observations):
                 "tshark": observation,
                 "netparse": decision,
             })
+        else:
+            unattributed.append({
+                "frame": frame,
+                "classification": "UNATTRIBUTED",
+                "reason": "No NetParse ACK decision record or duplicate-ACK event exists for this frame",
+                "tshark": observation,
+            })
 
     netparse_only = []
-    for frame, decision in sorted(netparse_by_frame.items()):
-        if decision.get("duplicate_ack") and frame not in tshark_frames:
+    for frame, event in sorted(netparse_duplicate_by_frame.items()):
+        if frame not in tshark_frames:
             netparse_only.append({
                 "frame": frame,
                 "classification": "NETPARSE_ONLY_DUPLICATE_ACK",
-                "reason": decision.get("reason"),
-                "netparse": decision,
+                "reason": event.get("duplicate_reason"),
+                "netparse": event,
             })
 
     return {
         "tshark_duplicate_frames": len(tshark_observations or []),
-        "netparse_duplicate_frames": sum(
-            bool(x.get("duplicate_ack")) for x in (netparse_decisions or [])
-        ),
+        "netparse_duplicate_frames": len(netparse_duplicate_by_frame),
         "both_classified_duplicate_ack": both,
         "tshark_only_netparse_rejected": tshark_only,
         "netparse_only_duplicate_ack": netparse_only,
@@ -437,6 +455,7 @@ def attribute_duplicate_ack_frames(netparse_decisions, tshark_observations):
         "attributed_tshark_only_count": len(tshark_only),
         "unattributed_count": len(unattributed),
     }
+
 
 
 def _key(flow: str, isn: str) -> str:
@@ -475,6 +494,7 @@ def compare(netparse: dict, tshark: dict) -> dict:
             "duplicate_ack_frame_attribution": attribute_duplicate_ack_frames(
                 left.get("duplicate_ack_decisions", []),
                 right.get("duplicate_ack_observations", []),
+                left.get("duplicate_ack_observations", []),
             ),
             "window_update_evidence": right.get("window_update_observations", []),
             "netparse_only": {},
