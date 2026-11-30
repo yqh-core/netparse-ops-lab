@@ -86,6 +86,6 @@ Next actions:
 1. CI validation is complete (Parser CI run 46456512446; Project integrity run 46456512371).
 2. Re-run the same four authorized field captures with the enhanced parity tool. Attribute each duplicate-ACK delta by frame evidence; unknown cases remain UNATTRIBUTED.
 3. Evaluate the RFC 5681 SACK new-information alternative as a separate tested capability.
-4. Build FIN/RST late-payload, delayed close-state cleanup, tuple-reuse, out-of-order buffer/global flow cap and long-running soak oracles from the PcapPlusPlus/GoPacket evidence.
+4. The first offline FIN-overtakes-gap oracle and same-4-tuple generation/RST regression assertions are now added on a test branch; run its CI. Then extend FIN/RST lifecycle coverage to late payload after reset, delayed live close-state cleanup, out-of-order buffer/global flow cap and long-running soak based on PcapPlusPlus/GoPacket evidence.
 5. Test timeout, cancellation, child process termination and temp-file cleanup.
 6. Only then decide whether a streaming adapter is warranted and compare deployment/license implications. No production engine selection or PRODUCTION_PASS at this stage.
