@@ -75,7 +75,51 @@ NetParse 当前仓库已有独立 decoder、PCAP 读取、API/CLI、TCP parser�
 - TCP 关系：用户举出 TCP FIN 伪造风险与端口映射例子，但核心是脱敏语义保持，不应误判为 TCP 故障诊断需求；
 - 决策：记录为后续研究线索，不进入当前 TCP 功能排期。
 
-## 4. 本轮对标后的产品原则补强
+## 4. NetParse 当前实现的源码核验与明确差距
+
+已读取 NetParse 当前活动源码 `netparse/api.py`、`netparse/service.py`、`netparse/pcap.py`、`netparse/sessions.py`、`netparse/engines/tshark.py` 及专项测试。
+
+### 4.1 已有能力（不是从零开始）
+
+- Web API 已提供单文件分析和多观测点批量对比接口；页面由本地 `web/index.html` 提供。
+- TCP 会话分析已有连接代次识别、方向统计、握手/窗口/重传/序列间隙/重叠等分析，并能把 finding 关联到 packet_indices。
+- 多点对照已有连接指纹和 midstream exact-segment-overlap 的保守关联策略，避免仅凭四元组或纯 ACK 重叠误合并。
+- 已有 TShark PDML 适配器，可提取协议字段、原始值和字节偏移，当前文档将其定位为离线差分测试用途。
+- 专项测试覆盖场景分类、零窗口误报边界、多点可见性差异、中途抓包关联和不同 ISN 不误合并等。
+
+### 4.2 已确认的工作流限制
+
+当前 `service.py` 明确设置：
+- 单文件最大 100 MiB；
+- 单文件最多 100,000 个报文；
+- 批量最多 8 个文件、总计 200 MiB、150,000 个报文。
+
+当前 `api.py` 在上传时将文件读入内存；`pcap.py` 的 `read_capture` 返回完整 packet list；`service.py` 随后构建完整 parsed list，并在响应中返回全部 packets。多点批量路径也先完整分析每个文件，再进行关联。
+
+因此当前工程不具备大文件流式分析工作流。TShark 适配器的 `parse_pdml` 也会通过 `subprocess.run` 收集完整 PDML 文本并构建完整 packet/field list；它不是可以直接拿来处理大型抓包的流式后端。
+
+### 4.3 市场证据与差距的对应关系
+
+- MS-001：用户明确说大型 PCAP 中逐个检查 retransmissions、RTT、Conversations 太慢，希望快速定位丢包/延迟线索。
+- MS-005：40 GB PCAP 用户手工用 tcpdump + awk 提取 DNS 报文和片段。
+- PcapAnalyzer：源码显示可用 TShark `-T ek` newline-delimited JSON 做单次流式消费，并在会话级聚合 TCP 证据。
+
+这些证据支持继续验证“大型 PCAP 下的高效筛查/会话级 TCP 诊断”方向，但还不足以证明具体容量目标、性能目标或最终产品优先级。不能简单把 40 GB 作为我们的承诺目标。
+
+### 4.4 候选最小整合切片（待同样例验收，不是已批准开发）
+
+**候选：为 TCP 会话筛查增加基于 TShark 的流式分析路径，同时保留现有 stdlib decoder 作为轻量/差分/离线模式。**
+
+验证重点：
+1. TShark 是否能按需输出会话级 TCP 字段和原始帧号，且在流式读取时保持每条连接所需状态；
+2. 先做全局摘要和 Top-N 异常会话，再按需加载/过滤报文详情，避免默认把完整报文列表塞入响应；
+3. 结果能否映射回 NetParse 当前 finding/session 数据契约，保持中文易懂结论和证据定位；
+4. 多点关联是否能在流式/分批模式下保持连接代次安全，不能为节省内存而降低误合并防线；
+5. 对同一份 PCAP，比较耗时、峰值 RSS、输出完整性、取消/超时和错误处理。
+
+在完成同一 PCAP 的 TShark / PcapAnalyzer / NetParse 对照、性能测量和许可审查前，不开始大规模改造，不宣布该切片已获最终批准。
+
+## 5. 本轮对标后的产品原则补强
 
 对每项 TCP 诊断能力，必须拆成四层：
 1. **事实提取**：优先复用 TShark/Wireshark 经过验证的 dissector 和 analysis 字段；
@@ -90,7 +134,7 @@ NetParse 当前仓库已有独立 decoder、PCAP 读取、API/CLI、TCP parser�
 - 用协议字段数量代替运维任务完成度；
 - 未经同一 PCAP 对照就宣称优于 Wireshark 或 PcapAnalyzer。
 
-## 5. 下一步工作（仍属于 MARKET-01，不转移任务）
+## 6. 下一步工作（仍属于 MARKET-01，不转移任务）
 
 1. 继续审查 PcapAnalyzer 的 detector 实现、测试覆盖和 UI 数据模型，逐项记录“其已解决 / NetParse 已解决 / 尚有差距”。
 2. 用同一公开授权 TCP PCAP 建立 Wireshark/TShark、PcapAnalyzer、NetParse 三方对照任务，重点验证会话排序、异常定位和证据回溯。
@@ -98,7 +142,7 @@ NetParse 当前仓库已有独立 decoder、PCAP 读取、API/CLI、TCP parser�
 4. 扩大独立用户案例，特别是大型 PCAP、重传/延迟、连接中断、窗口受限和多观测点诊断；单一案例不得直接升为 A 级需求。
 5. 许可证和隐私审查先于依赖引入；PcapAnalyzer 自身许可与其调用的 Wireshark/TShark 许可边界必须分别判断。
 
-## 6. 证据来源与可复核链接
+## 7. 证据来源与可复核链接
 
 - PcapAnalyzer analysis engine: https://github.com/sebaandrada-cell/PcapAnalyzer/blob/main/backend/app/analysis/engine.py
 - PcapAnalyzer TShark adapter: https://github.com/sebaandrada-cell/PcapAnalyzer/blob/main/backend/app/tshark.py
