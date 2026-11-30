@@ -139,7 +139,7 @@
     "current_milestone": "MARKET-01 · 市场问题核验与开源工具整合",
     "current_work_package": "MARKET-01",
     "current_work_package_status": "IN_PROGRESS",
-    "next_action": "Run TCP-SCALE-POC-01 from docs/research/tcp_tool_competitor_audit_2026-11-30.md: build deterministic 10/100/500 MiB TCP PCAP corpus; benchmark current Python in-memory pipeline against TShark 4.6.6 -T ek streaming; add FIN-before-later-payload and long-flow memory regressions; record wall time, packets/s, peak RSS, semantic parity, frame evidence, cancellation and cleanup. Select no production engine until results and license review.",
+    "next_action": "MARKET-01 next: obtain/assemble an authorized same-PCAP benchmark corpus; compare Wireshark/TShark, PcapAnalyzer, large-pcap-analyzer and NetParse for TCP session triage, large-file filtering, evidence-to-frame navigation, runtime/RSS and cancellation. Then specify a bounded TShark streaming adapter slice that preserves the current session/finding contract and multi-point correlation safety; implement only after local reproducible benchmark and license/deployment review.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -147,7 +147,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/20_市场调研驱动的数通工具整合原则.md",
-        "current_session_result": "TCP-focused evidence and source audit completed: five additional upstream TCP reassembly/performance cases TCP-MS-008..012; code/test audit of PcapAnalyzer, Arkime, PcapPlusPlus and GoPacket; NetParse's 100 MiB/100,000 packet in-memory limits and PDML-only TShark oracle documented. Next is gated TCP-SCALE-POC-01; no production engine selected."
+        "current_session_result": "Completed source-level comparison of PcapAnalyzer and large-pcap-analyzer plus NetParse current service/parser paths. Confirmed NetParse's 100 MiB / 100k packet cap and full-list in-memory pipeline; existing TShark PDML adapter is full-document differential tooling, not streaming. Added Wireshark official TCP classification caveats and GPL-3.0 restriction for large-pcap-analyzer. Candidate direction: streaming TShark TCP triage + filter/export for large PCAP, pending same-PCAP benchmark; no code change claimed."
       },
       {
         "id": "TCP-OPS-01",
@@ -199,7 +199,7 @@
       }
     ],
     "milestone_status": {
-      "MARKET-01": "IN_PROGRESS — TCP-focused evidence and competitor/source audit recorded; next run reproducible scale/reassembly benchmark POC before selecting a minimal integration.",
+      "MARKET-01": "IN_PROGRESS — Source audits identify a candidate large-PCAP/TCP triage integration gap. Same-PCAP benchmark and user evidence expansion remain before implementation approval.",
       "TCP-OPS-01": "SUPERSEDED_MARKET_REBASE — Existing eight-scenario catalog is legacy implementation/reference only, not an evidence-ranked backlog.",
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "NOT_SCHEDULED — Wait for MARKET-01 to select a smallest validated integration slice.",
