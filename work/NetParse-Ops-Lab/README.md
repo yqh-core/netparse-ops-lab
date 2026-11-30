@@ -26,3 +26,8 @@ Every new feature must point to a user problem, source evidence, an existing too
 See docs/20_市场调研驱动的数通工具整合原则.md and docs/research/market_signal_evidence_2026-11-30.md.
 
 TCP-focused audit: [competitor source review and problem/tool/gap matrix](../../../docs/research/tcp_tool_competitor_audit_2026-11-30.md). Scale POC: [TCP_SCALE_POC_01.md](docs/TCP_SCALE_POC_01.md). Finding parity: [TCP_FINDING_PARITY.md](docs/TCP_FINDING_PARITY.md). Reusable method: [market-driven protocol integration](../../../docs/21_数通协议工具市场驱动整合方法论.md). PR #2 merged as 737b012. Its Parser CI passed on Python 3.10–3.13 (119 passed, 2 skipped per matrix); TShark golden value/position/frame diffs were all 0; Project integrity and plaintext guard passed. The original field-capture post-change rerun is still pending. No production parser engine has been selected.
+
+
+### New TCP correctness increment (2026-12-01)
+
+Branch `feat/tcp-sack-and-fin-reassembly-oracles-2026-12-01` implements the RFC 5681 negotiated-SACK duplicate-ACK alternative, updates every ACK-bearing segment baseline, bounds the per-direction SACK scoreboard (4,096 disjoint ranges), and adds session-level regressions for SACK negotiation, new/repeated/overlapping/wrapped blocks, ACK advancement, plus FIN/RST-late-payload reassembly oracles. CI is pending; the original authorized field captures remain local and must be rerun after CI.
