@@ -117,3 +117,16 @@ commit `60c1dc8` 的绿色检查记录（后续由 commit `02884da` 写入 state
 - Project integrity: run `46463143095`; all steps passed, including machine-state validation, JSON syntax and transparent-encryption plaintext guard.
 - PR #4 merged after checks passed; merge commit above.
 - This is deterministic unit/golden/CI validation only; it does not replace post-change parity on the four authorized local field PCAPs or live flow-cache lifecycle/soak tests.
+
+
+## PR #5 TCP duplicate-ACK frame attribution CI（2026-12-01）
+
+- PR: <https://github.com/yqh-core/netparse-ops-lab/pull/5>
+- Merge: `9f2755fc41ce5218d9342ee6eac3219198beddbd`
+- Head validated: `d047824bafefde462b7ec40440521cd8274a84b0`
+- First Parser CI run `46473421822`: all four Python versions failed one test, `test_sack_scoreboard_keeps_unacknowledged_blocks_across_ack_advancement`. Frame 9 advertised the same window as its immediately preceding ACK; with a new SACK extension, the base unchanged-window condition was already sufficient, so reason `unchanged_ack_window` was correct. The fixture incorrectly expected `new_sack_information`.
+- Fix: change frame 9's advertised window again (1024 → 512), preserving the intended new SACK extension test while making the SACK alternative the only sufficient duplicate-ACK condition.
+- Successful Parser CI run `46473773819`: Python 3.10 / 3.11 / 3.12 / 3.13 each **151 passed, 2 skipped**. All four TShark Golden runs: `value diff 0 / position diff 0 / frame diff 0`.
+- Project integrity run `46473773919`: machine-readable project state, JSON syntax and transparent-encryption plaintext guard all passed.
+- PR #5 merged as commit `9f2755fc41ce5218d9342ee6eac3219198beddbd`.
+- This CI proves deterministic frame attribution and compatibility with the existing golden corpus. It does not close the historical 78 delta attribution until the original four authorized local PCAPs are rerun and inspected; live stream lifecycle/soak is also still open.
