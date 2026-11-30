@@ -22,6 +22,18 @@
 
 这些工程案例补强了已有大型 PCAP 手工分析、间歇性 TCP/TLS 卡顿和连接中途 FIN 等线索，但样本不足以代表整个市场。Issue 数量不作为需求规模指标。
 
+## 2.1 GitHub 原始 Issue 与维护者回复复核（2026-11-30）
+
+对表中 PcapPlusPlus / GoPacket 案例重新读取了 issue 正文和可见评论，补充如下：
+
+- **PcapPlusPlus #1979**：用户在 355 次 FTP 传输中有 14 次重组数据不足；使用 PcapPlusPlus v25.05、Linux/Yocto、libpcap 和双接口 TAP。用户观察到 FIN 帧在序列空间位置上属于末尾，却在抓包到达顺序上早于后续数据帧。维护者回复确认当前 TcpReassembly 不支持 FIN/RST 后继续到达的数据，并指出 FIN 后立即清理流状态是现有设计，若等待一段时间再清理并不简单。该案例是明确的重组边界问题，不代表 NetParse 已有相同缺陷。
+- **PcapPlusPlus #1781**：用户希望避免重组过程中的额外内存复制。维护者解释 libpcap 拥有原始 packet buffer，回调处理后不能假设该内存仍有效；重组又必须保留乱序数据，因此复制与 buffer ownership/lifetime 有关，不能只删掉 memcpy。POC 必须同时测量复制成本和缓冲区生命周期安全。
+- **GoPacket #1106**：用户报告 250k–550k TCP packets/s、0.7–2Gbps，运行 12 小时后内存持续增长；使用者已尝试每分钟 FlushCloseOlderThan、sync.Pool、减少解码层和外部缓存，仍观察到大量 Stream / connection 对象长期存活。评论进一步提到 GC STW 会影响收包速率。该案例适合转化成长时状态回收与内存压力测试，不应直接作为 NetParse 的性能目标。
+- **GoPacket #444**：历史 FTP 重组报告 533MB 文件导致进程内存从约 78MB 增至 877MB，第二次传输后约 1.66GB。年代较久，不能代表当前 GoPacket 版本，保留为历史回归线索。
+- **GoPacket #112**：HTTP chunked response 的后续 chunk 未继续交给 HTTP assembler，提醒 TCP 字节流重组与 HTTP framing 是两个独立层次。当前 POC 只验 TCP 字节流，不借机扩展 HTTP parser。
+
+这些报告是工程用户问题和风险案例，不等于 NetParse 已经出现同类 bug。必须将其转化为 deterministic PCAP、当前版本对照和内存/资源验收。
+
 ## 3. 竞品与成熟组件源码审查
 
 | 项目 | 已核验实现 | 成熟能力 | 对 NetParse 的启示 | 约束 |
