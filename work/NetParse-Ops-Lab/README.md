@@ -17,4 +17,6 @@ AccECN0/AccECN1 counter decoding; Fast Open option length and SYN-context checks
 ## Limits
 Stable field-ID/schema version is not frozen. Full TCP stream state-machine validation, IP fragment reassembly, application framing, real authorized corpus coverage and production parser-engine selection remain open. DNS/DHCP/SNMP/OSPF/BGP are not full analyzers. The demo is local-only and must not be exposed to untrusted networks.
 
-See docs/TCP_FIELD_COVERAGE.md and docs/IMPLEMENTATION_PLAN.md for current verified scope and acceptance gaps.
+TCP field identity: schema v1.0.0 (`netparse/field_schema.py`, `docs/TCP_FIELD_SCHEMA_V1.json`).
+
+See docs/TCP_FIELD_COVERAGE.md, docs/TCP_FIELD_SCHEMA_V1.md and docs/IMPLEMENTATION_PLAN.md for current verified scope and acceptance gaps.

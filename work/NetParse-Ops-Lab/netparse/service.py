@@ -5,6 +5,7 @@ from .sessions import analyze_sessions
 from .triage import scenario_catalog
 import hashlib
 from . import __version__
+from .field_schema import TCP_FIELD_SCHEMA_VERSION
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -37,6 +38,7 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
     return {
         "filename":filename,"capture_point":capture_point,"capture_role":capture_role,
         "capture_sha256":hashlib.sha256(data).hexdigest(),"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
+        "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
         "packet_count":len(parsed),"session_count":len(sessions),
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),
@@ -220,6 +222,7 @@ def analyze_capture_batch(captures: list[dict]) -> dict:
     correlated.sort(key=lambda x:(-int(x["same_tuple_seen_at_multiple_points"]),-x["observation_count"],x["flow_key"]))
     return {
         "analysis_mode":"multi-point-capture-comparison" if len(reports)>1 else "single-capture-analysis",
+        "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
         "file_count":len(reports),"total_bytes":total_bytes,"total_packets":total_packets,
         "total_sessions_per_capture":sum(x["session_count"] for x in reports),
         "correlated_flow_count":len(correlated),"multi_point_flow_count":sum(1 for x in correlated if x["same_tuple_seen_at_multiple_points"]),

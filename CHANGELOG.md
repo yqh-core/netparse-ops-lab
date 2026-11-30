@@ -36,6 +36,17 @@
 ### 说明
 - 本次只推进未发布活动工作树；不更新产品版本号、不创建 release tag、不修改 src/ 历史快照。
 
+
+### 新增
+- TCP Field Schema v1.0.0：增加 54 个稳定 field-type IDs，分层定义 wire、Option 语义、raw、registry、padding、derived 和 session-derived 字段。
+- FieldNode 增加可选 schema_version；单抓包与多点报告增加 field_schema_version；重复 Option/SACK 字段使用稳定类型 ID + 帧内偏移/顺序区分。
+- 增加运行时 Schema、JSON 镜像一致性测试、固定头 ID 测试、重复 SACK/AccECN 字段 ID 测试及已解码 Option 覆盖测试。
+
+### 验收记录
+- 当前活动工作树：93 passed / 1 skipped（实时 TShark 不可用）；compileall 通过。
+- Golden 10 帧：value/byte-position/frame mismatch 均为 0；22 个 engine-only coverage fields。
+- NP-M1-01 仍 IN_PROGRESS；IANA Kind×Length 完整矩阵、扩展授权语料、live TShark 和 clean env matrix 尚未完成。
+
 ## [0.3.1] — 2026-11-29
 
 ### 修复

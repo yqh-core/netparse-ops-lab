@@ -41,7 +41,7 @@
     "current_active_worktree_verification": {
       "date": "2026-11-30",
       "python": "3.13.5",
-      "pytest": "89 passed / 1 skipped (live TShark unavailable)",
+      "pytest": "93 passed / 1 skipped (live TShark unavailable)",
       "golden_tshark_4_6_6": "10 frames; 0 value mismatches; 0 byte-position mismatches; 0 frame mismatches; 22 engine-only coverage fields",
       "compileall": "passed",
       "pip_check": "unrelated environment conflict: moviepy 2.2.1 requires pillow<12 while environment has pillow 12.3.0"
@@ -85,13 +85,14 @@
         "job_log_download": "not retried; same pre-step failure signature",
         "diagnosis": "A docs-only push also triggered a Project integrity job that failed without steps or logs; this does not identify the root cause."
       }
-    }
+    },
+    "field_schema_version": "1.0.0"
   },
   "execution": {
     "current_milestone": "M1",
     "current_work_package": "NP-M1-01",
     "current_work_package_status": "IN_PROGRESS",
-    "next_action": "Freeze a versioned TCP field-ID/schema v1, map fixed-header and Option subfields, then generate the IANA Kind × Length test matrix; keep M1 open until clean-install and expanded-corpus gates pass.",
+    "next_action": "Generate exhaustive IANA TCP Option Kind × Length validity tests, malformed/truncation cases and registry classification assertions; then expand versioned Golden and authorized corpus. Keep M1 open until these and clean dependency/corpus gates pass.",
     "active_work_packages": [
       {
         "id": "ARCH-BASE-01",
@@ -104,7 +105,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/11_长期研发总控台.md",
-        "current_session_result": "AccECN 172/174, Fast Open, malformed-option preservation and EOL padding implemented; 89 passed / 1 skipped; TShark 10-frame Golden diff 0 value/byte-position/frame mismatches."
+        "current_session_result": "Implemented TCP Field Schema v1.0.0 with 54 stable field-type IDs, runtime mapping, per-field schema_version and report-level field_schema_version. Local pytest 93 passed / 1 skipped; compileall passed; TShark 10-frame Golden diff 0/0/0. Exhaustive IANA Kind×Length, expanded corpus and clean env remain open."
       },
       {
         "id": "ARC-BACKFILL-01",
@@ -121,7 +122,7 @@
       }
     ],
     "milestone_status": {
-      "M1": "IN_PROGRESS — AccECN/Fast Open and malformed-option coverage improved; stable field IDs, exhaustive registry matrix, expanded corpus and clean dependency matrix remain open.",
+      "M1": "IN_PROGRESS — TCP Field Schema v1.0.0 implemented (54 field types) and API version surfaced; exhaustive IANA Kind×Length tests, expanded Golden/authorized corpus, live TShark and clean dependency matrix remain open.",
       "M2": "PARTIAL — stream reassembly phase 1 delivered; full state-machine and real-corpus validation remain open.",
       "M3": "BACKLOG",
       "M4": "BACKLOG",

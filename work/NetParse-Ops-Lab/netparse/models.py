@@ -17,6 +17,7 @@ class FieldNode:
     description: str = ""
     spec: str | None = None
     status: str = "ok"
+    schema_version: str | None = None
     children: list["FieldNode"] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:

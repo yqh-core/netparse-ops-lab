@@ -143,7 +143,7 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
                 counters[counter_name] = counter_value
                 add_field(fields, f"AccECN {counter_name}", "TCP Option", abs_offset, off + 2 + start, 24, counter_raw, counter_value,
                           description="24 least-significant bits of corresponding AccECN byte counter; wrap interpretation requires connection context",
-                          spec="RFC 9768 §3.2.3", field_id=f"tcp_option_{kind}_{counter_name.lower()}")
+                          spec="RFC 9768 §3.2.3", field_id=f"tcp.option.accecn.{counter_name.lower()}")
             padding = value_bytes[whole_bytes:]
             decoded = {"order": order, "counters": counters, "trailing_padding_hex": hx(padding)}
             if padding:
@@ -212,7 +212,7 @@ def decode_tcp(segment: bytes, frame_offset: int, ip_info: dict, fields: list[Fi
     for name,mask in FLAG_NAMES:
         enabled=bool(flags & mask)
         flag_text.append(name if enabled else None)
-        add_field(fields,f"Flag {name}","TCP Flags",frame_offset,13,1,segment[13:14],enabled,description={"CWR":"Congestion Window Reduced","ECE":"ECN Echo","URG":"Urgent Pointer significant","ACK":"Acknowledgment field significant","PSH":"Push function","RST":"Reset connection","SYN":"Synchronize sequence numbers","FIN":"No more data from sender"}[name],spec="RFC 9293",bit_in_byte=7-(mask.bit_length()-1),field_id=f"flag_{name.lower()}")
+        add_field(fields,f"Flag {name}","TCP Flags",frame_offset,13,1,segment[13:14],enabled,description={"CWR":"Congestion Window Reduced","ECE":"ECN Echo","URG":"Urgent Pointer significant","ACK":"Acknowledgment field significant","PSH":"Push function","RST":"Reset connection","SYN":"Synchronize sequence numbers","FIN":"No more data from sender"}[name],spec="RFC 9293",bit_in_byte=7-(mask.bit_length()-1),field_id=f"tcp.flags.{name.lower()}")
     for name,off,bits,raw,val,unit,desc in [
         ("Window",14,16,segment[14:16],window,"bytes (unscaled raw field)","Advertised receive window as carried on wire; scaling requires handshake context"),
         ("Checksum",16,16,segment[16:18],f"0x{check:04X}",None,"TCP checksum over TCP segment plus IP pseudo-header"),

@@ -1,5 +1,6 @@
 from __future__ import annotations
 from ..models import FieldNode, Diagnostic
+from ..field_schema import TCP_FIELD_SCHEMA_VERSION, tcp_field_id, schema_for_field_id
 
 def hx(data: bytes) -> str:
     return data.hex(" ").upper()
@@ -7,12 +8,17 @@ def hx(data: bytes) -> str:
 def add_field(fields: list[FieldNode], name: str, layer: str, frame_offset: int, local_offset: int,
               bit_length: int, raw: bytes, value=None, raw_value=None, unit=None,
               description="", spec=None, status="ok", bit_in_byte=0, field_id=None):
+    stable_id = field_id or tcp_field_id(layer, name)
+    if stable_id is None:
+        stable_id = name.lower().replace(" ", "_")
+    schema_version = TCP_FIELD_SCHEMA_VERSION if schema_for_field_id(stable_id) is not None else None
     fields.append(FieldNode(
-        id=field_id or name.lower().replace(" ", "_"), name=name, layer=layer,
+        id=stable_id, name=name, layer=layer,
         byte_offset=frame_offset + local_offset,
         bit_offset=(frame_offset + local_offset) * 8 + bit_in_byte,
         bit_length=bit_length, raw_hex=hx(raw), raw_value=raw_value if raw_value is not None else value,
-        value=value, unit=unit, description=description, spec=spec, status=status
+        value=value, unit=unit, description=description, spec=spec, status=status,
+        schema_version=schema_version
     ))
 
 def diag(items: list[Diagnostic], severity: str, code: str, title: str, detail: str, recommendation=None,

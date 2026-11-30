@@ -63,3 +63,16 @@ GitHub 原活动工作树 README、TCP_FIELD_COVERAGE、IMPLEMENTATION_PLAN、re
 - Project integrity run 46337903498：project-state job 创建后失败。
 - 这 5 个 job 约 3 秒内完成，steps=null、logs_url=null；step endpoint 返回空，job logs 为 404 BlobNotFound。
 - 不能确认任何 workflow step 真正执行，不能归因代码、pip 或 pytest。CI 保持 BLOCKED_NO_STEPS_OR_LOGS。已新增 docs/17 记录证据和排查边界。
+
+
+## 2026-11-30 · TCP Field Schema v1.0.0 子交付
+
+- 恢复 main HEAD 为 0b403b9551188006cc749e4a1c7ae8feab84d7c4，继续 NP-M1-01。
+- 引入 54 个稳定 TCP field-type IDs；ID 与显示标签解耦，重复 Option/SACK 字段通过字段顺序和绝对 byte offset 区分。
+- 明确 wire / wire_decoded / raw / raw_authenticator / registry / padding / derived / session_derived 七类，避免把窗口缩放协商值、长度派生值误当成线上 wire field。
+- 新增 FieldNode.schema_version 与报告级 field_schema_version=1.0.0；运行时 schema 与 docs JSON 镜像一致性测试。
+- TCP 固定头与 Flags 使用命名空间 ID；Option subfield（SACK block、AccECN counters、TFO、TCP-AO、MPTCP 等）使用稳定 IDs；Effective Window 独立使用 tcp.session.effective_window。
+- 本地 Python 3.13.5：93 passed / 1 skipped；skip 是 TShark 不可用时的 live TShark test。compileall 通过。Golden CLI 10 帧、0 value / 0 byte-position / 0 frame mismatch、22 coverage-only。
+- pip check 仍有共享环境 MoviePy 2.2.1 与 Pillow 12.3.0 冲突，未改无关依赖。
+- IANA TCP Parameter 页面本次阅读显示 Last Updated 2026-04-24；RFC 9768 §3.2.3 / Table 5 指定 AccECN lengths 11/8/5/2，其他长度按完整 3-octet counters + padding 解释；RFC7413 verified erratum EID4239 confirms Length=2 nil-cookie request.
+- M1/NP-M1-01 保持 IN_PROGRESS；下一步生成 IANA Kind×Length 穷举矩阵和注册状态分类测试。GitHub Actions 依旧 BLOCKED_NO_STEPS_OR_LOGS。

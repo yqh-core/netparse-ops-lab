@@ -101,7 +101,7 @@ def test_rst_window_is_not_derived_as_an_effective_receive_window():
     sessions = analyze_sessions(parsed)
     rst_packet = next(p for p in parsed if p.tcp and 'RST' in p.tcp['flags'])
     assert rst_packet.tcp['window_effective'] is None
-    field = next(f for f in rst_packet.fields if f.id == 'window_effective')
+    field = next(f for f in rst_packet.fields if f.id == 'tcp.session.effective_window')
     assert field.status == 'unavailable'
     assert 'RST segment' in field.description
 

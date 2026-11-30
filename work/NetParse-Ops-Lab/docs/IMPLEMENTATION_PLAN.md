@@ -22,9 +22,10 @@ Only after M6 may DNS→DHCP→SNMP→OSPF→BGP proceed. Do not select a produc
 - EOL remainder preserved as padding, with non-zero padding diagnostic.
 - Crafted tests for AccECN, Fast Open, malformed lengths, overrun and EOL padding.
 - Explicit Starlette >=0.40,<1.0 test dependency.
+- TCP Field Schema v1.0.0 with 54 stable field-type IDs; runtime, machine-readable JSON mirror and API output version are aligned.
 
 ## Verification 2026-11-30
-- pytest: 89 passed, 1 skipped; skipped test is live TShark invocation, unavailable in this environment.
+- pytest: 93 passed, 1 skipped; skipped test is live TShark invocation, unavailable in this environment.
 - compileall: passed.
 - TShark 4.6.6 committed Golden CLI: 10 frames; 0 value mismatch, 0 byte-position mismatch, 0 frame mismatch; 22 engine-only coverage fields.
 - pip check: unrelated ambient conflict, moviepy 2.2.1 requires pillow<12 but installed pillow is 12.3.0. No unrelated package changed.
@@ -36,7 +37,7 @@ FastAPI <1 currently resolves Starlette <1.0; active test extra explicitly decla
 Active GitHub blobs for README, TCP_FIELD_COVERAGE, IMPLEMENTATION_PLAN and requirements did not decode as UTF-8 and did not match readable v0.3.1 distribution contents. This update restores readable copies under work/NetParse-Ops-Lab only; immutable src/ snapshots and published packages are untouched. This is repository repair, not product release.
 
 ## Remaining gates
-Stable field-ID/schema version; exhaustive IANA Kind×Length tests; expanded authorized Golden corpus; live TShark run; clean dependency matrix; API/UI/doc consistency review after schema freeze. CI bootstrap remains blocked and not green. GitHub Issues are disabled, and private rulesets are not configured. M1 remains IN_PROGRESS.
+Exhaustive IANA Kind×Length tests; expanded authorized Golden corpus; live TShark run; clean dependency matrix; further API/UI/doc consistency review. Stable TCP field-ID/schema v1.0.0 is implemented but is not an M1 acceptance shortcut. CI bootstrap remains blocked and not green. GitHub Issues are disabled, and private rulesets are not configured. M1 remains IN_PROGRESS.
 
 ## Next action
 Freeze TCP field-ID/schema v1, map every fixed-header/Option/subfield, then generate the IANA Kind×Length matrix. Do not begin other protocol analyzers.

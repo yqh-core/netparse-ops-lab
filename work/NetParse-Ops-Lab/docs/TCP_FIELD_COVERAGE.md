@@ -3,7 +3,7 @@
 Baseline v0.3.1 Preview. Active review 2026-11-30. M1 status: IN_PROGRESS.
 
 ## Offset conventions
-Offsets are absolute from captured-frame start; TCP-local offsets add link/network header length. Bit offset is zero-based from frame start, bit 0 the most significant bit. Multi-byte fields use network byte order. Each field should expose raw bytes, raw value, decoded value, width, byte/bit offset, status and normative source. Current FieldNode fallback IDs derive from display names; stable, versioned field IDs are not frozen.
+Offsets are absolute from captured-frame start; TCP-local offsets add link/network header length. Bit offset is zero-based from frame start, bit 0 the most significant bit. Multi-byte fields use network byte order. Each field should expose raw bytes, raw value, decoded value, width, byte/bit offset, status and normative source. Stable TCP field IDs are defined by Schema v1.0.0 in `netparse/field_schema.py`; machine-readable mirror: `docs/TCP_FIELD_SCHEMA_V1.json`. `FieldNode.id` is a field-type ID; repeated fields are distinguished by absolute byte offset and order.
 
 ## Fixed header
 | TCP-local location | Field | Width | Implementation and rule |
@@ -52,6 +52,10 @@ IANA is a living registry. Refresh during release preparation; this is an implem
 | 255 | Unassigned | Raw-only |
 
 All well-formed options expose Kind, Length, registry status and raw Value. EOL/NOP are one-byte exceptions. Unknown/reserved/unassigned/experimental values remain raw-only.
+
+## Stable field identity (Schema v1.0.0)
+
+The stable schema covers the fixed header, all eight classic flags, AE, Option envelope fields, implemented semantic subfields, raw/truncated/padding values, AccECN counters, Fast Open cookie bytes, TCP derived values and session-derived effective Window. The schema separates wire, wire-decoded, raw, registry, padding, derived and session-derived categories. Display labels may change without changing field IDs.
 
 ## Semantic coverage
 Semantic decoders cover EOL/NOP, MSS, Window Scale, SACK Permitted, SACK blocks, Timestamps, UTO, MD5 byte extraction, basic TCP-AO fields, MPTCP subtype/flags, Fast Open shape/length and AccECN counters. Other options are raw-only. A recognized option name does not prove semantic decoding.

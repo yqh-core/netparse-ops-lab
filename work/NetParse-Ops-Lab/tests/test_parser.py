@@ -59,7 +59,7 @@ def test_session_triage_and_contextual_window_scale():
     assert s['retransmission_candidates']==[5]
     # Window scale is negotiated in SYN for each sender and shown only as derived context.
     assert ps[2].tcp['window_effective']==501*(2**7)
-    derived=[f for f in ps[2].fields if f.id=='window_effective']
+    derived=[f for f in ps[2].fields if f.id=='tcp.session.effective_window']
     assert derived and derived[0].status=='derived'
 
 
@@ -462,3 +462,81 @@ def test_eol_retains_all_option_area_padding_bytes():
     assert padding.bit_length == 24
     assert padding.status == "padding"
     assert "TCP_OPTION_PADDING_NONZERO" in {d.code for d in diagnostics}
+
+
+def test_tcp_field_schema_v1_is_registered_for_every_exposed_tcp_field():
+    import json
+    from netparse.field_schema import TCP_FIELD_SCHEMA, TCP_FIELD_SCHEMA_VERSION
+    schema_path = ROOT / "docs" / "TCP_FIELD_SCHEMA_V1.json"
+    persisted = json.loads(schema_path.read_text(encoding="utf-8"))
+    assert persisted["schema_version"] == TCP_FIELD_SCHEMA_VERSION == "1.0.0"
+    assert persisted["fields"] == TCP_FIELD_SCHEMA
+    for packet in packets():
+        for field in packet.fields:
+            if field.layer in {"TCP", "TCP Flags", "TCP Option", "TCP Verification", "TCP Session Context"}:
+                assert field.id in TCP_FIELD_SCHEMA, (field.layer, field.name, field.id)
+                assert field.schema_version == TCP_FIELD_SCHEMA_VERSION
+
+
+def test_tcp_field_schema_v1_uses_stable_ids_not_display_slugs():
+    from netparse.field_schema import TCP_FIELD_SCHEMA
+    by_name = {f.name: f for f in packets()[0].fields}
+    assert by_name["Source Port"].id == "tcp.source_port"
+    assert by_name["Destination Port"].id == "tcp.destination_port"
+    assert by_name["Sequence Number"].id == "tcp.sequence_number"
+    assert by_name["Data Offset"].id == "tcp.data_offset"
+    assert by_name["AE (Accurate ECN)"].id == "tcp.ae"
+    assert by_name["Flag SYN"].id == "tcp.flags.syn"
+    assert by_name["Window"].id == "tcp.window"
+    assert by_name["Checksum"].id == "tcp.checksum"
+    assert set(TCP_FIELD_SCHEMA) == {x for x in TCP_FIELD_SCHEMA if x.startswith("tcp.")}
+
+
+def test_repeated_sack_and_accecn_subfields_use_shared_typed_ids():
+    from netparse.protocols.tcp import parse_options
+    options = (bytes([5, 18]) + struct.pack("!IIII", 100, 200, 300, 400)
+               + bytes([172, 11]) + bytes.fromhex("01 02 03 04 05 06 07 08 09"))
+    fields = []; diagnostics = []
+    parse_options(options, 100, fields, diagnostics)
+    ids = [field.id for field in fields]
+    assert ids.count("tcp.option.sack.block.left_edge") == 2
+    assert ids.count("tcp.option.sack.block.right_edge") == 2
+    assert ids.count("tcp.option.accecn.ee0b") == 1
+    assert ids.count("tcp.option.accecn.eceb") == 1
+    assert ids.count("tcp.option.accecn.ee1b") == 1
+    assert all(field.schema_version == "1.0.0" for field in fields if field.id.startswith("tcp."))
+    assert not diagnostics
+
+
+def test_all_semantically_decoded_tcp_option_subfields_are_schema_registered():
+    from netparse.field_schema import TCP_FIELD_SCHEMA, TCP_FIELD_SCHEMA_VERSION
+    from netparse.protocols.tcp import parse_options
+    options = (
+        bytes([2, 4, 0x05, 0xB4]) + bytes([3, 3, 7]) + bytes([4, 2])
+        + bytes([5, 10]) + struct.pack("!II", 100, 200)
+        + bytes([8, 10]) + struct.pack("!II", 1234, 5678)
+        + bytes([19, 18]) + bytes(range(16))
+        + bytes([28, 4]) + struct.pack("!H", 5)
+        + bytes([29, 8, 1, 2, 10, 20, 30, 40])
+        + bytes([30, 4, 0x10, 0x20]) + bytes([34, 6, 1, 2, 3, 4])
+        + bytes([172, 11]) + bytes.fromhex("01 02 03 04 05 06 07 08 09")
+        + bytes([99, 4, 0xAA, 0xBB]) + bytes([0, 0, 1])
+    )
+    fields = []; diagnostics = []
+    parse_options(options, 100, fields, diagnostics, syn=True)
+    tcp_ids = [field.id for field in fields if field.layer == "TCP Option"]
+    assert set(tcp_ids) <= set(TCP_FIELD_SCHEMA)
+    assert all(field.schema_version == TCP_FIELD_SCHEMA_VERSION for field in fields if field.layer == "TCP Option")
+    expected = {
+        "tcp.option.kind", "tcp.option.length", "tcp.option.iana_status",
+        "tcp.option.mss.value", "tcp.option.window_scale.shift", "tcp.option.sack.permitted",
+        "tcp.option.sack.block.left_edge", "tcp.option.sack.block.right_edge",
+        "tcp.option.timestamp.value", "tcp.option.timestamp.echo_reply",
+        "tcp.option.md5.signature", "tcp.option.uto.granularity", "tcp.option.uto.timeout_value",
+        "tcp.option.ao.key_id", "tcp.option.ao.rnext_key_id", "tcp.option.ao.mac",
+        "tcp.option.mptcp.subtype", "tcp.option.mptcp.flags", "tcp.option.mptcp.data",
+        "tcp.option.fast_open.cookie", "tcp.option.accecn.ee0b", "tcp.option.accecn.eceb",
+        "tcp.option.accecn.ee1b", "tcp.option.value.raw", "tcp.option.padding.after_eol",
+    }
+    assert expected <= set(tcp_ids)
+    assert not diagnostics

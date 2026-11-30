@@ -58,3 +58,4 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 
 17. [GitHub Actions 启动故障排查记录](17_GitHub_Actions启动故障排查记录.md)：run/job ID、步骤与日志接口证据、可证明边界和下一步人工检查点。
+18. [TCP 字段 Schema v1 设计与映射](18_TCP字段Schema_v1设计与映射.md)：稳定 field_id、wire/session/derived 分层、运行时映射和验收记录。

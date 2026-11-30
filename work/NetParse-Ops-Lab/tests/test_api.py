@@ -15,6 +15,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         sample=client.get('/api/sample')
         assert sample.status_code==200
         assert sample.json()['packet_count']==10
+        assert sample.json()['field_schema_version']=='1.0.0'
+        sample_tcp_fields=[f for pkt in sample.json()['packets'] for f in pkt['fields'] if f['layer']=='TCP']
+        assert sample_tcp_fields and all(f['schema_version']=='1.0.0' for f in sample_tcp_fields)
         assert sample.json()['session_count']==1
         stream_capability=sample.json()['capabilities']['tcp_stream_reassembly']
         assert stream_capability['status']=='phase_1'
