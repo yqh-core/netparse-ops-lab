@@ -279,14 +279,14 @@ def _version(exe: str) -> str:
 # --------------------------------------------------------------------------
 # NetParse side (production pipeline)
 # --------------------------------------------------------------------------
-def netparse_facts(pcap: Path) -> dict:
+def netparse_facts(pcap: Path, ack_decision_frames: set[int] | None = None) -> dict:
     from netparse.pcap import read_capture
     from netparse.decoder import decode_packet
     from netparse.sessions import analyze_sessions
 
     capture = read_capture(pcap.read_bytes())
     parsed = [decode_packet(packet) for packet in capture]
-    sessions = analyze_sessions(parsed, include_ack_decisions=True)
+    sessions = analyze_sessions(parsed, include_ack_decisions=ack_decision_frames or False)
     packets_by_index = {int(packet.index): packet for packet in parsed}
 
     facts = []
@@ -610,8 +610,17 @@ def main() -> int:
     if not args.pcap.is_file():
         parser.error("capture not found: %s" % args.pcap)
 
-    netparse = netparse_facts(args.pcap)
+    # TShark identifies the duplicate-ACK frames first. Ask NetParse to
+    # retain full state-machine evidence only for those frames plus its own
+    # duplicate-ACK candidates; this keeps diagnostics bounded on large captures.
     tshark = tshark_facts(args.pcap, timeout=args.tshark_timeout)
+    ack_decision_frames = {
+        frame
+        for stream in tshark["streams"]
+        for observation in stream.get("duplicate_ack_observations", [])
+        if (frame := _frame_number(observation.get("frame"))) is not None
+    }
+    netparse = netparse_facts(args.pcap, ack_decision_frames=ack_decision_frames)
     report = compare(netparse, tshark)
     report["capture"] = str(args.pcap)
 
