@@ -136,10 +136,10 @@
     "product_strategy_status": "Market research and mature open-source tool integration now control product direction; previous TCP-only/eight-scenario backlog is superseded."
   },
   "execution": {
-    "current_milestone": "MARKET-01 · 市场问题核验与开源工具整合",
-    "current_work_package": "MARKET-01",
+    "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
+    "current_work_package": "TCP-SCALE-POC-01",
     "current_work_package_status": "IN_PROGRESS",
-    "next_action": "MARKET-01 next: obtain/assemble an authorized same-PCAP benchmark corpus; compare Wireshark/TShark, PcapAnalyzer, large-pcap-analyzer and NetParse for TCP session triage, large-file filtering, evidence-to-frame navigation, runtime/RSS and cancellation. Then specify a bounded TShark streaming adapter slice that preserves the current session/finding contract and multi-point correlation safety; implement only after local reproducible benchmark and license/deployment review.",
+    "next_action": "Build the deterministic TCP PCAP benchmark corpus and runnable harness for current Python in-memory path vs TShark 4.6.6 -T ek streaming; add FIN-before-later-payload, retransmission, reordering, gap, wraparound and tuple-reuse cases; record wall time, packets/s, peak RSS, result parity, cancellation and cleanup. Use PcapPlusPlus/GoPacket only for targeted reassembly cross-checks. Do not select production engine or bundle GPL binaries before exact version, license and deployment review.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -147,7 +147,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/20_市场调研驱动的数通工具整合原则.md",
-        "current_session_result": "Completed source-level comparison of PcapAnalyzer and large-pcap-analyzer plus NetParse current service/parser paths. Confirmed NetParse's 100 MiB / 100k packet cap and full-list in-memory pipeline; existing TShark PDML adapter is full-document differential tooling, not streaming. Added Wireshark official TCP classification caveats and GPL-3.0 restriction for large-pcap-analyzer. Candidate direction: streaming TShark TCP triage + filter/export for large PCAP, pending same-PCAP benchmark; no code change claimed."
+        "current_session_result": "Market evidence and source audits now justify a bounded TCP scale/reassembly POC candidate. See docs/research/tcp_tool_competitor_audit_2026-11-30.md and docs/research/competitor_source_audit_2026-11-30.md. Keep collecting independent user cases, but do not expand scenarios beyond the POC acceptance corpus."
       },
       {
         "id": "TCP-OPS-01",
@@ -186,8 +186,8 @@
       {
         "id": "TCP-SCALE-POC-01",
         "title": "Benchmark current TCP/PCAP pipeline against streaming mature-tool options",
-        "status": "READY_FOR_POC",
-        "priority": "P1_AFTER_MARKET_EVIDENCE",
+        "status": "IN_PROGRESS",
+        "priority": "P0",
         "acceptance_reference": "docs/research/tcp_tool_competitor_audit_2026-11-30.md",
         "scope": "Measure wall time, peak RSS, packets/s, conversation/TCP finding parity and stream edge-case correctness on deterministic public/synthetic PCAP corpus; compare current Python path with TShark -T ek streaming and targeted PcapPlusPlus/GoPacket reassembly cases.",
         "non_goals": [
@@ -195,15 +195,17 @@
           "No bundled GPL binary",
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
-        ]
+        ],
+        "current_session_result": "POC authorized by evidence review; scope is deterministic same-corpus comparison, not production engine selection. Benchmark and correctness harness remain to be built and executed."
       }
     ],
     "milestone_status": {
       "MARKET-01": "IN_PROGRESS — Source audits identify a candidate large-PCAP/TCP triage integration gap. Same-PCAP benchmark and user evidence expansion remain before implementation approval.",
       "TCP-OPS-01": "SUPERSEDED_MARKET_REBASE — Existing eight-scenario catalog is legacy implementation/reference only, not an evidence-ranked backlog.",
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
-      "Implementation": "NOT_SCHEDULED — Wait for MARKET-01 to select a smallest validated integration slice.",
-      "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability."
+      "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
+      "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
+      "TCP-SCALE-POC-01": "IN_PROGRESS — build and run deterministic same-PCAP performance/correctness harness; no production engine selected."
     }
   },
   "project_controls": {
