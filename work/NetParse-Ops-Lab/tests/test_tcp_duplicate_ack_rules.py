@@ -156,7 +156,7 @@ def _tcp_packet(index, timestamp, src, dst, seq, ack, flags, window,
     )
 
 
-def _sack_test_session(negotiate_sack=True, repeat_sack=False):
+def _sack_test_session(negotiate_sack=True, repeat_sack=False, include_ack_decisions=False):
     from netparse.sessions import analyze_sessions
 
     client, server = ("10.1.0.1", 40000), ("10.1.0.2", 443)
@@ -179,7 +179,7 @@ def _sack_test_session(negotiate_sack=True, repeat_sack=False):
                 {"left": 505, "right": 509}
             ]}],
         ))
-    return analyze_sessions(packets)[0]
+    return analyze_sessions(packets, include_ack_decisions=include_ack_decisions)[0]
 
 
 def test_analyze_sessions_accepts_new_sack_information_after_window_change():
@@ -303,3 +303,78 @@ def test_rfc_base_predicate_allows_unchanged_zero_window_when_data_is_outstandin
     # RFC 5681 Section 2 does not list a non-zero advertised window as a
     # requirement. Wireshark may use a stricter display heuristic.
     assert _is_duplicate_ack_base_candidate((5000, 0), 5000, 0, True, greatest_ack=5000)
+
+
+
+def test_ack_decision_evidence_records_every_ack_frame_and_reason():
+    session = _sack_test_session(
+        negotiate_sack=True, repeat_sack=True, include_ack_decisions=True
+    )
+    decisions = {item["packet"]: item for item in session["duplicate_ack_decisions"]}
+
+    assert set(decisions) == {2, 3, 4, 5, 6, 7}
+    assert decisions[3]["reason"] == "first_ack_baseline"
+    assert decisions[5]["duplicate_ack"] is True
+    assert decisions[5]["reason"] == "unchanged_ack_window"
+    assert decisions[6]["duplicate_ack"] is True
+    assert decisions[6]["reason"] == "new_sack_information"
+    assert decisions[7]["duplicate_ack"] is False
+    assert decisions[7]["reason"] == "no_new_sack_information"
+    assert decisions[6]["previous_window_raw"] == 4096
+    assert decisions[6]["sack_negotiated"] is True
+    assert decisions[6]["new_sack_information"] is True
+
+
+def test_ack_decision_evidence_explains_sack_option_without_bilateral_negotiation():
+    session = _sack_test_session(
+        negotiate_sack=False, include_ack_decisions=True
+    )
+    decisions = {item["packet"]: item for item in session["duplicate_ack_decisions"]}
+
+    assert decisions[6]["duplicate_ack"] is False
+    assert decisions[6]["reason"] == "sack_not_negotiated"
+    assert decisions[6]["sack_option_present"] is True
+    assert decisions[6]["sack_negotiated"] is False
+
+
+def test_ack_decision_evidence_explains_reordered_lower_ack_number():
+    from netparse.sessions import analyze_sessions
+
+    client, server = ("10.4.0.1", 43000), ("10.4.0.2", 443)
+    packets = [
+        _tcp_packet(1, 1, client, server, 100, 0, ["SYN"], 4096),
+        _tcp_packet(2, 2, server, client, 500, 101, ["SYN", "ACK"], 4096),
+        _tcp_packet(3, 3, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(4, 4, server, client, 501, 101, ["ACK"], 4096, b"abcdefgh"),
+        _tcp_packet(5, 5, client, server, 101, 500, ["ACK"], 4096),
+        _tcp_packet(6, 6, client, server, 101, 501, ["ACK"], 4096),
+    ]
+    session = analyze_sessions(packets, include_ack_decisions=True)[0]
+    decisions = {item["packet"]: item for item in session["duplicate_ack_decisions"]}
+
+    assert decisions[5]["duplicate_ack"] is False
+    assert decisions[5]["reason"] == "ack_below_greatest"
+    assert decisions[5]["greatest_ack_before"] == 501
+    assert decisions[6]["duplicate_ack"] is True
+    assert decisions[6]["previous_ack"] == 500
+
+
+def test_ack_decision_evidence_does_not_count_payload_bearing_ack():
+    from netparse.sessions import analyze_sessions
+
+    client, server = ("10.2.0.1", 41000), ("10.2.0.2", 443)
+    packets = [
+        _tcp_packet(1, 1, client, server, 100, 0, ["SYN"], 4096),
+        _tcp_packet(2, 2, server, client, 500, 101, ["SYN", "ACK"], 4096),
+        _tcp_packet(3, 3, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(4, 4, server, client, 501, 101, ["ACK"], 4096, b"abcdefgh"),
+        _tcp_packet(5, 5, client, server, 101, 502, ["ACK", "PSH"], 2048, b"x"),
+        _tcp_packet(6, 6, client, server, 102, 502, ["ACK"], 2048),
+    ]
+    session = analyze_sessions(packets, include_ack_decisions=True)[0]
+    decisions = {item["packet"]: item for item in session["duplicate_ack_decisions"]}
+
+    assert decisions[5]["duplicate_ack"] is False
+    assert decisions[5]["reason"] == "ack_advanced"
+    assert decisions[6]["duplicate_ack"] is True
+    assert decisions[6]["reason"] == "unchanged_ack_window"
