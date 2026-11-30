@@ -231,3 +231,42 @@ def test_sack_scoreboard_disables_inference_after_bounded_range_limit():
     still_disabled, disabled = _sack_information_delta(merged, [{"left": 30000, "right": 30001}])
     assert still_disabled is False
     assert disabled is None
+
+
+
+def test_sack_scoreboard_keeps_unacknowledged_blocks_across_ack_advancement():
+    from netparse.sessions import analyze_sessions
+
+    client, server = ("10.3.0.1", 42000), ("10.3.0.2", 443)
+    permitted = [{"kind": 4, "name": "SACK Permitted", "value": True}]
+    packets = [
+        _tcp_packet(1, 1, client, server, 100, 0, ["SYN"], 4096, options=permitted),
+        _tcp_packet(2, 2, server, client, 500, 101, ["SYN", "ACK"], 4096, options=permitted),
+        _tcp_packet(3, 3, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(4, 4, server, client, 501, 101, ["ACK"], 4096, b"x" * 300),
+        _tcp_packet(5, 5, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(6, 6, client, server, 101, 501, ["ACK"], 2048,
+                    options=[{"kind": 5, "name": "SACK", "value": [
+                        {"left": 701, "right": 751}
+                    ]}]),
+        # Cumulative ACK moves forward, but the SACK block remains above it.
+        _tcp_packet(7, 7, client, server, 101, 601, ["ACK"], 2048,
+                    options=[{"kind": 5, "name": "SACK", "value": [
+                        {"left": 701, "right": 751}
+                    ]}]),
+        # Same block with a changed window is not new information.
+        _tcp_packet(8, 8, client, server, 101, 601, ["ACK"], 1024,
+                    options=[{"kind": 5, "name": "SACK", "value": [
+                        {"left": 701, "right": 751}
+                    ]}]),
+        # Only the new extension should qualify as SACK duplicate-ACK evidence.
+        _tcp_packet(9, 9, client, server, 101, 601, ["ACK"], 1024,
+                    options=[{"kind": 5, "name": "SACK", "value": [
+                        {"left": 751, "right": 801}
+                    ]}]),
+    ]
+    session = analyze_sessions(packets)[0]
+    events = session["duplicate_ack_events"]
+
+    assert [event["packet"] for event in events] == [5, 6, 9]
+    assert events[-1]["duplicate_reason"] == "new_sack_information"
