@@ -85,9 +85,10 @@ commit `60c1dc8` 的绿色检查记录（后续由 commit `02884da` 写入 state
 
 - PR：<https://github.com/yqh-core/netparse-ops-lab/pull/2>
 - Head branch：`fix/tcp-ack-semantic-evidence-2026-11-30`
-- 本轮查询该 head commit 的 workflow-runs 和 combined-status 接口均返回空数组；当前无法证明 PR checks 已启动或已通过。
-- 因此当前 PR 状态保持 **PENDING_CI**。不要从 `60c1dc8` 的绿色结果推断 PR #2 绿色；也不要将空状态解释成失败。
-- 下一步：确认 PR checks 是否出现；若失败，读取 job steps/logs/annotations 后针对根因修复。只有完整 pytest、golden replay、plaintext guard 通过后才能合并。
+- PR #2 已触发并完成两组检查。Parser CI run 46456512446：Python 3.10、3.11、3.12、3.13 四个矩阵均成功；每个矩阵均为 **119 passed, 2 skipped**，并完成完整测试套件与 TShark Golden replay。
+- 四个矩阵的 golden 结果均为 **value diff 0 / position diff 0 / frame diff 0**。Project integrity run 46456512371 所有步骤成功，包括 project-state 校验、JSON 语法和透明加密明文守卫。
+- PR #2 已于 2026-11-30 squash merge，main merge commit：`737b01202077f6e6e8f1b4731ca8bf3f225e3929`。CI 恢复状态为 **GREEN**。这不表示 78 条现场 duplicate-ACK soft delta 已完成逐帧归因，也不代表生产验收通过。
+- 下一步是重跑本地授权现场 PCAP，并对旧差异逐帧归因；现场 PCAP 不上传 GitHub。
 
 链接：
 - Baseline packaging fix: <https://github.com/yqh-core/netparse-ops-lab/commit/60c1dc82cac936bc31e11b20ef2b684cdf2e98b1>
