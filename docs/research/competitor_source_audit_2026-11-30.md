@@ -103,10 +103,33 @@ NetParse 当前仓库已有独立 decoder、PCAP 读取、API/CLI、TCP parser�
 - MS-001：用户明确说大型 PCAP 中逐个检查 retransmissions、RTT、Conversations 太慢，希望快速定位丢包/延迟线索。
 - MS-005：40 GB PCAP 用户手工用 tcpdump + awk 提取 DNS 报文和片段。
 - PcapAnalyzer：源码显示可用 TShark `-T ek` newline-delimited JSON 做单次流式消费，并在会话级聚合 TCP 证据。
+- large-pcap-analyzer：成熟 CLI 展示大文件快速筛选、TCP 连接提取和 Top flow 报告，但 GPL-3.0 限制其直接集成可能性。
 
 这些证据支持继续验证“大型 PCAP 下的高效筛查/会话级 TCP 诊断”方向，但还不足以证明具体容量目标、性能目标或最终产品优先级。不能简单把 40 GB 作为我们的承诺目标。
 
-### 4.4 候选最小整合切片（待同样例验收，不是已批准开发）
+### 4.4 第二个大文件竞品：large-pcap-analyzer
+
+仓库：[f18m/large-pcap-analyzer](https://github.com/f18m/large-pcap-analyzer)
+
+已核验 README、命令行能力说明、`src/parse.cpp` 和 `src/large-pcap-analyzer.cpp`：
+- 基于 libpcap，提供 BPF/tcpdump 语法过滤、连接四元组筛选、TCP 完整握手流筛选、GTP-U 内层过滤和 Top flow 流量报告。
+- README 展示 5.6 GB / 875 万报文处理示例，并声称约 4 MB RAM、1–5 秒完成不同操作；这是项目作者的基准示例，硬件、数据、编译参数与复现实验未统一，不能直接作为性能承诺。
+- 项目许可证为 GPL-3.0；不能把它当作可无条件嵌入商业产品的依赖。当前只借鉴其“流式读取、过滤优先、按连接筛选、输出子集 PCAP”的工作流思想，任何代码复用需单独完成法律审查。
+- 该工具擅长大文件筛选和提取，并非完整 TCP 故障诊断 UI；与 PcapAnalyzer 的会话检测能力互补，不是同类替代品。
+
+### 4.5 Wireshark 对 TCP 诊断结论的边界
+
+Wireshark 官方 TCP Analysis 文档明确说明，重传、快速重传、乱序、spurious retransmission 等标记依据连接状态和时序条件计算；某些抓包存在分类歧义，且判断可能随客户端/服务端/中间观测点而不同。零窗口表示接收端通告当前无法接收更多数据，但文档也指出某些场景可能是正常行为。
+
+因此 NetParse 的风险提示必须做到：
+- 把 Wireshark/TShark 的 analysis 字段作为可追溯信号，而不是根因结论；
+- 区分“抓包中观察到的事件”与“推断的网络故障原因”；
+- 显示方向、帧号、前后时间上下文和抓包点；
+- 当单点抓包不足时明确提示需要另一侧抓包、接口计数器或主机日志。
+
+官方依据：[Wireshark User's Guide — TCP Analysis](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvTCPAnalysis)。
+
+### 4.6 候选最小整合切片（待同样例验收，不是已批准开发）
 
 **候选：为 TCP 会话筛查增加基于 TShark 的流式分析路径，同时保留现有 stdlib decoder 作为轻量/差分/离线模式。**
 
@@ -117,7 +140,7 @@ NetParse 当前仓库已有独立 decoder、PCAP 读取、API/CLI、TCP parser�
 4. 多点关联是否能在流式/分批模式下保持连接代次安全，不能为节省内存而降低误合并防线；
 5. 对同一份 PCAP，比较耗时、峰值 RSS、输出完整性、取消/超时和错误处理。
 
-在完成同一 PCAP 的 TShark / PcapAnalyzer / NetParse 对照、性能测量和许可审查前，不开始大规模改造，不宣布该切片已获最终批准。
+在完成同一 PCAP 的 TShark / PcapAnalyzer / large-pcap-analyzer / NetParse 对照、性能测量和许可审查前，不开始大规模改造，不宣布该切片已获最终批准。
 
 ## 5. 本轮对标后的产品原则补强
 
