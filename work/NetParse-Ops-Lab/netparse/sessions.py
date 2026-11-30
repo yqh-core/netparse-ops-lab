@@ -6,6 +6,8 @@ from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .triage import decorate_finding
 from .stream import analyze_streams
 
+MAX_SACK_SCOREBOARD_RANGES = 4096
+
 
 def _endpoint(ip, port): return (ip, int(port))
 def _flow_key(a, b): return tuple(sorted((a, b)))
@@ -32,6 +34,10 @@ def _sack_information_delta(previous_ranges, sack_blocks):
     32-bit wrap boundary remain comparable. Invalid, empty or >= 2^31 ranges
     are ignored because serial-number ordering is ambiguous for those spans.
     """
+    if previous_ranges is None:
+        # A prior overflow disables SACK-based duplicate-ACK inference until
+        # the cumulative ACK advances and the scoreboard is reset.
+        return False, None
     known = _merge_linear_sack_ranges(previous_ranges or [])
     incoming = []
     for block in sack_blocks or []:
@@ -66,7 +72,10 @@ def _sack_information_delta(previous_ranges, sack_blocks):
                 break
         if cursor < end:
             has_new = True
-    return has_new, _merge_linear_sack_ranges(known + incoming)
+    merged = _merge_linear_sack_ranges(known + incoming)
+    if len(merged) > MAX_SACK_SCOREBOARD_RANGES:
+        return False, None
+    return has_new, merged
 
 
 def _is_duplicate_ack_base_candidate(previous_ack_window, ack: int, window_raw: int,
@@ -152,6 +161,7 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
             syn_by_direction=defaultdict(list); ws={}; mss={}; sack_permitted={}
             seen={}; retrans=[]; zero_windows=[]; resets=[]; fins=[]; dupacks=[]
             duplicate_run=defaultdict(int); last_ack={}; greatest_ack_by_sender={}; sack_coverage_by_sender={}
+            sack_tracking_overflow=set()
             duplicate_ack_events=[]; fast_retransmit_triggers=[]; fast_retransmit_candidates=[]
             directional={a:{"packets":0,"payload_bytes":0},b:{"packets":0,"payload_bytes":0}}
             last_window={}; window_updates=[]; zero_window_probe_candidates=[]
@@ -297,6 +307,8 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                             prior_sack_ranges, sack_blocks
                         )
                         sack_coverage_by_sender[src]=merged_sack_ranges
+                        if merged_sack_ranges is None:
+                            sack_tracking_overflow.add(src)
                         if ack_advanced:
                             greatest_ack_by_sender[src]=m["ack"]
                             duplicate_run[src]=0
@@ -420,6 +432,13 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
             if mss:
                 mss_text = ", ".join(f"{ip}:{port} → {value} bytes" for (ip,port),value in sorted(mss.items()))
                 findings.append(_finding("info","TCP_MSS_CONTEXT","Peer MSS advertisements observed",f"MSS values advertised by each sender in SYN: {mss_text}. MSS is a TCP receive capability and is not the path MTU.","Compare each sender's data payload against the peer-advertised MSS, and check IP/PMTU and tunnel overhead separately.",[x["packet"] for seqs in syn_by_direction.values() for x in seqs]))
+            if sack_tracking_overflow:
+                overflow_senders = sorted(f"{ip}:{port}" for ip,port in sack_tracking_overflow)
+                findings.append(_finding(
+                    "warning","TCP_SACK_SCOREBOARD_LIMIT","SACK evidence tracking reached its safety limit",
+                    f"The SACK range scoreboard exceeded {MAX_SACK_SCOREBOARD_RANGES} disjoint ranges for: {', '.join(overflow_senders)}. SACK-based duplicate-ACK inference is suspended for those directions until the cumulative ACK advances.",
+                    "Treat SACK-derived duplicate-ACK counts for these directions as incomplete; rely on the unchanged-window base rule and inspect a narrower capture window if SACK-specific attribution is required.",
+                    [p.index for p,src,dst,m in items if src in sack_tracking_overflow and any(o.get("kind")==5 for o in (m.get("options") or []))]))
             if sack_packets or any(sack_permitted.values()):
                 sack_syn_packets = [x["packet"] for (src0,dst0), seqs in syn_by_direction.items() for x in seqs if sack_permitted.get(src0)]
                 sack_evidence = sorted(set(sack_packets + sack_syn_packets))
@@ -544,7 +563,9 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                 "retransmission_candidates":retrans,"sequence_gap_events":sequence_gap_events,"sequence_overlap_events":overlap_events,
                 "duplicate_ack_candidates":dupacks,"duplicate_ack_events":duplicate_ack_events,
                 "fast_retransmit_candidates":fast_retransmit_candidates,"syn_retransmission_candidates":syn_retransmission_packets,
-                "ecn_packets":ecn_packets,"sack_packets":sorted(set(sack_packets)),"timestamp_option_packets":sorted(set(timestamp_packets)),
+                "ecn_packets":ecn_packets,"sack_packets":sorted(set(sack_packets)),
+                "sack_tracking_overflow_senders":sorted(f"{ip}:{port}" for ip,port in sack_tracking_overflow),
+                "timestamp_option_packets":sorted(set(timestamp_packets)),
                 "keepalive_candidates":keepalive_candidates,
                 "ip_fragment_packets":sorted(set(ip_fragment_packets)),
                 "packet_signatures":[{
