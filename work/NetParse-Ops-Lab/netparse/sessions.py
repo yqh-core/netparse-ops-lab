@@ -14,6 +14,22 @@ def _seq_delta(a: int, b: int) -> int:
     return ((int(a) - int(b) + (1 << 31)) % (1 << 32)) - (1 << 31)
 
 
+def _is_duplicate_ack_base_candidate(previous_ack_window, ack: int, window_raw: int,
+                                     has_outstanding: bool) -> bool:
+    """RFC 5681 §2 base duplicate-ACK test (the SACK alternative is not implemented).
+
+    SEG.SEQ equality is deliberately not required: RFC 5681's base definition
+    compares the cumulative ACK and advertised window, not the sender sequence
+    field. The advertised window MUST remain unchanged unless new SACK
+    information provides the alternative evidence described by RFC 5681.
+    """
+    return (
+        previous_ack_window is not None
+        and previous_ack_window == (int(ack), int(window_raw))
+        and bool(has_outstanding)
+    )
+
+
 def _finding(severity, code, title, detail, recommendation, packet_indices):
     return decorate_finding({"severity":severity,"code":code,"title":title,"detail":detail,
                              "recommendation":recommendation,"packet_indices":packet_indices})
@@ -184,8 +200,11 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                     if peer_zero:
                         zero_window_probe_candidates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","after_zero_window_packet":peer_zero["packet"],"time":p.timestamp})
 
-                # Conservative duplicate-ACK candidate: unchanged SEQ/ACK/window, no payload,
-                # no SYN/FIN/RST, and outstanding peer sequence space is visible.
+                # RFC 5681 §2 base duplicate-ACK evidence: pure ACK, no SYN/FIN/RST,
+                # ACK equals the greatest observed ACK, unchanged advertised window,
+                # and outstanding peer sequence space is visible. SEG.SEQ equality
+                # is not a base criterion; the new-SACK-information alternative is
+                # not implemented yet.
                 if "ACK" in flags and not (flags & {"SYN","FIN","RST"}):
                     # An advancing cumulative ACK from the receiver closes the earlier
                     # fast-retransmit trigger window; do not attribute later repeats to it.
@@ -195,7 +214,7 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                     ]
 
                 if "ACK" in flags and not (flags & {"SYN","FIN","RST"}) and m["payload_length"]==0:
-                    sig_ack=(m["seq"],m["ack"],m["window_raw"])
+                    sig_ack=(m["ack"],m["window_raw"])
                     prev=last_ack.get(src)
                     peer_next=next_seq_by_sender.get(dst)
                     has_outstanding=peer_next is not None and _seq_delta(peer_next,m["ack"])>0
@@ -205,7 +224,8 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                         if greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>0:
                             greatest_ack_by_sender[src]=m["ack"]
                             duplicate_run[src]=0
-                        elif prev==sig_ack and has_outstanding:
+                        elif _is_duplicate_ack_base_candidate(
+                                prev, m["ack"], m["window_raw"], has_outstanding):
                             duplicate_run[src]+=1
                             duplicate_ack_events.append({"packet":p.index,"receiver":f"{src[0]}:{src[1]}","sender":f"{dst[0]}:{dst[1]}","ack":m["ack"],"duplicate_count":duplicate_run[src]})
                             if duplicate_run[src]>=3 and p.index not in dupacks:
