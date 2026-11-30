@@ -455,7 +455,7 @@ def render(report: dict) -> str:
                             item.get("netparse"), item.get("tshark")))
     if report["soft_deltas"]:
         lines.append("")
-        lines.append("SOFT (engine-specific rules, attributed):")
+        lines.append("SOFT (rule-category deltas; frame-level attribution may remain open):")
         for item in report["soft_deltas"][:40]:
             lines.append("  %-52s %-20s netparse=%-6s tshark=%-6s delta=%s"
                          % (item["connection"][:52], item["class"],
