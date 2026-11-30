@@ -253,3 +253,62 @@ def test_randomized_overlap_counters_match_first_arrival_reference():
         assert result["retransmitted_bytes"] == overlap_bytes
         assert result["conflicting_bytes"] == conflicting_bytes
         assert len(result["out_of_order_packets"]) == out_of_order
+
+
+
+def test_fin_arrives_before_later_sequence_space_payload_without_truncating_stream():
+    class FakePacket:
+        def __init__(self, index, payload):
+            self.index = index
+            self.payload_bytes = payload
+            self.payload_hex = payload.hex()
+            self.timestamp = float(index)
+
+    client = ("10.0.0.1", 40000)
+    server = ("10.0.0.2", 443)
+    items = [
+        (FakePacket(1, b""), client, server,
+         {"seq": 1000, "flags": ["SYN"], "payload_length": 0}),
+        # The FIN is observed first, but its sequence position is after the
+        # application bytes that are captured later out of order.
+        (FakePacket(2, b""), server, client,
+         {"seq": 2009, "flags": ["FIN", "ACK"], "payload_length": 0}),
+        (FakePacket(3, b"HEAD"), server, client,
+         {"seq": 2001, "flags": ["ACK"], "payload_length": 4}),
+        (FakePacket(4, b"TAIL"), server, client,
+         {"seq": 2005, "flags": ["ACK"], "payload_length": 4}),
+    ]
+    result = analyze_streams(items)
+    direction = result["directions"]["10.0.0.2:443"]
+
+    assert direction["unique_bytes"] == 8
+    assert direction["gaps"] == []
+    assert direction["stream_preview_hex"] == b"HEADTAIL".hex()
+    assert len(direction["reassembled"]) == 1
+    assert direction["reassembled"][0]["length"] == 8
+
+
+def test_rst_arrives_before_late_payload_capture_preserves_observed_bytes():
+    class FakePacket:
+        def __init__(self, index, payload):
+            self.index = index
+            self.payload_bytes = payload
+            self.payload_hex = payload.hex()
+            self.timestamp = float(index)
+
+    client = ("10.0.0.1", 40000)
+    server = ("10.0.0.2", 443)
+    items = [
+        (FakePacket(1, b""), client, server,
+         {"seq": 1000, "flags": ["SYN"], "payload_length": 0}),
+        (FakePacket(2, b""), server, client,
+         {"seq": 2005, "flags": ["RST", "ACK"], "payload_length": 0}),
+        (FakePacket(3, b"DATA"), server, client,
+         {"seq": 2001, "flags": ["ACK"], "payload_length": 4}),
+    ]
+    result = analyze_streams(items)
+    direction = result["directions"]["10.0.0.2:443"]
+
+    assert direction["unique_bytes"] == 4
+    assert direction["gaps"] == []
+    assert direction["stream_preview_hex"] == b"DATA".hex()
