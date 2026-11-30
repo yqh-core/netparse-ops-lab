@@ -104,3 +104,16 @@ commit `60c1dc8` 的绿色检查记录（后续由 commit `02884da` 写入 state
 - Golden replay 每个矩阵均为 `value diff 0 / pos diff 0 / frame diff 0`。
 - Project integrity run `46458772447` 所有步骤成功，包括 project-state/JSON 校验和 plaintext guard。
 - 新增 FIN 越过缺口重组及四元组复用测试已通过；该 CI 仍不替代现场 PCAP post-rule-change 重跑或 live reassembly 生命周期/soak。
+
+
+## PR #4 negotiated-SACK TCP semantic extension CI（2026-12-01）
+
+- PR #4: <https://github.com/yqh-core/netparse-ops-lab/pull/4>
+- Merge: `69bf86e0c1f1e98ff061dfd02206b8a51389e863`
+- Head validated: `5d477a0bea3a49e54d73e770ce2c4be576b02b19`
+- First Parser CI attempt (run 46462771615) failed on all four Python versions with one test failure: `test_advancing_ack_is_not_duplicate_ack`. The predicate helper compared the last incoming window but did not explicitly accept/check the greatest cumulative ACK, so the isolated helper returned true for an ACK that had advanced past the greatest-ACK baseline.
+- Fix: make `greatest_ack` an explicit required predicate input, assert it equals the current ACK using TCP serial arithmetic, and update all rule tests/session callers. This captures both separate conditions in RFC 5681: current ACK equals greatest ACK; advertised window equals the previous incoming ACK's window value.
+- Successful Parser CI: run `46463143178`; Python 3.10/3.11/3.12/3.13 each **138 passed, 2 skipped**. All four golden replays reported `value diff 0 / pos diff 0 / frame diff 0`.
+- Project integrity: run `46463143095`; all steps passed, including machine-state validation, JSON syntax and transparent-encryption plaintext guard.
+- PR #4 merged after checks passed; merge commit above.
+- This is deterministic unit/golden/CI validation only; it does not replace post-change parity on the four authorized local field PCAPs or live flow-cache lifecycle/soak tests.
