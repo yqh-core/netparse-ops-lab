@@ -22,3 +22,14 @@
 - Recorded PcapPlusPlus FIN-order and memory-copy reports, plus GoPacket high-rate memory and stream-framing reports.
 - Audited NetParse's current 100 MiB / 100,000 packet in-memory pipeline and TShark differential adapter.
 - Defined TCP-SCALE-POC-01 as the next gated benchmark; no production engine, dependency, product code, or release tag selected.
+
+## 2026-11-30 · Repository integrity (no change to product behaviour)
+
+- Restored 52 tracked files that enterprise transparent encryption had turned into
+  ciphertext before they were committed; the repository content on GitHub is readable again.
+- Added `docs/22_仓库明文与WSL工作纪律.md` with the hard discipline (D1-D6) and the
+  detection/recovery references.
+- Added `scripts/check_plaintext.py` as a pre-commit and CI gate, and wired it into
+  `.github/workflows/project-integrity.yml`.
+- Development now happens in the WSL working tree (`~/work/netparse-ops-lab`); the
+  Windows-side copy is read-only.

@@ -25,3 +25,5 @@ jobs:
         run: python scripts/validate_project_state.py
       - name: Validate JSON syntax
         run: python -m json.tool PROJECT_STATE.json > /dev/null
+      - name: Guard repository content against transparent-encryption ciphertext
+        run: python scripts/check_plaintext.py

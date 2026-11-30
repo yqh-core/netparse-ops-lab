@@ -1,0 +1,40 @@
+{
+  "poc": "TCP-SCALE-POC-01",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "platform": "linux",
+  "machine": {
+    "cpu_count": 16,
+    "platform": "linux"
+  },
+  "results": [
+    {
+      "generated": {
+        "path": "artifacts/tcp-scale-poc/tcp-scale-10MiB.pcap",
+        "bytes": 10486412,
+        "packets": 8270,
+        "sha256": "d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124",
+        "payload_size": 1200
+      },
+      "engines": {
+        "python": {
+          "packet_count": 8270,
+          "session_count": 66,
+          "tcp_packet_count": 8270,
+          "engine": "python",
+          "elapsed_seconds": 3.176214,
+          "packets_per_second": 2603.73,
+          "peak_rss_bytes": 314597376
+        },
+        "tshark": {
+          "packet_count": 0,
+          "tshark_version": "TShark (Wireshark) 4.2.2 (Git v4.2.2 packaged as 4.2.2-1.1build3).",
+          "engine": "tshark",
+          "elapsed_seconds": 2.900537,
+          "packets_per_second": 0.0,
+          "peak_rss_bytes": 20209664
+        }
+      },
+      "packet_count_parity": false
+    }
+  ]
+}

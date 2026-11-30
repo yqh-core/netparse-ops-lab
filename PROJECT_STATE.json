@@ -238,6 +238,12 @@
       "update_session_memo": true,
       "tag_only_for_accepted_milestone": true,
       "startup_phrase": "按 GitHub 的项目计划和工作方法进行推进。"
+    },
+    "plaintext_guard": {
+      "enabled": true,
+      "script": "scripts/check_plaintext.py",
+      "working_area": "WSL ext4 (~/work/netparse-ops-lab)",
+      "reference": "docs/22_仓库明文与WSL工作纪律.md"
     }
   },
   "known_risks": [
@@ -283,5 +289,24 @@
     "start": "Read current main HEAD, PROJECT_STATE.json, docs/README.md, docs/11, docs/13 and referenced work-package documents.",
     "close": "Sync all code, tests, reports, artifacts, decisions and updated baseline; commit to GitHub; read back changed files; report exact commit and verification status.",
     "failure": "If GitHub synchronization fails, mark PARTIAL or BLOCKED and retain an exact recovery package; never claim a successful sync."
+  },
+  "repository_integrity": {
+    "plaintext_policy": "All repository content must remain human-readable on GitHub.",
+    "incident_2026_11_30": {
+      "cause": "Esafenet Cobra DocGuard transparent encryption turned documents written on Windows NTFS into ciphertext before they were committed.",
+      "affected_tracked_files": 52,
+      "detected_by": "byte-level inspection of tracked files (NUL bytes / invalid UTF-8), not by opening them",
+      "remediation": "restored from plaintext sources (release ZIP members, .txt masters, regenerable exports) into the WSL working tree; verified 0 encrypted files",
+      "detection_gate": "scripts/check_plaintext.py"
+    },
+    "discipline": {
+      "D1": "All development happens in WSL (ext4) at ~/work/netparse-ops-lab; the Windows NTFS copy is read-only.",
+      "D2": "python3 scripts/check_plaintext.py must exit 0 before any add/commit/push; the same gate runs in CI.",
+      "D3": "Never author repository text content on Windows NTFS paths.",
+      "D4": "git add/commit/push are executed inside WSL (SSH via ssh.github.com:443 with ~/.ssh/id_ed25519_yqhcore).",
+      "D5": "The Windows-side repository copy is read-only and must not be used for development.",
+      "D6": "Every new session verifies the working tree is inside WSL and that the plaintext gate passes before doing product work."
+    },
+    "reference_document": "docs/22_仓库明文与WSL工作纪律.md"
   }
 }

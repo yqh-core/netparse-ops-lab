@@ -1,0 +1,67 @@
+# 22 · 仓库明文与 WSL 工作纪律
+
+> 建立日期：2026-11-30　状态：**生效中（硬性约束）**
+> 触发事件：2026-11-30 发现仓库中 52 个受版本控制的文件在 GitHub 上是**不可读的密文**。
+
+## 1. 事件事实
+
+| 项 | 事实 |
+| --- | --- |
+| 宿主环境 | Windows 10，装有企业文档透明加密客户端 Esafenet「Cobra DocGuard」（`C:\Program Files\EsafeNet\Cobra DocGuard Client`，驱动 `defaultesafenet.sys`） |
+| 现象 | 经宿主**写工具**落在 NTFS 上的文档类文件（`.md` `.txt` `.csv` `.html` `.json` `.py` 等）落盘即为**密文容器**：文件头后紧跟 NUL 字节，整文件不是合法 UTF-8 |
+| 传播路径 | 密文文件被 `git add` 后原样提交，**GitHub 上的仓库内容即为密文**，任何人 clone 都读不到 |
+| 影响范围 | 本仓库 248 个受控文件中 **52 个为密文**：教学文档（3 篇讲义 + RCA）、`src/NetParse-Ops-Lab-v0.3.0|v0.3.1` 快照内的全部文档与 `web/index.html`、`work/NetParse-Ops-Lab` 内的同类文件、`tools/i18n` 术语 CSV、research 文本提取件 |
+| 修复结果 | 明文来源还原（版本 ZIP 成员、纯文本源、合并教材源），**WSL 工作树复检 0 密文**，并由 `scripts/check_plaintext.py` 纳入 CI 强制守卫 |
+
+> 教训：**密文是"提交上去才可见"的问题**。在 Windows 工作目录里测试全绿、文件也能正常打开，只有把字节单独拿出来看才会发现它根本不是文本。
+
+## 2. 根因
+
+企业透明加密按**写入路径**生效，而不是按文件语义生效：
+
+- 宿主写工具（以及部分应用）写出的文件会被加密层接管，落盘即为密文；
+- Python / WSL 等其它写入路径不会触发加密；
+- 因此"同一份内容在不同路径下产物不同"，**在 Windows 上做的任何校验都不足以证明仓库是明文**。
+
+## 3. 工作纪律（硬性，不可绕过）
+
+| 编号 | 纪律 | 执行方式 |
+| --- | --- | --- |
+| **D1** | **所有研发在 WSL 内进行** | 工作面固定为 `~/work/netparse-ops-lab`（ext4，不经加密层）。Windows 侧 NTFS 目录只作为只读参考与最终交付输出区 |
+| **D2** | **提交前必须过明文守卫** | `python3 scripts/check_plaintext.py` 退出码非 0 即**禁止** `git add/commit/push`。该守卫同时接入 CI（`.github/workflows/project-integrity.yml`） |
+| **D3** | **禁止在 Windows NTFS 路径生成仓库内容** | 不在 NTFS 上生成或改写 `.md`/`.txt`/`.csv`/`.html` 等仓库文本；确需生成，写入 WSL |
+| **D4** | **提交动作在 WSL 内完成** | `git add` / `git commit` / `git push` 全部在 WSL 执行；SSH 走 `ssh.github.com:443` + `~/.ssh/id_ed25519_yqhcore`（宿主 `github.com` 主站 TLS 被拦，443 通道可用） |
+| **D5** | **Windows 侧副本只读** | Windows 目录中的仓库副本不再用于开发；如需查看，用 `\wsl.localhost\Ubuntu-24.04\home\yqh\work\netparse-ops-lab` 只读访问 |
+| **D6** | **新会话先做环境自检** | 新会话第一步确认工作面在 WSL 且 `scripts/check_plaintext.py` 通过，再谈业务 |
+
+## 4. 明文守卫的判定口径
+
+`scripts/check_plaintext.py` 对每个受版本控制的文件判定：
+
+1. 文档类扩展名（`.md` `.txt` `.json` `.yml` `.yaml` `.csv` `.py` `.html` `.js` `.css` `.ps1` `.sh` `.ini` `.cfg` `.toml` `.xml`）：
+   - 文件中**出现 NUL 字节** → 判定密文；
+   - **UTF-8 解码失败** → 判定密文。
+2. 任意扩展名：文件头出现 DLP 容器标识 → 判定密文。
+3. 二进制制品（`.pcap` `.pcapng` `.zip` `.png` `.jpg` `.pdf` `.docx` `.xlsx`）按第 2 条检查，**不**按"能否解码为 UTF-8"判定。
+
+判定口径只针对**文档类文本文件**；二进制制品的"可读性"由各自的 SHA-256 与解压自测保证。
+
+## 5. 恢复历史密文的可用来源（按优先级）
+
+1. **版本发布包成员**：`releases/*.zip` 内的同名文件为明文（ZIP 由 Python 写出，未被加密层接管）。
+2. **纯文本源文件**：以 `.txt` 保存的母本（如教材合并稿、评审稿、文本提取件）。
+3. **可再生文件**：如 `tools/i18n/netparse_双语术语表.csv` 由 `netparse_i18n_双语术语库.py` 导出，以 `.py` 为唯一真源。
+4. **宿主读取通道**：宿主读工具能拿到明文，可用于人工核对，**不作为批量手段**（会经过对话上下文，成本高且易失真）。
+
+## 6. 例外与边界
+
+- **真实抓包与客户数据**按 `docs/16_安全与语料隐私治理.md` 管理，与明文纪律无关；PCAP/PDF/图片等二进制制品不要求"UTF-8 可读"。
+- 本纪律**只针对仓库内容**，不改变企业加密策略本身，也不试图绕过或关闭加密客户端。
+- 若未来出现新的写入路径（如 IDE、脚本、同步盘），按 D2 兜底：守卫是唯一准入条件。
+
+## 7. 关联
+
+- 约定条目：`docs/03_工作方法与工程约定.md` §10
+- 会话启动：`docs/15_新会话启动指令.md`
+- 守卫脚本：`scripts/check_plaintext.py`
+- 守卫接入：`.github/workflows/project-integrity.yml`

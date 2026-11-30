@@ -4,6 +4,18 @@
 
 我们先研究开源社区、论坛和 GitHub 上用户实际遇到的问题，再核验成熟工具已经具备的能力，只补足真实存在的整合缺口，不重复造轮子。当前 TCP POC 已有确定性 PCAP 生成器和双引擎基准脚本，等待可用 CI/主机执行。
 
+## ⚠️ 仓库明文纪律（硬性）
+
+宿主装有企业文档透明加密（Esafenet Cobra DocGuard）：**在 Windows NTFS 上写出的文档类文件会落盘成密文**，一旦提交，GitHub 上的仓库内容就是不可读的。
+
+因此本仓库的硬性纪律是：
+
+1. **所有研发在 WSL（ext4）内进行**，工作面 `~/work/netparse-ops-lab`；Windows 侧副本只读。
+2. **提交前必须过明文守卫**：`python3 scripts/check_plaintext.py` 退出码非 0 禁止提交（CI 同款守卫）。
+3. `git add/commit/push` 一律在 WSL 内执行。
+
+背景、判定口径与历史密文恢复来源：[docs/22_仓库明文与WSL工作纪律.md](docs/22_仓库明文与WSL工作纪律.md)
+
 ## 当前工作
 
 **TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC**
