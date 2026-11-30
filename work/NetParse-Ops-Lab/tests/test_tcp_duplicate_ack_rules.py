@@ -266,8 +266,8 @@ def test_sack_scoreboard_keeps_unacknowledged_blocks_across_ack_advancement():
                     options=[{"kind": 5, "name": "SACK", "value": [
                         {"left": 701, "right": 751}
                     ]}]),
-        # Only the new extension should qualify as SACK duplicate-ACK evidence.
-        _tcp_packet(9, 9, client, server, 101, 601, ["ACK"], 1024,
+        # The window changes again; only the new SACK extension should qualify.
+        _tcp_packet(9, 9, client, server, 101, 601, ["ACK"], 512,
                     options=[{"kind": 5, "name": "SACK", "value": [
                         {"left": 751, "right": 801}
                     ]}]),
