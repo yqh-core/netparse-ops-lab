@@ -85,3 +85,10 @@
 - 当前源码可定位到 [TcpReassembly.cpp](https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/src/TcpReassembly.cpp)：约 2307–2327 行检查该方向是否已经收到 FIN/RST，若已关闭则忽略后续包；约 2696–2736 行设置 gotFinOrRst、清理 out-of-order fragment list，并在相应条件下关闭连接。该源码路径解释了实现为何对 FIN 后数据敏感。
 - 因此本项目不应复制 PcapPlusPlus 的重组器，也不应声称其处理一定违反 RFC。我们的最小价值是先把“文件顺序先看到 FIN”与“payload 序列空间真的位于 FIN 之后”区分开，并将相关包号、序列区间和限制展示给运维人员。
 - Wireshark 官方 TCP Analysis 已能识别 out-of-order 情况（包括 SYN/FIN 控制段的序列分析）；本项目的验收必须将新增提示与同一 PCAP 的 TShark tcp.analysis.out_of_order / tcp.seq / tcp.len / tcp.flags.fin 输出对拍。若成熟工具已能完整回答用户问题，应优先复用其结果，而不是保留重复规则。
+
+
+### 独立的工程参考（非独立用户需求）
+
+- Wireshark contributor Lekensteyn 的公开技术笔记（文档标注 DRAFT，描述 Wireshark 3.2.x 架构）明确指出：TCP segment 可能乱序，尤其 out-of-order FIN 可能导致错误重组，并链接到历史 Bug 16289。原始 Bugzilla 页面当前无法由本次检索环境打开，因此只把这条笔记作为二级技术线索，不声称已核实 Bug 16289 的当前状态或修复版本。
+- 参考：[Wireshark dissection and reassembly notes](https://github.com/Lekensteyn/wireshark-notes/blob/master/doc/wireshark-dissection-and-reassembly.md)，尤其其 TCP reassembly 问题列表。
+- 这条资料不能算第二个独立用户需求，但进一步说明 FIN/乱序交互是 TCP 重组的已知工程边界。当前官方用户指南也明确说明 out-of-order reassembly 是可配置项，且丢包、捕获起点、不同 PDU 边界会影响重组结果。

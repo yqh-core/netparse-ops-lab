@@ -61,3 +61,6 @@
 
 ## Competitor source review update
 PcapPlusPlus maintainer reply on #1979 (2025-10-01) explicitly says current TCP reassembly does not support data arriving after FIN and that delayed cleanup is nontrivial. Source inspection confirms direction-level gotFinOrRst guard around TcpReassembly.cpp lines 2307–2327 and FIN/RST close/fragment cleanup around 2696–2736. Wireshark already offers TCP out-of-order analysis; TShark comparison is mandatory before treating our heuristic as an actual gap.
+
+## Additional technical corroboration
+A Wireshark contributor's DRAFT architecture note for Wireshark 3.2.x also documents that out-of-order FIN can lead to incorrectly reconstructed streams and links historical Bug 16289. The Bugzilla page was not accessible in this research session, so this is secondary engineering evidence only, not a verified current bug status or independent user-demand sample.
