@@ -39,6 +39,12 @@ Wireshark/TShark, Zeek, Suricata, Arkime, Malcolm, PcapPlusPlus, GoPacket and Pc
 - License, maintenance, privacy and deployment risks are recorded.
 - The first development slice is small, reusable and tied to a reproducible operator task.
 
+## Latest competitor audit (2026-11-30)
+
+See `docs/research/competitor_source_audit_2026-11-30.md`. PcapAnalyzer source review confirms a mature pattern: one-pass TShark `-T ek` streaming, per-conversation TCP evidence aggregation, detectors and test separation. This is a benchmark, not an approved dependency. Next compare the same authorized PCAP and operator task across Wireshark/TShark, PcapAnalyzer and NetParse; measure session ranking, anomaly-to-frame traceability, guidance quality, runtime, memory and cancellation.
+
+A newly found PCAP anonymization issue is recorded separately as a research lead; it is not a TCP fault-diagnosis requirement.
+
 ## Current evidence slice
 
 See docs/research/market_signal_evidence_2026-11-30.md. It contains recent and historical community/GitHub cases and a direct product reference. The sample is not statistically representative and does not yet establish a final priority order.
