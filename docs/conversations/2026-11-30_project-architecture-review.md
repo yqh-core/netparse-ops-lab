@@ -109,3 +109,19 @@ GitHub 原活动工作树 README、TCP_FIELD_COVERAGE、IMPLEMENTATION_PLAN、re
 - 四个 Python matrix jobs 与 project-state job 全部在约 3 秒内完成 failure；五个步骤列表为空、`logs_url` null；parser Python 3.10 与 project-state 日志下载均 404 BlobNotFound。
 - 每个 GitHub Check Run 新增 `annotations_count=1` 线索，但当前 connector 不返回 annotation 内容（summary/text 均 null），无法判断具体原因。需在 GitHub Actions UI 打开对应 job 检查顶部注释。
 - 因此 CI 继续 BLOCKED_UNKNOWN_STARTUP_FAILURE；本地 99 passed 不代表 CI 已执行或通过。
+
+
+## 2026-11-30 · 用户再次校准：市场调研驱动的工具整合
+
+### 用户原话
+
+> 所以我说过我们主要是要基于我们在开源社区，论坛，GitHub调研市场，基于我们的调研数据，做数通解析的工具整合，这样才有意义，因为这些调研数据才是市场检验过的，真正需要的，满足实际网络故障排查需要的，而不是自己埋头苦干，偏离实际。
+
+### 决策与执行
+
+- 当前产品主线改为 MARKET-01：市场问题核验与开源工具整合。
+- 之前提出的八个 TCP 场景未经过独立市场验证，只保留为研究假设，不作为固定开发清单。
+- 2026-11-27 的 389 条登记保留为研究资料池；它混合产品、GitHub 候选、RFC、字段、测试和样例，不能当作 389 条用户需求。
+- 新增 2026-11-30 市场证据摘录，记录 Reddit、GitHub Issues、Server Fault 和成熟竞品的现有能力。
+- 产品开发需先完成用户问题、现有工具、整合缺口的映射；不再围绕协议完整度或自拟功能列表推进。
+- 既有 TCP 代码和 Schema 保留为可复用基础，不删除、不再为完整性本身继续扩张。
