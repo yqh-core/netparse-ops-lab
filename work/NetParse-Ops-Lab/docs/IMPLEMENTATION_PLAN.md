@@ -45,9 +45,16 @@ Expand versioned Golden inputs and authorized corpus evidence; independently run
 
 ## IANA TCP Option registry and exhaustive boundary matrix — 2026-11-30
 
-- Added `netparse/protocols/tcp_option_registry.py` as a versioned mapping of the complete Kind space against the IANA snapshot last updated 2026-11-12.
+- Added `netparse/protocols/tcp_option_registry.py` as a versioned mapping of the complete Kind space against the IANA snapshot last updated 2026-11-12, including IANA deployment notes for RFC 3692 experimental, unauthorized reserved, and incompatible assigned codepoints.
 - Added `docs/TCP_OPTION_REGISTRY_2026-11-12.json` with all 256 Kind records, names, registration classes and IANA length rules.
-- Parser registry name/status lookup and explicit numeric fixed-length checks now use the central mapping rather than inline ad-hoc range branches.
+- Parser registry name/status lookup and explicit numeric fixed-length checks now use the central mapping rather than inline ad-hoc range branches. Parsed Option records carry `iana_note` where IANA publishes material deployment cautions.
 - Added independent all-256 status assertions, JSON mirror parity, exhaustive 65,024 Kind×Length cases, representative truncation cases across every length-coded Kind, plus EOL/NOP/padding tests.
-- Local active-workspace validation: 98 passed / 1 skipped; `compileall` passed; committed TShark 4.6.6 Golden comparison remains 10 frames / 0 value differences / 0 byte-position differences / 0 frame differences (22 engine-only coverage fields).
+- Local active-workspace validation: 99 passed / 1 skipped; `compileall` passed; committed TShark 4.6.6 Golden comparison remains 10 frames / 0 value differences / 0 byte-position differences / 0 frame differences (22 engine-only coverage fields).
 - These tests prove the tested mapping and structural boundary behavior; unsupported option semantics remain raw-only. M1 remains IN_PROGRESS.
+
+
+### IANA deployment-note refinement
+
+- The IANA footnote for Kinds 253/254 is preserved in each parsed Option record: explicit experiments only, not implementation defaults, and IANA notes improper use in shipping products.
+- Reserved Kinds with known unauthorized use and Kind 28's incompatible deployment note are also exposed as `iana_note` in the parsed Option record.
+- This communicates registry context only; it does not label an observed packet as malicious or establish root cause.

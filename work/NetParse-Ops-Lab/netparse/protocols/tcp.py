@@ -57,6 +57,7 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
         registry_entry = tcp_option_registry_entry(kind)
         name = registry_entry["name"]
         iana_status = registry_entry["iana_status"]
+        iana_note = registry_entry["iana_note"]
 
         add_field(fields,"Option Kind", "TCP Option", abs_offset, off, 8, raw[:1], kind, description=name, spec=TCP_SPEC)
         add_field(fields,"Option Length", "TCP Option", abs_offset, off+1, 8, raw[1:2], length, unit="bytes", description="Total option length including Kind and Length", spec=TCP_SPEC)
@@ -148,7 +149,10 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
                 diag(diagnostics,"warning","TCP_FAST_OPEN_OUTSIDE_SYN","TCP Fast Open option outside SYN","RFC 7413 requires Fast Open options without the SYN flag to be ignored.")
         else:
             add_field(fields,"Option Value","TCP Option",abs_offset,off+2,len(value_bytes)*8,value_bytes,hx(value_bytes),description="Raw option-specific data; decoder not yet implemented for this Kind/Length",spec=TCP_SPEC,status="raw")
-        options.append({"kind":kind,"name":name,"length":length,"value":decoded,"raw_hex":hx(value_bytes),"iana_status":iana_status})
+        option_record = {"kind":kind,"name":name,"length":length,"value":decoded,"raw_hex":hx(value_bytes),"iana_status":iana_status}
+        if iana_note:
+            option_record["iana_note"] = iana_note
+        options.append(option_record)
         expected = TCP_OPTION_FIXED_LENGTHS
         if kind in expected and length != expected[kind]:
             diag(diagnostics,"warning","TCP_OPTION_LENGTH_UNEXPECTED","Unexpected TCP option length",f"{name} (Kind {kind}) requires length {expected[kind]}, observed {length}.")

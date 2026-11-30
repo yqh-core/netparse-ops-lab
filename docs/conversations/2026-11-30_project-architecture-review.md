@@ -93,3 +93,11 @@ GitHub 原活动工作树 README、TCP_FIELD_COVERAGE、IMPLEMENTATION_PLAN、re
 - 本地 Python 3.13.5 pytest：98 passed / 1 skipped；skip 为 live TShark 不可用。`compileall` 通过。TShark 4.6.6 committed Golden 10 帧：0 value mismatch / 0 byte-position mismatch / 0 frame mismatch，22 engine-only fields。
 - 明确边界：本地验证不是 GitHub Actions 通过证据；Actions 仍需可读 steps/logs。该测试不表示为全部已分配 Options 实现语义解码；未支持项保持 raw-only。
 - 下一步：扩展版本化 Golden 与授权真实语料；在可用环境执行 live TShark；完成 Python 3.10–3.13 clean install matrix。M1/NP-M1-01 保持 IN_PROGRESS。
+
+
+### IANA deployment-caveat refinement (same work package)
+
+- Re-read the current IANA TCP Parameters entry. In addition to the status classes, the IANA footnote for experimental Kinds 253/254 says these are only for explicitly configured experiments, MUST NOT be shipped as implementation defaults, and have been improperly used in shipping products.
+- `tcp_option_registry_entry` now exposes an `iana_note` for those Kinds, Kinds 31–33/70/76–78 with known unauthorized deployments, and Kind 28 with incompatible deployments. `parse_options` carries the note into its per-option output record.
+- Added tests for note content and propagation. Local active-workspace verification is now 99 passed / 1 skipped; compileall passed; TShark Golden remains 0/0/0 for 10 frames.
+- A caveat is registry metadata only; it is not a verdict about the captured traffic.

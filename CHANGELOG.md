@@ -5,9 +5,10 @@
 ### Added
 - Versioned IANA TCP Option Kind registry snapshot (last updated 2026-11-12), covering all 256 Kind values with names, length rules and registration classes.
 - Central TCP Option registry classification and exhaustive 65,024 Kind × Length boundary cases, representative truncation cases for every length-coded Kind, and EOL/NOP padding checks.
+- Per-option IANA deployment notes for experimental, unauthorized-reserved and incompatible-assignment codepoints.
 
 ### Verification
-- Local active workspace: 98 passed / 1 skipped; compileall passed.
+- Local active workspace: 99 passed / 1 skipped; compileall passed.
 - TShark 4.6.6 committed Golden: 10 frames; 0 value mismatch / 0 byte-position mismatch / 0 frame mismatch; 22 engine-only coverage fields.
 - No product version bump or release tag. GitHub Actions remains blocked before readable job steps/logs; CI is not green.
 

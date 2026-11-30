@@ -492,6 +492,15 @@ def test_iana_tcp_option_registry_classification_covers_all_256_kinds():
             expected = "Assigned"
         assert entry["kind"] == kind
         assert entry["iana_status"] == expected, (kind, entry)
+        if kind in {253, 254}:
+            assert "MUST NOT be shipped" in entry["iana_note"]
+            assert "improper use" in entry["iana_note"]
+        elif kind in known_unauthorized:
+            assert "without proper assignment" in entry["iana_note"]
+        elif kind == 28:
+            assert "incompatible" in entry["iana_note"]
+        else:
+            assert entry["iana_note"] is None
 
     assert known_unauthorized <= reserved
     assert reserved | unassigned | experimental | incompatible | (set(range(256)) - reserved - unassigned - experimental - incompatible) == set(range(256))
@@ -499,6 +508,22 @@ def test_iana_tcp_option_registry_classification_covers_all_256_kinds():
     for invalid in (-1, 256, True, 1.5, "34"):
         with pytest.raises(ValueError):
             tcp_option_registry_entry(invalid)
+
+
+def test_experimental_and_conflicting_tcp_option_notes_reach_parsed_option_records():
+    from netparse.protocols.tcp import parse_options
+
+    for kind, expected_phrase in (
+        (253, "MUST NOT be shipped"),
+        (254, "improper use"),
+        (31, "without proper assignment"),
+        (28, "incompatible"),
+    ):
+        fields = []
+        diagnostics = []
+        parsed = parse_options(bytes((kind, 2)), 0, fields, diagnostics)
+        assert parsed[0]["kind"] == kind
+        assert expected_phrase in parsed[0]["iana_note"]
 
 
 def test_versioned_iana_tcp_option_registry_json_mirror_is_complete():

@@ -93,3 +93,8 @@ M1 remains IN_PROGRESS.
 - This verifies registry classification and parser boundary safety for the tested matrix; it does not implement semantic decoding for every assigned option or prove full TCP conformance.
 
 M1 remains IN_PROGRESS.
+
+
+## Registry deployment notes
+
+The current IANA table includes more than a status label. Parsed Option records carry `iana_note` for the significant deployment caveats: Kinds 253/254 are only for explicitly configured experiments, must not ship as implementation defaults, and IANA notes improper use in shipping products; Kinds 31–33/70/76–78 are reserved despite known unauthorized deployments; Kind 28 is assigned but has incompatible deployments. These notes are source metadata, not a claim that a captured packet is malicious or non-compliant by itself.

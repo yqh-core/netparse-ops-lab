@@ -103,9 +103,26 @@ def tcp_option_registry_entry(kind: int) -> dict:
     else:
         name = f"Unassigned Option {kind}"
 
+    if kind in TCP_OPTION_EXPERIMENTAL:
+        iana_note = (
+            "IANA: use only for explicitly configured experiments; MUST NOT be shipped "
+            "as an implementation default. IANA also records improper use of these "
+            "codepoints in shipping products."
+        )
+    elif kind in TCP_OPTION_KNOWN_UNAUTHORIZED:
+        iana_note = (
+            "IANA records deployment without proper assignment; prefer an IANA-assigned "
+            "codepoint to avoid future compatibility conflicts."
+        )
+    elif kind in TCP_OPTION_KNOWN_INCOMPATIBLE:
+        iana_note = "IANA records deployments incompatible with this option's documented use."
+    else:
+        iana_note = None
+
     return {
         "kind": kind,
         "name": name,
         "iana_status": status,
         "length_rule": TCP_OPTION_LENGTH_RULES.get(kind),
+        "iana_note": iana_note,
     }
