@@ -110,3 +110,18 @@
 - GoPacket: <https://github.com/google/gopacket>; tcpassembly.go blob `e9a376170127c7db170d3a6d0f2ee84fb1ba6f4c`; issues #1106/#444/#112.
 - Arkime: <https://arkime.com/index>; <https://github.com/arkime/arkime>.
 - NetParse: service.py `6f30c4c726c174a2bdf25dfdfb80938aa34f7e51`; pcap.py `1376fbec00d79c69a03d7f7f7d9f5e62d9c8918a`; stream.py `71cad8c9b94e4d98523fb2e4dda0ee6d71ed8db4`; sessions.py `ac1b3bfa48c82de48e296d86472c14f4f564dec7`; engines/tshark.py `bd6e5730f4c6ee59428693190a3a4af0970cfe2a`; tests/test_stream_reassembly.py `3bcb69692b0c40c32cbb22e7104da05a2334e2b8`.
+
+
+## 9. 竞品重组生命周期二次核验（2026-11-30）
+
+复核 PcapPlusPlus 当前 master 的 `Packet++/header/TcpReassembly.h`（<https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/header/TcpReassembly.h>）后，补充一个不能只看旧 issue 的实现细节：
+
+- TCP 重组器在乱序数据到达时会先在内部排队；若缺失数据直到对向新报文或连接结束仍未到达，会在回调数据中注明缺失字节数。
+- 连接被 FIN/RST 关闭后，连接信息不会立即删除；源码解释延迟清理是为了在 FIN 到达后还能检测迟到报文。
+- 配置暴露 `closedConnectionDelay`、`maxNumToClean` 和 `maxOutOfOrderFragments`，分别控制关闭连接保留时间、单次清理批量和每条流保留的乱序片段数。
+
+这与 PcapPlusPlus #1979 的 v25.05 使用者报告并不矛盾：issue 记录的是当时版本/配置下 FIN 后续数据的实际失败；当前 master 头文件体现了后续设计提供的连接延迟清理与乱序缓存控制。不能把当前 master 的文档反向套到历史 v25.05，也不能仅凭头文件声明就宣称实现所有 FIN 交错均无缺陷。后续必须锁定精确 release/commit，读实现与测试并用确定性 PCAP 复核。
+
+GoPacket #1106 的使用者报告称长时间运行 12 小时后，`reassembly.Stream` 与连接对象分别累积到约 5600 万和 5790 万个 in-use object。它不是通用性能基准，但足以说明一次性吞吐测试不能替代长时状态生命周期/回收测试。
+
+**对 NetParse 的可执行启示**：FIN/RST 状态不能简单收到关闭标志就立即释放；要测试迟到数据、对向新数据触发缺口关闭、连接四元组复用、超时清理、每流乱序缓存上限和全局活动流上限。资源策略必须与重组语义一起验收，不能为降低 RSS 牺牲证据正确性。

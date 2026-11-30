@@ -100,7 +100,78 @@ def test_duplicate_ack_delta_is_soft_and_carries_the_rule():
     delta = report["soft_deltas"][0]
     assert delta["class"] == "duplicate_acks"
     assert "window" in delta["reason"].lower()
-    assert "identical (seq, ack, window)" in delta["reason"]
+    assert "RFC 5681" in delta["reason"]
+    assert "SACK" in delta["reason"]
+
+
+def test_duplicate_ack_delta_preserves_frame_level_evidence():
+    ts_observation = {
+        "frame": "77",
+        "timestamp": "123.456",
+        "seq_raw": "400",
+        "ack_raw": "900",
+        "window_raw": "4096",
+        "sack_count": "1",
+        "sack_left_edges": "1000",
+        "sack_right_edges": "1200",
+        "window_update": False,
+        "payload_length": 0,
+        "tcp_flags": "0x0010",
+    }
+    report = parity.compare(
+        {"sessions": [_np(duplicate_acks=0, duplicate_ack_observations=[])]},
+        {"streams": [_ts(duplicate_acks=1,
+                         duplicate_ack_observations=[ts_observation])]},
+    )
+    evidence = report["rows"][0]["duplicate_ack_evidence"]
+    assert evidence["netparse"] == []
+    assert evidence["tshark"][0]["frame"] == "77"
+    assert evidence["tshark"][0]["sack_left_edges"] == "1000"
+
+
+def test_tshark_facts_spools_output_and_collects_ack_context(monkeypatch, tmp_path):
+    import subprocess
+
+    values = {field: "" for field in parity.TSHARK_FIELDS}
+    values.update({
+        "frame.number": "77",
+        "frame.time_epoch": "123.456",
+        "tcp.stream": "0",
+        "ip.src": "10.0.0.1",
+        "tcp.srcport": "1000",
+        "ip.dst": "10.0.0.2",
+        "tcp.dstport": "2000",
+        "tcp.len": "0",
+        "tcp.flags": "0x0010",
+        "tcp.seq_raw": "400",
+        "tcp.ack_raw": "900",
+        "tcp.window_size_value": "4096",
+        "tcp.options.sack.count": "1",
+        "tcp.options.sack_le": "1000",
+        "tcp.options.sack_re": "1200",
+        "tcp.analysis.duplicate_ack": "1",
+    })
+    captured = {}
+
+    def fake_run(cmd, stdout, stderr, timeout, check):
+        captured["cmd"] = cmd
+        captured["timeout"] = timeout
+        stdout.write(("\t".join(values[field] for field in parity.TSHARK_FIELDS) + "\n").encode())
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(parity, "_find_tshark", lambda: "tshark-test")
+    monkeypatch.setattr(parity, "_version", lambda _exe: "TShark test build")
+    monkeypatch.setattr(parity.subprocess, "run", fake_run)
+
+    facts = parity.tshark_facts(tmp_path / "sample.pcap", timeout=23)
+    assert captured["timeout"] == 23
+    assert "-E" in captured["cmd"] and "occurrence=a" in captured["cmd"]
+    assert "aggregator=," in captured["cmd"]
+    observation = facts["streams"][0]["duplicate_ack_observations"][0]
+    assert observation["frame"] == "77"
+    assert observation["ack_raw"] == "900"
+    assert observation["sack_count"] == "1"
+    assert observation["window_raw"] == "4096"
 
 
 def test_gap_delta_on_unknown_base_is_a_blind_spot_not_a_disagreement():

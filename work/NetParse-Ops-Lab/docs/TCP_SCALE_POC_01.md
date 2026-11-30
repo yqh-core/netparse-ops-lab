@@ -1,6 +1,6 @@
 # TCP-SCALE-POC-01 — 可复现基准工具与运行规程
 
-状态：EXECUTED（10 / 100 / 500 MiB 三档已实测，parity 达成；生产引擎仍未选定）  
+状态：EXECUTED（10 / 100 / 500 MiB 三档均有实测；Python / TShark ingestion parity 仅在 10 / 100 MiB 成立；500 MiB Python 路径 MemoryError；生产引擎仍未选定）  
 日期：2026-11-30（执行）/ 2026-11-30（本次补录）  
 产品版本不变：v0.3.1 Preview
 
@@ -91,7 +91,7 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 | 100 MiB | `c4ecd310100452bee009e0c13ff72fb8147735d770014c20514f8fb29e231783` |
 | 500 MiB | `35cb8b778d28a3d899278a8692b720f4760c8080e206a83204f5314be5b2be7f` |
 
-会话数在三档中恒为 **66**（合成样本的流数量固定），Python 与 TShark 两侧的 `packet_count` / `tcp_packet_count` / `session_count` **逐档完全一致**。
+合成样本三档预期均为 **66** 条会话。10 / 100 MiB 两档 Python 与 TShark 的 packet / session 计数实测一致；500 MiB 的 Python 进程未完成，因此该档只有 TShark 的 66 条会话结果，**没有双边 parity 结果**。
 
 ### 7.2 本轮修掉的两个 harness 缺陷
 
@@ -100,16 +100,16 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 
 ### 7.3 可以下的结论
 
-- **现架构的瓶颈是内存而不是 CPU**：全量内存路径的峰值 RSS 与抓包体积近似线性（10 MiB→300 MiB、100 MiB→2.74 GiB，约 27x 放大）。流式路径的 RSS 与体积基本无关（18.5–19.6 MiB，三档几乎不变）。
+- **现架构的主要可见瓶颈是内存**：全量内存路径峰值 RSS 约为输入 PCAP 的 28–30 倍（10 MiB→300 MiB、100 MiB→2.74 GiB）；TShark 路径本次实测约 18.5–18.7 MiB RSS。该结论仅适用于这套合成语料与本机环境，不能外推为所有真实抓包的固定资源曲线。
 - **500 MiB 是当前架构在本机的硬边界**：按实测线性外推需约 13.7 GiB，超出本机 8 GB；实测在 6 GB 地址空间上限下直接 MemoryError。流式路径在同样输入上完成，RSS 仍为 18.7 MiB。
-- **正确性上两侧等价（在本合成样本上）**：报文数与会话数三档全一致，说明 NetParse 现有会话分析的结果与 TShark 会话划分在合成语料上没有分歧。
+- **有限 ingestion parity**：10 / 100 MiB 的 packet count 与 session count 一致；500 MiB Python MemoryError，不能判断该档双边计数是否一致。即便 10 / 100 MiB 通过，也不代表 TCP finding / stream reassembly 语义等价。
 
 ### 7.4 仍然不能下的结论（解释边界不变）
 
-- 以上只是 **ingestion/吞吐/内存** 的对比，**不能**据此宣称两者 TCP 诊断语义等价：重组口径、连接代际、重复 ACK、快重传、乱序、缺口、零窗口、RTT 等 finding 尚未做逐条对照。
+- 规模 POC 与发现级 POC 是两组不同证据。发现级报告现已对 1667 条连接比较硬事实与 TCP finding，结果为 0 hard mismatch、197 soft delta、30 blind；详见 `TCP_FINDING_PARITY.md`。软差异还需逐帧归因，不能等同于语义完全相同。
 - 合成样本不含 IPv6、PCAPNG 多接口、截断包、复杂 TCP Options、真实双向应用数据与长时间 soak。
-- TShark 4.2.2 与仓库 Golden 基线（4.6.6）版本不同；本次只用它做计数与内存对照，不参与字段级对拍。
-- **生产解析引擎仍未选定**：本轮证据说明"流式是方向"，不等于"TShark 就是生产内核"。
+- TShark 规模基准版本为 4.2.2；发现级对照及仓库 Golden 的工具版本须分别记录，版本不同不能混作同一验收结果。
+- **生产解析引擎仍未选定**：本轮证据支持继续研究流式架构，不等于 TShark 已成为生产内核。
 
 ### 7.5 归档范围
 
@@ -118,8 +118,7 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 ## 8. 下一步的进展：TCP 发现级对照已完成
 
 `TCP-FINDING-PARITY-01` 已执行：1667 条连接（合成 133 + 现场 1534），**hard mismatch 0 处**，
-197 处 soft delta 全部可归因到两侧判定规则差异，30 处为抓包本身不支持的结论（中途抓包无 ISN）。
+197 处 soft delta 按类别标记为规则/口径差异，但尚未全部逐帧归因；30 处为抓包本身不支持的结论（中途抓包无 ISN）。
 详情与产品级发现（K3 重复 ACK 判定过严）见 `work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md`。
 
-本工作包剩余未完成项：重复 ACK 规则决策与 ADR、分片/扩展头/隧道与多点抓包纳入对照、
-以及"是否基于已证明等价的 TShark 路径构建流式适配器"的决策。**生产解析引擎仍未选定。**
+本工作包剩余未完成项：按 RFC 5681 修正基础重复 ACK 条件后，对原授权现场样本重跑并逐帧归因 78 条 duplicate-ACK soft delta；评估/实现 SACK 新信息例外；补足 FIN/RST 重组 oracle、取消/超时/临时文件清理和长时状态回收；再决定是否构建流式 adapter。**生产解析引擎仍未选定。**

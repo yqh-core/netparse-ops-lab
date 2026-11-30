@@ -2,7 +2,7 @@
 
 **基于真实网络运维问题，整合成熟开源工具的数通抓包与协议分析平台。**
 
-我们先研究开源社区、论坛和 GitHub 上用户实际遇到的问题，再核验成熟工具已经具备的能力，只补足真实存在的整合缺口，不重复造轮子。当前 TCP POC 已有确定性 PCAP 生成器和双引擎基准脚本，等待可用 CI/主机执行。
+我们先研究开源社区、论坛和 GitHub 上用户实际遇到的问题，再核验成熟工具已经具备的能力，只补足真实存在的整合缺口，不重复造轮子。当前 TCP 规模 POC 已执行：10/100 MiB 的 Python/TShark 报文与会话计数一致；500 MiB 时 Python 全量内存路径在 6 GB 地址空间限制下 MemoryError。发现级对照覆盖 1,667 条连接，仍有 197 个规则差异和 30 个抓包盲点；重复 ACK 规则正在按 RFC 5681 纠偏，现场逐帧归因尚待重跑。
 
 ## ⚠️ 仓库明文纪律（硬性）
 
@@ -25,6 +25,7 @@
 - [TCP 工具市场问题与竞品源码审计](docs/research/tcp_tool_competitor_audit_2026-11-30.md)
 - [直接竞品源码审查与新增 PCAP 工作流线索](docs/research/competitor_source_audit_2026-11-30.md)
 - [TCP-SCALE-POC-01 运行规程与验收边界](work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md)
+- [TCP 发现级对照与逐帧证据报告](work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md)
 - [可复用的数通协议工具整合方法论](docs/21_数通协议工具市场驱动整合方法论.md)
 - [已有 389 条研究登记资料](docs/research/network_protocol_analysis_research_register_2026-11-27_TEXT-EXTRACT.txt)
 - [当前研发总控台](docs/11_长期研发总控台.md)

@@ -65,3 +65,31 @@ After the code push, commit 21ebe39b63a6e651b7d5bc2a8be905df224d4aba changed onl
 - Each of the five GitHub check runs reports `annotations_count=1`; check-run summary/text are null, and the connected GitHub integration does not expose the annotation body. The annotation must be inspected in GitHub Actions UI.
 - No evidence shows pytest or the project-state validator actually ran. Root cause remains unknown; CI stays `BLOCKED_NO_STEPS_OR_LOGS` / `BLOCKED_UNKNOWN_STARTUP_FAILURE`.
 - Run links: https://github.com/yqh-core/netparse-ops-lab/actions/runs/46341298953 and https://github.com/yqh-core/netparse-ops-lab/actions/runs/46341298605.
+
+
+## 公开仓库后恢复执行与当前专题 PR 状态（2026-11-30）
+
+此前 82 次 private-repository workflow run 在 runner/step 可见之前失败。此后仓库按所有者决策改为 public（ADR-15），Actions 开始实例化可读步骤，并暴露出真实的 clean-checkout packaging 错误：setuptools flat-layout 同时发现 web/golden/samples/netparse/artifacts。该缺陷通过 commit `60c1dc82cac936bc31e11b20ef2b684cdf2e98b1` 修复。
+
+### 已验证的绿色基线
+
+commit `60c1dc8` 的绿色检查记录（后续由 commit `02884da` 写入 state）：
+- Project integrity / project-state job：9 个步骤，含 plaintext guard；
+- Parser CI：Python 3.10、3.11、3.12、3.13 四个矩阵；
+- 每个 Python job 执行 editable install、全量 pytest 和已提交的 TShark golden baseline replay；
+- WSL 本地基线另记录 113 passed，golden value/offset differences 为 0。
+
+这证明旧的启动阻塞在上述基线阶段已缓解，不应继续把全仓 CI 一概写成 BLOCKED_UNKNOWN_STARTUP_FAILURE。
+
+### 当前 PR #2（RFC 5681 duplicate ACK 修正）
+
+- PR：<https://github.com/yqh-core/netparse-ops-lab/pull/2>
+- Head branch：`fix/tcp-ack-semantic-evidence-2026-11-30`
+- 本轮查询该 head commit 的 workflow-runs 和 combined-status 接口均返回空数组；当前无法证明 PR checks 已启动或已通过。
+- 因此当前 PR 状态保持 **PENDING_CI**。不要从 `60c1dc8` 的绿色结果推断 PR #2 绿色；也不要将空状态解释成失败。
+- 下一步：确认 PR checks 是否出现；若失败，读取 job steps/logs/annotations 后针对根因修复。只有完整 pytest、golden replay、plaintext guard 通过后才能合并。
+
+链接：
+- Baseline packaging fix: <https://github.com/yqh-core/netparse-ops-lab/commit/60c1dc82cac936bc31e11b20ef2b684cdf2e98b1>
+- Green baseline state: <https://github.com/yqh-core/netparse-ops-lab/commit/02884da91fb90abb7395944207ca7421e05721bd>
+- Current TCP correction PR: <https://github.com/yqh-core/netparse-ops-lab/pull/2>
