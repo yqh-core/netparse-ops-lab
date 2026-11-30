@@ -40,3 +40,7 @@ Not proved:
 ## Links
 - Parser CI run: https://github.com/yqh-core/netparse-ops-lab/actions/runs/46337903467
 - Project integrity run: https://github.com/yqh-core/netparse-ops-lab/actions/runs/46337903498
+
+
+## Additional docs-only push observation
+After the code push, commit 21ebe39b63a6e651b7d5bc2a8be905df224d4aba changed only project documentation/state. It triggered Project integrity run 46338038311, whose project-state job 141582837762 also failed with steps=null and logs_url=null. This confirms the same no-readable-step signature on a documentation-only push; it still does not identify the cause. Do not infer that the validator ran.

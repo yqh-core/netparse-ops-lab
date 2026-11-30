@@ -74,7 +74,17 @@
       "steps": null,
       "logs_url": null,
       "job_logs_download": "404 BlobNotFound",
-      "diagnosis": "Unknown pre-step failure; no evidence that parser tests ran."
+      "diagnosis": "Unknown pre-step failure; no evidence that parser tests ran.",
+      "documentation_only_commit_run": {
+        "commit": "21ebe39b63a6e651b7d5bc2a8be905df224d4aba",
+        "project_integrity_run": 46338038311,
+        "project_integrity_job": 141582837762,
+        "conclusion": "failure",
+        "steps": null,
+        "logs_url": null,
+        "job_log_download": "not retried; same pre-step failure signature",
+        "diagnosis": "A docs-only push also triggered a Project integrity job that failed without steps or logs; this does not identify the root cause."
+      }
     }
   },
   "execution": {
@@ -133,7 +143,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — on commit b01caa9c0d683c6df333ea5177aaff88810ce396, Parser CI run 46337903467 created four matrix jobs (Python 3.10–3.13), all failed within about 3 seconds with steps=null and logs_url=null; Project integrity run 46337903498 created its job and failed similarly. Step-list endpoint returned []; job-log download returned 404 BlobNotFound. No job step or parser test result is available, so do not attribute this to code/dependency failure or claim CI passes. Inspect repository Actions settings/runner/billing/permissions and run annotations before another rerun.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — Parser CI run 46337903467 created four Python 3.10–3.13 jobs, all failed within about 3 seconds with steps=null and logs_url=null; Project integrity run 46337903498 failed similarly. A subsequent docs-only push run 46338038311 also failed with steps=null/logs_url=null. Step-list endpoint returned [] and job-log downloads returned 404 BlobNotFound. No workflow step or parser test result is available; root cause remains unknown. Inspect Actions settings/runner/billing/permissions and annotations before another rerun.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -175,8 +185,8 @@
     {
       "id": "ACTIVE-WORKTREE-BLOB-ENCODING",
       "severity": "P1",
-      "status": "REPAIRED_IN_ACTIVE_WORKTREE_PENDING_READBACK",
-      "summary": "Active-worktree README, TCP_FIELD_COVERAGE, IMPLEMENTATION_PLAN and requirements blobs were non-UTF-8/opaque and differed from readable distribution contents. This commit restores reviewed UTF-8 active copies only.",
+      "status": "REPAIRED_AND_READBACK_VERIFIED",
+      "summary": "Active-worktree README, TCP_FIELD_COVERAGE, IMPLEMENTATION_PLAN and requirements had opaque/non-UTF-8 blobs; reviewed UTF-8 active copies were committed and each was successfully read back from GitHub.",
       "rule": "Keep historical src snapshots and published packages immutable; investigate original archive/source discrepancy separately."
     }
   ],
