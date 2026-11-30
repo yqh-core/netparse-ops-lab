@@ -277,3 +277,29 @@ def test_sack_scoreboard_keeps_unacknowledged_blocks_across_ack_advancement():
 
     assert [event["packet"] for event in events] == [5, 6, 9]
     assert events[-1]["duplicate_reason"] == "new_sack_information"
+
+
+
+def test_session_uses_previous_ack_window_even_when_previous_ack_number_was_reordered():
+    from netparse.sessions import analyze_sessions
+
+    client, server = ("10.4.0.1", 43000), ("10.4.0.2", 443)
+    packets = [
+        _tcp_packet(1, 1, client, server, 100, 0, ["SYN"], 4096),
+        _tcp_packet(2, 2, server, client, 500, 101, ["SYN", "ACK"], 4096),
+        _tcp_packet(3, 3, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(4, 4, server, client, 501, 101, ["ACK"], 4096, b"abcdefgh"),
+        # An older ACK is observed after the greatest ACK, but advertises the
+        # same window. It resets the duplicate run and becomes last-ACK window
+        # history; the next greatest ACK still meets RFC condition (e).
+        _tcp_packet(5, 5, client, server, 101, 500, ["ACK"], 4096),
+        _tcp_packet(6, 6, client, server, 101, 501, ["ACK"], 4096),
+    ]
+    session = analyze_sessions(packets)[0]
+    assert [event["packet"] for event in session["duplicate_ack_events"]] == [6]
+
+
+def test_rfc_base_predicate_allows_unchanged_zero_window_when_data_is_outstanding():
+    # RFC 5681 Section 2 does not list a non-zero advertised window as a
+    # requirement. Wireshark may use a stricter display heuristic.
+    assert _is_duplicate_ack_base_candidate((5000, 0), 5000, 0, True)
