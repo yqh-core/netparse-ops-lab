@@ -106,14 +106,20 @@ def _sack_information_delta(previous_ranges, sack_blocks, cumulative_ack: int = 
 
 
 def _is_duplicate_ack_base_candidate(previous_ack_window, ack: int, window_raw: int,
-                                     has_outstanding: bool,
+                                     has_outstanding: bool, greatest_ack: int | None,
                                      new_sack_information: bool = False) -> bool:
     """RFC 5681 §2 duplicate-ACK test, including its optional SACK alternative.
 
-    The base rule requires an unchanged advertised window. A sender that uses
-    SACK may also count an ACK carrying previously unknown SACK information.
+    The current ACK must equal the greatest cumulative ACK observed. The base
+    rule compares only the advertised-window value with the last incoming ACK;
+    the previous ACK number itself need not equal the current ACK. A sender
+    that uses SACK may alternatively signal previously unknown SACK information.
     SEG.SEQ equality is not part of either condition.
     """
+    ack_is_greatest = (
+        greatest_ack is not None
+        and _seq_delta(ack, greatest_ack) == 0
+    )
     if isinstance(previous_ack_window, (tuple, list)) and len(previous_ack_window) >= 2:
         previous_window_raw = previous_ack_window[1]
     else:
@@ -122,7 +128,11 @@ def _is_duplicate_ack_base_candidate(previous_ack_window, ack: int, window_raw: 
         previous_window_raw is not None
         and int(previous_window_raw) == int(window_raw)
     )
-    return bool(has_outstanding) and (unchanged_window or bool(new_sack_information))
+    return (
+        ack_is_greatest
+        and bool(has_outstanding)
+        and (unchanged_window or bool(new_sack_information))
+    )
 
 
 def _finding(severity, code, title, detail, recommendation, packet_indices):
@@ -361,6 +371,7 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                             )
                             if is_pure_ack and _is_duplicate_ack_base_candidate(
                                     prev, m["ack"], m["window_raw"], has_outstanding,
+                                    greatest_ack=greatest_ack,
                                     new_sack_information=new_sack_information):
                                 duplicate_run[src]+=1
                                 duplicate_ack_events.append({
