@@ -53,3 +53,8 @@
 - Latest code/test commit: e8ff0eed2391c4dffc8e063b18ab3e56b5530e0d.
 - Parser CI run 46350375925 and Project integrity run 46350437293 again failed before runner assignment; every job has runner_id=0, empty runner_name and steps=[].
 - Four regression tests are present in source, but none has executed. All automated verification remains BLOCKED/UNKNOWN.
+
+## Latest exact-code CI observation
+- Parser CI run 46350492614 for the four Python versions and Project integrity run 46350492675 both failed before runner assignment; all jobs have runner_id=0, empty runner_name and steps=[].
+- Latest branch project-state run 46350552504 has the same 0-step failure shape.
+- The four regression tests are committed, but no test process has executed. Do not treat these as code failures or PASS results.

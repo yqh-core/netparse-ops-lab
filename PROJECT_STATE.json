@@ -76,10 +76,10 @@
     },
     "latest_actions_diagnostic": {
       "commit": "e8ff0eed2391c4dffc8e063b18ab3e56b5530e0d",
-      "parser_ci_run": 46350375925,
+      "parser_ci_run": 46350492614,
       "parser_jobs": [
         {
-          "id": 141622290618,
+          "id": 141622655709,
           "name": "parser-tests (Python 3.10)",
           "conclusion": "failure",
           "runner_id": 0,
@@ -87,7 +87,7 @@
           "steps": []
         },
         {
-          "id": 141622290497,
+          "id": 141622656060,
           "name": "parser-tests (Python 3.11)",
           "conclusion": "failure",
           "runner_id": 0,
@@ -95,7 +95,7 @@
           "steps": []
         },
         {
-          "id": 141622290316,
+          "id": 141622656415,
           "name": "parser-tests (Python 3.12)",
           "conclusion": "failure",
           "runner_id": 0,
@@ -103,7 +103,7 @@
           "steps": []
         },
         {
-          "id": 141622290499,
+          "id": 141622656796,
           "name": "parser-tests (Python 3.13)",
           "conclusion": "failure",
           "runner_id": 0,
@@ -111,19 +111,19 @@
           "steps": []
         }
       ],
-      "project_integrity_run": 46350437293,
+      "project_integrity_run": 46350552504,
       "project_integrity_job": {
-        "id": 141622487327,
+        "id": 141622833807,
         "name": "project-state",
         "conclusion": "failure",
         "runner_id": 0,
         "runner_name": "",
         "steps": []
       },
-      "started_at": "2026-11-30T03:59:07Z",
-      "completed_at": "2026-11-30T03:59:50Z",
-      "logs": "All job step arrays empty; runner_id=0; runner_name empty; no usable logs.",
-      "diagnosis": "Latest exact-branch Parser CI and Project integrity attempts again failed before runner assignment. No pytest, compile or project-state validator executed. Root cause UNKNOWN."
+      "started_at": "2026-11-30T04:00:19Z",
+      "completed_at": "2026-11-30T04:00:52Z",
+      "logs": "All step arrays empty; runner_id=0; runner_name empty; no usable logs.",
+      "diagnosis": "Exact code/test commit Parser CI and latest branch project-state workflow again failed before runner assignment. No pytest, compile or project-state validator executed. Root cause UNKNOWN."
     },
     "field_schema_version": "1.0.0",
     "iana_tcp_option_registry": {
@@ -216,7 +216,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — TCP-OPS-02 PR #1 code/test head e8ff0eed2391c4dffc8e063b18ab3e56b5530e0d triggered Parser CI run 46350375925 (Python 3.10–3.13) and Project integrity run 46350437293. All five jobs failed before runner assignment (runner_id=0, empty runner_name, steps=[]). No tests or state validation executed; root cause UNKNOWN. PR remains DRAFT.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — TCP-OPS-02 PR #1 code/test commit e8ff0eed2391c4dffc8e063b18ab3e56b5530e0d triggered Parser CI run 46350492614 (Python 3.10–3.13); all four jobs failed before runner assignment (runner_id=0, empty runner_name, steps=[]). Latest Project integrity run 46350552504 also failed before steps. No tests or state validation executed; root cause UNKNOWN. PR remains DRAFT.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
