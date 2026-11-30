@@ -296,3 +296,15 @@ def test_tshark_frame_matches_netparse_positive_event_without_verbose_decision()
     )
     assert result["unattributed_count"] == 0
     assert result["both_classified_duplicate_ack"][0]["reason"] == "new_sack_information"
+
+
+
+def test_explicit_negative_netparse_decision_wins_over_conflicting_positive_event():
+    result = parity.attribute_duplicate_ack_frames(
+        [{"packet": 82, "duplicate_ack": False, "reason": "window_changed_without_new_sack"}],
+        [{"frame": "82", "ack_raw": "900"}],
+        [{"frame": 82, "duplicate_reason": "unchanged_ack_window"}],
+    )
+    assert result["attributed_tshark_only_count"] == 1
+    assert result["tshark_only_netparse_rejected"][0]["reason"] == "window_changed_without_new_sack"
+    assert result["both_classified_duplicate_ack"] == []
