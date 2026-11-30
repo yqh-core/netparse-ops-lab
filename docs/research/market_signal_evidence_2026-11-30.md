@@ -45,3 +45,13 @@
 - 对 PcapAnalyzer、Arkime、Malcolm、Zeek、Suricata 做同一工作流对照：导入 → 快速发现 → 会话定位 → 证据 → 下一步操作 → 导出。
 - 把每个用户问题映射到“现有工具已解决 / 可以组合解决 / 仍存在空白”；只把最后一类以及明显的整合痛点作为候选开发项。
 - 依据独立案例重复度、影响、现有方案不足、集成成本和许可/隐私风险排序；先确定一个最小集成切片再开发。
+
+## E. TCP 重组与性能专项证据（2026-11-30 补充）
+
+| ID | 来源 | 用户报告 | 含义 | 证据边界 |
+|---|---|---|---|---|
+| TCP-MS-008 | [PcapPlusPlus #1979](https://github.com/seladb/PcapPlusPlus/issues/1979) | 355 次现场 FTP 传输中 14 次提取数据不足；FIN 提前到达，之后仍有数据帧；双接口 TAP 采集 | FIN 到达顺序与后续 payload 必须纳入 TCP 重组回归 | 真实组件使用者案例；不是 NetParse 已复现缺陷 |
+| TCP-MS-009 | [PcapPlusPlus #1781](https://github.com/seladb/PcapPlusPlus/issues/1781) | 使用者建议减少 TCP 重组内存分配和复制以改善高流量性能 | 需要评估数据复制和内存分配成本 | 未提供统一基准，作为性能线索 |
+| TCP-MS-010 | [GoPacket #1106](https://github.com/google/gopacket/issues/1106) | 250k–550k TCP packets/s、0.7–2Gbps，持续 12 小时后对象数与内存持续增长 | 长时间、高包速率需要内存回收和压力测试 | 单一实现用户报告，不等于普遍市场问题 |
+| TCP-MS-011 | [GoPacket #444](https://github.com/google/gopacket/issues/444) | 533MB FTP 文件重组后内存约 78MB→877MB；第二次约 1.66GB | 大流重组峰值内存必须纳入验收 | 历史 issue，需当前版本复测 |
+| TCP-MS-012 | [GoPacket #112](https://github.com/google/gopacket/issues/112) | HTTP chunked response 后续 chunk 未继续从 TCP assembler 传递到 HTTP assembler | 需要明确 TCP 字节流与应用层 framing 的边界 | 历史 issue，作为边界测试线索 |
