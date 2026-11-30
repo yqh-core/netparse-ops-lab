@@ -135,3 +135,13 @@ No production engine change was made. No new feature is marked PRODUCTION_PASS.
 - Base: main `4c22a36566c25dca27dce3a5b3ffcef3d8f06705` (after PR #3)
 - Status at memo update: OPEN / CI PENDING.
 - Static test inventory: duplicate ACK 23, stream reassembly 19, finding parity 12. These are test function counts, not pass counts.
+
+
+## PR #4 final result
+
+- PR #4: <https://github.com/yqh-core/netparse-ops-lab/pull/4>
+- Merge commit: `69bf86e0c1f1e98ff061dfd02206b8a51389e863`
+- Parser CI run `46463143178`: Python 3.10–3.13 each 138 passed / 2 skipped; all golden value/position/frame diffs 0.
+- Project integrity run `46463143095`: state/JSON validation and plaintext guard passed.
+- First attempt had one duplicate-ACK helper failure; fixed by making greatest ACK an explicit predicate argument. The successful matrix proves this fix across all supported Python versions.
+- The authorized local field-PCAP rerun and live state/resource lifecycle tests remain open.
