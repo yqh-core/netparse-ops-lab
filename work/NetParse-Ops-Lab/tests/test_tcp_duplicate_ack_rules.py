@@ -8,48 +8,48 @@ from netparse.sessions import (
 
 
 def test_ack_and_advertised_window_match_with_outstanding_data():
-    assert _is_duplicate_ack_base_candidate((5000, 4096), 5000, 4096, True)
+    assert _is_duplicate_ack_base_candidate((5000, 4096), 5000, 4096, True, greatest_ack=5000)
 
 
 def test_segment_sequence_number_is_not_part_of_the_base_predicate():
     # SEG.SEQ is intentionally not an argument: RFC 5681 §2 does not list it
     # among the base duplicate-ACK conditions.
-    assert _is_duplicate_ack_base_candidate((5000, 4096), 5000, 4096, True)
+    assert _is_duplicate_ack_base_candidate((5000, 4096), 5000, 4096, True, greatest_ack=5000)
 
 
 def test_previous_ack_number_may_be_lower_if_advertised_window_is_unchanged():
     # RFC 5681 checks that the current ACK equals the greatest ACK seen on
     # the connection, but condition (e) compares only the advertised window
     # with the last incoming ACK. A delayed lower ACK does not change that.
-    assert _is_duplicate_ack_base_candidate((4000, 4096), 5000, 4096, True)
+    assert _is_duplicate_ack_base_candidate((4000, 4096), 5000, 4096, True, greatest_ack=5000)
 
 
 def test_window_change_is_not_duplicate_ack_without_new_sack_evidence():
-    assert not _is_duplicate_ack_base_candidate((5000, 4096), 5000, 2048, True)
+    assert not _is_duplicate_ack_base_candidate((5000, 4096), 5000, 2048, True, greatest_ack=5000)
 
 
 def test_advancing_ack_is_not_duplicate_ack():
-    assert not _is_duplicate_ack_base_candidate((5000, 4096), 6000, 4096, True)
+    assert not _is_duplicate_ack_base_candidate((5000, 4096), 6000, 4096, True, greatest_ack=5000)
 
 
 def test_no_outstanding_peer_data_is_not_duplicate_ack():
-    assert not _is_duplicate_ack_base_candidate((5000, 4096), 5000, 4096, False)
+    assert not _is_duplicate_ack_base_candidate((5000, 4096), 5000, 4096, False, greatest_ack=5000)
 
 
 def test_first_ack_has_no_previous_ack_window_to_compare():
-    assert not _is_duplicate_ack_base_candidate(None, 5000, 4096, True)
+    assert not _is_duplicate_ack_base_candidate(None, 5000, 4096, True, greatest_ack=5000)
 
 
 
 def test_new_sack_information_allows_duplicate_ack_when_window_changes():
     assert _is_duplicate_ack_base_candidate(
-        (5000, 4096), 5000, 2048, True, new_sack_information=True
+        (5000, 4096), 5000, 2048, True, greatest_ack=5000, new_sack_information=True
     )
 
 
 def test_window_change_without_new_sack_information_is_not_duplicate_ack():
     assert not _is_duplicate_ack_base_candidate(
-        (5000, 4096), 5000, 2048, True, new_sack_information=False
+        (5000, 4096), 5000, 2048, True, greatest_ack=5000, new_sack_information=False
     )
 
 
@@ -302,4 +302,4 @@ def test_session_uses_previous_ack_window_even_when_previous_ack_number_was_reor
 def test_rfc_base_predicate_allows_unchanged_zero_window_when_data_is_outstanding():
     # RFC 5681 Section 2 does not list a non-zero advertised window as a
     # requirement. Wireshark may use a stricter display heuristic.
-    assert _is_duplicate_ack_base_candidate((5000, 0), 5000, 0, True)
+    assert _is_duplicate_ack_base_candidate((5000, 0), 5000, 0, True, greatest_ack=5000)
