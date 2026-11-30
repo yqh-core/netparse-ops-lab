@@ -71,3 +71,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 21. [市场调研驱动的数通工具整合原则](20_市场调研驱动的数通工具整合原则.md)：需求证据分类、成熟开源工具复用原则和当前工作流程。
 22. [市场问题与开源工具证据摘录](research/market_signal_evidence_2026-11-30.md)：首轮社区/GitHub 用户问题和产品能力证据，明确证据等级与限制。
 23. [TCP 工具市场问题与竞品源码审计](research/tcp_tool_competitor_audit_2026-11-30.md)：TCP 用户问题、竞品源码/测试核验、当前实现差距和下一步 POC。
+
+- [TCP-SCALE-POC-01 可复现基准工具与运行规程](../work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md)：合成 PCAP 生成器、Python/TShark 流式入口对照、运行命令与验收边界。
