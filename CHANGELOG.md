@@ -29,7 +29,7 @@
   ciphertext before they were committed; the repository content on GitHub is readable again.
 - Added `docs/22_仓库明文与WSL工作纪律.md` with the hard discipline (D1-D6) and the
   detection/recovery references.
-- Added `scripts/check_plaintext.py` as a pre-commit and CI gate, and wired it into
+- Added `scripts/check_encrypted_artifacts.py` as a pre-commit and CI gate, and wired it into
   `.github/workflows/project-integrity.yml`.
 - Development now happens in the WSL working tree (`~/work/netparse-ops-lab`); the
   Windows-side copy is read-only.

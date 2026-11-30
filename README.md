@@ -11,7 +11,7 @@
 因此本仓库的硬性纪律是：
 
 1. **所有研发在 WSL（ext4）内进行**，工作面 `~/work/netparse-ops-lab`；Windows 侧副本只读。
-2. **提交前必须过明文守卫**：`python3 scripts/check_plaintext.py` 退出码非 0 禁止提交（CI 同款守卫）。
+2. **提交前必须过明文守卫**：`python3 scripts/check_encrypted_artifacts.py` 退出码非 0 禁止提交（CI 同款守卫）。
 3. `git add/commit/push` 一律在 WSL 内执行。
 
 背景、判定口径与历史密文恢复来源：[docs/22_仓库明文与WSL工作纪律.md](docs/22_仓库明文与WSL工作纪律.md)

@@ -9,32 +9,34 @@
   "results": [
     {
       "generated": {
-        "path": "artifacts/tcp-scale-poc/tcp-scale-10MiB.pcap",
-        "bytes": 10486412,
-        "packets": 8270,
-        "sha256": "d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124",
+        "path": "artifacts/tcp-scale-poc/tcp-scale-100MiB.pcap",
+        "bytes": 104858842,
+        "packets": 82579,
+        "sha256": "c4ecd310100452bee009e0c13ff72fb8147735d770014c20514f8fb29e231783",
         "payload_size": 1200
       },
       "engines": {
         "python": {
-          "packet_count": 8270,
+          "packet_count": 82579,
           "session_count": 66,
-          "tcp_packet_count": 8270,
+          "tcp_packet_count": 82579,
           "engine": "python",
-          "elapsed_seconds": 3.176214,
-          "packets_per_second": 2603.73,
-          "peak_rss_bytes": 314597376
+          "elapsed_seconds": 55.92721,
+          "packets_per_second": 1476.54,
+          "peak_rss_bytes": 2942992384
         },
         "tshark": {
-          "packet_count": 0,
+          "packet_count": 82579,
+          "session_count": 66,
+          "tcp_packet_count": 82579,
           "tshark_version": "TShark (Wireshark) 4.2.2 (Git v4.2.2 packaged as 4.2.2-1.1build3).",
           "engine": "tshark",
-          "elapsed_seconds": 2.900537,
-          "packets_per_second": 0.0,
-          "peak_rss_bytes": 20209664
+          "elapsed_seconds": 18.59065,
+          "packets_per_second": 4441.96,
+          "peak_rss_bytes": 19431424
         }
       },
-      "packet_count_parity": false
+      "packet_count_parity": true
     }
   ]
 }

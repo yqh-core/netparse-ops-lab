@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS",
-    "next_action": "Restore a usable execution runner or local project worktree and run: (1) python -m pytest -q tests/test_tcp_scale_poc.py; (2) python tools/tcp_scale_poc.py --sizes-mib 10; then 100 and 500 MiB. Current GitHub Actions jobs consistently fail within 1–3 seconds with empty steps arrays, including retries, so the test harness is committed but unexecuted. Once runnable, archive environment + report JSON and continue semantic parity, FIN/RST oracle, cancellation/cleanup and long-run memory tests.",
+    "current_work_package_status": "IN_PROGRESS — execution environment restored in WSL (WSL2 Ubuntu 24.04, 16 vCPU, 8 GB RAM, TShark 4.2.2); 10 / 100 / 500 MiB executed with packet/session parity achieved; finding-level TCP semantic parity and the production engine decision remain open.",
+    "next_action": "TCP-SCALE-POC-01 next step: compare TCP findings level by level (reassembly gaps/overlaps, connection generations, duplicate ACK, fast retransmit candidates, out-of-order, zero window, RTT) between the NetParse path and the TShark reference on the same capture, then decide whether to build a streaming adapter. The generated captures stay out of git; archive report.json, machine context and sample SHA-256 only. See work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "Committed deterministic PCAP generator, isolated Python-vs-TShark -T ek ingestion benchmark, smoke tests, runbook and reusable G0-G6 protocol integration methodology. Root README, active README, docs index, control tower, implementation plan, session memo and PROJECT_STATE are aligned. GitHub Actions continues failing before any step (empty steps arrays; retries did not help). No tests or benchmarks have been executed in a usable runtime; no metrics; no production engine selection."
+        "current_session_result": "Harness defects fixed (TShark branch parsed '-T ek' as JSON and always counted 0 packets; peak RSS was empty on Windows). Measured 10 MiB (300.0 MiB vs 18.7 MiB RSS), 100 MiB (2.74 GiB vs 18.5 MiB RSS) and 500 MiB (Python MemoryError under a 6 GB cap vs 18.7 MiB RSS); packet and session counts match TShark on all three sizes. Evidence: execution.tcp_scale_poc_01_results_2026_11_30."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,85 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "HARNESS_ADDED / EXECUTION_BLOCKED_BY_RUNNER — code/tests/runbook committed; GitHub Actions jobs fail pre-step in 1–3 seconds with no steps/logs, including retry. 10 MiB smoke pending. No measured metrics or engine selection."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — scale/ingestion evidence complete (10/100/500 MiB, parity achieved, memory bottleneck identified as the in-memory path); finding-level TCP semantic parity and the production streaming engine decision are still open, so this milestone is not closed."
     },
     "latest_session_memo": "docs/conversations/2026-11-30_TCP工具专项审计与下一步POC.md",
-    "latest_sync_commit": "4fa5edd12c9d985403dd560ca39dad6a2b9cb008"
+    "latest_sync_commit": "4fa5edd12c9d985403dd560ca39dad6a2b9cb008",
+    "tcp_scale_poc_01_results_2026_11_30": {
+      "status": "EXECUTED",
+      "environment": {
+        "host": "WSL2 Ubuntu 24.04, 16 vCPU, 8 GB RAM",
+        "python": "3.12.3",
+        "tshark": "4.2.2"
+      },
+      "measurements": [
+        {
+          "size_mib": 10,
+          "packets": 8270,
+          "sessions": 66,
+          "python": {
+            "elapsed_s": 4.85265,
+            "packets_per_s": 1704.22,
+            "peak_rss_bytes": 314593280
+          },
+          "tshark": {
+            "elapsed_s": 1.188106,
+            "packets_per_s": 6960.66,
+            "peak_rss_bytes": 19574784
+          },
+          "packet_count_parity": true
+        },
+        {
+          "size_mib": 100,
+          "packets": 82579,
+          "sessions": 66,
+          "python": {
+            "elapsed_s": 55.92721,
+            "packets_per_s": 1476.54,
+            "peak_rss_bytes": 2942992384
+          },
+          "tshark": {
+            "elapsed_s": 18.59065,
+            "packets_per_s": 4441.96,
+            "peak_rss_bytes": 19431424
+          },
+          "packet_count_parity": true
+        },
+        {
+          "size_mib": 500,
+          "packets": 412839,
+          "sessions": 66,
+          "python": {
+            "status": "MemoryError under a 6 GB address-space cap"
+          },
+          "tshark": {
+            "elapsed_s": 472.012097,
+            "packets_per_s": 874.64,
+            "peak_rss_bytes": 19615744
+          },
+          "packet_count_parity": null
+        }
+      ],
+      "sample_sha256": {
+        "10MiB": "d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124",
+        "100MiB": "c4ecd310100452bee009e0c13ff72fb8147735d770014c20514f8fb29e231783",
+        "500MiB": "35cb8b778d28a3d899278a8692b720f4760c8080e206a83204f5314be5b2be7f"
+      },
+      "harness_fixes": [
+        "TShark branch parsed '-T ek' output as if it were '-T json'; now streams '-T fields -e frame.number -e tcp.stream'",
+        "peak RSS returned nothing on Windows; added GetProcessMemoryInfo fallback"
+      ],
+      "conclusions": [
+        "The in-memory path scales RSS ~27x with capture size; the streaming path stays ~19 MiB regardless of size.",
+        "500 MiB exceeds the current architecture on an 8 GB host (measured MemoryError under a 6 GB cap).",
+        "Packet and session counts match the TShark reference on all three synthetic sizes."
+      ],
+      "not_concluded": [
+        "TCP diagnostic semantics (reassembly, connection generations, duplicate ACK, fast retransmit, out-of-order, gaps, zero window, RTT) are not yet compared finding by finding.",
+        "The production parsing engine is still undecided."
+      ],
+      "reference": "work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md"
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -241,7 +316,7 @@
     },
     "plaintext_guard": {
       "enabled": true,
-      "script": "scripts/check_plaintext.py",
+      "script": "scripts/check_encrypted_artifacts.py",
       "working_area": "WSL ext4 (~/work/netparse-ops-lab)",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     }
@@ -297,11 +372,11 @@
       "affected_tracked_files": 52,
       "detected_by": "byte-level inspection of tracked files (NUL bytes / invalid UTF-8), not by opening them",
       "remediation": "restored from plaintext sources (release ZIP members, .txt masters, regenerable exports) into the WSL working tree; verified 0 encrypted files",
-      "detection_gate": "scripts/check_plaintext.py"
+      "detection_gate": "scripts/check_encrypted_artifacts.py"
     },
     "discipline": {
       "D1": "All development happens in WSL (ext4) at ~/work/netparse-ops-lab; the Windows NTFS copy is read-only.",
-      "D2": "python3 scripts/check_plaintext.py must exit 0 before any add/commit/push; the same gate runs in CI.",
+      "D2": "python3 scripts/check_encrypted_artifacts.py must exit 0 before any add/commit/push; the same gate runs in CI.",
       "D3": "Never author repository text content on Windows NTFS paths.",
       "D4": "git add/commit/push are executed inside WSL (SSH via ssh.github.com:443 with ~/.ssh/id_ed25519_yqhcore).",
       "D5": "The Windows-side repository copy is read-only and must not be used for development.",

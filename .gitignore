@@ -19,3 +19,7 @@ secrets/
 .env
 .env.*
 !.env.example
+
+# Generated POC captures are large and reproducible: keep the report JSON and the
+# sample SHA-256 in git, never the capture files themselves.
+work/NetParse-Ops-Lab/artifacts/**/*.pcap

@@ -2,7 +2,7 @@
 """Deterministic TCP PCAP scale POC.
 
 Generates classic Ethernet/IPv4/TCP PCAP without third-party dependencies and
-benchmarks the current in-memory NetParse path against TShark -T ek streaming.
+benchmarks the current in-memory NetParse path against TShark -T fields streaming.
 This is an ingestion/performance harness, not a production engine selector.
 """
 from __future__ import annotations
@@ -227,20 +227,28 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
             raise RuntimeError("TShark is not installed or not on PATH")
         version = subprocess.run([exe, "--version"], capture_output=True,
                                  text=True, timeout=10, check=True).stdout.splitlines()[0]
-        proc = subprocess.Popen([exe, "-n", "-r", str(path), "-T", "ek"],
+        # Stream one line per packet; tcp.stream is the conversation index and is
+        # empty for non-TCP packets.  This keeps the parser memory-bounded and
+        # yields the same three metrics the Python engine reports.
+        proc = subprocess.Popen([exe, "-n", "-r", str(path), "-T", "fields",
+                                 "-e", "frame.number", "-e", "tcp.stream"],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, encoding="utf-8", errors="replace",
                                 bufsize=1)
         packet_count = 0
+        tcp_packet_count = 0
+        streams = set()
         try:
             assert proc.stdout is not None
             for line in proc.stdout:
-                if not line.strip():
+                line = line.rstrip("\n")
+                if not line:
                     continue
-                item = json.loads(line)
-                layers = item.get("layers")
-                if isinstance(layers, dict) and any(k.startswith("frame_") for k in layers):
-                    packet_count += 1
+                packet_count += 1
+                parts = line.split("\t")
+                if len(parts) >= 2 and parts[1]:
+                    tcp_packet_count += 1
+                    streams.add(parts[1])
             stderr = proc.communicate(timeout=timeout)[1]
             if proc.returncode:
                 raise RuntimeError(f"TShark exit {proc.returncode}: {stderr[-2000:]}")
@@ -248,7 +256,8 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
             proc.kill()
             proc.wait()
             raise
-        result = {"packet_count": packet_count, "tshark_version": version}
+        result = {"packet_count": packet_count, "session_count": len(streams),
+                  "tcp_packet_count": tcp_packet_count, "tshark_version": version}
     elapsed = time.perf_counter() - started
     result.update({"engine": engine, "elapsed_seconds": round(elapsed, 6),
                    "packets_per_second": round(result["packet_count"] / elapsed, 2)

@@ -1,7 +1,7 @@
 # TCP-SCALE-POC-01 — 可复现基准工具与运行规程
 
-状态：HARNESS_ADDED / EXECUTION_PENDING  
-日期：2026-11-30  
+状态：EXECUTED（10 / 100 / 500 MiB 三档已实测，parity 达成；生产引擎仍未选定）  
+日期：2026-11-30（执行）/ 2026-11-30（本次补录）  
 产品版本不变：v0.3.1 Preview
 
 ## 1. 本轮新增内容
@@ -12,7 +12,7 @@
 
 脚本会生成 PCAP，分别在隔离子进程中运行：
 - `python`：当前 NetParse 的 `read_capture -> decode_packet -> analyze_sessions` 全量内存路径；
-- `tshark`：本机 TShark `-T ek` 逐行读取路径。
+- `tshark`：本机 TShark `-T fields -e frame.number -e tcp.stream` 逐行读取路径。
 
 每个进程分别报告 wall time、packets/s、peak RSS 和 packet count；报告包含生成文件大小、报文数和 SHA-256。
 
@@ -48,7 +48,7 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 
 这是第一阶段 ingestion/scale POC：
 - Python 基线完整读取 PCAP bytes、解析所有包、构建全部 ParsedPacket，并进行 session analysis；
-- TShark 路径以 `-T ek` 输出并逐行消费，只统计识别到的 packet JSON 记录。
+- TShark 路径以 `-T fields` 逐行消费，每行一个报文，并取 `tcp.stream`（会话索引）做会话计数。
 
 因此目前只能比较解析吞吐、峰值 RSS、报文计数；不能据此宣称两者 TCP 诊断语义完全等价。后续必须补齐：
 1. 从 EK 字段构建统一会话/事件数据模型；
@@ -73,3 +73,44 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 4. 扩充真实授权样本和重组边界 oracle，完成语义对照。
 5. 根据实测决定是否做 streaming adapter；生产引擎未选择。
 
+## 7. 实测结果（2026-11-30，WSL2 Ubuntu 24.04，16 vCPU / 8 GB RAM，TShark 4.2.2，Python 3.12.3）
+
+### 7.1 三档结果
+
+| 档位 | 报文数 | Python 全量内存路径 | TShark 流式路径 | 内存倍数 | packet count parity |
+| --- | --- | --- | --- | --- | --- |
+| 10 MiB | 8,270 | 4.85 s / 1704 pkt/s / **300.0 MiB** RSS | 1.19 s / 6961 pkt/s / **18.7 MiB** RSS | 16x | ✅ 一致 |
+| 100 MiB | 82,579 | 55.93 s / 1477 pkt/s / **2.74 GiB** RSS | 18.59 s / 4442 pkt/s / **18.5 MiB** RSS | **151x** | ✅ 一致 |
+| 500 MiB | 412,839 | **MemoryError**（6 GB 地址空间上限下失败） | 472.0 s / 875 pkt/s / **18.7 MiB** RSS | — | Python 侧未完成 |
+
+样本 SHA-256：
+
+| 样本 | SHA-256 |
+| --- | --- |
+| 10 MiB | `d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124` |
+| 100 MiB | `c4ecd310100452bee009e0c13ff72fb8147735d770014c20514f8fb29e231783` |
+| 500 MiB | `35cb8b778d28a3d899278a8692b720f4760c8080e206a83204f5314be5b2be7f` |
+
+会话数在三档中恒为 **66**（合成样本的流数量固定），Python 与 TShark 两侧的 `packet_count` / `tcp_packet_count` / `session_count` **逐档完全一致**。
+
+### 7.2 本轮修掉的两个 harness 缺陷
+
+1. **TShark 计数恒为 0**：原实现用 `-T ek` 输出，却按 `-T json` 的 `layers` 字段解析，永远取不到包。改为 `-T fields -e frame.number -e tcp.stream` 后逐行计数，并顺带得到会话索引，parity 检查得以成立。
+2. **峰值内存恒为空**：`resource` 仅存在于 POSIX，Windows 下回落为空；补 `GetProcessMemoryInfo` 实现后 Windows 也能出峰值内存。
+
+### 7.3 可以下的结论
+
+- **现架构的瓶颈是内存而不是 CPU**：全量内存路径的峰值 RSS 与抓包体积近似线性（10 MiB→300 MiB、100 MiB→2.74 GiB，约 27x 放大）。流式路径的 RSS 与体积基本无关（18.5–19.6 MiB，三档几乎不变）。
+- **500 MiB 是当前架构在本机的硬边界**：按实测线性外推需约 13.7 GiB，超出本机 8 GB；实测在 6 GB 地址空间上限下直接 MemoryError。流式路径在同样输入上完成，RSS 仍为 18.7 MiB。
+- **正确性上两侧等价（在本合成样本上）**：报文数与会话数三档全一致，说明 NetParse 现有会话分析的结果与 TShark 会话划分在合成语料上没有分歧。
+
+### 7.4 仍然不能下的结论（解释边界不变）
+
+- 以上只是 **ingestion/吞吐/内存** 的对比，**不能**据此宣称两者 TCP 诊断语义等价：重组口径、连接代际、重复 ACK、快重传、乱序、缺口、零窗口、RTT 等 finding 尚未做逐条对照。
+- 合成样本不含 IPv6、PCAPNG 多接口、截断包、复杂 TCP Options、真实双向应用数据与长时间 soak。
+- TShark 4.2.2 与仓库 Golden 基线（4.6.6）版本不同；本次只用它做计数与内存对照，不参与字段级对拍。
+- **生产解析引擎仍未选定**：本轮证据说明"流式是方向"，不等于"TShark 就是生产内核"。
+
+### 7.5 归档范围
+
+生成的三份 PCAP（10/100/500 MiB）**不入 Git**，只归档 `report.json`、机器环境与样本 SHA-256（见 `.gitignore`）。

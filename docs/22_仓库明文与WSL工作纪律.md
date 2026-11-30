@@ -11,7 +11,7 @@
 | 现象 | 经宿主**写工具**落在 NTFS 上的文档类文件（`.md` `.txt` `.csv` `.html` `.json` `.py` 等）落盘即为**密文容器**：文件头后紧跟 NUL 字节，整文件不是合法 UTF-8 |
 | 传播路径 | 密文文件被 `git add` 后原样提交，**GitHub 上的仓库内容即为密文**，任何人 clone 都读不到 |
 | 影响范围 | 本仓库 248 个受控文件中 **52 个为密文**：教学文档（3 篇讲义 + RCA）、`src/NetParse-Ops-Lab-v0.3.0|v0.3.1` 快照内的全部文档与 `web/index.html`、`work/NetParse-Ops-Lab` 内的同类文件、`tools/i18n` 术语 CSV、research 文本提取件 |
-| 修复结果 | 明文来源还原（版本 ZIP 成员、纯文本源、合并教材源），**WSL 工作树复检 0 密文**，并由 `scripts/check_plaintext.py` 纳入 CI 强制守卫 |
+| 修复结果 | 明文来源还原（版本 ZIP 成员、纯文本源、合并教材源），**WSL 工作树复检 0 密文**，并由 `scripts/check_encrypted_artifacts.py` 纳入 CI 强制守卫 |
 
 > 教训：**密文是"提交上去才可见"的问题**。在 Windows 工作目录里测试全绿、文件也能正常打开，只有把字节单独拿出来看才会发现它根本不是文本。
 
@@ -28,15 +28,15 @@
 | 编号 | 纪律 | 执行方式 |
 | --- | --- | --- |
 | **D1** | **所有研发在 WSL 内进行** | 工作面固定为 `~/work/netparse-ops-lab`（ext4，不经加密层）。Windows 侧 NTFS 目录只作为只读参考与最终交付输出区 |
-| **D2** | **提交前必须过明文守卫** | `python3 scripts/check_plaintext.py` 退出码非 0 即**禁止** `git add/commit/push`。该守卫同时接入 CI（`.github/workflows/project-integrity.yml`） |
+| **D2** | **提交前必须过明文守卫** | `python3 scripts/check_encrypted_artifacts.py` 退出码非 0 即**禁止** `git add/commit/push`。该守卫同时接入 CI（`.github/workflows/project-integrity.yml`） |
 | **D3** | **禁止在 Windows NTFS 路径生成仓库内容** | 不在 NTFS 上生成或改写 `.md`/`.txt`/`.csv`/`.html` 等仓库文本；确需生成，写入 WSL |
 | **D4** | **提交动作在 WSL 内完成** | `git add` / `git commit` / `git push` 全部在 WSL 执行；SSH 走 `ssh.github.com:443` + `~/.ssh/id_ed25519_yqhcore`（宿主 `github.com` 主站 TLS 被拦，443 通道可用） |
 | **D5** | **Windows 侧副本只读** | Windows 目录中的仓库副本不再用于开发；如需查看，用 `\wsl.localhost\Ubuntu-24.04\home\yqh\work\netparse-ops-lab` 只读访问 |
-| **D6** | **新会话先做环境自检** | 新会话第一步确认工作面在 WSL 且 `scripts/check_plaintext.py` 通过，再谈业务 |
+| **D6** | **新会话先做环境自检** | 新会话第一步确认工作面在 WSL 且 `scripts/check_encrypted_artifacts.py` 通过，再谈业务 |
 
 ## 4. 明文守卫的判定口径
 
-`scripts/check_plaintext.py` 对每个受版本控制的文件判定：
+`scripts/check_encrypted_artifacts.py` 对每个受版本控制的文件判定：
 
 1. 文档类扩展名（`.md` `.txt` `.json` `.yml` `.yaml` `.csv` `.py` `.html` `.js` `.css` `.ps1` `.sh` `.ini` `.cfg` `.toml` `.xml`）：
    - 文件中**出现 NUL 字节** → 判定密文；
@@ -63,5 +63,32 @@
 
 - 约定条目：`docs/03_工作方法与工程约定.md` §10
 - 会话启动：`docs/15_新会话启动指令.md`
-- 守卫脚本：`scripts/check_plaintext.py`
+- 守卫脚本：`scripts/check_encrypted_artifacts.py`
 - 守卫接入：`.github/workflows/project-integrity.yml`
+
+## 8. 密文容器结构与还原校验方法（可复现）
+
+DocGuard 容器有固定头部（前 8 字节为魔数 `e0 a8 91 e7 d8 f2 05 ac`），其后包含**原始明文长度**字段：
+
+```
+偏移 0x00  e0 a8 91 e7 d8 f2 05 ac   魔数
+偏移 0x08  00 02                    版本/标志
+偏移 0x0c  00 10                    块大小标识（4096）
+偏移 0x0e  <2 字节大端>             原始明文长度
+其后      加密载荷 [+ 4096 字节对齐补零]
+```
+
+实测样本：
+
+| 文件 | 容器长度 | header 中的明文长度 | 还原文件长度 | 一致 |
+| --- | --- | --- | --- | --- |
+| `src/NetParse-Ops-Lab-v0.3.1/requirements.txt` | 4249 | `9900` = 153 | 153 | 是 |
+| `src/NetParse-Ops-Lab-v0.3.1/samples/SHA256SUMS.txt` | 4287 | `bf00` = 191 | 191 | 是 |
+| `src/NetParse-Ops-Lab-v0.3.1/web/index.html` | 54205 | `bdc3` = 50109 | 50109 | 是 |
+| `work/NetParse-Ops-Lab/SHA256SUMS.txt` | 8762 | `3a12` = 4666 | 4666 | 是 |
+
+**校验方法**：对每个密文文件读取 header 中的明文长度，与还原文件的字节数比对；一致即说明还原长度正确，再结合"结尾完整"（`</body></html>`、完整哈希行、完整依赖行）即可判定还原无损。
+
+本次 52 个文件的明文长度**逐一与容器 header 一致**，且全部以完整结构收尾。
+
+> 已知边界：容器载荷本身是加密的，**长度一致不能证明字节完全相同**。若某文件在作者侧的版本与所选明文来源不同，只能由作者用自己环境里的明文副本核对。
