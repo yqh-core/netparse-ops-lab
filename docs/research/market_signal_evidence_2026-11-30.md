@@ -77,3 +77,11 @@
 2. TCP_DATA_AFTER_FIN_CANDIDATE：同方向 payload 序列区间落在 FIN 序列位置之后或与之重叠；只作为候选，必须提醒核验连接代际、多接口合并、重传和端点状态。
 
 验收使用可重复合成 PCAP/报文序列：FIN 先于前序数据出现在文件中时只产生第一条提示；真正位于 FIN 序列位置之后的数据才产生第二条候选；FIN 携带 payload 时 FIN 序列位置应位于该 payload 之后。真实 MS-008 PCAP 未公开，因此不能宣称已在该现场样本复现。
+
+
+### MS-008 的维护者回复与源码路径复核
+
+- PcapPlusPlus 维护者在 2025-10-01 对 #1979 回复：当前 TCP reassembly 不支持 FIN 后仍到达的同方向数据；原因是收到 FIN 时需要清理已关闭流的资源，若延迟关闭则需等待一段时间，维护者明确指出这并不简单。该回复属于维护者对当前实现限制的直接说明，不等于对现场 TCP 规范问题的最终裁定。
+- 当前源码可定位到 [TcpReassembly.cpp](https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/src/TcpReassembly.cpp)：约 2307–2327 行检查该方向是否已经收到 FIN/RST，若已关闭则忽略后续包；约 2696–2736 行设置 gotFinOrRst、清理 out-of-order fragment list，并在相应条件下关闭连接。该源码路径解释了实现为何对 FIN 后数据敏感。
+- 因此本项目不应复制 PcapPlusPlus 的重组器，也不应声称其处理一定违反 RFC。我们的最小价值是先把“文件顺序先看到 FIN”与“payload 序列空间真的位于 FIN 之后”区分开，并将相关包号、序列区间和限制展示给运维人员。
+- Wireshark 官方 TCP Analysis 已能识别 out-of-order 情况（包括 SYN/FIN 控制段的序列分析）；本项目的验收必须将新增提示与同一 PCAP 的 TShark tcp.analysis.out_of_order / tcp.seq / tcp.len / tcp.flags.fin 输出对拍。若成熟工具已能完整回答用户问题，应优先复用其结果，而不是保留重复规则。

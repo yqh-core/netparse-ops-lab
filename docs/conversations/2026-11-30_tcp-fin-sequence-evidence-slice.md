@@ -58,3 +58,6 @@
 - Parser CI run 46350492614 for the four Python versions and Project integrity run 46350492675 both failed before runner assignment; all jobs have runner_id=0, empty runner_name and steps=[].
 - Latest branch project-state run 46350552504 has the same 0-step failure shape.
 - The four regression tests are committed, but no test process has executed. Do not treat these as code failures or PASS results.
+
+## Competitor source review update
+PcapPlusPlus maintainer reply on #1979 (2025-10-01) explicitly says current TCP reassembly does not support data arriving after FIN and that delayed cleanup is nontrivial. Source inspection confirms direction-level gotFinOrRst guard around TcpReassembly.cpp lines 2307–2327 and FIN/RST close/fragment cleanup around 2696–2736. Wireshark already offers TCP out-of-order analysis; TShark comparison is mandatory before treating our heuristic as an actual gap.
