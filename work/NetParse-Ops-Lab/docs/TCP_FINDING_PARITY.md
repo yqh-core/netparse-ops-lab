@@ -6,7 +6,7 @@
 
 ## 1. 目的与边界
 
-POC 只证明了「读得进来、算得一样快慢」。现场排障真正依赖的是**发现（finding）**：重传、乱序、重复 ACK、序列缺口、零窗口、RST/FIN。
+规模 POC 的 ingestion 证据只在 10 / 100 MiB 合成抓包上建立：两条 Python / TShark 路径的报文数与会话数一致；500 MiB 时 Python 路径在 6 GB 地址空间上限下 MemoryError，只有 TShark 路径完成。因此 500 MiB 不能声称双边 parity。现场排障真正依赖的是**发现（finding）**：重传、乱序、重复 ACK、序列缺口、零窗口、RST/FIN。
 如果两边对这些发现的判定不同，那么"用 TShark 对拍"就只是校验了字段，没校验了结论。
 
 因此本轮做的是**逐连接、逐发现类别**的对照，并把差异分成三类，避免"一个数字不一样"被笼统地当成 bug 或被笼统地忽略：
@@ -22,7 +22,7 @@ POC 只证明了「读得进来、算得一样快慢」。现场排障真正依�
 `work/NetParse-Ops-Lab/tools/tcp_finding_parity.py`
 
 - NetParse 侧：直接复用生产链路 `read_capture -> decode_packet -> analyze_sessions`，不另写一套判定。
-- TShark 侧：**单次流式** `-T fields` 取所需字段（报文数、载荷、标志位、以及 `tcp.analysis.*` 判定列），内存与抓包体积无关。
+- TShark 侧：单次 `-T fields` 扫描，字段输出写入临时文件后逐行读取；Python 侧不再用 `capture_output=True` 缓存整份字段文本。设置子进程超时，退出路径自动关闭临时文件。对重复 ACK 额外记录帧号、时间、SEQ、ACK、原始窗口、SACK block 与 Window Update 标记。
 - 连接配对键：`规范化四元组 + 初始序列号(ISN)`。四元组复用时双方都会切分代际，ISN 用于把同一代际对上；中途抓包双方都没有 ISN，同样能对上。
 - 输出：文本摘要 + `--json` 完整报告（逐连接明细，含 NetParse 独有指标）。
 - 回归测试：`work/NetParse-Ops-Lab/tests/test_tcp_finding_parity.py`（10 项，固定判定规则，不依赖抓包）。
@@ -35,7 +35,7 @@ POC 只证明了「读得进来、算得一样快慢」。现场排障真正依�
 | RST / FIN | 标志位事件 | 同 |
 | 零窗口 | 通告窗口为 0 的报文 | `tcp.analysis.zero_window` |
 | 重传 | 与已观测序列空间重叠（先到者为准） | 自身重组引擎分类，拆 fast/spurious |
-| 重复 ACK | 连续纯 ACK 的 **(seq, ack, window) 三元组必须完全相同**，且对端仍有未确认数据 | 确认号不前进即计一次 |
+| 重复 ACK | RFC 5681 `2 基础规则：纯 ACK、无 SYN/FIN、ACK 等于当前最大累计确认号、对端有未确认数据、通告窗口与上一 ACK 相同；SEG.SEQ 相等不是基础条件 | Wireshark 文档要求零 payload，非零且未变化的窗口**或**有效 SACK，且连接已建立、SYN/FIN/RST 关闭 |
 | 乱序 | 落在尚未到达的序列空间之前的段 | 相对其重组窗口 |
 | 缺口 | 序列空间实际缺口（`TCP_SEQUENCE_GAP_CANDIDATE` / `gap_regions_total`） | 推断丢包 `tcp.analysis.lost_segment` |
 | keep-alive | 零载荷 ACK 且 seq = SND.NXT-1，且有匹配响应 | 直接识别 keep-alive 模式 |
@@ -56,23 +56,43 @@ POC 只证明了「读得进来、算得一样快慢」。现场排障真正依�
 > 现场抓包按 `docs/16_安全与语料隐私治理.md` 留在本地语料目录，不入库；仓库只留工具、口径与聚合结论。
 
 **soft delta 分布**：重复 ACK 78、缺口证据 58、keep-alive 55、乱序 4、重传 2。
-POC 合成语料在改进口径后 soft delta 归零——说明此前 10/100 MiB 上那条 gap delta **不是**引擎分歧，而是两侧口径不同（NetParse 观测到缺口、TShark 推断丢包）。
+这些数字是差异类别统计，不代表全部差异的具体触发条件已被逐帧证明。POC 合成语料上 gap delta 为 0；现场 gap 类差异仍需按 ACK/SACK 与抓包起点解释。重复 ACK 的旧根因归因已撤回，新的帧级证据采集用于逐条确认，不能再写成“窗口更新导致漏报”。
 
 **blind 30 处**全部来自"中途抓包未见初始序列号"的流：NetParse 在没有 ISN 时不给出序列空间结论，而 TShark 仍会基于 ACK/SACK 推断丢包。这类差异**不是谁对谁错，而是抓包能否支撑该结论**。
 
-## 5. 本轮发现的产品级问题：重复 ACK 判定过严（K3）
+## 5. 重复 ACK 差异：撤回旧归因，按标准重新对拍（K3）
 
-证据：`127.0.0.1:3306 ↔ 127.0.0.1:50244` 等现场流，TShark 记 8 次重复 ACK，NetParse 记 0 次。
-根因（`netparse/sessions.py`）：NetParse 要求连续纯 ACK 的 **(seq, ack, window) 三元组完全相同**且对端仍有未确认数据，
-**接收端一旦做窗口更新，重复 ACK 计数即被清零**；TShark 只要求确认号不前进。
+实测基线：1667 条连接中 duplicate-ACK soft delta 共 78 条。此前报告将其归因于“窗口更新时重复计数被清零”，并称 TShark 只要求 ACK 不前进；**这一解释不符合 RFC 5681 与 Wireshark 文档，已撤回**。
 
-现场影响：**窗口更新期间发生的重复 ACK 会被漏报**——而"窗口更新 + 重复 ACK"正是快重传触发与接收窗口收缩的典型现场。
-这会让"重复 ACK / 快重传"类诊断在现场漏掉，而不是报多。
+### 5.1 标准与竞品规则核验
 
-建议（**待决策，未在本轮改判定规则**）：把重复 ACK 的判定拆成两个证据级别——
-- `duplicate_ack`（观察事实）：确认号未前进且存在未确认数据，**不要求窗口相同**；
-- `duplicate_ack_event`（RFC 5681 触发）：连续 3 次满足上一条，才升级为快重传候选。
-这样"事实"与"触发"分层，与项目既有"候选不下结论"的原则一致，且现场可用性更高。
+RFC 5681 `2 的基础重复 ACK 定义包含：接收 ACK 的一侧仍有未确认数据；ACK 不携带数据；SYN/FIN 关闭；ACK number 等于当前最大累计确认号；通告窗口与上一 ACK 相同。RFC 另允许支持 SACK 的 TCP 利用此前未知的 SACK 信息作为重复 ACK 依据。  
+Wireshark TCP Analysis 文档对其 Duplicate ACK 标记说明为：零 payload；非零且未变化的窗口，**或**有效 SACK；连接状态已建立；SYN/FIN/RST 未设置。它并不是“只要 ACK 不前进”。
+
+- RFC 5681 `2：<https://www.rfc-editor.org/rfc/rfc5681.html#section-2>
+- Wireshark User’s Guide — TCP Analysis：<https://www.wireshark.org/docs/wsug_html_chunked/ChAdvTCPAnalysis.html>
+
+### 5.2 已确认的 NetParse 规则问题与本次修正
+
+旧代码将连续 ACK 的 `(SEG.SEQ, ACK, window)` 三元组要求完全相同。RFC 5681 的基础定义没有把 SEG.SEQ 相等列为判定条件，因此这是 NetParse 额外收紧的条件，可能造成差异。本次代码只移除这一项额外限制：
+
+- 保留纯 ACK、无 SYN/FIN/RST、对端有可见未确认数据；
+- 保留 ACK 等于当前最大累计 ACK 的判断；
+- **保留通告窗口不变条件**；
+- 不把窗口变化自动算作重复 ACK；
+- SACK 新信息例外尚未实现，明确列为未完成能力。
+
+### 5.3 78 条差异的正确处理方式
+
+当前仍不能证明 78 条差异都由 SEG.SEQ 限制引起，也不能声称本次修改已经让现场计数与 TShark 一致。对拍工具已增强为记录两侧逐条证据：
+
+- frame number / timestamp；
+- raw SEG.SEQ / ACK / advertised window；
+- SACK block count / left edge / right edge；
+- TShark Window Update 标记；
+- NetParse 产生重复 ACK 事件的 frame 与 duplicate count。
+
+下一轮对原授权现场语料重跑后，按帧将差异归类为：SEG.SEQ 额外限制、SACK 新信息、窗口变化、未确认数据不可见、连接起点/观测位置偏差，或仍未解释。若不能逐帧对应，就保持 UNATTRIBUTED，不猜测根因。
 
 ## 6. 复现
 
@@ -80,12 +100,13 @@ POC 合成语料在改进口径后 soft delta 归零——说明此前 10/100 Mi
 cd work/NetParse-Ops-Lab
 python -m pytest -q tests/test_tcp_finding_parity.py
 python tools/tcp_finding_parity.py --pcap samples/tcp_ops_lab.pcap
-python tools/tcp_finding_parity.py --pcap <capture.pcap> --json out.json --fail-on-hard-mismatch
+python tools/tcp_finding_parity.py --pcap <capture.pcap> --json out.json --fail-on-hard-mismatch --tshark-timeout 900
 ```
 
 ## 7. 仍未完成
 
-- 对照只覆盖 TCP 固定头与常见 Options；IP 分片、IPv6 扩展头、隧道封装未纳入。
+- 对照只覆盖当前 parser 支持的 IPv4 / TCP 固定头与常见 Options；IP 分片、IPv6 扩展头、隧道封装未纳入。
+- NetParse 目前尚未实现 RFC 5681 的 SACK 新信息重复 ACK 例外；已采集 SACK 原始证据，但不能据此宣称 SACK 语义已等价。
 - 现场语料为**单机单点**抓包；多点关联、连接代际在多点抓包下的对照尚未做。
-- 与 Wireshark GUI 的逐帧可视化复核未做（当前只对比计数与判定列）。
-- **生产解析引擎仍未选定**；本轮结论是"两边在硬事实上等价"，不等于"可以换用 TShark"。
+- 与 Wireshark GUI 的逐帧可视化复核未做；当前是字段/事件对照，帧级输出用于下一轮调查。
+- **生产解析引擎仍未选定**；零 hard mismatch 仅说明已定义的硬事实集合一致，不等于 TCP finding 完全等价或可以换用 TShark。
