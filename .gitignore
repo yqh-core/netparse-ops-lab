@@ -10,3 +10,12 @@ Thumbs.db
 .idea/
 .vscode/
 *.tmp
+
+# Local-only data and credentials; reviewed synthetic/authorized PCAP samples remain trackable.
+local-data/
+private-corpus/
+artifacts/private/
+secrets/
+.env
+.env.*
+!.env.example

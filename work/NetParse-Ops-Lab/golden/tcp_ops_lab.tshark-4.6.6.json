@@ -1,0 +1,1049 @@
+{
+  "generator": "TShark (Wireshark) 4.6.6 (v4.6.6-0-g3a22c3ef473d).",
+  "pcap": "tcp_ops_lab.pcap",
+  "packets": [
+    {
+      "frame": 1,
+      "fields": {
+        "tcp.srcport": {
+          "show": "49152",
+          "pos": 34,
+          "size": 2
+        },
+        "tcp.dstport": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.port": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.stream": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.pnum": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.completeness": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.len": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.seq": {
+          "show": "0",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.seq_raw": {
+          "show": "1000",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.nxtseq": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.ack": {
+          "show": "0",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.ack_raw": {
+          "show": "0",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.hdr_len": {
+          "show": "40",
+          "pos": 46,
+          "size": 1
+        },
+        "tcp.flags": {
+          "show": "0x0002",
+          "pos": 46,
+          "size": 2
+        },
+        "tcp.window_size_value": {
+          "show": "64240",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size": {
+          "show": "64240",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.checksum": {
+          "show": "0xb6af",
+          "pos": 50,
+          "size": 2
+        },
+        "tcp.checksum.status": {
+          "show": "2",
+          "pos": 50,
+          "size": 0
+        },
+        "tcp.urgent_pointer": {
+          "show": "0",
+          "pos": 52,
+          "size": 2
+        },
+        "tcp.options": {
+          "show": "02:04:05:b4:03:03:07:04:02:01:08:0a:00:01:86:a0:00:00:00:00",
+          "pos": 54,
+          "size": 20
+        },
+        "": {
+          "show": "Timestamps",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.client.contiguity_count": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.server.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        }
+      }
+    },
+    {
+      "frame": 2,
+      "fields": {
+        "tcp.srcport": {
+          "show": "443",
+          "pos": 34,
+          "size": 2
+        },
+        "tcp.dstport": {
+          "show": "49152",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.port": {
+          "show": "49152",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.stream": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.pnum": {
+          "show": "2",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.completeness": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.len": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.seq": {
+          "show": "0",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.seq_raw": {
+          "show": "5000",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.nxtseq": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.ack": {
+          "show": "1",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.ack_raw": {
+          "show": "1001",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.hdr_len": {
+          "show": "40",
+          "pos": 46,
+          "size": 1
+        },
+        "tcp.flags": {
+          "show": "0x0012",
+          "pos": 46,
+          "size": 2
+        },
+        "tcp.window_size_value": {
+          "show": "65160",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size": {
+          "show": "65160",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.checksum": {
+          "show": "0x182d",
+          "pos": 50,
+          "size": 2
+        },
+        "tcp.checksum.status": {
+          "show": "2",
+          "pos": 50,
+          "size": 0
+        },
+        "tcp.urgent_pointer": {
+          "show": "0",
+          "pos": 52,
+          "size": 2
+        },
+        "tcp.options": {
+          "show": "02:04:05:64:03:03:08:04:02:01:08:0a:00:03:0d:40:00:00:00:00",
+          "pos": 54,
+          "size": 20
+        },
+        "": {
+          "show": "Timestamps",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.analysis": {
+          "show": "",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.client.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.server.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        }
+      }
+    },
+    {
+      "frame": 3,
+      "fields": {
+        "tcp.srcport": {
+          "show": "49152",
+          "pos": 34,
+          "size": 2
+        },
+        "tcp.dstport": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.port": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.stream": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.pnum": {
+          "show": "3",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.completeness": {
+          "show": "3",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.len": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.seq": {
+          "show": "1",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.seq_raw": {
+          "show": "1001",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.nxtseq": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.ack": {
+          "show": "1",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.ack_raw": {
+          "show": "5001",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.hdr_len": {
+          "show": "32",
+          "pos": 46,
+          "size": 1
+        },
+        "tcp.flags": {
+          "show": "0x0010",
+          "pos": 46,
+          "size": 2
+        },
+        "tcp.window_size_value": {
+          "show": "501",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size": {
+          "show": "64128",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size_scalefactor": {
+          "show": "128",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.checksum": {
+          "show": "0xc18c",
+          "pos": 50,
+          "size": 2
+        },
+        "tcp.checksum.status": {
+          "show": "2",
+          "pos": 50,
+          "size": 0
+        },
+        "tcp.urgent_pointer": {
+          "show": "0",
+          "pos": 52,
+          "size": 2
+        },
+        "tcp.options": {
+          "show": "01:01:08:0a:00:01:86:aa:00:03:0d:41",
+          "pos": 54,
+          "size": 12
+        },
+        "": {
+          "show": "Timestamps",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.analysis": {
+          "show": "",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.client.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.server.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        }
+      }
+    },
+    {
+      "frame": 4,
+      "fields": {
+        "tcp.srcport": {
+          "show": "49152",
+          "pos": 34,
+          "size": 2
+        },
+        "tcp.dstport": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.port": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.stream": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.pnum": {
+          "show": "4",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.completeness": {
+          "show": "7",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.len": {
+          "show": "44",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.seq": {
+          "show": "1",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.seq_raw": {
+          "show": "1001",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.nxtseq": {
+          "show": "45",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.ack": {
+          "show": "1",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.ack_raw": {
+          "show": "5001",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.hdr_len": {
+          "show": "32",
+          "pos": 46,
+          "size": 1
+        },
+        "tcp.flags": {
+          "show": "0x0018",
+          "pos": 46,
+          "size": 2
+        },
+        "tcp.window_size_value": {
+          "show": "501",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size": {
+          "show": "64128",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size_scalefactor": {
+          "show": "128",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.checksum": {
+          "show": "0x52f9",
+          "pos": 50,
+          "size": 2
+        },
+        "tcp.checksum.status": {
+          "show": "2",
+          "pos": 50,
+          "size": 0
+        },
+        "tcp.urgent_pointer": {
+          "show": "0",
+          "pos": 52,
+          "size": 2
+        },
+        "tcp.options": {
+          "show": "01:01:08:0a:00:01:86:ab:00:03:0d:41",
+          "pos": 54,
+          "size": 12
+        },
+        "": {
+          "show": "Timestamps",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.analysis": {
+          "show": "",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.client.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.server.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.payload": {
+          "show": "47:45:54:20:2f:68:65:61:6c:74:68:20:48:54:54:50:2f:31:2e:31:0d:0a:48:6f:73:74:3a:20:64:65:6d:6f:2e:65:78:61:6d:70:6c:65:0d:0a:0d:0a",
+          "pos": 66,
+          "size": 44
+        }
+      }
+    },
+    {
+      "frame": 5,
+      "fields": {
+        "tcp.srcport": {
+          "show": "49152",
+          "pos": 34,
+          "size": 2
+        },
+        "tcp.dstport": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.port": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.stream": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.pnum": {
+          "show": "5",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.completeness": {
+          "show": "15",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.len": {
+          "show": "44",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.seq": {
+          "show": "1",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.seq_raw": {
+          "show": "1001",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.nxtseq": {
+          "show": "45",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.ack": {
+          "show": "1",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.ack_raw": {
+          "show": "5001",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.hdr_len": {
+          "show": "32",
+          "pos": 46,
+          "size": 1
+        },
+        "tcp.flags": {
+          "show": "0x0018",
+          "pos": 46,
+          "size": 2
+        },
+        "tcp.window_size_value": {
+          "show": "501",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size": {
+          "show": "64128",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size_scalefactor": {
+          "show": "128",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.checksum": {
+          "show": "0x52f9",
+          "pos": 50,
+          "size": 2
+        },
+        "tcp.checksum.status": {
+          "show": "2",
+          "pos": 50,
+          "size": 0
+        },
+        "tcp.urgent_pointer": {
+          "show": "0",
+          "pos": 52,
+          "size": 2
+        },
+        "tcp.options": {
+          "show": "01:01:08:0a:00:01:86:ab:00:03:0d:41",
+          "pos": 54,
+          "size": 12
+        },
+        "": {
+          "show": "Timestamps",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.analysis": {
+          "show": "",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.client.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.server.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.payload": {
+          "show": "47:45:54:20:2f:68:65:61:6c:74:68:20:48:54:54:50:2f:31:2e:31:0d:0a:48:6f:73:74:3a:20:64:65:6d:6f:2e:65:78:61:6d:70:6c:65:0d:0a:0d:0a",
+          "pos": 66,
+          "size": 44
+        },
+        "tcp.segment_data": {
+          "show": "47:45:54:20:2f:68:65:61:6c:74:68:20:48:54:54:50:2f:31:2e:31:0d:0a:48:6f:73:74:3a:20:64:65:6d:6f:2e:65:78:61:6d:70:6c:65:0d:0a:0d:0a",
+          "pos": 66,
+          "size": 44
+        }
+      }
+    },
+    {
+      "frame": 6,
+      "fields": {
+        "tcp.srcport": {
+          "show": "443",
+          "pos": 34,
+          "size": 2
+        },
+        "tcp.dstport": {
+          "show": "49152",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.port": {
+          "show": "49152",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.stream": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.pnum": {
+          "show": "6",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.completeness": {
+          "show": "15",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.len": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.seq": {
+          "show": "1",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.seq_raw": {
+          "show": "5001",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.nxtseq": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.ack": {
+          "show": "45",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.ack_raw": {
+          "show": "1045",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.hdr_len": {
+          "show": "32",
+          "pos": 46,
+          "size": 1
+        },
+        "tcp.flags": {
+          "show": "0x0010",
+          "pos": 46,
+          "size": 2
+        },
+        "tcp.window_size_value": {
+          "show": "0",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size": {
+          "show": "0",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size_scalefactor": {
+          "show": "256",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.checksum": {
+          "show": "0xc34b",
+          "pos": 50,
+          "size": 2
+        },
+        "tcp.checksum.status": {
+          "show": "2",
+          "pos": 50,
+          "size": 0
+        },
+        "tcp.urgent_pointer": {
+          "show": "0",
+          "pos": 52,
+          "size": 2
+        },
+        "tcp.options": {
+          "show": "01:01:08:0a:00:03:0d:4a:00:01:86:ab",
+          "pos": 54,
+          "size": 12
+        },
+        "": {
+          "show": "Timestamps",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.analysis": {
+          "show": "",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.client.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.server.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "fields": {
+        "tcp.srcport": {
+          "show": "49152",
+          "pos": 34,
+          "size": 2
+        },
+        "tcp.dstport": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.port": {
+          "show": "443",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.stream": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.pnum": {
+          "show": "7",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.completeness": {
+          "show": "15",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.len": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.seq": {
+          "show": "45",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.seq_raw": {
+          "show": "1045",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.nxtseq": {
+          "show": "45",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.ack": {
+          "show": "1",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.ack_raw": {
+          "show": "5001",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.hdr_len": {
+          "show": "32",
+          "pos": 46,
+          "size": 1
+        },
+        "tcp.flags": {
+          "show": "0x0010",
+          "pos": 46,
+          "size": 2
+        },
+        "tcp.window_size_value": {
+          "show": "501",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size": {
+          "show": "64128",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size_scalefactor": {
+          "show": "128",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.checksum": {
+          "show": "0xc155",
+          "pos": 50,
+          "size": 2
+        },
+        "tcp.checksum.status": {
+          "show": "2",
+          "pos": 50,
+          "size": 0
+        },
+        "tcp.urgent_pointer": {
+          "show": "0",
+          "pos": 52,
+          "size": 2
+        },
+        "tcp.options": {
+          "show": "01:01:08:0a:00:01:86:ac:00:03:0d:4a",
+          "pos": 54,
+          "size": 12
+        },
+        "": {
+          "show": "Timestamps",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.analysis": {
+          "show": "",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.client.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.server.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        }
+      }
+    },
+    {
+      "frame": 8,
+      "fields": {
+        "tcp.srcport": {
+          "show": "443",
+          "pos": 34,
+          "size": 2
+        },
+        "tcp.dstport": {
+          "show": "49152",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.port": {
+          "show": "49152",
+          "pos": 36,
+          "size": 2
+        },
+        "tcp.stream": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.pnum": {
+          "show": "8",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.completeness": {
+          "show": "15",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.len": {
+          "show": "0",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.seq": {
+          "show": "1",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.seq_raw": {
+          "show": "5001",
+          "pos": 38,
+          "size": 4
+        },
+        "tcp.nxtseq": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.ack": {
+          "show": "45",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.ack_raw": {
+          "show": "1045",
+          "pos": 42,
+          "size": 4
+        },
+        "tcp.hdr_len": {
+          "show": "32",
+          "pos": 46,
+          "size": 1
+        },
+        "tcp.flags": {
+          "show": "0x0014",
+          "pos": 46,
+          "size": 2
+        },
+        "tcp.window_size_value": {
+          "show": "0",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size": {
+          "show": "0",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.window_size_scalefactor": {
+          "show": "256",
+          "pos": 48,
+          "size": 2
+        },
+        "tcp.checksum": {
+          "show": "0xc345",
+          "pos": 50,
+          "size": 2
+        },
+        "tcp.checksum.status": {
+          "show": "2",
+          "pos": 50,
+          "size": 0
+        },
+        "tcp.urgent_pointer": {
+          "show": "0",
+          "pos": 52,
+          "size": 2
+        },
+        "tcp.options": {
+          "show": "01:01:08:0a:00:03:0d:4b:00:01:86:ac",
+          "pos": 54,
+          "size": 12
+        },
+        "": {
+          "show": "Timestamps",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.client.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        },
+        "tcp.stream.server.contiguity_count": {
+          "show": "1",
+          "pos": 34,
+          "size": 0
+        }
+      }
+    },
+    {
+      "frame": 9,
+      "fields": {}
+    },
+    {
+      "frame": 10,
+      "fields": {}
+    }
+  ]
+}

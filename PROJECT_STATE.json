@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "last_updated": "2026-11-30",
+  "project": {
+    "name": "NetParse Ops Lab",
+    "repository": "yqh-core/netparse-ops-lab",
+    "default_branch": "main",
+    "visibility": "private",
+    "purpose": "Evidence-driven, field-level PCAP/PCAPNG analysis and network-operations troubleshooting."
+  },
+  "product_strategy": {
+    "primary_goal": "Finish TCP deeply before expanding to other network-operation protocols.",
+    "protocol_expansion_order": [
+      "DNS",
+      "DHCP",
+      "SNMP",
+      "OSPF",
+      "BGP"
+    ],
+    "non_goals_until_tcp_acceptance": [
+      "Do not implement full non-TCP analyzers before M6.",
+      "Do not select a production parser engine before M5 same-corpus comparison.",
+      "Do not report heuristic candidates as confirmed root causes."
+    ]
+  },
+  "baseline": {
+    "product_version": "0.3.1",
+    "release_track": "Preview",
+    "release_source_snapshot": "src/NetParse-Ops-Lab-v0.3.1",
+    "active_source_path": "work/NetParse-Ops-Lab",
+    "active_source_baseline_version": "0.3.1",
+    "prior_release_snapshots": [
+      "src/NetParse-Ops-Lab-v0.3.0",
+      "src/NetParse-Ops-Lab-v0.3.1"
+    ],
+    "tshark_reference_version": "4.6.6",
+    "committed_golden_capture_frames": 10,
+    "historical_independent_verification": "78 passed / 0 skipped; zero value, byte-position and frame mismatches for the committed 10-frame corpus",
+    "production_engine_selected": false,
+    "production_ready": false
+  },
+  "execution": {
+    "current_milestone": "M1",
+    "current_work_package": "NP-M1-01",
+    "current_work_package_status": "READY",
+    "next_action": "Inventory every TCP fixed-header field and IANA TCP Option Kind against v0.3.1 code, standards and Golden baseline; publish a frozen contract and gap matrix before implementation changes.",
+    "active_work_packages": [
+      {
+        "id": "ARCH-BASE-01",
+        "title": "Establish canonical baseline, active worktree and session synchronization control plane",
+        "status": "COMPLETED"
+      },
+      {
+        "id": "NP-M1-01",
+        "title": "Freeze TCP field contract and verify coverage matrix",
+        "status": "READY",
+        "priority": "P0",
+        "acceptance_reference": "docs/11_长期研发总控台.md"
+      },
+      {
+        "id": "ARC-BACKFILL-01",
+        "title": "Import remaining historical binary artifacts",
+        "status": "BACKLOG",
+        "priority": "P1",
+        "acceptance_reference": "docs/09_历史资料与制品追溯索引.md"
+      },
+      {
+        "id": "ARC-CHAT-01",
+        "title": "Import original QwenWork/ChatGPT conversation exports when available",
+        "status": "BLOCKED",
+        "blocker": "Original conversation export is not currently accessible; summaries must not be presented as raw transcripts."
+      }
+    ],
+    "milestone_status": {
+      "M1": "READY",
+      "M2": "PARTIAL — stream reassembly phase 1 delivered; full state-machine and real-corpus validation remain open.",
+      "M3": "BACKLOG",
+      "M4": "BACKLOG",
+      "M5": "BACKLOG",
+      "M6": "BACKLOG"
+    }
+  },
+  "project_controls": {
+    "source_of_truth_order": [
+      "PROJECT_STATE.json",
+      "docs/11_长期研发总控台.md",
+      "docs/07_路线图.md",
+      "docs/04_决策记录.md",
+      "docs/08_已知问题与修复建议.md",
+      "docs/09_历史资料与制品追溯索引.md",
+      "latest docs/conversations session memo"
+    ],
+    "github_issues_enabled": false,
+    "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
+    "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
+    "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
+    "ci_status": "Configured in this architecture commit; first Actions run must be checked before marking CI operational.",
+    "release_tags": [
+      "v0.1.0",
+      "v0.2.2",
+      "v0.3.0",
+      "v0.3.1",
+      "v0.3.1-lifecycle"
+    ],
+    "session_sync": {
+      "every_session_requires_commit": true,
+      "verify_commit_readback": true,
+      "update_project_state": true,
+      "update_session_memo": true,
+      "tag_only_for_accepted_milestone": true,
+      "startup_phrase": "按 GitHub 的项目计划和工作方法进行推进。"
+    }
+  },
+  "known_risks": [
+    {
+      "id": "K1",
+      "severity": "P0",
+      "status": "OPEN_FOR_NEXT_RELEASE",
+      "summary": "Starlette >= 1.0 TestClient may require httpx2; historical v0.3.0/v0.3.1 requirements only declared httpx.",
+      "rule": "Do not mutate historical release artifacts; validate both dependency paths in the active worktree before the next release."
+    },
+    {
+      "id": "K2",
+      "severity": "P1",
+      "status": "MITIGATED_BY_PROCESS",
+      "summary": "Temporary local working directories may be cleaned.",
+      "rule": "GitHub is the persistent baseline; every session must push outputs and project state before closeout."
+    }
+  ],
+  "archive_gaps": [
+    "ARC-01",
+    "ARC-02",
+    "ARC-03",
+    "ARC-04",
+    "ARC-05",
+    "ARC-06",
+    "ARC-07"
+  ],
+  "session_policy": {
+    "start": "Read current main HEAD, PROJECT_STATE.json, docs/README.md, docs/11, docs/13 and referenced work-package documents.",
+    "close": "Sync all code, tests, reports, artifacts, decisions and updated baseline; commit to GitHub; read back changed files; report exact commit and verification status.",
+    "failure": "If GitHub synchronization fails, mark PARTIAL or BLOCKED and retain an exact recovery package; never claim a successful sync."
+  }
+}

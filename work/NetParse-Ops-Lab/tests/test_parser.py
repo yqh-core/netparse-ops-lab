@@ -1,0 +1,372 @@
+from pathlib import Path
+import struct
+from netparse.pcap import read_capture, read_capture_file, CaptureError
+from netparse.decoder import decode_packet
+from netparse.sessions import analyze_sessions
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def packets():
+    return [decode_packet(p) for p in read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')]
+
+
+def test_sample_capture_and_protocol_stack():
+    ps=packets()
+    assert len(ps)==10
+    assert ps[0].protocol_stack == ['Ethernet II','IPv4','TCP','TLS (port heuristic; payload not decoded)']
+    assert ps[8].protocol_stack[-1].startswith('DNS (identified by port')
+    assert ps[9].protocol_stack[-1]=='ARP'
+
+
+def test_tcp_complete_fixed_header_fields_and_offsets():
+    p=packets()[0]
+    f={x.name:x for x in p.fields}
+    assert f['Source Port'].value==49152
+    assert f['Destination Port'].value==443
+    assert f['Sequence Number'].value==1000
+    assert f['Data Offset'].value==10
+    assert f['Data Offset'].bit_length==4
+    assert f['Data Offset'].byte_offset==46  # Ethernet 14 + IPv4 20 + TCP offset 12
+    assert f['Reserved'].bit_length==3
+    assert f['AE (Accurate ECN)'].bit_length==1
+    assert f['AE (Accurate ECN)'].bit_offset==46*8+7
+    assert f['Window'].value==64240
+    assert f['Checksum'].value == f"0x{p.tcp['checksum']:04X}"
+    assert p.tcp['checksum_status']=='valid'
+
+
+def test_tcp_options_all_common_options():
+    p=packets()[0]
+    opts=p.tcp['options']
+    assert [(o['kind'],o['name']) for o in opts]==[(2,'Maximum Segment Size'),(3,'Window Scale'),(4,'SACK Permitted'),(1,'NOP'),(8,'Timestamps')]
+    assert opts[0]['value']==1460
+    assert opts[1]['value']==7
+    assert opts[2]['value'] is True
+    assert opts[4]['value']['tsval']==100000
+
+
+def test_session_triage_and_contextual_window_scale():
+    ps=packets()
+    sessions=analyze_sessions(ps)
+    assert len(sessions)==1
+    s=sessions[0]
+    assert s['handshake']=='complete'
+    assert s['window_scaling_negotiated'] is True
+    assert [e['packet'] for e in s['zero_window_events']]==[6]
+    assert s['reset_packets']==[8]
+    assert s['retransmission_candidates']==[5]
+    # Window scale is negotiated in SYN for each sender and shown only as derived context.
+    assert ps[2].tcp['window_effective']==501*(2**7)
+    derived=[f for f in ps[2].fields if f.id=='window_effective']
+    assert derived and derived[0].status=='derived'
+
+
+def test_zero_window_and_rst_diagnostics():
+    ps=packets()
+    assert 'TCP_ZERO_WINDOW' in [d.code for d in ps[5].diagnostics]
+    assert 'TCP_RST' in [d.code for d in ps[7].diagnostics]
+
+
+def test_malformed_capture_is_rejected():
+    try:
+        read_capture(b'not a packet file')
+    except CaptureError as e:
+        assert 'Unrecognized' in str(e)
+    else:
+        assert False, 'expected CaptureError'
+
+
+def test_pcapng_minimal_epb():
+    # A little-endian section header, one Ethernet interface and one empty EPB frame.
+    def block(t,body):
+        n=12+len(body)
+        return struct.pack('<II',t,n)+body+struct.pack('<I',n)
+    shb_body=struct.pack('<IHHq',0x1A2B3C4D,1,0,-1)
+    idb_body=struct.pack('<HHI',1,0,65535)
+    frame=bytes.fromhex('00112233445566778899aabb0800')
+    padded=frame+b'\0'*((-len(frame))%4)
+    epb_body=struct.pack('<IIIII',0,0,1234567,len(frame),len(frame))+padded
+    raw=block(0x0A0D0D0A,shb_body)+block(1,idb_body)+block(6,epb_body)
+    ps=read_capture(raw)
+    assert len(ps)==1
+    assert ps[0].link_type==1
+    assert ps[0].timestamp==1.234567
+    assert ps[0].data==frame
+
+
+def test_ae_flag_is_parsed_in_reserved_octet_not_flags_octet():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[0]
+    frame=bytearray(raw.data)
+    frame[14+20+12] |= 0x01
+    raw.data=bytes(frame)
+    p=decode_packet(raw)
+    f={x.name:x for x in p.fields}
+    assert f['AE (Accurate ECN)'].value is True
+    assert f['AE (Accurate ECN)'].byte_offset==46
+    assert f['AE (Accurate ECN)'].bit_offset==46*8+7
+
+
+def test_invalid_data_offset_does_not_treat_header_bytes_as_payload():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[0]
+    frame=bytearray(raw.data)
+    frame[14+20+12] = 0x40  # Data Offset 4 words: invalid
+    raw.data=bytes(frame)
+    p=decode_packet(raw)
+    assert 'TCP_DATA_OFFSET_LT5' in [d.code for d in p.diagnostics]
+    assert p.tcp['payload_length']==0
+
+
+def test_invalid_tcp_option_length_is_reported_safely():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[0]
+    frame=bytearray(raw.data)
+    frame[14+20+20+1] = 1  # MSS Length must be 4; 1 is invalid (< 2)
+    raw.data=bytes(frame)
+    p=decode_packet(raw)
+    assert 'TCP_OPTION_LENGTH_INVALID' in [d.code for d in p.diagnostics]
+
+
+def test_reserved_option_value_is_preserved_as_raw():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[0]
+    frame=bytearray(raw.data)
+    frame[14+20+20] = 253
+    raw.data=bytes(frame)
+    p=decode_packet(raw)
+    assert p.tcp['options'][0]['kind']==253
+    assert p.tcp['options'][0]['name']=='RFC 3692 Experiment 1'
+    assert p.tcp['options'][0]['raw_hex']=='05 B4'
+
+
+def test_non_initial_ipv4_fragment_is_not_misparsed_as_tcp_header():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[3]
+    frame=bytearray(raw.data)
+    frame[14+6:14+8]=struct.pack('!H',1)  # fragment offset 1 (8 bytes)
+    raw.data=bytes(frame)
+    p=decode_packet(raw)
+    assert p.tcp is None
+    assert p.protocol_stack[-1]=='TCP Fragment Payload'
+    assert 'NON_INITIAL_FRAGMENT_NOT_DECODED' in [d.code for d in p.diagnostics]
+
+
+def test_tcp_port_hint_is_explicitly_heuristic_not_decoder():
+    p=packets()[0]
+    assert p.protocol_stack[-1]=='TLS (port heuristic; payload not decoded)'
+
+
+def test_window_scale_not_applied_unless_both_endpoints_negotiate():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')
+    # Replace server's Window Scale Kind (3) with an unknown Kind in its SYN/ACK.
+    frame=bytearray(raw[1].data)
+    options_start=14+20+20
+    frame[options_start+4]=253
+    raw[1].data=bytes(frame)
+    ps=[decode_packet(x) for x in raw]
+    sess=analyze_sessions(ps)[0]
+    assert sess['window_scaling_negotiated'] is False
+    assert ps[2].tcp['window_effective'] is None
+
+
+def test_user_timeout_option_decodes_granularity_in_seconds():
+    from netparse.protocols.tcp import parse_options
+    from netparse.models import FieldNode, Diagnostic
+    fields=[]; diagnostics=[]
+    # Kind 28, Length 4; G is the top bit (1=minutes), followed by a 15-bit value of 5.
+    opts=bytes([28,4])+struct.pack('!H',(1<<15)|5)
+    result=parse_options(opts,0,fields,diagnostics)
+    assert result[0]['value']['timeout_seconds']==300
+    assert not diagnostics
+
+
+def _ipv6_tcp_capture_packet(with_destination_options=False):
+    import ipaddress
+    from netparse.models import CapturePacket
+    from netparse.protocols.common import checksum16
+    src=ipaddress.IPv6Address('2001:db8::10').packed
+    dst=ipaddress.IPv6Address('2001:db8::20').packed
+    tcp0=struct.pack('!HHIIBBHHH',12345,443,0x10203040,0,0x50,0x02,32768,0,0)
+    pseudo=src+dst+struct.pack('!I',len(tcp0))+b'\x00\x00\x00\x06'
+    tcpc=bytearray(tcp0)
+    struct.pack_into('!H',tcpc,16,checksum16(pseudo+tcp0))
+    if with_destination_options:
+        ext=bytes([6,0])+b'\x01\x00\x00\x00\x00\x00'  # 8-byte Destination Options header
+        ipv6_payload=ext+bytes(tcpc)
+        next_header=60
+    else:
+        ipv6_payload=bytes(tcpc)
+        next_header=6
+    first=(6<<28)|(0x2a<<20)|0x12345
+    ipv6=struct.pack('!IHBB16s16s',first,len(ipv6_payload),next_header,64,src,dst)+ipv6_payload
+    eth=bytes.fromhex('00112233445566778899aabb86dd')
+    frame=eth+ipv6
+    return CapturePacket(1,1.0,len(frame),len(frame),1,frame)
+
+
+def test_ipv6_tcp_and_checksum_are_decoded():
+    p=decode_packet(_ipv6_tcp_capture_packet())
+    assert p.protocol_stack==['Ethernet II','IPv6','TCP','TLS (port heuristic; payload not decoded)']
+    assert p.tcp['src_port']==12345
+    assert p.tcp['checksum_status']=='valid'
+    fields={x.name:x for x in p.fields}
+    assert fields['Source Address'].value=='2001:db8::10'
+    assert fields['TCP Header Length (derived)'].value==20
+    assert fields['Data Offset'].byte_offset==66
+
+
+def test_ipv6_extension_chain_is_preserved_before_tcp():
+    p=decode_packet(_ipv6_tcp_capture_packet(with_destination_options=True))
+    assert p.protocol_stack==['Ethernet II','IPv6','Destination Options','TCP','TLS (port heuristic; payload not decoded)']
+    assert p.tcp['checksum_status']=='valid'
+    assert p.fields[[x.name for x in p.fields].index('Data Offset')].byte_offset==74
+
+
+def test_ipv6_non_initial_fragment_is_not_misparsed_as_tcp():
+    from netparse.models import CapturePacket
+    import ipaddress
+    src=ipaddress.IPv6Address('2001:db8::10').packed
+    dst=ipaddress.IPv6Address('2001:db8::20').packed
+    frag=bytes([6,0])+struct.pack('!H',8)+struct.pack('!I',0x12345678)
+    payload=frag+b'not-a-tcp-header'
+    first=6<<28
+    ipv6=struct.pack('!IHBB16s16s',first,len(payload),44,64,src,dst)+payload
+    frame=bytes.fromhex('00112233445566778899aabb86dd')+ipv6
+    p=decode_packet(CapturePacket(1,1.0,len(frame),len(frame),1,frame))
+    assert p.tcp is None
+    assert p.protocol_stack[-1]=='TCP Fragment Payload'
+    assert 'NON_INITIAL_FRAGMENT_NOT_DECODED' in [d.code for d in p.diagnostics]
+
+
+def test_rst_with_zero_window_field_is_not_misreported_as_zero_window():
+    p=packets()[7]
+    assert "TCP_RST" in [d.code for d in p.diagnostics]
+    assert "TCP_ZERO_WINDOW" not in [d.code for d in p.diagnostics]
+
+
+def test_classic_pcap_big_endian_nanosecond_timestamp_and_linktype_extra_bits():
+    # Classic PCAP v2.4, big-endian nanosecond magic; LinkType is the low 16 bits.
+    frame=bytes.fromhex('00112233445566778899aabb0800')
+    global_header=bytes.fromhex('a1b23c4d')+struct.pack('>HHiiII',2,4,0,0,65535,0x00010001)
+    packet_header=struct.pack('>IIII',10,123456789,len(frame),len(frame))
+    packets_read=read_capture(global_header+packet_header+frame)
+    assert len(packets_read)==1
+    assert packets_read[0].link_type==1
+    assert abs(packets_read[0].timestamp-10.123456789)<1e-9
+
+
+def test_all_eight_tcp_flags_are_exposed_individually_with_bit_offsets():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[0]
+    frame=bytearray(raw.data)
+    tcp_start=14+20
+    frame[tcp_start+13]=0xff
+    raw.data=bytes(frame)
+    p=decode_packet(raw)
+    assert set(p.tcp['flags'])=={'CWR','ECE','URG','ACK','PSH','RST','SYN','FIN'}
+    fields={x.name:x for x in p.fields}
+    expected=['CWR','ECE','URG','ACK','PSH','RST','SYN','FIN']
+    for bit,name in enumerate(expected):
+        f=fields[f'Flag {name}']
+        assert f.bit_length==1
+        assert f.bit_offset==(tcp_start+13)*8+bit
+        assert f.value is True
+
+
+def test_extended_tcp_options_sack_uto_ao_mptcp_fast_open_and_unknown_are_preserved():
+    from netparse.protocols.tcp import parse_options
+    # SACK, UTO (5 minutes), TCP-AO, MPTCP MP_JOIN, Fast Open cookie, then an unknown Kind.
+    opts=(bytes([5,10])+struct.pack('!II',123,456)
+          +bytes([28,4])+struct.pack('!H',(1<<15)|5)
+          +bytes([29,8,1,2,10,20,30,40])
+          +bytes([30,4,0x10,0x20])
+          +bytes([34,6,1,2,3,4])
+          +bytes([99,4,0xaa,0xbb]))
+    fields=[]; diagnostics=[]
+    result=parse_options(opts,100,fields,diagnostics,syn=True)
+    assert [o['kind'] for o in result]==[5,28,29,30,34,99]
+    assert result[0]['value']==[{'left':123,'right':456}]
+    assert result[1]['value']['timeout_seconds']==300
+    assert result[2]['value']=={'key_id':1,'rnext_key_id':2,'mac_hex':'0A 14 1E 28'}
+    assert result[3]['value']['subtype_name']=='MP_JOIN'
+    assert result[4]['value']['cookie_hex']=='01 02 03 04'
+    assert result[5]['raw_hex']=='AA BB'
+    assert any(f.name=='SACK Block 1 Left Edge' and f.byte_offset==102 for f in fields)
+    assert not diagnostics
+
+
+def test_tcp_header_capture_truncated_is_reported_as_truncated_layer():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[0]
+    frame=raw.data[:14+20+12]
+    from netparse.models import CapturePacket
+    p=decode_packet(CapturePacket(1,raw.timestamp,len(frame),len(raw.data),raw.link_type,frame))
+    assert p.tcp is None
+    assert p.protocol_stack[-1]=='TCP (truncated)'
+    assert 'TCP_HEADER_TRUNCATED' in [d.code for d in p.diagnostics]
+    assert 'IPV4_PACKET_TRUNCATED' in [d.code for d in p.diagnostics]
+
+
+def test_tcp_checksum_mismatch_is_reported_without_crashing():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[3]
+    frame=bytearray(raw.data)
+    frame[14+20+40] ^= 0x01
+    raw.data=bytes(frame)
+    p=decode_packet(raw)
+    assert p.tcp['checksum_status']=='invalid_or_offload_suspected'
+    assert 'TCP_CHECKSUM_MISMATCH' in [d.code for d in p.diagnostics]
+
+
+def test_tcp_declared_header_longer_than_segment_is_not_decoded_as_payload():
+    raw=read_capture_file(ROOT/'samples'/'tcp_ops_lab.pcap')[0]
+    frame=bytearray(raw.data)
+    frame[14+20+12]=(11<<4) | (frame[14+20+12]&0x0f)
+    raw.data=bytes(frame)
+    p=decode_packet(raw)
+    assert 'TCP_HEADER_LENGTH_EXCEEDS_SEGMENT' in [d.code for d in p.diagnostics]
+    assert p.tcp['payload_length']==0
+
+
+def test_tcp_md5_option_is_explicitly_exposed_without_claiming_verification():
+    from netparse.protocols.tcp import parse_options
+    fields=[]; diagnostics=[]
+    signature=bytes(range(16))
+    opts=bytes([19,18])+signature
+    result=parse_options(opts,0,fields,diagnostics)
+    assert result[0]['value']['signature_hex']=='00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F'
+    md5=next(f for f in fields if f.name=='TCP MD5 Signature')
+    assert md5.bit_length==128 and md5.status=='raw'
+    assert not diagnostics
+
+
+def test_tcp_option_registry_status_and_unknown_option_preservation():
+    from netparse.protocols.tcp import parse_options
+    from netparse.models import FieldNode, Diagnostic
+    fields = []; diagnostics = []
+    # Kind 2 MSS, Kind 253 experimental, Kind 70 reserved with known unauthorized use, Kind 25 unassigned.
+    opts = bytes([2,4,0x05,0xB4,253,4,0xAA,0x55,70,4,0x12,0x34,25,4,0xAB,0xCD,28,4,0x00,0x05])
+    parsed = parse_options(opts, 100, fields, diagnostics, syn=True)
+    assert [x['iana_status'] for x in parsed] == [
+        'Assigned', 'Experimental (RFC 3692; explicit experiments only; not for defaults)',
+        'Reserved (known unauthorized use)', 'Unassigned', 'Assigned (also known incompatible deployment)'
+    ]
+    status_fields = [x for x in fields if x.name == 'IANA Option Status']
+    assert [x.value for x in status_fields] == [x['iana_status'] for x in parsed]
+    assert status_fields[1].to_dict()['value_zh'].startswith('实验用途')
+    assert parsed[1]['raw_hex'] == 'AA 55'
+    assert parsed[-1]['kind'] == 28
+
+
+def test_current_wireshark_window_scale_filter_name_is_used():
+    from netparse.triage import CATALOG, decorate_finding
+    assert CATALOG['TCP_WINDOW_SCALE_CONTEXT']['filter'] == 'tcp.options.wscale.shift'
+    finding = decorate_finding({'code':'TCP_SYN_RETRANSMISSION','title':'SYN repeated','detail':'candidate','severity':'warning'})
+    assert finding['caveats']['en']
+    assert finding['caveats']['zh']
+
+
+def test_fallback_diagnostic_localization_is_used_in_session_findings():
+    from netparse.triage import decorate_finding
+    finding = decorate_finding({
+        "severity": "warning", "code": "IPV4_FRAGMENT", "title": "IPv4 fragmentation observed",
+        "detail": "A fragment was observed.", "recommendation": "Collect all fragments."
+    })
+    assert finding["title_zh"] == "发现 IPv4 分片"
+    assert finding["detail_zh"]
+    assert finding["recommendation_zh"]
+    assert finding["category"] == "format"

@@ -1,0 +1,453 @@
+"""TCP 双向流重组（阶段一）。
+
+核心口径：按 TCP 序列空间定位；按抓包到达顺序确定重叠字节的保留版本；
+只有连续区间才会组成同一个重组片段。缺口绝不补零，也绝不跨缺口拼接。
+"""
+from __future__ import annotations
+
+import hashlib
+from bisect import bisect_left
+from typing import Any
+
+from .triage import decorate_finding
+
+SEQ_MOD = 1 << 32
+HALF = 1 << 31
+MAX_PREVIEW_BYTES = 1024
+MAX_GAP_REPORT = 20
+MAX_OVERLAP_REPORT = 50
+
+
+def _finding(severity, code, title, detail, recommendation, packet_indices, evidence=None):
+    return decorate_finding({
+        "severity": severity, "code": code, "title": title, "detail": detail,
+        "recommendation": recommendation, "packet_indices": list(dict.fromkeys(packet_indices)),
+        "evidence": list(evidence or []),
+    })
+
+
+def _signed_seq_offset(seq: int, base: int) -> tuple[int, bool]:
+    """Return the shortest signed distance from base in TCP's 32-bit space.
+
+    A capture may start mid-stream and later include an earlier sequence range.
+    Mapping modulo deltas >= 2^31 to negative offsets prevents those segments
+    from appearing almost 4 GiB after the anchor. Exactly half the sequence
+    space is ambiguous under serial-number arithmetic and is flagged.
+    """
+    delta = (int(seq) - int(base)) % SEQ_MOD
+    if delta == HALF:
+        return HALF, True
+    if delta > HALF:
+        return delta - SEQ_MOD, False
+    return delta, False
+
+
+def _merge_intervals(intervals):
+    """Merge (start, end) intervals. End is exclusive."""
+    if not intervals:
+        return []
+    ordered = sorted(intervals)
+    merged = [list(ordered[0])]
+    for start, end in ordered[1:]:
+        if start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return [(s, e) for s, e in merged]
+
+
+def _difference_count(left: bytes, right: bytes) -> int:
+    return sum(a != b for a, b in zip(left, right))
+
+
+def analyze_direction(direction_key: str, segments: list[dict], isn: int | None):
+    """Reconstruct one direction of a TCP connection generation.
+
+    ``segments`` entries contain ``seq``, ``data`` (bytes), ``index`` and an
+    optional ``timestamp``/``flags``. If the SYN was not captured, offset zero
+    is anchored to the first observed payload segment; later-observed data that
+    precedes this anchor is represented with a negative offset.
+    """
+    segs = []
+    for source in segments:
+        data = source.get("data") or b""
+        if not data:
+            continue
+        item = dict(source)
+        item["data"] = bytes(data)
+        item["seq"] = int(item["seq"]) % SEQ_MOD
+        item["index"] = int(item["index"])
+        item["timestamp"] = float(item.get("timestamp") or 0.0)
+        segs.append(item)
+
+    result: dict[str, Any] = {
+        "endpoint": direction_key,
+        "isn_known": isn is not None,
+        "isn": isn,
+        "base_unknown": isn is None,
+        "base_method": "first_observed_payload" if isn is None else "isn_plus_one",
+        "segments_observed": len(segs),
+        "payload_bytes_received": sum(len(s["data"]) for s in segs),
+        "unique_bytes": 0,
+        "retransmitted_bytes": 0,
+        "overlapping_bytes": 0,
+        "identical_overlap_bytes": 0,
+        "conflicting_bytes": 0,
+        "expected_span": 0,
+        "coverage_ratio": None,
+        "first_offset": None,
+        "last_offset": None,
+        "segments": [],
+        "gaps": [],
+        "gap_regions_total": 0,
+        "gap_bytes_total": 0,
+        "gaps_truncated": 0,
+        "overlaps": [],
+        "overlap_regions_total": 0,
+        "overlaps_truncated": 0,
+        "reassembled": [],
+        "stream_preview_hex": "",
+        "stream_sha256": hashlib.sha256(b"").hexdigest(),
+        "preview_bytes": 0,
+        "contiguous_prefix_bytes": 0,
+        "out_of_order_packets": [],
+        "ambiguous_sequence_packets": [],
+        "issues": [],
+        "findings": [],
+    }
+    if not segs:
+        return result
+
+    arrival = sorted(segs, key=lambda s: (s["timestamp"], s["index"]))
+    base = (int(isn) + 1) % SEQ_MOD if isn is not None else arrival[0]["seq"]
+
+    def rel(seq: int) -> tuple[int, bool]:
+        return _signed_seq_offset(seq, base)
+
+    # The accepted interval set is disjoint. Each byte is owned by the first
+    # captured segment covering it; later overlaps are compared but never
+    # overwrite the original bytes. A sorted interval index avoids the old
+    # all-pairs O(n^2) overlap scan.
+    accepted: list[dict[str, Any]] = []
+    starts: list[int] = []
+    overlap_records = []
+    overlap_regions_total = 0
+    overlap_bytes = 0
+    identical_overlap_bytes = 0
+    conflicting_bytes = 0
+    conflicting_packet_ids = []
+    identical_packet_ids = []
+    out_of_order = []
+    max_end_seen = None
+    ambiguous_packets = []
+
+    for s in arrival:
+        start, ambiguous = rel(s["seq"])
+        if ambiguous:
+            ambiguous_packets.append(s["index"])
+        data = s["data"]
+        end = start + len(data)
+
+        # Locate the first accepted interval that might intersect this segment.
+        pos = bisect_left(starts, start)
+        if pos and accepted[pos - 1]["end"] > start:
+            pos -= 1
+
+        cursor = start
+        additions = []
+        new_bytes = 0
+        scan = pos
+        while scan < len(accepted):
+            existing = accepted[scan]
+            if existing["start"] >= end:
+                break
+            if existing["end"] <= start:
+                scan += 1
+                continue
+
+            lo = max(start, existing["start"])
+            hi = min(end, existing["end"])
+            if cursor < lo:
+                piece = data[cursor - start:lo - start]
+                additions.append({"start": cursor, "end": lo, "data": piece,
+                                  "packet_indices": [s["index"]]})
+                new_bytes += len(piece)
+
+            incoming = data[lo - start:hi - start]
+            retained = existing["data"][lo - existing["start"]:hi - existing["start"]]
+            conflict_count = _difference_count(incoming, retained)
+            overlap_len = hi - lo
+            overlap_bytes += overlap_len
+            conflicting_bytes += conflict_count
+            identical_overlap_bytes += overlap_len - conflict_count
+            if conflict_count:
+                conflicting_packet_ids.extend(existing["packet_indices"] + [s["index"]])
+            if overlap_len > conflict_count:
+                identical_packet_ids.extend(existing["packet_indices"] + [s["index"]])
+            overlap_regions_total += 1
+            if len(overlap_records) < MAX_OVERLAP_REPORT:
+                overlap_records.append({
+                    "start": lo, "end": hi, "bytes": overlap_len,
+                    "identical_bytes": overlap_len - conflict_count,
+                    "conflicting_bytes": conflict_count,
+                    "conflicting": conflict_count > 0,
+                    "packet_indices": list(dict.fromkeys(existing["packet_indices"] + [s["index"]])),
+                    "first_packet": existing["packet_indices"][0],
+                    "second_packet": s["index"],
+                })
+            cursor = max(cursor, hi)
+            scan += 1
+
+        if cursor < end:
+            piece = data[cursor - start:]
+            additions.append({"start": cursor, "end": end, "data": piece,
+                              "packet_indices": [s["index"]]})
+            new_bytes += len(piece)
+
+        # Insert newly covered slices into the sorted disjoint interval index.
+        for piece in additions:
+            insert_at = bisect_left(starts, piece["start"])
+            starts.insert(insert_at, piece["start"])
+            accepted.insert(insert_at, piece)
+
+        # A late segment is out of order when its start precedes an earlier
+        # segment start and it contributes bytes not already covered. A fully
+        # covered duplicate is retransmission, not reordering.
+        if max_end_seen is not None and start < max_end_seen and new_bytes > 0:
+            out_of_order.append(s["index"])
+        max_end_seen = end if max_end_seen is None else max(max_end_seen, end)
+
+    # Build the public segment index in sequence order, not arrival order.
+    ordered_segments = []
+    all_offsets = []
+    for s in segs:
+        offset, ambiguous = rel(s["seq"])
+        all_offsets.append((offset, offset + len(s["data"])))
+    for s in sorted(segs, key=lambda x: (rel(x["seq"])[0], x["index"])):
+        offset, _ = rel(s["seq"])
+        ordered_segments.append({
+            "packet_index": s["index"], "offset": offset, "length": len(s["data"]),
+            "flags": list(s.get("flags") or []), "timestamp": s.get("timestamp"),
+            "sha256": hashlib.sha256(s["data"]).hexdigest(),
+        })
+
+    covered = _merge_intervals([(x["start"], x["end"]) for x in accepted])
+    unique_bytes = sum(e - s for s, e in covered)
+    gaps_all = []
+    for i in range(len(covered) - 1):
+        gap_start, gap_end = covered[i][1], covered[i + 1][0]
+        if gap_end > gap_start:
+            gaps_all.append({"start": gap_start, "end": gap_end,
+                             "bytes": gap_end - gap_start, "kind": "capture_or_loss_gap"})
+
+    result["segments"] = ordered_segments
+    result["unique_bytes"] = unique_bytes
+    result["retransmitted_bytes"] = max(0, result["payload_bytes_received"] - unique_bytes)
+    result["overlapping_bytes"] = overlap_bytes
+    result["identical_overlap_bytes"] = identical_overlap_bytes
+    result["conflicting_bytes"] = conflicting_bytes
+    result["expected_span"] = covered[-1][1] - covered[0][0] if covered else 0
+    result["first_offset"] = covered[0][0] if covered else None
+    result["last_offset"] = covered[-1][1] if covered else None
+    result["coverage_ratio"] = round(unique_bytes / result["expected_span"], 6) if result["expected_span"] else None
+    result["gaps"] = gaps_all[:MAX_GAP_REPORT]
+    result["gap_regions_total"] = len(gaps_all)
+    result["gap_bytes_total"] = sum(g["bytes"] for g in gaps_all)
+    result["gaps_truncated"] = max(0, len(gaps_all) - MAX_GAP_REPORT)
+    result["overlaps"] = overlap_records
+    result["overlap_regions_total"] = overlap_regions_total
+    result["overlaps_truncated"] = max(0, overlap_regions_total - len(overlap_records))
+    result["out_of_order_packets"] = list(dict.fromkeys(out_of_order))
+    result["ambiguous_sequence_packets"] = list(dict.fromkeys(ambiguous_packets))
+
+    # Hash each contiguous run without joining the whole stream into memory.
+    # The SHA-256 preview is specifically the contiguous byte sequence from
+    # offset 0 forward, even if a mid-stream capture later reveals negative data.
+    runs = []
+    run_start = run_end = None
+    run_hash = None
+    run_packet_indices = []
+    run_length = 0
+    prefix_hash = hashlib.sha256()
+    prefix_active = False
+    prefix_started = False
+    prefix_finished = False
+    prefix_prev_end = None
+    preview = bytearray()
+    prefix_bytes = 0
+
+    def flush_run():
+        if run_hash is not None:
+            runs.append({
+                "offset": run_start, "length": run_length, "byte_count": run_length,
+                "sha256": run_hash.hexdigest(),
+                "packet_indices": list(dict.fromkeys(run_packet_indices)),
+            })
+
+    for piece in accepted:
+        start, end, data = piece["start"], piece["end"], piece["data"]
+        if run_hash is None or start != run_end:
+            flush_run()
+            run_start, run_end = start, end
+            run_hash = hashlib.sha256()
+            run_packet_indices = []
+            run_length = 0
+        else:
+            run_end = end
+        run_hash.update(data)
+        run_length += len(data)
+        run_packet_indices.extend(piece["packet_indices"])
+
+        if not prefix_finished:
+            if not prefix_started:
+                if start <= 0 < end:
+                    offset_in_piece = -start
+                    prefix_chunk = data[offset_in_piece:]
+                    prefix_hash.update(prefix_chunk)
+                    prefix_bytes += len(prefix_chunk)
+                    preview.extend(prefix_chunk[:max(0, MAX_PREVIEW_BYTES - len(preview))])
+                    prefix_started = True
+                    prefix_active = True
+                    prefix_prev_end = end
+                elif start > 0:
+                    # Offset zero was never observed, so there is no known prefix.
+                    prefix_finished = True
+            elif prefix_active:
+                if start == prefix_prev_end:
+                    prefix_hash.update(data)
+                    prefix_bytes += len(data)
+                    preview.extend(data[:max(0, MAX_PREVIEW_BYTES - len(preview))])
+                    prefix_prev_end = end
+                else:
+                    prefix_active = False
+                    prefix_finished = True
+
+    flush_run()
+    result["reassembled"] = runs
+    result["stream_preview_hex"] = bytes(preview).hex()
+    result["preview_bytes"] = len(preview)
+    result["stream_sha256"] = prefix_hash.hexdigest() if prefix_started else hashlib.sha256(b"").hexdigest()
+    result["contiguous_prefix_bytes"] = prefix_bytes
+
+    # Find the packet indexes adjacent to each gap so that an operator can jump
+    # directly to the two observations that bound the missing sequence range.
+    packet_ids_ending_at = {x["end"]: x["packet_indices"] for x in accepted}
+    packet_ids_starting_at = {x["start"]: x["packet_indices"] for x in accepted}
+    findings = []
+    if result["base_unknown"]:
+        findings.append(_finding(
+            "info", "TCP_STREAM_BASE_UNKNOWN",
+            "Stream offsets are relative to the first observed data segment",
+            "No initial SYN was captured for this direction, so offsets are relative to the first observed payload byte. "
+            "A later-observed segment may precede that anchor and therefore have a negative offset; the true absolute "
+            "stream origin remains unknown.",
+            "Capture the connection from the SYN, or correlate with another observation point that contains the "
+            "handshake, before quoting absolute stream offsets to the user.",
+            [s["index"] for s in arrival], evidence=["No SYN segment observed for this direction in this connection generation"]))
+
+    for gap in gaps_all[:MAX_GAP_REPORT]:
+        adjacent = list(packet_ids_ending_at.get(gap["start"], []))
+        adjacent.extend(packet_ids_starting_at.get(gap["end"], []))
+        findings.append(_finding(
+            "warning", "TCP_STREAM_GAP",
+            "Sequence space gap in the reassembled stream",
+            f"Bytes {gap['start']}..{gap['end'] - 1} ({gap['bytes']} bytes) are missing from the reconstructed "
+            f"{direction_key} stream. Either the capture missed them, or they were lost in the network.",
+            "Treat any statement about the application data of this stream as incomplete. If the missing range covers a "
+            "request or response boundary, the transaction cannot be reconstructed; correlate a second observation point "
+            "or re-capture with a wider snaplen before drawing conclusions.",
+            adjacent, evidence=[f"Gap between covered intervals {gap['start']}..{gap['end']}"]))
+
+    if conflicting_bytes:
+        conflicting_ids = conflicting_packet_ids
+        findings.append(_finding(
+            "error", "TCP_STREAM_OVERLAP_CONFLICT",
+            "Overlapping segments carry different bytes",
+            f"{conflicting_bytes} overlapping byte occurrence(s) differ from the first-captured content in the "
+            f"{direction_key} stream. The reassembler preserves first-captured bytes and reports later conflicting copies.",
+            "Investigate the path between the observation points: check for capture-host checksum offload, verify that no "
+            "device rewrites payloads, and compare captures at both ends. Do not treat the reconstructed application data "
+            "as authoritative for the conflicting range until the source is resolved.",
+            conflicting_ids, evidence=["Byte-level mismatch against the first-captured bytes for the same sequence range"]))
+
+    if identical_overlap_bytes:
+        duplicate_ids = identical_packet_ids
+        findings.append(_finding(
+            "info", "TCP_STREAM_RETRANSMITTED",
+            "Retransmitted or duplicated bytes in the stream",
+            f"{identical_overlap_bytes} overlapping byte occurrence(s) match the first-captured content on the "
+            f"{direction_key} stream. Repeated delivery is not counted as unique application data.",
+            "No action is required for an isolated retransmission. For frequent repeats, correlate duplicate ACKs, SACK "
+            "blocks, RTT and the capture point before attributing loss to a particular network segment.",
+            duplicate_ids, evidence=[f"{identical_overlap_bytes} overlapping bytes match previously captured data"]))
+
+    if out_of_order:
+        findings.append(_finding(
+            "info", "TCP_STREAM_OUT_OF_ORDER",
+            "Segments arrived out of order",
+            f"{len(set(out_of_order))} segment(s) contributed previously unseen bytes at a sequence offset below an "
+            "earlier-observed segment start.",
+            "Normal on paths with packet reordering. Correlate with retransmissions, duplicate ACKs and SACK before "
+            "concluding that packet loss or congestion occurred.",
+            out_of_order, evidence=["A segment started below the highest previously observed sequence-space end and added new bytes"]))
+
+    if ambiguous_packets:
+        findings.append(_finding(
+            "warning", "TCP_STREAM_SEQUENCE_AMBIGUOUS",
+            "TCP sequence position is ambiguous",
+            "At least one segment is exactly 2^31 sequence numbers from the chosen stream base. TCP serial-number "
+            "arithmetic cannot determine which side of the sequence space is newer at that distance.",
+            "Do not use the affected offsets to infer stream order. Capture a smaller time window containing the SYN "
+            "or use another observation point to establish a closer sequence-space anchor.",
+            ambiguous_packets, evidence=["A sequence number is exactly half the 32-bit sequence space from the base"]))
+
+    result["issues"] = [f["code"] for f in findings]
+    result["findings"] = findings
+    return result
+
+
+def analyze_streams(items):
+    """Analyze both TCP directions for one connection generation.
+
+    ``items`` is an iterable of ``(packet, src, dst, meta)`` tuples where src
+    and dst are ``(ip, port)`` pairs.
+    """
+    per_direction: dict[tuple, list] = {}
+    isn_by_direction: dict[tuple, int | None] = {}
+    for packet, src, dst, meta in items:
+        direction = (src[0], src[1])
+        flags = set(meta.get("flags", []))
+        if "SYN" in flags and "ACK" not in flags:
+            isn_by_direction[direction] = int(meta["seq"])
+        payload = getattr(packet, "payload_bytes", None)
+        if payload is None:
+            hex_payload = getattr(packet, "payload_hex", "") or ""
+            payload = bytes.fromhex(hex_payload.replace(" ", ""))
+        if payload:
+            per_direction.setdefault(direction, []).append({
+                "seq": int(meta["seq"]), "data": bytes(payload), "index": packet.index,
+                "flags": list(meta.get("flags", [])), "timestamp": packet.timestamp,
+            })
+
+    directions: dict[str, Any] = {}
+    all_findings = []
+    for direction, segs in per_direction.items():
+        key = f"{direction[0]}:{direction[1]}"
+        res = analyze_direction(key, segs, isn_by_direction.get(direction))
+        directions[key] = res
+        all_findings.extend(res.get("findings", []))
+
+    summary = {
+        "directions_analyzed": len(directions),
+        "bytes_received": sum(d["payload_bytes_received"] for d in directions.values()),
+        "unique_bytes": sum(d["unique_bytes"] for d in directions.values()),
+        "retransmitted_bytes": sum(d["retransmitted_bytes"] for d in directions.values()),
+        "overlapping_bytes": sum(d["overlapping_bytes"] for d in directions.values()),
+        "identical_overlap_bytes": sum(d["identical_overlap_bytes"] for d in directions.values()),
+        "conflicting_bytes": sum(d["conflicting_bytes"] for d in directions.values()),
+        "gap_regions": sum(d["gap_regions_total"] for d in directions.values()),
+        "gap_bytes": sum(d["gap_bytes_total"] for d in directions.values()),
+        "has_gap": any(d["gap_regions_total"] for d in directions.values()),
+        "has_conflict": any(d["conflicting_bytes"] for d in directions.values()),
+    }
+    return {"directions": directions, "findings": all_findings, "summary": summary}
