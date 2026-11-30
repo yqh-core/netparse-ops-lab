@@ -25,7 +25,7 @@
 - TShark 侧：单次 `-T fields` 扫描，字段输出写入临时文件后逐行读取；Python 侧不再用 `capture_output=True` 缓存整份字段文本。设置子进程超时，退出路径自动关闭临时文件。对重复 ACK 额外记录帧号、时间、SEQ、ACK、原始窗口、SACK block 与 Window Update 标记。
 - 连接配对键：`规范化四元组 + 初始序列号(ISN)`。四元组复用时双方都会切分代际，ISN 用于把同一代际对上；中途抓包双方都没有 ISN，同样能对上。
 - 输出：文本摘要 + `--json` 完整报告（逐连接明细，含 NetParse 独有指标）。
-- 回归测试：`work/NetParse-Ops-Lab/tests/test_tcp_finding_parity.py`（10 项，固定判定规则，不依赖抓包）。
+- 回归测试：`tests/test_tcp_finding_parity.py`（12 项，不依赖现场语料）；`tests/test_tcp_duplicate_ack_rules.py`（18 项，覆盖 SACK 协商、SACK 新区间、重叠/回绕、ACK 基线、scoreboard 上限与 ACK advancement）；`tests/test_stream_reassembly.py` 增加 FIN/RST 先到后有迟到 payload 的两项离线取证回归。
 
 ## 3. 对照口径（两侧规则原文）
 
@@ -35,7 +35,7 @@
 | RST / FIN | 标志位事件 | 同 |
 | 零窗口 | 通告窗口为 0 的报文 | `tcp.analysis.zero_window` |
 | 重传 | 与已观测序列空间重叠（先到者为准） | 自身重组引擎分类，拆 fast/spurious |
-| 重复 ACK | RFC 5681 Section 2 基础规则：纯 ACK、无 SYN/FIN、ACK 等于当前最大累计确认号、对端有未确认数据、通告窗口与上一 ACK 相同；SEG.SEQ 相等不是基础条件 | Wireshark 文档要求零 payload，非零且未变化的窗口**或**有效 SACK，且连接已建立、SYN/FIN/RST 关闭 |
+| 重复 ACK | RFC 5681 Section 2：纯 ACK、无 SYN/FIN、ACK 等于最大累计 ACK、对端有未确认数据，且窗口与上一 incoming ACK 相同；若双方协商 SACK，可用此前未知的 SACK 信息替代窗口不变条件；SEG.SEQ 相等不是基础条件 | Wireshark 文档要求零 payload，非零且未变化的窗口**或**有效 SACK，且连接已建立、SYN/FIN/RST 关闭 |
 | 乱序 | 落在尚未到达的序列空间之前的段 | 相对其重组窗口 |
 | 缺口 | 序列空间实际缺口（`TCP_SEQUENCE_GAP_CANDIDATE` / `gap_regions_total`） | 推断丢包 `tcp.analysis.lost_segment` |
 | keep-alive | 零载荷 ACK 且 seq = SND.NXT-1，且有匹配响应 | 直接识别 keep-alive 模式 |
