@@ -128,8 +128,9 @@ def test_duplicate_ack_attribution_uses_exact_netparse_rejection_reason():
 
 def test_duplicate_ack_attribution_reports_netparse_only_frames():
     result = parity.attribute_duplicate_ack_frames(
-        [{"packet": 81, "duplicate_ack": True, "reason": "unchanged_ack_window"}],
         [],
+        [],
+        [{"frame": 81, "duplicate_reason": "unchanged_ack_window", "duplicate_count": 1}],
     )
     assert result["netparse_only_duplicate_ack"][0]["frame"] == 81
     assert result["netparse_only_duplicate_ack"][0]["classification"] == "NETPARSE_ONLY_DUPLICATE_ACK"
@@ -284,3 +285,14 @@ def test_sample_capture_has_no_hard_mismatch():
     report = parity.compare(facts_np, facts_ts)
     assert report["hard_mismatch_count"] == 0
     assert report["connections_compared"] >= 1
+
+
+
+def test_tshark_frame_matches_netparse_positive_event_without_verbose_decision():
+    result = parity.attribute_duplicate_ack_frames(
+        [],
+        [{"frame": "81", "ack_raw": "900"}],
+        [{"frame": 81, "duplicate_reason": "new_sack_information"}],
+    )
+    assert result["unattributed_count"] == 0
+    assert result["both_classified_duplicate_ack"][0]["reason"] == "new_sack_information"
