@@ -25,3 +25,10 @@
 - ARC-01/02/06/07 历史二进制补档仍未关闭；原始 QwenWork 对话全文仍待取得。
 - M2 流重组阶段一已交付，但完整状态机没有完成；不得虚报。
 - 下一会话只需说“按 GitHub 的项目计划和工作方法进行推进”，按 docs/15 自动恢复并继续执行。
+
+
+## CI 首次执行补充
+- 两个 workflow 已被 GitHub 触发：Project integrity run 46336171847，Parser CI run 46336171846。
+- 两轮执行及一次 rerun 仍失败；GitHub 作业步骤列表为空，日志下载端点返回 404。
+- 失败原因未被可用接口提供，不能臆测为 parser tests 不通过，也不能把 CI 记为绿色。
+- 当前 CI 状态登记为 BLOCKED_UNKNOWN_STARTUP_FAILURE；后续需从 GitHub Actions 页面取得 runner/权限具体提示，再完成自动化验证。

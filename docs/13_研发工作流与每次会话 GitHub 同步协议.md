@@ -87,3 +87,7 @@
 | docs/09_历史资料与制品追溯索引.md | 历史文件、版本和对话来源完整性 |
 | docs/conversations/ | 按会话记录执行历史和交接 |
 | CHANGELOG.md | 面向版本的变更摘要 |
+
+
+## 9. 首次 CI 启动的已知状态
+2026-11-30：Project integrity 和 Parser CI 均已触发，但两轮运行失败；作业步骤列表未返回内容，日志下载返回 404。当前状态为 BLOCKED_UNKNOWN_STARTUP_FAILURE。工作流文件保留，不能把 CI 写成通过；应通过 GitHub Actions 页面检查具体 runner/permission/action policy 错误，获取真实日志后修复并验证。

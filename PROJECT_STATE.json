@@ -94,7 +94,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "Configured in this architecture commit; first Actions run must be checked before marking CI operational.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — both initial workflow runs failed within seconds; no job steps were returned and job-log download returned 404. Workflow files are present, but automated CI is not verified as operational. Investigate repository Actions policy/runner allocation before claiming CI passes.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -125,6 +125,13 @@
       "status": "MITIGATED_BY_PROCESS",
       "summary": "Temporary local working directories may be cleaned.",
       "rule": "GitHub is the persistent baseline; every session must push outputs and project state before closeout."
+    },
+    {
+      "id": "CI-BOOTSTRAP",
+      "severity": "P1",
+      "status": "BLOCKED",
+      "summary": "Both newly added GitHub Actions workflows were triggered but failed within seconds before any readable steps; no job logs were available from the connected GitHub integration.",
+      "rule": "Do not report CI as passing. Keep the workflows and local state validator; inspect Actions settings/run annotations or rerun after confirming the repository runner/action policy."
     }
   ],
   "archive_gaps": [
