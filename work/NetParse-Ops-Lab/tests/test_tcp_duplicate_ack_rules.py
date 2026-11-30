@@ -162,3 +162,24 @@ def test_repeated_sack_block_is_not_new_information_after_first_observation():
     session = _sack_test_session(negotiate_sack=True, repeat_sack=True)
     events = session["duplicate_ack_events"]
     assert [event["packet"] for event in events] == [5, 6]
+
+
+
+def test_payload_bearing_ack_updates_greatest_ack_and_last_window_baseline():
+    from netparse.sessions import analyze_sessions
+
+    client, server = ("10.2.0.1", 41000), ("10.2.0.2", 443)
+    packets = [
+        _tcp_packet(1, 1, client, server, 100, 0, ["SYN"], 4096),
+        _tcp_packet(2, 2, server, client, 500, 101, ["SYN", "ACK"], 4096),
+        _tcp_packet(3, 3, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(4, 4, server, client, 501, 101, ["ACK"], 4096, b"abcdefgh"),
+        # This ACK advances the cumulative ACK but carries application data,
+        # so it updates greatest-ACK/window history without being a duplicate.
+        _tcp_packet(5, 5, client, server, 101, 502, ["ACK", "PSH"], 2048, b"x"),
+        _tcp_packet(6, 6, client, server, 102, 502, ["ACK"], 2048),
+    ]
+    session = analyze_sessions(packets)[0]
+
+    assert [event["packet"] for event in session["duplicate_ack_events"]] == [6]
+    assert session["duplicate_ack_events"][0]["duplicate_reason"] == "unchanged_ack_window"
