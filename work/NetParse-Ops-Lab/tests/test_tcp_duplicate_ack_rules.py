@@ -183,3 +183,18 @@ def test_payload_bearing_ack_updates_greatest_ack_and_last_window_baseline():
 
     assert [event["packet"] for event in session["duplicate_ack_events"]] == [6]
     assert session["duplicate_ack_events"][0]["duplicate_reason"] == "unchanged_ack_window"
+
+
+
+def test_sack_scoreboard_disables_inference_after_bounded_range_limit():
+    from netparse.sessions import MAX_SACK_SCOREBOARD_RANGES
+
+    existing = [(i * 2, i * 2 + 1) for i in range(MAX_SACK_SCOREBOARD_RANGES)]
+    is_new, merged = _sack_information_delta(existing, [{"left": 20000, "right": 20001}])
+    assert is_new is False
+    assert merged is None
+    # Once overflowed, the scoreboard remains disabled until the caller resets
+    # it on cumulative ACK advancement.
+    still_disabled, disabled = _sack_information_delta(merged, [{"left": 30000, "right": 30001}])
+    assert still_disabled is False
+    assert disabled is None
