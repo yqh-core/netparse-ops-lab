@@ -10,6 +10,7 @@
 
 - [市场调研与整合原则](docs/20_市场调研驱动的数通工具整合原则.md)
 - [首轮用户问题证据](docs/research/market_signal_evidence_2026-11-30.md)
+- [直接竞品源码审查与新增 PCAP 工作流线索](docs/research/competitor_source_audit_2026-11-30.md)
 - [已有 389 条研究登记资料](docs/research/network_protocol_analysis_research_register_2026-11-27_TEXT-EXTRACT.txt)
 - [当前研发总控台](docs/11_长期研发总控台.md)
 
