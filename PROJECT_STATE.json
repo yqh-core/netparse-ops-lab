@@ -42,9 +42,10 @@
       "Malcolm",
       "PcapPlusPlus",
       "GoPacket",
-      "PcapAnalyzer"
+      "PcapAnalyzer",
+      "PcapAnalyzer (source-level audit in progress)"
     ],
-    "integration_rule": "Candidate list only. Audit current code, tests, maintenance, dependency licenses, privacy, performance and deployment boundaries before integration.",
+    "integration_rule": "Candidate list only. Audit current code, tests, maintenance, dependency licenses, privacy, performance and deployment boundaries before integration. PcapAnalyzer source audit is recorded in docs/research/competitor_source_audit_2026-11-30.md; no dependency is approved.",
     "scope_rule": "Do not lock a TCP scenario list or protocol order before evidence review. Existing TCP implementation/schema/registry remain available assets, but do not define the market roadmap by themselves."
   },
   "baseline": {
@@ -137,7 +138,7 @@
     "current_milestone": "MARKET-01 · 市场问题核验与开源工具整合",
     "current_work_package": "MARKET-01",
     "current_work_package_status": "IN_PROGRESS",
-    "next_action": "Reconcile the existing 389-record research register with fresh community and GitHub user reports; separate user pain from product features, repository candidates, standards and analyst inference; map validated problems to mature open-source components and integration gaps; then choose one small, evidence-backed integration slice.",
+    "next_action": "Continue MARKET-01: complete PcapAnalyzer detector/test/UI workflow audit; build same-PCAP Wireshark/TShark vs PcapAnalyzer vs NetParse comparison for TCP session ranking, anomaly-to-frame evidence and operator guidance; expand independent user cases; reconcile the 389-record register and select only a verified smallest integration gap.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -145,7 +146,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/20_市场调研驱动的数通工具整合原则.md",
-        "current_session_result": "User clarified that product direction must be based on research in open-source communities, forums and GitHub, then integrate mature capabilities. Initial evidence slice recorded in docs/research/market_signal_evidence_2026-11-30.md; it is a hypothesis source, not a final priority ranking."
+        "current_session_result": "Added source-level PcapAnalyzer audit (single-pass TShark -T ek streaming, per-conversation TCP evidence aggregation, tests/workflow observations) and a new GitHub PCAP-anonymization user report as a separate research lead. No feature scope or dependency is approved yet. Next: same-PCAP workflow comparison and deeper detector/UI/test audit."
       },
       {
         "id": "TCP-OPS-01",
@@ -183,7 +184,7 @@
       }
     ],
     "milestone_status": {
-      "MARKET-01": "IN_PROGRESS — Reconcile existing research with fresh user reports; map demand to mature open-source capabilities and integration gaps. No feature backlog is locked until evidence is ranked.",
+      "MARKET-01": "IN_PROGRESS — PcapAnalyzer source-level audit started; next compare same PCAP and operator tasks across TShark/PcapAnalyzer/NetParse, expand independent user cases and verify the smallest integration gap.",
       "TCP-OPS-01": "SUPERSEDED_MARKET_REBASE — The eight proposed TCP scenarios were not market-validated; retain as unranked hypotheses only.",
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "NOT_SCHEDULED — Wait for MARKET-01 to select a smallest validated integration slice.",
