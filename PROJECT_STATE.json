@@ -5,7 +5,7 @@
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
     "default_branch": "main",
-    "visibility": "private",
+    "visibility": "public",
     "purpose": "An integrated network-protocol and PCAP troubleshooting platform that combines mature open-source capabilities around real problems reported by network operators."
   },
   "product_strategy": {
@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — execution environment restored in WSL (WSL2 Ubuntu 24.04, 16 vCPU, 8 GB RAM, TShark 4.2.2); 10 / 100 / 500 MiB executed with packet/session parity achieved; finding-level TCP semantic parity and the production engine decision remain open.",
-    "next_action": "TCP-SCALE-POC-01 continues with: (1) decide the duplicate-ACK rule change (K3) and record an ADR; (2) extend the parity tool to IP fragmentation / IPv6 extension headers / tunnelling and to multi-point captures; (3) decide whether to build a streaming adapter on the TShark path now that the hard facts are proven equivalent. The generated captures stay out of git; archive report JSON, machine context and sample SHA-256 only. See work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md and work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md.",
+    "current_work_package_status": "IN_PROGRESS — 10/100/500 MiB规模实验已执行；仅10/100 MiB的Python/TShark报文与会话计数一致，500 MiB时Python在6 GB地址空间限制下MemoryError。发现级对照为1667条连接、0 hard mismatch、197 soft delta、30 blind；重复ACK旧归因已撤回，按RFC 5681修正基础条件并增强逐帧证据，原授权现场样本重跑与78条差异归因仍待完成。生产引擎未选定。",
+    "next_action": "继续只做TCP：1) 在WSL/CI运行新增重复ACK规则及对拍测试；2) 对原授权现场PCAP重跑tcp_finding_parity.py，逐帧归因78条duplicate-ACK delta，分开标记SEG.SEQ额外条件、SACK新信息、窗口变化、outstanding不可见与捕获位置因素；3) 按RFC与确定性样本评估SACK新信息例外；4) 建立FIN/RST迟到数据、四元组复用、乱序缓存上限、关闭连接延迟清理与资源回收oracle/soak；5) 验证取消、超时、临时文件和子进程清理；6) 仅在语义、资源、许可和部署验收后决定streaming adapter/生产引擎。不要扩展未经验证的TCP场景或其他协议。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -146,7 +146,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/20_市场调研驱动的数通工具整合原则.md",
-        "current_session_result": "Market evidence and source audits now justify a bounded TCP scale/reassembly POC candidate. See docs/research/tcp_tool_competitor_audit_2026-11-30.md and docs/research/competitor_source_audit_2026-11-30.md. Keep collecting independent user cases, but do not expand scenarios beyond the POC acceptance corpus."
+        "current_session_result": "Market/source audits remain the scope gate. Current TCP evidence justifies scale and reassembly lifecycle validation only; see tcp_tool_competitor_audit_2026-11-30.md. Do not expand unvalidated scenarios."
       },
       {
         "id": "TCP-OPS-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "Harness defects fixed (TShark branch parsed '-T ek' as JSON and always counted 0 packets; peak RSS was empty on Windows). Measured 10 MiB (300.0 MiB vs 18.7 MiB RSS), 100 MiB (2.74 GiB vs 18.5 MiB RSS) and 500 MiB (Python MemoryError under a 6 GB cap vs 18.7 MiB RSS); packet and session counts match TShark on all three sizes. Evidence: execution.tcp_scale_poc_01_results_2026_11_30."
+        "current_session_result": "Scale facts: 10/100 MiB packet/session parity; 500 MiB Python MemoryError, TShark completes. Finding-level baseline: 1667 connections, 0 hard mismatches, 197 soft deltas, 30 blind spots. RFC 5681 review withdrew old duplicate-ACK attribution; removed excess SEG.SEQ equality but retained unchanged-window rule; SACK alternative remains unimplemented. Branch PR adds frame evidence + temp-file spool; authorized captures need post-change rerun."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — scale/ingestion evidence complete (10/100/500 MiB, parity achieved, memory bottleneck identified as the in-memory path); finding-level TCP semantic parity and the production streaming engine decision are still open, so this milestone is not closed."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — scale runs complete but only 10/100 MiB Python/TShark count parity; Python fails at 500 MiB under 6 GB cap. Finding parity baseline: 1667 connections, 0 hard mismatch, 197 soft deltas, 30 blind spots. K3 old attribution withdrawn; RFC-aligned base rule correction and evidence collection committed to PR branch. Original authorized captures must be re-run; lifecycle/reassembly/streaming engine decisions remain open."
     },
-    "latest_session_memo": "docs/conversations/2026-11-30_TCP工具专项审计与下一步POC.md",
-    "latest_sync_commit": "4fa5edd12c9d985403dd560ca39dad6a2b9cb008",
+    "latest_session_memo": "docs/conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md",
+    "latest_sync_commit": "branch:fix/tcp-ack-semantic-evidence-2026-11-30 (PR pending)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -273,20 +273,23 @@
         "peak RSS returned nothing on Windows; added GetProcessMemoryInfo fallback"
       ],
       "conclusions": [
-        "The in-memory path scales RSS ~27x with capture size; the streaming path stays ~19 MiB regardless of size.",
-        "500 MiB exceeds the current architecture on an 8 GB host (measured MemoryError under a 6 GB cap).",
-        "Packet and session counts match the TShark reference on all three synthetic sizes."
+        "当前in-memory路径在本组合成样本和主机上呈现明显内存放大：10 MiB输入约300 MiB RSS，100 MiB输入约2.74 GiB RSS；不能据此外推全部真实流量。",
+        "TShark路径本次三档实测RSS约18.5–18.7 MiB；500 MiB在Python受6 GB地址空间上限下MemoryError，而TShark完成。",
+        "仅10 MiB与100 MiB档Python/TShark packet/session counts parity成立；500 MiB Python未完成，不能称为双边parity。"
       ],
       "not_concluded": [
-        "TCP diagnostic semantics (reassembly, connection generations, duplicate ACK, fast retransmit, out-of-order, gaps, zero window, RTT) are not yet compared finding by finding.",
-        "The production parsing engine is still undecided."
+        "10/100 MiB packet/session parity不等于TCP finding、stream reassembly或逐帧诊断语义一致。",
+        "500 MiB Python未完成，因此该档无双边parity。",
+        "发现级对照的197个soft delta尚未全部逐帧归因；78个duplicate-ACK delta需要按修正后的规则重跑授权语料。",
+        "NetParse尚未实现RFC 5681 SACK新信息重复ACK例外；分片、IPv6扩展头、隧道、多点抓包和长时soak也未完成。",
+        "生产解析引擎与是否建设streaming adapter仍未决定。"
       ],
       "reference": "work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md"
     },
     "tcp_finding_parity_01_results_2026_11_30": {
       "status": "EXECUTED",
       "tool": "work/NetParse-Ops-Lab/tools/tcp_finding_parity.py",
-      "tests": "work/NetParse-Ops-Lab/tests/test_tcp_finding_parity.py (10 tests)",
+      "tests": "tests/test_tcp_finding_parity.py (原10项+新增2项) and tests/test_tcp_duplicate_ack_rules.py (新增6项); execution in WSL/CI pending for this branch",
       "reference": "work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md",
       "method": "hard facts (connection set, packet count, payload bytes, RST/FIN, zero window) must agree; engine-rule differences are reported as attributed soft deltas; claims the capture cannot support are listed as blind spots",
       "totals": {
@@ -312,15 +315,23 @@
         "field_ims_abnormal": 420
       },
       "findings": [
-        "K3: the duplicate-ACK rule requires an identical (seq, ack, window) triple, so a window update ends the duplicate run; field captures show TShark 8 duplicate ACKs where NetParse reports 0. Recorded in docs/08; rule change awaits an ADR.",
-        "The earlier sequence-gap delta on the synthetic captures was a口径 difference, not a disagreement: NetParse observes gaps, TShark infers loss."
+        "原78条duplicate-ACK soft delta的窗口更新归因已撤回；RFC 5681与Wireshark规则均不支持TShark仅凭ACK不前进就认定重复ACK。",
+        "sessions.py基础条件已移除RFC未要求的SEG.SEQ相等限制，但保留通告窗口不变、纯ACK、ACK未前进、SYN/FIN/RST关闭及对端有未确认数据；SACK例外尚未实现。",
+        "对拍工具现保留frame/time/SEQ/ACK/window/SACK/Window Update evidence；原授权样本必须重跑，不能宣称78条已修复或全部已归因。"
       ],
       "not_concluded": [
         "IP fragmentation, IPv6 extension headers and tunnelling are not covered.",
         "Multi-point capture correlation is not covered.",
         "No frame-by-frame GUI cross-check against Wireshark was performed.",
         "The production parsing engine is still undecided."
-      ]
+      ],
+      "post_rule_change_rerun": {
+        "status": "PENDING",
+        "reason": "本次会话不能访问用户WSL本地授权PCAP目录；现场PCAP不进入GitHub。代码和证据工具已同步到专题分支，需在原授权语料位置重跑。",
+        "expected_command": "python tools/tcp_finding_parity.py --pcap <authorized-capture.pcap> --json artifacts/tcp-parity/post-rule-change.json --fail-on-hard-mismatch --tshark-timeout 900",
+        "acceptance": "0 hard mismatch; 每条duplicate-ACK delta都保留原始帧证据及ATTRIBUTED/PARTIALLY_ATTRIBUTED/UNATTRIBUTED状态；不将soft delta标签当作根因。"
+      },
+      "methodology_update": "D21: standard-first, competitor-version-aware, frame-level attribution; preserve uncertainty. See docs/04, docs/21 and docs/TCP_FINDING_PARITY.md."
     }
   },
   "project_controls": {
@@ -337,7 +348,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — Latest code commit 092c36c3c294cbf7902c5782cdae5264ff7cad45 triggered Parser CI 46341298953 (Python 3.10–3.13) and Project integrity 46341298605. All 5 jobs failed within about 3 seconds, steps endpoints returned empty arrays, logs_url=null, and log download returned 404 BlobNotFound. Each check run reports annotations_count=1 but annotation body is not exposed through the connected GitHub integration (summary/text null). No parser test or state-validator result is available; root cause unknown.",
+    "ci_status": "CI was proven green at commit 60c1dc8 after public visibility and packaging fix (project-state 9 steps; parser-tests Python 3.10–3.13 including full suite and TShark golden replay). CI for this RFC correction PR is pending; this session cannot access user's WSL runtime. Combined-status connector response for 02884da/60c1dc8 was empty, so do not infer current branch green until PR checks are read.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -378,9 +389,9 @@
     {
       "id": "CI-BOOTSTRAP",
       "severity": "P1",
-      "status": "BLOCKED_NO_STEPS_OR_LOGS",
-      "summary": "Latest code commit 092c36c3c294cbf7902c5782cdae5264ff7cad45 triggered Parser CI run 46341298953 (four matrix jobs) and Project integrity run 46341298605 (one job). All 5 failed within ~3 seconds, steps empty/logs_url null, logs 404 BlobNotFound. Each check run has one annotation but its body is not exposed by the connected integration. Root cause remains unknown; no test/validator step is evidenced.",
-      "rule": "Do not blindly rerun. Inspect the top-level annotations in GitHub Actions UI (one per job), plus repository/org Actions policy, runner entitlement/allocation, billing and permissions. Keep CI blocked until readable workflow steps and auditable test results exist."
+      "status": "MITIGATED_AFTER_PUBLIC_VISIBILITY; BRANCH_CI_PENDING",
+      "summary": "Earlier private-repository Actions runs failed before steps because no runner was allocated. After repository visibility changed to public, CI executed and exposed packaging issue K4; packaging fix 60c1dc8 is recorded green across project-state and parser tests on Python 3.10–3.13. The current RFC duplicate-ACK PR's workflow outcome remains pending.",
+      "rule": "Inspect PR workflow runs/jobs/logs for this branch. Do not mark the current changes as passing until editable install, full pytest, TShark golden replay and plaintext guard all complete."
     },
     {
       "id": "ACTIVE-WORKTREE-BLOB-ENCODING",
@@ -443,7 +454,9 @@
         "parser-tests Python 3.12 (same)",
         "parser-tests Python 3.13 (same)"
       ],
-      "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml"
+      "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
+      "current_branch_status": "PENDING — RFC duplicate ACK fix branch/PR checks not yet verified.",
+      "last_verified_green_commit": "60c1dc82cac936bc31e11b20ef2b684cdf2e98b1"
     },
     "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences"
   },
