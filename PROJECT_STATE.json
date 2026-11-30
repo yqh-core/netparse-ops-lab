@@ -137,7 +137,7 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #2 base RFC 5681 duplicate-ACK correction, PR #3 FIN-gap/4-tuple reuse tests and PR #4 negotiated-SACK/RST oracle are merged. PR #4 CI passed on Python 3.10–3.13: 138 passed/2 skipped per matrix; TShark golden value/position/frame diff 0; project-state/JSON and plaintext guard passed. Remaining: rerun original four authorized field PCAPs to attribute 78 duplicate-ACK deltas; live FIN/RST state retention, idle expiry, resource caps, soak, process/temp-file cleanup and production engine decision.",
+    "current_work_package_status": "IN_PROGRESS — PR #2 base RFC 5681 correction, PR #3 FIN-gap/4-tuple reuse tests and PR #4 negotiated-SACK/RST offline oracle merged. PR #4 CI passed Python 3.10–3.13: each matrix 138 passed/2 skipped; TShark golden value/position/frame diff 0; project-state/JSON and plaintext guard passed. Remaining: rerun original four authorized field PCAPs and attribute 78 duplicate-ACK deltas; live FIN/RST close retention, idle expiry, resource caps, soak, process/temp-file cleanup and production engine decision.",
     "next_action": "继续只做 TCP：1) 在原授权现场四份 PCAP 上重跑 mainline 新版 tcp_finding_parity.py，保存本地 JSON 与 PCAP SHA，不上传原 PCAP；逐帧归因旧78条 duplicate-ACK delta，未解释项保持 UNATTRIBUTED；2) 增加 live FIN/RST close-retention、idle expiry、四元组复用长期生命周期、per-flow/global flow与total bytes cap、overflow incomplete evidence、长时soak测试；3) 验证TShark超时/取消、子进程终止、临时文件清理和错误恢复；4) 完成性能/资源/许可/部署评审后再决定 streaming adapter/生产引擎。不得扩展其他协议或未经证据验证的功能。",
     "active_work_packages": [
       {
@@ -207,7 +207,7 @@
       "TCP-SCALE-POC-01": "IN_PROGRESS — 10/100 MiB packet/session count parity only; Python MemoryError at 500 MiB under 6 GB cap. Finding baseline 1667 connections / 0 hard / 197 soft / 30 blind; 78 duplicate ACK deltas still require local post-change frame attribution. PR #2 base ACK correction, PR #3 FIN-gap/4-tuple tests, PR #4 negotiated SACK + ACK-baseline + bounded scoreboard + RST late-payload offline oracle are merged. PR #4 CI green: Python 3.10–3.13 each 138 passed/2 skipped, golden diffs 0, project integrity/plaintext guard pass. Live lifecycle, resource limits/soak, cancel/cleanup and production engine remain open."
     },
     "latest_session_memo": "docs/conversations/2026-12-01_TCP_SACK与FIN重组回归推进.md",
-    "latest_sync_commit": "69bf86e0c1f1e98ff061dfd02206b8a51389e863 (PR #4 squash merge to main)",
+    "latest_sync_commit": "70064c8123274619f31bff942de32032b7f1da1d (latest PR #4 handoff memo sync on main; PR #4 merge 69bf86e0)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -289,7 +289,7 @@
     "tcp_finding_parity_01_results_2026_11_30": {
       "status": "EXECUTED",
       "tool": "work/NetParse-Ops-Lab/tools/tcp_finding_parity.py",
-      "tests": "PR #4 merge 69bf86e CI: Parser run 46463143178; Python 3.10/3.11/3.12/3.13 each 138 passed, 2 skipped; golden value/position/frame diff 0. Project integrity run 46463143095 passed state/JSON and plaintext guard. Final static inventory: duplicate-ACK rule tests 23; stream reassembly 19 (PR3 FIN-gap + PR4 RST-late-payload); finding parity tests 12.",
+      "tests": "PR #4 merge 69bf86e CI: Parser run 46463143178; Python 3.10/3.11/3.12/3.13 each 138 passed, 2 skipped; golden value/position/frame diff 0. Project integrity run 46463143095 passed state/JSON and plaintext guard. Final test inventory: duplicate-ACK rule tests 23; stream reassembly 19 (PR3 FIN-gap + tuple-reuse coverage; PR4 RST-late-payload); finding parity tests 12.",
       "reference": "work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md",
       "method": "hard facts (connection set, packet count, payload bytes, RST/FIN, zero window) must agree; engine-rule differences are reported as attributed soft deltas; claims the capture cannot support are listed as blind spots",
       "totals": {
