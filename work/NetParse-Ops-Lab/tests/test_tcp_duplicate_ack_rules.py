@@ -385,10 +385,11 @@ def test_ack_decision_capture_is_limited_to_requested_frames_plus_np_duplicates(
     session = _sack_test_session(
         negotiate_sack=True, repeat_sack=True, include_ack_decisions={6}
     )
-    # Frame 6 is requested by the TShark side. Frame 5 is included because
-    # NetParse itself classified it as a duplicate ACK; ordinary ACK baselines
-    # are not retained, keeping this diagnostic mode bounded.
-    assert {item["packet"] for item in session["duplicate_ack_decisions"]} == {5, 6}
+    # Only the TShark-selected frame is retained as a verbose decision.
+    # NetParse's own duplicate event for frame 5 remains in the lightweight
+    # duplicate_ack_events list and is joined separately by the parity tool.
+    assert {item["packet"] for item in session["duplicate_ack_decisions"]} == {6}
+    assert [item["packet"] for item in session["duplicate_ack_events"]] == [5, 6]
 
 
 
