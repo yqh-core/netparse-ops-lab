@@ -119,7 +119,7 @@ Current branch: `feat/tcp-duplicate-ack-frame-attribution-2026-12-01`, based on 
 - The reason field describes NetParse's own decision only. It does not claim a root network cause or assert Wireshark's implementation internals.
 - Original authorized field PCAPs remain local. The historical 78 deltas are not closed until all four are rerun and each frame is reviewed.
 
-### Test inventory on this branch (static count; CI pending)
+### Test inventory merged in PR #5
 
 - `tests/test_tcp_duplicate_ack_rules.py`: 28 test functions.
 - `tests/test_tcp_finding_parity.py`: 15 test functions.
@@ -161,3 +161,6 @@ Source review found that `service.analyze_capture()` calls `analyze_sessions(par
 Therefore, **do not change the current default** to diagnosis-only in this increment. A possible future explicit mode must keep today's full mode as the default for backward compatibility, introduce an opt-in diagnosis-only request path, and return a machine-readable disabled/not-requested stream state. Audit of packet/field/payload previews is also required: disabling stream reconstruction alone may not solve the current large-PCAP memory limit.
 
 Before a mode split, tests must prove unchanged default REST/CLI/UI schema, full finding parity in diagnosis-only mode, no retained byte buffers/chunks/previews in that mode, visible incomplete/disabled explanation, unchanged multi-point correlation, and measured RSS improvements.
+
+
+PR #5 status (2026-12-01): merged as `9f2755fc41ce5218d9342ee6eac3219198beddbd`. Parser CI run `46473773819`: Python 3.10–3.13 each 151 passed / 2 skipped; TShark Golden value/position/frame diff 0. Project integrity run `46473773919`: machine state, JSON and plaintext guard all passed. One first-attempt SACK-reason fixture was corrected to actually change the window so the SACK alternative was the only sufficient condition. Original authorized field-PCAP rerun remains pending/local.
