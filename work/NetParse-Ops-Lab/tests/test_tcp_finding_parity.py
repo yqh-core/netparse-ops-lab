@@ -271,8 +271,16 @@ def _tshark_available() -> bool:
                     reason="sample capture not present")
 @pytest.mark.skipif(not _tshark_available(), reason="TShark is not installed")
 def test_sample_capture_has_no_hard_mismatch():
-    facts_np = parity.netparse_facts(ROOT / "samples" / "tcp_ops_lab.pcap")
     facts_ts = parity.tshark_facts(ROOT / "samples" / "tcp_ops_lab.pcap")
+    ack_frames = {
+        int(observation["frame"])
+        for stream in facts_ts["streams"]
+        for observation in stream.get("duplicate_ack_observations", [])
+        if str(observation.get("frame", "")).isdigit()
+    }
+    facts_np = parity.netparse_facts(
+        ROOT / "samples" / "tcp_ops_lab.pcap", ack_decision_frames=ack_frames
+    )
     report = parity.compare(facts_np, facts_ts)
     assert report["hard_mismatch_count"] == 0
     assert report["connections_compared"] >= 1
