@@ -422,5 +422,37 @@
       "D6": "Every new session verifies the working tree is inside WSL and that the plaintext gate passes before doing product work."
     },
     "reference_document": "docs/22_仓库明文与WSL工作纪律.md"
-  }
+  },
+  "ci_status": {
+    "as_of": "2026-11-30",
+    "before": {
+      "runs": 82,
+      "failed": 82,
+      "succeeded": 0,
+      "signature": "job completed in 1-3 s with 0 steps, no runner assigned, no output text",
+      "root_cause": "no runner was dispatched for the private personal-account repository"
+    },
+    "after": {
+      "commit": "60c1dc8",
+      "visibility": "public (ADR-15)",
+      "result": "all workflows green",
+      "jobs": [
+        "project-state (9 steps, incl. the plaintext guard)",
+        "parser-tests Python 3.10 (install + pytest + TShark golden replay)",
+        "parser-tests Python 3.11 (same)",
+        "parser-tests Python 3.12 (same)",
+        "parser-tests Python 3.13 (same)"
+      ],
+      "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml"
+    },
+    "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences"
+  },
+  "open_items": [
+    {
+      "id": "K5",
+      "title": "public repository has no LICENSE file",
+      "status": "OPEN / needs a decision by the owner",
+      "detail": "yqh-core/netparse-ops-lab is public since 2026-11-30 (ADR-15) but carries no SPDX licence, so the default is all-rights-reserved: nobody may legally reuse it. Choosing a licence (MIT / Apache-2.0 / a proprietary notice) is an owner decision and also affects how the integrated third-party tools are attributed."
+    }
+  ]
 }
