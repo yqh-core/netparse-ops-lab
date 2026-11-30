@@ -1,6 +1,6 @@
 # Market Research & Open-Source Integration — Current Plan
 
-Product baseline: v0.3.1 Preview. Current work package: **MARKET-01**. Status: **IN_PROGRESS**.
+Product baseline: v0.3.1 Preview. Current work package: **TCP-SCALE-POC-01**. Status: **IN_PROGRESS**. The market-research gate remains mandatory; the current slice is now a bounded TCP scale/reassembly POC backed by the evidence and source audits.
 
 ## Goal
 
@@ -41,7 +41,7 @@ Wireshark/TShark, Zeek, Suricata, Arkime, Malcolm, PcapPlusPlus, GoPacket and Pc
 
 ## Latest competitor audit (2026-11-30)
 
-See `docs/research/competitor_source_audit_2026-11-30.md`. PcapAnalyzer source review confirms a mature pattern: one-pass TShark `-T ek` streaming, per-conversation TCP evidence aggregation, detectors and test separation. This is a benchmark, not an approved dependency. Next compare the same authorized PCAP and operator task across Wireshark/TShark, PcapAnalyzer and NetParse; measure session ranking, anomaly-to-frame traceability, guidance quality, runtime, memory and cancellation.
+See `docs/research/competitor_source_audit_2026-11-30.md` and `docs/research/tcp_tool_competitor_audit_2026-11-30.md`. PcapAnalyzer demonstrates one-pass TShark `-T ek` streaming; large-pcap-analyzer demonstrates filter-first large-file extraction but is GPL-3.0; Wireshark documents ambiguity in TCP classification. These are benchmarks, not approved dependencies.
 
 A newly found PCAP anonymization issue is recorded separately as a research lead; it is not a TCP fault-diagnosis requirement.
 
@@ -61,4 +61,4 @@ Reconcile the existing 389-record register with the fresh evidence slice, audit 
 
 See [TCP tool market/problem and source audit](../../../docs/research/tcp_tool_competitor_audit_2026-11-30.md). The current implementation has a 100 MiB / 100,000 packet limit and materializes both capture packets and parsed packets in memory. The existing TShark adapter collects full PDML output and is a differential oracle, not a production streaming engine. PcapAnalyzer demonstrates a single-pass TShark `-T ek` pipeline; Arkime demonstrates indexed session search and PCAP drill-down. PcapPlusPlus and GoPacket issue reports provide concrete FIN-order and memory-pressure regression cases.
 
-Next work package: **TCP-SCALE-POC-01**. Benchmark current Python processing against a TShark `-T ek` streaming POC, with fixed PCAP corpus and TCP FIN/reordering/long-flow regression cases. No production engine is selected until performance, semantic parity, licensing and deployment are measured.
+Current POC: **TCP-SCALE-POC-01**. Build and run a deterministic corpus covering short/long flows, both directions, retransmission, gap, reordering, FIN-before-later-payload, RST, tuple reuse and sequence wraparound. Compare current Python path with TShark 4.6.6 `-T ek` streaming; use PcapPlusPlus/GoPacket only for targeted reassembly cross-checks. Record wall time, packets/s, peak RSS, semantic parity, frame evidence, cancellation and cleanup. Do not select a production engine until the POC and license/deployment review pass.
