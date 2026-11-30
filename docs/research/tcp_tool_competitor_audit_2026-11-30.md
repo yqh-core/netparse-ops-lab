@@ -1,0 +1,100 @@
+# TCP 工具市场问题与竞品源码审计（2026-11-30）
+
+> 范围：只研究 NetParse Ops Lab 的 TCP/PCAP 分析能力。结论是下一步工程候选，不是预设功能清单。生产解析引擎尚未选定。
+
+## 1. 本轮结论
+
+目前最值得投入的不是继续增加 TCP 字段，而是：
+1. 大文件与高包速率下的可用性；
+2. TCP 重组边界正确性（FIN/RST、乱序、缺口、重传、重叠、连接代际）；
+3. 从会话异常到原始帧的快速回溯；
+4. 诊断结论区分抓包事实、解析推断和需要设备/主机/第二观测点确认的根因。
+
+## 2. 新增真实案例/工程风险
+
+| ID | 来源 | 报告内容 | 可证明的风险 | 证据边界 |
+|---|---|---|---|---|
+| TCP-MS-008 | [PcapPlusPlus #1979](https://github.com/seladb/PcapPlusPlus/issues/1979) | 现场 FTP 传输 355 次中 14 次提取数据不足；FIN 提前出现，之后仍有数据帧；双接口 TAP 抓包 | 重组必须正确处理乱序 FIN 与后续数据 | 真实组件用户案例；不能推断 NetParse 一定有相同缺陷 |
+| TCP-MS-009 | [PcapPlusPlus #1781](https://github.com/seladb/PcapPlusPlus/issues/1781) | 使用者建议减少 TCP 重组内存分配/复制以改善高流量性能 | 重组复制和内存分配是实际优化点 | 未提供统一基准，仅作性能线索 |
+| TCP-MS-010 | [GoPacket #1106](https://github.com/google/gopacket/issues/1106) | 250k–550k TCP packets/s、0.7–2Gbps，运行 12 小时后对象数量与内存持续增长 | 长时间高包速率需要状态回收、内存上限和压力测试 | 单一实现使用者报告，不代表普遍市场规模 |
+| TCP-MS-011 | [GoPacket #444](https://github.com/google/gopacket/issues/444) | 533MB FTP 文件重组后内存约 78MB→877MB；第二次约 1.66GB | 大流重组峰值内存必须验收 | 历史 issue，必须用当前版本复测 |
+| TCP-MS-012 | [GoPacket #112](https://github.com/google/gopacket/issues/112) | HTTP chunked response 后续 chunk 未继续从 TCP assembler 传给 HTTP assembler | TCP 字节流与应用层 framing 必须分层验收 | 历史 issue，作为边界测试线索 |
+
+这些工程案例补强了已有大型 PCAP 手工分析、间歇性 TCP/TLS 卡顿和连接中途 FIN 等线索，但样本不足以代表整个市场。Issue 数量不作为需求规模指标。
+
+## 3. 竞品与成熟组件源码审查
+
+| 项目 | 已核验实现 | 成熟能力 | 对 NetParse 的启示 | 约束 |
+|---|---|---|---|---|
+| Wireshark/TShark | 官方 TCP Analysis、Expert Info、Follow Stream 和 TShark 字段输出 | 深度 dissector、重传/重复 ACK/RTT/窗口分析、过滤和原始帧定位 | 作为解析语义 oracle；不重写 dissector | GPL 许可/分发边界审查；Expert Info 是调查线索，不是根因 |
+| PcapAnalyzer | 已读 engine.py、tshark.py、detectors/__init__.py、tests/test_analyze.py | 单次 `tshark -T ek` 行式 JSON 流；`-e` 限定字段；单遍累计会话状态；模块化检测器；合成 PCAP 测试 | “成熟解析器 + 流式统计 + 规则 + 可读报告”可行 | README/SPEC 性能目标不是独立实测；测试夹具主要为合成数据；自托管依赖外部 TShark |
+| Arkime | 官方文档/README：Session 索引、时间线搜索、会话详情、PCAP/CSV 导出、API | 大规模索引检索与从 Session 回到原始 PCAP | 借鉴先筛会话再下钻报文的信息架构 | OpenSearch/Elasticsearch 多节点栈偏重，不照搬 |
+| PcapPlusPlus | 已读 TcpReassembly.cpp/.h 和 TcpReassemblyTests.cpp；测试含 sanity、retransmission、missing data | C++ TCP 双向流重组 callback | 候选重组对照实现 | #1979 暴露 FIN 到达顺序边界；#1781 提醒复制成本 |
+| GoPacket | 已读 reassembly/tcpassembly.go；Assembler 有 StreamFactory/StreamPool、缓冲页阈值和并行 assembler | Go TCP stream reassembly | 候选重组/性能对照 | 源码注释承认 page cache 随负载增长且不收缩；#1106/#444 提醒长时内存风险 |
+
+### PcapAnalyzer 代码级观察
+- `backend/app/tshark.py` 通过 subprocess 启动 TShark，以 `-T ek` 输出行式 JSON，只抽取引擎需要字段，避免 PyShark XML/JSON 额外开销。
+- `backend/app/analysis/engine.py` 流式消费 packet records，累计每条 conversation 的 packets/bytes、方向、retransmissions、spurious retransmissions、zero-window、SYN/SYNACK、duplicate ACK、out-of-order、lost segment、RTT 等状态。
+- `backend/app/detectors/__init__.py` 将检测器拆成独立模块，统一输入状态、输出 Issue。
+- `backend/tests/test_analyze.py` 覆盖非法/空文件、gzip 解压上限、状态上限、summary、协议分布、conversations 和 time series。
+- README 将产品标为 beta，并要求真实抓包先脱敏；功能数量与 SPEC 性能目标不能代替我们自己的实测。
+
+## 4. NetParse 当前实现盘点
+
+| 模块 | 当前事实 | 限制/待验证 |
+|---|---|---|
+| `netparse/pcap.py` | `read_capture(data)` 将 PCAP/PCAPNG 解析为完整 `list[CapturePacket]`；`read_capture_file` 先 `Path.read_bytes()` | 整文件和 packet 对象同时驻留内存，非流式 |
+| `netparse/service.py` | `MAX_CAPTURE_BYTES=100 MiB`、`MAX_PACKETS=100,000`；完整读取后构建完整 decoded packet list，再分析 sessions | 100 MiB/10万包是明确原型上限；内存对象会继续叠加 |
+| `netparse/sessions.py` | 双端点 flow 分组、连接代际拆分，分析握手/ACK/窗口/重传 | 需真实长连接、四元组重用、FIN/RST 异常顺序验证 |
+| `netparse/stream.py` | TCP 双向序列空间重组阶段一；处理缺口、重叠、乱序、序列号回绕 | 现有测试覆盖基本边界；尚未证明 FIN 早到后续数据、超长流、内存压力与异常关闭已覆盖 |
+| `netparse/triage.py` | 代码仍有旧场景目录 | 现有实现不等于市场验证后的优先级；不继续增加规则数量 |
+| `netparse/engines/tshark.py` | `tshark -T pdml` + `subprocess.run` 收集完整 stdout，再 XML parse | 仅用于差分，不是生产流式后端 |
+| `netparse/api.py` | 上传 API 按 `MAX_CAPTURE_BYTES+1` 读取请求内容；支持多点/批量接口 | 上传路径仍整文件缓冲 |
+
+**关键判断：** 当前差距不是缺少一个 TCP Option 字段，而是处理管线规模边界和 TCP 流状态边界尚未用足够真实语料验证。
+
+## 5. 问题—工具—缺口矩阵
+
+| 问题 | 成熟工具能力 | NetParse 当前能力 | 可验证缺口 | 优先级 |
+|---|---|---|---|---|
+| 大 PCAP 手工定位异常慢（MS-001/MS-005） | TShark 过滤/字段流；Arkime 索引 session；PcapAnalyzer 单遍统计 | 100 MiB/100k packets 上限，整文件/整包列表处理 | 超上限处理、流式统计、进度/取消、会话排序和帧回溯 | P0 候选，需基准 |
+| TCP 重组遇到 FIN/数据乱序（TCP-MS-008） | PcapPlusPlus/GoPacket 重组引擎和测试 | 自研阶段一重组；未见该现场序列回归 | 构造可复现 PCAP，验证 FIN 早到后续 payload 与缺口证据 | P0 正确性门槛 |
+| 长时间高包速率内存增长（TCP-MS-010/011） | GoPacket 提供缓存阈值；PcapPlusPlus 有内存复制优化讨论 | 整批内存模型，未见规模压力基准 | peak RSS、流状态回收、缓存上限、长时 soak test | P1 性能门槛 |
+| 异常连接回到原始报文（MS-001/MS-007） | Wireshark Expert Info/Follow Stream；Arkime drill-down/export | findings、frame indices、session/stream evidence | 每条 finding 是否可定位帧、方向、时间窗、过滤表达式 | P1 UX 门槛 |
+| 应用层 framing 与 TCP stream 区分（TCP-MS-012） | Wireshark/Zeek/TShark 有成熟 dissector | stream bytes 与协议字段分层；HTTP/1.1 framing 未实现 | 不自行造 HTTP parser；评估成熟 dissector adapter | P2，暂不做 |
+
+## 6. 下一步唯一工程候选：TCP-SCALE-POC-01
+
+当前证据不支持直接选择 PcapPlusPlus、GoPacket 或 TShark 作为生产引擎。先做小型可复现实验。
+
+1. 固定工具版本：本项目 TShark 4.6.6；记录 PcapPlusPlus/GoPacket 精确 release/commit。
+2. 构建 deterministic PCAP：短/长 TCP 流、双向流、乱序、重传、缺口、FIN/RST 边界、四元组重用；10/100/500 MiB 三档。
+3. 比较当前 Python path 与 TShark `-T ek` streaming；PcapPlusPlus/GoPacket 只用于针对性重组正确性/性能对照。
+4. 记录 wall time、packets/s、peak RSS、CPU、会话数、重传/乱序/缺口/FIN 事实、帧号和差异。
+5. 验证取消、超时、内存上限、部分失败后的资源回收。
+6. 独立审查许可证和部署边界；不复制 Wireshark dissector，不捆绑 GPL TShark。
+
+### POC 通过条件
+- 100 MiB 以上文件能被实验管线处理；peak RSS 不随文件大小线性保留完整 packet 对象，否则给出清晰上限和退化行为。
+- 与 TShark 4.6.6 在共同字段/会话口径下对拍；差异分类到具体帧和原因，不以计数相同代替语义正确。
+- FIN 早到、后续 payload、乱序、重传、缺口、序列号回绕有固定回归。
+- finding 可回溯原始帧/方向/时间；不能定位的线索不得显示为已证实根因。
+- 性能、正确性、许可证、部署和维护成本全部记录后，才提交生产引擎 ADR。
+
+## 7. 本轮不做
+- 不新增 TCP 场景，不扩大 Option 字段清单。
+- 不将 GitHub stars、issue 数量、README detector 数量当作市场规模。
+- 不照搬 PcapAnalyzer/Arkime 全部功能。
+- 不复制 GPL 代码或捆绑 GPL 二进制。
+- 不宣称 99 passed / 1 skipped 代表大 PCAP 或现场重组验收。
+
+## 8. 版本/源码锚点
+- PcapAnalyzer: <https://github.com/sebaandrada-cell/PcapAnalyzer>
+  - engine.py blob `c887dac2b36f5b0ba6c63c8ea79e09409177d001`
+  - tshark.py blob `8e3f188b5675ac2b4f3aa87a83db0667e84851f8`
+  - detectors/__init__.py blob `dc9646861d76bc2d2d449541a1f6c8aeed87146d`
+  - tests/test_analyze.py blob `06f395e57c676c2f86fd35e60e9ed91aae61fff0`
+- PcapPlusPlus: <https://github.com/seladb/PcapPlusPlus>; TcpReassemblyTests.cpp blob `86e89610037d3c26678d315a1252c265286ac238`; issues #1979/#1781.
+- GoPacket: <https://github.com/google/gopacket>; tcpassembly.go blob `e9a376170127c7db170d3a6d0f2ee84fb1ba6f4c`; issues #1106/#444/#112.
+- Arkime: <https://arkime.com/index>; <https://github.com/arkime/arkime>.
+- NetParse: service.py `6f30c4c726c174a2bdf25dfdfb80938aa34f7e51`; pcap.py `1376fbec00d79c69a03d7f7f7d9f5e62d9c8918a`; stream.py `71cad8c9b94e4d98523fb2e4dda0ee6d71ed8db4`; sessions.py `ac1b3bfa48c82de48e296d86472c14f4f564dec7`; engines/tshark.py `bd6e5730f4c6ee59428693190a3a4af0970cfe2a`; tests/test_stream_reassembly.py `3bcb69692b0c40c32cbb22e7104da05a2334e2b8`.
