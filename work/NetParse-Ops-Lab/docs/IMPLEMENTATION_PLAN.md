@@ -62,3 +62,13 @@ Reconcile the existing 389-record register with the fresh evidence slice, audit 
 See [TCP tool market/problem and source audit](../../../docs/research/tcp_tool_competitor_audit_2026-11-30.md). The current implementation has a 100 MiB / 100,000 packet limit and materializes both capture packets and parsed packets in memory. The existing TShark adapter collects full PDML output and is a differential oracle, not a production streaming engine. PcapAnalyzer demonstrates a single-pass TShark `-T ek` pipeline; Arkime demonstrates indexed session search and PCAP drill-down. PcapPlusPlus and GoPacket issue reports provide concrete FIN-order and memory-pressure regression cases.
 
 Current POC: **TCP-SCALE-POC-01**. Build and run a deterministic corpus covering short/long flows, both directions, retransmission, gap, reordering, FIN-before-later-payload, RST, tuple reuse and sequence wraparound. Compare current Python path with TShark 4.6.6 `-T ek` streaming; use PcapPlusPlus/GoPacket only for targeted reassembly cross-checks. Record wall time, packets/s, peak RSS, semantic parity, frame evidence, cancellation and cleanup. Do not select a production engine until the POC and license/deployment review pass.
+
+
+## TCP-SCALE-POC-01 execution update (2026-11-30)
+
+The first reproducible harness is now committed:
+- `tools/tcp_scale_poc.py`: deterministic classic-PCAP generator plus isolated current-Python in-memory vs TShark `-T ek` ingestion benchmark; reports bytes, packet count, SHA-256, wall time, packets/s and peak RSS.
+- `tests/test_tcp_scale_poc.py`: validates checksums, FIN-before-later-sequence-payload sample ordering, deterministic output and current NetParse decode/session path.
+- `docs/TCP_SCALE_POC_01.md`: exact run commands, acceptance gates and explicit limitations.
+
+Status is **HARNESS_ADDED / EXECUTION_PENDING**. No measured performance result is available yet. The first run must be 10 MiB, then 100 MiB and 500 MiB only after the smaller run is sound. Current harness packet-count parity is not full TCP diagnostic semantic parity; do not select a production engine from this benchmark alone.
