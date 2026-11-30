@@ -35,6 +35,6 @@ The rebased branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01` 
 
 ### TCP follow-up: frame attribution and stream-mode compatibility (2026-12-01)
 
-Branch `feat/tcp-duplicate-ack-frame-attribution-2026-12-01` adds opt-in per-frame ACK decision evidence and same-frame TShark/NetParse attribution. Full ACK state is retained only for TShark-selected frame IDs; NetParse-positive events reuse the existing lightweight event list. Static test inventory: duplicate-ACK rules 31, parity 18, stream reassembly 19. CI is pending.
+Branch `feat/tcp-duplicate-ack-frame-attribution-2026-12-01` adds opt-in per-frame ACK decision evidence and same-frame TShark/NetParse attribution. Full ACK state is retained only for TShark-selected frame IDs; NetParse-positive events reuse the existing lightweight event list. Static test inventory: duplicate-ACK rules 31, parity 18, stream reassembly 19. Merged in PR #5 (`9f2755fc`). CI passed Python 3.10–3.13 with 151 passed / 2 skipped each; TShark Golden value/position/frame diff 0; project integrity/plaintext guard passed.
 
 Consumer inventory: service returns full session reports; REST and CLI serialize them; browser `renderStreamPanel()` renders `session.stream_analysis`. Therefore current full-reassembly default remains unchanged until an explicit backwards-compatible mode, UI contract and performance tests are designed.
