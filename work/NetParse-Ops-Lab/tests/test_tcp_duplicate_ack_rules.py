@@ -378,3 +378,14 @@ def test_ack_decision_evidence_does_not_count_payload_bearing_ack():
     assert decisions[5]["reason"] == "ack_advanced"
     assert decisions[6]["duplicate_ack"] is True
     assert decisions[6]["reason"] == "unchanged_ack_window"
+
+
+
+def test_ack_decision_capture_is_limited_to_requested_frames_plus_np_duplicates():
+    session = _sack_test_session(
+        negotiate_sack=True, repeat_sack=True, include_ack_decisions={6}
+    )
+    # Frame 6 is requested by the TShark side. Frame 5 is included because
+    # NetParse itself classified it as a duplicate ACK; ordinary ACK baselines
+    # are not retained, keeping this diagnostic mode bounded.
+    assert {item["packet"] for item in session["duplicate_ack_decisions"]} == {5, 6}
