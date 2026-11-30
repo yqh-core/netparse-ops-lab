@@ -134,3 +134,30 @@ Do not change the current API/UI default in this PR. The next architecture revie
 2. optional stream reconstruction (bounded per-flow/global bytes and OOO fragment counts, visible incomplete evidence on cap hit).
 
 Before freezing defaults, measure many-flow skew, one-flow extreme reordering, idle-flow accumulation, FIN/RST late data, tuple reuse, and long soak. Separate offline-PCAP EOF final flush from live-capture periodic expiry/grace retention. No new protocol or production engine selection in this phase.
+
+
+## TCP per-frame ACK attribution and mode-boundary review (2026-12-01)
+
+Branch `feat/tcp-duplicate-ack-frame-attribution-2026-12-01`, based on the mainline after PR #4.
+
+### Per-frame duplicate-ACK state evidence
+
+- `analyze_sessions(..., include_ack_decisions=False)` retains no verbose per-ACK decision dictionary by default. A selected frame set requests the detailed state only for those frames.
+- Existing lightweight `duplicate_ack_events` / `duplicate_ack_observations` remain the source for NetParse-positive frames; the parity path does not create a second large decision object for every positive event.
+- Parity runs TShark first, obtains its duplicate-ACK frame IDs, requests NetParse state for those IDs, and joins by the original 1-based capture frame number.
+- Output categories: BOTH, TSHARK_ONLY_NETPARSE_REJECTED, NETPARSE_ONLY, UNATTRIBUTED. An explicit negative decision takes precedence over any fallback positive event so contradictory data is visible rather than masked.
+- NetParse reason codes describe only NetParse's own decision; they are not network root cause or a claim about Wireshark internals.
+
+### Test inventory on this branch (static count; CI pending)
+
+- `tests/test_tcp_duplicate_ack_rules.py`: 31 test functions.
+- `tests/test_tcp_finding_parity.py`: 18 test functions.
+- `tests/test_stream_reassembly.py`: 19 test functions.
+
+### Stream-analysis compatibility inventory
+
+Source review found that `service.analyze_capture()` calls `analyze_sessions(parsed)` and returns full `sessions`; both REST analysis routes and CLI serialize this report; the active browser UI `renderStreamPanel()` directly reads `session.stream_analysis.directions` and renders gaps, reassembled chunks, coverage, byte counters, overlaps and payload preview.
+
+Therefore, **do not change the current default** to diagnosis-only in this increment. A possible future explicit mode must keep today's full mode as the default for backward compatibility, introduce an opt-in diagnosis-only request path, and return a machine-readable disabled/not-requested stream state. Audit of packet/field/payload previews is also required: disabling stream reconstruction alone may not solve the current large-PCAP memory limit.
+
+Before a mode split, tests must prove unchanged default REST/CLI/UI schema, full finding parity in diagnosis-only mode, no retained byte buffers/chunks/previews in that mode, visible incomplete/disabled explanation, unchanged multi-point correlation, and measured RSS improvements.
