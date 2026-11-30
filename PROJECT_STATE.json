@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "Scale facts: 10/100 MiB packet/session parity; 500 MiB Python MemoryError, TShark completes. Finding-level baseline: 1667 connections, 0 hard mismatches, 197 soft deltas, 30 blind spots. RFC 5681 review withdrew old duplicate-ACK attribution; removed excess SEG.SEQ equality but retained unchanged-window rule; SACK alternative remains unimplemented. Branch PR adds frame evidence + temp-file spool; authorized captures need post-change rerun."
+        "current_session_result": "Scale facts: 10/100 MiB packet/session parity only; 500 MiB Python MemoryError under 6 GB cap while TShark completed. Finding baseline: 1667 connections, 0 hard, 197 soft, 30 blind. RFC 5681 duplicate-ACK base predicate correction merged in 737b012; PR #2 CI passed Python 3.10–3.13 (119 passed/2 skipped each), TShark golden diffs all 0, project integrity and plaintext guard passed. Still open: post-change rerun on original local authorized PCAPs and frame attribution of 78 duplicate-ACK deltas; SACK exception; FIN/RST lifecycle/soak; streaming engine selection."
       }
     ],
     "milestone_status": {
