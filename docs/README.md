@@ -73,3 +73,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 23. [TCP 工具市场问题与竞品源码审计](research/tcp_tool_competitor_audit_2026-11-30.md)：TCP 用户问题、竞品源码/测试核验、当前实现差距和下一步 POC。
 
 - [TCP-SCALE-POC-01 可复现基准工具与运行规程](../work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md)：合成 PCAP 生成器、Python/TShark 流式入口对照、运行命令与验收边界。
+
+- [数通协议工具市场驱动整合方法论](21_数通协议工具市场驱动整合方法论.md)：七阶段闭环，从真实用户问题、成熟工具源码核验、最小集成缺口到确定性样本、性能验收和 GitHub 接续。
