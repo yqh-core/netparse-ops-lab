@@ -54,3 +54,14 @@ After the code push, commit 21ebe39b63a6e651b7d5bc2a8be905df224d4aba changed onl
 - Jobs returned steps=null and logs_url=null. The step-summary endpoint for job 141587343303 returned an empty array. Its log download returned 404 BlobNotFound.
 - This repeats the same no-readable-step/no-log signature after a substantive code+schema commit. It does not prove whether any runner step executed or identify a cause.
 - Run links: https://github.com/yqh-core/netparse-ops-lab/actions/runs/46339441534 and https://github.com/yqh-core/netparse-ops-lab/actions/runs/46339441535.
+
+
+## IANA Kind×Length commit / current bootstrap result (2026-11-30)
+
+- Code commit: `092c36c3c294cbf7902c5782cdae5264ff7cad45` (`feat(tcp): surface IANA option deployment caveats`).
+- Parser CI run 46341298953 failed; jobs: 141593354957 (Python 3.10), 141593355301 (Python 3.12), 141593355327 (Python 3.13), 141593355557 (Python 3.11).
+- Project integrity run 46341298605 failed; job 141593353767.
+- All five jobs completed between 02:30:28Z and 02:30:31Z. All five step-summary endpoints returned empty arrays; `logs_url` is null; job-log download returned 404 `BlobNotFound` for one parser job and project-state job.
+- Each of the five GitHub check runs reports `annotations_count=1`; check-run summary/text are null, and the connected GitHub integration does not expose the annotation body. The annotation must be inspected in GitHub Actions UI.
+- No evidence shows pytest or the project-state validator actually ran. Root cause remains unknown; CI stays `BLOCKED_NO_STEPS_OR_LOGS` / `BLOCKED_UNKNOWN_STARTUP_FAILURE`.
+- Run links: https://github.com/yqh-core/netparse-ops-lab/actions/runs/46341298953 and https://github.com/yqh-core/netparse-ops-lab/actions/runs/46341298605.

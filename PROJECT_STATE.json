@@ -41,71 +41,62 @@
     "current_active_worktree_verification": {
       "date": "2026-11-30",
       "python": "3.13.5",
-      "pytest": "98 passed / 1 skipped (local active workspace; live TShark unavailable)",
+      "pytest": "99 passed / 1 skipped (local active workspace; live TShark unavailable)",
       "option_kind_length_matrix": "65,024 combinations: Kind 2..255 × Length 0..255; plus representative truncation boundaries for every length-coded Kind",
       "iana_tcp_option_registry": "Complete 0..255 snapshot; IANA Last Updated 2026-11-12; reviewed 2026-11-30",
       "golden_tshark_4_6_6": "10 frames; 0 value mismatches; 0 byte-position mismatches; 0 frame mismatches; 22 engine-only coverage fields",
       "compileall": "passed",
-      "pip_check": "unrelated environment conflict: moviepy 2.2.1 requires pillow<12 while environment has pillow 12.3.0"
+      "pip_check": "unrelated environment conflict: moviepy 2.2.1 requires pillow<12 while environment has pillow 12.3.0",
+      "iana_registry_notes": "Parsed Option records carry deployment notes for experimental Kinds 253/254, reserved known-unauthorized Kinds 31-33/70/76-78 and Kind 28 known incompatible deployment."
     },
     "latest_actions_diagnostic": {
-      "commit": "b01caa9c0d683c6df333ea5177aaff88810ce396",
-      "parser_ci_run": 46337903467,
+      "commit": "092c36c3c294cbf7902c5782cdae5264ff7cad45",
+      "parser_ci_run": 46341298953,
       "parser_ci_jobs": [
         {
-          "id": 141582399460,
-          "name": "parser-tests (Python 3.11)"
+          "id": 141593354957,
+          "name": "parser-tests (Python 3.10)",
+          "conclusion": "failure",
+          "steps": [],
+          "annotations_count": 1
         },
         {
-          "id": 141582399676,
-          "name": "parser-tests (Python 3.10)"
+          "id": 141593355301,
+          "name": "parser-tests (Python 3.12)",
+          "conclusion": "failure",
+          "steps": [],
+          "annotations_count": 1
         },
         {
-          "id": 141582399689,
-          "name": "parser-tests (Python 3.12)"
+          "id": 141593355327,
+          "name": "parser-tests (Python 3.13)",
+          "conclusion": "failure",
+          "steps": [],
+          "annotations_count": 1
         },
         {
-          "id": 141582399717,
-          "name": "parser-tests (Python 3.13)"
+          "id": 141593355557,
+          "name": "parser-tests (Python 3.11)",
+          "conclusion": "failure",
+          "steps": [],
+          "annotations_count": 1
         }
       ],
-      "project_integrity_run": 46337903498,
-      "project_integrity_job": 141582399794,
-      "started_at": "2026-11-30T01:57:21Z",
-      "completed_at": "2026-11-30T01:57:24Z",
-      "steps": null,
-      "logs_url": null,
-      "job_logs_download": "404 BlobNotFound",
-      "diagnosis": "Unknown pre-step failure; no evidence that parser tests ran.",
-      "documentation_only_commit_run": {
-        "commit": "21ebe39b63a6e651b7d5bc2a8be905df224d4aba",
-        "project_integrity_run": 46338038311,
-        "project_integrity_job": 141582837762,
+      "project_integrity_run": 46341298605,
+      "project_integrity_job": {
+        "id": 141593353767,
+        "name": "project-state",
         "conclusion": "failure",
-        "steps": null,
-        "logs_url": null,
-        "job_log_download": "not retried; same pre-step failure signature",
-        "diagnosis": "A docs-only push also triggered a Project integrity job that failed without steps or logs; this does not identify the root cause."
+        "steps": [],
+        "annotations_count": 1
       },
-      "schema_v1_commit": {
-        "commit": "2d8b87c4a2d17adac2af4fa3e1b21cad50ed1901",
-        "parser_ci_run": 46339441534,
-        "parser_ci_jobs": [
-          141587343303,
-          141587343501,
-          141587343527,
-          141587343560
-        ],
-        "project_integrity_run": 46339441535,
-        "project_integrity_job": 141587343453,
-        "started_at": "2026-11-30T02:12:33Z",
-        "completed_at": "2026-11-30T02:12:37Z",
-        "steps": null,
-        "logs_url": null,
-        "step_endpoint": "empty array",
-        "job_logs_download": "404 BlobNotFound",
-        "diagnosis": "Same pre-step failure signature as prior runs; no workflow step or parser test result exists."
-      }
+      "started_at": "2026-11-30T02:30:28Z",
+      "completed_at": "2026-11-30T02:30:31Z",
+      "logs_url": null,
+      "step_endpoint": "empty arrays for all 5 jobs",
+      "job_logs_download": "404 BlobNotFound (verified for parser Python 3.10 and project-state jobs)",
+      "annotation_content": "One annotation exists per job; check-run annotations content is not exposed by the connected GitHub integration (summary/text null).",
+      "diagnosis": "Unknown pre-step failure; no evidence that pytest or project-state validator ran; root cause remains unknown."
     },
     "field_schema_version": "1.0.0",
     "iana_tcp_option_registry": {
@@ -134,7 +125,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/11_长期研发总控台.md",
-        "current_session_result": "TCP Field Schema v1.0.0 (54 stable field-type IDs) remains aligned with runtime/API/JSON. Added the current IANA 2026-11-12 TCP Option Kind snapshot for all 256 Kinds, central registry metadata, 65,024 Kind×Length cases and per-Kind truncation boundaries. Local validation: 98 passed / 1 skipped; compileall passed; TShark 10-frame Golden diff 0/0/0. Expanded authorized corpus, live TShark, clean Python 3.10–3.13 dependency matrix and GitHub Actions startup issue remain open."
+        "current_session_result": "TCP Field Schema v1.0.0 (54 stable IDs), complete IANA 2026-11-12 Kind 0..255 snapshot, centralized registry notes, 65,024 Kind×Length cases and per-Kind truncation boundaries. Local verification: 99 passed / 1 skipped; compileall passed; TShark 10-frame Golden diff 0/0/0. Expanded Golden/authorized corpus, live TShark, Python 3.10–3.13 clean matrix and Actions startup remain open."
       },
       {
         "id": "ARC-BACKFILL-01",
@@ -173,7 +164,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — Schema v1 commit 2d8b87c4a2d17adac2af4fa3e1b21cad50ed1901 triggered Parser CI 46339441534 (four matrix jobs) and Project integrity 46339441535 (one job). All jobs failed in about 3–4 seconds with steps=null/logs_url=null; step endpoint returned [] and job-log download returned 404 BlobNotFound. No parser tests or validator result are available; root cause remains unknown.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — Latest code commit 092c36c3c294cbf7902c5782cdae5264ff7cad45 triggered Parser CI 46341298953 (Python 3.10–3.13) and Project integrity 46341298605. All 5 jobs failed within about 3 seconds, steps endpoints returned empty arrays, logs_url=null, and log download returned 404 BlobNotFound. Each check run reports annotations_count=1 but annotation body is not exposed through the connected GitHub integration (summary/text null). No parser test or state-validator result is available; root cause unknown.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -209,8 +200,8 @@
       "id": "CI-BOOTSTRAP",
       "severity": "P1",
       "status": "BLOCKED_NO_STEPS_OR_LOGS",
-      "summary": "Latest Schema v1 commit 2d8b87c triggered Parser CI 46339441534 (4 jobs) and Project integrity 46339441535 (1 job). All jobs failed in roughly 3–4 seconds with steps=null/logs_url=null; step endpoint [] and job logs 404 BlobNotFound. Same signature as earlier runs; root cause unknown and no parser test result exists.",
-      "rule": "Do not blindly rerun. Inspect Actions repository/org settings, runner entitlement/allocation, billing/permissions and top-level annotations in GitHub UI. Keep CI blocked until readable workflow steps and auditable test results exist."
+      "summary": "Latest code commit 092c36c3c294cbf7902c5782cdae5264ff7cad45 triggered Parser CI run 46341298953 (four matrix jobs) and Project integrity run 46341298605 (one job). All 5 failed within ~3 seconds, steps empty/logs_url null, logs 404 BlobNotFound. Each check run has one annotation but its body is not exposed by the connected integration. Root cause remains unknown; no test/validator step is evidenced.",
+      "rule": "Do not blindly rerun. Inspect the top-level annotations in GitHub Actions UI (one per job), plus repository/org Actions policy, runner entitlement/allocation, billing and permissions. Keep CI blocked until readable workflow steps and auditable test results exist."
     },
     {
       "id": "ACTIVE-WORKTREE-BLOB-ENCODING",

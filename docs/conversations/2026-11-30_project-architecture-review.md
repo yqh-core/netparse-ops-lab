@@ -101,3 +101,11 @@ GitHub 原活动工作树 README、TCP_FIELD_COVERAGE、IMPLEMENTATION_PLAN、re
 - `tcp_option_registry_entry` now exposes an `iana_note` for those Kinds, Kinds 31–33/70/76–78 with known unauthorized deployments, and Kind 28 with incompatible deployments. `parse_options` carries the note into its per-option output record.
 - Added tests for note content and propagation. Local active-workspace verification is now 99 passed / 1 skipped; compileall passed; TShark Golden remains 0/0/0 for 10 frames.
 - A caveat is registry metadata only; it is not a verdict about the captured traffic.
+
+
+### GitHub Actions annotation 线索（2026-11-30）
+
+- 最新代码提交 `092c36c3c294cbf7902c5782cdae5264ff7cad45` 的 Parser CI run 46341298953、Project integrity run 46341298605 均失败。
+- 四个 Python matrix jobs 与 project-state job 全部在约 3 秒内完成 failure；五个步骤列表为空、`logs_url` null；parser Python 3.10 与 project-state 日志下载均 404 BlobNotFound。
+- 每个 GitHub Check Run 新增 `annotations_count=1` 线索，但当前 connector 不返回 annotation 内容（summary/text 均 null），无法判断具体原因。需在 GitHub Actions UI 打开对应 job 检查顶部注释。
+- 因此 CI 继续 BLOCKED_UNKNOWN_STARTUP_FAILURE；本地 99 passed 不代表 CI 已执行或通过。
