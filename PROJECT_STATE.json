@@ -207,7 +207,7 @@
       "TCP-SCALE-POC-01": "IN_PROGRESS — scale runs complete but only 10/100 MiB Python/TShark count parity; Python fails at 500 MiB under 6 GB cap. Finding parity baseline: 1667 connections, 0 hard mismatch, 197 soft deltas, 30 blind spots. K3 old attribution withdrawn; RFC-aligned base rule correction and evidence collection committed to PR branch. Original authorized captures must be re-run; lifecycle/reassembly/streaming engine decisions remain open."
     },
     "latest_session_memo": "docs/conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md",
-    "latest_sync_commit": "branch:fix/tcp-ack-semantic-evidence-2026-11-30 (PR pending)",
+    "latest_sync_commit": "PR #2 / fix/tcp-ack-semantic-evidence-2026-11-30 / docs+code synchronized; PR CI pending",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -332,6 +332,13 @@
         "acceptance": "0 hard mismatch; 每条duplicate-ACK delta都保留原始帧证据及ATTRIBUTED/PARTIALLY_ATTRIBUTED/UNATTRIBUTED状态；不将soft delta标签当作根因。"
       },
       "methodology_update": "D21: standard-first, competitor-version-aware, frame-level attribution; preserve uncertainty. See docs/04, docs/21 and docs/TCP_FINDING_PARITY.md."
+    },
+    "pull_request": {
+      "number": 2,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/2",
+      "head_branch": "fix/tcp-ack-semantic-evidence-2026-11-30",
+      "head_commit_before_ci_doc": "d8933e939f6b8455fc6bbfb0bea20ef524e5b7ed",
+      "status": "OPEN / PENDING_CI; workflow-runs and combined-status queries returned empty arrays"
     }
   },
   "project_controls": {
