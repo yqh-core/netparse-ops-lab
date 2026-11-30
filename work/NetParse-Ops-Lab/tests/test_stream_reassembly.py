@@ -293,3 +293,29 @@ def test_fin_arrives_before_missing_earlier_payload_and_gap_is_filled():
     assert direction["reassembled"][0]["length"] == 12
     assert direction["stream_preview_hex"] == b"AAAABBBBCCCC".hex()
     assert direction["stream_sha256"] == hashlib.sha256(b"AAAABBBBCCCC").hexdigest()
+
+
+def test_rst_arrives_before_late_payload_capture_preserves_observed_bytes():
+    class FakePacket:
+        def __init__(self, index, payload):
+            self.index = index
+            self.payload_bytes = payload
+            self.payload_hex = payload.hex()
+            self.timestamp = float(index)
+
+    client = ("10.0.0.1", 40000)
+    server = ("10.0.0.2", 443)
+    items = [
+        (FakePacket(1, b""), client, server,
+         {"seq": 1000, "flags": ["SYN"], "payload_length": 0}),
+        (FakePacket(2, b""), server, client,
+         {"seq": 2005, "flags": ["RST", "ACK"], "payload_length": 0}),
+        (FakePacket(3, b"DATA"), server, client,
+         {"seq": 2001, "flags": ["ACK"], "payload_length": 4}),
+    ]
+    result = analyze_streams(items)
+    direction = result["directions"]["10.0.0.2:443"]
+
+    assert direction["unique_bytes"] == 4
+    assert direction["gaps"] == []
+    assert direction["stream_preview_hex"] == b"DATA".hex()
