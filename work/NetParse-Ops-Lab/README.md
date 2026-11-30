@@ -23,3 +23,5 @@ The current TCP parser, stream reassembly phase 1, field schema v1.0.0, IANA reg
 Every new feature must point to a user problem, source evidence, an existing tool/workaround and the gap our integration will fill. No fixed protocol order or scenario list is approved before that research is complete.
 
 See docs/20_市场调研驱动的数通工具整合原则.md and docs/research/market_signal_evidence_2026-11-30.md.
+
+TCP-focused audit: [competitor source review and problem/tool/gap matrix](../../../docs/research/tcp_tool_competitor_audit_2026-11-30.md). Next gated step: TCP-SCALE-POC-01. No production parser engine has been selected.
