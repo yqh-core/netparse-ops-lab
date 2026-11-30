@@ -35,4 +35,4 @@
 TCP follow-up branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01` is based on current main after PR #3. It retains the FIN-gap and 4-tuple reuse regression work, and adds negotiated SACK duplicate-ACK logic, bounded ACK-relative scoreboard semantics, and an RST-late-payload offline oracle. PR #4 is merged (`69bf86e0`); CI passed on Python 3.10–3.13 with 138 passed / 2 skipped each, golden diffs 0 and project integrity/plaintext guard pass. Authorized field-capture rerun remains pending.
 
 
-Current TCP follow-up branch `feat/tcp-duplicate-ack-frame-attribution-2026-12-01` adds opt-in frame-level duplicate-ACK decision attribution and an audit of API/CLI/UI dependencies on stream reassembly. PR/CI pending; local authorized field PCAPs are still required to close historical 78 frame deltas.
+PR #5 (`9f2755fc`) merged the opt-in frame-level duplicate-ACK decision attribution and API/CLI/UI stream-reassembly consumer audit. CI passed Python 3.10–3.13 (151 passed, 2 skipped each), Golden diff 0 and project integrity/plaintext guard. Original authorized field PCAPs are still required to close the historical 78 frame deltas.
