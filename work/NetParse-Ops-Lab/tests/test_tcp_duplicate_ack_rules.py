@@ -84,3 +84,81 @@ def test_empty_or_ambiguous_sack_blocks_are_ignored():
     is_new, seen = _sack_information_delta([], invalid)
     assert is_new is False
     assert seen == []
+
+
+
+def _tcp_packet(index, timestamp, src, dst, seq, ack, flags, window,
+                payload=b"", options=None):
+    import hashlib
+    from netparse.models import ParsedPacket
+
+    flag_bits = {"FIN": 0x01, "SYN": 0x02, "RST": 0x04, "PSH": 0x08,
+                 "ACK": 0x10, "URG": 0x20, "ECE": 0x40, "CWR": 0x80}
+    raw_flags = sum(flag_bits[name] for name in flags)
+    payload_hex = payload.hex()
+    tcp = {
+        "src_port": int(src[1]), "dst_port": int(dst[1]),
+        "seq": int(seq) & 0xffffffff, "ack": int(ack) & 0xffffffff,
+        "flags": list(flags), "flags_raw": raw_flags, "window_raw": int(window),
+        "window_effective": int(window), "window_scale_shift": 0,
+        "options": list(options or []), "payload_length": len(payload),
+        "payload_hex": payload_hex, "payload_sha256": hashlib.sha256(payload).hexdigest(),
+    }
+    ip = {
+        "version": 4, "src": src[0], "dst": dst[0],
+        "header_length": 20, "total_length": 20 + 20 + len(payload),
+        "fragmented": False, "mf": False, "fragment_offset": 0,
+    }
+    return ParsedPacket(
+        index=index, timestamp=float(timestamp), captured_len=54 + len(payload),
+        original_len=54 + len(payload), link_type=1, tcp=tcp, ip=ip,
+        payload_bytes=payload, payload_hex=payload_hex,
+    )
+
+
+def _sack_test_session(negotiate_sack=True, repeat_sack=False):
+    from netparse.sessions import analyze_sessions
+
+    client, server = ("10.1.0.1", 40000), ("10.1.0.2", 443)
+    sack_permitted = [{"kind": 4, "name": "SACK Permitted", "value": True}] if negotiate_sack else []
+    packets = [
+        _tcp_packet(1, 1, client, server, 100, 0, ["SYN"], 4096, options=sack_permitted),
+        _tcp_packet(2, 2, server, client, 500, 101, ["SYN", "ACK"], 4096, options=sack_permitted),
+        _tcp_packet(3, 3, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(4, 4, server, client, 501, 101, ["ACK"], 4096, b"abcdefgh"),
+        _tcp_packet(5, 5, client, server, 101, 501, ["ACK"], 4096),
+        _tcp_packet(6, 6, client, server, 101, 501, ["ACK"], 2048,
+                    options=[{"kind": 5, "name": "SACK", "value": [
+                        {"left": 505, "right": 509}
+                    ]}]),
+    ]
+    if repeat_sack:
+        packets.append(_tcp_packet(
+            7, 7, client, server, 101, 501, ["ACK"], 1024,
+            options=[{"kind": 5, "name": "SACK", "value": [
+                {"left": 505, "right": 509}
+            ]}],
+        ))
+    return analyze_sessions(packets)[0]
+
+
+def test_analyze_sessions_accepts_new_sack_information_after_window_change():
+    session = _sack_test_session(negotiate_sack=True)
+    events = session["duplicate_ack_events"]
+    assert [event["packet"] for event in events] == [5, 6]
+    assert events[0]["duplicate_reason"] == "unchanged_ack_window"
+    assert events[1]["duplicate_reason"] == "new_sack_information"
+    assert events[1]["sack_blocks"] == [{"left": 505, "right": 509}]
+
+
+def test_unnegotiated_sack_option_does_not_override_window_change():
+    session = _sack_test_session(negotiate_sack=False)
+    events = session["duplicate_ack_events"]
+    assert [event["packet"] for event in events] == [5]
+    assert all(event["duplicate_reason"] == "unchanged_ack_window" for event in events)
+
+
+def test_repeated_sack_block_is_not_new_information_after_first_observation():
+    session = _sack_test_session(negotiate_sack=True, repeat_sack=True)
+    events = session["duplicate_ack_events"]
+    assert [event["packet"] for event in events] == [5, 6]
