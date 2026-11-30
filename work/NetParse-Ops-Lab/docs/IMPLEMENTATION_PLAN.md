@@ -102,6 +102,6 @@ The new increment implements:
 - Per-direction 4,096 disjoint-range cap with explicit `TCP_SACK_SCOREBOARD_LIMIT` warning and conservative degradation until cumulative ACK advances.
 - RST-before-late-payload offline evidence oracle. PR #3's FIN-overtakes-gap oracle remains in the current base; the earlier same-sequence post-FIN overlap fixture remains explicitly classified as abnormal overlap, not a valid reordering case.
 
-Static test inventory pending CI: duplicate-ACK rules 21; stream reassembly 19 (PR #3 FIN-gap test + this branch RST-late-payload test); parity tests 12. Relative to PR #3 CI baseline of 120 passed/2 skipped, the branch is expected to add 16 tests; report the actual CI total, not this estimate.
+Static test inventory pending CI: duplicate-ACK rules 23; stream reassembly 19 (PR #3 FIN-gap test + this branch RST-late-payload test); parity tests 12. Relative to PR #3 CI baseline of 120 passed/2 skipped, the branch is expected to add 18 tests; report the actual CI total, not this estimate.
 
 Still open: branch CI; same four authorized local PCAPs and 78-delta frame attribution; live FIN/RST close-state retention; idle expiry; tuple reuse over long-lived operation; per-flow/global flow and byte limits; cancellation/timeout/child process/temp file cleanup; soak; license/deployment and production engine decision.
