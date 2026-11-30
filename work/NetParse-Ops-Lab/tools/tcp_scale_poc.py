@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Deterministic TCP PCAP scale POC.
+
+Generates classic Ethernet/IPv4/TCP PCAP without third-party dependencies and
+benchmarks the current in-memory NetParse path against TShark -T ek streaming.
+This is an ingestion/performance harness, not a production engine selector.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+def checksum16(data: bytes) -> int:
+    if len(data) & 1:
+        data += b"\x00"
+    total = sum(struct.unpack(f"!{len(data) // 2}H", data))
+    while total >> 16:
+        total = (total & 0xFFFF) + (total >> 16)
+    return (~total) & 0xFFFF
+
+
+def tcp_frame(src_ip: str, dst_ip: str, src_port: int, dst_port: int,
+              seq: int, ack: int, flags: int, payload: bytes,
+              ident: int) -> bytes:
+    import ipaddress
+
+    src = ipaddress.IPv4Address(src_ip).packed
+    dst = ipaddress.IPv4Address(dst_ip).packed
+    tcp_len = 20 + len(payload)
+    tcp0 = struct.pack("!HHIIHHHH", src_port, dst_port, seq & 0xFFFFFFFF,
+                       ack & 0xFFFFFFFF, 5 << 12 | flags, 64240, 0, 0)
+    pseudo = src + dst + struct.pack("!BBH", 0, 6, tcp_len)
+    tcp_sum = checksum16(pseudo + tcp0 + payload)
+    tcp = struct.pack("!HHIIHHHH", src_port, dst_port, seq & 0xFFFFFFFF,
+                      ack & 0xFFFFFFFF, 5 << 12 | flags, 64240, tcp_sum, 0)
+    total_len = 20 + tcp_len
+    ip0 = struct.pack("!BBHHHBBH4s4s", 0x45, 0, total_len, ident & 0xFFFF,
+                      0x4000, 64, 6, 0, src, dst)
+    ip_sum = checksum16(ip0)
+    ip = struct.pack("!BBHHHBBH4s4s", 0x45, 0, total_len, ident & 0xFFFF,
+                     0x4000, 64, 6, ip_sum, src, dst)
+    eth = bytes.fromhex("0200000000020200000000010800")
+    return eth + ip + tcp + payload
+
+
+def scenarios():
+    """Small deterministic edge-case prelude, followed by bulk long-flow data."""
+    a, b = ("192.0.2.10", "198.51.100.20")
+    pa, pb = 51000, 443
+    out = [
+        # Three-way handshake.
+        (a, b, pa, pb, 1000, 0, 0x02, b""),
+        (b, a, pb, pa, 9000, 1001, 0x12, b""),
+        (a, b, pa, pb, 1001, 9001, 0x10, b""),
+        # Payload, duplicate retransmission, and out-of-order data.
+        (a, b, pa, pb, 1001, 9001, 0x18, b"A" * 64),
+        (a, b, pa, pb, 1001, 9001, 0x18, b"A" * 64),
+        (a, b, pa, pb, 1129, 9001, 0x18, b"C" * 64),
+        (a, b, pa, pb, 1065, 9001, 0x18, b"B" * 64),
+        # FIN is observed before an earlier sequence-space payload.
+        (a, b, pa, pb, 1193, 9001, 0x11, b""),
+        (a, b, pa, pb, 1193, 9001, 0x18, b"D" * 32),
+        (b, a, pb, pa, 9001, 1226, 0x10, b""),
+        # Reset and a new connection generation reusing the same 4-tuple.
+        (a, b, pa, pb, 5000, 0, 0x02, b""),
+        (b, a, pb, pa, 7000, 5001, 0x12, b""),
+        (a, b, pa, pb, 5001, 7001, 0x10, b""),
+        (b, a, pb, pa, 7001, 5001, 0x14, b""),
+    ]
+    return out
+
+
+def write_pcap(path: Path, target_bytes: int, payload_size: int = 1200) -> dict:
+    """Write a reproducible PCAP; generation is streaming and bounded-memory."""
+    target_bytes = max(int(target_bytes), 24 + 16 + 54)
+    payload_size = max(1, min(int(payload_size), 1400))
+    count = 0
+    sha = hashlib.sha256()
+    with path.open("wb") as f:
+        header = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
+        f.write(header)
+        ts = 1_700_000_000
+        for src, dst, sp, dp, seq, ack, flags, payload in scenarios():
+            frame = tcp_frame(src, dst, sp, dp, seq, ack, flags, payload, count + 1)
+            record = struct.pack("<IIII", ts, count % 1_000_000, len(frame), len(frame)) + frame
+            f.write(record); sha.update(record); count += 1
+        base_seq = 200_000
+        # Spread the bulk across 64 stable 4-tuples to exercise session maps.
+        while f.tell() < target_bytes:
+            flow = count % 64
+            src = f"10.20.{flow // 16}.{flow % 16 + 1}"
+            dst = f"198.51.{flow // 16}.{flow % 16 + 1}"
+            src_port = 20000 + flow
+            dst_port = 443
+            payload = bytes(((count + i) & 0xFF) for i in range(payload_size))
+            seq = (base_seq + ((count // 64) * payload_size)) & 0xFFFFFFFF
+            frame = tcp_frame(src, dst, src_port, dst_port, seq, 0, 0x18,
+                              payload, count + 1)
+            record = struct.pack("<IIII", ts + count, count % 1_000_000,
+                                 len(frame), len(frame)) + frame
+            f.write(record); sha.update(record); count += 1
+    return {"path": str(path), "bytes": path.stat().st_size,
+            "packets": count, "sha256": sha.hexdigest(),
+            "payload_size": payload_size}
+
+
+def peak_rss_bytes():
+    if resource is None:
+        return None
+    value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # Linux reports KiB; macOS reports bytes.
+    return int(value if sys.platform == "darwin" else value * 1024)
+
+
+def worker(engine: str, path: Path, timeout: int) -> dict:
+    started = time.perf_counter()
+    if engine == "python":
+        from netparse.pcap import read_capture
+        from netparse.decoder import decode_packet
+        from netparse.sessions import analyze_sessions
+
+        data = path.read_bytes()
+        capture = read_capture(data)
+        parsed = [decode_packet(packet) for packet in capture]
+        sessions = analyze_sessions(parsed)
+        result = {"packet_count": len(parsed), "session_count": len(sessions),
+                  "tcp_packet_count": sum(1 for packet in parsed if packet.tcp)}
+    else:
+        exe = shutil.which("tshark")
+        if not exe:
+            raise RuntimeError("TShark is not installed or not on PATH")
+        version = subprocess.run([exe, "--version"], capture_output=True,
+                                 text=True, timeout=10, check=True).stdout.splitlines()[0]
+        proc = subprocess.Popen([exe, "-n", "-r", str(path), "-T", "ek"],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", errors="replace",
+                                bufsize=1)
+        packet_count = 0
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                if not line.strip():
+                    continue
+                item = json.loads(line)
+                layers = item.get("layers")
+                if isinstance(layers, dict) and any(k.startswith("frame_") for k in layers):
+                    packet_count += 1
+            stderr = proc.communicate(timeout=timeout)[1]
+            if proc.returncode:
+                raise RuntimeError(f"TShark exit {proc.returncode}: {stderr[-2000:]}")
+        except Exception:
+            proc.kill()
+            proc.wait()
+            raise
+        result = {"packet_count": packet_count, "tshark_version": version}
+    elapsed = time.perf_counter() - started
+    result.update({"engine": engine, "elapsed_seconds": round(elapsed, 6),
+                   "packets_per_second": round(result["packet_count"] / elapsed, 2)
+                   if elapsed else None, "peak_rss_bytes": peak_rss_bytes()})
+    return result
+
+
+def run_isolated(engine: str, path: Path, timeout: int) -> dict:
+    cmd = [sys.executable, str(Path(__file__).resolve()), "--worker", engine,
+           "--input", str(path), "--timeout", str(timeout)]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30)
+    if proc.returncode:
+        raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
+    return json.loads(proc.stdout)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=Path("artifacts/tcp-scale-poc"))
+    parser.add_argument("--sizes-mib", nargs="+", type=int, default=[10, 100, 500])
+    parser.add_argument("--payload-size", type=int, default=1200)
+    parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--worker", choices=["python", "tshark"])
+    parser.add_argument("--input", type=Path)
+    args = parser.parse_args()
+    if args.worker:
+        if not args.input:
+            parser.error("--input is required in worker mode")
+        print(json.dumps(worker(args.worker, args.input, args.timeout)))
+        return
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    report = {"poc": "TCP-SCALE-POC-01", "python": sys.version,
+              "platform": sys.platform, "results": []}
+    for size in args.sizes_mib:
+        capture_path = args.output_dir / f"tcp-scale-{size}MiB.pcap"
+        generated = write_pcap(capture_path, size * 1024 * 1024, args.payload_size)
+        item = {"generated": generated, "engines": {}}
+        for engine in ("python", "tshark"):
+            try:
+                item["engines"][engine] = run_isolated(engine, capture_path, args.timeout)
+            except Exception as exc:
+                item["engines"][engine] = {"status": "UNAVAILABLE_OR_FAILED",
+                                           "error": str(exc)}
+        py = item["engines"].get("python", {})
+        ts = item["engines"].get("tshark", {})
+        if "packet_count" in py and "packet_count" in ts:
+            item["packet_count_parity"] = py["packet_count"] == ts["packet_count"]
+        report["results"].append(item)
+    report_path = args.output_dir / "report.json"
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"report": str(report_path), "results": report["results"]},
+                     indent=2))
+
+
+if __name__ == "__main__":
+    main()
