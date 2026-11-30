@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #2 base RFC 5681 correction, PR #3 FIN-gap/4-tuple reuse tests and PR #4 negotiated-SACK/RST offline oracle merged. PR #4 CI passed Python 3.10–3.13: each matrix 138 passed/2 skipped; TShark golden value/position/frame diff 0; project-state/JSON and plaintext guard passed. Remaining: rerun original four authorized field PCAPs and attribute 78 duplicate-ACK deltas; live FIN/RST close retention, idle expiry, resource caps, soak, process/temp-file cleanup and production engine decision.",
-    "next_action": "继续只做 TCP：1) 在原授权现场四份 PCAP 上重跑 mainline 新版 tcp_finding_parity.py，保存本地 JSON 与 PCAP SHA，不上传原 PCAP；逐帧归因旧78条 duplicate-ACK delta，未解释项保持 UNATTRIBUTED；2) 增加 live FIN/RST close-retention、idle expiry、四元组复用长期生命周期、per-flow/global flow与total bytes cap、overflow incomplete evidence、长时soak测试；3) 验证TShark超时/取消、子进程终止、临时文件清理和错误恢复；4) 完成性能/资源/许可/部署评审后再决定 streaming adapter/生产引擎。不得扩展其他协议或未经证据验证的功能。",
+    "current_work_package_status": "IN_PROGRESS — PR #2 base RFC 5681 correction, PR #3 FIN-gap/4-tuple reuse and PR #4 negotiated SACK/RST oracle are merged and green. Current branch feat/tcp-duplicate-ack-frame-attribution-2026-12-01 adds per-frame ACK state decisions selected by TShark frame IDs, same-frame attribution, explicit rejection reasons and UNATTRIBUTED fallback; PR/CI pending. Consumer inventory confirms full stream reassembly is part of REST/CLI response and visible browser output; default must remain backward-compatible. Original four authorized field PCAP rerun for the historical 78 duplicate-ACK deltas remains local/pending.",
+    "next_action": "当前唯一 TCP 任务：1) 完成 branch docs/memo/state, PR creation, then require Python 3.10–3.13 full test suite, TShark golden replay, project-state/JSON, plaintext guard all green; 2) after merge rerun parity on the original four authorized local PCAPs, preserve local JSON+PCAP SHA only, never upload PCAPs; inspect each of historical 78 duplicate-ACK frames with exact NetParse state decision and same TShark observation; no-match remains UNATTRIBUTED; 3) preserve current full-reassembly default. A future diagnostics-only mode is allowed only as explicit opt-in after tests prove REST/CLI/web compatibility; include packet/frame preview memory audit, since disabling stream reconstruction alone may not fix 500 MiB materialization; 4) measure and design per-flow/global buffered bytes, OOO fragments, active/closed flow caps, offline EOF final flush vs live expiry/grace, explicit incomplete evidence and soak; 5) TShark cancel/timeout/process/temp cleanup. No other protocol expansion or production-engine claim.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -187,7 +187,7 @@
         "title": "Benchmark current TCP/PCAP pipeline against streaming mature-tool options",
         "status": "IN_PROGRESS",
         "priority": "P0",
-        "acceptance_reference": "docs/research/tcp_tool_competitor_audit_2026-11-30.md; work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md",
+        "acceptance_reference": "docs/research/tcp_tool_competitor_audit_2026-11-30.md Sections 10–12; work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md Section 8; work/NetParse-Ops-Lab/docs/IMPLEMENTATION_PLAN.md",
         "scope": "Measure wall time, peak RSS, packets/s, conversation/TCP finding parity and stream edge-case correctness on deterministic public/synthetic PCAP corpus; compare current Python path with TShark -T ek streaming and targeted PcapPlusPlus/GoPacket reassembly cases.",
         "non_goals": [
           "No production engine selection yet",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "Scale facts unchanged: 10/100 MiB packet/session parity only; 500 MiB Python MemoryError under 6 GB cap while TShark completed. Finding baseline 1667 connections / 0 hard / 197 soft / 30 blind; historical 78 duplicate-ACK deltas still need original authorized field-PCAP rerun/attribution. PR #2 base RFC correction, PR #3 FIN-overtakes-gap + tuple reuse tests, and PR #4 negotiated-SACK/RST offline oracle are merged. PR #4 CI run 46463143178: Python 3.10–3.13 each 138 passed/2 skipped; TShark golden diffs all 0; project integrity/plaintext guard passed. Live close-state/idle/resource caps/soak, cancel/timeout cleanup and production engine decision remain open."
+        "current_session_result": "Mainline PR #2/#3/#4 are merged and green (PR4 Python 3.10–3.13 each 138 passed/2 skipped; golden diffs 0; project integrity/plaintext guard passed). Current branch adds opt-in ACK state decisions only for selected TShark frame IDs; existing lightweight NetParse duplicate_ack_events are reused for NetParse-positive frames; explicit negative decisions take precedence over fallback events; outputs BOTH/TSHARK_ONLY_NETPARSE_REJECTED/NETPARSE_ONLY/UNATTRIBUTED. Reason codes include base-vs-SACK sufficient condition and explicit SACK scoreboard overflow. Static inventory after latest regression additions: duplicate-ACK rules 31; finding parity 17; stream reassembly 19. CI/PR pending. Consumer inventory: service returns complete sessions, REST single/batch/sample and CLI serialize the complete report, browser renderStreamPanel directly consumes session.stream_analysis. Full mode must remain default; future diagnostics_only is explicit opt-in and must audit packet frame/payload preview memory as well. Original four authorized field PCAPs still require rerun for old 78 delta attribution."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — 10/100 MiB packet/session count parity only; Python MemoryError at 500 MiB under 6 GB cap. Finding baseline 1667 connections / 0 hard / 197 soft / 30 blind; 78 duplicate ACK deltas still require local post-change frame attribution. PR #2 base ACK correction, PR #3 FIN-gap/4-tuple tests, PR #4 negotiated SACK + ACK-baseline + bounded scoreboard + RST late-payload offline oracle are merged. PR #4 CI green: Python 3.10–3.13 each 138 passed/2 skipped, golden diffs 0, project integrity/plaintext guard pass. Live lifecycle, resource limits/soak, cancel/cleanup and production engine remain open."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — scale facts unchanged (10/100 MiB count parity only; Python MemoryError at 500 MiB/6GB cap). Finding baseline 1,667 sessions / 0 hard / 197 soft / 30 blind; 78 duplicate-ACK deltas still require local authorized PCAP rerun. PR #2/#3/#4 merged/green. New ACK-frame attribution branch pending CI/PR, static tests 31/18/19. Stream reassembly consumer audit: public REST/CLI JSON includes stream_analysis and browser renderStreamPanel displays it; do not change full mode default. Any diagnostics-only mode must be explicit opt-in, backward-compatible, and also account for capture/parsed-packet/frame/payload preview memory. Live lifecycle/resource caps/soak/cancel cleanup remain open."
     },
-    "latest_session_memo": "docs/conversations/2026-12-01_TCP_SACK与FIN重组回归推进.md",
-    "latest_sync_commit": "70064c8123274619f31bff942de32032b7f1da1d (latest PR #4 handoff memo sync on main; PR #4 merge 69bf86e0)",
+    "latest_session_memo": "docs/conversations/2026-12-01_TCP逐帧ACK归因与重组模式复核.md",
+    "latest_sync_commit": "branch:feat/tcp-duplicate-ack-frame-attribution-2026-12-01 / PR pending; implementation includes bounded frame-selective ACK attribution and stream-consumer compatibility audit",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -289,7 +289,7 @@
     "tcp_finding_parity_01_results_2026_11_30": {
       "status": "EXECUTED",
       "tool": "work/NetParse-Ops-Lab/tools/tcp_finding_parity.py",
-      "tests": "PR #4 merge 69bf86e CI: Parser run 46463143178; Python 3.10/3.11/3.12/3.13 each 138 passed, 2 skipped; golden value/position/frame diff 0. Project integrity run 46463143095 passed state/JSON and plaintext guard. Final test inventory: duplicate-ACK rule tests 23; stream reassembly 19 (PR3 FIN-gap + tuple-reuse coverage; PR4 RST-late-payload); finding parity tests 12.",
+      "tests": "PR #4 merged baseline: Python 3.10–3.13 each 138 passed/2 skipped; TShark golden value/position/frame diff 0; project integrity/plaintext guard passed. New frame-attribution branch static inventory pending CI: duplicate-ACK rules 31; finding parity 17; stream reassembly 19.",
       "reference": "work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md",
       "method": "hard facts (connection set, packet count, payload bytes, RST/FIN, zero window) must agree; engine-rule differences are reported as attributed soft deltas; claims the capture cannot support are listed as blind spots",
       "totals": {
@@ -329,23 +329,23 @@
       ],
       "post_rule_change_rerun": {
         "status": "PENDING_LOCAL_AUTHORIZED_PCAPS",
-        "reason": "本次会话不能访问用户WSL本地授权PCAP目录；现场PCAP不进入GitHub。代码和证据工具已同步到专题分支，需在原授权语料位置重跑。",
-        "expected_command": "python tools/tcp_finding_parity.py --pcap <authorized-capture.pcap> --json artifacts/tcp-parity/post-rule-change.json --fail-on-hard-mismatch --tshark-timeout 900",
-        "acceptance": "0 hard mismatch; 每条duplicate-ACK delta都保留原始帧证据及ATTRIBUTED/PARTIALLY_ATTRIBUTED/UNATTRIBUTED状态；不将soft delta标签当作根因。"
+        "reason": "The original four authorized PCAPs remain in the user's local corpus and are inaccessible to the connected GitHub session. The branch now adds same-frame NetParse state reasons; raw PCAPs remain local only.",
+        "expected_command": "python tools/tcp_finding_parity.py --pcap <authorized-capture.pcap> --json artifacts/tcp-parity/post-frame-attribution/<capture-name>.json --fail-on-hard-mismatch --tshark-timeout 900",
+        "acceptance": "0 hard mismatch; for all old 78 duplicate ACK deltas, per-frame status BOTH / TSHARK_ONLY_NETPARSE_REJECTED / NETPARSE_ONLY / UNATTRIBUTED with raw frame/time/SEQ/ACK/window/SACK and NetParse state reason. No missing mapping may be silently promoted to attributed."
       },
-      "methodology_update": "D21/D22: standard-first semantic tests; greatest ACK is distinct from last incoming ACK's advertised window; all ACK-bearing packets update last-window baseline; negotiated SACK uses previously unseen ACK-relative sequence ranges, persistent bounded scoreboard, cumulative ACK rebase/prune, and explicit overflow degradation; cover delayed lower ACK, zero window, ACK-with-data, wrap, overlap, FIN/RST order and connection tuple reuse."
+      "methodology_update": "D23 extended: TShark duplicate frame IDs first; retain full NetParse decision only for selected frames; NetParse positive frames re-use existing lightweight duplicate_ack_events, preventing duplicated verbose state. Explicit negative state decision wins over fallback positive event. Report same-frame BOTH / TSHARK_ONLY_NETPARSE_REJECTED / NETPARSE_ONLY / UNATTRIBUTED. Reason reports sufficient cause, and scoreboard overflow separately. Never promote reason to network root cause."
     },
     "pull_request": {
-      "number": 4,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/4",
-      "head_branch": "feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01",
-      "head_sha": "5d477a0bea3a49e54d73e770ce2c4be576b02b19",
-      "merge_commit_sha": "69bf86e0c1f1e98ff061dfd02206b8a51389e863",
-      "status": "PR #4 MERGED / CI GREEN",
-      "parser_run_id": 46463143178,
-      "project_integrity_run_id": 46463143095,
-      "matrix": "Python 3.10/3.11/3.12/3.13 each 138 passed, 2 skipped; golden value diff 0, position diff 0, frame diff 0; project-state/JSON and plaintext guard passed.",
-      "first_attempt_failure": "Earlier PR4 run 46462771615 failed because the duplicate-ACK helper did not explicitly receive greatest_ack; fixed by commit 5d477a0; rerun 46463143178 green."
+      "number": null,
+      "url": null,
+      "head_branch": "feat/tcp-duplicate-ack-frame-attribution-2026-12-01",
+      "base_branch": "main",
+      "status": "BRANCH IMPLEMENTED / PR NOT YET CREATED / CI PENDING",
+      "test_inventory": {
+        "duplicate_ack_rules": 31,
+        "finding_parity": 17,
+        "stream_reassembly": 19
+      }
     },
     "active_test_branch": null,
     "recent_pull_requests": [
@@ -381,7 +381,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "GREEN for merged PR #4 (merge 69bf86e0, head 5d477a0): Parser CI run 46463143178; Python 3.10–3.13 each 138 passed/2 skipped; TShark golden value/position/frame diff 0. Project integrity run 46463143095 passed all state/JSON and transparent-encryption plaintext guard steps. First attempt failed one duplicate-ACK helper contract test (greatest ACK not explicit); fixed and rerun green. This does not replace local field-PCAP parity or production lifecycle validation.",
+    "ci_status": "Mainline PR #4 GREEN: parser run 46463143178, Python 3.10–3.13 each 138 passed/2 skipped; golden value/position/frame diff 0; project integrity 46463143095 passed state/JSON and plaintext guard. New branch feat/tcp-duplicate-ack-frame-attribution-2026-12-01 has not yet run CI.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -488,11 +488,11 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "GREEN — PR #4 merge commit 69bf86e0; Python 3.10–3.13 each 138 passed/2 skipped, golden value/position/frame diff 0, project integrity/plaintext guard pass.",
+      "current_branch_status": "GREEN — mainline PR #4. New branch feat/tcp-duplicate-ack-frame-attribution-2026-12-01 PR/CI pending.",
       "last_verified_green_commit": "69bf86e0c1f1e98ff061dfd02206b8a51389e863",
       "parser_run_id": 46463143178,
       "project_integrity_run_id": 46463143095,
-      "latest_work_branch": "feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01"
+      "latest_work_branch": "feat/tcp-duplicate-ack-frame-attribution-2026-12-01"
     },
     "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences"
   },

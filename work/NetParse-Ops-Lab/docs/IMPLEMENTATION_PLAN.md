@@ -105,3 +105,59 @@ The new increment implements:
 Final test inventory: duplicate-ACK rules 23; stream reassembly 19 (PR #3 FIN-gap test + PR #4 RST-late-payload test); parity tests 12. PR #4 CI result: 138 passed, 2 skipped on each Python 3.10–3.13 matrix; golden value/position/frame diff 0; project integrity and plaintext guard passed.
 
 Still open: same four authorized local PCAPs and 78-delta frame attribution; live FIN/RST close-state retention; idle expiry; tuple reuse over long-lived operation; per-flow/global flow and byte limits; cancellation/timeout/child process/temp file cleanup; soak; license/deployment and production engine decision.
+
+
+## ACK frame attribution and reassembly-mode review (2026-12-01)
+
+Current branch: `feat/tcp-duplicate-ack-frame-attribution-2026-12-01`, based on main after PR #4.
+
+### Per-frame duplicate ACK evidence
+
+- `analyze_sessions(..., include_ack_decisions=False)` keeps the normal path lightweight. A set of frame IDs can be supplied to collect full state-machine evidence only for those ACK frames; NetParse's own duplicate-ACK frames are also retained.
+- The parity tool now runs TShark first, collects its duplicate-ACK frame IDs, then runs NetParse with that target set.
+- The report joins the same capture frame on both sides and returns BOTH / TSHARK_ONLY_NETPARSE_REJECTED / NETPARSE_ONLY / UNATTRIBUTED with the exact NetParse rejection reason and the raw ACK/window/SACK state.
+- The reason field describes NetParse's own decision only. It does not claim a root network cause or assert Wireshark's implementation internals.
+- Original authorized field PCAPs remain local. The historical 78 deltas are not closed until all four are rerun and each frame is reviewed.
+
+### Test inventory on this branch (static count; CI pending)
+
+- `tests/test_tcp_duplicate_ack_rules.py`: 28 test functions.
+- `tests/test_tcp_finding_parity.py`: 15 test functions.
+- `tests/test_stream_reassembly.py`: 19 test functions.
+
+### Competitor-derived architecture question — separate diagnosis from stream reconstruction
+
+Wireshark's user guide provides independent controls for TCP subdissector reassembly and out-of-order reassembly; the latter is disabled by default, and the guide says users interested only in TCP sequence analysis can disable payload reassembly to reduce memory/processing overhead. GoPacket requires periodic Flush* calls because default page caps are unlimited; PcapPlusPlus preserves closed connection state for a grace interval and has independent cleanup-batch and out-of-order-fragment controls.
+
+Do not change the current API/UI default in this PR. The next architecture review must first enumerate all consumers of `stream_analysis`, then test a backward-compatible diagnostic-only path against the same regression corpus. Candidate explicit modes:
+1. TCP diagnosis only (SEQ/ACK/window/SACK/RTT/retransmit/gap/FIN/RST/timeline, no retained payload bytes);
+2. optional stream reconstruction (bounded per-flow/global bytes and OOO fragment counts, visible incomplete evidence on cap hit).
+
+Before freezing defaults, measure many-flow skew, one-flow extreme reordering, idle-flow accumulation, FIN/RST late data, tuple reuse, and long soak. Separate offline-PCAP EOF final flush from live-capture periodic expiry/grace retention. No new protocol or production engine selection in this phase.
+
+
+## TCP per-frame ACK attribution and mode-boundary review (2026-12-01)
+
+Branch `feat/tcp-duplicate-ack-frame-attribution-2026-12-01`, based on the mainline after PR #4.
+
+### Per-frame duplicate-ACK state evidence
+
+- `analyze_sessions(..., include_ack_decisions=False)` retains no verbose per-ACK decision dictionary by default. A selected frame set requests the detailed state only for those frames.
+- Existing lightweight `duplicate_ack_events` / `duplicate_ack_observations` remain the source for NetParse-positive frames; the parity path does not create a second large decision object for every positive event.
+- Parity runs TShark first, obtains its duplicate-ACK frame IDs, requests NetParse state for those IDs, and joins by the original 1-based capture frame number.
+- Output categories: BOTH, TSHARK_ONLY_NETPARSE_REJECTED, NETPARSE_ONLY, UNATTRIBUTED. An explicit negative decision takes precedence over any fallback positive event so contradictory data is visible rather than masked.
+- NetParse reason codes describe only NetParse's own decision; they are not network root cause or a claim about Wireshark internals.
+
+### Test inventory on this branch (static count; CI pending)
+
+- `tests/test_tcp_duplicate_ack_rules.py`: 31 test functions.
+- `tests/test_tcp_finding_parity.py`: 18 test functions.
+- `tests/test_stream_reassembly.py`: 19 test functions.
+
+### Stream-analysis compatibility inventory
+
+Source review found that `service.analyze_capture()` calls `analyze_sessions(parsed)` and returns full `sessions`; both REST analysis routes and CLI serialize this report; the active browser UI `renderStreamPanel()` directly reads `session.stream_analysis.directions` and renders gaps, reassembled chunks, coverage, byte counters, overlaps and payload preview.
+
+Therefore, **do not change the current default** to diagnosis-only in this increment. A possible future explicit mode must keep today's full mode as the default for backward compatibility, introduce an opt-in diagnosis-only request path, and return a machine-readable disabled/not-requested stream state. Audit of packet/field/payload previews is also required: disabling stream reconstruction alone may not solve the current large-PCAP memory limit.
+
+Before a mode split, tests must prove unchanged default REST/CLI/UI schema, full finding parity in diagnosis-only mode, no retained byte buffers/chunks/previews in that mode, visible incomplete/disabled explanation, unchanged multi-point correlation, and measured RSS improvements.

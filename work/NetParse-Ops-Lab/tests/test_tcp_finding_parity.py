@@ -30,6 +30,8 @@ def _np(**kwargs):
         "retransmissions": 0,
         "fast_retransmissions": 0,
         "duplicate_acks": 0,
+        "duplicate_ack_observations": [],
+        "duplicate_ack_decisions": [],
         "out_of_order": 0,
         "gap_evidence": 0,
         "keepalives": 0,
@@ -102,6 +104,54 @@ def test_duplicate_ack_delta_is_soft_and_carries_the_rule():
     assert "window" in delta["reason"].lower()
     assert "RFC 5681" in delta["reason"]
     assert "SACK" in delta["reason"]
+
+
+def test_duplicate_ack_attribution_uses_exact_netparse_rejection_reason():
+    tshark = [
+        {"frame": "77", "ack_raw": "900"},
+        {"frame": "78", "ack_raw": "900"},
+        {"frame": "99", "ack_raw": "900"},
+    ]
+    decisions = [
+        {"packet": 77, "duplicate_ack": False, "reason": "no_new_sack_information"},
+        {"packet": 78, "duplicate_ack": True, "reason": "new_sack_information"},
+    ]
+    result = parity.attribute_duplicate_ack_frames(decisions, tshark)
+
+    assert result["attributed_tshark_only_count"] == 1
+    assert result["tshark_only_netparse_rejected"][0]["frame"] == 77
+    assert result["tshark_only_netparse_rejected"][0]["reason"] == "no_new_sack_information"
+    assert result["both_classified_duplicate_ack"][0]["frame"] == 78
+    assert result["unattributed_count"] == 1
+    assert result["unattributed"][0]["frame"] == 99
+
+
+def test_duplicate_ack_attribution_reports_netparse_only_frames():
+    result = parity.attribute_duplicate_ack_frames(
+        [],
+        [],
+        [{"frame": 81, "duplicate_reason": "unchanged_ack_window", "duplicate_count": 1}],
+    )
+    assert result["netparse_only_duplicate_ack"][0]["frame"] == 81
+    assert result["netparse_only_duplicate_ack"][0]["classification"] == "NETPARSE_ONLY_DUPLICATE_ACK"
+
+
+def test_duplicate_ack_soft_delta_embeds_per_frame_attribution():
+    report = parity.compare(
+        {"sessions": [_np(
+            duplicate_acks=0,
+            duplicate_ack_decisions=[
+                {"packet": 77, "duplicate_ack": False, "reason": "window_changed_without_new_sack"}
+            ],
+        )]},
+        {"streams": [_ts(
+            duplicate_acks=1,
+            duplicate_ack_observations=[{"frame": "77", "ack_raw": "900"}],
+        )]},
+    )
+    delta = next(item for item in report["soft_deltas"] if item["class"] == "duplicate_acks")
+    assert delta["frame_attribution"]["attributed_tshark_only_count"] == 1
+    assert delta["frame_attribution"]["tshark_only_netparse_rejected"][0]["reason"] == "window_changed_without_new_sack"
 
 
 def test_duplicate_ack_delta_preserves_frame_level_evidence():
@@ -222,8 +272,39 @@ def _tshark_available() -> bool:
                     reason="sample capture not present")
 @pytest.mark.skipif(not _tshark_available(), reason="TShark is not installed")
 def test_sample_capture_has_no_hard_mismatch():
-    facts_np = parity.netparse_facts(ROOT / "samples" / "tcp_ops_lab.pcap")
     facts_ts = parity.tshark_facts(ROOT / "samples" / "tcp_ops_lab.pcap")
+    ack_frames = {
+        int(observation["frame"])
+        for stream in facts_ts["streams"]
+        for observation in stream.get("duplicate_ack_observations", [])
+        if str(observation.get("frame", "")).isdigit()
+    }
+    facts_np = parity.netparse_facts(
+        ROOT / "samples" / "tcp_ops_lab.pcap", ack_decision_frames=ack_frames
+    )
     report = parity.compare(facts_np, facts_ts)
     assert report["hard_mismatch_count"] == 0
     assert report["connections_compared"] >= 1
+
+
+
+def test_tshark_frame_matches_netparse_positive_event_without_verbose_decision():
+    result = parity.attribute_duplicate_ack_frames(
+        [],
+        [{"frame": "81", "ack_raw": "900"}],
+        [{"frame": 81, "duplicate_reason": "new_sack_information"}],
+    )
+    assert result["unattributed_count"] == 0
+    assert result["both_classified_duplicate_ack"][0]["reason"] == "new_sack_information"
+
+
+
+def test_explicit_negative_netparse_decision_wins_over_conflicting_positive_event():
+    result = parity.attribute_duplicate_ack_frames(
+        [{"packet": 82, "duplicate_ack": False, "reason": "window_changed_without_new_sack"}],
+        [{"frame": "82", "ack_raw": "900"}],
+        [{"frame": 82, "duplicate_reason": "unchanged_ack_window"}],
+    )
+    assert result["attributed_tshark_only_count"] == 1
+    assert result["tshark_only_netparse_rejected"][0]["reason"] == "window_changed_without_new_sack"
+    assert result["both_classified_duplicate_ack"] == []

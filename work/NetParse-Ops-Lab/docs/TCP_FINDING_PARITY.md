@@ -109,3 +109,27 @@ python tools/tcp_finding_parity.py --pcap <capture.pcap> --json out.json --fail-
 - 现场语料为**单机单点**抓包；多点关联、连接代际在多点抓包下的对照尚未做。
 - 与 Wireshark GUI 的逐帧可视化复核未做；当前是字段/事件对照，帧级输出用于下一轮调查。
 - **生产解析引擎仍未选定**；零 hard mismatch 仅说明已定义的硬事实集合一致，不等于 TCP finding 完全等价或可以换用 TShark。
+
+
+## 8. ACK-frame decision attribution (2026-12-01)
+
+The parity path obtains TShark duplicate-ACK frames first, then asks NetParse to retain state-machine decision evidence only for those frame numbers plus frames NetParse itself classified as duplicate ACK. The normal application call to `analyze_sessions()` does not retain a full per-ACK decision history; verbose capture is opt-in.
+
+For each retained ACK frame, NetParse records:
+- frame / timestamp / direction / SEQ / ACK / raw advertised window;
+- last incoming ACK number and last incoming advertised-window value;
+- greatest cumulative ACK before the current segment and whether the current ACK matched it;
+- peer next sequence and whether peer data was outstanding;
+- payload length, flags and pure-ACK result;
+- bilateral SACK negotiation, observed vs usable SACK blocks, and whether previously unseen SACK information was present;
+- final state-machine decision and one exact reason code.
+
+Reason codes include `first_ack_baseline`, `ack_advanced`, `ack_below_greatest`, `not_pure_ack`, `no_outstanding_data`, `no_previous_ack_window`, `unchanged_ack_window`, `new_sack_information`, `sack_not_negotiated`, `no_new_sack_information`, and `window_changed_without_new_sack`.
+
+Each TShark duplicate-ACK frame is joined to NetParse's same-frame decision:
+- `BOTH_CLASSIFIED_DUPLICATE_ACK`;
+- `TSHARK_ONLY_NETPARSE_REJECTED` plus the exact NetParse rejection reason;
+- `UNATTRIBUTED` when the frame number is invalid or no matching NetParse decision exists.
+NetParse-only duplicate-ACK frames are also listed.
+
+**Interpretation boundary:** this is an auditable explanation of NetParse's own state-machine decision for the matching frame. A reason such as `ack_below_greatest` or `no_new_sack_information` identifies the condition that rejected the frame in NetParse; it does not prove why a Wireshark version marked it, nor prove the underlying network cause. Missing mappings remain `UNATTRIBUTED`. The historical 78 soft deltas are not closed until the original four authorized PCAPs are rerun and their individual frame lists are reviewed.

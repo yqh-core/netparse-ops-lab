@@ -89,3 +89,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP 语义对照纠偏与证据工具增强会话纪要](conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md)：记录本轮 RFC 规则修正、现场差异归因要求、测试边界和新会话接续顺序。
 
 - [TCP SACK scoreboard 与 RST 迟到包回归推进纪要](conversations/2026-12-01_TCP_SACK与FIN重组回归推进.md)：当前 rebased 分支、RFC 规则、SACK 状态边界、测试清单和新会话接续步骤。
+
+- [TCP 逐帧 ACK 归因与重组模式复核纪要](conversations/2026-12-01_TCP逐帧ACK归因与重组模式复核.md)：记录新逐帧状态机证据、同帧对拍类别、内存边界和现有 API/CLI/UI 重组消费者合同。

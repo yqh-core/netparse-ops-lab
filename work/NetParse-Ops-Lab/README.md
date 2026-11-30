@@ -31,3 +31,10 @@ TCP-focused audit: [competitor source review and problem/tool/gap matrix](../../
 ### TCP SACK/RST increment (2026-12-01)
 
 The rebased branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01` starts from current main after PR #3, keeps FIN-overtakes-gap and 4-tuple reuse regressions, and adds bilateral SACK negotiation, an ACK-relative bounded scoreboard, exact last-incoming-window semantics, and an RST-before-late-payload offline oracle. Merged in PR #4 (`69bf86e0`). CI passed Python 3.10–3.13 with 138 passed / 2 skipped each, TShark golden value/position/frame diff 0 and project integrity/plaintext guard pass.
+
+
+### TCP follow-up: frame attribution and stream-mode compatibility (2026-12-01)
+
+Branch `feat/tcp-duplicate-ack-frame-attribution-2026-12-01` adds opt-in per-frame ACK decision evidence and same-frame TShark/NetParse attribution. Full ACK state is retained only for TShark-selected frame IDs; NetParse-positive events reuse the existing lightweight event list. Static test inventory: duplicate-ACK rules 31, parity 18, stream reassembly 19. CI is pending.
+
+Consumer inventory: service returns full session reports; REST and CLI serialize them; browser `renderStreamPanel()` renders `session.stream_analysis`. Therefore current full-reassembly default remains unchanged until an explicit backwards-compatible mode, UI contract and performance tests are designed.
