@@ -411,9 +411,12 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
                         if duplicate_decision:
                             duplicate_run[src]+=1
                             duplicate_count=duplicate_run[src]
+                            # Report the first sufficient condition. If the
+                            # advertised window already matches, SACK is extra
+                            # evidence rather than the reason the base rule passed.
                             duplicate_reason=(
-                                "new_sack_information" if new_sack_information
-                                else "unchanged_ack_window"
+                                "unchanged_ack_window" if unchanged_window
+                                else "new_sack_information"
                             )
                             duplicate_ack_events.append({
                                 "packet":p.index,
@@ -437,6 +440,8 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
                                 duplicate_reason="no_previous_ack_window"
                             elif not unchanged_window and sack_option_present and not sack_negotiated:
                                 duplicate_reason="sack_not_negotiated"
+                            elif not unchanged_window and sack_negotiated and sack_option_present and src in sack_tracking_overflow:
+                                duplicate_reason="sack_scoreboard_overflow"
                             elif not unchanged_window and sack_negotiated and sack_option_present:
                                 duplicate_reason="no_new_sack_information"
                             elif not unchanged_window:
