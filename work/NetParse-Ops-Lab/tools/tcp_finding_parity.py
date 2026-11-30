@@ -185,7 +185,7 @@ def tshark_facts(pcap: Path, timeout: int = 900) -> dict:
             line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
             if not line:
                 continue
-            parts = line.split("\\t")
+            parts = line.split("\t")
             if len(parts) < len(TSHARK_FIELDS):
                 parts += [""] * (len(TSHARK_FIELDS) - len(parts))
             row = dict(zip(TSHARK_FIELDS, parts))
