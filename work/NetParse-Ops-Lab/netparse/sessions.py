@@ -114,9 +114,13 @@ def _is_duplicate_ack_base_candidate(previous_ack_window, ack: int, window_raw: 
     SACK may also count an ACK carrying previously unknown SACK information.
     SEG.SEQ equality is not part of either condition.
     """
+    if isinstance(previous_ack_window, (tuple, list)) and len(previous_ack_window) >= 2:
+        previous_window_raw = previous_ack_window[1]
+    else:
+        previous_window_raw = previous_ack_window
     unchanged_window = (
-        previous_ack_window is not None
-        and previous_ack_window == (int(ack), int(window_raw))
+        previous_window_raw is not None
+        and int(previous_window_raw) == int(window_raw)
     )
     return bool(has_outstanding) and (unchanged_window or bool(new_sack_information))
 
