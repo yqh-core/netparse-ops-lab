@@ -123,12 +123,83 @@ def write_pcap(path: Path, target_bytes: int, payload_size: int = 1200) -> dict:
             "payload_size": payload_size}
 
 
-def peak_rss_bytes():
-    if resource is None:
+def _windows_peak_working_set():
+    """Peak working set of this process in bytes (Windows has no `resource`)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        handle = kernel32.GetCurrentProcess()
+        counters = PROCESS_MEMORY_COUNTERS()
+        counters.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
+        for libname in ("kernel32", "psapi"):
+            try:
+                lib = ctypes.WinDLL(libname, use_last_error=True)
+            except OSError:
+                continue
+            fn = getattr(lib, "GetProcessMemoryInfo", None) or getattr(lib, "K32GetProcessMemoryInfo", None)
+            if fn is None:
+                continue
+            fn.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESS_MEMORY_COUNTERS), wintypes.DWORD]
+            fn.restype = wintypes.BOOL
+            if fn(handle, ctypes.byref(counters), counters.cb):
+                return int(counters.PeakWorkingSetSize)
         return None
-    value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    # Linux reports KiB; macOS reports bytes.
-    return int(value if sys.platform == "darwin" else value * 1024)
+    except Exception:
+        return None
+
+
+def machine_context():
+    """Capture enough machine context to make a benchmark comparable later."""
+    context = {"cpu_count": os.cpu_count(), "platform": sys.platform}
+    try:
+        import psutil  # optional
+        vm = psutil.virtual_memory()
+        context["total_memory_bytes"] = int(vm.total)
+        context["available_memory_bytes"] = int(vm.available)
+    except Exception:
+        try:
+            import ctypes
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            stat = MEMORYSTATUSEX()
+            stat.dwLength = ctypes.sizeof(stat)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                context["total_memory_bytes"] = int(stat.ullTotalPhys)
+                context["available_memory_bytes"] = int(stat.ullAvailPhys)
+        except Exception:
+            pass
+    return context
+
+
+def peak_rss_bytes():
+    if resource is not None:
+        value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # Linux reports KiB; macOS reports bytes.
+        return int(value if sys.platform == "darwin" else value * 1024)
+    if sys.platform == "win32":
+        return _windows_peak_working_set()
+    return None
 
 
 def worker(engine: str, path: Path, timeout: int) -> dict:
@@ -145,7 +216,13 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
         result = {"packet_count": len(parsed), "session_count": len(sessions),
                   "tcp_packet_count": sum(1 for packet in parsed if packet.tcp)}
     else:
-        exe = shutil.which("tshark")
+        exe = None
+        try:
+            from netparse.engines.tshark import find_executable
+            exe = find_executable()
+        except Exception:
+            exe = None
+        exe = exe or shutil.which("tshark")
         if not exe:
             raise RuntimeError("TShark is not installed or not on PATH")
         version = subprocess.run([exe, "--version"], capture_output=True,
@@ -204,7 +281,8 @@ def main():
         return
     args.output_dir.mkdir(parents=True, exist_ok=True)
     report = {"poc": "TCP-SCALE-POC-01", "python": sys.version,
-              "platform": sys.platform, "results": []}
+              "platform": sys.platform, "machine": machine_context(),
+              "results": []}
     for size in args.sizes_mib:
         capture_path = args.output_dir / f"tcp-scale-{size}MiB.pcap"
         generated = write_pcap(capture_path, size * 1024 * 1024, args.payload_size)

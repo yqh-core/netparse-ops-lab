@@ -12,7 +12,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 16,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.destination_port": {
         "name_en": "Destination Port",
@@ -22,7 +22,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 16,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.sequence_number": {
         "name_en": "Sequence Number",
@@ -32,7 +32,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 32,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.acknowledgment_number": {
         "name_en": "Acknowledgment Number",
@@ -42,7 +42,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 32,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.data_offset": {
         "name_en": "Data Offset",
@@ -52,7 +52,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 4,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.reserved": {
         "name_en": "Reserved",
@@ -62,7 +62,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 3,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.ae": {
         "name_en": "AE (Accurate ECN)",
@@ -72,7 +72,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 9768 §3.1.1; IANA TCP Header Flags",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.flags.cwr": {
         "name_en": "Flag CWR",
@@ -82,7 +82,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 3168; RFC 9293",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.flags.ece": {
         "name_en": "Flag ECE",
@@ -92,7 +92,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 3168; RFC 9293",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.flags.urg": {
         "name_en": "Flag URG",
@@ -102,7 +102,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 9293",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.flags.ack": {
         "name_en": "Flag ACK",
@@ -112,7 +112,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 9293",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.flags.psh": {
         "name_en": "Flag PSH",
@@ -122,7 +122,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 9293",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.flags.rst": {
         "name_en": "Flag RST",
@@ -132,7 +132,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 9293",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.flags.syn": {
         "name_en": "Flag SYN",
@@ -142,7 +142,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 9293",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.flags.fin": {
         "name_en": "Flag FIN",
@@ -152,7 +152,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 9293",
         "offset_basis": "tcp_header_bit",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.window": {
         "name_en": "Window",
@@ -162,7 +162,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 16,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.checksum": {
         "name_en": "Checksum",
@@ -172,7 +172,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 16,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.urgent_pointer": {
         "name_en": "Urgent Pointer",
@@ -182,7 +182,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 16,
         "source": "RFC 9293 §3.1",
         "offset_basis": "tcp_header",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.option.kind": {
         "name_en": "Option Kind",
@@ -192,7 +192,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 8,
         "source": "RFC 9293 §3.1; IANA TCP Option Kind Numbers",
         "offset_basis": "option_start",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.length": {
         "name_en": "Option Length",
@@ -202,7 +202,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 8,
         "source": "RFC 9293 §3.1; IANA TCP Option Kind Numbers",
         "offset_basis": "option_start",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.iana_status": {
         "name_en": "IANA Option Status",
@@ -212,7 +212,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "string",
         "source": "IANA TCP Option Kind Numbers",
         "offset_basis": "option_start",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.value.raw": {
         "name_en": "Option Value",
@@ -222,7 +222,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "variable",
         "source": "IANA TCP Option Kind Numbers",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.value.truncated": {
         "name_en": "Option Value (truncated)",
@@ -232,7 +232,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "variable",
         "source": "RFC 9293 §3.1",
         "offset_basis": "captured_option_remainder",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.padding.after_eol": {
         "name_en": "Option Padding After EOL",
@@ -242,7 +242,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "variable",
         "source": "RFC 9293 §3.1",
         "offset_basis": "option_area_remainder",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.option.mss.value": {
         "name_en": "MSS Value",
@@ -252,7 +252,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 16,
         "source": "RFC 9293; RFC 6691",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.window_scale.shift": {
         "name_en": "Window Scale Shift",
@@ -262,7 +262,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 8,
         "source": "RFC 7323 §2.2",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.sack.permitted": {
         "name_en": "SACK Permitted",
@@ -272,7 +272,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "RFC 2018",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.sack.block.left_edge": {
         "name_en": "SACK Block Left Edge",
@@ -282,7 +282,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 32,
         "source": "RFC 2018",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.sack.block.right_edge": {
         "name_en": "SACK Block Right Edge",
@@ -292,7 +292,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 32,
         "source": "RFC 2018",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.sack.data.invalid": {
         "name_en": "SACK Option Data",
@@ -302,7 +302,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "variable",
         "source": "RFC 2018",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.timestamp.value": {
         "name_en": "Timestamp Value",
@@ -312,7 +312,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 32,
         "source": "RFC 7323",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.timestamp.echo_reply": {
         "name_en": "Timestamp Echo Reply",
@@ -322,7 +322,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 32,
         "source": "RFC 7323",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.md5.signature": {
         "name_en": "TCP MD5 Signature",
@@ -332,7 +332,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 128,
         "source": "RFC 2385",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.uto.granularity": {
         "name_en": "UTO Granularity",
@@ -342,7 +342,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 1,
         "source": "RFC 5482",
         "offset_basis": "option_value_bit",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.uto.timeout_value": {
         "name_en": "UTO Timeout Value",
@@ -352,7 +352,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 15,
         "source": "RFC 5482",
         "offset_basis": "option_value_bit",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.ao.key_id": {
         "name_en": "TCP-AO Key ID",
@@ -362,7 +362,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 8,
         "source": "RFC 5925",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.ao.rnext_key_id": {
         "name_en": "TCP-AO RNextKeyID",
@@ -372,7 +372,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 8,
         "source": "RFC 5925",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.ao.mac": {
         "name_en": "TCP-AO MAC",
@@ -382,7 +382,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "variable",
         "source": "RFC 5925",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.mptcp.subtype": {
         "name_en": "MPTCP Subtype",
@@ -392,7 +392,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 4,
         "source": "RFC 8684",
         "offset_basis": "option_value_bit",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.mptcp.flags": {
         "name_en": "MPTCP Flags",
@@ -402,7 +402,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 4,
         "source": "RFC 8684",
         "offset_basis": "option_value_bit",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.mptcp.data": {
         "name_en": "MPTCP Data",
@@ -412,7 +412,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "variable",
         "source": "RFC 8684",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.accecn.ee0b": {
         "name_en": "AccECN EE0B",
@@ -422,7 +422,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 24,
         "source": "RFC 9768 §3.2.3.1",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.accecn.eceb": {
         "name_en": "AccECN ECEB",
@@ -432,7 +432,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 24,
         "source": "RFC 9768 §3.2.3.1",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.accecn.ee1b": {
         "name_en": "AccECN EE1B",
@@ -442,7 +442,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 24,
         "source": "RFC 9768 §3.2.3.1",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.accecn.padding": {
         "name_en": "AccECN Trailing Padding",
@@ -452,7 +452,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "variable",
         "source": "RFC 9768 §3.2.3",
         "offset_basis": "option_value_remainder",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.option.fast_open.cookie": {
         "name_en": "Fast Open Cookie",
@@ -462,7 +462,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": "variable",
         "source": "RFC 7413 §4.1.1 and verified Erratum 4239",
         "offset_basis": "option_value",
-        "repeatable": true
+        "repeatable": True
     },
     "tcp.derived.header_length": {
         "name_en": "TCP Header Length (derived)",
@@ -472,7 +472,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "RFC 9293 §3.1",
         "offset_basis": "derived_from_data_offset",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.derived.segment_length": {
         "name_en": "TCP Segment Length (derived)",
@@ -482,7 +482,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "Derived from captured TCP bytes",
         "offset_basis": "decoded_segment",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.derived.segment_length.declared": {
         "name_en": "TCP Segment Length (declared)",
@@ -492,7 +492,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "Derived from IP length",
         "offset_basis": "ip_declared_payload",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.derived.segment_length.captured": {
         "name_en": "TCP Segment Length (captured)",
@@ -502,7 +502,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "Capture metadata",
         "offset_basis": "captured_tcp_bytes",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.derived.payload_offset.frame": {
         "name_en": "TCP Payload Offset (frame, derived)",
@@ -512,7 +512,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "Derived from Data Offset",
         "offset_basis": "absolute_frame_offset",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.derived.payload_length": {
         "name_en": "TCP Payload Length",
@@ -522,7 +522,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "Derived from captured TCP header and bytes",
         "offset_basis": "captured_payload",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.derived.checksum_verification": {
         "name_en": "TCP Checksum Verification (derived)",
@@ -532,7 +532,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "RFC 9293 §3.1",
         "offset_basis": "checksum_calculation",
-        "repeatable": false
+        "repeatable": False
     },
     "tcp.session.effective_window": {
         "name_en": "Effective Window (derived)",
@@ -542,7 +542,7 @@ TCP_FIELD_SCHEMA = {
         "width_bits": 0,
         "source": "RFC 7323",
         "offset_basis": "negotiated_window_scale",
-        "repeatable": false
+        "repeatable": False
     }
 }
 

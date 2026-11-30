@@ -694,4 +694,12 @@ def test_all_semantically_decoded_tcp_option_subfields_are_schema_registered():
         "tcp.option.accecn.ee1b", "tcp.option.value.raw", "tcp.option.padding.after_eol",
     }
     assert expected <= set(tcp_ids)
-    assert not diagnostics
+    # Two diagnostics are expected from this synthetic block:
+    #  * RFC 9768 §3.2.3.2.1 - a client MUST NOT include an AccECN option on an
+    #    initial SYN; the block carries AccECN (Kind 172) and is parsed with syn=True.
+    #  * the block ends with EOL followed by a non-zero byte, which is reported as
+    #    non-zero padding behind the end-of-option-list marker.
+    assert [(d.severity, d.code) for d in diagnostics] == [
+        ("warning", "TCP_ACCECN_ON_SYN"),
+        ("info", "TCP_OPTION_PADDING_NONZERO"),
+    ]
