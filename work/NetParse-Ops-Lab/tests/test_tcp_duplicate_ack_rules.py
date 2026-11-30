@@ -68,11 +68,44 @@ def test_partially_overlapping_sack_extension_is_new_information():
 
 def test_sack_block_wrapping_sequence_zero_is_normalized():
     blocks = [{"left": 0xfffffff0, "right": 0x10}]
-    is_new, seen = _sack_information_delta([], blocks)
+    is_new, seen = _sack_information_delta([], blocks, cumulative_ack=0xfffffff0)
     assert is_new is True
-    assert seen == [(0, 16), (0xfffffff0, 1 << 32)]
-    repeated, _ = _sack_information_delta(seen, blocks)
+    assert seen == [(0, 32)]
+    repeated, _ = _sack_information_delta(seen, blocks, cumulative_ack=0xfffffff0)
     assert repeated is False
+
+
+def test_sack_scoreboard_preserves_unacknowledged_ranges_when_cumulative_ack_advances():
+    from netparse.sessions import _advance_sack_scoreboard
+
+    first, seen = _sack_information_delta(
+        [], [{"left": 1000, "right": 1100}], cumulative_ack=500
+    )
+    assert first is True
+    assert seen == [(500, 600)]
+
+    after_ack_600 = _advance_sack_scoreboard(seen, 100)
+    repeated, after_repeat = _sack_information_delta(
+        after_ack_600, [{"left": 1000, "right": 1100}], cumulative_ack=600
+    )
+    assert repeated is False
+    assert after_repeat == [(400, 500)]
+
+    after_ack_1000 = _advance_sack_scoreboard(after_repeat, 400)
+    assert after_ack_1000 == [(0, 100)]
+    extension, after_extension = _sack_information_delta(
+        after_ack_1000, [{"left": 1100, "right": 1200}], cumulative_ack=1000
+    )
+    assert extension is True
+    assert after_extension == [(0, 200)]
+
+
+def test_dsack_range_below_cumulative_ack_is_not_new_sack_information():
+    is_new, seen = _sack_information_delta(
+        [], [{"left": 900, "right": 1000}], cumulative_ack=1000
+    )
+    assert is_new is False
+    assert seen == []
 
 
 def test_empty_or_ambiguous_sack_blocks_are_ignored():
