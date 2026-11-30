@@ -47,3 +47,9 @@
 - A literal escaped newline in the session result mapping was detected during GitHub readback and corrected in commit d540b2f8258dcaf33535db73d8a3cd8f527e9cd2.
 - Latest Parser CI run 46350346735 and Project integrity run 46350346712 again failed before runner assignment: runner_id=0, runner_name empty, steps=[] for all five jobs.
 - The branch is syntactically corrected by source inspection, but no Python test, compile or project-state check has executed. Keep all test status UNKNOWN/BLOCKED, not PASS.
+
+## Final code/test slice update
+- Added a fourth regression test for FIN capture-order analysis across 32-bit sequence-number wraparound.
+- Latest code/test commit: e8ff0eed2391c4dffc8e063b18ab3e56b5530e0d.
+- Parser CI run 46350375925 and Project integrity run 46350437293 again failed before runner assignment; every job has runner_id=0, empty runner_name and steps=[].
+- Four regression tests are present in source, but none has executed. All automated verification remains BLOCKED/UNKNOWN.

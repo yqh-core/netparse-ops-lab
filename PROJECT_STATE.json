@@ -72,14 +72,14 @@
       "compileall": "passed",
       "pip_check": "unrelated environment conflict: moviepy 2.2.1 requires pillow<12 while environment has pillow 12.3.0",
       "iana_registry_notes": "Parsed Option records carry deployment notes for experimental Kinds 253/254, reserved known-unauthorized Kinds 31-33/70/76-78 and Kind 28 known incompatible deployment.",
-      "tcp_fin_slice": "CODE_PREPARED_DRAFT_PR; exact-head pytest/TShark/PCAP verification pending; no PASS claim."
+      "tcp_fin_slice": "CODE_AND_FOUR_REGRESSION_TESTS_PREPARED_IN_DRAFT_PR; exact-head pytest/TShark/PCAP verification pending; no PASS claim."
     },
     "latest_actions_diagnostic": {
-      "commit": "d540b2f8258dcaf33535db73d8a3cd8f527e9cd2",
-      "parser_ci_run": 46350346735,
+      "commit": "e8ff0eed2391c4dffc8e063b18ab3e56b5530e0d",
+      "parser_ci_run": 46350375925,
       "parser_jobs": [
         {
-          "id": 141622193250,
+          "id": 141622290618,
           "name": "parser-tests (Python 3.10)",
           "conclusion": "failure",
           "runner_id": 0,
@@ -87,7 +87,7 @@
           "steps": []
         },
         {
-          "id": 141622193582,
+          "id": 141622290497,
           "name": "parser-tests (Python 3.11)",
           "conclusion": "failure",
           "runner_id": 0,
@@ -95,7 +95,7 @@
           "steps": []
         },
         {
-          "id": 141622193635,
+          "id": 141622290316,
           "name": "parser-tests (Python 3.12)",
           "conclusion": "failure",
           "runner_id": 0,
@@ -103,7 +103,7 @@
           "steps": []
         },
         {
-          "id": 141622193512,
+          "id": 141622290499,
           "name": "parser-tests (Python 3.13)",
           "conclusion": "failure",
           "runner_id": 0,
@@ -111,19 +111,19 @@
           "steps": []
         }
       ],
-      "project_integrity_run": 46350346712,
+      "project_integrity_run": 46350437293,
       "project_integrity_job": {
-        "id": 141622192937,
+        "id": 141622487327,
         "name": "project-state",
         "conclusion": "failure",
         "runner_id": 0,
         "runner_name": "",
         "steps": []
       },
-      "started_at": "2026-11-30T03:58:46Z",
-      "completed_at": "2026-11-30T03:58:50Z",
-      "logs": "No steps created; runner_id=0 and runner_name empty for all jobs; earlier log download returned 404 BlobNotFound",
-      "diagnosis": "Exact PR branch push again failed before runner assignment and before any workflow step. Neither pytest nor project-state validation ran. Root cause remains UNKNOWN; this is not a product test failure or pass."
+      "started_at": "2026-11-30T03:59:07Z",
+      "completed_at": "2026-11-30T03:59:50Z",
+      "logs": "All job step arrays empty; runner_id=0; runner_name empty; no usable logs.",
+      "diagnosis": "Latest exact-branch Parser CI and Project integrity attempts again failed before runner assignment. No pytest, compile or project-state validator executed. Root cause UNKNOWN."
     },
     "field_schema_version": "1.0.0",
     "iana_tcp_option_registry": {
@@ -216,7 +216,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — TCP-OPS-02 PR #1 exact branch head d540b2f8258dcaf33535db73d8a3cd8f527e9cd2 triggered Parser CI run 46350346735 (Python 3.10–3.13) and Project integrity run 46350346712. All five jobs failed before runner assignment (runner_id=0, empty runner_name, steps=[]). No tests or state validation executed; root cause UNKNOWN. PR remains DRAFT.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — TCP-OPS-02 PR #1 code/test head e8ff0eed2391c4dffc8e063b18ab3e56b5530e0d triggered Parser CI run 46350375925 (Python 3.10–3.13) and Project integrity run 46350437293. All five jobs failed before runner assignment (runner_id=0, empty runner_name, steps=[]). No tests or state validation executed; root cause UNKNOWN. PR remains DRAFT.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
