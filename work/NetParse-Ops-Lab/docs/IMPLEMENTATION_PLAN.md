@@ -78,14 +78,30 @@ Measured scale results (WSL2 Ubuntu 24.04, 16 vCPU, 8 GB RAM, Python 3.12.3, TSh
 - 100 MiB: 82,579 packets / 66 sessions; Python 55.93 s, 2.74 GiB RSS; TShark 18.59 s, 18.5 MiB RSS; packet/session counts agree.
 - 500 MiB: 412,839 packets / 66 sessions; Python MemoryError under a 6 GB address-space cap; TShark 472.0 s, 18.7 MiB RSS. No Python-side parity result exists for this size.
 
-Finding-level comparison baseline: 1,667 connections, 0 hard mismatches, 197 soft deltas and 30 blind spots. The 78 duplicate-ACK deltas were previously attributed to window updates, but that attribution was withdrawn after RFC 5681 Section 2 and Wireshark documentation review. A narrow rule correction removes the unrequired SEG.SEQ equality condition while retaining unchanged advertised-window requirements; SACK alternative is not implemented. The parity tool now records frame/time/SEQ/ACK/window/SACK/Window Update evidence and spools TShark output to temporary disk with a 900-second default timeout.
+Finding-level comparison baseline: 1,667 connections, 0 hard mismatches, 197 soft deltas and 30 blind spots. The 78 duplicate-ACK deltas were previously attributed to window updates, but that attribution was withdrawn after RFC 5681 Section 2 and Wireshark documentation review. A narrow rule correction removes the unrequired SEG.SEQ equality condition while retaining unchanged advertised-window requirements; The negotiated SACK alternative is implemented on the current rebased feature branch and is awaiting its own CI/field-capture parity. The parity tool now records frame/time/SEQ/ACK/window/SACK/Window Update evidence and spools TShark output to temporary disk with a 900-second default timeout.
 
 The correction was merged in PR #2 as `737b01202077f6e6e8f1b4731ca8bf3f225e3929`. CI passed on Python 3.10–3.13 (119 passed, 2 skipped per matrix); TShark golden value/position/frame diffs were 0; Project integrity and plaintext guard passed. The authorized field PCAPs remain local and must be re-run post-change. Do not describe 197 soft deltas as already causally attributed, 500 MiB as parity-passed, or choose a production engine.
 
 Next actions:
 1. CI validation is complete (Parser CI run 46456512446; Project integrity run 46456512371).
 2. Re-run the same four authorized field captures with the enhanced parity tool. Attribute each duplicate-ACK delta by frame evidence; unknown cases remain UNATTRIBUTED.
-3. Evaluate the RFC 5681 SACK new-information alternative as a separate tested capability.
+3. Verify the implemented RFC 5681 negotiated-SACK alternative in the rebased branch CI and then on the same four authorized local field captures.
 4. The first offline FIN-overtakes-gap oracle and same-4-tuple generation/RST regression assertions were merged in PR #3 (`19ad1425`). CI passed on Python 3.10–3.13 (120 passed, 2 skipped per matrix), golden diffs all 0, and project integrity/plaintext guard passed. Extend lifecycle coverage to late payload after reset, delayed live close-state cleanup, out-of-order buffer/global flow cap and long-running soak based on PcapPlusPlus/GoPacket evidence.
 5. Test timeout, cancellation, child process termination and temp-file cleanup.
 6. Only then decide whether a streaming adapter is warranted and compare deployment/license implications. No production engine selection or PRODUCTION_PASS at this stage.
+
+
+## TCP SACK scoreboard + RST late-payload follow-up (2026-12-01; rebased after PR #3)
+
+Branch: `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01`, based on current main head `4c22a365`. It preserves PR #3's FIN-overtakes-gap oracle and 4-tuple reuse/generation assertion.
+
+The new increment implements:
+- Bilateral SYN negotiation gate for SACK Permitted before SACK blocks can be used as duplicate-ACK evidence.
+- RFC state semantics: current ACK must equal the greatest cumulative ACK; compare the advertised-window value only with the previous incoming ACK's window, not the previous ACK number. All ACK-bearing segments update last incoming window/greatest-ACK state, but only pure ACKs with no payload/SYN/FIN/RST count as duplicate ACK.
+- ACK-relative SACK scoreboard: ranges are offsets from cumulative ACK; on ACK advancement preserve and shift still-unacknowledged ranges and prune only cumulatively acknowledged ranges. Repeat blocks do not count as new, partial extensions do, wraparound is serial-number-safe, and blocks below ACK (DSACK/history) are excluded from out-of-order new-data inference.
+- Per-direction 4,096 disjoint-range cap with explicit `TCP_SACK_SCOREBOARD_LIMIT` warning and conservative degradation until cumulative ACK advances.
+- RST-before-late-payload offline evidence oracle. PR #3's FIN-overtakes-gap oracle remains in the current base; the earlier same-sequence post-FIN overlap fixture remains explicitly classified as abnormal overlap, not a valid reordering case.
+
+Static test inventory pending CI: duplicate-ACK rules 21; stream reassembly 19 (PR #3 FIN-gap test + this branch RST-late-payload test); parity tests 12. Relative to PR #3 CI baseline of 120 passed/2 skipped, the branch is expected to add 16 tests; report the actual CI total, not this estimate.
+
+Still open: branch CI; same four authorized local PCAPs and 78-delta frame attribution; live FIN/RST close-state retention; idle expiry; tuple reuse over long-lived operation; per-flow/global flow and byte limits; cancellation/timeout/child process/temp file cleanup; soak; license/deployment and production engine decision.
