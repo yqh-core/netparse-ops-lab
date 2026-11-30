@@ -76,3 +76,9 @@ GitHub 原活动工作树 README、TCP_FIELD_COVERAGE、IMPLEMENTATION_PLAN、re
 - pip check 仍有共享环境 MoviePy 2.2.1 与 Pillow 12.3.0 冲突，未改无关依赖。
 - IANA TCP Parameter 页面本次阅读显示 Last Updated 2026-04-24；RFC 9768 §3.2.3 / Table 5 指定 AccECN lengths 11/8/5/2，其他长度按完整 3-octet counters + padding 解释；RFC7413 verified erratum EID4239 confirms Length=2 nil-cookie request.
 - M1/NP-M1-01 保持 IN_PROGRESS；下一步生成 IANA Kind×Length 穷举矩阵和注册状态分类测试。GitHub Actions 依旧 BLOCKED_NO_STEPS_OR_LOGS。
+
+
+## Schema v1 commit 的 Actions 复核
+- 提交 2d8b87c4a2d17adac2af4fa3e1b21cad50ed1901 触发 Parser CI run 46339441534（Python 3.10–3.13 四个 job）和 Project integrity run 46339441535（一个 job），均失败。
+- 所有 jobs 无 steps、无 logs_url；步骤查询为空，日志下载 404 BlobNotFound。
+- 没有证据证明 pytest 或状态校验真的执行；CI 保持 BLOCKED_NO_STEPS_OR_LOGS，未盲目重跑。

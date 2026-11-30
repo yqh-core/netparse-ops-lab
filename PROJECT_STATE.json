@@ -84,6 +84,25 @@
         "logs_url": null,
         "job_log_download": "not retried; same pre-step failure signature",
         "diagnosis": "A docs-only push also triggered a Project integrity job that failed without steps or logs; this does not identify the root cause."
+      },
+      "schema_v1_commit": {
+        "commit": "2d8b87c4a2d17adac2af4fa3e1b21cad50ed1901",
+        "parser_ci_run": 46339441534,
+        "parser_ci_jobs": [
+          141587343303,
+          141587343501,
+          141587343527,
+          141587343560
+        ],
+        "project_integrity_run": 46339441535,
+        "project_integrity_job": 141587343453,
+        "started_at": "2026-11-30T02:12:33Z",
+        "completed_at": "2026-11-30T02:12:37Z",
+        "steps": null,
+        "logs_url": null,
+        "step_endpoint": "empty array",
+        "job_logs_download": "404 BlobNotFound",
+        "diagnosis": "Same pre-step failure signature as prior runs; no workflow step or parser test result exists."
       }
     },
     "field_schema_version": "1.0.0"
@@ -144,7 +163,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — Parser CI run 46337903467 created four Python 3.10–3.13 jobs, all failed within about 3 seconds with steps=null and logs_url=null; Project integrity run 46337903498 failed similarly. A subsequent docs-only push run 46338038311 also failed with steps=null/logs_url=null. Step-list endpoint returned [] and job-log downloads returned 404 BlobNotFound. No workflow step or parser test result is available; root cause remains unknown. Inspect Actions settings/runner/billing/permissions and annotations before another rerun.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — Schema v1 commit 2d8b87c4a2d17adac2af4fa3e1b21cad50ed1901 triggered Parser CI 46339441534 (four matrix jobs) and Project integrity 46339441535 (one job). All jobs failed in about 3–4 seconds with steps=null/logs_url=null; step endpoint returned [] and job-log download returned 404 BlobNotFound. No parser tests or validator result are available; root cause remains unknown.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -180,8 +199,8 @@
       "id": "CI-BOOTSTRAP",
       "severity": "P1",
       "status": "BLOCKED_NO_STEPS_OR_LOGS",
-      "summary": "Latest push-triggered run 46337903467 created four Python matrix jobs; 46337903498 created project-state job. All failed within about 3 seconds, steps=null/logs_url=null, steps endpoint empty, logs download 404 BlobNotFound. Root cause unknown; no parser test result exists.",
-      "rule": "Do not blindly rerun. Inspect Actions repository/org settings, runner entitlement/allocation, billing/permissions and check annotations via GitHub UI. Keep CI status blocked until a job executes readable steps."
+      "summary": "Latest Schema v1 commit 2d8b87c triggered Parser CI 46339441534 (4 jobs) and Project integrity 46339441535 (1 job). All jobs failed in roughly 3–4 seconds with steps=null/logs_url=null; step endpoint [] and job logs 404 BlobNotFound. Same signature as earlier runs; root cause unknown and no parser test result exists.",
+      "rule": "Do not blindly rerun. Inspect Actions repository/org settings, runner entitlement/allocation, billing/permissions and top-level annotations in GitHub UI. Keep CI blocked until readable workflow steps and auditable test results exist."
     },
     {
       "id": "ACTIVE-WORKTREE-BLOB-ENCODING",

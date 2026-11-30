@@ -44,3 +44,13 @@ Not proved:
 
 ## Additional docs-only push observation
 After the code push, commit 21ebe39b63a6e651b7d5bc2a8be905df224d4aba changed only project documentation/state. It triggered Project integrity run 46338038311, whose project-state job 141582837762 also failed with steps=null and logs_url=null. This confirms the same no-readable-step signature on a documentation-only push; it still does not identify the cause. Do not infer that the validator ran.
+
+
+## Schema v1 commit run observation (2026-11-30)
+- Commit: 2d8b87c4a2d17adac2af4fa3e1b21cad50ed1901.
+- Parser CI run 46339441534: four matrix jobs created — 141587343303 (Python 3.10), 141587343501 (Python 3.13), 141587343527 (Python 3.12), 141587343560 (Python 3.11). All completed with failure.
+- Project integrity run 46339441535: job 141587343453 completed with failure.
+- Both runs started at 2026-11-30T02:12:33Z and completed by 2026-11-30T02:12:37Z.
+- Jobs returned steps=null and logs_url=null. The step-summary endpoint for job 141587343303 returned an empty array. Its log download returned 404 BlobNotFound.
+- This repeats the same no-readable-step/no-log signature after a substantive code+schema commit. It does not prove whether any runner step executed or identify a cause.
+- Run links: https://github.com/yqh-core/netparse-ops-lab/actions/runs/46339441534 and https://github.com/yqh-core/netparse-ops-lab/actions/runs/46339441535.
