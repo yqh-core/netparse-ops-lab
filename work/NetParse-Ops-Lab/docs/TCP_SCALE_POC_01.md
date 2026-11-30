@@ -118,7 +118,7 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 ## 8. 下一步的进展：TCP 发现级对照已完成
 
 `TCP-FINDING-PARITY-01` 已执行：1667 条连接（合成 133 + 现场 1534），**hard mismatch 0 处**，
-197 处 soft delta 全部可归因到两侧判定规则差异，30 处为抓包本身不支持的结论（中途抓包无 ISN）。
+197 处 soft delta 按类别标记为规则/口径差异，但尚未全部逐帧归因；30 处为抓包本身不支持的结论（中途抓包无 ISN）。
 详情与产品级发现（K3 重复 ACK 判定过严）见 `work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md`。
 
 本工作包剩余未完成项：按 RFC 5681 修正基础重复 ACK 条件后，对原授权现场样本重跑并逐帧归因 78 条 duplicate-ACK soft delta；评估/实现 SACK 新信息例外；补足 FIN/RST 重组 oracle、取消/超时/临时文件清理和长时状态回收；再决定是否构建流式 adapter。**生产解析引擎仍未选定。**
