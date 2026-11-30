@@ -224,3 +224,17 @@ def test_fin_with_payload_uses_fin_sequence_after_its_payload():
     session = analyze_sessions(packets)[0]
     assert "TCP_DATA_AFTER_FIN_CANDIDATE" not in [x["code"] for x in session["findings"]]
     assert session["fin_events"][0]["fin_seq"] == 1101
+
+
+def test_fin_capture_order_detection_handles_sequence_number_wraparound():
+    client_isn = 0xFFFFFFEF
+    fin_seq = 0xFFFFFFFE
+    packets = complete_handshake(1, 1.0, client_isn, 9000) + [
+        packet(4, 1.03, CLIENT, SERVER, fin_seq, 9001, flags=("FIN", "ACK")),
+        packet(5, 1.04, CLIENT, SERVER, 0xFFFFFFF0, 9001, flags=("ACK",), payload=b"A" * 14),
+    ]
+    session = analyze_sessions(packets)[0]
+    codes = [x["code"] for x in session["findings"]]
+    assert "TCP_FIN_CAPTURE_ORDER_REVERSED" in codes
+    assert "TCP_DATA_AFTER_FIN_CANDIDATE" not in codes
+    assert session["fin_capture_order_reversed"] == [[4, 5]]
