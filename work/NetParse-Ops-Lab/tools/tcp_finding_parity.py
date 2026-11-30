@@ -400,32 +400,31 @@ def attribute_duplicate_ack_frames(netparse_decisions, tshark_observations,
         tshark_frames.add(frame)
         decision = netparse_by_frame.get(frame)
         existing_event = netparse_duplicate_by_frame.get(frame)
-        if decision is not None and decision.get("duplicate_ack"):
-            both.append({
-                "frame": frame,
-                "classification": "BOTH_CLASSIFIED_DUPLICATE_ACK",
-                "reason": decision.get("reason"),
-                "tshark": observation,
-                "netparse": decision,
-            })
+        if decision is not None:
+            if decision.get("duplicate_ack"):
+                both.append({
+                    "frame": frame,
+                    "classification": "BOTH_CLASSIFIED_DUPLICATE_ACK",
+                    "reason": decision.get("reason"),
+                    "tshark": observation,
+                    "netparse": decision,
+                })
+            else:
+                tshark_only.append({
+                    "frame": frame,
+                    "classification": "TSHARK_ONLY_NETPARSE_REJECTED",
+                    "reason": decision.get("reason") or "unknown_netparse_decision",
+                    "tshark": observation,
+                    "netparse": decision,
+                })
         elif existing_event is not None:
-            # The selected full decision record may be absent if the capture
-            # path did not decode this frame, but a NetParse event still proves
-            # that NetParse classified the frame as duplicate ACK.
+            # Use the lightweight event only when no full decision was retained.
             both.append({
                 "frame": frame,
                 "classification": "BOTH_CLASSIFIED_DUPLICATE_ACK",
                 "reason": existing_event.get("duplicate_reason"),
                 "tshark": observation,
                 "netparse_event": existing_event,
-            })
-        elif decision is not None:
-            tshark_only.append({
-                "frame": frame,
-                "classification": "TSHARK_ONLY_NETPARSE_REJECTED",
-                "reason": decision.get("reason") or "unknown_netparse_decision",
-                "tshark": observation,
-                "netparse": decision,
             })
         else:
             unattributed.append({
