@@ -186,3 +186,35 @@ Wireshark 用户指南把 TCP analysis 与更高层协议的 TCP reassembly 区�
 5. **先测量再设默认值**：用多流不均衡、单流极端乱序、长时间 idle、FIN/RST 后迟到数据、同四元组重用和 buffer overflow 样本，测量 RSS/cleanup latency/证据丢失情况，然后冻结默认值。
 
 注意：当前 NetParse 的 `analyze_sessions()` 仍会执行双向 stream analysis；以上是经竞品对标得到的下一项架构候选，不表示诊断/重组分离已经在产品中实现。需先盘点所有 API/UI consumer 对 `stream_analysis` 的依赖，再做最小兼容改造。
+
+
+## 11. TCP 诊断与 payload reassembly 的产品模式分离（2026-12-01）
+
+### Wireshark 的明确用户级开关
+Wireshark 用户指南把 TCP analysis 与更高层协议的 TCP reassembly 区分开：
+- `Allow subdissector to reassemble TCP streams` 默认开启，用于将连续 TCP 段交给 HTTP/TLS 等上层 dissector；
+- `Reassemble out-of-order segments` 默认关闭；需要乱序重组时，用户必须显式开启；
+- 指南明确指出，如果用户只关心 TCP sequence number analysis，可关闭上层 TCP reassembly 来减少内存和处理开销；代价是上层 HTTP/TLS PDU 可能无法完整解析。
+
+来源：<https://www.wireshark.org/docs/wsug_html_chunked/ChAdvReassemblySection.html>
+
+### GoPacket：资源策略属于调用方合同
+- Assembler 默认 `MaxBufferedPagesPerConnection=0` 与 `MaxBufferedPagesTotal=0`，表示 unlimited；
+- 源码注释明确提示，若不定期调用 Flush*，默认配置可能导致内存持续增长；
+- `FlushOlderThan` 会冲刷旧的乱序数据并关闭/回收长期不活跃连接；官方 HTTP assembly example 每分钟执行一次，窗口设为两分钟前。
+
+来源：<https://github.com/google/gopacket/blob/master/tcpassembly/assembly.go>；<https://github.com/google/gopacket/blob/master/examples/httpassembly/main.go>
+
+### PcapPlusPlus：关闭流延迟清理 + 单次清理批量 + 乱序上限
+当前配置说明：关闭连接信息默认延迟保留 5 秒，单次 cleanup 默认最多清理 30 个；`maxOutOfOrderFragments=0` 表示每条流的乱序 fragments 无限保留。实现中自动清理周期和连接关闭延迟是两个独立控制点。
+
+来源：<https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/header/TcpReassembly.h>；<https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/src/TcpReassembly.cpp>
+
+### 对 NetParse 的产品/架构启示
+1. **诊断模式与字节流模式应分离评估**。多数运维任务只需 TCP flags、SEQ/ACK、window、SACK、RTT、重传、gap、RST/FIN、时间线和证据帧；并不一定要把所有 payload 保存在内存中。
+2. **重组能力应按需开启**。完整 byte-stream reconstruction 更适合用户明确要检查应用数据、请求边界或 payload overlap 时使用；应显示这是更高资源级别的工作。
+3. **资源限制不能只用 packet count**。需至少分别设定 per-flow buffered bytes / out-of-order fragments、global buffered bytes、active flows、closed-flow retention / idle timeout 和 cleanup batch；任何 limit hit 都必须产生 incomplete/truncated finding 与 packet range，而不是静默丢失数据。
+4. **离线 PCAP 与实时 capture 生命周期不同**：离线 EOF 应显式 final flush；实时流量才需要 periodic expiry / grace retention。不要把一套 timeout defaults 不加区分地套到两种模式。
+5. **先测量再设默认值**：用多流不均衡、单流极端乱序、长时间 idle、FIN/RST 后迟到数据、同四元组重用和 buffer overflow 样本，测量 RSS/cleanup latency/证据丢失情况，然后冻结默认值。
+
+注意：当前 NetParse 的 `analyze_sessions()` 仍会执行双向 stream analysis；以上是经竞品对标得到的下一项架构候选，不表示诊断/重组分离已经在产品中实现。需先盘点所有 API/UI consumer 对 `stream_analysis` 的依赖，再做最小兼容改造。
