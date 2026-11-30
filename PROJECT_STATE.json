@@ -205,7 +205,9 @@
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
       "TCP-SCALE-POC-01": "HARNESS_ADDED / EXECUTION_BLOCKED_BY_RUNNER — code/tests/runbook committed; GitHub Actions jobs fail pre-step in 1–3 seconds with no steps/logs, including retry. 10 MiB smoke pending. No measured metrics or engine selection."
-    }
+    },
+    "latest_session_memo": "docs/conversations/2026-11-30_TCP工具专项审计与下一步POC.md",
+    "latest_sync_commit": "4fa5edd12c9d985403dd560ca39dad6a2b9cb008"
   },
   "project_controls": {
     "source_of_truth_order": [
