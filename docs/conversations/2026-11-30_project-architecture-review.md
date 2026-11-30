@@ -56,3 +56,10 @@ GitHub 原活动工作树 README、TCP_FIELD_COVERAGE、IMPLEMENTATION_PLAN、re
 - M2 仍是 stream reassembly phase 1；M3–M6 不启动；生产解析引擎未选择。
 - GitHub Actions bootstrap 仍 BLOCKED_UNKNOWN_STARTUP_FAILURE；本次没有重跑 CI，也不宣称 CI 通过。
 - 不创建产品 tag，不变更 v0.3.1 历史快照。
+
+
+## GitHub Actions 最新失败证据（2026-11-30）
+- Parser CI run 46337903467：Python 3.10–3.13 四个 job 均创建后失败。
+- Project integrity run 46337903498：project-state job 创建后失败。
+- 这 5 个 job 约 3 秒内完成，steps=null、logs_url=null；step endpoint 返回空，job logs 为 404 BlobNotFound。
+- 不能确认任何 workflow step 真正执行，不能归因代码、pip 或 pytest。CI 保持 BLOCKED_NO_STEPS_OR_LOGS。已新增 docs/17 记录证据和排查边界。

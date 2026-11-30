@@ -45,6 +45,36 @@
       "golden_tshark_4_6_6": "10 frames; 0 value mismatches; 0 byte-position mismatches; 0 frame mismatches; 22 engine-only coverage fields",
       "compileall": "passed",
       "pip_check": "unrelated environment conflict: moviepy 2.2.1 requires pillow<12 while environment has pillow 12.3.0"
+    },
+    "latest_actions_diagnostic": {
+      "commit": "b01caa9c0d683c6df333ea5177aaff88810ce396",
+      "parser_ci_run": 46337903467,
+      "parser_ci_jobs": [
+        {
+          "id": 141582399460,
+          "name": "parser-tests (Python 3.11)"
+        },
+        {
+          "id": 141582399676,
+          "name": "parser-tests (Python 3.10)"
+        },
+        {
+          "id": 141582399689,
+          "name": "parser-tests (Python 3.12)"
+        },
+        {
+          "id": 141582399717,
+          "name": "parser-tests (Python 3.13)"
+        }
+      ],
+      "project_integrity_run": 46337903498,
+      "project_integrity_job": 141582399794,
+      "started_at": "2026-11-30T01:57:21Z",
+      "completed_at": "2026-11-30T01:57:24Z",
+      "steps": null,
+      "logs_url": null,
+      "job_logs_download": "404 BlobNotFound",
+      "diagnosis": "Unknown pre-step failure; no evidence that parser tests ran."
     }
   },
   "execution": {
@@ -103,7 +133,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — both initial workflow runs failed within seconds; no job steps were returned and job-log download returned 404. Workflow files are present, but automated CI is not verified as operational. Investigate repository Actions policy/runner allocation before claiming CI passes.",
+    "ci_status": "BLOCKED_UNKNOWN_STARTUP_FAILURE — on commit b01caa9c0d683c6df333ea5177aaff88810ce396, Parser CI run 46337903467 created four matrix jobs (Python 3.10–3.13), all failed within about 3 seconds with steps=null and logs_url=null; Project integrity run 46337903498 created its job and failed similarly. Step-list endpoint returned []; job-log download returned 404 BlobNotFound. No job step or parser test result is available, so do not attribute this to code/dependency failure or claim CI passes. Inspect repository Actions settings/runner/billing/permissions and run annotations before another rerun.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -138,9 +168,9 @@
     {
       "id": "CI-BOOTSTRAP",
       "severity": "P1",
-      "status": "BLOCKED",
-      "summary": "Previous Actions runs failed within seconds with no readable job steps/logs. Parser workflow no longer injects httpx2; CI has not been rerun because runner/bootstrap cause remains unknown.",
-      "rule": "Do not report CI as passing. Inspect Actions policy/runner allocation or readable annotations before a targeted rerun."
+      "status": "BLOCKED_NO_STEPS_OR_LOGS",
+      "summary": "Latest push-triggered run 46337903467 created four Python matrix jobs; 46337903498 created project-state job. All failed within about 3 seconds, steps=null/logs_url=null, steps endpoint empty, logs download 404 BlobNotFound. Root cause unknown; no parser test result exists.",
+      "rule": "Do not blindly rerun. Inspect Actions repository/org settings, runner entitlement/allocation, billing/permissions and check annotations via GitHub UI. Keep CI status blocked until a job executes readable steps."
     },
     {
       "id": "ACTIVE-WORKTREE-BLOB-ENCODING",
