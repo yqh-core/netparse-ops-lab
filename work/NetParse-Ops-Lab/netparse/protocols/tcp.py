@@ -154,8 +154,14 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
                 diag(diagnostics,"warning","TCP_ACCECN_ON_SYN","AccECN option observed on an initial SYN","RFC 9768 §3.2.3.2.1 says a client MUST NOT include an AccECN TCP Option on the SYN.")
         elif kind == 34:
             valid_length = length == 2 or (6 <= length <= 18 and length % 2 == 0)
-            decoded = {"cookie_hex": hx(value_bytes), "is_cookie_request": length == 2, "length_valid": valid_length}
-            add_field(fields,"Fast Open Cookie","TCP Option",abs_offset,off+2,len(value_bytes)*8,value_bytes,decoded["cookie_hex"],description="Opaque Fast Open cookie; Length 2 is an empty-cookie request; valid cookie lengths are even 6..18",spec="RFC 7413 §4.1.1",status="ok" if valid_length else "invalid")
+            decoded = {
+                "cookie_hex": hx(value_bytes),
+                "is_cookie_request": length == 2,
+                "length_valid": valid_length,
+                "usable": bool(syn and valid_length),
+            }
+            field_status = "invalid" if not valid_length else "ok" if syn else "raw"
+            add_field(fields,"Fast Open Cookie","TCP Option",abs_offset,off+2,len(value_bytes)*8,value_bytes,decoded["cookie_hex"],description="Opaque TCP Fast Open bytes; Length 2 is an empty-cookie request, otherwise valid cookie lengths are even 6..18; RFC 7413 requires non-SYN occurrences to be ignored",spec="RFC 7413 §4.1.1",status=field_status)
             if not valid_length:
                 diag(diagnostics,"warning","TCP_FAST_OPEN_LENGTH_INVALID","Invalid TCP Fast Open option length",f"Kind 34 has Length {length}; RFC 7413 permits Length 2 or even lengths 6 through 18.")
             if not syn:

@@ -435,6 +435,8 @@ def test_fast_open_outside_syn_is_reported_and_preserved():
     fields = []; diagnostics = []
     parsed = parse_options(bytes([34, 6, 1, 2, 3, 4]), 0, fields, diagnostics, syn=False)
     assert parsed[0]["value"]["cookie_hex"] == "01 02 03 04"
+    assert parsed[0]["value"]["usable"] is False
+    assert any(f.name == "Fast Open Cookie" and f.status == "raw" for f in fields)
     assert "TCP_FAST_OPEN_OUTSIDE_SYN" in {d.code for d in diagnostics}
 
 
