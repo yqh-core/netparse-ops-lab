@@ -17,6 +17,13 @@ def test_segment_sequence_number_is_not_part_of_the_base_predicate():
     assert _is_duplicate_ack_base_candidate((5000, 4096), 5000, 4096, True)
 
 
+def test_previous_ack_number_may_be_lower_if_advertised_window_is_unchanged():
+    # RFC 5681 checks that the current ACK equals the greatest ACK seen on
+    # the connection, but condition (e) compares only the advertised window
+    # with the last incoming ACK. A delayed lower ACK does not change that.
+    assert _is_duplicate_ack_base_candidate((4000, 4096), 5000, 4096, True)
+
+
 def test_window_change_is_not_duplicate_ack_without_new_sack_evidence():
     assert not _is_duplicate_ack_base_candidate((5000, 4096), 5000, 2048, True)
 
