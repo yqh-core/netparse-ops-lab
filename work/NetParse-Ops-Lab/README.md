@@ -30,4 +30,4 @@ TCP-focused audit: [competitor source review and problem/tool/gap matrix](../../
 
 ### TCP SACK/RST increment (2026-12-01)
 
-The rebased branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01` starts from current main after PR #3, keeps FIN-overtakes-gap and 4-tuple reuse regressions, and adds bilateral SACK negotiation, an ACK-relative bounded scoreboard, exact last-incoming-window semantics, and an RST-before-late-payload offline oracle. CI is pending. Mainline PR #3 passed Python 3.10–3.13 with 120 passed / 2 skipped each and golden diff 0.
+The rebased branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01` starts from current main after PR #3, keeps FIN-overtakes-gap and 4-tuple reuse regressions, and adds bilateral SACK negotiation, an ACK-relative bounded scoreboard, exact last-incoming-window semantics, and an RST-before-late-payload offline oracle. Merged in PR #4 (`69bf86e0`). CI passed Python 3.10–3.13 with 138 passed / 2 skipped each, TShark golden value/position/frame diff 0 and project integrity/plaintext guard pass.
