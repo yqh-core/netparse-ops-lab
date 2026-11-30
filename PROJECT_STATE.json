@@ -41,7 +41,9 @@
     "current_active_worktree_verification": {
       "date": "2026-11-30",
       "python": "3.13.5",
-      "pytest": "93 passed / 1 skipped (live TShark unavailable)",
+      "pytest": "98 passed / 1 skipped (local active workspace; live TShark unavailable)",
+      "option_kind_length_matrix": "65,024 combinations: Kind 2..255 × Length 0..255; plus representative truncation boundaries for every length-coded Kind",
+      "iana_tcp_option_registry": "Complete 0..255 snapshot; IANA Last Updated 2026-11-12; reviewed 2026-11-30",
       "golden_tshark_4_6_6": "10 frames; 0 value mismatches; 0 byte-position mismatches; 0 frame mismatches; 22 engine-only coverage fields",
       "compileall": "passed",
       "pip_check": "unrelated environment conflict: moviepy 2.2.1 requires pillow<12 while environment has pillow 12.3.0"
@@ -105,13 +107,21 @@
         "diagnosis": "Same pre-step failure signature as prior runs; no workflow step or parser test result exists."
       }
     },
-    "field_schema_version": "1.0.0"
+    "field_schema_version": "1.0.0",
+    "iana_tcp_option_registry": {
+      "source": "https://www.iana.org/assignments/tcp-parameters",
+      "registry": "TCP Option Kind Numbers",
+      "iana_last_updated": "2026-11-12",
+      "snapshot_reviewed": "2026-11-30",
+      "kind_count": 256,
+      "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
+    }
   },
   "execution": {
     "current_milestone": "M1",
     "current_work_package": "NP-M1-01",
     "current_work_package_status": "IN_PROGRESS",
-    "next_action": "Generate exhaustive IANA TCP Option Kind × Length validity tests, malformed/truncation cases and registry classification assertions; then expand versioned Golden and authorized corpus. Keep M1 open until these and clean dependency/corpus gates pass.",
+    "next_action": "Expand versioned Golden captures and authorized corpus; obtain live TShark value/byte-position comparison; run clean dependency installs and Python 3.10–3.13 matrix. Keep M1 and NP-M1-01 IN_PROGRESS until all remaining gates pass.",
     "active_work_packages": [
       {
         "id": "ARCH-BASE-01",
@@ -124,7 +134,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/11_长期研发总控台.md",
-        "current_session_result": "Implemented TCP Field Schema v1.0.0 with 54 stable field-type IDs, runtime mapping, per-field schema_version and report-level field_schema_version. Local pytest 93 passed / 1 skipped; compileall passed; TShark 10-frame Golden diff 0/0/0. Exhaustive IANA Kind×Length, expanded corpus and clean env remain open."
+        "current_session_result": "TCP Field Schema v1.0.0 (54 stable field-type IDs) remains aligned with runtime/API/JSON. Added the current IANA 2026-11-12 TCP Option Kind snapshot for all 256 Kinds, central registry metadata, 65,024 Kind×Length cases and per-Kind truncation boundaries. Local validation: 98 passed / 1 skipped; compileall passed; TShark 10-frame Golden diff 0/0/0. Expanded authorized corpus, live TShark, clean Python 3.10–3.13 dependency matrix and GitHub Actions startup issue remain open."
       },
       {
         "id": "ARC-BACKFILL-01",
@@ -141,7 +151,7 @@
       }
     ],
     "milestone_status": {
-      "M1": "IN_PROGRESS — TCP Field Schema v1.0.0 implemented (54 field types) and API version surfaced; exhaustive IANA Kind×Length tests, expanded Golden/authorized corpus, live TShark and clean dependency matrix remain open.",
+      "M1": "IN_PROGRESS — TCP Field Schema v1.0.0 implemented (54 field types); IANA Kind 0..255 snapshot and exhaustive 65,024 Kind×Length structural matrix locally verified. Expanded Golden/authorized corpus, live TShark, clean Python 3.10–3.13 dependency matrix and CI startup remain open.",
       "M2": "PARTIAL — stream reassembly phase 1 delivered; full state-machine and real-corpus validation remain open.",
       "M3": "BACKLOG",
       "M4": "BACKLOG",

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — 2026-11-30
+
+### Added
+- Versioned IANA TCP Option Kind registry snapshot (last updated 2026-11-12), covering all 256 Kind values with names, length rules and registration classes.
+- Central TCP Option registry classification and exhaustive 65,024 Kind × Length boundary cases, representative truncation cases for every length-coded Kind, and EOL/NOP padding checks.
+
+### Verification
+- Local active workspace: 98 passed / 1 skipped; compileall passed.
+- TShark 4.6.6 committed Golden: 10 frames; 0 value mismatch / 0 byte-position mismatch / 0 frame mismatch; 22 engine-only coverage fields.
+- No product version bump or release tag. GitHub Actions remains blocked before readable job steps/logs; CI is not green.
+
+# Changelog
+
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格与 SemVer 预发布约定。
 `0.X.Y Preview`：`0.X` = 能力批次，`Y` = 该批次内修正级别。
 

@@ -82,3 +82,14 @@ GitHub 原活动工作树 README、TCP_FIELD_COVERAGE、IMPLEMENTATION_PLAN、re
 - 提交 2d8b87c4a2d17adac2af4fa3e1b21cad50ed1901 触发 Parser CI run 46339441534（Python 3.10–3.13 四个 job）和 Project integrity run 46339441535（一个 job），均失败。
 - 所有 jobs 无 steps、无 logs_url；步骤查询为空，日志下载 404 BlobNotFound。
 - 没有证据证明 pytest 或状态校验真的执行；CI 保持 BLOCKED_NO_STEPS_OR_LOGS，未盲目重跑。
+
+
+## 2026-11-30 · IANA TCP Option Kind × Length 全量矩阵
+
+- 从 GitHub main `19059a28f07462f26ffe083d15fa2a05c267c845` 恢复项目；继续 `NP-M1-01`，没有改变 M1→M6 顺序，也没有创建产品 tag。
+- 刷新注册表证据：IANA TCP Parameters 当前页面 Last Updated 为 2026-11-12。Kind 0–255 全量状态、名称和长度规则写入版本化 JSON 快照；Reserved known unauthorized (31–33/70/76–78)、Unassigned (25/255)、Kind 28 known incompatible deployment、Experimental (253/254) 分类分别保留。
+- 新增集中式 `tcp_option_registry.py`，让 `parse_options` 引用统一 IANA mapping 和固定 Length metadata。
+- 测试覆盖 Kind 2–255 × Length 0–255，共 65,024 组；另对每个 length-coded Kind 测试多个截断边界和 missing-Length；EOL/NOP 单字节语义、EOL 零 padding 增加明确断言。
+- 本地 Python 3.13.5 pytest：98 passed / 1 skipped；skip 为 live TShark 不可用。`compileall` 通过。TShark 4.6.6 committed Golden 10 帧：0 value mismatch / 0 byte-position mismatch / 0 frame mismatch，22 engine-only fields。
+- 明确边界：本地验证不是 GitHub Actions 通过证据；Actions 仍需可读 steps/logs。该测试不表示为全部已分配 Options 实现语义解码；未支持项保持 raw-only。
+- 下一步：扩展版本化 Golden 与授权真实语料；在可用环境执行 live TShark；完成 Python 3.10–3.13 clean install matrix。M1/NP-M1-01 保持 IN_PROGRESS。

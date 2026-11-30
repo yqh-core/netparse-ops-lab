@@ -25,7 +25,7 @@ Only after M6 may DNS→DHCP→SNMP→OSPF→BGP proceed. Do not select a produc
 - TCP Field Schema v1.0.0 with 54 stable field-type IDs; runtime, machine-readable JSON mirror and API output version are aligned.
 
 ## Verification 2026-11-30
-- pytest: 93 passed, 1 skipped; skipped test is live TShark invocation, unavailable in this environment.
+- pytest: 98 passed, 1 skipped; skipped test is live TShark invocation, unavailable in this environment.
 - compileall: passed.
 - TShark 4.6.6 committed Golden CLI: 10 frames; 0 value mismatch, 0 byte-position mismatch, 0 frame mismatch; 22 engine-only coverage fields.
 - pip check: unrelated ambient conflict, moviepy 2.2.1 requires pillow<12 but installed pillow is 12.3.0. No unrelated package changed.
@@ -37,7 +37,17 @@ FastAPI <1 currently resolves Starlette <1.0; active test extra explicitly decla
 Active GitHub blobs for README, TCP_FIELD_COVERAGE, IMPLEMENTATION_PLAN and requirements did not decode as UTF-8 and did not match readable v0.3.1 distribution contents. This update restores readable copies under work/NetParse-Ops-Lab only; immutable src/ snapshots and published packages are untouched. This is repository repair, not product release.
 
 ## Remaining gates
-Exhaustive IANA Kind×Length tests; expanded authorized Golden corpus; live TShark run; clean dependency matrix; further API/UI/doc consistency review. Stable TCP field-ID/schema v1.0.0 is implemented but is not an M1 acceptance shortcut. CI bootstrap remains blocked and not green. GitHub Issues are disabled, and private rulesets are not configured. M1 remains IN_PROGRESS.
+Expanded authorized Golden corpus; live TShark run; clean dependency matrix; further API/UI/doc consistency review. The IANA Kind×Length/status matrix is now implemented and locally verified. Stable TCP field-ID/schema v1.0.0 is implemented but is not an M1 acceptance shortcut. CI bootstrap remains blocked and not green. GitHub Issues are disabled, and private rulesets are not configured. M1 remains IN_PROGRESS.
 
 ## Next action
-Freeze TCP field-ID/schema v1, map every fixed-header/Option/subfield, then generate the IANA Kind×Length matrix. Do not begin other protocol analyzers.
+Expand versioned Golden inputs and authorized corpus evidence; independently run TShark and clean Python 3.10–3.13 dependency matrices. Keep M1 open until every gate is proven. Do not begin other protocol analyzers.
+
+
+## IANA TCP Option registry and exhaustive boundary matrix — 2026-11-30
+
+- Added `netparse/protocols/tcp_option_registry.py` as a versioned mapping of the complete Kind space against the IANA snapshot last updated 2026-11-12.
+- Added `docs/TCP_OPTION_REGISTRY_2026-11-12.json` with all 256 Kind records, names, registration classes and IANA length rules.
+- Parser registry name/status lookup and explicit numeric fixed-length checks now use the central mapping rather than inline ad-hoc range branches.
+- Added independent all-256 status assertions, JSON mirror parity, exhaustive 65,024 Kind×Length cases, representative truncation cases across every length-coded Kind, plus EOL/NOP/padding tests.
+- Local active-workspace validation: 98 passed / 1 skipped; `compileall` passed; committed TShark 4.6.6 Golden comparison remains 10 frames / 0 value differences / 0 byte-position differences / 0 frame differences (22 engine-only coverage fields).
+- These tests prove the tested mapping and structural boundary behavior; unsupported option semantics remain raw-only. M1 remains IN_PROGRESS.

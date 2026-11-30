@@ -464,6 +464,136 @@ def test_eol_retains_all_option_area_padding_bytes():
     assert "TCP_OPTION_PADDING_NONZERO" in {d.code for d in diagnostics}
 
 
+
+def test_iana_tcp_option_registry_classification_covers_all_256_kinds():
+    from netparse.protocols.tcp_option_registry import tcp_option_registry_entry
+
+    known_unauthorized = {31, 32, 33, 70, 76, 77, 78}
+    reserved = set(range(31, 34)) | set(range(35, 69)) | {70} | set(range(71, 76))
+    reserved |= set(range(76, 79)) | set(range(79, 172)) | {173} | set(range(175, 253))
+    unassigned = {25, 255}
+    experimental = {253, 254}
+    incompatible = {28}
+
+    assert len({*range(256)}) == 256
+    for kind in range(256):
+        entry = tcp_option_registry_entry(kind)
+        if kind in experimental:
+            expected = "Experimental (RFC 3692; explicit experiments only; not for defaults)"
+        elif kind in incompatible:
+            expected = "Assigned (also known incompatible deployment)"
+        elif kind in known_unauthorized:
+            expected = "Reserved (known unauthorized use)"
+        elif kind in reserved:
+            expected = "Reserved"
+        elif kind in unassigned:
+            expected = "Unassigned"
+        else:
+            expected = "Assigned"
+        assert entry["kind"] == kind
+        assert entry["iana_status"] == expected, (kind, entry)
+
+    assert known_unauthorized <= reserved
+    assert reserved | unassigned | experimental | incompatible | (set(range(256)) - reserved - unassigned - experimental - incompatible) == set(range(256))
+    import pytest
+    for invalid in (-1, 256, True, 1.5, "34"):
+        with pytest.raises(ValueError):
+            tcp_option_registry_entry(invalid)
+
+
+def test_versioned_iana_tcp_option_registry_json_mirror_is_complete():
+    import json
+    from netparse.protocols.tcp_option_registry import (
+        IANA_TCP_OPTION_REGISTRY_LAST_UPDATED,
+        IANA_TCP_OPTION_REGISTRY_SNAPSHOT_DATE,
+        tcp_option_registry_entry,
+    )
+    path = ROOT / "docs" / "TCP_OPTION_REGISTRY_2026-11-12.json"
+    snapshot = json.loads(path.read_text(encoding="utf-8"))
+    assert snapshot["iana_last_updated"] == IANA_TCP_OPTION_REGISTRY_LAST_UPDATED == "2026-11-12"
+    assert snapshot["snapshot_date"] == IANA_TCP_OPTION_REGISTRY_SNAPSHOT_DATE == "2026-11-30"
+    assert snapshot["kind_space"] == {"first": 0, "last": 255, "count": 256}
+    assert snapshot["entries"] == [tcp_option_registry_entry(kind) for kind in range(256)]
+
+
+def test_exhaustive_tcp_option_kind_by_length_matrix_is_bounded_and_lossless():
+    from netparse.protocols.tcp import parse_options
+    from netparse.protocols.tcp_option_registry import TCP_OPTION_FIXED_LENGTHS, tcp_option_registry_entry
+
+    # For each length-coded Kind (2..255), exercise every possible one-octet
+    # Length value. The maximum TCP option area is 40 bytes; larger declarations
+    # are tested as bounded overruns with only 40 captured bytes available.
+    for kind in range(2, 256):
+        expected_status = tcp_option_registry_entry(kind)["iana_status"]
+        for length in range(256):
+            captured_total = min(max(length, 2), 40)
+            if length < 2:
+                option = bytes((kind, length))
+            else:
+                option = bytes((kind, length)) + bytes((0xA5,)) * (captured_total - 2)
+            fields = []
+            diagnostics = []
+            parsed = parse_options(option, 1000, fields, diagnostics)
+            codes = {item.code for item in diagnostics}
+
+            if length < 2:
+                assert not parsed, (kind, length, parsed)
+                assert "TCP_OPTION_LENGTH_INVALID" in codes, (kind, length, codes)
+                continue
+            if length > 40:
+                assert not parsed, (kind, length, parsed)
+                assert "TCP_OPTION_OVERRUN" in codes, (kind, length, codes)
+                truncated = next(field for field in fields if field.name == "Option Value (truncated)")
+                assert truncated.raw_hex == " ".join(["A5"] * 38)
+                continue
+
+            assert len(parsed) == 1, (kind, length, parsed, codes)
+            assert parsed[0]["kind"] == kind
+            assert parsed[0]["length"] == length
+            assert parsed[0]["iana_status"] == expected_status
+            assert parsed[0]["raw_hex"] == " ".join(["A5"] * (length - 2))
+            assert "TCP_OPTION_OVERRUN" not in codes
+            if kind in TCP_OPTION_FIXED_LENGTHS and length != TCP_OPTION_FIXED_LENGTHS[kind]:
+                assert "TCP_OPTION_LENGTH_UNEXPECTED" in codes, (kind, length, codes)
+            if kind in TCP_OPTION_FIXED_LENGTHS and length == TCP_OPTION_FIXED_LENGTHS[kind]:
+                assert "TCP_OPTION_LENGTH_UNEXPECTED" not in codes, (kind, length, codes)
+
+
+def test_all_option_kinds_handle_representative_truncation_boundaries():
+    from netparse.protocols.tcp import parse_options
+
+    for kind in range(2, 256):
+        for declared_length in (3, 4, 5, 8, 18, 40):
+            captured = bytes((kind, declared_length)) + bytes((0x5A,)) * max(0, declared_length - 3)
+            fields = []
+            diagnostics = []
+            parsed = parse_options(captured, 200, fields, diagnostics)
+            assert not parsed, (kind, declared_length, parsed)
+            assert "TCP_OPTION_OVERRUN" in {item.code for item in diagnostics}, (kind, declared_length)
+            assert any(field.name == "Option Value (truncated)" for field in fields)
+
+        fields = []
+        diagnostics = []
+        parse_options(bytes((kind,)), 200, fields, diagnostics)
+        assert "TCP_OPTION_HEADER_TRUNCATED" in {item.code for item in diagnostics}, kind
+
+
+def test_eol_zero_padding_and_nop_are_one_octet_options():
+    from netparse.protocols.tcp import parse_options
+
+    fields = []
+    diagnostics = []
+    parsed = parse_options(bytes((0, 0, 0, 0)), 10, fields, diagnostics)
+    assert parsed[0]["kind"] == 0
+    assert parsed[0]["padding_hex"] == "00 00 00"
+    assert "TCP_OPTION_PADDING_NONZERO" not in {item.code for item in diagnostics}
+
+    fields = []
+    diagnostics = []
+    parsed = parse_options(bytes((1, 1, 0)), 10, fields, diagnostics)
+    assert [item["kind"] for item in parsed] == [1, 1, 0]
+    assert not diagnostics
+
 def test_tcp_field_schema_v1_is_registered_for_every_exposed_tcp_field():
     import json
     from netparse.field_schema import TCP_FIELD_SCHEMA, TCP_FIELD_SCHEMA_VERSION

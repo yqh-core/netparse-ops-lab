@@ -3,6 +3,7 @@ import struct
 import hashlib
 from .common import add_field, diag, hx, checksum16
 from ..models import FieldNode, Diagnostic
+from .tcp_option_registry import TCP_OPTION_FIXED_LENGTHS, tcp_option_registry_entry
 
 TCP_SPEC = "RFC 9293; RFC 7323; RFC 2018; RFC 3168; RFC 9768; IANA TCP Parameters"
 FLAG_NAMES = [("CWR",0x80),("ECE",0x40),("URG",0x20),("ACK",0x10),("PSH",0x08),("RST",0x04),("SYN",0x02),("FIN",0x01)]
@@ -53,30 +54,9 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
             diag(diagnostics,"error","TCP_OPTION_OVERRUN","TCP option exceeds header boundary",f"Option Kind {kind} declares {length} bytes, but only {len(data)-off} remain.","Check Data Offset and capture truncation.")
             break
         raw = data[off:end]; value_bytes = raw[2:]
-        names = {2:"Maximum Segment Size",3:"Window Scale",4:"SACK Permitted",5:"Selective Acknowledgment",6:"Echo (obsolete)",7:"Echo Reply (obsolete)",8:"Timestamps",9:"Partial Order Connection Permitted (obsolete)",10:"Partial Order Service Profile (obsolete)",11:"CC (obsolete)",12:"CC.NEW (obsolete)",13:"CC.ECHO (obsolete)",14:"TCP Alternate Checksum Request (obsolete)",15:"TCP Alternate Checksum Data (obsolete)",16:"Skeeter (legacy assignment)",17:"Bubba (legacy assignment)",18:"Trailer Checksum Option",19:"MD5 Signature (obsoleted by TCP-AO)",20:"SCPS Capabilities",21:"Selective Negative Acknowledgments",22:"Record Boundaries",23:"Corruption Experienced",24:"SNAP",26:"TCP Compression Filter",27:"Quick-Start Response",28:"User Timeout Option (UTO)",29:"TCP Authentication Option (TCP-AO)",30:"Multipath TCP (MPTCP)",34:"TCP Fast Open Cookie",69:"TCP Encryption Negotiation (TCP-ENO)",172:"Accurate ECN Order 0 (AccECN0)",174:"Accurate ECN Order 1 (AccECN1)",253:"RFC 3692 Experiment 1",254:"RFC 3692 Experiment 2"}
-        reserved_ranges = [(31,33),(35,68),(71,75),(79,171),(173,173),(175,252)]
-        known_unauthorized = {31,32,33,70,76,77,78}
-        if kind in names:
-            name = names[kind]
-        elif kind in known_unauthorized:
-            name = f"Reserved Option {kind} (known unauthorized deployment)"
-        elif any(lo <= kind <= hi for lo,hi in reserved_ranges) or kind == 70:
-            name = f"Reserved Option {kind}"
-        else:
-            name = f"Unassigned Option {kind}"
-
-        if kind in (253, 254):
-            iana_status = "Experimental (RFC 3692; explicit experiments only; not for defaults)"
-        elif kind == 28:
-            iana_status = "Assigned (also known incompatible deployment)"
-        elif kind in known_unauthorized:
-            iana_status = "Reserved (known unauthorized use)"
-        elif any(lo <= kind <= hi for lo,hi in reserved_ranges) or kind == 70:
-            iana_status = "Reserved"
-        elif kind == 25 or kind == 255:
-            iana_status = "Unassigned"
-        else:
-            iana_status = "Assigned"
+        registry_entry = tcp_option_registry_entry(kind)
+        name = registry_entry["name"]
+        iana_status = registry_entry["iana_status"]
 
         add_field(fields,"Option Kind", "TCP Option", abs_offset, off, 8, raw[:1], kind, description=name, spec=TCP_SPEC)
         add_field(fields,"Option Length", "TCP Option", abs_offset, off+1, 8, raw[1:2], length, unit="bytes", description="Total option length including Kind and Length", spec=TCP_SPEC)
@@ -169,7 +149,7 @@ def parse_options(data: bytes, abs_offset: int, fields: list[FieldNode], diagnos
         else:
             add_field(fields,"Option Value","TCP Option",abs_offset,off+2,len(value_bytes)*8,value_bytes,hx(value_bytes),description="Raw option-specific data; decoder not yet implemented for this Kind/Length",spec=TCP_SPEC,status="raw")
         options.append({"kind":kind,"name":name,"length":length,"value":decoded,"raw_hex":hx(value_bytes),"iana_status":iana_status})
-        expected = {2:4,3:3,4:2,6:6,7:6,8:10,9:2,10:3,14:3,18:3,19:18,27:8,28:4}
+        expected = TCP_OPTION_FIXED_LENGTHS
         if kind in expected and length != expected[kind]:
             diag(diagnostics,"warning","TCP_OPTION_LENGTH_UNEXPECTED","Unexpected TCP option length",f"{name} (Kind {kind}) requires length {expected[kind]}, observed {length}.")
         if kind in (2,3,4) and not syn:

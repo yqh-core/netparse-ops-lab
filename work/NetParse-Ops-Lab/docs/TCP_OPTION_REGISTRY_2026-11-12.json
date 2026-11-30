@@ -1,0 +1,1549 @@
+{
+  "snapshot_date": "2026-11-30",
+  "iana_last_updated": "2026-11-12",
+  "source": "https://www.iana.org/assignments/tcp-parameters",
+  "registry": "TCP Option Kind Numbers",
+  "kind_space": {
+    "first": 0,
+    "last": 255,
+    "count": 256
+  },
+  "entries": [
+    {
+      "kind": 0,
+      "name": "End of Option List",
+      "iana_status": "Assigned",
+      "length_rule": "single-octet"
+    },
+    {
+      "kind": 1,
+      "name": "No-Operation",
+      "iana_status": "Assigned",
+      "length_rule": "single-octet"
+    },
+    {
+      "kind": 2,
+      "name": "Maximum Segment Size",
+      "iana_status": "Assigned",
+      "length_rule": "4"
+    },
+    {
+      "kind": 3,
+      "name": "Window Scale",
+      "iana_status": "Assigned",
+      "length_rule": "3"
+    },
+    {
+      "kind": 4,
+      "name": "SACK Permitted",
+      "iana_status": "Assigned",
+      "length_rule": "2"
+    },
+    {
+      "kind": 5,
+      "name": "Selective Acknowledgment",
+      "iana_status": "Assigned",
+      "length_rule": "N"
+    },
+    {
+      "kind": 6,
+      "name": "Echo (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": "6"
+    },
+    {
+      "kind": 7,
+      "name": "Echo Reply (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": "6"
+    },
+    {
+      "kind": 8,
+      "name": "Timestamps",
+      "iana_status": "Assigned",
+      "length_rule": "10"
+    },
+    {
+      "kind": 9,
+      "name": "Partial Order Connection Permitted (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": "2"
+    },
+    {
+      "kind": 10,
+      "name": "Partial Order Service Profile (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": "3"
+    },
+    {
+      "kind": 11,
+      "name": "CC (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 12,
+      "name": "CC.NEW (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 13,
+      "name": "CC.ECHO (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 14,
+      "name": "TCP Alternate Checksum Request (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": "3"
+    },
+    {
+      "kind": 15,
+      "name": "TCP Alternate Checksum Data (obsolete)",
+      "iana_status": "Assigned",
+      "length_rule": "N"
+    },
+    {
+      "kind": 16,
+      "name": "Skeeter (legacy assignment)",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 17,
+      "name": "Bubba (legacy assignment)",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 18,
+      "name": "Trailer Checksum Option",
+      "iana_status": "Assigned",
+      "length_rule": "3"
+    },
+    {
+      "kind": 19,
+      "name": "MD5 Signature Option (obsoleted by TCP-AO)",
+      "iana_status": "Assigned",
+      "length_rule": "18"
+    },
+    {
+      "kind": 20,
+      "name": "SCPS Capabilities",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 21,
+      "name": "Selective Negative Acknowledgements",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 22,
+      "name": "Record Boundaries",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 23,
+      "name": "Corruption Experienced",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 24,
+      "name": "SNAP",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 25,
+      "name": "Unassigned Option 25",
+      "iana_status": "Unassigned",
+      "length_rule": null
+    },
+    {
+      "kind": 26,
+      "name": "TCP Compression Filter",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 27,
+      "name": "Quick-Start Response",
+      "iana_status": "Assigned",
+      "length_rule": "8"
+    },
+    {
+      "kind": 28,
+      "name": "User Timeout Option (UTO)",
+      "iana_status": "Assigned (also known incompatible deployment)",
+      "length_rule": "4"
+    },
+    {
+      "kind": 29,
+      "name": "TCP Authentication Option (TCP-AO)",
+      "iana_status": "Assigned",
+      "length_rule": null
+    },
+    {
+      "kind": 30,
+      "name": "Multipath TCP (MPTCP)",
+      "iana_status": "Assigned",
+      "length_rule": "N"
+    },
+    {
+      "kind": 31,
+      "name": "Reserved Option 31 (known unauthorized deployment)",
+      "iana_status": "Reserved (known unauthorized use)",
+      "length_rule": null
+    },
+    {
+      "kind": 32,
+      "name": "Reserved Option 32 (known unauthorized deployment)",
+      "iana_status": "Reserved (known unauthorized use)",
+      "length_rule": null
+    },
+    {
+      "kind": 33,
+      "name": "Reserved Option 33 (known unauthorized deployment)",
+      "iana_status": "Reserved (known unauthorized use)",
+      "length_rule": null
+    },
+    {
+      "kind": 34,
+      "name": "TCP Fast Open Cookie",
+      "iana_status": "Assigned",
+      "length_rule": "variable"
+    },
+    {
+      "kind": 35,
+      "name": "Reserved Option 35",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 36,
+      "name": "Reserved Option 36",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 37,
+      "name": "Reserved Option 37",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 38,
+      "name": "Reserved Option 38",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 39,
+      "name": "Reserved Option 39",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 40,
+      "name": "Reserved Option 40",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 41,
+      "name": "Reserved Option 41",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 42,
+      "name": "Reserved Option 42",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 43,
+      "name": "Reserved Option 43",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 44,
+      "name": "Reserved Option 44",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 45,
+      "name": "Reserved Option 45",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 46,
+      "name": "Reserved Option 46",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 47,
+      "name": "Reserved Option 47",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 48,
+      "name": "Reserved Option 48",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 49,
+      "name": "Reserved Option 49",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 50,
+      "name": "Reserved Option 50",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 51,
+      "name": "Reserved Option 51",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 52,
+      "name": "Reserved Option 52",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 53,
+      "name": "Reserved Option 53",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 54,
+      "name": "Reserved Option 54",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 55,
+      "name": "Reserved Option 55",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 56,
+      "name": "Reserved Option 56",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 57,
+      "name": "Reserved Option 57",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 58,
+      "name": "Reserved Option 58",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 59,
+      "name": "Reserved Option 59",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 60,
+      "name": "Reserved Option 60",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 61,
+      "name": "Reserved Option 61",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 62,
+      "name": "Reserved Option 62",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 63,
+      "name": "Reserved Option 63",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 64,
+      "name": "Reserved Option 64",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 65,
+      "name": "Reserved Option 65",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 66,
+      "name": "Reserved Option 66",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 67,
+      "name": "Reserved Option 67",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 68,
+      "name": "Reserved Option 68",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 69,
+      "name": "Encryption Negotiation (TCP-ENO)",
+      "iana_status": "Assigned",
+      "length_rule": "N"
+    },
+    {
+      "kind": 70,
+      "name": "Reserved Option 70 (known unauthorized deployment)",
+      "iana_status": "Reserved (known unauthorized use)",
+      "length_rule": null
+    },
+    {
+      "kind": 71,
+      "name": "Reserved Option 71",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 72,
+      "name": "Reserved Option 72",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 73,
+      "name": "Reserved Option 73",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 74,
+      "name": "Reserved Option 74",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 75,
+      "name": "Reserved Option 75",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 76,
+      "name": "Reserved Option 76 (known unauthorized deployment)",
+      "iana_status": "Reserved (known unauthorized use)",
+      "length_rule": null
+    },
+    {
+      "kind": 77,
+      "name": "Reserved Option 77 (known unauthorized deployment)",
+      "iana_status": "Reserved (known unauthorized use)",
+      "length_rule": null
+    },
+    {
+      "kind": 78,
+      "name": "Reserved Option 78 (known unauthorized deployment)",
+      "iana_status": "Reserved (known unauthorized use)",
+      "length_rule": null
+    },
+    {
+      "kind": 79,
+      "name": "Reserved Option 79",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 80,
+      "name": "Reserved Option 80",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 81,
+      "name": "Reserved Option 81",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 82,
+      "name": "Reserved Option 82",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 83,
+      "name": "Reserved Option 83",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 84,
+      "name": "Reserved Option 84",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 85,
+      "name": "Reserved Option 85",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 86,
+      "name": "Reserved Option 86",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 87,
+      "name": "Reserved Option 87",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 88,
+      "name": "Reserved Option 88",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 89,
+      "name": "Reserved Option 89",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 90,
+      "name": "Reserved Option 90",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 91,
+      "name": "Reserved Option 91",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 92,
+      "name": "Reserved Option 92",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 93,
+      "name": "Reserved Option 93",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 94,
+      "name": "Reserved Option 94",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 95,
+      "name": "Reserved Option 95",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 96,
+      "name": "Reserved Option 96",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 97,
+      "name": "Reserved Option 97",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 98,
+      "name": "Reserved Option 98",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 99,
+      "name": "Reserved Option 99",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 100,
+      "name": "Reserved Option 100",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 101,
+      "name": "Reserved Option 101",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 102,
+      "name": "Reserved Option 102",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 103,
+      "name": "Reserved Option 103",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 104,
+      "name": "Reserved Option 104",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 105,
+      "name": "Reserved Option 105",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 106,
+      "name": "Reserved Option 106",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 107,
+      "name": "Reserved Option 107",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 108,
+      "name": "Reserved Option 108",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 109,
+      "name": "Reserved Option 109",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 110,
+      "name": "Reserved Option 110",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 111,
+      "name": "Reserved Option 111",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 112,
+      "name": "Reserved Option 112",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 113,
+      "name": "Reserved Option 113",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 114,
+      "name": "Reserved Option 114",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 115,
+      "name": "Reserved Option 115",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 116,
+      "name": "Reserved Option 116",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 117,
+      "name": "Reserved Option 117",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 118,
+      "name": "Reserved Option 118",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 119,
+      "name": "Reserved Option 119",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 120,
+      "name": "Reserved Option 120",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 121,
+      "name": "Reserved Option 121",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 122,
+      "name": "Reserved Option 122",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 123,
+      "name": "Reserved Option 123",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 124,
+      "name": "Reserved Option 124",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 125,
+      "name": "Reserved Option 125",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 126,
+      "name": "Reserved Option 126",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 127,
+      "name": "Reserved Option 127",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 128,
+      "name": "Reserved Option 128",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 129,
+      "name": "Reserved Option 129",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 130,
+      "name": "Reserved Option 130",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 131,
+      "name": "Reserved Option 131",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 132,
+      "name": "Reserved Option 132",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 133,
+      "name": "Reserved Option 133",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 134,
+      "name": "Reserved Option 134",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 135,
+      "name": "Reserved Option 135",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 136,
+      "name": "Reserved Option 136",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 137,
+      "name": "Reserved Option 137",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 138,
+      "name": "Reserved Option 138",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 139,
+      "name": "Reserved Option 139",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 140,
+      "name": "Reserved Option 140",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 141,
+      "name": "Reserved Option 141",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 142,
+      "name": "Reserved Option 142",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 143,
+      "name": "Reserved Option 143",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 144,
+      "name": "Reserved Option 144",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 145,
+      "name": "Reserved Option 145",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 146,
+      "name": "Reserved Option 146",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 147,
+      "name": "Reserved Option 147",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 148,
+      "name": "Reserved Option 148",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 149,
+      "name": "Reserved Option 149",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 150,
+      "name": "Reserved Option 150",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 151,
+      "name": "Reserved Option 151",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 152,
+      "name": "Reserved Option 152",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 153,
+      "name": "Reserved Option 153",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 154,
+      "name": "Reserved Option 154",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 155,
+      "name": "Reserved Option 155",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 156,
+      "name": "Reserved Option 156",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 157,
+      "name": "Reserved Option 157",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 158,
+      "name": "Reserved Option 158",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 159,
+      "name": "Reserved Option 159",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 160,
+      "name": "Reserved Option 160",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 161,
+      "name": "Reserved Option 161",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 162,
+      "name": "Reserved Option 162",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 163,
+      "name": "Reserved Option 163",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 164,
+      "name": "Reserved Option 164",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 165,
+      "name": "Reserved Option 165",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 166,
+      "name": "Reserved Option 166",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 167,
+      "name": "Reserved Option 167",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 168,
+      "name": "Reserved Option 168",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 169,
+      "name": "Reserved Option 169",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 170,
+      "name": "Reserved Option 170",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 171,
+      "name": "Reserved Option 171",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 172,
+      "name": "Accurate ECN Order 0 (AccECN0)",
+      "iana_status": "Assigned",
+      "length_rule": "N"
+    },
+    {
+      "kind": 173,
+      "name": "Reserved Option 173",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 174,
+      "name": "Accurate ECN Order 1 (AccECN1)",
+      "iana_status": "Assigned",
+      "length_rule": "N"
+    },
+    {
+      "kind": 175,
+      "name": "Reserved Option 175",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 176,
+      "name": "Reserved Option 176",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 177,
+      "name": "Reserved Option 177",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 178,
+      "name": "Reserved Option 178",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 179,
+      "name": "Reserved Option 179",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 180,
+      "name": "Reserved Option 180",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 181,
+      "name": "Reserved Option 181",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 182,
+      "name": "Reserved Option 182",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 183,
+      "name": "Reserved Option 183",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 184,
+      "name": "Reserved Option 184",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 185,
+      "name": "Reserved Option 185",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 186,
+      "name": "Reserved Option 186",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 187,
+      "name": "Reserved Option 187",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 188,
+      "name": "Reserved Option 188",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 189,
+      "name": "Reserved Option 189",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 190,
+      "name": "Reserved Option 190",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 191,
+      "name": "Reserved Option 191",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 192,
+      "name": "Reserved Option 192",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 193,
+      "name": "Reserved Option 193",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 194,
+      "name": "Reserved Option 194",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 195,
+      "name": "Reserved Option 195",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 196,
+      "name": "Reserved Option 196",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 197,
+      "name": "Reserved Option 197",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 198,
+      "name": "Reserved Option 198",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 199,
+      "name": "Reserved Option 199",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 200,
+      "name": "Reserved Option 200",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 201,
+      "name": "Reserved Option 201",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 202,
+      "name": "Reserved Option 202",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 203,
+      "name": "Reserved Option 203",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 204,
+      "name": "Reserved Option 204",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 205,
+      "name": "Reserved Option 205",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 206,
+      "name": "Reserved Option 206",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 207,
+      "name": "Reserved Option 207",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 208,
+      "name": "Reserved Option 208",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 209,
+      "name": "Reserved Option 209",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 210,
+      "name": "Reserved Option 210",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 211,
+      "name": "Reserved Option 211",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 212,
+      "name": "Reserved Option 212",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 213,
+      "name": "Reserved Option 213",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 214,
+      "name": "Reserved Option 214",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 215,
+      "name": "Reserved Option 215",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 216,
+      "name": "Reserved Option 216",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 217,
+      "name": "Reserved Option 217",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 218,
+      "name": "Reserved Option 218",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 219,
+      "name": "Reserved Option 219",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 220,
+      "name": "Reserved Option 220",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 221,
+      "name": "Reserved Option 221",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 222,
+      "name": "Reserved Option 222",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 223,
+      "name": "Reserved Option 223",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 224,
+      "name": "Reserved Option 224",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 225,
+      "name": "Reserved Option 225",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 226,
+      "name": "Reserved Option 226",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 227,
+      "name": "Reserved Option 227",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 228,
+      "name": "Reserved Option 228",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 229,
+      "name": "Reserved Option 229",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 230,
+      "name": "Reserved Option 230",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 231,
+      "name": "Reserved Option 231",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 232,
+      "name": "Reserved Option 232",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 233,
+      "name": "Reserved Option 233",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 234,
+      "name": "Reserved Option 234",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 235,
+      "name": "Reserved Option 235",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 236,
+      "name": "Reserved Option 236",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 237,
+      "name": "Reserved Option 237",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 238,
+      "name": "Reserved Option 238",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 239,
+      "name": "Reserved Option 239",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 240,
+      "name": "Reserved Option 240",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 241,
+      "name": "Reserved Option 241",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 242,
+      "name": "Reserved Option 242",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 243,
+      "name": "Reserved Option 243",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 244,
+      "name": "Reserved Option 244",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 245,
+      "name": "Reserved Option 245",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 246,
+      "name": "Reserved Option 246",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 247,
+      "name": "Reserved Option 247",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 248,
+      "name": "Reserved Option 248",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 249,
+      "name": "Reserved Option 249",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 250,
+      "name": "Reserved Option 250",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 251,
+      "name": "Reserved Option 251",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 252,
+      "name": "Reserved Option 252",
+      "iana_status": "Reserved",
+      "length_rule": null
+    },
+    {
+      "kind": 253,
+      "name": "RFC 3692 Experiment 1",
+      "iana_status": "Experimental (RFC 3692; explicit experiments only; not for defaults)",
+      "length_rule": "N"
+    },
+    {
+      "kind": 254,
+      "name": "RFC 3692 Experiment 2",
+      "iana_status": "Experimental (RFC 3692; explicit experiments only; not for defaults)",
+      "length_rule": "N"
+    },
+    {
+      "kind": 255,
+      "name": "Unassigned Option 255",
+      "iana_status": "Unassigned",
+      "length_rule": null
+    }
+  ]
+}
