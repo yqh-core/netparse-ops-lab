@@ -286,7 +286,7 @@ def netparse_facts(pcap: Path) -> dict:
 
     capture = read_capture(pcap.read_bytes())
     parsed = [decode_packet(packet) for packet in capture]
-    sessions = analyze_sessions(parsed)
+    sessions = analyze_sessions(parsed, include_ack_decisions=True)
     packets_by_index = {int(packet.index): packet for packet in parsed}
 
     facts = []
@@ -337,6 +337,7 @@ def netparse_facts(pcap: Path) -> dict:
             "fast_retransmissions": len(session.get("fast_retransmit_candidates") or []),
             "duplicate_acks": len(session.get("duplicate_ack_events") or []),
             "duplicate_ack_observations": duplicate_ack_observations,
+            "duplicate_ack_decisions": session.get("duplicate_ack_decisions") or [],
             "out_of_order": finding_codes.count("TCP_STREAM_OUT_OF_ORDER"),
             "gap_evidence": finding_codes.count("TCP_SEQUENCE_GAP_CANDIDATE"),
             "keepalives": len(session.get("keepalive_candidates") or []),
@@ -355,6 +356,89 @@ def netparse_facts(pcap: Path) -> dict:
 # --------------------------------------------------------------------------
 # comparison
 # --------------------------------------------------------------------------
+def _frame_number(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def attribute_duplicate_ack_frames(netparse_decisions, tshark_observations):
+    """Match TShark duplicate-ACK frames to NetParse's per-ACK decision record.
+
+    A TShark-only frame is classified by the exact reason NetParse did not
+    accept it. Missing frame mappings remain explicitly UNATTRIBUTED.
+    """
+    netparse_by_frame = {}
+    for decision in netparse_decisions or []:
+        frame = _frame_number(decision.get("packet", decision.get("frame")))
+        if frame is not None:
+            netparse_by_frame[frame] = decision
+
+    tshark_frames = set()
+    tshark_only = []
+    both = []
+    unattributed = []
+    for observation in tshark_observations or []:
+        frame = _frame_number(observation.get("frame"))
+        if frame is None:
+            unattributed.append({
+                "frame": observation.get("frame"),
+                "classification": "UNATTRIBUTED",
+                "reason": "TShark duplicate-ACK observation has no usable frame number",
+                "tshark": observation,
+            })
+            continue
+        tshark_frames.add(frame)
+        decision = netparse_by_frame.get(frame)
+        if decision is None:
+            unattributed.append({
+                "frame": frame,
+                "classification": "UNATTRIBUTED",
+                "reason": "No NetParse ACK decision record exists for this frame",
+                "tshark": observation,
+            })
+        elif decision.get("duplicate_ack"):
+            both.append({
+                "frame": frame,
+                "classification": "BOTH_CLASSIFIED_DUPLICATE_ACK",
+                "reason": decision.get("reason"),
+                "tshark": observation,
+                "netparse": decision,
+            })
+        else:
+            tshark_only.append({
+                "frame": frame,
+                "classification": "TSHARK_ONLY_NETPARSE_REJECTED",
+                "reason": decision.get("reason") or "unknown_netparse_decision",
+                "tshark": observation,
+                "netparse": decision,
+            })
+
+    netparse_only = []
+    for frame, decision in sorted(netparse_by_frame.items()):
+        if decision.get("duplicate_ack") and frame not in tshark_frames:
+            netparse_only.append({
+                "frame": frame,
+                "classification": "NETPARSE_ONLY_DUPLICATE_ACK",
+                "reason": decision.get("reason"),
+                "netparse": decision,
+            })
+
+    return {
+        "tshark_duplicate_frames": len(tshark_observations or []),
+        "netparse_duplicate_frames": sum(
+            bool(x.get("duplicate_ack")) for x in (netparse_decisions or [])
+        ),
+        "both_classified_duplicate_ack": both,
+        "tshark_only_netparse_rejected": tshark_only,
+        "netparse_only_duplicate_ack": netparse_only,
+        "unattributed": unattributed,
+        "attributed_tshark_only_count": len(tshark_only),
+        "unattributed_count": len(unattributed),
+    }
+
+
 def _key(flow: str, isn: str) -> str:
     return "%s|isn=%s" % (flow, isn or "")
 
@@ -387,6 +471,11 @@ def compare(netparse: dict, tshark: dict) -> dict:
                 "netparse": left.get("duplicate_ack_observations", []),
                 "tshark": right.get("duplicate_ack_observations", []),
             },
+            "duplicate_ack_decisions": left.get("duplicate_ack_decisions", []),
+            "duplicate_ack_frame_attribution": attribute_duplicate_ack_frames(
+                left.get("duplicate_ack_decisions", []),
+                right.get("duplicate_ack_observations", []),
+            ),
             "window_update_evidence": right.get("window_update_observations", []),
             "netparse_only": {},
         }
@@ -417,9 +506,12 @@ def compare(netparse: dict, tshark: dict) -> dict:
                               "cannot compute sequence-space gaps for this flow",
                 })
                 continue
-            soft_deltas.append({"connection": key, "class": name,
-                                "netparse": a, "tshark": b, "delta": b - a,
-                                "reason": SOFT_REASON.get(name, "")})
+            delta = {"connection": key, "class": name,
+                     "netparse": a, "tshark": b, "delta": b - a,
+                     "reason": SOFT_REASON.get(name, "")}
+            if name == "duplicate_acks":
+                delta["frame_attribution"] = row["duplicate_ack_frame_attribution"]
+            soft_deltas.append(delta)
         for name, meaning in NETPARSE_ONLY.items():
             row["netparse_only"][name] = {"value": left.get(name, 0), "meaning": meaning}
         rows.append(row)
@@ -435,6 +527,20 @@ def compare(netparse: dict, tshark: dict) -> dict:
         "soft_deltas": soft_deltas,
         "blind_spots": blind,
         "rows": rows,
+        "duplicate_ack_frame_attribution_summary": {
+            "tshark_only_netparse_rejected": sum(
+                row["duplicate_ack_frame_attribution"]["attributed_tshark_only_count"]
+                for row in rows
+            ),
+            "unattributed": sum(
+                row["duplicate_ack_frame_attribution"]["unattributed_count"]
+                for row in rows
+            ),
+            "netparse_only": sum(
+                len(row["duplicate_ack_frame_attribution"]["netparse_only_duplicate_ack"])
+                for row in rows
+            ),
+        },
         "tshark_version": tshark.get("tshark_version"),
     }
 
@@ -462,6 +568,24 @@ def render(report: dict) -> str:
             lines.append("  %-52s %-20s netparse=%-6s tshark=%-6s delta=%s"
                          % (item["connection"][:52], item["class"],
                             item.get("netparse"), item.get("tshark"), item.get("delta")))
+    if report.get("duplicate_ack_frame_attribution_summary"):
+        summary = report["duplicate_ack_frame_attribution_summary"]
+        lines.append("")
+        lines.append("DUPLICATE-ACK FRAME ATTRIBUTION:")
+        lines.append("  TShark-only / NetParse rejected: %d; unattributed: %d; NetParse-only: %d"
+                     % (summary["tshark_only_netparse_rejected"], summary["unattributed"],
+                        summary["netparse_only"]))
+        shown = 0
+        for row in report["rows"]:
+            attribution = row.get("duplicate_ack_frame_attribution") or {}
+            for item in attribution.get("tshark_only_netparse_rejected", []):
+                if shown >= 40:
+                    break
+                lines.append("  frame=%s reason=%s connection=%s"
+                             % (item.get("frame"), item.get("reason"), row["connection"][:52]))
+                shown += 1
+            if shown >= 40:
+                break
     if report["blind_spots"]:
         lines.append("")
         lines.append("BLIND (not a disagreement, a limit of the capture):")
