@@ -77,3 +77,11 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [数通协议工具市场驱动整合方法论](21_数通协议工具市场驱动整合方法论.md)：七阶段闭环，从真实用户问题、成熟工具源码核验、最小集成缺口到确定性样本、性能验收和 GitHub 接续。
 
 - [仓库明文与 WSL 工作纪律](22_仓库明文与WSL工作纪律.md)：企业透明加密导致仓库密文的事件记录、D1–D6 硬性纪律、明文守卫判定口径与历史密文恢复来源。
+
+
+## TCP 当前专项入口（2026-11-30 更新）
+
+- [TCP 规模 POC 与资源数据](../work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md)：10/100 MiB 计数 parity、500 MiB Python MemoryError 与本机 RSS 结果。
+- [TCP 发现级对照](../work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md)：1,667 条连接的 hard/soft/blind 比较、重复 ACK 规则纠偏和逐帧证据要求。
+- [TCP 市场与竞品生命周期审计](research/tcp_tool_competitor_audit_2026-11-30.md)：PcapPlusPlus FIN 后延迟清理、乱序缓存上限与 GoPacket 长时内存案例。
+- 新会话从 PROJECT_STATE.json 和 docs/11 开始；当前只做 TCP，不启动其他协议。
