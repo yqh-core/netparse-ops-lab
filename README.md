@@ -31,3 +31,5 @@
 - [当前研发总控台](docs/11_长期研发总控台.md)
 
 已有 TCP 解析代码和测试保留为可复用基础，但不再以协议字段完整度或自拟场景清单决定产品方向。
+
+TCP follow-up branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01` is based on current main after PR #3. It retains the FIN-gap and 4-tuple reuse regression work, and adds negotiated SACK duplicate-ACK logic, bounded ACK-relative scoreboard semantics, and an RST-late-payload offline oracle. Branch CI and authorized field-capture rerun are pending.
