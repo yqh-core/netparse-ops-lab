@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "Mainline PR #2/#3/#4 are merged and green (PR4 Python 3.10–3.13 each 138 passed/2 skipped; golden diffs 0; project integrity/plaintext guard passed). Current branch adds opt-in ACK state decisions only for selected TShark frame IDs; existing lightweight NetParse duplicate_ack_events are reused for NetParse-positive frames; explicit negative decisions take precedence over fallback events; outputs BOTH/TSHARK_ONLY_NETPARSE_REJECTED/NETPARSE_ONLY/UNATTRIBUTED. Reason codes include base-vs-SACK sufficient condition and explicit SACK scoreboard overflow. Static inventory after latest regression additions: duplicate-ACK rules 31; finding parity 18; stream reassembly 19. CI/PR pending. Consumer inventory: service returns complete sessions, REST single/batch/sample and CLI serialize the complete report, browser renderStreamPanel directly consumes session.stream_analysis. Full mode must remain default; future diagnostics_only is explicit opt-in and must audit packet frame/payload preview memory as well. Original four authorized field PCAPs still require rerun for old 78 delta attribution."
+        "current_session_result": "Mainline PR #2/#3/#4 are merged and green (PR4 Python 3.10–3.13 each 138 passed/2 skipped; golden diffs 0; project integrity/plaintext guard passed). Current branch adds opt-in ACK state decisions only for selected TShark frame IDs; existing lightweight NetParse duplicate_ack_events are reused for NetParse-positive frames; explicit negative decisions take precedence over fallback events; outputs BOTH/TSHARK_ONLY_NETPARSE_REJECTED/NETPARSE_ONLY/UNATTRIBUTED. Reason codes include base-vs-SACK sufficient condition and explicit SACK scoreboard overflow. Static inventory after latest regression additions: duplicate-ACK rules 31; finding parity 17; stream reassembly 19. CI/PR pending. Consumer inventory: service returns complete sessions, REST single/batch/sample and CLI serialize the complete report, browser renderStreamPanel directly consumes session.stream_analysis. Full mode must remain default; future diagnostics_only is explicit opt-in and must audit packet frame/payload preview memory as well. Original four authorized field PCAPs still require rerun for old 78 delta attribution."
       }
     ],
     "milestone_status": {
@@ -289,7 +289,7 @@
     "tcp_finding_parity_01_results_2026_11_30": {
       "status": "EXECUTED",
       "tool": "work/NetParse-Ops-Lab/tools/tcp_finding_parity.py",
-      "tests": "PR #4 merged baseline: Python 3.10–3.13 each 138 passed/2 skipped; TShark golden value/position/frame diff 0; project integrity/plaintext guard passed. New frame-attribution branch static inventory pending CI: duplicate-ACK rules 31; finding parity 18; stream reassembly 19.",
+      "tests": "PR #4 merged baseline: Python 3.10–3.13 each 138 passed/2 skipped; TShark golden value/position/frame diff 0; project integrity/plaintext guard passed. New frame-attribution branch static inventory pending CI: duplicate-ACK rules 31; finding parity 17; stream reassembly 19.",
       "reference": "work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md",
       "method": "hard facts (connection set, packet count, payload bytes, RST/FIN, zero window) must agree; engine-rule differences are reported as attributed soft deltas; claims the capture cannot support are listed as blind spots",
       "totals": {
@@ -343,7 +343,7 @@
       "status": "BRANCH IMPLEMENTED / PR NOT YET CREATED / CI PENDING",
       "test_inventory": {
         "duplicate_ack_rules": 31,
-        "finding_parity": 18,
+        "finding_parity": 17,
         "stream_reassembly": 19
       }
     },
