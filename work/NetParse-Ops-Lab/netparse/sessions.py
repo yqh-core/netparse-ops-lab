@@ -268,15 +268,18 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                         if not (trigger["receiver"] == src and _seq_delta(m["ack"], trigger["ack"]) > 0)
                     ]
 
-                if "ACK" in flags and not (flags & {"SYN","FIN","RST"}) and m["payload_length"]==0:
+                if "ACK" in flags:
+                    # RFC 5681 compares against the greatest ACK and the last
+                    # incoming ACK segment, not only the last pure ACK. Payload-
+                    # bearing ACKs update the baseline but cannot themselves be
+                    # counted as duplicate ACKs.
                     sig_ack=(m["ack"],m["window_raw"])
                     prev=last_ack.get(src)
                     peer_next=next_seq_by_sender.get(dst)
                     has_outstanding=peer_next is not None and _seq_delta(peer_next,m["ack"])>0
                     greatest_ack=greatest_ack_by_sender.get(src)
                     ack_is_current_or_forward=(greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>=0)
-                    # SACK blocks are valid duplicate-ACK evidence only when
-                    # both endpoints negotiated SACK Permitted in their SYNs.
+
                     sack_negotiated = bool(sack_permitted.get(src) and sack_permitted.get(dst))
                     sack_blocks=[
                         block
@@ -286,36 +289,40 @@ def analyze_sessions(packets: list[ParsedPacket]) -> list[dict]:
                         for block in option["value"]
                         if isinstance(block,dict)
                     ]
+
                     if ack_is_current_or_forward:
                         ack_advanced = greatest_ack is None or _seq_delta(m["ack"],greatest_ack)>0
-                        if ack_advanced:
-                            greatest_ack_by_sender[src]=m["ack"]
-                            duplicate_run[src]=0
-                            prior_sack_ranges=[]
-                        else:
-                            prior_sack_ranges=sack_coverage_by_sender.get(src,[])
+                        prior_sack_ranges = [] if ack_advanced else sack_coverage_by_sender.get(src,[])
                         new_sack_information, merged_sack_ranges = _sack_information_delta(
                             prior_sack_ranges, sack_blocks
                         )
                         sack_coverage_by_sender[src]=merged_sack_ranges
-                        if not ack_advanced and _is_duplicate_ack_base_candidate(
-                                prev, m["ack"], m["window_raw"], has_outstanding,
-                                new_sack_information=new_sack_information):
-                            duplicate_run[src]+=1
-                            duplicate_ack_events.append({
-                                "packet":p.index,
-                                "receiver":f"{src[0]}:{src[1]}",
-                                "sender":f"{dst[0]}:{dst[1]}",
-                                "ack":m["ack"],
-                                "duplicate_count":duplicate_run[src],
-                                "duplicate_reason":"new_sack_information" if new_sack_information else "unchanged_ack_window",
-                                "sack_blocks":sack_blocks,
-                            })
-                            if duplicate_run[src]>=3 and p.index not in dupacks:
-                                dupacks.append(p.index)
-                                fast_retransmit_triggers.append({"packet":p.index,"receiver":src,"sender":dst,"ack":m["ack"]})
-                        elif not ack_advanced:
+                        if ack_advanced:
+                            greatest_ack_by_sender[src]=m["ack"]
                             duplicate_run[src]=0
+                        else:
+                            is_pure_ack = (
+                                m["payload_length"]==0
+                                and not (flags & {"SYN","FIN","RST"})
+                            )
+                            if is_pure_ack and _is_duplicate_ack_base_candidate(
+                                    prev, m["ack"], m["window_raw"], has_outstanding,
+                                    new_sack_information=new_sack_information):
+                                duplicate_run[src]+=1
+                                duplicate_ack_events.append({
+                                    "packet":p.index,
+                                    "receiver":f"{src[0]}:{src[1]}",
+                                    "sender":f"{dst[0]}:{dst[1]}",
+                                    "ack":m["ack"],
+                                    "duplicate_count":duplicate_run[src],
+                                    "duplicate_reason":"new_sack_information" if new_sack_information else "unchanged_ack_window",
+                                    "sack_blocks":sack_blocks,
+                                })
+                                if duplicate_run[src]>=3 and p.index not in dupacks:
+                                    dupacks.append(p.index)
+                                    fast_retransmit_triggers.append({"packet":p.index,"receiver":src,"sender":dst,"ack":m["ack"]})
+                            else:
+                                duplicate_run[src]=0
                     else:
                         # A delayed lower ACK is reordered evidence, not a duplicate ACK.
                         duplicate_run[src]=0
