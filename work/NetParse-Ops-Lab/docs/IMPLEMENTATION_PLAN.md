@@ -56,3 +56,9 @@ Existing PCAP/TCP parsing, stream reassembly phase 1, field schema, IANA snapsho
 ## Next action
 
 Reconcile the existing 389-record register with the fresh evidence slice, audit the strongest open-source candidates, and produce the problem/tool/gap matrix before starting the next feature implementation.
+
+## TCP-focused audit update (2026-11-30)
+
+See [TCP tool market/problem and source audit](../../../docs/research/tcp_tool_competitor_audit_2026-11-30.md). The current implementation has a 100 MiB / 100,000 packet limit and materializes both capture packets and parsed packets in memory. The existing TShark adapter collects full PDML output and is a differential oracle, not a production streaming engine. PcapAnalyzer demonstrates a single-pass TShark `-T ek` pipeline; Arkime demonstrates indexed session search and PCAP drill-down. PcapPlusPlus and GoPacket issue reports provide concrete FIN-order and memory-pressure regression cases.
+
+Next work package: **TCP-SCALE-POC-01**. Benchmark current Python processing against a TShark `-T ek` streaming POC, with fixed PCAP corpus and TCP FIN/reordering/long-flow regression cases. No production engine is selected until performance, semantic parity, licensing and deployment are measured.
