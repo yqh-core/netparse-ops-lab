@@ -62,7 +62,7 @@
 - `work/NetParse-Ops-Lab/tools/tcp_finding_parity.py`
 
 静态测试库存（尚未由本分支 CI 验证）：
-- duplicate-ACK rules：21 tests
+- duplicate-ACK rules：23 tests
 - stream reassembly：19 tests
 - finding parity：12 tests
 
