@@ -25,7 +25,7 @@
 - TShark 侧：单次 `-T fields` 扫描，字段输出写入临时文件后逐行读取；Python 侧不再用 `capture_output=True` 缓存整份字段文本。设置子进程超时，退出路径自动关闭临时文件。对重复 ACK 额外记录帧号、时间、SEQ、ACK、原始窗口、SACK block 与 Window Update 标记。
 - 连接配对键：`规范化四元组 + 初始序列号(ISN)`。四元组复用时双方都会切分代际，ISN 用于把同一代际对上；中途抓包双方都没有 ISN，同样能对上。
 - 输出：文本摘要 + `--json` 完整报告（逐连接明细，含 NetParse 独有指标）。
-- 回归测试：`tests/test_tcp_finding_parity.py`（12 项，不依赖现场语料）；`tests/test_tcp_duplicate_ack_rules.py`（18 项，覆盖 SACK 协商、SACK 新区间、重叠/回绕、ACK 基线、scoreboard 上限与 ACK advancement）；`tests/test_stream_reassembly.py` 增加 FIN/RST 先到后有迟到 payload 的两项离线取证回归。
+- 回归测试库存：`tests/test_tcp_finding_parity.py` 12 项；`tests/test_tcp_duplicate_ack_rules.py` 23 项（SACK 协商、新 SACK、重叠/回绕、ACK baseline、greatest-ACK 检查、scoreboard 上限及 ACK advancement）；`tests/test_stream_reassembly.py` 共 19 项（保留 PR #3 FIN-gap / tuple reuse 覆盖，追加 PR #4 RST 先到、迟到 payload 的离线取证 oracle）。PR #4 四版本 CI 全量结果为 138 passed / 2 skipped。
 
 ## 3. 对照口径（两侧规则原文）
 
