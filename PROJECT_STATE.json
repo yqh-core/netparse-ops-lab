@@ -42,8 +42,7 @@
       "Malcolm",
       "PcapPlusPlus",
       "GoPacket",
-      "PcapAnalyzer",
-      "PcapAnalyzer (source-level audit in progress)"
+      "PcapAnalyzer"
     ],
     "integration_rule": "Candidate list only. Audit current code, tests, maintenance, dependency licenses, privacy, performance and deployment boundaries before integration. PcapAnalyzer source audit is recorded in docs/research/competitor_source_audit_2026-11-30.md; no dependency is approved.",
     "scope_rule": "Do not lock a TCP scenario list or protocol order before evidence review. Existing TCP implementation/schema/registry remain available assets, but do not define the market roadmap by themselves.",
@@ -139,7 +138,7 @@
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
     "current_work_package_status": "IN_PROGRESS",
-    "next_action": "Build the deterministic TCP PCAP benchmark corpus and runnable harness for current Python in-memory path vs TShark 4.6.6 -T ek streaming; add FIN-before-later-payload, retransmission, reordering, gap, wraparound and tuple-reuse cases; record wall time, packets/s, peak RSS, result parity, cancellation and cleanup. Use PcapPlusPlus/GoPacket only for targeted reassembly cross-checks. Do not select production engine or bundle GPL binaries before exact version, license and deployment review.",
+    "next_action": "Run the new TCP scale POC harness first at 10 MiB, inspect GitHub Actions results and correct any test/harness defects; then run 100 MiB and 500 MiB on a controlled host with TShark 4.6.6. Archive report.json, exact tool versions, OS/CPU/RAM/storage and sample hashes. After ingestion benchmark, extend semantic parity (TCP event/session/frame evidence), FIN/RST state oracle, cancellation/cleanup and long-run memory tests before choosing any production adapter.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -196,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "POC authorized by evidence review; scope is deterministic same-corpus comparison, not production engine selection. Benchmark and correctness harness remain to be built and executed."
+        "current_session_result": "Added deterministic synthetic Ethernet/IPv4/TCP PCAP generator and isolated Python-vs-TShark -T ek ingestion benchmark harness at work/NetParse-Ops-Lab/tools/tcp_scale_poc.py; added smoke tests and execution protocol at work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md. CI was triggered but latest run status must be checked; no benchmark metrics have been produced and no local test execution is claimed. Current harness compares ingestion/packet counts only, not full diagnostic semantic parity."
       }
     ],
     "milestone_status": {
@@ -205,7 +204,7 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — build and run deterministic same-PCAP performance/correctness harness; no production engine selected."
+      "TCP-SCALE-POC-01": "HARNESS_ADDED / EXECUTION_PENDING — deterministic PCAP generator, isolated dual-engine runner and smoke tests committed; 10 MiB smoke + CI diagnosis pending. No production engine selected."
     }
   },
   "project_controls": {
