@@ -62,3 +62,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 
 19. [IANA TCP Option Kind Registry Snapshot](../work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json)：2026-11-12 IANA 注册表快照，覆盖 0–255 全部 Kind、状态和长度规则；发布前需刷新。
+
+20. [TCP 常见问题排查与知识库产品原则](19_TCP常见问题排查与知识库产品原则.md)：面向普通运维人员的简单产品目标、首批八个场景和知识条目模板。
