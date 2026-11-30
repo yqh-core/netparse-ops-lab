@@ -126,3 +126,12 @@ No production engine change was made. No new feature is marked PRODUCTION_PASS.
 - Production parser engine: undecided.
 - Live FIN/RST close-state cleanup and resource caps/soak: not yet complete.
 - Other protocols: not in scope.
+
+
+## PR #4 tracking
+
+- PR: <https://github.com/yqh-core/netparse-ops-lab/pull/4>
+- Head: `b8da5cce59efa30289100bab98860c2403af4bfa`
+- Base: main `4c22a36566c25dca27dce3a5b3ffcef3d8f06705` (after PR #3)
+- Status at memo update: OPEN / CI PENDING.
+- Static test inventory: duplicate ACK 23, stream reassembly 19, finding parity 12. These are test function counts, not pass counts.
