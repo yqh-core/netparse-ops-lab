@@ -171,14 +171,14 @@ PR #5 status (2026-12-01): merged as `9f2755fc41ce5218d9342ee6eac3219198beddbd`.
 Branch: `feat/tcp-diagnostics-only-opt-in-2026-12-01`.
 
 Implementation:
-- `analyze_sessions(..., stream_mode="full")` defaults to the existing full stream reconstruction. Explicit `diagnostics_only` skips `analyze_streams()`, but retains TCP session diagnostics/counters/handshake/ACK/SACK and returns `stream_analysis.status=not_requested`.
+- `analyze_sessions(..., stream_mode="full")` defaults to the existing full stream reconstruction. Explicit `diagnostics_only` calls `analyze_streams(..., mode="diagnostics_only")`, which computes payload-free sequence geometry (unique covered ranges, gaps, out-of-order and overlap ranges) without retaining/comparing payload bytes; returns `stream_analysis.status=sequence_diagnostics_only`.
 - `decode_packet(..., frame_preview_bytes=4096)` keeps the previous default. Diagnostics-only service sets it to 256 bytes and drops per-packet payload_bytes before session analysis.
 - `iter_capture(data)` lazily yields PCAP/PCAPNG records. Existing `read_capture(data)` remains a list wrapper; service uses the iterator, enforces packet cap as it consumes and releases each CapturePacket.data after decode.
 - REST single/batch/sample, CLI `--tcp-mode` and bilingual Web mode selection are wired. Full remains default.
 
 Compatibility tests added:
 - default full response still has the original stream summary/directions and no mode status;
-- diagnostics-only has same packet/session counts, handshake and duplicate ACK events, explicit not_requested state, no directions, 256-byte preview bound;
+- diagnostics-only has same packet/session counts, handshake and duplicate ACK events, explicit sequence_diagnostics_only status, directional geometry, `payload_retained=false`, null stream hash and empty reassembled chunks, 256-byte preview bound;
 - multi-point batch correlation remains active in diagnostics-only;
 - monkeypatched `analyze_streams` raises if called in diagnostics-only;
 - PCAP/PCAPNG `iter_capture()` output equals the backward-compatible list API;
@@ -200,4 +200,4 @@ Current PR #6 implementation now runs a separate interval-based sequence geometr
 - reports `TCP_STREAM_OVERLAP_UNVERIFIED` with content status `not_checked`;
 - full byte-comparing reassembly remains default and unchanged.
 
-The first PR #6 CI attempt failed because a batch-REST assertion still expected the old `not_requested` status. It was updated to expect `sequence_diagnostics_only` in commit `4667b7b`; the new matrix is running. Earlier run 46559534109: 157 passed / 1 failed / 2 skipped per Python version; golden replay skipped due to pytest failure. No test-green claim until the new run finishes.
+PR #6 final CI: Parser run `46559836770`; Python 3.10 / 3.11 / 3.12 / 3.13 each 158 passed / 2 skipped. TShark Golden value diff 0 / position diff 0 / frame diff 0. Project integrity run `46559836773` passed machine-state validation, JSON syntax and plaintext guard. The initial runs exposed stale mode-status assertions and a test stub signature mismatch; both were corrected before the green matrix.
