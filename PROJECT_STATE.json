@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #7/#8 merged and both merge-commit CI fully green. PR #8 merge commit 16116ffd: Python 3.10–3.13 each 162 passed/2 skipped; TShark Golden value/position/frame diff 0; project-state/JSON/plaintext guard passed. PR #7 merge commit a73e2991: each Python 3.10–3.13 158 passed/2 skipped; Golden diff 0; integrity pass. PR #1 legacy FIN branch and PR #6 old diagnostics branch closed unmerged as superseded by cleanly rebased PR #8/#7. No 500 MiB memory fix claim. Original four authorized field PCAPs/78 duplicate-ACK deltas remain local.",
-    "next_action": "1) Benchmark identical deterministic 10/100 MiB captures in full vs diagnostics_only: wall time, peak RSS, report size, packet/session counters and non-stream finding parity; report actual measurements and limits. 2) Run mainline parity on original four authorized local field PCAPs; inspect all 78 duplicate-ACK deltas frame-by-frame, keep PCAP local. 3) Build file-backed bounded input and output: UploadFile streaming/temp-file, packet/FieldNode/session/report budgets and paging; lazy iterator alone is not full streaming. 4) Add per-flow/global interval/byte/flow caps with explicit incomplete evidence; separate offline EOF flush from live idle expiry/grace; add FIN/RST late data, tuple reuse, long soak and TShark timeout/cancel/process/temp-file cleanup. 5) Only after measured gates reconsider production adapter/engine. TCP only; no other protocols.",
+    "current_work_package_status": "IN_PROGRESS — PR #7/#8 and PR #9 merged. PR #9 adds real service-entry full vs diagnostics-only benchmarking, JSON serialization memory measurement and a mainline-only 10 MiB Actions job. PR #9 head CI: Python 3.10–3.13 each 163 passed/2 skipped; TShark Golden value/position/frame diff 0; project integrity passed. Merge commit ce1789bf Parser CI 46562108489 and Project integrity 46562108483 are running; mainline-only tcp-mode-benchmark job should run after parser matrix. No 500 MiB fix claim.",
+    "next_action": "1) Finish merge-commit CI and the mainline 10 MiB full-vs-diagnostics benchmark; capture exact RSS/time/report size/parity metrics from Actions logs and sync them. 2) Only if 10 MiB is stable, run 100 MiB comparison in a controlled environment; do not run 500 MiB before bounded input/report pipeline. 3) Run mainline parity on original four authorized local field PCAPs; inspect all 78 duplicate-ACK deltas by frame, keep PCAP local. 4) Build file-backed UploadFile/temp-file ingestion and bounded packet/FieldNode/session/report serialization. 5) Add per-flow/global interval/byte/flow caps with incomplete evidence; offline EOF final flush vs live idle expiry/grace; FIN/RST late data, tuple reuse, soak and TShark timeout/cancel/process/temp cleanup. TCP only.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "PR #7/#8 merged and merge-commit CI green. PR #7: 158 passed/2 skipped each Python 3.10–3.13; Golden value/position/frame diff 0; integrity pass. PR #8: 162 passed/2 skipped each Python 3.10–3.13; Golden diff 0; integrity pass. PR #8 added FIN capture-order vs sequence-space diagnostics based on PcapPlusPlus #1979; no field PCAP reproduction claimed. Diagnostics-only sequence geometry and lazy PCAP iterator are in main; full remains default. Upload input bytes and ParsedPacket/FieldNode/report still materialized; no 500 MiB fix claim. Four authorized field PCAPs/78 dupACK deltas remain local pending; full-vs-diagnostics benchmark and bounded pipeline open."
+        "current_session_result": "PR #7/#8/#9 merged. PR #9 extends TCP scale harness to compare actual service modes (full vs diagnostics_only) including JSON serialization; records elapsed time, peak RSS, report bytes, packet/session/TCP packet counts and non-stream finding parity; adds mainline-only 10 MiB benchmark job after test matrix. PR #9 head CI: 163 passed/2 skipped each Python 3.10–3.13; Golden value/position/frame diff 0; integrity pass. Merge commit ce1789bf Parser CI 46562108489 / integrity 46562108483 running; benchmark job pending. No performance result yet, no 500 MiB fix claim. Four authorized field PCAPs/78 dupACK deltas remain local."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — PR #7/#8 merged; both merge commits have green full CI. PR #7: 158 passed/2 skipped each version; PR #8: 162 passed/2 skipped each version; TShark Golden diff 0 and integrity pass. Next full-vs-diagnostics 10/100MiB benchmark, local 78 duplicate-ACK field attribution, file-backed bounded pipeline, per-flow/global resource caps and live/offline lifecycle/soak."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — PR #7/#8/#9 merged. PR #9 head CI green: 163 passed/2 skipped each Python 3.10–3.13; Golden diff 0; integrity pass. Merge commit CI and mainline-only 10 MiB full-vs-diagnostics benchmark pending. Next: record actual RSS/time/report size, then 100 MiB only if safe, local 78-frame attribution, file-backed bounded pipeline and resource lifecycle/soak."
     },
-    "latest_session_memo": "docs/conversations/2026-12-01_TCP_FIN文件顺序与序列空间诊断推进.md",
-    "latest_sync_commit": "main: 16116ffd6e7686c7984b85de9bba8675a30933b3 (PR #8 merged; merge CI green)",
+    "latest_session_memo": "docs/conversations/2026-12-01_TCP全量与轻量诊断模式基准推进.md",
+    "latest_sync_commit": "ce1789bf2d0cedee3b93e3f3a2d9e082d5123472 (PR #9 merged; benchmark job queued after parser CI)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -336,23 +336,17 @@
       "methodology_update": "D23 merged: TShark duplicate frame IDs first; retain full NetParse decision only for requested frames; NetParse positive frames reuse existing lightweight events; explicit negative state wins; report same-frame BOTH / TSHARK_ONLY_NETPARSE_REJECTED / NETPARSE_ONLY / UNATTRIBUTED, exact NetParse reason and interpretation boundary."
     },
     "pull_request": {
-      "number": 8,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/8",
-      "head_branch": "feat/tcp-fin-capture-order-rebased-2026-12-01",
-      "head_sha": "0da411d9cb0afa9623ee366ddd052637706a393b",
-      "merge_commit_sha": "16116ffd6e7686c7984b85de9bba8675a30933b3",
-      "status": "PR #7/#8 MERGED / MERGE-COMMIT CI GREEN",
-      "parser_run_id": 46561212026,
-      "project_integrity_run_id": 46561212042,
-      "merge_parser_run_id": 46561433478,
-      "merge_integrity_run_id": 46561433439,
-      "validation": "Python 3.10–3.13 each 162 passed/2 skipped; TShark Golden value/position/frame diff 0; project-state/JSON/plaintext guard passed.",
-      "merge_commit_ci": {
-        "pr7_parser": 46560659262,
-        "pr7_integrity": 46560659231,
-        "pr8_parser": 46561433478,
-        "pr8_integrity": 46561433439
-      }
+      "number": 9,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/9",
+      "head_branch": "feat/tcp-mode-benchmark-2026-12-01",
+      "head_sha": "f082c0644234c99ab155ca6c1829c929fb085a42",
+      "merge_commit_sha": "ce1789bf2d0cedee3b93e3f3a2d9e082d5123472",
+      "status": "MERGED / PR HEAD CI GREEN / MERGE CI AND 10 MiB BENCHMARK PENDING",
+      "parser_run_id": 46561969975,
+      "project_integrity_run_id": 46561969990,
+      "merge_parser_run_id": 46562108489,
+      "merge_integrity_run_id": 46562108483,
+      "benchmark_job": "tcp-mode-benchmark (10 MiB), conditional main push after parser-tests"
     },
     "active_test_branch": null,
     "recent_pull_requests": [
@@ -502,7 +496,7 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "MAIN GREEN — PR #7 merge a73e2991 and PR #8 merge 16116ffd both passed Python 3.10–3.13, TShark Golden and project integrity/plaintext guard.",
+      "current_branch_status": "PR #7/#8/#9 merged. PR #9 head CI green; merge Parser CI 46562108489 and integrity 46562108483 running; mainline-only 10 MiB benchmark awaits parser-tests.",
       "last_verified_green_commit": "9f2755fc41ce5218d9342ee6eac3219198beddbd",
       "parser_run_id": 46473773819,
       "project_integrity_run_id": 46473773919,
