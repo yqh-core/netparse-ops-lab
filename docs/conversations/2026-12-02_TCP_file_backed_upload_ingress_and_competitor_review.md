@@ -69,3 +69,22 @@
 - benchmark worker 从 path.read_bytes() 改为 path.open('rb') 直接传入 analyze_capture_batch，确保 10/100 MiB benchmark 真正走 file-backed reader，而不是仍基于 bytes 输入。
 - CI 随后捕获 benchmark worker 的 cleanup 仍删除旧变量 data；已改为释放 capture_file。
 - 最新 PR #13 head：227841dbe196627a4117158138596abf5fa4baf5。Python 3.10/3.11/3.12/3.13 四个完整测试 job success（Parser CI run 46702269921）；Project Integrity 46702268565 success。benchmark job 142839120294 尚在执行；PR 仍 open，未 merge。任何 benchmark 结果未确认前不能宣称 RSS 改善。
+
+
+## 最终验收与合并（2026-12-02 补记）
+
+### PR #13 状态
+PR #13 已合并至 main：`7dc83690389594c17d48f2bd43d8b01d6b2f5035`（PR head `4b2b4dab8818ab3cca0416a1dac33c6d839922e6`）。
+
+- Parser CI `46704236041`：Python 3.10、3.11、3.12、3.13 全量测试通过；TShark Golden 4.6.6 sample replay 通过。
+- Project Integrity `46704236074`：通过。
+- File-backed benchmark `142846126959`：通过，含 10 MiB 和 near-100 MiB 两组。
+- Merge-main Parser CI `46705032337`：四个 Python 版本 full test jobs 通过；10 MiB benchmark 在同步时仍进行中。Merge-main Project Integrity `46705032068` 通过。
+
+### 100 MiB 实测
+输入 104,857,572 B，SHA256 `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`；82,578 packets、66 sessions、141 findings；report 97,977,988 B，其中 packet JSON 80,589,778 B、session JSON 16,528,296 B、correlated-flow JSON 850,121 B；peak RSS 928,370,688 B；elapsed 21.699772 s / 3,805.48 pps。
+
+对比旧 mainline PR #12 同一 SHA：RSS 1,033,506,816 B → 928,370,688 B（-105,136,128 B / -10.17%）；elapsed 21.544068 s → 21.699772 s（+0.155704 s / +0.72%）；response size/output counts unchanged。第一版 separate hash pass 慢到 28.52 s；hash 融合至 parser read pass 并排除 magic peek 后恢复到接近基准吞吐。100 MiB runner 无 TShark，明确 comparator unavailable。
+
+### 进入下一阶段
+真正未完成的资源瓶颈是 `ParsedPacket` 全量留存到 `analyze_sessions` 完成，TCP flows 又持有 packet refs；packet summary 80.6 MB 与 browser 全量 response 仍存在。下一会话先实现 minimal session packet facts / 缩短对象寿命，再设计 server-side page API 的 analysis ID/cursor、TTL/storage limit、cleanup 和多点 correlation parity。不要把现有 200 DOM rows 当服务器分页；不要开始其他协议。 per-flow/global OOO/interval limits 与 incomplete evidence、offline/live lifecycle 和 subprocess cleanup 继续排在后续。
