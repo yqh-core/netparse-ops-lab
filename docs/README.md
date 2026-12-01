@@ -102,3 +102,6 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP 按需报文详情与架构对标推进纪要](conversations/2026-12-01_TCP按需报文详情与架构对标推进.md)：PR #11 的实现边界、竞品证据、CI 状态、尚未解决的资源问题和新会话接续顺序。
 
 - [TCP batch API 报告压缩与报文分页推进纪要](conversations/2026-12-01_TCP批量报告压缩与报文分页.md)：PR #12 的真实 API 基准、多点关联签名压缩、200 行分页、CI 和下一阶段 TCP 数据合同/资源边界。
+
+- [File-backed capture ingress 竞品审查](research/file_backed_capture_ingestion_competitor_review_2026-12-02.md)：GoPacket、PcapPlusPlus、Wireshark 的 reader/缓冲区所有权/重组资源边界对照，以及 NetParse 本轮输入路径改造范围和验收门禁。
+- [TCP file-backed upload ingress 推进纪要](conversations/2026-12-02_TCP_file_backed_upload_ingress_and_competitor_review.md)：记录 main 基线、feature branch、改动文件、提交、竞品证据、CI pending 状态和下一会话具体接续步骤。
