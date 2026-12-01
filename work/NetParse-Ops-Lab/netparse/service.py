@@ -6,23 +6,67 @@ from .triage import scenario_catalog
 import hashlib
 from . import __version__
 from .field_schema import TCP_FIELD_SCHEMA_VERSION
+from .models import CapturePacket, FieldNode
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
 MAX_BATCH_FILES=8
 MAX_BATCH_BYTES=200*1024*1024
 MAX_BATCH_PACKETS=150_000
+MAX_PACKET_FRAME_BYTES=4*1024*1024
 
 
-def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown", tcp_mode: str="full") -> dict:
+def _packet_summary_dict(packet) -> dict:
+    """Compact packet-list record; full fields are decoded only for a selected frame."""
+    def pick(source, keys):
+        if not source:
+            return None
+        return {key: source[key] for key in keys if key in source}
+
+    diagnostic_counts = {}
+    capture_warnings = []
+    for item in packet.diagnostics:
+        diagnostic_counts[item.severity] = diagnostic_counts.get(item.severity, 0) + 1
+        if item.code == "CAPTURE_METADATA":
+            capture_warnings.append(item.detail)
+    return {
+        "index": packet.index, "timestamp": packet.timestamp,
+        "captured_len": packet.captured_len, "original_len": packet.original_len,
+        "link_type": packet.link_type, "interface_id": packet.interface_id,
+        "data_offset": packet.data_offset,
+        "protocol_stack": list(packet.protocol_stack), "summary": packet.summary,
+        "fields": [], "diagnostics": [],
+        "diagnostics_count": len(packet.diagnostics),
+        "diagnostics_by_severity": diagnostic_counts,
+        "tcp": pick(packet.tcp, (
+            "src_port", "dst_port", "seq", "ack", "flags", "window_raw",
+            "window_effective", "window_scale_shift", "payload_length",
+            "checksum_status", "header_length",
+        )),
+        "ip": pick(packet.ip, (
+            "src", "dst", "version", "ttl", "protocol", "total_length",
+            "header_length", "identification", "flags", "fragment_offset",
+        )),
+        "transport": pick(packet.transport, (
+            "src_port", "dst_port", "length", "payload_length", "checksum_status",
+        )),
+        "payload_hex": "", "frame_hex": "", "frame_hex_truncated": True,
+        "error": packet.error, "capture_warnings": capture_warnings,
+        "detail_available": True, "details_loaded": False,
+    }
+
+
+def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown", tcp_mode: str="full", packet_detail_mode: str="inline") -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
+    if packet_detail_mode not in {"inline", "on_demand"}:
+        raise ValueError("packet_detail_mode must be 'inline' or 'on_demand'")
     if len(data)>MAX_CAPTURE_BYTES:
         raise ValueError(f"Capture exceeds the {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file prototype limit")
     # Consume the PCAP/PCAPNG one record at a time. The legacy read_capture()
     # list API remains available to existing callers, but the service does not
     # materialize a second list containing every raw frame.
-    frame_preview_bytes = 4096 if tcp_mode == "full" else 256
+    frame_preview_bytes = (4096 if tcp_mode == "full" else 256) if packet_detail_mode == "inline" else 0
     parsed=[]
     packet_count=0
     for capture_packet in iter_capture(data):
@@ -32,10 +76,22 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         packet = decode_packet(capture_packet, frame_preview_bytes=frame_preview_bytes)
         if tcp_mode == "diagnostics_only":
             packet.payload_bytes = b""
+        if packet_detail_mode == "on_demand":
+            packet.fields.clear()
+            packet.frame_hex = ""
+            packet.payload_hex = ""
         parsed.append(packet)
         capture_packet.data = b""
 
     sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
+    if packet_detail_mode == "on_demand":
+        # Session analysis may append one derived Window Scale node per packet.
+        # No packet-level field tree or preview is retained in the summary response.
+        for packet in parsed:
+            packet.fields.clear()
+            packet.frame_hex = ""
+            packet.payload_hex = ""
+            packet.payload_bytes = b""
     for session in sessions:
         session["capture_point"] = capture_point
         session["capture_role"] = capture_role
@@ -56,7 +112,10 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         "packet_count":packet_count,"session_count":len(sessions),
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),
-        "sessions":sessions,"packets":[p.to_dict() for p in parsed],
+        "sessions":sessions,
+        "packet_detail_mode":packet_detail_mode,
+        "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
+        "packets":[_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed],
         "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
                         "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP"],
                         "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
@@ -79,9 +138,55 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
     return report
 
 
-def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full") -> dict:
+def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float, original_len: int,
+                         link_type: int, tcp_mode: str = "full", interface_id: int | None = None,
+                         capture_warnings: list[str] | None = None,
+                         window_scale_shift: int | None = None) -> dict:
+    """Decode a single selected frame; the API never stores the original capture."""
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
+    if not isinstance(packet_index, int) or not 1 <= packet_index <= MAX_PACKETS:
+        raise ValueError(f"packet_index must be between 1 and {MAX_PACKETS}")
+    if len(frame_data) > MAX_PACKET_FRAME_BYTES:
+        raise ValueError(f"Selected frame exceeds {MAX_PACKET_FRAME_BYTES // (1024 * 1024)} MB detail limit")
+    if original_len < len(frame_data) or original_len < 0:
+        raise ValueError("original_len must be greater than or equal to captured frame length")
+    if link_type < 0:
+        raise ValueError("link_type must be non-negative")
+    if window_scale_shift is not None and not 0 <= int(window_scale_shift) <= 14:
+        raise ValueError("window_scale_shift must be between 0 and 14")
+
+    source = CapturePacket(
+        index=packet_index, timestamp=float(timestamp), captured_len=len(frame_data),
+        original_len=original_len, link_type=link_type, data=frame_data,
+        interface_id=interface_id, capture_warnings=list(capture_warnings or []),
+    )
+    preview_bytes = 4096 if tcp_mode == "full" else 256
+    packet = decode_packet(source, frame_preview_bytes=preview_bytes)
+    if tcp_mode == "diagnostics_only":
+        packet.payload_bytes = b""
+    if packet.tcp and window_scale_shift is not None:
+        flags = set(packet.tcp.get("flags", []))
+        if "SYN" not in flags and "RST" not in flags:
+            raw_window = int(packet.tcp["window_raw"])
+            shift = int(window_scale_shift)
+            packet.tcp["window_effective"] = raw_window << shift
+            packet.tcp["window_scale_shift"] = shift
+            packet.fields.append(FieldNode(
+                id="tcp.session.effective_window", name="Effective Window (derived)",
+                layer="TCP Session Context", byte_offset=0, bit_offset=0, bit_length=0,
+                raw_hex="", raw_value=raw_window, value=raw_window << shift, unit="bytes",
+                description=f"Derived from raw Window {raw_window} × 2^{shift}; both endpoints advertised Window Scale in their SYN-bearing handshake segments.",
+                spec="RFC 7323", status="derived", schema_version=TCP_FIELD_SCHEMA_VERSION,
+            ))
+    return packet.to_dict()
+
+
+def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_detail_mode: str = "inline") -> dict:
+    if tcp_mode not in {"full", "diagnostics_only"}:
+        raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
+    if packet_detail_mode not in {"inline", "on_demand"}:
+        raise ValueError("packet_detail_mode must be 'inline' or 'on_demand'")
     if not captures:
         raise ValueError("Select at least one PCAP/PCAPNG capture")
     if len(captures)>MAX_BATCH_FILES:
@@ -92,7 +197,7 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full") -> dict:
     reports=[]
     total_packets=0
     for item in captures:
-        report=analyze_capture(item["data"],item.get("filename","capture.pcap"),item.get("capture_point","Unspecified observation point"),item.get("capture_role","unknown"),tcp_mode=tcp_mode)
+        report=analyze_capture(item["data"],item.get("filename","capture.pcap"),item.get("capture_point","Unspecified observation point"),item.get("capture_role","unknown"),tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode)
         total_packets += report["packet_count"]
         if total_packets>MAX_BATCH_PACKETS:
             raise ValueError(f"Combined captures contain more than {MAX_BATCH_PACKETS} packets; narrow the files before analysis")
@@ -244,6 +349,8 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full") -> dict:
     correlated.sort(key=lambda x:(-int(x["same_tuple_seen_at_multiple_points"]),-x["observation_count"],x["flow_key"]))
     return {
         "analysis_mode":"multi-point-capture-comparison" if len(reports)>1 else "single-capture-analysis",
+        "packet_detail_mode":packet_detail_mode,
+        "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
         "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
         "file_count":len(reports),"total_bytes":total_bytes,"total_packets":total_packets,
         "total_sessions_per_capture":sum(x["session_count"] for x in reports),
