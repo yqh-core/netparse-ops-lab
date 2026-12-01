@@ -105,3 +105,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [File-backed capture ingress 竞品审查](research/file_backed_capture_ingestion_competitor_review_2026-12-02.md)：GoPacket、PcapPlusPlus、Wireshark 的 reader/缓冲区所有权/重组资源边界对照，以及 NetParse 本轮输入路径改造范围和验收门禁。
 - [TCP file-backed upload ingress 推进纪要](conversations/2026-12-02_TCP_file_backed_upload_ingress_and_competitor_review.md)：记录 main 基线、feature branch、改动文件、提交、竞品证据、CI pending 状态和下一会话具体接续步骤。
+
+- [TCP file-backed ingress PR #13 最终验收与资源收益](conversations/2026-12-02_TCP_file_backed_upload_ingress_and_competitor_review.md)：合并 SHA、Python/TShark Golden/Project Integrity、10/100 MiB 实测、单次 SHA 纠偏和下一 P0 对象生命周期/服务端分页门禁。
