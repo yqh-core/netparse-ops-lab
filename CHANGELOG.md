@@ -58,3 +58,13 @@
 - 100 MiB full/on-demand completed at 82,578 packets / 66 sessions; JSON 113,981,297 B; peak RSS 1,082,085,376 B. TShark was unavailable on this runner.
 - Added competitor architecture research and a protocol-tool methodology reusable for the next protocol. See docs/research/tcp_packet_analysis_architecture_patterns_2026-12-01.md and the session handoff.
 - PR #11 merged as 3c93fd703a41773f286b5ec00f0db587f08f09be. No version bump/tag created.
+
+
+## 2026-12-01 · TCP batch response compaction and packet pagination (PR #12 merged)
+
+- On-demand batch API responses now drop correlation-only packet_signatures from session and observation records after correlation/segment_visibility is complete; inline response remains compatible.
+- Packet list pagination limits rendered DOM rows to 200 per page while search/protocol filtering still scans all packet summaries.
+- Added multi-point correlation/segment-visibility parity coverage and Node syntax checking for inline browser JavaScript.
+- Benchmarks now measure the actual single-capture analyze_capture_batch API contract. At 10 MiB, full response JSON fell 273,180,133→10,634,143 B (-96.11%) and peak RSS 1,324,126,208→128,856,064 B (-90.27%); diagnostics_only response fell 247,674,713→9,852,448 B (-96.02%) and RSS 1,210,216,448→120,324,096 B (-90.06%).
+- 100 MiB batch API/on-demand completed: 82,578 packets / 66 sessions; response JSON 97,977,988 B; peak RSS 1,033,506,816 B. TShark unavailable on that runner.
+- PR #12 merged as d516a61c8c2172a77b1aa5335c52e84e8e836ac7. No version bump/tag created.
