@@ -258,3 +258,16 @@ A repository-wide source inventory was performed before proposing a stream-reass
 - full mode 保持默认，不能未经性能、兼容和用户体验验收直接切换。
 
 PR/CI 通过前，以上只能称为实现分支，不得宣布生产通过。
+
+
+## 13. NetParse PR #7 implementation checkpoint (2026-12-01)
+
+The product-mode split is now implemented on main:
+- `full` remains default and keeps the existing payload byte comparison/reassembly contract.
+- `diagnostics_only` uses sequence interval geometry from SEQ + payload length + frame/time/flags; it preserves internal gaps, out-of-order arrivals and overlap ranges without retaining/comparing payload content.
+- Overlap is explicitly `TCP_STREAM_OVERLAP_UNVERIFIED`; identical/conflicting overlap, retransmitted byte counts, stream hashes, previews and reconstructed chunks are unavailable in this mode.
+- PCAP/PCAPNG `iter_capture()` avoids the second raw-frame list, but upload input bytes and ParsedPacket/FieldNode/report objects remain materialized.
+
+PR #7 merge: `a73e2991e4c64b6347a08ba35cbd4543a10ea80f`. Head CI: Python 3.10–3.13 each 158 passed / 2 skipped; TShark Golden value/position/frame diff 0; project-state/JSON/plaintext guard passed. Merge-commit CI is separately pending at the time of this note.
+
+**Important correction to the original market hypothesis:** Wireshark's independent TCP sequence-analysis/reassembly switches support a mode split, but NetParse's lightweight mode is not equivalent to disabling all analysis. It preserves sequence geometry. The next memory question is no longer just “reassembly on/off”; it is bounded interval complexity, per-flow/global metadata retention, full input buffering, packet/field materialization and report serialization.
