@@ -317,7 +317,7 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
             "stream_overlap_bytes": sum(x.get("overlapping_bytes", 0) or 0 for x in stream_summaries),
             "_measured_peak_rss_bytes": measured_peak_rss,
         }
-        del serialized, report, api_report, data
+        del serialized, report, api_report, capture_file
     else:
         exe = None
         try:
