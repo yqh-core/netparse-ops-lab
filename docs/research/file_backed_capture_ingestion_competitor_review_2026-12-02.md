@@ -95,3 +95,14 @@ The first PR CI run exposed an upload file-object contract mismatch: Starlette's
 Coverage was expanded to include big-endian PCAPNG with both EPB and SPB blocks, a non-zero initial cursor, truncated block trailer error handling with cursor restoration, plus single-file and batch-size HTTP 413 tests. The benchmark worker was switched from Path.read_bytes() to a file handle so that 10/100 MiB measurements exercise the file-backed path end-to-end through analyze_capture_batch. CI then found a stale cleanup variable in the worker; it now deletes the file-handle variable.
 
 Latest PR-head full test suite: Python 3.10–3.13 all passed (Parser CI run 46702269921); Project Integrity passed (46702268565). Benchmark job 142839120294 is still running in the latest verification snapshot. PR #13 is not merged yet. Do not claim memory improvement until the benchmark data is inspected.
+
+
+## 8. PR #13 最终结果与 hash/read-pass 纠偏（2026-12-02）
+
+PR #13 已合并到 main（`7dc83690389594c17d48f2bd43d8b01d6b2f5035`）。第一版 file-backed SHA 用独立的全文件 chunk pass，100 MiB 峰值 RSS 929,259,520 B 但耗时约 28.52s。随后将 SHA 更新融合至 parser 的文件读取过程，格式 magic 使用不参与 digest 的 peek，并修复 `BufferedReader.peek(4)` 返回长度可能大于 4 的边界；CI 的 bytes/file SHA equality 捕获并关闭了 probe 重复计入问题。
+
+最终同 SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`：104,857,572 B，82,578 packets，66 sessions，141 findings，response 97,977,988 B，packet JSON 80,589,778 B，peak RSS 928,370,688 B，21.699772s / 3,805.48 pps。PR #12 old mainline same sample：RSS 1,033,506,816 B、21.544068s / 3,832.98 pps。RSS -105,136,128 B（-10.17%），elapsed +0.155704s（+0.72%），response size/output semantics unchanged。TShark absent on this 100 MiB benchmark runner; no TShark parity claim for this size.
+
+Validation: Parser CI 46704236041 Python 3.10–3.13 pass + TShark Golden 4.6.6 sample replay pass; Project Integrity 46704236074 pass; benchmark 142846126959 pass. Merge-main parser run 46705032337 had four Python jobs pass with benchmark still running at state update; Project Integrity 46705032068 pass.
+
+The result removes the additional full-upload bytes copy only. `ParsedPacket` and `analyze_sessions` flow lists still retain full packet objects; packet summary response remains ~80.6 MB; current pager limits DOM only; server-side page store/cursor, object lifetime reduction, per-flow/global OOO and interval caps, explicit incomplete evidence, offline/live lifecycle and process cleanup remain open. 500 MiB unsupported.
