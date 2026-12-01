@@ -219,7 +219,8 @@ def test_file_backed_pcapng_iterator_matches_bytes_for_enhanced_packet_block():
     padded = frame + bytes((-len(frame)) % 4)
     epb_length = 32 + len(padded)
     epb = (
-        b"\x06\x00\x00\x00" + struct.pack("<IIIII", epb_length, 0, 0, 1_000_000, len(frame))
+        b"\x06\x00\x00\x00" + struct.pack("<I", epb_length)
+        + struct.pack("<IIIII", 0, 0, 1_000_000, len(frame), len(frame))
         + padded + struct.pack("<I", epb_length)
     )
     capture = shb + idb + epb
