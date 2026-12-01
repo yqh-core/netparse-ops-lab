@@ -123,3 +123,21 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
     assert profile["field_tree_json_bytes"] > 0
     assert profile["packet_metadata_without_fields_json_bytes"] > 0
     assert 0 < profile["field_tree_share_of_report_ratio"] <= 1
+
+
+def test_inline_and_on_demand_packet_details_preserve_tcp_evidence_and_reduce_report():
+    from pathlib import Path
+    from tools.tcp_scale_poc import worker
+
+    capture = Path("samples/tcp_ops_lab.pcap").resolve()
+    for engine in ("python_full", "python_diagnostics_only"):
+        inline = worker(engine, capture, timeout=60, packet_detail_mode="inline")
+        on_demand = worker(engine, capture, timeout=60, packet_detail_mode="on_demand")
+        assert inline["packet_count"] == on_demand["packet_count"]
+        assert inline["session_count"] == on_demand["session_count"]
+        assert inline["tcp_packet_count"] == on_demand["tcp_packet_count"]
+        assert inline["non_stream_finding_counts"] == on_demand["non_stream_finding_counts"]
+        assert inline["stream_finding_counts"] == on_demand["stream_finding_counts"]
+        assert on_demand["report_bytes"] < inline["report_bytes"]
+        assert inline["report_components"]["field_node_count"] > 0
+        assert on_demand["report_components"]["field_node_count"] == 0
