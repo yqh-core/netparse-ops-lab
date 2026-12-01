@@ -72,3 +72,5 @@ jobs:
           python -m pip install -e ".[web,test]"
       - name: Benchmark full vs diagnostics-only on deterministic 10 MiB PCAP
         run: python tools/tcp_scale_poc.py --sizes-mib 10 --mode-comparison --output-dir artifacts/tcp-mode-benchmark
+      - name: Benchmark inline fields vs selected-frame on-demand details
+        run: python tools/tcp_scale_poc.py --sizes-mib 10 --packet-detail-comparison --output-dir artifacts/tcp-packet-detail-benchmark
