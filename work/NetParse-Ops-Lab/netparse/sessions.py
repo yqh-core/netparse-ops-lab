@@ -273,7 +273,7 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
                     rst_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","timestamp":p.timestamp,"seq":m["seq"],"ack":m["ack"]})
                 if "FIN" in flags:
                     fins.append(p.index)
-                    fin_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}"})
+                    fin_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","timestamp":p.timestamp,"seq":m["seq"],"fin_seq":(int(m["seq"])+int(m["payload_length"])+int("SYN" in flags))&0xffffffff})
 
                 # Exact duplicate segment signature; payload hash is computed over the full captured payload,
                 # not just the 256-byte UI preview.
@@ -623,6 +623,41 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
                 close_detail="Both endpoints sent FIN (orderly close observed)." if both_fin else "FIN observed from one endpoint only; this can be a half-close or an incomplete capture."
                 findings.append(_finding("info","TCP_FIN_CLOSE","TCP FIN close observed",close_detail,"Check FIN acknowledgments in both directions and whether application data completed before close.",fins))
 
+            # Compare FIN sequence position with payload sequence ranges, separately
+            # from packet-file order. A FIN may be captured before earlier data that
+            # was reordered on the path or by a multi-interface capture merge.
+            fin_capture_order_reversed = set()
+            data_after_fin_candidates = set()
+            for fin in fin_events:
+                fin_sender = fin["sender"]
+                fin_seq = int(fin["fin_seq"])
+                for p, src, dst, m in items:
+                    if f"{src[0]}:{src[1]}" != fin_sender or int(m["payload_length"]) <= 0:
+                        continue
+                    payload_start_delta = _seq_delta(int(m["seq"]), fin_seq)
+                    payload_end = (int(m["seq"]) + int(m["payload_length"])) & 0xffffffff
+                    payload_end_delta = _seq_delta(payload_end, fin_seq)
+                    if p.index != fin["packet"] and (payload_start_delta >= 0 or payload_end_delta > 0):
+                        data_after_fin_candidates.add(p.index)
+                    elif p.index > fin["packet"] and payload_start_delta < 0 and payload_end_delta <= 0:
+                        fin_capture_order_reversed.add((fin["packet"], p.index))
+
+            fin_capture_order_reversed = [list(pair) for pair in sorted(fin_capture_order_reversed)]
+            data_after_fin_candidates = sorted(data_after_fin_candidates)
+            if fin_capture_order_reversed:
+                related = sorted({x for pair in fin_capture_order_reversed for x in pair})
+                findings.append(_finding(
+                    "info", "TCP_FIN_CAPTURE_ORDER_REVERSED", "FIN appeared before earlier sequence-space data in capture order",
+                    f"Capture-file order shows FIN packet(s) before later-recorded payload packet(s) whose sequence ranges end at or before the FIN sequence: {fin_capture_order_reversed}. The sequence ranges are consistent with the payload preceding FIN; this is an observation-order anomaly, not evidence that the peer received FIN first.",
+                    "Inspect the packet list and both observation directions. For merged TAP/interface captures, verify timestamp synchronization and packet ordering before attributing the behavior to the endpoint or TCP stack.",
+                    related))
+            if data_after_fin_candidates:
+                findings.append(_finding(
+                    "warning", "TCP_DATA_AFTER_FIN_CANDIDATE", "Payload sequence range extends beyond an observed FIN",
+                    f"Payload packet(s) {data_after_fin_candidates} have sequence ranges at or beyond an observed FIN sequence in the same direction. This is a candidate only; connection-generation ambiguity, capture merging, retransmissions and sequence-space wrap must be excluded.",
+                    "Compare the exact sequence ranges and FIN acknowledgment at both endpoints. Check whether the capture combines multiple interfaces or reused 4-tuples, then correlate endpoint TCP/application logs. Do not label this an endpoint protocol violation from one capture alone.",
+                    sorted(set(data_after_fin_candidates + [x["packet"] for x in fin_events]))))
+
             # Path / MTU context is descriptive unless direct ICMP PMTU evidence is implemented.
             mss_excess=[]
             for p,src,dst,m in items:
@@ -711,6 +746,7 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
                 "max_ip_packet_size_by_sender":{f"{ip}:{port}":v for (ip,port),v in max_ip_packet_size_by_sender.items()},
                 "zero_window_events":zero_windows,"window_update_events":window_updates,"zero_window_probe_candidates":zero_window_probe_candidates,
                 "reset_packets":resets,"reset_events":rst_events,"fin_packets":fins,"fin_events":fin_events,
+                "fin_capture_order_reversed":fin_capture_order_reversed,"data_after_fin_candidates":data_after_fin_candidates,
                 "retransmission_candidates":retrans,"sequence_gap_events":sequence_gap_events,"sequence_overlap_events":overlap_events,
                 "duplicate_ack_candidates":dupacks,"duplicate_ack_events":duplicate_ack_events,
                 "duplicate_ack_decisions":duplicate_ack_decisions if include_ack_decisions else [],

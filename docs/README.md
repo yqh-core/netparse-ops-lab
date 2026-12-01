@@ -94,3 +94,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP 逐帧 ACK 归因与重组模式复核纪要](conversations/2026-12-01_TCP逐帧ACK归因与重组模式复核.md)：记录新逐帧状态机证据、同帧对拍类别、内存边界和现有 API/CLI/UI 重组消费者合同。
 
 - [TCP diagnostics-only 与惰性抓包读取推进纪要](conversations/2026-12-01_TCP诊断模式与惰性抓包读取推进.md)：PR #6 的序列几何诊断、惰性 PCAP/PCAPNG 读取、CI 失败修正、内存边界与下一阶段验收。
+
+- [TCP FIN 文件顺序与序列空间诊断证据](research/market_signal_evidence_2026-11-30.md)；当前实现与验收状态见 [FIN 诊断推进纪要](conversations/2026-12-01_TCP_FIN文件顺序与序列空间诊断推进.md)。
