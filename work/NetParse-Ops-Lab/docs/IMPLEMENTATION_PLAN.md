@@ -234,3 +234,8 @@ Exact-head validation is pending after a correction that serializes FIN frame pa
 PR #8 merge commit `16116ffd6e7686c7984b85de9bba8675a30933b3`. Merge Parser CI run `46561433478`: Python 3.10–3.13 each 162 passed / 2 skipped; TShark Golden value/position/frame diff 0. Project integrity run `46561433439` passed. PR #7 merge commit `a73e2991` also passed: 158 passed / 2 skipped per Python version, Golden diff 0, integrity passed.
 
 The next implementation task is not another CI-only change: benchmark full vs diagnostics_only on identical deterministic 10/100 MiB PCAPs, then design the file-backed bounded pipeline. Keep original authorized field PCAPs local for 78 duplicate-ACK attribution. Do not claim 500 MiB support until measured.
+
+
+### Next P0 — full vs diagnostics-only benchmark
+
+The scale harness now has `--mode-comparison` and uses the actual `analyze_capture` service path for both modes, including JSON report serialization in the measured process. It records elapsed time, peak RSS, report bytes, packet/session/TCP packet counts, non-stream finding counts and stream finding counts. Mainline CI runs one 10 MiB comparison after the Python matrix; 100 MiB remains a deliberate follow-up after reviewing 10 MiB. No 500 MiB benchmark until the input/packet/report pipeline is bounded.
