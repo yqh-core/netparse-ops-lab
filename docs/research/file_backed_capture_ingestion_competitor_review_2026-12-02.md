@@ -87,3 +87,11 @@ PR #12 已将 on-demand 100 MiB batch response 压缩到 97,977,988 B，并将 F
 7. browser 是否只请求当前列表窗口。
 
 每层都需要独立的 ownership contract、resource ceiling、parity tests 和 benchmark。不能因为第 2 层逐条 yield 就宣称 1–7 层都已 bounded。
+
+## 7. CI-driven corrections and current validation (2026-12-02)
+
+The first PR CI run exposed an upload file-object contract mismatch: Starlette's upload handle supported the seek/tell operations used for size calculation, but its advisory seekable() flag evaluated false. The reader now validates capability through the actual tell/seek operations. The regression is covered by the existing TestClient upload and batch tests.
+
+Coverage was expanded to include big-endian PCAPNG with both EPB and SPB blocks, a non-zero initial cursor, truncated block trailer error handling with cursor restoration, plus single-file and batch-size HTTP 413 tests. The benchmark worker was switched from Path.read_bytes() to a file handle so that 10/100 MiB measurements exercise the file-backed path end-to-end through analyze_capture_batch. CI then found a stale cleanup variable in the worker; it now deletes the file-handle variable.
+
+Latest PR-head full test suite: Python 3.10–3.13 all passed (Parser CI run 46702269921); Project Integrity passed (46702268565). Benchmark job 142839120294 is still running in the latest verification snapshot. PR #13 is not merged yet. Do not claim memory improvement until the benchmark data is inspected.
