@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #13 is open on feat/file-backed-pcap-ingress-2026-12-02 (head 227841dbe196627a4117158138596abf5fa4baf5; base 81f1db04bb6f9101fe1c1d36856c8473c535690a). Python 3.10–3.13 complete test-suite jobs all succeeded on latest PR-head run 46702269921; Project Integrity 46702268565 succeeded. The workflow tcp-mode-benchmark (10/100 MiB) job is still running, so merge and benchmark acceptance remain pending. File-backed classic PCAP/PCAPNG readers, incremental SHA, file-handle API paths, parity tests, big-endian EPB/SPB and truncation cursor tests, and 413 limit tests are committed. This removes only the extra full-upload bytes copy; ParsedPacket/session/payload retention and the old ~1.03 GB 100 MiB RSS remain unresolved until measured. No 500 MiB claim.",
-    "next_action": "1) Inspect latest PR #13 benchmark job 142839120294; compare same SHA output/count/findings/parity, actual peak RSS, wall time and report bytes; fix regressions and rerun. 2) Confirm PR Parser CI and Project Integrity checks for head 227841dbe196627a4117158138596abf5fa4baf5; if green and benchmark evidence acceptable, merge PR #13. 3) On merged main, update PROJECT_STATE.json and docs with merge SHA and final CI/benchmark numbers. 4) Continue TCP P0 packet-summary schema audit and true server-side cursor/chunk paging; do not confuse DOM pager with response/memory bounds. 5) Shorten ParsedPacket/payload object lifetime via a minimal session-facts contract, preserve full vs diagnostics semantics. 6) Bound per-flow/global sequence intervals, OOO bytes/segments and active flows; every eviction/flush emits visible incomplete evidence. 7) Separate offline EOF flush from live idle/closed-flow grace; test FIN/RST late packets, tuple reuse, out-of-order and long-flow soak. 8) TShark timeout/cancel/reap/temp cleanup. TCP only; no 500 MiB claim.",
+    "current_work_package_status": "IN_PROGRESS — PR #13 MERGED to main at 7dc83690389594c17d48f2bd43d8b01d6b2f5035. File-backed classic PCAP/PCAPNG reader, UploadFile.file API paths, and single-pass SHA-256 are now in main. PR-head Python 3.10–3.13 full test matrix and TShark Golden sample replay passed (Parser CI 46704236041); Project Integrity passed (46704236074); 10/100 MiB benchmark job 142846126959 passed. Same-SHA near-100 MiB run: 82,578 packets, 66 sessions, 141 findings, 97,977,988 B JSON, peak RSS 928,370,688 B, 21.699772 s / 3,805.48 pps. Compared with prior mainline same corpus 1,033,506,816 B RSS / 21.544068 s: RSS reduced 105,136,128 B (10.17%), elapsed +0.156 s (+0.72%), response unchanged. TShark unavailable on the 100 MiB benchmark runner, so large-file TShark parity is not claimed. Post-merge main Parser CI 46705032337: four Python-version jobs passed; its benchmark stage is/was running at state sync. Remaining P0: ParsedPacket/session/payload retention, 80.6 MB packet-summary response, and real server-side paging. No 500 MiB claim.",
+    "next_action": "1) Confirm post-merge main Parser CI run 46705032337 and Project Integrity 46705032068 (already green for integrity; four Python suite jobs green; benchmark stage must finish). 2) Create the next TCP-only P0 work package to reduce ParsedPacket lifetime: separate compact packet-summary records from the minimal packet facts required by analyze_sessions; keep payload bytes only where full stream reconstruction requires them; preserve existing inline compatibility. Benchmark object counts/RSS with exact findings/session/stream parity. 3) Replace the current 200-row DOM-only pager with a genuine response/page contract: page 1 only in API output, bounded page fetch, stable analysis identifier/cursor, bounded TTL/size and cleanup for server-side report storage; preserve selected-frame on-demand decode and multi-point findings. Audit deploy/runtime assumptions before selecting temp-file vs process cache. 4) Add per-flow AND global limits for intervals, out-of-order bytes/segments and active flows; every cap/eviction emits explicit incomplete evidence. 5) Separate offline EOF flush from live idle/closed-flow grace; test FIN/RST late payload, 4-tuple reuse, out-of-order and long-flow soak. 6) Add TShark timeout/cancel/reap/temp cleanup. TCP only; no other protocols; no 500 MiB claim.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "2026-12-02: PR #13 open. Starting main 81f1db04; no open PRs before this work. File-backed ingress added: seekable stream PCAP/PCAPNG; UploadFile.file used by single/batch; chunked SHA/size; per-file/batch/packet ceilings preserved. Added bytes/file service parity, PCAPNG big-endian EPB and SPB, truncation/cursor restore, API 413 tests. First CI caught UploadFile seekable() reporting false despite working seek/tell; advisory check removed and real operations relied upon. Benchmark worker migrated from read_bytes() to file handle, then stale cleanup variable corrected. Latest PR-head Python 3.10/3.11/3.12/3.13 full suite jobs succeeded on run 46702269921; Project Integrity 46702268565 succeeded. 10/100MiB benchmark job 142839120294 still running; PR not merged. This only removes extra whole-file bytes duplicate; ParsedPacket/session/payload retention remains. No RSS gain claim until benchmark result."
+        "current_session_result": "2026-12-02: PR #13 merged to main as 7dc83690389594c17d48f2bd43d8b01d6b2f5035 (PR head 4b2b4dab8818ab3cca0416a1dac33c6d839922e6). The API no longer reads every upload into bytes; classic PCAP record and PCAPNG block reader consumes seekable file handles, while SHA256 is computed in that same parser read pass (format peek excluded from digest). Per-file 100MiB, batch 200MiB, 8-file and packet ceilings retained. Tests: Python 3.10–3.13 full suite passed, TShark Golden 4.6.6 sample replay passed, Project Integrity/plaintext guard passed, bytes/file parity includes classic PCAP, PCAPNG little/big endian EPB/SPB, truncation/cursor restore and API 413. Final 100MiB same SHA f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0: 82,578 packets, 66 sessions, 141 findings, response 97,977,988B unchanged, peak RSS 928,370,688B (old main 1,033,506,816B; -105,136,128B / -10.17%), runtime 21.699772s vs 21.544068s (+0.72%), 3,805.48 vs 3,832.98 pps. TShark unavailable for 100MiB benchmark; no large-capture TShark parity claim. Key residual P0: ParsedPacket list/session/payload retention, 80,589,778B packet summary JSON, DOM-only pager, and per-flow/global reassembly resource caps. No 500MiB support."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "PR #11 and #12 MERGED — on-demand per-packet details, post-correlation signature compaction and 200-row UI pagination validated. Actual batch API 10 MiB response reduced ~96.0–96.1% and RSS ~90.1–90.3%, findings/correlation parity true. 100 MiB actual batch API run passed (97.98 MB JSON / 1.03 GB RSS). Next focus is packet summary contract and server-side paging, then file-backed/bounded input and TCP per-flow/global resource ceilings. 500 MiB remains unsupported."
+      "TCP-SCALE-POC-01": "PR #11, #12, #13 MERGED. PR #13 file-backed ingress removed the additional full-upload bytes copy and single-pass hashing. Same-SHA 100MiB result: RSS down 10.17% (1,033,506,816→928,370,688 B) with +0.72% elapsed (21.544→21.700s), output/finding parity unchanged. Main Parser merge CI pending only benchmark at last sync; four Python suite jobs and Project Integrity passed. Next TCP P0 is packet-summary/ParsedPacket lifetime plus true server page API; then per-flow/global state limits. 500MiB unsupported."
     },
     "latest_session_memo": "docs/conversations/2026-12-02_TCP_file_backed_upload_ingress_and_competitor_review.md",
-    "latest_sync_commit": "227841dbe196627a4117158138596abf5fa4baf5 (PR #13 head; CI feedback fixes and expanded coverage)",
+    "latest_sync_commit": "7dc83690389594c17d48f2bd43d8b01d6b2f5035",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -345,8 +345,19 @@
       "merge_parser_run_id": 46562811865,
       "merge_integrity_run_id": 46562811868
     },
-    "active_test_branch": "feat/file-backed-pcap-ingress-2026-12-02",
+    "active_test_branch": "main",
     "recent_pull_requests": [
+      {
+        "number": 13,
+        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/13",
+        "merge_commit_sha": "7dc83690389594c17d48f2bd43d8b01d6b2f5035",
+        "status": "MERGED / Parser CI 3.10–3.13 PASS / Project Integrity PASS / 10+100 MiB benchmark PASS",
+        "parser_run_id": 46704236041,
+        "project_integrity_run_id": 46704236074,
+        "benchmark_job_id": 142846126959,
+        "merge_parser_run_id": 46705032337,
+        "merge_integrity_run_id": 46705032068
+      },
       {
         "number": 2,
         "url": "https://github.com/yqh-core/netparse-ops-lab/pull/2",
@@ -416,13 +427,16 @@
     "latest_pr": {
       "number": 13,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/13",
-      "head": "227841dbe196627a4117158138596abf5fa4baf5",
+      "head": "4b2b4dab8818ab3cca0416a1dac33c6d839922e6",
       "base": "81f1db04bb6f9101fe1c1d36856c8473c535690a",
-      "status": "OPEN / latest Python 3.10–3.13 matrix passed; Project Integrity passed; 10/100 MiB file-backed benchmark running; NOT MERGED",
+      "merge_commit_sha": "7dc83690389594c17d48f2bd43d8b01d6b2f5035",
+      "status": "MERGED / Python 3.10–3.13 PASS / TShark Golden sample replay PASS / Project Integrity PASS / 10+100 MiB benchmark PASS; 100 MiB TShark comparator unavailable",
       "work_package": "TCP-SCALE-POC-01",
-      "parser_run_id": 46702269921,
-      "project_integrity_run_id": 46702268565,
-      "benchmark_job_id": 142839120294
+      "parser_run_id": 46704236041,
+      "project_integrity_run_id": 46704236074,
+      "benchmark_job_id": 142846126959,
+      "merge_parser_run_id": 46705032337,
+      "merge_integrity_run_id": 46705032068
     },
     "tcp_packet_detail_2026_12_01": {
       "status": "MERGED",
@@ -523,7 +537,36 @@
     },
     "ci_status": {
       "as_of": "2026-12-02",
-      "current_branch_status": "PR #13 head 227841dbe196627a4117158138596abf5fa4baf5: Python 3.10–3.13 complete test-suite jobs success (run 46702269921); Project Integrity success (run 46702268565); 10/100 MiB file-backed batch benchmark job 142839120294 still in progress; PR open and unmerged."
+      "current_branch_status": "PR #13 merged as 7dc83690389594c17d48f2bd43d8b01d6b2f5035. PR-head Parser CI 46704236041 passed Python 3.10–3.13, including TShark Golden sample replay; Project Integrity 46704236074 passed; benchmark 142846126959 passed. Post-merge main Parser CI 46705032337: four Python jobs passed; benchmark job 142849078584 was in progress at documentation sync. Post-merge Project Integrity 46705032068 passed."
+    },
+    "tcp_file_backed_ingress_2026_12_02": {
+      "capture_bytes": 104857572,
+      "packets": 82578,
+      "sessions": 66,
+      "tcp_packets": 82578,
+      "findings": 141,
+      "sha256": "f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0",
+      "report_json_bytes": 97977988,
+      "packet_json_bytes": 80589778,
+      "session_json_bytes": 16528296,
+      "correlated_flow_json_bytes": 850121,
+      "field_nodes": 0,
+      "component_profile_seconds": 10.923607,
+      "elapsed_seconds": 21.699772,
+      "packets_per_second": 3805.48,
+      "peak_rss_bytes": 928370688,
+      "tshark_large_capture_available": false,
+      "baseline_comparison": {
+        "baseline_elapsed_seconds": 21.544068,
+        "elapsed_delta_seconds": 0.15570400000000006,
+        "elapsed_delta_percent": 0.723,
+        "baseline_packets_per_second": 3832.98,
+        "packets_per_second_delta": -27.5,
+        "baseline_peak_rss_bytes": 1033506816,
+        "peak_rss_reduction_bytes": 105136128,
+        "peak_rss_reduction_percent": 10.173,
+        "response_bytes_delta": 0
+      }
     }
   },
   "project_controls": {
@@ -626,7 +669,7 @@
       "D6": "Every new session verifies the working tree is inside WSL and that the plaintext gate passes before doing product work."
     },
     "reference_document": "docs/22_仓库明文与WSL工作纪律.md",
-    "latest_feature_branch": "feat/file-backed-pcap-ingress-2026-12-02",
+    "latest_feature_branch": "feat/file-backed-pcap-ingress-2026-12-02 (MERGED)",
     "latest_feature_branch_base": "81f1db04bb6f9101fe1c1d36856c8473c535690a"
   },
   "ci_status": {
