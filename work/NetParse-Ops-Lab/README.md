@@ -50,3 +50,6 @@ Feature branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` preserves `full` as
 PR #6 (<https://github.com/yqh-core/netparse-ops-lab/pull/6>) adds an explicit `diagnostics_only` mode while keeping full byte-stream reconstruction as the default. The mode retains TCP session/ACK/SACK/window findings and computes sequence geometry (gaps, out-of-order and overlap ranges) from SEQ + payload length + frame/time metadata, without retaining/comparing payload bytes. Overlaps are explicitly unverified; no retransmission/conflict content verdict, stream hash or reconstructed chunks are emitted. It also adds lazy PCAP/PCAPNG record iteration and 256-byte frame previews.
 
 The first CI pass caught a stale batch-REST test expectation (`not_requested` vs the corrected `sequence_diagnostics_only` status). The test was fixed in commit `4667b7b`; the new matrix is running. Do not claim CI green or 500 MiB memory fixed until evidence lands. API input and ParsedPacket/report retention remain materialized.
+
+
+PR #6 was closed unmerged due to branch divergence/CLI-history conflict. The same content tree is rebased onto current main in PR #7: <https://github.com/yqh-core/netparse-ops-lab/pull/7>. Identical-tree validation passed Python 3.10–3.13 (158 passed / 2 skipped each), TShark Golden diff 0 and project integrity guard; PR #7's own checks remain the merge gate.
