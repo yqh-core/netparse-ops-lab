@@ -46,9 +46,10 @@ def test_local_api_health_sample_and_uploaded_capture():
         diag_session=diag_report['sessions'][0]
         assert diag_session['handshake']==default_session['handshake']
         assert diag_session['duplicate_ack_events']==default_session['duplicate_ack_events']
-        assert diag_session['stream_analysis']['status']=='not_requested'
-        assert diag_session['stream_analysis']['directions']=={}
-        assert 'not requested' in diag_session['stream_analysis']['reason'].lower()
+        assert diag_session['stream_analysis']['status']=='sequence_diagnostics_only'
+        assert diag_session['stream_analysis']['directions']
+        assert all(d['payload_retained'] is False for d in diag_session['stream_analysis']['directions'].values())
+        assert 'without retaining or comparing payload bytes' in diag_session['stream_analysis']['reason'].lower()
         assert isinstance(diag_report['packets'][0]['frame_hex_truncated'], bool)
         assert len(diag_report['packets'][0]['frame_hex'].split())<=256
 
