@@ -36,3 +36,6 @@ TCP follow-up branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01
 
 
 PR #5 (`9f2755fc`) merged the opt-in frame-level duplicate-ACK decision attribution and API/CLI/UI stream-reassembly consumer audit. CI passed Python 3.10–3.13 (151 passed, 2 skipped each), Golden diff 0 and project integrity/plaintext guard. Original authorized field PCAPs are still required to close the historical 78 frame deltas.
+
+
+Current TCP follow-up branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` keeps full byte-stream reconstruction as the default and adds an explicit diagnostics-only mode plus lazy PCAP/PCAPNG record iteration. PR and CI validation are pending; this is a first-stage memory reduction, not a complete streaming parser.
