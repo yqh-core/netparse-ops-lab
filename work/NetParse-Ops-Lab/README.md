@@ -43,3 +43,10 @@ Consumer inventory: service returns full session reports; REST and CLI serialize
 ### TCP diagnostics-only / lazy capture follow-up (2026-12-01)
 
 Feature branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` preserves `full` as the default and adds explicit `diagnostics_only` REST/batch/sample/CLI/Web selection. It skips TCP byte-stream reconstruction, drops per-packet payload byte copies, caps raw frame preview to 256 bytes, returns `stream_analysis.status=not_requested`, and uses a lazy PCAP/PCAPNG iterator while retaining the legacy list API. CI is pending. It does not solve the full 500 MiB memory issue because the uploaded bytes and parsed packet/report objects are still retained; the 100 MiB file cap is unchanged.
+
+
+### TCP follow-up: payload-free sequence diagnostics (2026-12-01)
+
+PR #6 (<https://github.com/yqh-core/netparse-ops-lab/pull/6>) adds an explicit `diagnostics_only` mode while keeping full byte-stream reconstruction as the default. The mode retains TCP session/ACK/SACK/window findings and computes sequence geometry (gaps, out-of-order and overlap ranges) from SEQ + payload length + frame/time metadata, without retaining/comparing payload bytes. Overlaps are explicitly unverified; no retransmission/conflict content verdict, stream hash or reconstructed chunks are emitted. It also adds lazy PCAP/PCAPNG record iteration and 256-byte frame previews.
+
+The first CI pass caught a stale batch-REST test expectation (`not_requested` vs the corrected `sequence_diagnostics_only` status). The test was fixed in commit `4667b7b`; the new matrix is running. Do not claim CI green or 500 MiB memory fixed until evidence lands. API input and ParsedPacket/report retention remain materialized.
