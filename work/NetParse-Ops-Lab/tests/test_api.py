@@ -80,7 +80,7 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert batch_diagnostics.status_code==200
         assert batch_diagnostics.json()['multi_point_flow_count']==1
         assert all(
-            session['stream_analysis']['status']=='not_requested'
+            session['stream_analysis']['status']=='sequence_diagnostics_only'
             for capture in batch_diagnostics.json()['captures']
             for session in capture['sessions']
         )
