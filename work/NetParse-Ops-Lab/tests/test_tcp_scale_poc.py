@@ -62,3 +62,25 @@ def test_generated_capture_is_deterministic_and_decodable(tmp_path: Path):
         for finding in reused[1]["findings"]
     )
     assert reused[1]["reset_packets"]
+
+
+
+def test_full_vs_diagnostics_benchmark_worker_compares_same_capture_modes(tmp_path: Path):
+    from tools.tcp_scale_poc import worker
+
+    capture = tmp_path / "mode-compare.pcap"
+    generated = write_pcap(capture, 32 * 1024, payload_size=256)
+
+    full = worker("python_full", capture, timeout=60)
+    diagnostics = worker("python_diagnostics_only", capture, timeout=60)
+
+    assert full["tcp_analysis_mode"] == "full"
+    assert diagnostics["tcp_analysis_mode"] == "diagnostics_only"
+    assert full["packet_count"] == diagnostics["packet_count"] == generated["packets"]
+    assert full["session_count"] == diagnostics["session_count"]
+    assert full["tcp_packet_count"] == diagnostics["tcp_packet_count"]
+    assert full["non_stream_finding_counts"] == diagnostics["non_stream_finding_counts"]
+    assert full["report_bytes"] > 0
+    assert diagnostics["report_bytes"] > 0
+    assert full["peak_rss_bytes"] > 0
+    assert diagnostics["peak_rss_bytes"] > 0

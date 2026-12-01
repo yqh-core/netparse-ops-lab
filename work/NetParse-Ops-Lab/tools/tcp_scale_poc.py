@@ -204,17 +204,40 @@ def peak_rss_bytes():
 
 def worker(engine: str, path: Path, timeout: int) -> dict:
     started = time.perf_counter()
-    if engine == "python":
-        from netparse.pcap import read_capture
-        from netparse.decoder import decode_packet
-        from netparse.sessions import analyze_sessions
+    if engine in {"python", "python_full", "python_diagnostics_only"}:
+        from collections import Counter
+        from netparse.service import analyze_capture
 
+        mode = "diagnostics_only" if engine == "python_diagnostics_only" else "full"
         data = path.read_bytes()
-        capture = read_capture(data)
-        parsed = [decode_packet(packet) for packet in capture]
-        sessions = analyze_sessions(parsed)
-        result = {"packet_count": len(parsed), "session_count": len(sessions),
-                  "tcp_packet_count": sum(1 for packet in parsed if packet.tcp)}
+        report = analyze_capture(data, path.name, tcp_mode=mode)
+        # Include JSON serialization in the measurement: this is part of the
+        # real REST response path and can materially increase peak memory.
+        serialized = json.dumps(report, ensure_ascii=False, separators=(",", ":"))
+        findings = Counter(
+            finding.get("code", "UNKNOWN")
+            for session in report.get("sessions", [])
+            for finding in session.get("findings", [])
+        )
+        stream_codes = {k: v for k, v in sorted(findings.items()) if k.startswith("TCP_STREAM_")}
+        non_stream_codes = {k: v for k, v in sorted(findings.items()) if not k.startswith("TCP_STREAM_")}
+        stream_summaries = [
+            session.get("stream_analysis", {}).get("summary") or {}
+            for session in report.get("sessions", [])
+        ]
+        result = {
+            "packet_count": report["packet_count"],
+            "session_count": report["session_count"],
+            "tcp_packet_count": sum(1 for packet in report.get("packets", []) if packet.get("tcp")),
+            "tcp_analysis_mode": mode,
+            "finding_count": sum(findings.values()),
+            "non_stream_finding_counts": non_stream_codes,
+            "stream_finding_counts": stream_codes,
+            "report_bytes": len(serialized.encode("utf-8")),
+            "stream_gap_regions": sum(x.get("gap_regions", 0) or 0 for x in stream_summaries),
+            "stream_overlap_bytes": sum(x.get("overlapping_bytes", 0) or 0 for x in stream_summaries),
+        }
+        del serialized, report, data
     else:
         exe = None
         try:
@@ -280,7 +303,8 @@ def main():
     parser.add_argument("--sizes-mib", nargs="+", type=int, default=[10, 100, 500])
     parser.add_argument("--payload-size", type=int, default=1200)
     parser.add_argument("--timeout", type=int, default=900)
-    parser.add_argument("--worker", choices=["python", "tshark"])
+    parser.add_argument("--mode-comparison", action="store_true", help="compare full vs payload-free TCP diagnostics using the same generated captures")
+    parser.add_argument("--worker", choices=["python", "python_full", "python_diagnostics_only", "tshark"])
     parser.add_argument("--input", type=Path)
     args = parser.parse_args()
     if args.worker:
@@ -291,21 +315,42 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     report = {"poc": "TCP-SCALE-POC-01", "python": sys.version,
               "platform": sys.platform, "machine": machine_context(),
-              "results": []}
+              "mode_comparison": args.mode_comparison, "results": []}
     for size in args.sizes_mib:
         capture_path = args.output_dir / f"tcp-scale-{size}MiB.pcap"
         generated = write_pcap(capture_path, size * 1024 * 1024, args.payload_size)
         item = {"generated": generated, "engines": {}}
-        for engine in ("python", "tshark"):
+        for engine in (("python_full", "python_diagnostics_only", "tshark") if args.mode_comparison else ("python", "tshark")):
             try:
                 item["engines"][engine] = run_isolated(engine, capture_path, args.timeout)
             except Exception as exc:
                 item["engines"][engine] = {"status": "UNAVAILABLE_OR_FAILED",
                                            "error": str(exc)}
-        py = item["engines"].get("python", {})
+        py = item["engines"].get("python_full", item["engines"].get("python", {}))
         ts = item["engines"].get("tshark", {})
         if "packet_count" in py and "packet_count" in ts:
             item["packet_count_parity"] = py["packet_count"] == ts["packet_count"]
+        if args.mode_comparison:
+            full = item["engines"].get("python_full", {})
+            diag = item["engines"].get("python_diagnostics_only", {})
+            if "packet_count" in full and "packet_count" in diag:
+                item["mode_comparison"] = {
+                    "packet_count_parity": full["packet_count"] == diag["packet_count"],
+                    "session_count_parity": full["session_count"] == diag["session_count"],
+                    "tcp_packet_count_parity": full["tcp_packet_count"] == diag["tcp_packet_count"],
+                    "non_stream_finding_parity": full["non_stream_finding_counts"] == diag["non_stream_finding_counts"],
+                    "peak_rss_reduction_bytes": full["peak_rss_bytes"] - diag["peak_rss_bytes"],
+                    "peak_rss_reduction_ratio": round((full["peak_rss_bytes"] - diag["peak_rss_bytes"]) / full["peak_rss_bytes"], 6) if full.get("peak_rss_bytes") else None,
+                    "elapsed_reduction_seconds": round(full["elapsed_seconds"] - diag["elapsed_seconds"], 6),
+                    "report_size_reduction_bytes": full["report_bytes"] - diag["report_bytes"],
+                    "report_size_reduction_ratio": round((full["report_bytes"] - diag["report_bytes"]) / full["report_bytes"], 6) if full.get("report_bytes") else None,
+                    "full_stream_findings": full.get("stream_finding_counts", {}),
+                    "diagnostics_stream_findings": diag.get("stream_finding_counts", {}),
+                    "full_stream_gap_regions": full.get("stream_gap_regions"),
+                    "diagnostics_stream_gap_regions": diag.get("stream_gap_regions"),
+                    "full_overlap_bytes": full.get("stream_overlap_bytes"),
+                    "diagnostics_overlap_bytes": diag.get("stream_overlap_bytes"),
+                }
         report["results"].append(item)
     report_path = args.output_dir / "report.json"
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
