@@ -150,3 +150,104 @@ def test_service_diagnostics_mode_drops_payload_byte_buffers_but_full_mode_keeps
     assert observed[1]["mode"] == "diagnostics_only"
     assert all(n == 0 for n in observed[1]["payload_bytes"])
     assert max(observed[1]["frame_hex_bytes"]) <= 256
+
+
+
+def test_on_demand_packet_summary_and_selected_frame_detail_round_trip():
+    with TestClient(app) as client:
+        data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+        inline=client.get('/api/sample').json()
+        full_pos=next(i for i,p in enumerate(inline['packets'])
+                      if p.get('tcp') and p['tcp'].get('window_effective') is not None)
+        full_packet=inline['packets'][full_pos]
+        session=next(s for s in inline['sessions']
+                     if s['first_packet']<=full_packet['index']<=s['last_packet'])
+        sender=f"{full_packet['ip']['src']}:{full_packet['tcp']['src_port']}"
+        shift=session['window_scale_by_sender'][sender]
+
+        response=client.post('/api/analyze-batch',
+            data={
+                'capture_points':'["Client"]',
+                'capture_roles':'["client"]',
+                'packet_detail_mode':'on_demand',
+            },
+            files=[('files',('client.pcap',data,'application/octet-stream'))])
+        assert response.status_code==200, response.text
+        report=response.json()
+        assert report['packet_detail_mode']=='on_demand'
+        capture=report['captures'][0]
+        assert capture['packet_detail_mode']=='on_demand'
+        assert len(capture['packets'])==inline['packet_count']
+        summary=capture['packets'][full_pos]
+        assert summary['detail_available'] is True
+        assert summary['details_loaded'] is False
+        assert summary['fields']==[]
+        assert summary['diagnostics']==[]
+        assert summary['frame_hex']==''
+        assert summary['payload_hex']==''
+        assert summary['data_offset'] is not None
+        frame=data[summary['data_offset']:summary['data_offset']+summary['captured_len']]
+        assert len(frame)==summary['captured_len']
+
+        detail=client.post('/api/packet-detail',
+            data={
+                'packet_index':str(summary['index']),
+                'timestamp':str(summary['timestamp']),
+                'original_len':str(summary['original_len']),
+                'link_type':str(summary['link_type']),
+                'window_scale_shift':str(shift),
+                'tcp_mode':'full',
+            },
+            files={'frame':(f"packet-{summary['index']}.frame",frame,'application/octet-stream')})
+        assert detail.status_code==200, detail.text
+        decoded=detail.json()
+        assert decoded['index']==full_packet['index']
+        assert decoded['frame_hex']==full_packet['frame_hex']
+        assert [field['id'] for field in decoded['fields']]==[field['id'] for field in full_packet['fields']]
+        assert [field['raw_hex'] for field in decoded['fields']]==[field['raw_hex'] for field in full_packet['fields']]
+        assert decoded['tcp']['window_effective']==full_packet['tcp']['window_effective']
+
+
+def test_on_demand_mode_discards_all_packet_field_nodes_before_session_analysis(monkeypatch):
+    import netparse.service as service
+
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    observed={}
+    original=service.analyze_sessions
+
+    def inspect(parsed, **kwargs):
+        observed['field_counts_before_session_analysis']=[len(packet.fields) for packet in parsed]
+        return original(parsed, **kwargs)
+
+    monkeypatch.setattr(service,'analyze_sessions',inspect)
+    report=service.analyze_capture(data,packet_detail_mode='on_demand')
+    assert observed['field_counts_before_session_analysis']
+    assert all(count==0 for count in observed['field_counts_before_session_analysis'])
+    assert report['packet_detail_mode']=='on_demand'
+    assert all(packet['fields']==[] and packet['frame_hex']=='' and packet['payload_hex']==''
+               for packet in report['packets'])
+    assert all(packet['detail_available'] and not packet['details_loaded']
+               for packet in report['packets'])
+
+
+def test_pcapng_frame_offsets_point_to_original_epb_and_spb_bytes():
+    import struct
+    from netparse.pcap import iter_capture
+
+    def block(block_type, body):
+        length=12+len(body)
+        return struct.pack('<II',block_type,length)+body+struct.pack('<I',length)
+
+    shb=block(0x0A0D0D0A,struct.pack('<IHHq',0x1A2B3C4D,1,0,-1))
+    idb=block(1,struct.pack('<HHI',1,0,65535))
+    epb_frame=bytes.fromhex('00112233445566778899aabb0800')
+    epb_padded=epb_frame+b'\\x00'*((-len(epb_frame))%4)
+    epb=block(6,struct.pack('<IIIII',0,0,1234567,len(epb_frame),len(epb_frame))+epb_padded)
+    spb_frame=bytes.fromhex('aabbccddeeff0011223344550800')
+    spb_padded=spb_frame+b'\\x00'*((-len(spb_frame))%4)
+    spb=block(3,struct.pack('<I',len(spb_frame))+spb_padded)
+    data=shb+idb+epb+spb
+    packets=list(iter_capture(data))
+    assert len(packets)==2
+    assert data[packets[0].data_offset:packets[0].data_offset+packets[0].captured_len]==epb_frame
+    assert data[packets[1].data_offset:packets[1].data_offset+packets[1].captured_len]==spb_frame
