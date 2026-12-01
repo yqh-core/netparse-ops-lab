@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #11 open (draft), branch perf/tcp-on-demand-packet-details-2026-12-01. Adds opt-in on-demand selected-frame decoding while preserving inline API default. PR head currently a9c72129; code tests and Golden passed on prior CI head 6d9afc79 (Python 3.10–3.13), project integrity passed; latest workflow commit a9c72129 CI is running. 10 MiB packet-detail benchmark is configured to run after the PR matrix. No performance conclusion recorded yet.",
-    "next_action": "1) Verify latest PR #11 Parser CI and packet-detail 10 MiB benchmark (inline vs on_demand for full and diagnostics_only), inspect report JSON/RSS/parity. 2) Fix any UI/API/PCAPNG issues exposed, then merge only after tests and benchmark pass. 3) Update mainline benchmark evidence and exact report-size/RSS savings; keep 100 MiB gated until measured improvement is material. 4) Re-run the original four authorized local field PCAPs and attribute the historical 78 duplicate-ACK frame deltas; do not upload PCAP. 5) Continue true file-backed/bounded input, ParsedPacket lifetime, per-flow/global OOO/interval caps, offline EOF vs live idle/grace lifecycle, TShark cancellation/cleanup and soak. TCP only.",
+    "current_work_package_status": "IN_PROGRESS — PR #11 draft/open. On-demand packet detail code, all four Python CI versions, TShark Golden, Project Integrity and 10 MiB benchmark passed on PR code head a9c72129. Benchmark: full JSON 271,127,156→11,903,806 B (-95.6095%), RSS 1,317,879,808→132,763,648 B (-89.9260%); diagnostics JSON 245,618,516→11,121,886 B (-95.4719%), RSS 1,204,191,232→124,338,176 B (-89.6745%); packet/session/TCP counts and per-mode stream/non-stream findings parity all true; FieldNode 380,416→0. PR head is advancing through documentation readback/revalidation; latest check before merge must be green.",
+    "next_action": "1) Verify latest PR #11 head Parser CI + Project Integrity after documentation updates; convert PR from draft to ready and merge once all are green. 2) Verify merge commit CI and run the newly unlocked 100 MiB on-demand/full-vs-inline benchmark under the existing 100 MiB input cap, record RSS/time/report bytes/parity; do not run 500 MiB. 3) Re-run original four authorized local field PCAPs and explain historical 78 duplicate-ACK frame deltas locally; do not upload PCAP. 4) Implement true file-backed input, batch concurrency cap, ParsedPacket lifetime optimization, per-flow/global interval/OOO byte/segment/flow limits with explicit incomplete/evicted evidence. 5) Separate offline EOF flush from live idle/closed-flow grace, test FIN/RST late packets, 4-tuple reuse and long flows; finish TShark timeout/cancel/reap/temp cleanup and soak. Stay TCP-only.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "PR #11 draft: compact packet summaries + stateless selected-frame detail endpoint. Classic PCAP and PCAPNG EPB/SPB raw offsets are retained; the browser sends File.slice() for the selected frame; server does not cache the capture. Existing REST inline default remains compatible; full vs diagnostics_only semantics stay unchanged. Four-version Parser CI and TShark Golden passed on code head 6d9afc79; Project Integrity passed. Latest workflow commit a9c72129 is running a PR benchmark for 10 MiB inline vs on_demand. Benchmark evidence pending. See docs/research/tcp_packet_analysis_architecture_patterns_2026-12-01.md and PR #11."
+        "current_session_result": "PR #11 has a measured 10 MiB win on input SHA d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124 (10,486,412 B; 8,270 packets; 66 sessions). Full inline/on_demand JSON: 271,127,156→11,903,806 B (-95.6095%); RSS 1,317,879,808→132,763,648 B (-89.9260%). Diagnostics inline/on_demand JSON: 245,618,516→11,121,886 B (-95.4719%); RSS 1,204,191,232→124,338,176 B (-89.6745%). Packet/session/TCP packet counts, non-stream findings and per-mode stream findings parity all true; retained FieldNode 380,416→0. Run 46615103109, benchmark job 142530305778, success. PR #11 remains draft/open pending latest-head verification and merge."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — PR #11 on-demand packet details is under CI/benchmark validation. Prior 10 MiB baseline: field tree 202,820,990 B (~74.90% of full JSON); do not run 100 MiB until the on-demand benchmark confirms meaningful shrink and diagnostic parity."
+      "TCP-SCALE-POC-01": "10 MiB on-demand report/retention blocker validated as solved for the UI's first-response contract (PR #11 pending merge): JSON reduced ~95.5%, peak RSS ~89.7–89.9%, findings parity true. 100 MiB benchmark unlocked; 500 MiB remains gated by file-backed/bounded pipeline."
     },
     "latest_session_memo": "docs/conversations/2026-12-01_TCP按需报文详情与架构对标推进.md",
-    "latest_sync_commit": "a9c72129a239ea2dc36389cf274dcdb2116e3e39 (PR #11 branch head; unmerged; latest Parser CI/benchmark pending)",
+    "latest_sync_commit": "b922197ceb06f2af9d488a69b9a9b340e7bd20f6 (PR #11 branch head at state update; unmerged)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -416,9 +416,11 @@
     "latest_pr": {
       "number": 11,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/11",
-      "head": "a9c72129a239ea2dc36389cf274dcdb2116e3e39",
-      "status": "DRAFT / CI IN PROGRESS",
-      "work_package": "TCP-SCALE-POC-01"
+      "head": "b922197ceb06f2af9d488a69b9a340e7bd20f6",
+      "status": "DRAFT / code+benchmark validated; latest docs-updated head recheck pending",
+      "work_package": "TCP-SCALE-POC-01",
+      "benchmark_run_id": 46615103109,
+      "benchmark_job_id": 142530305778
     }
   },
   "project_controls": {
@@ -542,7 +544,7 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "PR #10 merged; merge commit Parser CI 46562811865 and Project Integrity 46562811868 passed. Mainline report profiler confirmed FieldNode tree is 74.90% of full 10MiB JSON. PR #11 draft is open; code test matrix passed through commit 6d9afc7986571308216c4e65e2db7042bdecdfd6 (Python 3.10–3.13 + Golden, Project Integrity); latest head a9c72129 has new PR scale benchmark and is running.",
+      "current_branch_status": "PR #11 code + 10 MiB benchmark passed on code/workflow head a9c72129: Python 3.10–3.13 full pytest and TShark Golden; benchmark JSON/RSS reductions ~95.5%/~89.7–89.9%; Project Integrity passed. Documentation and project-state records were then updated on branch; a current-head check is still required before merge.",
       "last_verified_green_commit": "9f2755fc41ce5218d9342ee6eac3219198beddbd",
       "parser_run_id": 46473773819,
       "project_integrity_run_id": 46473773919,
