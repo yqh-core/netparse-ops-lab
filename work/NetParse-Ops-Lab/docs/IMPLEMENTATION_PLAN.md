@@ -187,3 +187,17 @@ Compatibility tests added:
 **Memory/evidence boundary**: service still receives the entire upload bytes; parsed packet and field objects, TCP metadata, packet report, and JSON output remain in memory. The lazy iterator removes the extra all-frame CapturePacket list; diagnostics-only removes payload byte copies and most frame hex preview and skips the reassembly buffers/chunks. It is a first-stage memory reduction, NOT a true streaming pipeline and NOT a fix for the former 500 MiB/6 GB MemoryError. Current 100 MiB file limit stays unchanged.
 
 Pending gates: PR full CI matrix, TShark golden, project-state/JSON and plaintext guard; review error/truncation compatibility; record mode-specific RSS on same 10/100 MiB PCAPs; true file-backed upload and bounded decoded-report pipeline remain a separate POC. Live FIN/RST retention/idle expiry/per-flow/global caps/soak and subprocess cleanup remain open.
+
+
+### PR #6 correction — sequence diagnostics without payload reconstruction
+
+The first draft of diagnostics-only skipped all stream analysis. That would remove useful sequence-gap and out-of-order evidence from a troubleshooting tool, so the design was corrected before merge.
+
+Current PR #6 implementation now runs a separate interval-based sequence geometry path:
+- retains only sequence number, payload length, frame index, timestamp and flags;
+- reports observed sequence intervals, internal gaps, out-of-order arrivals and overlap ranges;
+- never retains/compares payload bytes, never classifies identical vs conflicting overlap, and never emits reassembled chunks/hash/preview;
+- reports `TCP_STREAM_OVERLAP_UNVERIFIED` with content status `not_checked`;
+- full byte-comparing reassembly remains default and unchanged.
+
+The first PR #6 CI attempt failed because a batch-REST assertion still expected the old `not_requested` status. It was updated to expect `sequence_diagnostics_only` in commit `4667b7b`; the new matrix is running. Earlier run 46559534109: 157 passed / 1 failed / 2 skipped per Python version; golden replay skipped due to pytest failure. No test-green claim until the new run finishes.
