@@ -227,3 +227,10 @@ Branch: `feat/tcp-fin-capture-order-rebased-2026-12-01`
 Latest code commit: `3978d28bc7f334c071fbedbbcd371efd020807a9`.
 
 Exact-head validation is pending after a correction that serializes FIN frame pairs as JSON arrays. Required: Python 3.10–3.13 full test matrix, TShark Golden and project-state/JSON/plaintext guard. The first CI run on earlier commit 0f5feff must not be reported as the final result.
+
+
+### PR #8 merged and merge CI green (2026-12-01)
+
+PR #8 merge commit `16116ffd6e7686c7984b85de9bba8675a30933b3`. Merge Parser CI run `46561433478`: Python 3.10–3.13 each 162 passed / 2 skipped; TShark Golden value/position/frame diff 0. Project integrity run `46561433439` passed. PR #7 merge commit `a73e2991` also passed: 158 passed / 2 skipped per Python version, Golden diff 0, integrity passed.
+
+The next implementation task is not another CI-only change: benchmark full vs diagnostics_only on identical deterministic 10/100 MiB PCAPs, then design the file-backed bounded pipeline. Keep original authorized field PCAPs local for 78 duplicate-ACK attribution. Do not claim 500 MiB support until measured.
