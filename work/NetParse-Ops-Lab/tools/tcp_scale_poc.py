@@ -202,6 +202,61 @@ def peak_rss_bytes():
     return None
 
 
+def json_size_bytes(value) -> int:
+    encoder = json.JSONEncoder(ensure_ascii=False, separators=(",", ":"))
+    return sum(len(chunk.encode("utf-8")) for chunk in encoder.iterencode(value))
+
+
+def profile_report_components(report: dict) -> dict:
+    """Estimate JSON component sizes without materializing another giant JSON string."""
+    packets = report.get("packets", [])
+    sessions = report.get("sessions", [])
+    field_node_count = 0
+    field_description_chars = 0
+    field_raw_hex_chars = 0
+    max_fields_per_packet = 0
+    total_fields_per_packet = 0
+    frame_preview_bytes = 0
+    payload_preview_bytes = 0
+    packet_metadata_bytes = 2
+    field_tree_bytes = 2
+
+    for index, packet in enumerate(packets):
+        fields = packet.get("fields", [])
+        total_fields_per_packet += len(fields)
+        max_fields_per_packet = max(max_fields_per_packet, len(fields))
+        packet_metadata = {key: value for key, value in packet.items() if key != "fields"}
+        packet_metadata_bytes += json_size_bytes(packet_metadata) + (1 if index else 0)
+        field_tree_bytes += json_size_bytes(fields) + (1 if index else 0)
+        frame_preview_bytes += len(packet.get("frame_hex", "") or "") // 2
+        payload_preview_bytes += len(packet.get("payload_hex", "") or "") // 2
+        stack = list(fields)
+        while stack:
+            node = stack.pop()
+            field_node_count += 1
+            field_description_chars += len(node.get("description", "") or "")
+            field_raw_hex_chars += len(node.get("raw_hex", "") or "")
+            stack.extend(node.get("children", []) or [])
+
+    return {
+        "packet_count": len(packets),
+        "session_count": len(sessions),
+        "field_node_count": field_node_count,
+        "average_top_level_fields_per_packet": round(total_fields_per_packet / len(packets), 3) if packets else 0,
+        "max_top_level_fields_per_packet": max_fields_per_packet,
+        "packet_json_bytes": json_size_bytes(packets),
+        "packet_metadata_without_fields_json_bytes": packet_metadata_bytes,
+        "field_tree_json_bytes": field_tree_bytes,
+        "session_json_bytes": json_size_bytes(sessions),
+        "diagnostic_json_bytes": json_size_bytes(report.get("diagnostic_counts", {})),
+        "protocol_count_json_bytes": json_size_bytes(report.get("protocol_counts", {})),
+        "frame_preview_bytes": frame_preview_bytes,
+        "payload_preview_bytes": payload_preview_bytes,
+        "field_description_characters": field_description_chars,
+        "field_raw_hex_characters": field_raw_hex_chars,
+    }
+
+
 def worker(engine: str, path: Path, timeout: int) -> dict:
     started = time.perf_counter()
     if engine in {"python", "python_full", "python_diagnostics_only"}:
@@ -225,6 +280,11 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
             session.get("stream_analysis", {}).get("summary") or {}
             for session in report.get("sessions", [])
         ]
+        report_bytes = len(serialized.encode("utf-8"))
+        measured_peak_rss = peak_rss_bytes()
+        profile_started = time.perf_counter()
+        report_components = profile_report_components(report)
+        component_profile_seconds = round(time.perf_counter() - profile_started, 6)
         result = {
             "packet_count": report["packet_count"],
             "session_count": report["session_count"],
@@ -233,9 +293,12 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
             "finding_count": sum(findings.values()),
             "non_stream_finding_counts": non_stream_codes,
             "stream_finding_counts": stream_codes,
-            "report_bytes": len(serialized.encode("utf-8")),
+            "report_bytes": report_bytes,
+            "report_components": report_components,
+            "component_profile_seconds": component_profile_seconds,
             "stream_gap_regions": sum(x.get("gap_regions", 0) or 0 for x in stream_summaries),
             "stream_overlap_bytes": sum(x.get("overlapping_bytes", 0) or 0 for x in stream_summaries),
+            "_measured_peak_rss_bytes": measured_peak_rss,
         }
         del serialized, report, data
     else:
@@ -282,9 +345,10 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
         result = {"packet_count": packet_count, "session_count": len(streams),
                   "tcp_packet_count": tcp_packet_count, "tshark_version": version}
     elapsed = time.perf_counter() - started
-    result.update({"engine": engine, "elapsed_seconds": round(elapsed, 6),
-                   "packets_per_second": round(result["packet_count"] / elapsed, 2)
-                   if elapsed else None, "peak_rss_bytes": peak_rss_bytes()})
+    result.update({"engine": engine, "elapsed_seconds": round(elapsed - result.get("component_profile_seconds", 0), 6),
+                   "packets_per_second": round(result["packet_count"] / (elapsed - result.get("component_profile_seconds", 0)), 2)
+                   if elapsed > result.get("component_profile_seconds", 0) else None,
+                   "peak_rss_bytes": result.pop("_measured_peak_rss_bytes", peak_rss_bytes())})
     return result
 
 
