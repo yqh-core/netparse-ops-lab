@@ -211,3 +211,10 @@ PR #6 was closed unmerged because its branch diverged from current main and GitH
 - head: `107fa4efd9a5f46ff73a4f891999590520d8a260`
 
 Identical content tree validation on PR #6 commit `82faa723`: Python 3.10–3.13 each 158 passed / 2 skipped; TShark Golden value/position/frame diff 0; project-state/JSON/plaintext guard passed. PR #7's own checks must pass before merge.
+
+
+### PR #7 merged (2026-12-01)
+
+PR #7 merged as `a73e2991e4c64b6347a08ba35cbd4543a10ea80f`. PR-head CI evidence: Python 3.10–3.13 each 158 passed / 2 skipped; TShark Golden value/position/frame diff 0; project integrity state/JSON/plaintext guard passed (Parser run 46560467972; integrity run 46560467934). Merge-commit CI runs 46560659262 / 46560659231 were queued at merge and must be checked.
+
+Next acceptance gates: (1) same-corpus 10/100 MiB full-vs-diagnostics benchmark with RSS/time/output and non-stream finding parity; (2) original four authorized field PCAPs local same-frame review of all 78 duplicate-ACK deltas; (3) rebase/validate open FIN capture-order PR #1; (4) file-backed input and bounded packet/field/report retention; (5) per-flow/global interval/buffer caps, live/offline lifecycle, incomplete evidence, soak and subprocess cleanup. No 500 MiB fix claim.
