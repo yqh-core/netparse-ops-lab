@@ -44,3 +44,6 @@ Current TCP follow-up branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` keeps
 ### Current TCP increment (2026-12-01)
 
 PR #7 merged: <https://github.com/yqh-core/netparse-ops-lab/pull/7> (merge `a73e2991`). PR #6 was closed unmerged because of old branch history; PR #7 is the cleanly rebased version. It adds opt-in payload-free TCP sequence diagnostics (gaps, out-of-order and unverified overlap ranges), lazy PCAP/PCAPNG record iteration, and a bilingual mode selector. Full byte-stream reconstruction remains the default. Initial CI caught a stale batch API status assertion; it was fixed in commit `4667b7b` and PR #7 head CI passed: Python 3.10–3.13 each 158 passed / 2 skipped; TShark golden value/position/frame diff 0; project integrity passed. Merge-commit CI is queued. This is not a full streaming parser and does not claim to fix the 500 MiB MemoryError.
+
+
+PR #8 merged: <https://github.com/yqh-core/netparse-ops-lab/pull/8> (`16116ffd`). Adds evidence-bounded FIN capture-order vs TCP sequence-space findings based on PcapPlusPlus #1979. Head CI passed Python 3.10–3.13 (162 passed / 2 skipped each), TShark Golden diff 0 and project integrity. Merge-commit Parser CI is still running; no field-PCAP reproduction is claimed.
