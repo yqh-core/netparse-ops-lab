@@ -1,5 +1,7 @@
 from pathlib import Path
 import struct
+import pytest
+import netparse.sessions as sessions_module
 
 from netparse.pcap import read_capture_file
 from netparse.decoder import decode_packet
@@ -173,3 +175,33 @@ def test_midstream_capture_with_only_pure_ack_overlap_is_not_auto_correlated():
     ])
     assert result['multi_point_flow_count'] == 0
     assert any(w['reason'] == 'insufficient_midstream_anchor' for w in result['correlation_warnings'])
+
+
+
+def test_diagnostics_only_skips_byte_stream_reassembly_but_keeps_tcp_session_findings(monkeypatch):
+    records = read_capture_file(ROOT / 'samples' / 'tcp_ops_lab.pcap')
+    parsed = [decode_packet(record) for record in records]
+
+    def fail_if_called(_items):
+        raise AssertionError("diagnostics_only must not call analyze_streams")
+
+    monkeypatch.setattr(sessions_module, "analyze_streams", fail_if_called)
+    session = sessions_module.analyze_sessions(parsed, stream_mode="diagnostics_only")[0]
+
+    assert session["handshake"] == "complete"
+    assert session["directional_counters"]
+    assert session["stream_analysis"]["status"] == "not_requested"
+    assert session["stream_analysis"]["mode"] == "diagnostics_only"
+    assert session["stream_analysis"]["directions"] == {}
+    assert any(f["code"] == "TCP_HANDSHAKE_COMPLETE" for f in session["findings"])
+    assert not any(f["code"].startswith("TCP_STREAM_") for f in session["findings"])
+
+
+def test_full_stream_reassembly_remains_the_analyze_sessions_default():
+    records = read_capture_file(ROOT / 'samples' / 'tcp_ops_lab.pcap')
+    parsed = [decode_packet(record) for record in records]
+    session = analyze_sessions(parsed)[0]
+
+    assert "summary" in session["stream_analysis"]
+    assert session["stream_analysis"]["directions"]
+    assert "status" not in session["stream_analysis"]
