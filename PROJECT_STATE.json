@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #2–#5 merged and green. PR #6 was closed unmerged because its feature branch diverged from current main and GitHub reported a CLI-history conflict. The same tested content was rebased onto current main as PR #7 (head 107fa4e); PR #7 CI is running. Diagnostics-only preserves sequence gap/out-of-order/overlap geometry without retaining/comparing payload bytes; full reassembly remains default. Prior identical tree CI: Python 3.10–3.13 each 158 passed/2 skipped, TShark golden value/position/frame diff 0, project integrity/JSON/plaintext guard passed. PR #7 checks must still pass before merge.",
-    "next_action": "1) Finish PR #6 CI: verify current head 4667b7b matrix, actual pytest logs, TShark golden replay, project integrity/JSON/plaintext guard; fix concrete failures only. 2) After green, benchmark identical deterministic 10/100 MiB captures in full vs diagnostics_only: wall time, peak RSS, output bytes, packet/session counters and non-stream TCP finding parity; no 500 MiB claim without measured run. 3) Keep original four authorized field PCAPs local; rerun mainline parity tool and review all 78 duplicate-ACK frame deltas, preserving local JSON + capture SHA only. 4) Build truly bounded/file-backed ingestion: UploadFile streaming/temp-file source, packet/FieldNode retention budgets, bounded report output/paging. 5) Implement and verify per-flow/global byte and OOO fragment caps, active/closed flow limits, offline EOF final flush vs live idle expiry/grace, explicit incomplete evidence, soak, TShark timeout/cancel/process/temp-file cleanup. TCP only; no other protocols, production engine or PRODUCTION_PASS until all gates pass.",
+    "current_work_package_status": "IN_PROGRESS — PR #2–#5 and PR #7 merged. PR #7 delivers compatibility-preserving opt-in TCP diagnostics-only sequence geometry and lazy PCAP/PCAPNG record iteration; full payload byte-stream reconstruction remains default. PR #7 head CI green: Python 3.10–3.13 each 158 passed/2 skipped; TShark golden value/position/frame diff 0; project-state/JSON/plaintext guard passed. Merge commit a73e2991; merge-commit Actions runs 46560659262 Parser CI and 46560659231 Project integrity are queued. No 500 MiB memory fix claim. Original four authorized field PCAPs/78 duplicate-ACK deltas remain local pending.",
+    "next_action": "1) Verify merge-commit Actions 46560659262 and 46560659231 green. 2) Benchmark identical deterministic 10/100 MiB captures in full vs diagnostics_only: wall time, peak RSS, report bytes, packet/session counters and non-stream TCP finding parity; no 500 MiB claim without measured run. 3) Rerun mainline parity on the original four authorized local field PCAPs; inspect each historical 78 duplicate-ACK frame delta, keep raw PCAP local, store only JSON + capture SHA. 4) Rebase and validate the still-open FIN capture-order finding PR #1 against current main; decide whether its evidence-backed behavior should merge after exact-head CI/golden. 5) Build truly bounded/file-backed ingestion: UploadFile temp-file streaming, packet/FieldNode/report budgets, bounded output/paging. 6) Implement per-flow/global bytes, OOO fragment/interval caps, active/closed-flow limits, offline EOF flush vs live idle expiry/grace, incomplete evidence, soak, TShark cancel/timeout/process/temp-file cleanup. TCP only; no other protocols or production engine selection.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "PR #2–#5 merged/green. PR #6 closed unmerged due to branch divergence/CLI history conflict; same code/doc tree rebased cleanly onto current main as PR #7. Prior identical tree CI on PR6 latest code/doc commit: 158 passed / 2 skipped per Python 3.10–3.13; TShark Golden value/position/frame diff 0; project integrity/JSON/plaintext guard passed. PR7's own checks are running. Diagnostics-only keeps sequence geometry without payload retention/content comparison; full remains default. No 500 MiB fix claim. Authorized four field PCAPs/78 duplicate-ACK deltas remain local pending; live lifecycle/resource caps/soak/process cleanup remain open."
+        "current_session_result": "PR #2–#5 and PR #7 merged. PR #7: explicit diagnostics_only uses sequence interval geometry (gaps, out-of-order, overlap ranges) with SEQ/length/frame/time/flags only; no payload retention/content comparison, stream hash/chunks, or identical/conflicting overlap verdict. Full remains default. Lazy PCAP/PCAPNG iterator removes duplicate CapturePacket list but input bytes and ParsedPacket/FieldNode/report remain materialized. PR #7 head CI green: Python 3.10–3.13 each 158 passed/2 skipped; TShark Golden value/position/frame diff 0; project-state/JSON/plaintext guard passed. Merge commit a73e2991 merge-commit Actions queued. No 500 MiB fix claim. Four authorized field PCAPs/78 duplicate-ACK deltas remain local pending; PR #1 FIN capture-order finding remains open/stale and needs rebase/CI review; live lifecycle/resource caps/soak/process cleanup remain open."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — PR #2–#5 merged/green. PR #7 open, rebased onto current main; CI pending. Identical content tree passed 158/2 on each Python 3.10–3.13 with Golden diff 0 and integrity guard pass on PR6 before rebase; PR7 checks required before merge. No 500 MiB improvement claim. Historical 78 duplicate-ACK field deltas need local review; live lifecycle/resource caps/soak/process cleanup open."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — PR #2/#3/#4/#5/#7 merged. PR #7 CI green (158 passed/2 skipped each Python 3.10–3.13; golden value/position/frame diff 0; integrity/plaintext guard pass); merge-commit Actions pending. Diagnostics-only sequence geometry + lazy iterator delivered, full remains default; no 500 MiB fix claim. Next: merge-commit CI, full-vs-diagnostics benchmark, four local field PCAP 78-frame attribution, rebase/validate FIN capture-order PR #1, then bounded file-backed pipeline and live lifecycle/resource limits/soak."
     },
     "latest_session_memo": "docs/conversations/2026-12-01_TCP诊断模式与惰性抓包读取推进.md",
-    "latest_sync_commit": "PR #7 head 107fa4efd9a5f46ff73a4f891999590520d8a260; CI pending",
+    "latest_sync_commit": "a73e2991e4c64b6347a08ba35cbd4543a10ea80f (PR #7 squash merge); merge CI queued",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -339,15 +339,14 @@
       "number": 7,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/7",
       "head_branch": "feat/tcp-diagnostics-only-sequence-rebased-2026-12-01",
-      "latest_commit": "107fa4efd9a5f46ff73a4f891999590520d8a260",
-      "status": "OPEN / REBASED ON CURRENT MAIN / CI IN PROGRESS",
-      "superseded_pr": 6,
-      "previous_identical_tree_validation": {
-        "parser_run_id": 46559836770,
-        "project_integrity_run_id": 46559836773,
-        "python_matrix": "each 158 passed / 2 skipped",
-        "tshark_golden": "value 0 / position 0 / frame 0"
-      }
+      "head_sha": "72d49cb677c9be86a7fe52b5b028586f0c100d73",
+      "merge_commit_sha": "a73e2991e4c64b6347a08ba35cbd4543a10ea80f",
+      "status": "MERGED / PR HEAD CI GREEN / MERGE-COMMIT CI QUEUED",
+      "parser_run_id": 46560467972,
+      "project_integrity_run_id": 46560467934,
+      "merge_parser_run_id": 46560659262,
+      "merge_integrity_run_id": 46560659231,
+      "validation": "Python 3.10–3.13 each 158 passed/2 skipped; TShark Golden value diff 0, position diff 0, frame diff 0; project-state/JSON/plaintext guard passed."
     },
     "active_test_branch": null,
     "recent_pull_requests": [
@@ -367,7 +366,12 @@
         "parser_run_id": 46458772416,
         "project_integrity_run_id": 46458772447
       }
-    ]
+    ],
+    "superseded_pull_request": {
+      "number": 6,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/6",
+      "status": "CLOSED UNMERGED — superseded by cleanly rebased PR #7"
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -490,11 +494,11 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "PR #5 mainline GREEN. PR #7 rebased onto current main; checks in progress. PR #6 closed unmerged due divergence.",
+      "current_branch_status": "PR #7 merged to main as a73e2991. PR-head CI green; merge-commit Parser CI run 46560659262 and Project integrity run 46560659231 queued.",
       "last_verified_green_commit": "9f2755fc41ce5218d9342ee6eac3219198beddbd",
       "parser_run_id": 46473773819,
       "project_integrity_run_id": 46473773919,
-      "latest_work_branch": "feat/tcp-diagnostics-only-sequence-rebased-2026-12-01"
+      "latest_work_branch": "main"
     },
     "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences"
   },
