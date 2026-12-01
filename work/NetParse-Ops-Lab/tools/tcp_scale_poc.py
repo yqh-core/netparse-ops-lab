@@ -270,15 +270,14 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
         from netparse.service import analyze_capture_batch
 
         mode = "diagnostics_only" if engine == "python_diagnostics_only" else "full"
-        data = path.read_bytes()
-        # The browser calls /api/analyze-batch even for a single capture. Measure
-        # that exact response contract, including correlation output and any
-        # post-correlation compaction, so inline/on-demand comparisons are fair.
-        api_report = analyze_capture_batch(
-            [{"data": data, "filename": path.name, "capture_point": "Benchmark",
-              "capture_role": "unknown"}],
-            tcp_mode=mode, packet_detail_mode=packet_detail_mode,
-        )
+        # Mirror the API's file-backed UploadFile.file path. Keep the file open
+        # for the full analysis and avoid preloading the whole capture via read_bytes().
+        with path.open("rb") as capture_file:
+            api_report = analyze_capture_batch(
+                [{"data": capture_file, "filename": path.name, "capture_point": "Benchmark",
+                  "capture_role": "unknown"}],
+                tcp_mode=mode, packet_detail_mode=packet_detail_mode,
+            )
         report = api_report["captures"][0]
         # Include JSON serialization in the measurement: this is part of the
         # real REST response path and can materially increase peak memory.
