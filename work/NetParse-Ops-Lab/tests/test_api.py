@@ -92,6 +92,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert 'id="tcpMode"' in page.text
         assert 'diagnostics_only' in page.text
         assert 'Full byte-stream reconstruction (default)' in page.text
+        assert 'id="packetPager"' in page.text
+        assert 'const PACKET_PAGE_SIZE=200' in page.text
+        assert 'rows.slice(start,end)' in page.text
 
 
 
@@ -251,3 +254,54 @@ def test_pcapng_frame_offsets_point_to_original_epb_and_spb_bytes():
     assert len(packets)==2
     assert data[packets[0].data_offset:packets[0].data_offset+packets[0].captured_len]==epb_frame
     assert data[packets[1].data_offset:packets[1].data_offset+packets[1].captured_len]==spb_frame
+
+
+
+def test_on_demand_compacts_packet_signatures_only_after_multi_point_correlation():
+    with TestClient(app) as client:
+        data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+        files=[
+            ('files',('client.pcap',data,'application/octet-stream')),
+            ('files',('server.pcap',data,'application/octet-stream')),
+        ]
+        metadata={
+            'capture_points':'["Client","Server"]',
+            'capture_roles':'["client","server"]',
+        }
+        inline=client.post('/api/analyze-batch',data=metadata,files=files)
+        assert inline.status_code==200, inline.text
+        on_demand=client.post('/api/analyze-batch',
+            data={**metadata,'packet_detail_mode':'on_demand'},
+            files=files)
+        assert on_demand.status_code==200, on_demand.text
+
+        full=inline.json()
+        compact=on_demand.json()
+        assert compact['packet_detail_mode']=='on_demand'
+        assert compact['correlated_flow_count']==full['correlated_flow_count']
+        assert compact['multi_point_flow_count']==full['multi_point_flow_count']
+        assert compact['correlation_warnings']==full['correlation_warnings']
+
+        for full_capture,compact_capture in zip(full['captures'],compact['captures']):
+            assert len(full_capture['sessions'])==len(compact_capture['sessions'])
+            for full_session,compact_session in zip(full_capture['sessions'],compact_capture['sessions']):
+                assert full_session['findings']==compact_session['findings']
+                assert full_session['connection_fingerprint']==compact_session['connection_fingerprint']
+                assert full_session['packet_signatures']
+                assert 'packet_signatures' not in compact_session
+
+        assert full['correlated_flows']
+        for full_flow,compact_flow in zip(full['correlated_flows'],compact['correlated_flows']):
+            assert full_flow['flow_key']==compact_flow['flow_key']
+            assert full_flow['segment_visibility']==compact_flow['segment_visibility']
+            assert full_flow['common_segment_count']==compact_flow['common_segment_count']
+            assert len(full_flow['observations'])==len(compact_flow['observations'])
+            for full_observation,compact_observation in zip(full_flow['observations'],compact_flow['observations']):
+                assert full_observation['packet_signatures']
+                assert 'packet_signatures' not in compact_observation
+                assert {
+                    key:value for key,value in full_observation.items()
+                    if key!='packet_signatures'
+                }==compact_observation
+
+        assert len(__import__('json').dumps(compact)) < len(__import__('json').dumps(full))
