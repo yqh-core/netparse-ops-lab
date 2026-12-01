@@ -141,3 +141,12 @@ def test_inline_and_on_demand_packet_details_preserve_tcp_evidence_and_reduce_re
         assert on_demand["report_bytes"] < inline["report_bytes"]
         assert inline["report_components"]["field_node_count"] > 0
         assert on_demand["report_components"]["field_node_count"] == 0
+
+
+def test_scale_capture_generator_does_not_overshoot_service_limit(tmp_path):
+    from tools.tcp_scale_poc import write_pcap
+
+    target_bytes = 1024 * 1024
+    metadata = write_pcap(tmp_path / "bounded.pcap", target_bytes)
+    assert metadata["bytes"] <= target_bytes
+    assert metadata["bytes"] > target_bytes - 1300
