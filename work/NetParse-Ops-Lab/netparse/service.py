@@ -45,6 +45,14 @@ class _HashingReader:
             self.digest.update(chunk)
         return chunk
 
+    def peek(self, size=4):
+        """Inspect the file signature without including probe bytes in the digest."""
+        position = self.source.tell()
+        try:
+            return self.source.read(size)
+        finally:
+            self.source.seek(position)
+
     def tell(self):
         return self.source.tell()
 
