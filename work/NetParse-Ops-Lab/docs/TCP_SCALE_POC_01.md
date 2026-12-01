@@ -142,3 +142,24 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 --mode-comparison
 A mainline-only GitHub Actions job runs the 10 MiB comparison after the full Python matrix. It is not part of each Python version matrix and does not benchmark 100/500 MiB. The 100 MiB run should be performed only after reviewing 10 MiB memory and wall-time results; 500 MiB remains explicitly out of scope until a bounded/file-backed pipeline exists.
 
 **Interpretation:** lower RSS in diagnostics-only demonstrates only the measured service mode on this deterministic synthetic corpus and runner. It does not prove 500 MiB support, field performance, or equivalent payload-content findings. Do not merge full vs diagnostics result into the old Python-vs-TShark ingestion parity table.
+
+
+## 9. Mainline 10 MiB full-vs-diagnostics result (2026-12-01)
+
+Run `46562108489`, deterministic capture:
+- file bytes: 10,486,412
+- packets: 8,270
+- sessions: 66
+- SHA-256: `d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124`
+
+| Metric | full | diagnostics_only |
+|---|---:|---:|
+| elapsed | 8.794298 s | 8.459295 s |
+| peak RSS | 1,316,491,264 B | 1,202,499,584 B |
+| serialized JSON | 270,780,298 B | 245,271,601 B |
+| packets / sessions / TCP packets | 8270 / 66 / 8270 | 8270 / 66 / 8270 |
+| non-stream finding parity | true | true |
+
+Diagnostics-only reduced peak RSS by 8.6587%, JSON bytes by 9.4204%, and elapsed time by 0.335003 s. This is a small synthetic corpus and one GitHub-hosted Ubuntu runner only. TShark was unavailable in the runner.
+
+**Stop condition for larger benchmarks:** 10 MiB capture expands to 270.8 MB full JSON (25.8x input) and 245.3 MB diagnostics JSON (23.4x input). Do not run 100 MiB until component profiling identifies packet field tree, preview, session and serialization costs, and a compact packet-summary/on-demand-detail design is in place. No 500 MiB claim.
