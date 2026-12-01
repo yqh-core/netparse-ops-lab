@@ -44,6 +44,18 @@ jobs:
           python -m pip install -e ".[web,test]"
       - name: Run complete test suite
         run: python -m pytest -q
+      - name: Check inline browser JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html)
+          if not scripts:
+              raise SystemExit("No inline browser script found")
+          Path("/tmp/netparse-inline.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/netparse-inline.js
       - name: Replay committed TShark Golden baseline
         run: >
           python tools/diff_tshark.py samples/tcp_ops_lab.pcap
