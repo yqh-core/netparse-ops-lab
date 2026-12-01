@@ -63,7 +63,7 @@ def write_exact_capture(path: Path, target_bytes: int, payload_size: int = 1200)
             # Avoid a trailing fragment smaller than the PCAP record overhead:
             # extend this packet (up to Ethernet MTU budget) to fill the file exactly.
             leftover = max_payload - current_payload_size
-            if 0 < leftover < record_overhead:
+            if 0 < leftover <= record_overhead:
                 extension = min(leftover, 1400 - current_payload_size)
                 current_payload_size += extension
             payload = bytes(((count + offset) & 0xFF)
@@ -154,9 +154,9 @@ def semantic_summary(report: dict) -> dict:
     }
 
 
-def compare_semantics(full: dict, diagnostics: dict) -> dict:
-    left = semantic_summary(full)
-    right = semantic_summary(diagnostics)
+def compare_semantics(full_summary: dict, diagnostics_summary: dict) -> dict:
+    left = full_summary
+    right = diagnostics_summary
     mismatches = [
         key for key in left
         if left[key] != right[key]
