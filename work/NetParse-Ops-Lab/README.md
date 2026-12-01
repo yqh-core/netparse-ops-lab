@@ -56,3 +56,6 @@ PR #6 was closed unmerged due to branch divergence/CLI-history conflict. The sam
 
 
 PR #7 merged as `a73e2991`. Head CI passed Python 3.10–3.13 (158 passed / 2 skipped each), TShark Golden value/position/frame diff 0 and project integrity/plaintext guard. Merge-commit Actions are queued. PR #6 was closed unmerged as a superseded diverged branch.
+
+
+PR #8 merged as `16116ffd`: evidence-bounded FIN capture-order vs sequence-space diagnostics, with RFC/connection-generation/capture-order caveats. Head CI passed 162 passed / 2 skipped per Python 3.10–3.13; TShark Golden diff 0; project integrity passed. Merge-commit Parser CI run 46561433478 pending. Original PcapPlusPlus #1979 field PCAP remains unavailable; no field reproduction claim.
