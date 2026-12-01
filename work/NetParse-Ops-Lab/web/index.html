@@ -141,7 +141,7 @@ function renderStreamPanel(session){
    ${d.stream_preview_hex?`<code class="stream-preview">${esc(d.stream_preview_hex.slice(0,96))}</code>`:''}
   </div>`;
  }).join('');
- const title=diagnosticsOnly?'TCP sequence diagnostics · payload reconstruction disabled':t('streamReassembly');
+ const title=diagnosticsOnly?(lang==='zh'?'TCP 序列诊断 · 未进行 payload 重组':'TCP sequence diagnostics · payload reconstruction disabled'):t('streamReassembly');
  return `<div class="stream-panel"><div class="stream-title">${esc(title)}</div>${diagnosticsOnly?`<div class="notice">${esc(sa.reason||t('streamPayloadNotChecked'))}</div>`:''}${rows}</div>`;
 }
 function renderFinding(f){
