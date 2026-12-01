@@ -259,3 +259,47 @@ def test_service_accepts_file_backed_capture_for_single_and_batch_analysis():
     assert batch_stream["captures"][0]["packet_count"] == batch_bytes["captures"][0]["packet_count"]
     assert batch_stream["captures"][0]["packets"] == batch_bytes["captures"][0]["packets"]
     assert batch_stream["correlated_flow_count"] == batch_bytes["correlated_flow_count"]
+
+
+def test_file_backed_big_endian_pcapng_epb_spb_and_truncation_cursor(tmp_path):
+    import io
+    import struct
+    import pytest
+    from netparse.pcap import CaptureError, iter_capture
+    from tools.tcp_scale_poc import tcp_frame
+
+    def block(kind, body):
+        length = 12 + len(body)
+        return struct.pack(">II", kind, length) + body + struct.pack(">I", length)
+
+    frame_a = tcp_frame("192.0.2.10", "198.51.100.20", 12345, 443, 1000, 0, 0x18, b"epb", 1)
+    frame_b = tcp_frame("192.0.2.11", "198.51.100.21", 12346, 443, 2000, 0, 0x18, b"spb", 2)
+    shb = block(0x0A0D0D0A, struct.pack(">IHHq", 0x1A2B3C4D, 1, 0, -1))
+    idb = block(1, struct.pack(">HHI", 1, 0, 65535))
+    epb_body = struct.pack(">IIIII", 0, 0, 1_234_567, len(frame_a), len(frame_a))
+    epb = block(6, epb_body + frame_a + bytes((-len(frame_a)) % 4))
+    spb_body = struct.pack(">I", len(frame_b)) + frame_b + bytes((-len(frame_b)) % 4)
+    spb = block(3, spb_body)
+    raw = shb + idb + epb + spb
+
+    expected = list(iter_capture(raw))
+    with io.BytesIO(raw) as source:
+        source.seek(9)
+        actual = list(iter_capture(source))
+        assert source.tell() == 9
+
+    assert len(actual) == len(expected) == 2
+    assert [
+        (p.index, p.timestamp, p.captured_len, p.original_len, p.link_type, p.interface_id, p.data_offset, p.data)
+        for p in actual
+    ] == [
+        (p.index, p.timestamp, p.captured_len, p.original_len, p.link_type, p.interface_id, p.data_offset, p.data)
+        for p in expected
+    ]
+    assert actual[0].data == frame_a and actual[1].data == frame_b
+
+    broken = io.BytesIO(raw[:-1])
+    broken.seek(3)
+    with pytest.raises(CaptureError):
+        list(iter_capture(broken))
+    assert broken.tell() == 3
