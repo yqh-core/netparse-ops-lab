@@ -2,6 +2,7 @@ from pathlib import Path
 import struct
 import pytest
 import netparse.sessions as sessions_module
+import netparse.stream as stream_module
 
 from netparse.pcap import read_capture_file
 from netparse.decoder import decode_packet
@@ -185,7 +186,7 @@ def test_diagnostics_only_keeps_sequence_findings_without_full_payload_reassembl
     def fail_if_called(*args, **kwargs):
         raise AssertionError("diagnostics_only must not call byte-comparing analyze_direction")
 
-    monkeypatch.setattr(sessions_module, "analyze_direction", fail_if_called)
+    monkeypatch.setattr(stream_module, "analyze_direction", fail_if_called)
     session = sessions_module.analyze_sessions(parsed, stream_mode="diagnostics_only")[0]
 
     assert session["handshake"] == "complete"
