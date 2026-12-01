@@ -305,3 +305,28 @@ def test_on_demand_compacts_packet_signatures_only_after_multi_point_correlation
                 }==compact_observation
 
         assert len(__import__('json').dumps(compact)) < len(__import__('json').dumps(full))
+
+
+def test_upload_size_limits_return_413_without_materializing_full_upload(monkeypatch):
+    from fastapi.testclient import TestClient
+    import netparse.api as api_module
+
+    monkeypatch.setattr(api_module, "MAX_CAPTURE_BYTES", 4)
+    with TestClient(app) as client:
+        single = client.post(
+            "/api/analyze",
+            files={"file": ("too-large.pcap", b"12345", "application/octet-stream")},
+        )
+        assert single.status_code == 413
+
+        monkeypatch.setattr(api_module, "MAX_CAPTURE_BYTES", 100)
+        monkeypatch.setattr(api_module, "MAX_BATCH_BYTES", 7)
+        batch = client.post(
+            "/api/analyze-batch",
+            data={"capture_points": "[]", "capture_roles": "[]"},
+            files=[
+                ("files", ("a.pcap", b"1234", "application/octet-stream")),
+                ("files", ("b.pcap", b"5678", "application/octet-stream")),
+            ],
+        )
+        assert batch.status_code == 413
