@@ -334,7 +334,7 @@ def test_diagnostics_only_preserves_sequence_geometry_without_payload_bytes():
     assert result["mode"] == "diagnostics_only"
     assert result["payload_retained"] is False
     assert result["payload_content_status"] == "not_requested"
-    assert result["gaps"] == [{"start": 8, "end": 12, "bytes": 4, "kind": "capture_or_loss_gap"}]
+    assert result["gaps"] == [{"start": 6, "end": 12, "bytes": 6, "kind": "capture_or_loss_gap"}]
     assert result["overlapping_bytes"] == 2
     assert result["overlap_content_status"] == "not_checked"
     assert result["conflicting_bytes"] is None
