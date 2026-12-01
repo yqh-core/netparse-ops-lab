@@ -240,7 +240,7 @@ async function loadPacketDetail(capIndex,packetArrayIndex,p){
   if(activeCapture===capIndex&&activePacket===packetArrayIndex)renderDetail();
  }
 }
-function renderDetail(){const cap=analysis.captures[activeCapture],p=cap?.packets?.[activePacket];if(!p)return;
+function renderDetail(){const cap=analysis.captures[activeCapture],p=cap?.packets?.[activePacket];if(!p){$('detailTitle').textContent=t('packetDetail');$('packetStatus').textContent='—';$('detail').innerHTML=`<div class='empty'>${esc(t('noPacket'))}</div>`;return;}
  if(p.detail_available&&!p.details_loaded){
   $('detailTitle').textContent=`${t('packet')} ${p.index} · ${p.captured_len} B`;
   $('packetStatus').className='status info';
