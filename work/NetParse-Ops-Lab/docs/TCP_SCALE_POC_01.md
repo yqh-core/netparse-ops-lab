@@ -122,3 +122,23 @@ python tools/tcp_scale_poc.py --sizes-mib 10 100 500
 详情与产品级发现（K3 重复 ACK 判定过严）见 `work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md`。
 
 本工作包剩余未完成项：按 RFC 5681 修正基础重复 ACK 条件后，对原授权现场样本重跑并逐帧归因 78 条 duplicate-ACK soft delta；评估/实现 SACK 新信息例外；补足 FIN/RST 重组 oracle、取消/超时/临时文件清理和长时状态回收；再决定是否构建流式 adapter。**生产解析引擎仍未选定。**
+
+
+## 8. Full vs diagnostics-only benchmark (2026-12-01)
+
+The scale harness now supports `--mode-comparison`. It runs the same generated capture in isolated processes through the actual service entry point:
+- `python_full`: `analyze_capture(..., tcp_mode="full")`;
+- `python_diagnostics_only`: `analyze_capture(..., tcp_mode="diagnostics_only")`;
+- optional TShark streaming baseline.
+
+The measurement includes report JSON serialization, not only parsing. Per mode it records elapsed time, peak RSS, packet/session/TCP packet counts, serialized report bytes, stream finding counts and non-stream finding counts. The comparison reports packet/session/TCP count parity, non-stream finding parity, RSS reduction, time reduction and report-size reduction. Stream findings are deliberately reported separately because the two modes have different payload-content guarantees.
+
+Run locally:
+```bash
+python tools/tcp_scale_poc.py --sizes-mib 10 --mode-comparison
+python tools/tcp_scale_poc.py --sizes-mib 10 100 --mode-comparison
+```
+
+A mainline-only GitHub Actions job runs the 10 MiB comparison after the full Python matrix. It is not part of each Python version matrix and does not benchmark 100/500 MiB. The 100 MiB run should be performed only after reviewing 10 MiB memory and wall-time results; 500 MiB remains explicitly out of scope until a bounded/file-backed pipeline exists.
+
+**Interpretation:** lower RSS in diagnostics-only demonstrates only the measured service mode on this deterministic synthetic corpus and runner. It does not prove 500 MiB support, field performance, or equivalent payload-content findings. Do not merge full vs diagnostics result into the old Python-vs-TShark ingestion parity table.
