@@ -16,6 +16,53 @@ MAX_BATCH_PACKETS=150_000
 MAX_PACKET_FRAME_BYTES=4*1024*1024
 
 
+
+def _capture_size(source) -> int:
+    """Return capture bytes without materializing a file-backed upload."""
+    if isinstance(source, (bytes, bytearray, memoryview)):
+        return len(source)
+    if not hasattr(source, "seek") or not hasattr(source, "tell"):
+        raise ValueError("Capture input must be bytes or a seekable binary file")
+    try:
+        position = source.tell()
+        source.seek(0, 2)
+        size = source.tell()
+        source.seek(position)
+        return int(size)
+    except (OSError, ValueError) as exc:
+        raise ValueError("Capture input must be a seekable binary file") from exc
+
+
+class _HashingReader:
+    """Transparent file reader that hashes bytes during the parser's one read pass."""
+    def __init__(self, source):
+        self.source = source
+        self.digest = hashlib.sha256()
+
+    def read(self, size=-1):
+        chunk = self.source.read(size)
+        if chunk:
+            self.digest.update(chunk)
+        return chunk
+
+    def peek(self, size=4):
+        """Inspect the file signature without including probe bytes in the digest."""
+        position = self.source.tell()
+        try:
+            return self.source.read(size)
+        finally:
+            self.source.seek(position)
+
+    def tell(self):
+        return self.source.tell()
+
+    def seek(self, offset, whence=0):
+        return self.source.seek(offset, whence)
+
+    def hexdigest(self) -> str:
+        return self.digest.hexdigest()
+
+
 def _packet_summary_dict(packet) -> dict:
     """Compact packet-list record; full fields are decoded only for a selected frame."""
     def pick(source, keys):
@@ -61,15 +108,21 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if packet_detail_mode not in {"inline", "on_demand"}:
         raise ValueError("packet_detail_mode must be 'inline' or 'on_demand'")
-    if len(data)>MAX_CAPTURE_BYTES:
+    capture_size = _capture_size(data)
+    if capture_size > MAX_CAPTURE_BYTES:
         raise ValueError(f"Capture exceeds the {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file prototype limit")
+    # Bytes already have an in-memory digest; file-backed input is hashed while
+    # the PCAP/PCAPNG reader consumes the file, avoiding an extra full-file pass.
+    hashing_reader = None if isinstance(data, (bytes, bytearray, memoryview)) else _HashingReader(data)
+    capture_source = data if hashing_reader is None else hashing_reader
+    capture_sha256 = hashlib.sha256(data).hexdigest() if hashing_reader is None else None
     # Consume the PCAP/PCAPNG one record at a time. The legacy read_capture()
     # list API remains available to existing callers, but the service does not
     # materialize a second list containing every raw frame.
     frame_preview_bytes = (4096 if tcp_mode == "full" else 256) if packet_detail_mode == "inline" else 0
     parsed=[]
     packet_count=0
-    for capture_packet in iter_capture(data):
+    for capture_packet in iter_capture(capture_source):
         packet_count += 1
         if packet_count > MAX_PACKETS:
             raise ValueError(f"Capture contains more than {MAX_PACKETS} packets; narrow the capture before analysis")
@@ -83,6 +136,8 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         parsed.append(packet)
         capture_packet.data = b""
 
+    if hashing_reader is not None:
+        capture_sha256 = hashing_reader.hexdigest()
     sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
     if packet_detail_mode == "on_demand":
         # Session analysis may append one derived Window Scale node per packet.
@@ -107,7 +162,7 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
             diagnostic_counts[d.code]=diagnostic_counts.get(d.code,0)+1
     report = {
         "filename":filename,"capture_point":capture_point,"capture_role":capture_role,
-        "capture_sha256":hashlib.sha256(data).hexdigest(),"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
+        "capture_sha256":capture_sha256,"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
         "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
         "packet_count":packet_count,"session_count":len(sessions),
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
@@ -191,7 +246,7 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
         raise ValueError("Select at least one PCAP/PCAPNG capture")
     if len(captures)>MAX_BATCH_FILES:
         raise ValueError(f"At most {MAX_BATCH_FILES} capture files can be compared in one batch")
-    total_bytes=sum(len(x.get("data",b"")) for x in captures)
+    total_bytes=sum(_capture_size(x.get("data",b"")) for x in captures)
     if total_bytes>MAX_BATCH_BYTES:
         raise ValueError(f"Combined capture size exceeds {MAX_BATCH_BYTES//(1024*1024)} MB")
     reports=[]

@@ -27,10 +27,15 @@ def _has_tshark():
 @app.post("/api/analyze")
 async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecified observation point"), capture_role: str=Form("unknown"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline")):
     filename=file.filename or "capture.pcap"
-    content=await file.read(MAX_CAPTURE_BYTES+1)
-    if len(content)>MAX_CAPTURE_BYTES:
-        raise HTTPException(413,f"Capture exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB limit")
-    try: return JSONResponse(analyze_capture(content,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
+    try:
+        file.file.seek(0, 2)
+        file_size = file.file.tell()
+        file.file.seek(0)
+    except (OSError, ValueError) as e:
+        raise HTTPException(400, f"Could not seek uploaded capture: {e}")
+    if file_size > MAX_CAPTURE_BYTES:
+        raise HTTPException(413, f"Capture exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB limit")
+    try: return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
     except ValueError as e: raise HTTPException(400,str(e))
     except Exception as e: raise HTTPException(400,f"Could not parse capture: {e}")
 
@@ -47,15 +52,20 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
         raise HTTPException(400,f"Invalid capture-point metadata: {e}")
     captures=[]; total=0
     for index,upload in enumerate(files):
-        content=await upload.read(MAX_CAPTURE_BYTES+1)
-        if len(content)>MAX_CAPTURE_BYTES:
+        try:
+            upload.file.seek(0, 2)
+            file_size = upload.file.tell()
+            upload.file.seek(0)
+        except (OSError, ValueError) as e:
+            raise HTTPException(400, f"Could not seek {upload.filename or 'capture'}: {e}")
+        if file_size>MAX_CAPTURE_BYTES:
             raise HTTPException(413,f"{upload.filename or 'capture'} exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file limit")
-        total+=len(content)
+        total+=file_size
         if total>MAX_BATCH_BYTES:
             raise HTTPException(413,f"Combined capture size exceeds {MAX_BATCH_BYTES//(1024*1024)} MB")
         captures.append({
             "filename":upload.filename or f"capture-{index+1}.pcap",
-            "data":content,
+            "data":upload.file,
             "capture_point":str(points[index] if index<len(points) and points[index] else f"Observation point {index+1}"),
             "capture_role":str(roles[index] if index<len(roles) and roles[index] else "unknown"),
         })
