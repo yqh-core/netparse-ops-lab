@@ -99,3 +99,4 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [TCP 全量与轻量诊断模式基准推进](conversations/2026-12-01_TCP全量与轻量诊断模式基准推进.md)：PR #9 基准方法、CI 验证、RSS/耗时/报告大小指标和下一步有界管线工作。
 - [TCP 抓包分析架构模式与本项目取舍](research/tcp_packet_analysis_architecture_patterns_2026-12-01.md)：对标 Wireshark、Zeek、PcapPlusPlus、GoPacket、Arkime 与 Suricata，记录按需详情、资源边界及可复用协议工具方法论。
+- [TCP 按需报文详情与架构对标推进纪要](conversations/2026-12-01_TCP按需报文详情与架构对标推进.md)：PR #11 的实现边界、竞品证据、CI 状态、尚未解决的资源问题和新会话接续顺序。
