@@ -74,3 +74,5 @@ jobs:
         run: python tools/tcp_scale_poc.py --sizes-mib 10 --mode-comparison --output-dir artifacts/tcp-mode-benchmark
       - name: Benchmark inline fields vs selected-frame on-demand details
         run: python tools/tcp_scale_poc.py --sizes-mib 10 --packet-detail-comparison --output-dir artifacts/tcp-packet-detail-benchmark
+      - name: Validate near-limit 100 MiB full TCP analysis with on-demand details
+        run: python tools/tcp_scale_poc.py --sizes-mib 100 --packet-detail-mode on_demand --output-dir artifacts/tcp-100mib-on-demand
