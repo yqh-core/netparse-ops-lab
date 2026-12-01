@@ -28,9 +28,13 @@ def _has_tshark():
 async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecified observation point"), capture_role: str=Form("unknown"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline")):
     filename=file.filename or "capture.pcap"
     try:
+        file.file.seek(0, 2)
+        file_size = file.file.tell()
         file.file.seek(0)
     except (OSError, ValueError) as e:
         raise HTTPException(400, f"Could not seek uploaded capture: {e}")
+    if file_size > MAX_CAPTURE_BYTES:
+        raise HTTPException(413, f"Capture exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB limit")
     try: return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
     except ValueError as e: raise HTTPException(400,str(e))
     except Exception as e: raise HTTPException(400,f"Could not parse capture: {e}")
