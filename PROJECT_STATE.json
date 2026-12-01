@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #7/#8 and PR #9 merged. PR #9 adds real service-entry full vs diagnostics-only benchmarking, JSON serialization memory measurement and a mainline-only 10 MiB Actions job. PR #9 head CI: Python 3.10–3.13 each 163 passed/2 skipped; TShark Golden value/position/frame diff 0; project integrity passed. Merge commit ce1789bf Parser CI 46562108489 and Project integrity 46562108483 are running; mainline-only tcp-mode-benchmark job should run after parser matrix. No 500 MiB fix claim.",
-    "next_action": "1) Finish merge-commit CI and the mainline 10 MiB full-vs-diagnostics benchmark; capture exact RSS/time/report size/parity metrics from Actions logs and sync them. 2) Only if 10 MiB is stable, run 100 MiB comparison in a controlled environment; do not run 500 MiB before bounded input/report pipeline. 3) Run mainline parity on original four authorized local field PCAPs; inspect all 78 duplicate-ACK deltas by frame, keep PCAP local. 4) Build file-backed UploadFile/temp-file ingestion and bounded packet/FieldNode/session/report serialization. 5) Add per-flow/global interval/byte/flow caps with incomplete evidence; offline EOF final flush vs live idle expiry/grace; FIN/RST late data, tuple reuse, soak and TShark timeout/cancel/process/temp cleanup. TCP only.",
+    "current_work_package_status": "IN_PROGRESS — PR #7/#8/#9 merged. 10 MiB actual service-mode benchmark completed (Actions run 46562108489): full RSS 1,316,491,264 B / 8.794s / 270,780,298-byte JSON; diagnostics RSS 1,202,499,584 B / 8.459s / 245,271,601-byte JSON. Diagnostics reduced RSS 8.66%, report bytes 9.42%, elapsed 0.335s; packet/session/TCP packet/non-stream finding parity all true. Major correction: 10 MiB input expands to 270.8 MB full JSON (25.8x), so 100 MiB is blocked until report component profiling and packet-field response redesign. TShark unavailable in benchmark runner. No 500 MiB fix claim.",
+    "next_action": "1) Do not run 100 MiB yet: first profile the 10 MiB report by component (packet fields, frame/payload previews, session report, diagnostics, JSON serialization) to identify why 10 MiB PCAP expands to 270.8 MB JSON. 2) Design compact packet-summary response plus on-demand selected-frame field detail; avoid serializing every packet's full localized FieldNode tree. 3) Re-run 10 MiB benchmark after response model changes; only then consider 100 MiB. 4) Run parity on original four authorized local field PCAPs; inspect all 78 duplicate-ACK deltas by frame, keep PCAP local. 5) Build file-backed UploadFile/temp-file ingestion and bounded packet/session/report output; add per-flow/global interval/byte/flow caps, explicit incomplete evidence, offline EOF vs live idle/grace, soak and TShark timeout/cancel/process/temp cleanup. TCP only.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "PR #7/#8/#9 merged. PR #9 extends TCP scale harness to compare actual service modes (full vs diagnostics_only) including JSON serialization; records elapsed time, peak RSS, report bytes, packet/session/TCP packet counts and non-stream finding parity; adds mainline-only 10 MiB benchmark job after test matrix. PR #9 head CI: 163 passed/2 skipped each Python 3.10–3.13; Golden value/position/frame diff 0; integrity pass. Merge commit ce1789bf Parser CI 46562108489 / integrity 46562108483 running; benchmark job pending. No performance result yet, no 500 MiB fix claim. Four authorized field PCAPs/78 dupACK deltas remain local."
+        "current_session_result": "PR #7/#8/#9 merged. Mainline 10 MiB full-vs-diagnostics service benchmark: capture 10,486,412 B, 8,270 packets, 66 sessions, SHA d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124. Full: 8.794s, 1,316,491,264 B peak RSS, 270,780,298 B JSON. Diagnostics: 8.459s, 1,202,499,584 B peak RSS, 245,271,601 B JSON. Delta: RSS -8.66%, report -9.42%, elapsed -0.335s; packet/session/TCP packet/non-stream findings parity true. TShark not installed in benchmark runner. Critical finding: 10 MiB capture expands to 270.8MB JSON (~25.8x). Do not run 100MiB until profiling packet fields/frame previews/session JSON and redesigning packet detail to on-demand. No 500MiB fix claim."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — PR #7/#8/#9 merged. PR #9 head CI green: 163 passed/2 skipped each Python 3.10–3.13; Golden diff 0; integrity pass. Merge commit CI and mainline-only 10 MiB full-vs-diagnostics benchmark pending. Next: record actual RSS/time/report size, then 100 MiB only if safe, local 78-frame attribution, file-backed bounded pipeline and resource lifecycle/soak."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — PR7/8/9 merged; 10MiB service-mode benchmark complete. Full 1.316GB RSS / 270.8MB JSON / 8.794s; diagnostics 1.202GB / 245.3MB / 8.459s; parity true; RSS -8.66%, report -9.42%. 10MiB JSON expansion ~25.8x is the dominant issue. 100MiB benchmark intentionally blocked until report component profiling and packet field tree/on-demand detail redesign. TShark unavailable in runner; no 500MiB claim."
     },
     "latest_session_memo": "docs/conversations/2026-12-01_TCP全量与轻量诊断模式基准推进.md",
-    "latest_sync_commit": "ce1789bf2d0cedee3b93e3f3a2d9e082d5123472 (PR #9 merged; benchmark job queued after parser CI)",
+    "latest_sync_commit": "main: PR9 merge ce1789bf; 10MiB benchmark run 46562108489 measured; docs state update pending",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -373,6 +373,48 @@
         6
       ],
       "status": "CLOSED UNMERGED — PR1 FIN feature superseded by PR8; PR6 diagnostics branch superseded by PR7"
+    },
+    "tcp_mode_benchmark_2026_12_01": {
+      "run_id": 46562108489,
+      "benchmark_job": "tcp-mode-benchmark (10 MiB)",
+      "capture_bytes": 10486412,
+      "packets": 8270,
+      "capture_sha256": "d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124",
+      "full": {
+        "sessions": 66,
+        "elapsed_seconds": 8.794298,
+        "packets_per_second": 940.38,
+        "peak_rss_bytes": 1316491264,
+        "report_bytes": 270780298,
+        "findings": 141
+      },
+      "diagnostics_only": {
+        "sessions": 66,
+        "elapsed_seconds": 8.459295,
+        "packets_per_second": 977.62,
+        "peak_rss_bytes": 1202499584,
+        "report_bytes": 245271601,
+        "findings": 141
+      },
+      "delta": {
+        "peak_rss_reduction_bytes": 113991680,
+        "peak_rss_reduction_ratio": 0.086587,
+        "elapsed_reduction_seconds": 0.335003,
+        "report_size_reduction_bytes": 25508697,
+        "report_size_reduction_ratio": 0.094204
+      },
+      "parity": {
+        "packet_count": true,
+        "session_count": true,
+        "tcp_packet_count": true,
+        "non_stream_finding_counts": true
+      },
+      "caveats": [
+        "Synthetic 10 MiB corpus and GitHub-hosted Ubuntu runner only; no field-performance claim.",
+        "TShark executable unavailable in benchmark runner, so no live TShark comparison from this job.",
+        "10 MiB capture generated 270.8 MB full / 245.3 MB diagnostics JSON (about 25.8x / 23.4x input); profile packet field trees and output serialization before attempting 100 MiB.",
+        "This does not demonstrate 500 MiB support; input bytes and ParsedPacket/FieldNode/report remain materialized."
+      ]
     }
   },
   "project_controls": {
@@ -496,7 +538,7 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "PR #7/#8/#9 merged. PR #9 head CI green; merge Parser CI 46562108489 and integrity 46562108483 running; mainline-only 10 MiB benchmark awaits parser-tests.",
+      "current_branch_status": "PR7/8/9 merged; PR9 mainline 10MiB benchmark succeeded. Report expansion 25.8x (full) / 23.4x (diagnostics) is now P0. TShark unavailable in benchmark runner.",
       "last_verified_green_commit": "9f2755fc41ce5218d9342ee6eac3219198beddbd",
       "parser_run_id": 46473773819,
       "project_integrity_run_id": 46473773919,
