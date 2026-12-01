@@ -39,3 +39,8 @@ PR #5 (`9f2755fc`) merged the opt-in frame-level duplicate-ACK decision attribut
 
 
 Current TCP follow-up branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` keeps full byte-stream reconstruction as the default and adds an explicit diagnostics-only mode plus lazy PCAP/PCAPNG record iteration. PR and CI validation are pending; this is a first-stage memory reduction, not a complete streaming parser.
+
+
+### Current TCP increment (2026-12-01)
+
+PR #6 is open: <https://github.com/yqh-core/netparse-ops-lab/pull/6>. It adds opt-in payload-free TCP sequence diagnostics (gaps, out-of-order and unverified overlap ranges), lazy PCAP/PCAPNG record iteration, and a bilingual mode selector. Full byte-stream reconstruction remains the default. Initial CI caught a stale batch API status assertion; it was fixed in commit `4667b7b` and the new four-version matrix is pending. This is not a full streaming parser and does not claim to fix the 500 MiB MemoryError.
