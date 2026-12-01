@@ -1,5 +1,5 @@
 from __future__ import annotations
-from .pcap import read_capture
+from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
 from .triage import scenario_catalog
@@ -19,23 +19,21 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if len(data)>MAX_CAPTURE_BYTES:
         raise ValueError(f"Capture exceeds the {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file prototype limit")
-    capture=read_capture(data)
-    if len(capture)>MAX_PACKETS:
-        raise ValueError(f"Capture contains more than {MAX_PACKETS} packets; narrow the capture before analysis")
-
-    # Full mode preserves the existing response contract and payload previews.
-    # Diagnostics-only mode skips byte-stream reconstruction, drops per-packet
-    # payload-byte copies and retains a smaller raw-frame preview. Release each
-    # copied CapturePacket frame immediately after decoding in both modes.
+    # Consume the PCAP/PCAPNG one record at a time. The legacy read_capture()
+    # list API remains available to existing callers, but the service does not
+    # materialize a second list containing every raw frame.
     frame_preview_bytes = 4096 if tcp_mode == "full" else 256
     parsed=[]
-    for capture_packet in capture:
+    packet_count=0
+    for capture_packet in iter_capture(data):
+        packet_count += 1
+        if packet_count > MAX_PACKETS:
+            raise ValueError(f"Capture contains more than {MAX_PACKETS} packets; narrow the capture before analysis")
         packet = decode_packet(capture_packet, frame_preview_bytes=frame_preview_bytes)
         if tcp_mode == "diagnostics_only":
             packet.payload_bytes = b""
         parsed.append(packet)
         capture_packet.data = b""
-    capture.clear()
 
     sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
     for session in sessions:
@@ -55,7 +53,7 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         "filename":filename,"capture_point":capture_point,"capture_role":capture_role,
         "capture_sha256":hashlib.sha256(data).hexdigest(),"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
         "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
-        "packet_count":len(parsed),"session_count":len(sessions),
+        "packet_count":packet_count,"session_count":len(sessions),
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "sessions":sessions,"packets":[p.to_dict() for p in parsed],
