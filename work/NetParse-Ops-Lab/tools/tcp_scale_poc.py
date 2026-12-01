@@ -402,7 +402,7 @@ def main():
                 ("python_diagnostics_on_demand", "python_diagnostics_only", "on_demand"),
             )
         else:
-            engine_runs = tuple((name, name, "inline") for name in
+            engine_runs = tuple((name, name, args.packet_detail_mode) for name in
                                 (("python_full", "python_diagnostics_only", "tshark") if args.mode_comparison else ("python", "tshark")))
         for display_name, engine, detail_mode in engine_runs:
             try:
