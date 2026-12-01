@@ -14,14 +14,30 @@ MAX_BATCH_BYTES=200*1024*1024
 MAX_BATCH_PACKETS=150_000
 
 
-def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown") -> dict:
+def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown", tcp_mode: str="full") -> dict:
+    if tcp_mode not in {"full", "diagnostics_only"}:
+        raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if len(data)>MAX_CAPTURE_BYTES:
         raise ValueError(f"Capture exceeds the {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file prototype limit")
     capture=read_capture(data)
     if len(capture)>MAX_PACKETS:
         raise ValueError(f"Capture contains more than {MAX_PACKETS} packets; narrow the capture before analysis")
-    parsed=[decode_packet(p) for p in capture]
-    sessions=analyze_sessions(parsed)
+
+    # Full mode preserves the existing response contract and payload previews.
+    # Diagnostics-only mode skips byte-stream reconstruction, drops per-packet
+    # payload-byte copies and retains a smaller raw-frame preview. Release each
+    # copied CapturePacket frame immediately after decoding in both modes.
+    frame_preview_bytes = 4096 if tcp_mode == "full" else 256
+    parsed=[]
+    for capture_packet in capture:
+        packet = decode_packet(capture_packet, frame_preview_bytes=frame_preview_bytes)
+        if tcp_mode == "diagnostics_only":
+            packet.payload_bytes = b""
+        parsed.append(packet)
+        capture_packet.data = b""
+    capture.clear()
+
+    sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
     for session in sessions:
         session["capture_point"] = capture_point
         session["capture_role"] = capture_role
@@ -35,7 +51,7 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
     for p in parsed:
         for d in p.diagnostics:
             diagnostic_counts[d.code]=diagnostic_counts.get(d.code,0)+1
-    return {
+    report = {
         "filename":filename,"capture_point":capture_point,"capture_role":capture_role,
         "capture_sha256":hashlib.sha256(data).hexdigest(),"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
         "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
@@ -57,9 +73,17 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
             "MSS is a TCP option and is not the same as interface MTU or path MTU; this build does not infer a numeric PMTU from MSS alone."
         ]
     }
+    if tcp_mode == "diagnostics_only":
+        report["tcp_analysis_mode"] = "diagnostics_only"
+        report["capture_limitations"].append(
+            "TCP byte-stream reconstruction was not requested. Packet/session-level TCP diagnostics remain available; stream gaps, overlap byte accounting and reconstructed payload chunks are intentionally omitted. Raw frame preview is limited to 256 bytes."
+        )
+    return report
 
 
-def analyze_capture_batch(captures: list[dict]) -> dict:
+def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full") -> dict:
+    if tcp_mode not in {"full", "diagnostics_only"}:
+        raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if not captures:
         raise ValueError("Select at least one PCAP/PCAPNG capture")
     if len(captures)>MAX_BATCH_FILES:
@@ -70,7 +94,7 @@ def analyze_capture_batch(captures: list[dict]) -> dict:
     reports=[]
     total_packets=0
     for item in captures:
-        report=analyze_capture(item["data"],item.get("filename","capture.pcap"),item.get("capture_point","Unspecified observation point"),item.get("capture_role","unknown"))
+        report=analyze_capture(item["data"],item.get("filename","capture.pcap"),item.get("capture_point","Unspecified observation point"),item.get("capture_role","unknown"),tcp_mode=tcp_mode)
         total_packets += report["packet_count"]
         if total_packets>MAX_BATCH_PACKETS:
             raise ValueError(f"Combined captures contain more than {MAX_BATCH_PACKETS} packets; narrow the files before analysis")
