@@ -164,3 +164,26 @@ Before a mode split, tests must prove unchanged default REST/CLI/UI schema, full
 
 
 PR #5 status (2026-12-01): merged as `9f2755fc41ce5218d9342ee6eac3219198beddbd`. Parser CI run `46473773819`: Python 3.10–3.13 each 151 passed / 2 skipped; TShark Golden value/position/frame diff 0. Project integrity run `46473773919`: machine state, JSON and plaintext guard all passed. One first-attempt SACK-reason fixture was corrected to actually change the window so the SACK alternative was the only sufficient condition. Original authorized field-PCAP rerun remains pending/local.
+
+
+## TCP diagnostics-only + lazy capture iterator (2026-12-01; opt-in only)
+
+Branch: `feat/tcp-diagnostics-only-opt-in-2026-12-01`.
+
+Implementation:
+- `analyze_sessions(..., stream_mode="full")` defaults to the existing full stream reconstruction. Explicit `diagnostics_only` skips `analyze_streams()`, but retains TCP session diagnostics/counters/handshake/ACK/SACK and returns `stream_analysis.status=not_requested`.
+- `decode_packet(..., frame_preview_bytes=4096)` keeps the previous default. Diagnostics-only service sets it to 256 bytes and drops per-packet payload_bytes before session analysis.
+- `iter_capture(data)` lazily yields PCAP/PCAPNG records. Existing `read_capture(data)` remains a list wrapper; service uses the iterator, enforces packet cap as it consumes and releases each CapturePacket.data after decode.
+- REST single/batch/sample, CLI `--tcp-mode` and bilingual Web mode selection are wired. Full remains default.
+
+Compatibility tests added:
+- default full response still has the original stream summary/directions and no mode status;
+- diagnostics-only has same packet/session counts, handshake and duplicate ACK events, explicit not_requested state, no directions, 256-byte preview bound;
+- multi-point batch correlation remains active in diagnostics-only;
+- monkeypatched `analyze_streams` raises if called in diagnostics-only;
+- PCAP/PCAPNG `iter_capture()` output equals the backward-compatible list API;
+- CLI explicit mode is passed through.
+
+**Memory/evidence boundary**: service still receives the entire upload bytes; parsed packet and field objects, TCP metadata, packet report, and JSON output remain in memory. The lazy iterator removes the extra all-frame CapturePacket list; diagnostics-only removes payload byte copies and most frame hex preview and skips the reassembly buffers/chunks. It is a first-stage memory reduction, NOT a true streaming pipeline and NOT a fix for the former 500 MiB/6 GB MemoryError. Current 100 MiB file limit stays unchanged.
+
+Pending gates: PR full CI matrix, TShark golden, project-state/JSON and plaintext guard; review error/truncation compatibility; record mode-specific RSS on same 10/100 MiB PCAPs; true file-backed upload and bounded decoded-report pipeline remain a separate POC. Live FIN/RST retention/idle expiry/per-flow/global caps/soak and subprocess cleanup remain open.
