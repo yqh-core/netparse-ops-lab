@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-01",
+  "last_updated": "2026-12-02",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -132,13 +132,13 @@
       "kind_count": 256,
       "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
     },
-    "product_strategy_status": "Market research and mature open-source tool integration now control product direction; previous TCP-only/eight-scenario backlog is superseded."
+    "product_strategy_status": "Market research and mature open-source tool integration control product direction; the fixed eight-scenario TCP backlog remains superseded. Current execution stays TCP-only because TCP scale/reassembly and UI/data-contract work is active; no other protocol starts before TCP P0 acceptance."
   },
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #11 and #12 merged; on-demand details, post-correlation signature compaction and 200-row UI pagination implemented. Four-version Parser CI, Node JS syntax, TShark Golden, Project Integrity and actual 10/100 MiB batch API benchmarks passed. Main merge Parser CI 46621107806 and Project Integrity 46621632604 both success. 100 MiB batch response remains 97,977,988 B with ~1.03 GB peak RSS; file-backed/bounded parsing and 500 MiB remain open.",
-    "next_action": "1) TCP P0: audit packet-summary fields consumed by UI/findings; remove only duplicated or non-user-facing fields while preserving search/filter/detail parity. 2) Implement server-side paging/cursor or chunked response so the browser does not receive all 82k packet summaries at once; validate the same 100 MiB SHA, packet/session/correlation parity, RSS/time and DOM window. 3) File-backed upload/record iterator, batch total byte/file/concurrency caps, shorten ParsedPacket lifetime. 4) Per-flow/global sequence interval, out-of-order byte/segment/active-flow caps; every flush/eviction must emit explicit incomplete evidence. 5) Separate offline EOF flush from live idle/closed-flow grace; test FIN/RST late packets, long flows, out-of-order and 4-tuple reuse. 6) TShark timeout/cancel/reap/temp cleanup and soak. TCP only; no 500 MiB claim.",
+    "current_work_package_status": "IN_PROGRESS — main remains 81f1db04bb6f9101fe1c1d36856c8473c535690a with PR #11/#12 merged and mainline CI/integrity green. New branch feat/file-backed-pcap-ingress-2026-12-02 adds seekable file-backed classic PCAP/PCAPNG record readers, chunked SHA-256/size checks, and single/batch API upload paths that pass upload file handles instead of materializing a second full bytes object. Added bytes-vs-file parity tests for classic PCAP, PCAPNG EPB, single capture and batch correlation. This code is committed to the feature branch but is NOT yet CI-verified or merged. The change only removes the additional whole-upload bytes copy; ParsedPacket/session/payload retention and ~1.03 GB 100 MiB RSS remain unresolved. No 500 MiB claim.",
+    "next_action": "1) Open PR for feat/file-backed-pcap-ingress-2026-12-02 and require full Python 3.10–3.13 Parser CI, TShark Golden where available, Node inline-JS syntax and Project Integrity/plaintext guard; repair regressions before merge. 2) Benchmark same 10/100 MiB capture SHA through real single and batch API contracts; report upload/parse wall time, peak RSS, response bytes and packet/session/correlation/finding parity; do not claim RSS improvement until measured. 3) Continue TCP P0 packet-summary contract audit and implement true server-side cursor/chunk paging so browser never receives all summaries at once; keep selected-frame on-demand details and multi-point parity. 4) Shorten ParsedPacket/payload object lifetime via an explicit minimal session-state contract; test full vs diagnostics semantics. 5) Add per-flow/global limits for sequence intervals, OOO bytes/segments and active flows; every cap/eviction/flush must emit visible incomplete evidence. 6) Separate offline EOF flush from live idle/closed-flow grace; regression-test late FIN/RST payload, tuple reuse, out-of-order and long-flow soak. 7) Add TShark timeout/cancel/reap/temp cleanup tests. TCP only; no 500 MiB claim.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "PR #12 merged as d516a61c8c2172a77b1aa5335c52e84e8e836ac7. Actual analyze_capture_batch benchmark (PR Parser CI 46620212200 / job 142547974535), input 10,485,142 B / 8,269 packets / 66 sessions / SHA256 0af18ec570ec5cd438c7aa4877643e3292668269d40d12bf4d6e900218c75fe3: full inline/on-demand JSON 273,180,133→10,634,143 B (-96.1073%), RSS 1,324,126,208→128,856,064 B (-90.2686%); diagnostics inline/on-demand JSON 247,674,713→9,852,448 B (-96.0220%), RSS 1,210,216,448→120,324,096 B (-90.0576%). FieldNode 380,370→0; packet/session/TCP counts, findings and correlation/segment_visibility parity all true. Duplicate session packet_signatures and correlated observation signatures each compacted by 1,677,012 B; inline API remains compatible. UI packet list renders ≤200 rows/page; JS syntax checked in CI. 100 MiB actual batch API on-demand: 104,857,572 B / 82,578 packets / 66 sessions / SHA256 f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0; response 97,977,988 B; packet JSON 80,589,778 B; session JSON 16,528,296 B; correlation JSON 850,121 B; 141 findings; elapsed 21.544068 s; profile 10.815417 s; RSS 1,033,506,816 B; 3,832.98 packets/s. TShark unavailable on 100MiB runner. PR Parser CI 46620212200 and Project Integrity 46620212337 green. Merge-main Project Integrity 46621107632 green; merge-main Parser CI 46621107806 was running at last check. Final mainline checks: merge Parser CI 46621107806 success; documentation-sync Project Integrity 46621632604 success."
+        "current_session_result": "2026-12-02: main verified at 81f1db04bb6f9101fe1c1d36856c8473c535690a; no open PRs; main Parser CI 46621107806 and Project Integrity 46621770118 success. Prior 100 MiB on-demand batch: 97,977,988 B response / 1,033,506,816 B peak RSS / 82,578 packets / 66 sessions / 141 findings; runner lacked TShark. Audit confirmed API UploadFile.read materialized each upload and batch retained all input bytes before analysis; service also retains all ParsedPacket through session analysis. Feature branch feat/file-backed-pcap-ingress-2026-12-02 passes seekable file handles into service, reads classic PCAP packet records and PCAPNG blocks incrementally, computes size and SHA-256 in bounded operations, preserves existing per-file 100 MiB, batch 200 MiB, file-count and packet-count limits, and includes bytes-vs-file parity tests (classic PCAP, PCAPNG EPB, single capture, batch correlation). Code commits include pcap reader d4a61422 + cursor fix aeede578; service 7bc95f28; API 03ab1a3f + size-limit fix 26ed6b9f; scale tests 4da178b5 + fixture correction 20d8b38f. Full CI/benchmark not yet run; do not mark complete. This removes the extra full-upload bytes copies but is not a bounded ParsedPacket/reassembly pipeline."
       }
     ],
     "milestone_status": {
@@ -206,8 +206,8 @@
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
       "TCP-SCALE-POC-01": "PR #11 and #12 MERGED — on-demand per-packet details, post-correlation signature compaction and 200-row UI pagination validated. Actual batch API 10 MiB response reduced ~96.0–96.1% and RSS ~90.1–90.3%, findings/correlation parity true. 100 MiB actual batch API run passed (97.98 MB JSON / 1.03 GB RSS). Next focus is packet summary contract and server-side paging, then file-backed/bounded input and TCP per-flow/global resource ceilings. 500 MiB remains unsupported."
     },
-    "latest_session_memo": "docs/conversations/2026-12-01_TCP批量报告压缩与报文分页.md",
-    "latest_sync_commit": "3c93fd703a41773f286b5ec00f0db587f08f09be (PR #11 merge; final session/docs sync committed immediately after merge)",
+    "latest_session_memo": "docs/conversations/2026-12-02_TCP_file_backed_upload_ingress_and_competitor_review.md",
+    "latest_sync_commit": "branch feat/file-backed-pcap-ingress-2026-12-02; file-backed ingress implementation and tests committed, CI pending",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -345,7 +345,7 @@
       "merge_parser_run_id": 46562811865,
       "merge_integrity_run_id": 46562811868
     },
-    "active_test_branch": null,
+    "active_test_branch": "feat/file-backed-pcap-ingress-2026-12-02",
     "recent_pull_requests": [
       {
         "number": 2,
@@ -557,7 +557,8 @@
       "script": "scripts/check_encrypted_artifacts.py",
       "working_area": "WSL ext4 (~/work/netparse-ops-lab)",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
-    }
+    },
+    "last_session_scope": "TCP only; file-backed capture ingress and bounded pipeline validation"
   },
   "known_risks": [
     {
@@ -620,7 +621,9 @@
       "D5": "The Windows-side repository copy is read-only and must not be used for development.",
       "D6": "Every new session verifies the working tree is inside WSL and that the plaintext gate passes before doing product work."
     },
-    "reference_document": "docs/22_仓库明文与WSL工作纪律.md"
+    "reference_document": "docs/22_仓库明文与WSL工作纪律.md",
+    "latest_feature_branch": "feat/file-backed-pcap-ingress-2026-12-02",
+    "latest_feature_branch_base": "81f1db04bb6f9101fe1c1d36856c8473c535690a"
   },
   "ci_status": {
     "as_of": "2026-12-01",
