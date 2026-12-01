@@ -46,3 +46,14 @@
 - Recorded K3 in `docs/08_已知问题与修复建议.md`: the duplicate-ACK rule requires an identical
   (seq, ack, window) triple, so a window update ends the duplicate run and field captures show
   duplicate ACKs that NetParse does not report. Rule change awaits an ADR.
+
+
+## Unreleased — 2026-12-01 · TCP selected-packet detail mode (PR #11 draft)
+
+- Added source frame byte offsets for classic PCAP, PCAPNG Enhanced Packet Blocks and Simple Packet Blocks.
+- Added opt-in packet_detail_mode=on_demand: compact per-packet summaries for the first report and stateless single-frame detail decoding when selected.
+- Browser slices the original local File and uploads only the selected frame; server does not persist or cache the uploaded capture.
+- Existing REST inline response remains the default for compatibility. Full vs diagnostics_only TCP analysis semantics remain unchanged.
+- Added round-trip tests for field IDs, raw hex, Window Scale-derived effective window, pre-session FieldNode release and PCAPNG EPB/SPB offsets.
+- Added pull-request 10 MiB comparisons for inline vs on-demand response payloads, RSS, time and finding parity. Results pending final job readback; no performance claim or product version bump yet.
+- Added a competitor architecture note covering Wireshark, Zeek, PcapPlusPlus, GoPacket, Arkime and Suricata, plus a protocol-tool integration method reusable for the next protocol.
