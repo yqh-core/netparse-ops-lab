@@ -176,3 +176,85 @@ def test_scale_capture_sha256_covers_the_complete_pcap_file(tmp_path):
     capture = tmp_path / "complete-hash.pcap"
     metadata = write_pcap(capture, 1024 * 1024)
     assert metadata["sha256"] == hashlib.sha256(capture.read_bytes()).hexdigest()
+
+
+
+def test_file_backed_classic_pcap_iterator_matches_bytes_and_preserves_cursor(tmp_path):
+    from netparse.pcap import iter_capture
+    from tools.tcp_scale_poc import write_pcap
+
+    capture = tmp_path / "classic-stream.pcap"
+    metadata = write_pcap(capture, 128 * 1024, payload_size=512)
+    raw = capture.read_bytes()
+    expected = list(iter_capture(raw))
+
+    with capture.open("rb") as source:
+        source.seek(7)
+        actual = list(iter_capture(source))
+        assert source.tell() == 7
+
+    assert metadata["packets"] == len(actual) == len(expected)
+    assert [
+        (p.index, p.timestamp, p.captured_len, p.original_len, p.link_type, p.data_offset, p.data)
+        for p in actual
+    ] == [
+        (p.index, p.timestamp, p.captured_len, p.original_len, p.link_type, p.data_offset, p.data)
+        for p in expected
+    ]
+
+
+def test_file_backed_pcapng_iterator_matches_bytes_for_enhanced_packet_block():
+    import io
+    import struct
+    from netparse.pcap import iter_capture
+    from tools.tcp_scale_poc import tcp_frame
+
+    frame = tcp_frame("192.0.2.10", "198.51.100.20", 12345, 443, 1000, 0, 0x18, b"stream", 1)
+    shb = (
+        b"\x0a\x0d\x0d\x0a" + struct.pack("<I", 28)
+        + b"\x4d\x3c\x2b\x1a" + struct.pack("<HHq", 1, 0, -1)
+        + struct.pack("<I", 28)
+    )
+    idb = b"\x01\x00\x00\x00" + struct.pack("<IHHI", 20, 1, 0, 65535) + struct.pack("<I", 20)
+    padded = frame + bytes((-len(frame)) % 4)
+    epb_length = 32 + len(padded)
+    epb = (
+        b"\x06\x00\x00\x00" + struct.pack("<IIIII", epb_length, 0, 0, 1_000_000, len(frame))
+        + padded + struct.pack("<I", epb_length)
+    )
+    capture = shb + idb + epb
+
+    expected = list(iter_capture(capture))
+    actual = list(iter_capture(io.BytesIO(capture)))
+    assert len(actual) == len(expected) == 1
+    assert actual[0].data == expected[0].data == frame
+    assert actual[0].data_offset == expected[0].data_offset
+
+
+def test_service_accepts_file_backed_capture_for_single_and_batch_analysis():
+    import io
+    from pathlib import Path
+    from netparse.service import analyze_capture, analyze_capture_batch
+
+    capture_path = Path("samples/tcp_ops_lab.pcap")
+    raw = capture_path.read_bytes()
+    single_bytes = analyze_capture(raw, capture_path.name, packet_detail_mode="on_demand")
+    single_stream = analyze_capture(io.BytesIO(raw), capture_path.name, packet_detail_mode="on_demand")
+    assert single_stream["capture_sha256"] == single_bytes["capture_sha256"]
+    assert single_stream["packet_count"] == single_bytes["packet_count"]
+    assert single_stream["session_count"] == single_bytes["session_count"]
+    assert single_stream["packets"] == single_bytes["packets"]
+    assert single_stream["sessions"] == single_bytes["sessions"]
+
+    batch_bytes = analyze_capture_batch(
+        [{"filename": capture_path.name, "data": raw}],
+        packet_detail_mode="on_demand",
+    )
+    batch_stream = analyze_capture_batch(
+        [{"filename": capture_path.name, "data": io.BytesIO(raw)}],
+        packet_detail_mode="on_demand",
+    )
+    assert batch_stream["captures"][0]["capture_sha256"] == batch_bytes["captures"][0]["capture_sha256"]
+    assert batch_stream["captures"][0]["packet_count"] == batch_bytes["captures"][0]["packet_count"]
+    assert batch_stream["captures"][0]["packets"] == batch_bytes["captures"][0]["packets"]
+    assert batch_stream["correlated_flow_count"] == batch_bytes["correlated_flow_count"]
