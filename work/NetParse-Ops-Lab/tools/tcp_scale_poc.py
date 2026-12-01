@@ -254,6 +254,7 @@ def profile_report_components(report: dict) -> dict:
         "payload_preview_bytes": payload_preview_bytes,
         "field_description_characters": field_description_chars,
         "field_raw_hex_characters": field_raw_hex_chars,
+        "field_tree_share_of_report_ratio": round(field_tree_bytes / max(json_size_bytes(report), 1), 6),
     }
 
 
