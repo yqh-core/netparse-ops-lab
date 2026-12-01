@@ -119,3 +119,33 @@ def test_cli_accepts_explicit_tcp_diagnostics_only_mode(tmp_path, monkeypatch, c
     assert seen["filename"] == "tiny.pcap"
     assert seen["tcp_mode"] == "diagnostics_only"
     assert capsys.readouterr().out.strip() == '{"ok": true}'
+
+
+
+def test_service_diagnostics_mode_drops_payload_byte_buffers_but_full_mode_keeps_them(monkeypatch):
+    import netparse.service as service
+
+    sample = ROOT / "samples" / "tcp_ops_lab.pcap"
+    capture_bytes = sample.read_bytes()
+    observed = []
+
+    def inspect_before_sessions(parsed, **kwargs):
+        observed.append({
+            "mode": kwargs.get("stream_mode", "full"),
+            "payload_bytes": [len(packet.payload_bytes) for packet in parsed if packet.tcp],
+            "frame_hex_bytes": [len(packet.frame_hex.split()) for packet in parsed],
+        })
+        return []
+
+    monkeypatch.setattr(service, "analyze_sessions", inspect_before_sessions)
+
+    full = service.analyze_capture(capture_bytes, tcp_mode="full")
+    diagnostics = service.analyze_capture(capture_bytes, tcp_mode="diagnostics_only")
+
+    assert full["packet_count"] == diagnostics["packet_count"] == 10
+    assert observed[0]["mode"] == "full"
+    assert any(n > 0 for n in observed[0]["payload_bytes"])
+    assert max(observed[0]["frame_hex_bytes"]) <= 4096
+    assert observed[1]["mode"] == "diagnostics_only"
+    assert all(n == 0 for n in observed[1]["payload_bytes"])
+    assert max(observed[1]["frame_hex_bytes"]) <= 256
