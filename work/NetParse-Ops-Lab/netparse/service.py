@@ -74,7 +74,7 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
     if tcp_mode == "diagnostics_only":
         report["tcp_analysis_mode"] = "diagnostics_only"
         report["capture_limitations"].append(
-            "TCP byte-stream reconstruction was not requested. Packet/session-level TCP diagnostics remain available; stream gaps, overlap byte accounting and reconstructed payload chunks are intentionally omitted. Raw frame preview is limited to 256 bytes."
+            "Payload-free TCP sequence diagnostics were performed: sequence gaps, out-of-order arrivals and overlap ranges are available. Payload bytes were not retained or compared, so overlap content is unverified and stream hashes/reconstructed chunks are unavailable. Raw frame preview is limited to 256 bytes."
         )
     return report
 
