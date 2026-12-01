@@ -91,3 +91,31 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert 'id="tcpMode"' in page.text
         assert 'diagnostics_only' in page.text
         assert 'Full byte-stream reconstruction (default)' in page.text
+
+
+
+def test_cli_accepts_explicit_tcp_diagnostics_only_mode(tmp_path, monkeypatch, capsys):
+    import sys
+    from netparse import cli
+
+    capture = tmp_path / "tiny.pcap"
+    capture.write_bytes(b"pcap-placeholder")
+    seen = {}
+
+    def fake_analyze(data, filename, tcp_mode="full"):
+        seen["data"] = data
+        seen["filename"] = filename
+        seen["tcp_mode"] = tcp_mode
+        return {"ok": True}
+
+    monkeypatch.setattr(cli, "analyze_capture", fake_analyze)
+    monkeypatch.setattr(
+        sys, "argv",
+        ["netparse", "analyze", str(capture), "--tcp-mode", "diagnostics_only"],
+    )
+    cli.main()
+
+    assert seen["data"] == b"pcap-placeholder"
+    assert seen["filename"] == "tiny.pcap"
+    assert seen["tcp_mode"] == "diagnostics_only"
+    assert capsys.readouterr().out.strip() == '{"ok": true}'
