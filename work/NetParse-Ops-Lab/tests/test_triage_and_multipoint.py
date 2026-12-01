@@ -178,23 +178,24 @@ def test_midstream_capture_with_only_pure_ack_overlap_is_not_auto_correlated():
 
 
 
-def test_diagnostics_only_skips_byte_stream_reassembly_but_keeps_tcp_session_findings(monkeypatch):
+def test_diagnostics_only_keeps_sequence_findings_without_full_payload_reassembly(monkeypatch):
     records = read_capture_file(ROOT / 'samples' / 'tcp_ops_lab.pcap')
     parsed = [decode_packet(record) for record in records]
 
-    def fail_if_called(_items):
-        raise AssertionError("diagnostics_only must not call analyze_streams")
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("diagnostics_only must not call byte-comparing analyze_direction")
 
-    monkeypatch.setattr(sessions_module, "analyze_streams", fail_if_called)
+    monkeypatch.setattr(sessions_module, "analyze_direction", fail_if_called)
     session = sessions_module.analyze_sessions(parsed, stream_mode="diagnostics_only")[0]
 
     assert session["handshake"] == "complete"
     assert session["directional_counters"]
-    assert session["stream_analysis"]["status"] == "not_requested"
+    assert session["stream_analysis"]["status"] == "sequence_diagnostics_only"
     assert session["stream_analysis"]["mode"] == "diagnostics_only"
-    assert session["stream_analysis"]["directions"] == {}
+    assert session["stream_analysis"]["directions"]
+    assert all(d["payload_retained"] is False for d in session["stream_analysis"]["directions"].values())
+    assert all(d["stream_sha256"] is None and d["reassembled"] == [] for d in session["stream_analysis"]["directions"].values())
     assert any(f["code"] == "TCP_HANDSHAKE_COMPLETE" for f in session["findings"])
-    assert not any(f["code"].startswith("TCP_STREAM_") for f in session["findings"])
 
 
 def test_full_stream_reassembly_remains_the_analyze_sessions_default():
