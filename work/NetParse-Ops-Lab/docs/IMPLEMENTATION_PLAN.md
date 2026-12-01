@@ -148,7 +148,7 @@ Branch `feat/tcp-duplicate-ack-frame-attribution-2026-12-01`, based on the mainl
 - Output categories: BOTH, TSHARK_ONLY_NETPARSE_REJECTED, NETPARSE_ONLY, UNATTRIBUTED. An explicit negative decision takes precedence over any fallback positive event so contradictory data is visible rather than masked.
 - NetParse reason codes describe only NetParse's own decision; they are not network root cause or a claim about Wireshark internals.
 
-### Test inventory on this branch (static count; CI pending)
+### Earlier static inventory checkpoint (historical, before final PR #6 sequence-geometry extension)
 
 - `tests/test_tcp_duplicate_ack_rules.py`: 31 test functions.
 - `tests/test_tcp_finding_parity.py`: 18 test functions.
