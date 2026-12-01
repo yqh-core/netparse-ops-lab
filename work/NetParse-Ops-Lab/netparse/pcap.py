@@ -124,9 +124,12 @@ def _iter_pcapng(data: bytes):
 
 
 def _iter_capture_stream(stream):
-    """Read classic PCAP/PCAPNG one block at a time from a seekable file."""
-    if not getattr(stream, "seekable", lambda: False)():
-        raise CaptureError("File-backed capture input must be seekable")
+    """Read classic PCAP/PCAPNG one block at a time from a seekable file.
+
+    Some upload-backed file objects implement working seek/tell operations
+    without reporting seekable() truthfully; capability is established by the
+    actual cursor operations below instead of trusting that advisory flag.
+    """
     original_position = None
     try:
         original_position = stream.tell()
