@@ -267,14 +267,22 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
     started = time.perf_counter()
     if engine in {"python", "python_full", "python_diagnostics_only"}:
         from collections import Counter
-        from netparse.service import analyze_capture
+        from netparse.service import analyze_capture_batch
 
         mode = "diagnostics_only" if engine == "python_diagnostics_only" else "full"
         data = path.read_bytes()
-        report = analyze_capture(data, path.name, tcp_mode=mode, packet_detail_mode=packet_detail_mode)
+        # The browser calls /api/analyze-batch even for a single capture. Measure
+        # that exact response contract, including correlation output and any
+        # post-correlation compaction, so inline/on-demand comparisons are fair.
+        api_report = analyze_capture_batch(
+            [{"data": data, "filename": path.name, "capture_point": "Benchmark",
+              "capture_role": "unknown"}],
+            tcp_mode=mode, packet_detail_mode=packet_detail_mode,
+        )
+        report = api_report["captures"][0]
         # Include JSON serialization in the measurement: this is part of the
         # real REST response path and can materially increase peak memory.
-        serialized = json.dumps(report, ensure_ascii=False, separators=(",", ":"))
+        serialized = json.dumps(api_report, ensure_ascii=False, separators=(",", ":"))
         findings = Counter(
             finding.get("code", "UNKNOWN")
             for session in report.get("sessions", [])
@@ -290,6 +298,7 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
         measured_peak_rss = peak_rss_bytes()
         profile_started = time.perf_counter()
         report_components = profile_report_components(report)
+        correlated_flow_json_bytes = json_size_bytes(api_report.get("correlated_flows", []))
         component_profile_seconds = round(time.perf_counter() - profile_started, 6)
         result = {
             "packet_count": report["packet_count"],
@@ -297,17 +306,19 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
             "tcp_packet_count": sum(1 for packet in report.get("packets", []) if packet.get("tcp")),
             "tcp_analysis_mode": mode,
             "packet_detail_mode": packet_detail_mode,
+            "api_contract": "analyze_capture_batch_single_capture",
             "finding_count": sum(findings.values()),
             "non_stream_finding_counts": non_stream_codes,
             "stream_finding_counts": stream_codes,
             "report_bytes": report_bytes,
+            "correlated_flow_json_bytes": correlated_flow_json_bytes,
             "report_components": report_components,
             "component_profile_seconds": component_profile_seconds,
             "stream_gap_regions": sum(x.get("gap_regions", 0) or 0 for x in stream_summaries),
             "stream_overlap_bytes": sum(x.get("overlapping_bytes", 0) or 0 for x in stream_summaries),
             "_measured_peak_rss_bytes": measured_peak_rss,
         }
-        del serialized, report, data
+        del serialized, report, api_report, data
     else:
         exe = None
         try:

@@ -347,6 +347,19 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             "observations":observations,
         })
     correlated.sort(key=lambda x:(-int(x["same_tuple_seen_at_multiple_points"]),-x["observation_count"],x["flow_key"]))
+
+    if packet_detail_mode == "on_demand":
+        # Fingerprints are required while matching observation points, but the
+        # final UI consumes the derived segment_visibility, not the raw per-packet
+        # signature arrays. Drop duplicate copies from both session and flow
+        # observations only after all correlation evidence has been materialized.
+        for report in reports:
+            for session in report["sessions"]:
+                session.pop("packet_signatures", None)
+        for flow in correlated:
+            for observation in flow.get("observations", []):
+                observation.pop("packet_signatures", None)
+
     return {
         "analysis_mode":"multi-point-capture-comparison" if len(reports)>1 else "single-capture-analysis",
         "packet_detail_mode":packet_detail_mode,
