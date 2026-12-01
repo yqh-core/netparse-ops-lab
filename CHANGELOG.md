@@ -55,5 +55,5 @@
 - Browser slices the original local File and uploads only the selected frame; server does not persist or cache the uploaded capture.
 - Existing REST inline response remains the default for compatibility. Full vs diagnostics_only TCP analysis semantics remain unchanged.
 - Added round-trip tests for field IDs, raw hex, Window Scale-derived effective window, pre-session FieldNode release and PCAPNG EPB/SPB offsets.
-- Added pull-request 10 MiB comparisons for inline vs on-demand response payloads, RSS, time and finding parity. Results pending final job readback; no performance claim or product version bump yet.
+- 10 MiB PR benchmark (input SHA d69f5ec1…, 8,270 packets / 66 sessions): full inline → on-demand JSON 271,127,156 → 11,903,806 B (-95.61%), peak RSS 1,317,879,808 → 132,763,648 B (-89.93%); diagnostics_only JSON 245,618,516 → 11,121,886 B (-95.47%), RSS 1,204,191,232 → 124,338,176 B (-89.67%). Packet/session/TCP and per-mode finding parity all true; retained FieldNode 380,416 → 0. Run 46615103109 / job 142530305778. No product version bump yet.
 - Added a competitor architecture note covering Wireshark, Zeek, PcapPlusPlus, GoPacket, Arkime and Suricata, plus a protocol-tool integration method reusable for the next protocol.
