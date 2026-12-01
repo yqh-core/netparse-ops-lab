@@ -48,12 +48,13 @@
   duplicate ACKs that NetParse does not report. Rule change awaits an ADR.
 
 
-## Unreleased — 2026-12-01 · TCP selected-packet detail mode (PR #11 draft)
+## 2026-12-01 · TCP selected-packet detail mode (PR #11 merged)
 
-- Added source frame byte offsets for classic PCAP, PCAPNG Enhanced Packet Blocks and Simple Packet Blocks.
-- Added opt-in packet_detail_mode=on_demand: compact per-packet summaries for the first report and stateless single-frame detail decoding when selected.
-- Browser slices the original local File and uploads only the selected frame; server does not persist or cache the uploaded capture.
-- Existing REST inline response remains the default for compatibility. Full vs diagnostics_only TCP analysis semantics remain unchanged.
-- Added round-trip tests for field IDs, raw hex, Window Scale-derived effective window, pre-session FieldNode release and PCAPNG EPB/SPB offsets.
-- 10 MiB PR benchmark (input SHA d69f5ec1…, 8,270 packets / 66 sessions): full inline → on-demand JSON 271,127,156 → 11,903,806 B (-95.61%), peak RSS 1,317,879,808 → 132,763,648 B (-89.93%); diagnostics_only JSON 245,618,516 → 11,121,886 B (-95.47%), RSS 1,204,191,232 → 124,338,176 B (-89.67%). Packet/session/TCP and per-mode finding parity all true; retained FieldNode 380,416 → 0. Run 46615103109 / job 142530305778. No product version bump yet.
-- Added a competitor architecture note covering Wireshark, Zeek, PcapPlusPlus, GoPacket, Arkime and Suricata, plus a protocol-tool integration method reusable for the next protocol.
+- Added source frame byte offsets for classic PCAP, PCAPNG EPB and SPB records.
+- Added on-demand packet summaries and a stateless selected-frame detail endpoint; the browser sends only the selected raw frame from the original local File.
+- Kept REST/CLI inline defaults compatible and preserved full vs diagnostics_only TCP evidence.
+- Added Window Scale-derived detail parity, PCAPNG offset, exact-size benchmark generator and full-file SHA256 tests.
+- 10 MiB full JSON reduced 95.6095% and peak RSS 89.9148%; diagnostics_only JSON reduced 95.4719% and peak RSS 89.6747%. Findings parity passed; FieldNode 380,370→0.
+- 100 MiB full/on-demand completed at 82,578 packets / 66 sessions; JSON 113,981,297 B; peak RSS 1,082,085,376 B. TShark was unavailable on this runner.
+- Added competitor architecture research and a protocol-tool methodology reusable for the next protocol. See docs/research/tcp_packet_analysis_architecture_patterns_2026-12-01.md and the session handoff.
+- PR #11 merged as 3c93fd703a41773f286b5ec00f0db587f08f09be. No version bump/tag created.
