@@ -53,3 +53,6 @@ The first CI pass caught a stale batch-REST test expectation (`not_requested` vs
 
 
 PR #6 was closed unmerged due to branch divergence/CLI-history conflict. The same content tree is rebased onto current main in PR #7: <https://github.com/yqh-core/netparse-ops-lab/pull/7>. Identical-tree validation passed Python 3.10–3.13 (158 passed / 2 skipped each), TShark Golden diff 0 and project integrity guard; PR #7's own checks remain the merge gate.
+
+
+PR #7 merged as `a73e2991`. Head CI passed Python 3.10–3.13 (158 passed / 2 skipped each), TShark Golden value/position/frame diff 0 and project integrity/plaintext guard. Merge-commit Actions are queued. PR #6 was closed unmerged as a superseded diverged branch.
