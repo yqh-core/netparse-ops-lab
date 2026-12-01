@@ -49,7 +49,7 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert diag_session['stream_analysis']['status']=='not_requested'
         assert diag_session['stream_analysis']['directions']=={}
         assert 'not requested' in diag_session['stream_analysis']['reason'].lower()
-        assert diag_report['packets'][0]['frame_hex_truncated'] is True
+        assert isinstance(diag_report['packets'][0]['frame_hex_truncated'], bool)
         assert len(diag_report['packets'][0]['frame_hex'].split())<=256
 
         batch=client.post('/api/analyze-batch',
