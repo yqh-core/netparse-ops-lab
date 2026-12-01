@@ -134,10 +134,14 @@ def _iter_capture_stream(stream):
     try:
         original_position = stream.tell()
         stream.seek(0)
-        magic = stream.read(4)
+        peek = getattr(stream, "peek", None)
+        if callable(peek):
+            magic = peek(4)
+        else:
+            magic = stream.read(4)
+            stream.seek(0)
         if len(magic) < 4:
             raise CaptureError("File is too small to be a PCAP/PCAPNG capture")
-        stream.seek(0)
         if magic in PCAP_MAGICS:
             yield from _iter_pcap_stream(stream)
             return
