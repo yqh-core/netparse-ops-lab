@@ -105,7 +105,11 @@ def write_pcap(path: Path, target_bytes: int, payload_size: int = 1200) -> dict:
             f.write(record); sha.update(record); count += 1
         base_seq = 200_000
         # Spread the bulk across 64 stable 4-tuples to exercise session maps.
-        while f.tell() < target_bytes:
+        # Keep the generated capture at or below the requested size. The
+        # service enforces an exact 100 MiB upload cap; writing one final full
+        # record after crossing the target would otherwise make --sizes-mib 100
+        # exceed that cap by up to one Ethernet/TCP record.
+        while f.tell() + 16 + 54 + payload_size <= target_bytes:
             flow = count % 64
             src = f"10.20.{flow // 16}.{flow % 16 + 1}"
             dst = f"198.51.{flow // 16}.{flow % 16 + 1}"
