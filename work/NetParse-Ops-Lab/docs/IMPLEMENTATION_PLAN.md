@@ -218,3 +218,12 @@ Identical content tree validation on PR #6 commit `82faa723`: Python 3.10–3.13
 PR #7 merged as `a73e2991e4c64b6347a08ba35cbd4543a10ea80f`. PR-head CI evidence: Python 3.10–3.13 each 158 passed / 2 skipped; TShark Golden value/position/frame diff 0; project integrity state/JSON/plaintext guard passed (Parser run 46560467972; integrity run 46560467934). Merge-commit CI runs 46560659262 / 46560659231 were queued at merge and must be checked.
 
 Next acceptance gates: (1) same-corpus 10/100 MiB full-vs-diagnostics benchmark with RSS/time/output and non-stream finding parity; (2) original four authorized field PCAPs local same-frame review of all 78 duplicate-ACK deltas; (3) rebase/validate open FIN capture-order PR #1; (4) file-backed input and bounded packet/field/report retention; (5) per-flow/global interval/buffer caps, live/offline lifecycle, incomplete evidence, soak and subprocess cleanup. No 500 MiB fix claim.
+
+
+## TCP FIN capture-order PR #8
+
+PR #8: https://github.com/yqh-core/netparse-ops-lab/pull/8  
+Branch: `feat/tcp-fin-capture-order-rebased-2026-12-01`  
+Latest code commit: `3978d28bc7f334c071fbedbbcd371efd020807a9`.
+
+Exact-head validation is pending after a correction that serializes FIN frame pairs as JSON arrays. Required: Python 3.10–3.13 full test matrix, TShark Golden and project-state/JSON/plaintext guard. The first CI run on earlier commit 0f5feff must not be reported as the final result.
