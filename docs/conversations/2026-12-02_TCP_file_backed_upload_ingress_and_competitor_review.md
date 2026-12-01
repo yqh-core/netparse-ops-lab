@@ -61,3 +61,11 @@
 5. 随后最小 session packet facts、ParsedPacket/payload lifetime、per-flow/global OOO limits、显式 incomplete evidence、offline/live lifecycle 和 process cleanup。
 6. 四份授权现场 PCAP 仍应本地留存，78 duplicate-ACK deltas 未逐帧归因，不上传原始 PCAP。
 7. TCP-only，不启动 DNS/UDP 等其他协议任务。
+
+## CI 反馈、纠偏与最新状态（2026-12-02 补记）
+
+- 首轮 Parser CI 确认 API UploadFile 句柄的 seek/tell 能力正常，但其 advisory seekable() flag 被报告为 false；旧检查直接拒绝，导致 3 个 API 测试 400。修复为实际执行 tell/seek 验证，不依赖该 advisory flag。
+- 扩大 PCAPNG file-like 测试：增加大端 section 的 EPB + SPB、cursor 起始非零、截断 trailer 后异常路径也恢复 cursor；增加单文件 413 与 batch 总量 413 测试。
+- benchmark worker 从 path.read_bytes() 改为 path.open('rb') 直接传入 analyze_capture_batch，确保 10/100 MiB benchmark 真正走 file-backed reader，而不是仍基于 bytes 输入。
+- CI 随后捕获 benchmark worker 的 cleanup 仍删除旧变量 data；已改为释放 capture_file。
+- 最新 PR #13 head：227841dbe196627a4117158138596abf5fa4baf5。Python 3.10/3.11/3.12/3.13 四个完整测试 job success（Parser CI run 46702269921）；Project Integrity 46702268565 success。benchmark job 142839120294 尚在执行；PR 仍 open，未 merge。任何 benchmark 结果未确认前不能宣称 RSS 改善。
