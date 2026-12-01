@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #2/#3/#4/#5 remain merged/green. New branch feat/tcp-diagnostics-only-opt-in-2026-12-01 adds backward-compatible tcp_mode=diagnostics_only, lazy PCAP/PCAPNG record iteration, smaller frame previews and explicit not_requested stream-analysis state while full remains the default. Branch PR/CI pending. This is a first-stage memory reduction only: uploads remain fully materialized bytes; ParsedPacket/FieldNode/session/report/JSON remain resident; 100 MiB file limit is unchanged. Original four authorized field PCAPs remain local/pending for the historical 78 duplicate-ACK frame attribution.",
-    "next_action": "1) Create PR and require Python 3.10–3.13 full tests, TShark golden, project-state/JSON and plaintext guard; inspect actual failed logs and fix concrete failures. 2) After green merge, benchmark identical deterministic 10/100 MiB captures in full and diagnostics_only modes: wall time, peak RSS, report size, packet/session counts and non-stream TCP findings; archive JSON/environment/SHA only, no PCAP. 3) Continue true bounded/file-backed ingest POC (UploadFile streaming to tempfile, streaming classic PCAP/PCAPNG record source, bounded ParsedPacket/FieldNode/report retention, JSON response paging/backpressure). 4) Original four authorized local field PCAP rerun with per-frame duplicate ACK evidence; review historical 78 deltas, raw captures stay local. 5) Live FIN/RST delayed close retention, idle expiry, per-flow/global bytes/OOO fragment/active flow limits, offline EOF vs live expiry, overflow incomplete evidence, soak and TShark cancel/timeout/process/temp cleanup remain required. Do not expand other protocols, select production engine or claim PRODUCTION_PASS before all gates.",
+    "current_work_package_status": "IN_PROGRESS — PR #2 RFC 5681 duplicate-ACK correction, PR #3 FIN-gap/4-tuple reuse, PR #4 negotiated SACK/RST oracle and PR #5 same-frame ACK attribution are merged and green. PR #6 is open: opt-in TCP diagnostics-only + lazy PCAP iterator. Diagnostics-only preserves sequence gap/out-of-order/overlap geometry without retaining or comparing payload bytes; full reassembly remains default. Initial CI caught a stale batch REST status assertion (157 passed/1 failed/2 skipped per Python version); fixed in commit 4667b7b and new four-version matrix is running. No 500 MiB memory fix claim.",
+    "next_action": "1) Finish PR #6 CI: verify current head 4667b7b matrix, actual pytest logs, TShark golden replay, project integrity/JSON/plaintext guard; fix concrete failures only. 2) After green, benchmark identical deterministic 10/100 MiB captures in full vs diagnostics_only: wall time, peak RSS, output bytes, packet/session counters and non-stream TCP finding parity; no 500 MiB claim without measured run. 3) Keep original four authorized field PCAPs local; rerun mainline parity tool and review all 78 duplicate-ACK frame deltas, preserving local JSON + capture SHA only. 4) Build truly bounded/file-backed ingestion: UploadFile streaming/temp-file source, packet/FieldNode retention budgets, bounded report output/paging. 5) Implement and verify per-flow/global byte and OOO fragment caps, active/closed flow limits, offline EOF final flush vs live idle expiry/grace, explicit incomplete evidence, soak, TShark timeout/cancel/process/temp-file cleanup. TCP only; no other protocols, production engine or PRODUCTION_PASS until all gates pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "PR #2/#3/#4/#5 remain merged/green. Mainline PR #5 CI: Python 3.10–3.13 each 151 passed/2 skipped; TShark golden value/position/frame diff 0; project state/JSON and plaintext guard passed. Current branch feat/tcp-diagnostics-only-opt-in-2026-12-01 adds tcp_mode=diagnostics_only opt-in through sessions/service/REST single+batch+sample/CLI/Web; it skips analyze_streams, clears ParsedPacket.payload_bytes, reduces frame preview to 256 bytes, returns stream_analysis.status=not_requested; full remains default. New iter_capture yields PCAP/PCAPNG records lazily, read_capture remains a list wrapper, service decodes and clears each CapturePacket.data. Static inventory pending CI: parser 48, API 3, triage/multipoint 12, duplicate ACK 23, parity 18, stream reassembly 19. This first-stage reduction does NOT solve 500 MiB memory: input is still one bytes object and ParsedPacket/FieldNode/session/report/JSON remain materialized; 100 MiB cap unchanged. Original four local PCAP and 78 duplicate-ACK frame attribution still pending. Competitor research supports optional modes and measured resource controls; full remains default because REST/CLI/UI depend on existing stream_analysis schema."
+        "current_session_result": "PR #2–#5 merged/green. PR #6 open with opt-in diagnostics_only and lazy PCAP/PCAPNG iteration. diagnostics_only preserves TCP sequence geometry (gap, out-of-order, overlap ranges) using only SEQ/payload_length/frame/time/flags; payload bytes are not retained or compared, so overlap is explicitly UNVERIFIED and no stream hash/chunks are emitted. Full remains default. API/service still receive full bytes and retain ParsedPacket/FieldNode/report objects; this is not full streaming and not a 500 MiB fix. First PR6 CI: 157 passed / 1 failed / 2 skipped per Python version due stale batch status expectation; corrected in 4667b7b, new matrix in progress. Field four PCAPs/78 deltas remain local pending; live lifecycle/resource caps/soak/process cleanup remain open."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — scale results unchanged: 10/100 MiB packet/session count parity only; Python MemoryError at 500 MiB under 6GB cap. Finding baseline 1,667 sessions / 0 hard / 197 soft / 30 blind; historical 78 duplicate-ACK deltas require local authorized PCAP rerun. PR #2/#3/#4/#5 merged/green. PR #5 per-frame ACK attribution CI green (Python 3.10–3.13 each 151 passed/2 skipped; golden diffs 0; integrity/plaintext guard passed). Next is local field-PCAP attribution, then safe sequence-diagnostics vs optional payload byte retention split with no default change, plus full bounded-pipeline/resource lifecycle tests."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — PR #2/#3/#4/#5 merged and green. PR #6 open for compatibility-preserving diagnostics_only sequence geometry and lazy PCAP iteration. Initial CI stale assertion corrected; latest matrix pending. No 500 MiB improvement claim. Historical 78 duplicate-ACK field deltas still need local same-frame review; live flow lifecycle/resource caps/soak/process cleanup remain open."
     },
     "latest_session_memo": "docs/conversations/2026-12-01_TCP诊断模式与惰性抓包读取推进.md",
-    "latest_sync_commit": "branch:feat/tcp-diagnostics-only-opt-in-2026-12-01 / implementation, tests, D24, G5, competitor section 12, plan, control tower, README and handoff memo synced; PR/CI pending",
+    "latest_sync_commit": "PR #6 open; latest implementation/test head pending CI",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -336,19 +336,15 @@
       "methodology_update": "D23 merged: TShark duplicate frame IDs first; retain full NetParse decision only for requested frames; NetParse positive frames reuse existing lightweight events; explicit negative state wins; report same-frame BOTH / TSHARK_ONLY_NETPARSE_REJECTED / NETPARSE_ONLY / UNATTRIBUTED, exact NetParse reason and interpretation boundary."
     },
     "pull_request": {
-      "number": null,
-      "url": null,
+      "number": 6,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/6",
       "head_branch": "feat/tcp-diagnostics-only-opt-in-2026-12-01",
-      "base_branch": "main",
-      "status": "BRANCH IMPLEMENTED / PR NOT YET CREATED / CI PENDING",
-      "test_inventory": {
-        "parser": 48,
-        "api": 3,
-        "triage_and_multipoint": 12,
-        "tcp_duplicate_ack_rules": 23,
-        "tcp_finding_parity": 18,
-        "stream_reassembly": 19
-      }
+      "status": "OPEN / CI IN PROGRESS after stale batch REST status assertion fix",
+      "latest_commit": "4667b7b146dcb9d6de604d9c26abdb88aa63ea52",
+      "initial_parser_run_id": 46559534109,
+      "latest_parser_run_id": 46559709189,
+      "latest_project_integrity_run_id": 46559709307,
+      "validation": "Initial 157 passed / 1 failed / 2 skipped per Python version because batch REST test expected old not_requested. Fixed expectation to sequence_diagnostics_only. Latest 3.10–3.13 matrix running; no green claim yet."
     },
     "active_test_branch": null,
     "recent_pull_requests": [
@@ -368,8 +364,7 @@
         "parser_run_id": 46458772416,
         "project_integrity_run_id": 46458772447
       }
-    ],
-    "latest_memory_analysis": "Current diagnostics-only reduces payload bytes retention and stream buffers/chunks; raw frame preview 256 bytes; lazy iter_capture removes extra full CapturePacket list. It does NOT make UploadFile file-backed, does not remove whole input bytes, does not page ParsedPacket/FieldNode/session/JSON response, and does not solve prior 500 MiB MemoryError. MAX_CAPTURE_BYTES remains 100 MiB."
+    ]
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -385,7 +380,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "Mainline PR #5 GREEN (Parser 46473773819: Python 3.10–3.13 each 151 passed/2 skipped; TShark golden value/position/frame diff 0; Project integrity 46473773919 passed state/JSON/plaintext guard). New branch feat/tcp-diagnostics-only-opt-in-2026-12-01 is implemented with static tests but has not yet run branch CI.",
+    "ci_status": "GREEN for merged PR #5 (merge 9f2755fc, head d047824b): Parser CI 46473773819, Python 3.10–3.13 each 151 passed/2 skipped, TShark golden value/position/frame diff 0. Project integrity 46473773919 passed machine state, JSON syntax and transparent-encryption plaintext guard. Initial PR5 test failure was a fixture with unchanged window expecting SACK alternative; fixture corrected and full matrix passed.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -492,7 +487,7 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "GREEN mainline PR #5. New branch feat/tcp-diagnostics-only-opt-in-2026-12-01 awaiting PR/CI.",
+      "current_branch_status": "PR #5 mainline GREEN; PR #6 open, initial CI stale assertion fixed in commit 4667b7b; latest Python 3.10–3.13 matrix pending.",
       "last_verified_green_commit": "9f2755fc41ce5218d9342ee6eac3219198beddbd",
       "parser_run_id": 46473773819,
       "project_integrity_run_id": 46473773919,

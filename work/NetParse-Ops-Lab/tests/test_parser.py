@@ -1,7 +1,7 @@
 from pathlib import Path
 import pytest
 import struct
-from netparse.pcap import read_capture, read_capture_file, CaptureError
+from netparse.pcap import read_capture, read_capture_file, iter_capture, CaptureError
 from netparse.decoder import decode_packet
 from netparse.sessions import analyze_sessions
 
@@ -78,6 +78,17 @@ def test_malformed_capture_is_rejected():
         assert False, 'expected CaptureError'
 
 
+def test_iter_capture_is_lazy_and_matches_classic_pcap_list_api():
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    packets=iter_capture(data)
+    assert iter(packets) is packets
+    streamed=list(packets)
+    listed=read_capture(data)
+    assert [(p.index,p.timestamp,p.link_type,p.data) for p in streamed] == [
+        (p.index,p.timestamp,p.link_type,p.data) for p in listed
+    ]
+
+
 def test_pcapng_minimal_epb():
     # A little-endian section header, one Ethernet interface and one empty EPB frame.
     def block(t,body):
@@ -90,7 +101,11 @@ def test_pcapng_minimal_epb():
     epb_body=struct.pack('<IIIII',0,0,1234567,len(frame),len(frame))+padded
     raw=block(0x0A0D0D0A,shb_body)+block(1,idb_body)+block(6,epb_body)
     ps=read_capture(raw)
+    streamed=list(iter_capture(raw))
     assert len(ps)==1
+    assert [(p.index,p.timestamp,p.link_type,p.data,p.interface_id) for p in streamed] == [
+        (p.index,p.timestamp,p.link_type,p.data,p.interface_id) for p in ps
+    ]
     assert ps[0].link_type==1
     assert ps[0].timestamp==1.234567
     assert ps[0].data==frame

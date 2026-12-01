@@ -185,7 +185,10 @@ def _connection_fingerprint(items,generation):
     return f"midstream-generation={generation}"
 
 
-def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool | set[int] = False) -> list[dict]:
+def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool | set[int] = False, stream_mode: str = "full") -> list[dict]:
+    if stream_mode not in {"full", "diagnostics_only"}:
+        raise ValueError("stream_mode must be 'full' or 'diagnostics_only'")
+
     flows=defaultdict(list)
     for p in packets:
         if not p.tcp or not p.ip: continue
@@ -684,9 +687,18 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
             mss_by_sender={f"{ip}:{port}":val for (ip,port),val in mss.items()}
             ws_by_sender={f"{ip}:{port}":shift for (ip,port),shift in ws.items()}
             mss_limits={f"{sender[0]}:{sender[1]}":mss.get(peer) for sender,peer in ((a,b),(b,a))}
-            stream_result=analyze_streams(items)
+            stream_result=analyze_streams(items, mode=stream_mode)
             findings=list(findings)+list(stream_result.get('findings',[]))
-            stream_public={"summary":stream_result["summary"],"directions":{k:{kk:vv for kk,vv in v.items() if kk!='findings'} for k,v in stream_result["directions"].items()}}
+            stream_public={
+                "summary":stream_result["summary"],
+                "directions":{k:{kk:vv for kk,vv in v.items() if kk!="findings"} for k,v in stream_result["directions"].items()},
+            }
+            if stream_mode == "diagnostics_only":
+                stream_public.update({
+                    "status":"sequence_diagnostics_only",
+                    "mode":"diagnostics_only",
+                    "reason":"TCP sequence geometry is analyzed without retaining or comparing payload bytes; overlap content and byte-stream reconstruction are not requested.",
+                })
             result.append({
                 "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}","endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},
                 "flow_key":f"{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}",

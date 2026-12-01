@@ -29,6 +29,29 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert uploaded.status_code==200
         assert uploaded.json()['filename']=='field-test.pcap'
         assert uploaded.json()['packet_count']==10
+        # The default remains full byte-stream analysis and keeps the original schema.
+        default_session=uploaded.json()['sessions'][0]
+        assert 'summary' in default_session['stream_analysis']
+        assert 'directions' in default_session['stream_analysis']
+        assert 'status' not in default_session['stream_analysis']
+
+        diagnostics=client.post('/api/analyze',
+            data={'tcp_mode':'diagnostics_only'},
+            files={'file':('field-test.pcap',data,'application/octet-stream')})
+        assert diagnostics.status_code==200
+        diag_report=diagnostics.json()
+        assert diag_report['tcp_analysis_mode']=='diagnostics_only'
+        assert diag_report['packet_count']==uploaded.json()['packet_count']
+        assert diag_report['session_count']==uploaded.json()['session_count']
+        diag_session=diag_report['sessions'][0]
+        assert diag_session['handshake']==default_session['handshake']
+        assert diag_session['duplicate_ack_events']==default_session['duplicate_ack_events']
+        assert diag_session['stream_analysis']['status']=='sequence_diagnostics_only'
+        assert diag_session['stream_analysis']['directions']
+        assert all(d['payload_retained'] is False for d in diag_session['stream_analysis']['directions'].values())
+        assert 'without retaining or comparing payload bytes' in diag_session['stream_analysis']['reason'].lower()
+        assert isinstance(diag_report['packets'][0]['frame_hex_truncated'], bool)
+        assert len(diag_report['packets'][0]['frame_hex'].split())<=256
 
         batch=client.post('/api/analyze-batch',
             data={
@@ -44,7 +67,86 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert batch.json()['total_packets']==20
         assert batch.json()['multi_point_flow_count']==1
 
+        batch_diagnostics=client.post('/api/analyze-batch',
+            data={
+                'capture_points':'["Client","Server"]',
+                'capture_roles':'["client","server"]',
+                'tcp_mode':'diagnostics_only',
+            },
+            files=[
+                ('files',('client.pcap',data,'application/octet-stream')),
+                ('files',('server.pcap',data,'application/octet-stream')),
+            ])
+        assert batch_diagnostics.status_code==200
+        assert batch_diagnostics.json()['multi_point_flow_count']==1
+        assert all(
+            session['stream_analysis']['status']=='sequence_diagnostics_only'
+            for capture in batch_diagnostics.json()['captures']
+            for session in capture['sessions']
+        )
+
         page=client.get('/')
         assert page.status_code==200
         assert 'NetParse' in page.text
         assert 'TCP Operations Analyzer' in page.text
+        assert 'id="tcpMode"' in page.text
+        assert 'diagnostics_only' in page.text
+        assert 'Full byte-stream reconstruction (default)' in page.text
+
+
+
+def test_cli_accepts_explicit_tcp_diagnostics_only_mode(tmp_path, monkeypatch, capsys):
+    import sys
+    from netparse import cli
+
+    capture = tmp_path / "tiny.pcap"
+    capture.write_bytes(b"pcap-placeholder")
+    seen = {}
+
+    def fake_analyze(data, filename, tcp_mode="full"):
+        seen["data"] = data
+        seen["filename"] = filename
+        seen["tcp_mode"] = tcp_mode
+        return {"ok": True}
+
+    monkeypatch.setattr(cli, "analyze_capture", fake_analyze)
+    monkeypatch.setattr(
+        sys, "argv",
+        ["netparse", "analyze", str(capture), "--tcp-mode", "diagnostics_only"],
+    )
+    cli.main()
+
+    assert seen["data"] == b"pcap-placeholder"
+    assert seen["filename"] == "tiny.pcap"
+    assert seen["tcp_mode"] == "diagnostics_only"
+    assert capsys.readouterr().out.strip() == '{"ok": true}'
+
+
+
+def test_service_diagnostics_mode_drops_payload_byte_buffers_but_full_mode_keeps_them(monkeypatch):
+    import netparse.service as service
+
+    sample = ROOT / "samples" / "tcp_ops_lab.pcap"
+    capture_bytes = sample.read_bytes()
+    observed = []
+
+    def inspect_before_sessions(parsed, **kwargs):
+        observed.append({
+            "mode": kwargs.get("stream_mode", "full"),
+            "payload_bytes": [len(packet.payload_bytes) for packet in parsed if packet.tcp],
+            "frame_hex_bytes": [len(packet.frame_hex.split()) for packet in parsed],
+        })
+        return []
+
+    monkeypatch.setattr(service, "analyze_sessions", inspect_before_sessions)
+
+    full = service.analyze_capture(capture_bytes, tcp_mode="full")
+    diagnostics = service.analyze_capture(capture_bytes, tcp_mode="diagnostics_only")
+
+    assert full["packet_count"] == diagnostics["packet_count"] == 10
+    assert observed[0]["mode"] == "full"
+    assert any(n > 0 for n in observed[0]["payload_bytes"])
+    assert max(observed[0]["frame_hex_bytes"]) <= 4096
+    assert observed[1]["mode"] == "diagnostics_only"
+    assert all(n == 0 for n in observed[1]["payload_bytes"])
+    assert max(observed[1]["frame_hex_bytes"]) <= 256

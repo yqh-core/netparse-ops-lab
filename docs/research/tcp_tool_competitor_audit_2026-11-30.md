@@ -242,3 +242,19 @@ A repository-wide source inventory was performed before proposing a stream-reass
 - Update REST form/query and CLI flag together. Batch mode must support per-batch or per-file mode consistently. Browser UI should make the resource/coverage trade-off visible before the user starts analysis.
 - Tests required before rollout: existing default API/CLI/web sample contract unchanged; diagnostics-only mode contains all TCP finding/event and packet evidence but no retained stream byte buffers; no `stream_preview_hex` or reconstructed chunks; incomplete/disabled reason explicit; multi-point correlation unchanged; bounded-memory benchmark confirms the difference.
 - Since `analyze_capture()` also returns all decoded packets, `frame_hex` and `payload_hex` previews remain another memory cost even in diagnosis-only mode. The future mode must audit packet preview retention as well; switching off stream reassembly alone may not solve the 500 MiB full-materialization failure.
+
+
+## 12. NetParse diagnostics-only opt-in 与惰性 ingestion 试点（2026-12-01）
+
+当前 mainline 在 PR #5 后仍是 full reconstruction 默认。功能分支 `feat/tcp-diagnostics-only-opt-in-2026-12-01` 增加了两个有边界的试点：
+
+1. `tcp_mode=diagnostics_only`：保留 TCP fields/session/findings/ACK/SACK/window/counters；不调用 stream reassembly，不保存 ParsedPacket.payload_bytes，frame hex preview 上限 256 bytes；`stream_analysis.status=not_requested`。
+2. `iter_capture(data)`：逐记录 yield classic PCAP / PCAPNG，兼容的 `read_capture(data)` 仍返回旧 list。service 改为逐条消费、decode 后释放 CapturePacket.data，避免在完整解析结果旁再保留第二份全部 CapturePacket frame 列表。
+
+**不应该作出的结论**：
+- 这不是完整 file streaming：REST/CLI 仍把上传读取为 bytes；service 仍需保留 ParsedPacket/FieldNode、session evidence 和 packet report。
+- 这不解决 500 MiB 情况：当前 service/API 单文件 limit 仍为 100 MiB，未扩大；此前 500 MiB MemoryError 实测仍是架构边界。
+- diagnostics-only 不提供 stream gap byte ranges、overlap byte accounting 或 reassembled chunks；界面明确显示 not requested。
+- full mode 保持默认，不能未经性能、兼容和用户体验验收直接切换。
+
+PR/CI 通过前，以上只能称为实现分支，不得宣布生产通过。

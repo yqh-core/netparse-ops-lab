@@ -19,7 +19,7 @@ def _ip4(b: bytes) -> str: return str(ipaddress.IPv4Address(b))
 def _ip6(b: bytes) -> str: return str(ipaddress.IPv6Address(b))
 
 
-def decode_packet(packet: CapturePacket) -> ParsedPacket:
+def decode_packet(packet: CapturePacket, *, frame_preview_bytes: int = 4096) -> ParsedPacket:
     out=ParsedPacket(packet.index,packet.timestamp,packet.captured_len,packet.original_len,packet.link_type)
     out.diagnostics.extend([])
     if packet.original_len > packet.captured_len:
@@ -27,8 +27,10 @@ def decode_packet(packet: CapturePacket) -> ParsedPacket:
     for w in packet.capture_warnings:
         diag(out.diagnostics,"info","CAPTURE_METADATA", "Capture metadata notice", w)
     data=packet.data
-    out.frame_hex = hx(data[:4096])
-    out.frame_hex_truncated = len(data) > 4096
+    if frame_preview_bytes < 0:
+        raise ValueError("frame_preview_bytes must be non-negative")
+    out.frame_hex = hx(data[:frame_preview_bytes])
+    out.frame_hex_truncated = len(data) > frame_preview_bytes
     try:
         ethertype, l3off = _decode_link(data,packet.link_type,out)
         if ethertype is None:
