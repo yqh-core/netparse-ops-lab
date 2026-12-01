@@ -136,7 +136,7 @@ def _iter_capture_stream(stream):
         stream.seek(0)
         peek = getattr(stream, "peek", None)
         if callable(peek):
-            magic = peek(4)
+            magic = peek(4)[:4]
         else:
             magic = stream.read(4)
             stream.seek(0)
