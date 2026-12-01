@@ -127,6 +127,7 @@ def _iter_capture_stream(stream):
     """Read classic PCAP/PCAPNG one block at a time from a seekable file."""
     if not getattr(stream, "seekable", lambda: False)():
         raise CaptureError("File-backed capture input must be seekable")
+    original_position = None
     try:
         original_position = stream.tell()
         stream.seek(0)
@@ -142,7 +143,8 @@ def _iter_capture_stream(stream):
             return
         raise CaptureError("Unrecognized capture format. Expected classic PCAP or PCAPNG.")
     finally:
-        stream.seek(original_position)
+        if original_position is not None:
+            stream.seek(original_position)
 
 
 def _iter_pcap_stream(stream):
