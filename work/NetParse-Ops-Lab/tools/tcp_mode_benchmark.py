@@ -30,7 +30,7 @@ from tools.tcp_scale_poc import machine_context, peak_rss_bytes, scenarios, tcp_
 def write_exact_capture(path: Path, target_bytes: int, payload_size: int = 1200) -> dict:
     """Generate an exact-size deterministic PCAP without exceeding service cap."""
     target_bytes = int(target_bytes)
-    payload_size = max(1, min(int(payload_size), 1400))
+    payload_size = max(1, min(int(payload_size), 1330))
     header_size = 24
     record_overhead = 16 + 14 + 20 + 20
     if target_bytes < header_size + record_overhead + 1:
