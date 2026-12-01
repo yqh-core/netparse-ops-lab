@@ -642,7 +642,7 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
                     elif p.index > fin["packet"] and payload_start_delta < 0 and payload_end_delta <= 0:
                         fin_capture_order_reversed.add((fin["packet"], p.index))
 
-            fin_capture_order_reversed = sorted(fin_capture_order_reversed)
+            fin_capture_order_reversed = [list(pair) for pair in sorted(fin_capture_order_reversed)]
             data_after_fin_candidates = sorted(data_after_fin_candidates)
             if fin_capture_order_reversed:
                 related = sorted({x for pair in fin_capture_order_reversed for x in pair})
