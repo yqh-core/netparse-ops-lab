@@ -14,21 +14,29 @@ PCAP_MAGICS = {
 }
 
 
-def read_capture(data: bytes) -> list[CapturePacket]:
+def iter_capture(data: bytes):
+    """Yield capture packets one at a time without building a second frame list."""
     if len(data) < 4:
         raise CaptureError("File is too small to be a PCAP/PCAPNG capture")
     if data[:4] == b"\x0a\x0d\x0d\x0a":
-        return _read_pcapng(data)
+        yield from _iter_pcapng(data)
+        return
     if data[:4] in PCAP_MAGICS:
-        return _read_pcap(data)
+        yield from _iter_pcap(data)
+        return
     raise CaptureError("Unrecognized capture format. Expected classic PCAP or PCAPNG.")
+
+
+def read_capture(data: bytes) -> list[CapturePacket]:
+    """Backward-compatible list API; service code should prefer iter_capture()."""
+    return list(iter_capture(data))
 
 
 def read_capture_file(path: str | Path) -> list[CapturePacket]:
     return read_capture(Path(path).read_bytes())
 
 
-def _read_pcap(data: bytes) -> list[CapturePacket]:
+def _iter_pcap(data: bytes):
     endian, resolution = PCAP_MAGICS[data[:4]]
     if len(data) < 24:
         raise CaptureError("Truncated classic PCAP global header")
@@ -36,7 +44,7 @@ def _read_pcap(data: bytes) -> list[CapturePacket]:
     network = network_info & 0xFFFF  # LinkType occupies the low 16 bits; upper bits carry additional information.
     if major != 2:
         raise CaptureError(f"Unsupported PCAP major version: {major}")
-    offset, idx, packets = 24, 1, []
+    offset, idx = 24, 1
     while offset < len(data):
         if len(data) - offset < 16:
             raise CaptureError(f"Truncated PCAP packet header at packet {idx}")
@@ -46,13 +54,12 @@ def _read_pcap(data: bytes) -> list[CapturePacket]:
             raise CaptureError(f"Truncated PCAP packet data at packet {idx}: expected {incl_len} bytes")
         frame = data[offset:offset+incl_len]
         offset += incl_len
-        packets.append(CapturePacket(idx, ts_sec + ts_frac * resolution, incl_len, orig_len, network, frame))
+        yield CapturePacket(idx, ts_sec + ts_frac * resolution, incl_len, orig_len, network, frame)
         idx += 1
-    return packets
 
 
-def _read_pcapng(data: bytes) -> list[CapturePacket]:
-    offset, endian, interfaces, packets, idx = 0, None, [], [], 1
+def _iter_pcapng(data: bytes):
+    offset, endian, interfaces, idx = 0, None, [], 1
     while offset + 12 <= len(data):
         block_type_raw = data[offset:offset+4]
         if block_type_raw == b"\x0a\x0d\x0d\x0a":
@@ -94,17 +101,16 @@ def _read_pcapng(data: bytes) -> list[CapturePacket]:
             frame = body[20:20+caplen]
             link_type, res, tso = interfaces[iface]
             ts = ((tsh << 32) | tsl) * res + tso
-            packets.append(CapturePacket(idx, ts, caplen, origlen, link_type, frame, iface))
+            yield CapturePacket(idx, ts, caplen, origlen, link_type, frame, iface)
             idx += 1
         elif block_type == 3:  # Simple Packet Block; no timestamp
             if len(body) >= 4 and interfaces:
                 origlen = struct.unpack(endian + "I", body[:4])[0]
                 caplen = min(origlen, len(body)-4)
                 link_type, _, _ = interfaces[0]
-                packets.append(CapturePacket(idx, 0.0, caplen, origlen, link_type, body[4:4+caplen], 0, ["PCAPNG Simple Packet Block has no timestamp; timestamp shown as 0"]))
+                yield CapturePacket(idx, 0.0, caplen, origlen, link_type, body[4:4+caplen], 0, ["PCAPNG Simple Packet Block has no timestamp; timestamp shown as 0"])
                 idx += 1
         offset += block_len
-    return packets
 
 
 def _ng_options(data: bytes, endian: str):

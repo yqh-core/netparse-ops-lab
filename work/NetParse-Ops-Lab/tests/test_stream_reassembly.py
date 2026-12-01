@@ -319,3 +319,50 @@ def test_rst_arrives_before_late_payload_capture_preserves_observed_bytes():
     assert direction["unique_bytes"] == 4
     assert direction["gaps"] == []
     assert direction["stream_preview_hex"] == b"DATA".hex()
+
+
+
+def test_diagnostics_only_preserves_sequence_geometry_without_payload_bytes():
+    from netparse.stream import analyze_direction_diagnostics
+
+    result = analyze_direction_diagnostics("10.0.0.1:1000", [
+        {"index": 1, "seq": 1001, "length": 4, "timestamp": 1.0, "flags": ["ACK"]},
+        {"index": 2, "seq": 1013, "length": 4, "timestamp": 2.0, "flags": ["ACK"]},
+        {"index": 3, "seq": 1003, "length": 4, "timestamp": 3.0, "flags": ["ACK"]},
+    ], 1000)
+
+    assert result["mode"] == "diagnostics_only"
+    assert result["payload_retained"] is False
+    assert result["payload_content_status"] == "not_requested"
+    assert result["gaps"] == [{"start": 6, "end": 12, "bytes": 6, "kind": "capture_or_loss_gap"}]
+    assert result["overlapping_bytes"] == 2
+    assert result["overlap_content_status"] == "not_checked"
+    assert result["conflicting_bytes"] is None
+    assert result["stream_sha256"] is None
+    assert result["reassembled"] == []
+    assert "TCP_STREAM_GAP" in result["issues"]
+    assert "TCP_STREAM_OVERLAP_UNVERIFIED" in result["issues"]
+
+
+def test_analyze_streams_diagnostics_mode_uses_payload_length_not_payload_buffer():
+    class FakePacket:
+        def __init__(self, index, timestamp):
+            self.index = index
+            self.timestamp = timestamp
+            self.payload_bytes = b""
+            self.payload_hex = ""
+
+    src, dst = ("10.8.0.1", 40000), ("10.8.0.2", 443)
+    items = [
+        (FakePacket(1, 1.0), src, dst, {"seq": 1000, "flags": ["SYN"], "payload_length": 0}),
+        (FakePacket(2, 2.0), src, dst, {"seq": 1001, "flags": ["ACK"], "payload_length": 4}),
+        (FakePacket(3, 3.0), src, dst, {"seq": 1013, "flags": ["ACK"], "payload_length": 4}),
+    ]
+    result = analyze_streams(items, mode="diagnostics_only")
+    direction = result["directions"]["10.8.0.1:40000"]
+
+    assert direction["payload_bytes_received"] == 8
+    assert direction["gaps"][0]["bytes"] == 8
+    assert direction["reassembly_status"] == "not_requested"
+    assert direction["stream_sha256"] is None
+    assert result["summary"]["mode"] == "diagnostics_only"

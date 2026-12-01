@@ -36,3 +36,11 @@ TCP follow-up branch `feat/tcp-sack-scoreboard-and-rst-oracle-rebased-2026-12-01
 
 
 PR #5 (`9f2755fc`) merged the opt-in frame-level duplicate-ACK decision attribution and API/CLI/UI stream-reassembly consumer audit. CI passed Python 3.10–3.13 (151 passed, 2 skipped each), Golden diff 0 and project integrity/plaintext guard. Original authorized field PCAPs are still required to close the historical 78 frame deltas.
+
+
+Current TCP follow-up branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` keeps full byte-stream reconstruction as the default and adds an explicit diagnostics-only mode plus lazy PCAP/PCAPNG record iteration. PR and CI validation are pending; this is a first-stage memory reduction, not a complete streaming parser.
+
+
+### Current TCP increment (2026-12-01)
+
+PR #7 is open: <https://github.com/yqh-core/netparse-ops-lab/pull/7> (rebased onto current main; PR #6 closed unmerged to avoid a branch-history conflict). It adds opt-in payload-free TCP sequence diagnostics (gaps, out-of-order and unverified overlap ranges), lazy PCAP/PCAPNG record iteration, and a bilingual mode selector. Full byte-stream reconstruction remains the default. Initial CI caught a stale batch API status assertion; it was fixed in commit `4667b7b` and the identical content tree passed the four-version matrix; PR #7's own head checks are running. This is not a full streaming parser and does not claim to fix the 500 MiB MemoryError.

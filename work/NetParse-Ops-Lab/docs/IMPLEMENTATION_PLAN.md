@@ -164,3 +164,50 @@ Before a mode split, tests must prove unchanged default REST/CLI/UI schema, full
 
 
 PR #5 status (2026-12-01): merged as `9f2755fc41ce5218d9342ee6eac3219198beddbd`. Parser CI run `46473773819`: Python 3.10–3.13 each 151 passed / 2 skipped; TShark Golden value/position/frame diff 0. Project integrity run `46473773919`: machine state, JSON and plaintext guard all passed. One first-attempt SACK-reason fixture was corrected to actually change the window so the SACK alternative was the only sufficient condition. Original authorized field-PCAP rerun remains pending/local.
+
+
+## TCP diagnostics-only + lazy capture iterator (2026-12-01; opt-in only)
+
+Branch: `feat/tcp-diagnostics-only-opt-in-2026-12-01`.
+
+Implementation:
+- `analyze_sessions(..., stream_mode="full")` defaults to the existing full stream reconstruction. Explicit `diagnostics_only` skips `analyze_streams()`, but retains TCP session diagnostics/counters/handshake/ACK/SACK and returns `stream_analysis.status=not_requested`.
+- `decode_packet(..., frame_preview_bytes=4096)` keeps the previous default. Diagnostics-only service sets it to 256 bytes and drops per-packet payload_bytes before session analysis.
+- `iter_capture(data)` lazily yields PCAP/PCAPNG records. Existing `read_capture(data)` remains a list wrapper; service uses the iterator, enforces packet cap as it consumes and releases each CapturePacket.data after decode.
+- REST single/batch/sample, CLI `--tcp-mode` and bilingual Web mode selection are wired. Full remains default.
+
+Compatibility tests added:
+- default full response still has the original stream summary/directions and no mode status;
+- diagnostics-only has same packet/session counts, handshake and duplicate ACK events, explicit not_requested state, no directions, 256-byte preview bound;
+- multi-point batch correlation remains active in diagnostics-only;
+- monkeypatched `analyze_streams` raises if called in diagnostics-only;
+- PCAP/PCAPNG `iter_capture()` output equals the backward-compatible list API;
+- CLI explicit mode is passed through.
+
+**Memory/evidence boundary**: service still receives the entire upload bytes; parsed packet and field objects, TCP metadata, packet report, and JSON output remain in memory. The lazy iterator removes the extra all-frame CapturePacket list; diagnostics-only removes payload byte copies and most frame hex preview and skips the reassembly buffers/chunks. It is a first-stage memory reduction, NOT a true streaming pipeline and NOT a fix for the former 500 MiB/6 GB MemoryError. Current 100 MiB file limit stays unchanged.
+
+Pending gates: PR full CI matrix, TShark golden, project-state/JSON and plaintext guard; review error/truncation compatibility; record mode-specific RSS on same 10/100 MiB PCAPs; true file-backed upload and bounded decoded-report pipeline remain a separate POC. Live FIN/RST retention/idle expiry/per-flow/global caps/soak and subprocess cleanup remain open.
+
+
+### PR #6 correction — sequence diagnostics without payload reconstruction
+
+The first draft of diagnostics-only skipped all stream analysis. That would remove useful sequence-gap and out-of-order evidence from a troubleshooting tool, so the design was corrected before merge.
+
+Current PR #6 implementation now runs a separate interval-based sequence geometry path:
+- retains only sequence number, payload length, frame index, timestamp and flags;
+- reports observed sequence intervals, internal gaps, out-of-order arrivals and overlap ranges;
+- never retains/compares payload bytes, never classifies identical vs conflicting overlap, and never emits reassembled chunks/hash/preview;
+- reports `TCP_STREAM_OVERLAP_UNVERIFIED` with content status `not_checked`;
+- full byte-comparing reassembly remains default and unchanged.
+
+The first PR #6 CI attempt failed because a batch-REST assertion still expected the old `not_requested` status. It was updated to expect `sequence_diagnostics_only` in commit `4667b7b`; the new matrix is running. Earlier run 46559534109: 157 passed / 1 failed / 2 skipped per Python version; golden replay skipped due to pytest failure. No test-green claim until the new run finishes.
+
+
+### PR #7 rebase and validation status (2026-12-01)
+
+PR #6 was closed unmerged because its branch diverged from current main and GitHub reported a CLI-history conflict. The exact implementation/documentation tree was rebased as a single commit on current main in PR #7:
+- PR: https://github.com/yqh-core/netparse-ops-lab/pull/7
+- branch: `feat/tcp-diagnostics-only-sequence-rebased-2026-12-01`
+- head: `107fa4efd9a5f46ff73a4f891999590520d8a260`
+
+Identical content tree validation on PR #6 commit `82faa723`: Python 3.10–3.13 each 158 passed / 2 skipped; TShark Golden value/position/frame diff 0; project-state/JSON/plaintext guard passed. PR #7's own checks must pass before merge.
