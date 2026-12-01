@@ -150,3 +150,20 @@ def test_scale_capture_generator_does_not_overshoot_service_limit(tmp_path):
     metadata = write_pcap(tmp_path / "bounded.pcap", target_bytes)
     assert metadata["bytes"] <= target_bytes
     assert metadata["bytes"] > target_bytes - 1300
+
+
+def test_cli_honors_packet_detail_mode_for_single_engine_runs(monkeypatch, tmp_path):
+    import sys
+    import tools.tcp_scale_poc as poc
+
+    calls = []
+    monkeypatch.setattr(sys, "argv", [
+        "tcp_scale_poc.py", "--sizes-mib", "1",
+        "--packet-detail-mode", "on_demand",
+        "--output-dir", str(tmp_path),
+    ])
+    monkeypatch.setattr(poc, "run_isolated",
+        lambda engine, path, timeout, packet_detail_mode="inline":
+            calls.append((engine, packet_detail_mode)) or {})
+    poc.main()
+    assert calls == [("python", "on_demand"), ("tshark", "on_demand")]
