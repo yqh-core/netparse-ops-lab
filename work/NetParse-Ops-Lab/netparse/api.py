@@ -64,7 +64,7 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
     except Exception as e: raise HTTPException(400,f"Could not compare captures: {e}")
 
 @app.get("/api/sample")
-def sample():
+def sample(tcp_mode: str="full"):
     path=BASE/"samples"/"tcp_ops_lab.pcap"
-    try: return JSONResponse(analyze_capture(path.read_bytes(),path.name,"Sample capture point","sample"))
+    try: return JSONResponse(analyze_capture(path.read_bytes(),path.name,"Sample capture point","sample",tcp_mode=tcp_mode))
     except Exception as e: raise HTTPException(500,str(e))
