@@ -167,3 +167,12 @@ def test_cli_honors_packet_detail_mode_for_single_engine_runs(monkeypatch, tmp_p
             calls.append((engine, packet_detail_mode)) or {})
     poc.main()
     assert calls == [("python", "on_demand"), ("tshark", "on_demand")]
+
+
+def test_scale_capture_sha256_covers_the_complete_pcap_file(tmp_path):
+    import hashlib
+    from tools.tcp_scale_poc import write_pcap
+
+    capture = tmp_path / "complete-hash.pcap"
+    metadata = write_pcap(capture, 1024 * 1024)
+    assert metadata["sha256"] == hashlib.sha256(capture.read_bytes()).hexdigest()
