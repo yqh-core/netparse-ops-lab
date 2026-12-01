@@ -96,3 +96,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP diagnostics-only 与惰性抓包读取推进纪要](conversations/2026-12-01_TCP诊断模式与惰性抓包读取推进.md)：PR #6 的序列几何诊断、惰性 PCAP/PCAPNG 读取、CI 失败修正、内存边界与下一阶段验收。
 
 - [TCP FIN 文件顺序与序列空间诊断证据](research/market_signal_evidence_2026-11-30.md)；当前实现与验收状态见 [FIN 诊断推进纪要](conversations/2026-12-01_TCP_FIN文件顺序与序列空间诊断推进.md)。
+
+- [TCP 全量与轻量诊断模式基准推进](conversations/2026-12-01_TCP全量与轻量诊断模式基准推进.md)：PR #9 基准方法、CI 验证、RSS/耗时/报告大小指标和下一步有界管线工作。
