@@ -241,10 +241,10 @@ def test_pcapng_frame_offsets_point_to_original_epb_and_spb_bytes():
     shb=block(0x0A0D0D0A,struct.pack('<IHHq',0x1A2B3C4D,1,0,-1))
     idb=block(1,struct.pack('<HHI',1,0,65535))
     epb_frame=bytes.fromhex('00112233445566778899aabb0800')
-    epb_padded=epb_frame+b'\\x00'*((-len(epb_frame))%4)
+    epb_padded=epb_frame+bytes((-len(epb_frame))%4)
     epb=block(6,struct.pack('<IIIII',0,0,1234567,len(epb_frame),len(epb_frame))+epb_padded)
     spb_frame=bytes.fromhex('aabbccddeeff0011223344550800')
-    spb_padded=spb_frame+b'\\x00'*((-len(spb_frame))%4)
+    spb_padded=spb_frame+bytes((-len(spb_frame))%4)
     spb=block(3,struct.pack('<I',len(spb_frame))+spb_padded)
     data=shb+idb+epb+spb
     packets=list(iter_capture(data))
