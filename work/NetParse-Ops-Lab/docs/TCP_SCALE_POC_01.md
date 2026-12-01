@@ -163,3 +163,19 @@ Run `46562108489`, deterministic capture:
 Diagnostics-only reduced peak RSS by 8.6587%, JSON bytes by 9.4204%, and elapsed time by 0.335003 s. This is a small synthetic corpus and one GitHub-hosted Ubuntu runner only. TShark was unavailable in the runner.
 
 **Stop condition for larger benchmarks:** 10 MiB capture expands to 270.8 MB full JSON (25.8x input) and 245.3 MB diagnostics JSON (23.4x input). Do not run 100 MiB until component profiling identifies packet field tree, preview, session and serialization costs, and a compact packet-summary/on-demand-detail design is in place. No 500 MiB claim.
+
+
+## 10. Report component profiler (2026-12-01)
+
+The mode benchmark now profiles JSON components using `JSONEncoder.iterencode()` so it does not allocate a second giant JSON string. It reports:
+- complete packet JSON bytes;
+- packet metadata bytes excluding fields;
+- nested FieldNode tree JSON bytes and share of full report;
+- session JSON bytes;
+- diagnostic/protocol count bytes;
+- frame and payload preview byte counts;
+- total FieldNode count, average/max top-level fields per packet, repeated description character count and raw-hex character count.
+
+The profiler is diagnostic overhead and is excluded from the reported service elapsed time; peak RSS is captured immediately after full report serialization and before component profiling. This isolates the original service/JSON peak from the profiler's own work.
+
+The next 10 MiB run should establish whether FieldNode trees, frame previews, or session evidence dominate. Do not attempt 100 MiB before this breakdown and an API/UI packet-detail design.

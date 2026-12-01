@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #7/#8/#9 merged. 10 MiB actual service-mode benchmark completed (Actions run 46562108489): full RSS 1,316,491,264 B / 8.794s / 270,780,298-byte JSON; diagnostics RSS 1,202,499,584 B / 8.459s / 245,271,601-byte JSON. Diagnostics reduced RSS 8.66%, report bytes 9.42%, elapsed 0.335s; packet/session/TCP packet/non-stream finding parity all true. Major correction: 10 MiB input expands to 270.8 MB full JSON (25.8x), so 100 MiB is blocked until report component profiling and packet-field response redesign. TShark unavailable in benchmark runner. No 500 MiB fix claim.",
-    "next_action": "1) Do not run 100 MiB yet: first profile the 10 MiB report by component (packet fields, frame/payload previews, session report, diagnostics, JSON serialization) to identify why 10 MiB PCAP expands to 270.8 MB JSON. 2) Design compact packet-summary response plus on-demand selected-frame field detail; avoid serializing every packet's full localized FieldNode tree. 3) Re-run 10 MiB benchmark after response model changes; only then consider 100 MiB. 4) Run parity on original four authorized local field PCAPs; inspect all 78 duplicate-ACK deltas by frame, keep PCAP local. 5) Build file-backed UploadFile/temp-file ingestion and bounded packet/session/report output; add per-flow/global interval/byte/flow caps, explicit incomplete evidence, offline EOF vs live idle/grace, soak and TShark timeout/cancel/process/temp cleanup. TCP only.",
+    "current_work_package_status": "IN_PROGRESS — PR #7/#8/#9 merged; 10 MiB mode benchmark showed 270.8 MB full JSON / 245.3 MB diagnostics JSON from a 10.5 MB capture. PR #10 adds low-overhead component profiling using JSONEncoder.iterencode to locate packet FieldNode, metadata, sessions, diagnostics and preview contributions. Do not run 100 MiB until this breakdown and on-demand packet detail design are complete.",
+    "next_action": "1) Complete PR #10 exact-head CI. 2) After merge, read mainline 10 MiB report component breakdown; identify largest component. 3) Design compact packet list + selected packet on-demand field details while preserving current API compatibility; measure report bytes and RSS after implementation. 4) Only after 10 MiB report size is controlled, consider 100 MiB. 5) Original four authorized field PCAPs and 78 duplicate-ACK deltas remain local; run same-frame parity when available. 6) File-backed upload and bounded session/interval/report pipeline; flow/interval/byte caps, offline/live lifecycle, incomplete evidence, soak and TShark cleanup. TCP only.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -207,7 +207,7 @@
       "TCP-SCALE-POC-01": "IN_PROGRESS — PR7/8/9 merged; 10MiB service-mode benchmark complete. Full 1.316GB RSS / 270.8MB JSON / 8.794s; diagnostics 1.202GB / 245.3MB / 8.459s; parity true; RSS -8.66%, report -9.42%. 10MiB JSON expansion ~25.8x is the dominant issue. 100MiB benchmark intentionally blocked until report component profiling and packet field tree/on-demand detail redesign. TShark unavailable in runner; no 500MiB claim."
     },
     "latest_session_memo": "docs/conversations/2026-12-01_TCP全量与轻量诊断模式基准推进.md",
-    "latest_sync_commit": "main: PR9 merge ce1789bf; 10MiB benchmark run 46562108489 measured; docs state update pending",
+    "latest_sync_commit": "PR #10 branch latest commit a7bc5b5f; exact-head CI pending",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -336,17 +336,11 @@
       "methodology_update": "D23 merged: TShark duplicate frame IDs first; retain full NetParse decision only for requested frames; NetParse positive frames reuse existing lightweight events; explicit negative state wins; report same-frame BOTH / TSHARK_ONLY_NETPARSE_REJECTED / NETPARSE_ONLY / UNATTRIBUTED, exact NetParse reason and interpretation boundary."
     },
     "pull_request": {
-      "number": 9,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/9",
-      "head_branch": "feat/tcp-mode-benchmark-2026-12-01",
-      "head_sha": "f082c0644234c99ab155ca6c1829c929fb085a42",
-      "merge_commit_sha": "ce1789bf2d0cedee3b93e3f3a2d9e082d5123472",
-      "status": "MERGED / PR HEAD CI GREEN / MERGE CI AND 10 MiB BENCHMARK PENDING",
-      "parser_run_id": 46561969975,
-      "project_integrity_run_id": 46561969990,
-      "merge_parser_run_id": 46562108489,
-      "merge_integrity_run_id": 46562108483,
-      "benchmark_job": "tcp-mode-benchmark (10 MiB), conditional main push after parser-tests"
+      "number": 10,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/10",
+      "head_branch": "feat/tcp-report-component-profile-2026-12-01",
+      "status": "OPEN / EXACT-HEAD CI PENDING",
+      "purpose": "Profile JSON report components after 10 MiB report expansion finding; no 100 MiB run until report redesign."
     },
     "active_test_branch": null,
     "recent_pull_requests": [

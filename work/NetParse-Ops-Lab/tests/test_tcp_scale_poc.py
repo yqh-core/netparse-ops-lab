@@ -84,3 +84,42 @@ def test_full_vs_diagnostics_benchmark_worker_compares_same_capture_modes(tmp_pa
     assert diagnostics["report_bytes"] > 0
     assert full["peak_rss_bytes"] > 0
     assert diagnostics["peak_rss_bytes"] > 0
+
+
+
+def test_report_component_profiler_counts_nested_fields_without_losing_metadata():
+    from tools.tcp_scale_poc import profile_report_components
+
+    report = {
+        "packets": [{
+            "index": 1,
+            "frame_hex": "aabbccdd",
+            "payload_hex": "1122",
+            "fields": [{
+                "name": "TCP",
+                "description": "transport",
+                "raw_hex": "aabb",
+                "children": [{
+                    "name": "Window",
+                    "description": "advertised window",
+                    "raw_hex": "0010",
+                    "children": [],
+                }],
+            }],
+        }],
+        "sessions": [{"findings": []}],
+        "diagnostic_counts": {"warning": 1},
+        "protocol_counts": {"TCP": 1},
+    }
+    profile = profile_report_components(report)
+
+    assert profile["packet_count"] == 1
+    assert profile["session_count"] == 1
+    assert profile["field_node_count"] == 2
+    assert profile["field_description_characters"] == len("transport") + len("advertised window")
+    assert profile["field_raw_hex_characters"] == 8
+    assert profile["frame_preview_bytes"] == 4
+    assert profile["payload_preview_bytes"] == 2
+    assert profile["field_tree_json_bytes"] > 0
+    assert profile["packet_metadata_without_fields_json_bytes"] > 0
+    assert 0 < profile["field_tree_share_of_report_ratio"] <= 1
