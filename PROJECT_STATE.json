@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #7/#8/#9/#10 merged. PR #10 adds low-overhead JSON component profiling; its head CI passed 164 passed/2 skipped per Python 3.10–3.13, Golden value/position/frame diff 0, project integrity passed. Merge commit 48b9cb86 Parser CI run 46562811865 queued and Project integrity 46562811868 running. Mainline 10 MiB full-vs-diagnostics result: 270.8 MB vs 245.3 MB JSON; RSS 1.316GB vs 1.202GB; parity true. Component profile rerun pending. 100MiB blocked until profile and packet detail redesign.",
-    "next_action": "1) Verify PR10 merge commit CI and read mainline 10MiB component breakdown. 2) If FieldNode tree/preview dominate, design compact packet summaries plus on-demand selected-frame field details (frame offsets and raw-frame detail endpoint) while keeping backward-compatible API default. 3) Re-run 10MiB benchmark and compare report bytes/RSS; only then decide 100MiB. 4) Run original four authorized local field PCAPs through parity; inspect 78 duplicate-ACK deltas by frame; keep PCAP local. 5) Build file-backed input and bounded session/report pipeline; per-flow/global interval/byte/flow caps, incomplete evidence, offline EOF vs live idle/grace, soak, TShark timeout/cancel/process/temp cleanup. TCP only.",
+    "current_work_package_status": "IN_PROGRESS — PR #11 open (draft), branch perf/tcp-on-demand-packet-details-2026-12-01. Adds opt-in on-demand selected-frame decoding while preserving inline API default. PR head currently a9c72129; code tests and Golden passed on prior CI head 6d9afc79 (Python 3.10–3.13), project integrity passed; latest workflow commit a9c72129 CI is running. 10 MiB packet-detail benchmark is configured to run after the PR matrix. No performance conclusion recorded yet.",
+    "next_action": "1) Verify latest PR #11 Parser CI and packet-detail 10 MiB benchmark (inline vs on_demand for full and diagnostics_only), inspect report JSON/RSS/parity. 2) Fix any UI/API/PCAPNG issues exposed, then merge only after tests and benchmark pass. 3) Update mainline benchmark evidence and exact report-size/RSS savings; keep 100 MiB gated until measured improvement is material. 4) Re-run the original four authorized local field PCAPs and attribute the historical 78 duplicate-ACK frame deltas; do not upload PCAP. 5) Continue true file-backed/bounded input, ParsedPacket lifetime, per-flow/global OOO/interval caps, offline EOF vs live idle/grace lifecycle, TShark cancellation/cleanup and soak. TCP only.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "PR #7/#8/#9/#10 merged. PR #10 component profiler head CI passed 164 passed/2 skipped per Python 3.10–3.13, Golden diff 0, integrity pass. Merge commit 48b9cb86 Parser CI 46562811865 queued, integrity 46562811868 running; mainline 10MiB benchmark rerun with component breakdown pending. Existing 10MiB baseline: full JSON 270,780,298 B / RSS 1,316,491,264 B / 8.794s; diagnostics JSON 245,271,601 B / RSS 1,202,499,584 B / 8.459s; parity true. 100MiB blocked until report components and packet detail design. Original 78 dupACK field PCAPs remain local."
+        "current_session_result": "PR #11 draft: compact packet summaries + stateless selected-frame detail endpoint. Classic PCAP and PCAPNG EPB/SPB raw offsets are retained; the browser sends File.slice() for the selected frame; server does not cache the capture. Existing REST inline default remains compatible; full vs diagnostics_only semantics stay unchanged. Four-version Parser CI and TShark Golden passed on code head 6d9afc79; Project Integrity passed. Latest workflow commit a9c72129 is running a PR benchmark for 10 MiB inline vs on_demand. Benchmark evidence pending. See docs/research/tcp_packet_analysis_architecture_patterns_2026-12-01.md and PR #11."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — PR7/8/9/10 merged. PR10 head CI green (164 passed/2 skipped each Python 3.10–3.13, Golden diff 0, integrity pass); merge CI and 10MiB component profile rerun pending. Baseline 10MiB JSON 270.8MB full/245.3MB diagnostics, RSS 1.316GB/1.202GB; 100MiB intentionally blocked until report component analysis and packet detail redesign."
+      "TCP-SCALE-POC-01": "IN_PROGRESS — PR #11 on-demand packet details is under CI/benchmark validation. Prior 10 MiB baseline: field tree 202,820,990 B (~74.90% of full JSON); do not run 100 MiB until the on-demand benchmark confirms meaningful shrink and diagnostic parity."
     },
-    "latest_session_memo": "docs/conversations/2026-12-01_TCP全量与轻量诊断模式基准推进.md",
-    "latest_sync_commit": "48b9cb8621afc9492020351f3f730d6f9a6ec15f (PR #10 merged; component-profile benchmark pending)",
+    "latest_session_memo": "docs/conversations/2026-12-01_TCP按需报文详情与架构对标推进.md",
+    "latest_sync_commit": "a9c72129a239ea2dc36389cf274dcdb2116e3e39 (PR #11 branch head; unmerged; latest Parser CI/benchmark pending)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -412,6 +412,13 @@
         "10 MiB capture generated 270.8 MB full / 245.3 MB diagnostics JSON (about 25.8x / 23.4x input); profile packet field trees and output serialization before attempting 100 MiB.",
         "This does not demonstrate 500 MiB support; input bytes and ParsedPacket/FieldNode/report remain materialized."
       ]
+    },
+    "latest_pr": {
+      "number": 11,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/11",
+      "head": "a9c72129a239ea2dc36389cf274dcdb2116e3e39",
+      "status": "DRAFT / CI IN PROGRESS",
+      "work_package": "TCP-SCALE-POC-01"
     }
   },
   "project_controls": {
@@ -515,7 +522,7 @@
     "reference_document": "docs/22_仓库明文与WSL工作纪律.md"
   },
   "ci_status": {
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "before": {
       "runs": 82,
       "failed": 82,
@@ -535,11 +542,11 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "PR10 merged; head CI green, merge Parser CI 46562811865 queued, Project integrity 46562811868 running; mainline 10MiB component-profile benchmark pending.",
+      "current_branch_status": "PR #10 merged; merge commit Parser CI 46562811865 and Project Integrity 46562811868 passed. Mainline report profiler confirmed FieldNode tree is 74.90% of full 10MiB JSON. PR #11 draft is open; code test matrix passed through commit 6d9afc7986571308216c4e65e2db7042bdecdfd6 (Python 3.10–3.13 + Golden, Project Integrity); latest head a9c72129 has new PR scale benchmark and is running.",
       "last_verified_green_commit": "9f2755fc41ce5218d9342ee6eac3219198beddbd",
       "parser_run_id": 46473773819,
       "project_integrity_run_id": 46473773919,
-      "latest_work_branch": "main"
+      "latest_work_branch": "perf/tcp-on-demand-packet-details-2026-12-01"
     },
     "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences"
   },
