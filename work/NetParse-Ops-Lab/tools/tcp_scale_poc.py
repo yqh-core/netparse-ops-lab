@@ -98,6 +98,7 @@ def write_pcap(path: Path, target_bytes: int, payload_size: int = 1200) -> dict:
     with path.open("wb") as f:
         header = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
         f.write(header)
+        sha.update(header)  # The digest must cover the complete PCAP, including its global header.
         ts = 1_700_000_000
         for src, dst, sp, dp, seq, ack, flags, payload in scenarios():
             frame = tcp_frame(src, dst, sp, dp, seq, ack, flags, payload, count + 1)
