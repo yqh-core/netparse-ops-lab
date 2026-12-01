@@ -42,7 +42,7 @@ Consumer inventory: service returns full session reports; REST and CLI serialize
 
 ### TCP diagnostics-only / lazy capture follow-up (2026-12-01)
 
-Feature branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` preserves `full` as the default and adds explicit `diagnostics_only` REST/batch/sample/CLI/Web selection. It skips TCP byte-stream reconstruction, drops per-packet payload byte copies, caps raw frame preview to 256 bytes, returns `stream_analysis.status=not_requested`, and uses a lazy PCAP/PCAPNG iterator while retaining the legacy list API. CI is pending. It does not solve the full 500 MiB memory issue because the uploaded bytes and parsed packet/report objects are still retained; the 100 MiB file cap is unchanged.
+Feature branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` preserves `full` as the default and adds explicit `diagnostics_only` REST/batch/sample/CLI/Web selection. It retains payload-free sequence geometry (gaps, out-of-order and overlap ranges), drops per-packet payload byte copies, caps raw frame preview to 256 bytes, returns `stream_analysis.status=sequence_diagnostics_only`, marks overlaps as content-unverified, and uses a lazy PCAP/PCAPNG iterator while retaining the legacy list API. PR #6 CI passed on Python 3.10–3.13 (158 passed, 2 skipped each); golden value/position/frame diff 0 and project integrity/plaintext guard passed. It does not solve the full 500 MiB memory issue because the uploaded bytes and parsed packet/report objects are still retained; the 100 MiB file cap is unchanged.
 
 
 ### TCP follow-up: payload-free sequence diagnostics (2026-12-01)
