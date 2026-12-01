@@ -238,7 +238,7 @@ A repository-wide source inventory was performed before proposing a stream-reass
 
 - Current stream reconstruction is not an internal-only optimization: it is in the public response shape and is rendered in the default UI.
 - **Do not change the current default to diagnosis-only** as a side effect of a memory optimization.
-- A safe future design should introduce an explicit request-level mode (for example, keep current `full` mode as default and allow an opt-in `diagnostics_only` mode), and return a machine-readable status such as `stream_analysis.status = "not_requested"` rather than silently omitting a field. Exact naming and UI wording require a small UX pass.
+- A safe future design should introduce an explicit request-level mode (keep current `full` as default; add opt-in `diagnostics_only`) and return a machine-readable status rather than silently omitting a field. The final implementation distinguishes `sequence_diagnostics_only` (sequence geometry ran, payload content did not) from `not_requested` (no analysis ran).
 - Update REST form/query and CLI flag together. Batch mode must support per-batch or per-file mode consistently. Browser UI should make the resource/coverage trade-off visible before the user starts analysis.
 - Tests required before rollout: existing default API/CLI/web sample contract unchanged; diagnostics-only mode contains all TCP finding/event and packet evidence but no retained stream byte buffers; no `stream_preview_hex` or reconstructed chunks; incomplete/disabled reason explicit; multi-point correlation unchanged; bounded-memory benchmark confirms the difference.
 - Since `analyze_capture()` also returns all decoded packets, `frame_hex` and `payload_hex` previews remain another memory cost even in diagnosis-only mode. The future mode must audit packet preview retention as well; switching off stream reassembly alone may not solve the 500 MiB full-materialization failure.
@@ -248,7 +248,7 @@ A repository-wide source inventory was performed before proposing a stream-reass
 
 当前 mainline 在 PR #5 后仍是 full reconstruction 默认。功能分支 `feat/tcp-diagnostics-only-opt-in-2026-12-01` 增加了两个有边界的试点：
 
-1. `tcp_mode=diagnostics_only`：保留 TCP fields/session/findings/ACK/SACK/window/counters；不调用 stream reassembly，不保存 ParsedPacket.payload_bytes，frame hex preview 上限 256 bytes；`stream_analysis.status=not_requested`。
+1. `tcp_mode=diagnostics_only`：保留 TCP fields/session/findings/ACK/SACK/window/counters；运行 payload-free sequence geometry（gap/out-of-order/overlap ranges），不保留/比较 ParsedPacket.payload_bytes，frame hex preview 上限 256 bytes；`stream_analysis.status=sequence_diagnostics_only`，并将 overlap content 标记 unverified。
 2. `iter_capture(data)`：逐记录 yield classic PCAP / PCAPNG，兼容的 `read_capture(data)` 仍返回旧 list。service 改为逐条消费、decode 后释放 CapturePacket.data，避免在完整解析结果旁再保留第二份全部 CapturePacket frame 列表。
 
 **不应该作出的结论**：
