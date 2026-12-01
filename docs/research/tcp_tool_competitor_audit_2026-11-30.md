@@ -179,7 +179,7 @@ Wireshark 用户指南把 TCP analysis 与更高层协议的 TCP reassembly 区�
 来源：<https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/header/TcpReassembly.h>；<https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/src/TcpReassembly.cpp>
 
 ### 对 NetParse 的产品/架构启示
-1. **诊断模式与字节流模式应分离评估**。多数运维任务只需 TCP flags、SEQ/ACK、window、SACK、RTT、重传、gap、RST/FIN、时间线和证据帧；并不一定要把所有 payload 保存在内存中。
+1. **诊断模式与 payload 内容重组应分离评估**。多数运维任务需要 TCP flags、SEQ/ACK、window、SACK、RTT、重传、sequence gap、out-of-order、overlap 范围、RST/FIN、时间线和证据帧；通常不需要保存/比较 payload bytes。
 2. **重组能力应按需开启**。完整 byte-stream reconstruction 更适合用户明确要检查应用数据、请求边界或 payload overlap 时使用；应显示这是更高资源级别的工作。
 3. **资源限制不能只用 packet count**。需至少分别设定 per-flow buffered bytes / out-of-order fragments、global buffered bytes、active flows、closed-flow retention / idle timeout 和 cleanup batch；任何 limit hit 都必须产生 incomplete/truncated finding 与 packet range，而不是静默丢失数据。
 4. **离线 PCAP 与实时 capture 生命周期不同**：离线 EOF 应显式 final flush；实时流量才需要 periodic expiry / grace retention。不要把一套 timeout defaults 不加区分地套到两种模式。
