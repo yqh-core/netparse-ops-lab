@@ -33,22 +33,26 @@ def _capture_size(source) -> int:
         raise ValueError("Capture input must be a seekable binary file") from exc
 
 
-def _capture_sha256(source) -> str:
-    """Hash bytes or a file in bounded chunks and restore the caller's cursor."""
-    if isinstance(source, (bytes, bytearray, memoryview)):
-        return hashlib.sha256(source).hexdigest()
-    position = source.tell()
-    digest = hashlib.sha256()
-    try:
-        source.seek(0)
-        while True:
-            chunk = source.read(1024 * 1024)
-            if not chunk:
-                break
-            digest.update(chunk)
-    finally:
-        source.seek(position)
-    return digest.hexdigest()
+class _HashingReader:
+    """Transparent file reader that hashes bytes during the parser's one read pass."""
+    def __init__(self, source):
+        self.source = source
+        self.digest = hashlib.sha256()
+
+    def read(self, size=-1):
+        chunk = self.source.read(size)
+        if chunk:
+            self.digest.update(chunk)
+        return chunk
+
+    def tell(self):
+        return self.source.tell()
+
+    def seek(self, offset, whence=0):
+        return self.source.seek(offset, whence)
+
+    def hexdigest(self) -> str:
+        return self.digest.hexdigest()
 
 
 def _packet_summary_dict(packet) -> dict:
@@ -99,14 +103,18 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
     capture_size = _capture_size(data)
     if capture_size > MAX_CAPTURE_BYTES:
         raise ValueError(f"Capture exceeds the {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file prototype limit")
-    capture_sha256 = _capture_sha256(data)
+    # Bytes already have an in-memory digest; file-backed input is hashed while
+    # the PCAP/PCAPNG reader consumes the file, avoiding an extra full-file pass.
+    hashing_reader = None if isinstance(data, (bytes, bytearray, memoryview)) else _HashingReader(data)
+    capture_source = data if hashing_reader is None else hashing_reader
+    capture_sha256 = hashlib.sha256(data).hexdigest() if hashing_reader is None else None
     # Consume the PCAP/PCAPNG one record at a time. The legacy read_capture()
     # list API remains available to existing callers, but the service does not
     # materialize a second list containing every raw frame.
     frame_preview_bytes = (4096 if tcp_mode == "full" else 256) if packet_detail_mode == "inline" else 0
     parsed=[]
     packet_count=0
-    for capture_packet in iter_capture(data):
+    for capture_packet in iter_capture(capture_source):
         packet_count += 1
         if packet_count > MAX_PACKETS:
             raise ValueError(f"Capture contains more than {MAX_PACKETS} packets; narrow the capture before analysis")
@@ -120,6 +128,8 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         parsed.append(packet)
         capture_packet.data = b""
 
+    if hashing_reader is not None:
+        capture_sha256 = hashing_reader.hexdigest()
     sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
     if packet_detail_mode == "on_demand":
         # Session analysis may append one derived Window Scale node per packet.
