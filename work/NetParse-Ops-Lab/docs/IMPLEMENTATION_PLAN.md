@@ -201,3 +201,13 @@ Current PR #6 implementation now runs a separate interval-based sequence geometr
 - full byte-comparing reassembly remains default and unchanged.
 
 The first PR #6 CI attempt failed because a batch-REST assertion still expected the old `not_requested` status. It was updated to expect `sequence_diagnostics_only` in commit `4667b7b`; the new matrix is running. Earlier run 46559534109: 157 passed / 1 failed / 2 skipped per Python version; golden replay skipped due to pytest failure. No test-green claim until the new run finishes.
+
+
+### PR #7 rebase and validation status (2026-12-01)
+
+PR #6 was closed unmerged because its branch diverged from current main and GitHub reported a CLI-history conflict. The exact implementation/documentation tree was rebased as a single commit on current main in PR #7:
+- PR: https://github.com/yqh-core/netparse-ops-lab/pull/7
+- branch: `feat/tcp-diagnostics-only-sequence-rebased-2026-12-01`
+- head: `107fa4efd9a5f46ff73a4f891999590520d8a260`
+
+Identical content tree validation on PR #6 commit `82faa723`: Python 3.10–3.13 each 158 passed / 2 skipped; TShark Golden value/position/frame diff 0; project-state/JSON/plaintext guard passed. PR #7's own checks must pass before merge.
