@@ -29,6 +29,28 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert uploaded.status_code==200
         assert uploaded.json()['filename']=='field-test.pcap'
         assert uploaded.json()['packet_count']==10
+        # The default remains full byte-stream analysis and keeps the original schema.
+        default_session=uploaded.json()['sessions'][0]
+        assert 'summary' in default_session['stream_analysis']
+        assert 'directions' in default_session['stream_analysis']
+        assert 'status' not in default_session['stream_analysis']
+
+        diagnostics=client.post('/api/analyze',
+            data={'tcp_mode':'diagnostics_only'},
+            files={'file':('field-test.pcap',data,'application/octet-stream')})
+        assert diagnostics.status_code==200
+        diag_report=diagnostics.json()
+        assert diag_report['tcp_analysis_mode']=='diagnostics_only'
+        assert diag_report['packet_count']==uploaded.json()['packet_count']
+        assert diag_report['session_count']==uploaded.json()['session_count']
+        diag_session=diag_report['sessions'][0]
+        assert diag_session['handshake']==default_session['handshake']
+        assert diag_session['duplicate_ack_events']==default_session['duplicate_ack_events']
+        assert diag_session['stream_analysis']['status']=='not_requested'
+        assert diag_session['stream_analysis']['directions']=={}
+        assert 'not requested' in diag_session['stream_analysis']['reason'].lower()
+        assert diag_report['packets'][0]['frame_hex_truncated'] is True
+        assert len(diag_report['packets'][0]['frame_hex'].split())<=256
 
         batch=client.post('/api/analyze-batch',
             data={
@@ -44,7 +66,28 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert batch.json()['total_packets']==20
         assert batch.json()['multi_point_flow_count']==1
 
+        batch_diagnostics=client.post('/api/analyze-batch',
+            data={
+                'capture_points':'["Client","Server"]',
+                'capture_roles':'["client","server"]',
+                'tcp_mode':'diagnostics_only',
+            },
+            files=[
+                ('files',('client.pcap',data,'application/octet-stream')),
+                ('files',('server.pcap',data,'application/octet-stream')),
+            ])
+        assert batch_diagnostics.status_code==200
+        assert batch_diagnostics.json()['multi_point_flow_count']==1
+        assert all(
+            session['stream_analysis']['status']=='not_requested'
+            for capture in batch_diagnostics.json()['captures']
+            for session in capture['sessions']
+        )
+
         page=client.get('/')
         assert page.status_code==200
         assert 'NetParse' in page.text
         assert 'TCP Operations Analyzer' in page.text
+        assert 'id="tcpMode"' in page.text
+        assert 'diagnostics_only' in page.text
+        assert 'Full byte-stream reconstruction (default)' in page.text
