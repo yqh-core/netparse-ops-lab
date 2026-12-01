@@ -52,9 +52,10 @@ def _iter_pcap(data: bytes):
         offset += 16
         if incl_len > len(data) - offset:
             raise CaptureError(f"Truncated PCAP packet data at packet {idx}: expected {incl_len} bytes")
+        frame_offset = offset
         frame = data[offset:offset+incl_len]
         offset += incl_len
-        yield CapturePacket(idx, ts_sec + ts_frac * resolution, incl_len, orig_len, network, frame)
+        yield CapturePacket(idx, ts_sec + ts_frac * resolution, incl_len, orig_len, network, frame, data_offset=frame_offset)
         idx += 1
 
 
@@ -101,14 +102,14 @@ def _iter_pcapng(data: bytes):
             frame = body[20:20+caplen]
             link_type, res, tso = interfaces[iface]
             ts = ((tsh << 32) | tsl) * res + tso
-            yield CapturePacket(idx, ts, caplen, origlen, link_type, frame, iface)
+            yield CapturePacket(idx, ts, caplen, origlen, link_type, frame, iface, data_offset=offset+28)
             idx += 1
         elif block_type == 3:  # Simple Packet Block; no timestamp
             if len(body) >= 4 and interfaces:
                 origlen = struct.unpack(endian + "I", body[:4])[0]
                 caplen = min(origlen, len(body)-4)
                 link_type, _, _ = interfaces[0]
-                yield CapturePacket(idx, 0.0, caplen, origlen, link_type, body[4:4+caplen], 0, ["PCAPNG Simple Packet Block has no timestamp; timestamp shown as 0"])
+                yield CapturePacket(idx, 0.0, caplen, origlen, link_type, body[4:4+caplen], 0, ["PCAPNG Simple Packet Block has no timestamp; timestamp shown as 0"], data_offset=offset+12)
                 idx += 1
         offset += block_len
 

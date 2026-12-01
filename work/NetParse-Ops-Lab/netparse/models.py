@@ -69,6 +69,7 @@ class CapturePacket:
     data: bytes
     interface_id: int | None = None
     capture_warnings: list[str] = field(default_factory=list)
+    data_offset: int | None = None
 
 @dataclass
 class ParsedPacket:
@@ -89,12 +90,15 @@ class ParsedPacket:
     frame_hex: str = ""
     frame_hex_truncated: bool = False
     error: str | None = None
+    interface_id: int | None = None
+    data_offset: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "index": self.index, "timestamp": self.timestamp,
             "captured_len": self.captured_len, "original_len": self.original_len,
-            "link_type": self.link_type, "protocol_stack": self.protocol_stack,
+            "link_type": self.link_type, "interface_id": self.interface_id, "data_offset": self.data_offset,
+            "protocol_stack": self.protocol_stack,
             "summary": self.summary,
             "fields": [f.to_dict() for f in self.fields],
             "diagnostics": [d.to_dict() for d in self.diagnostics],

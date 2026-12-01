@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC",
     "current_work_package": "TCP-SCALE-POC-01",
-    "current_work_package_status": "IN_PROGRESS — PR #7/#8/#9/#10 merged. PR #10 adds low-overhead JSON component profiling; its head CI passed 164 passed/2 skipped per Python 3.10–3.13, Golden value/position/frame diff 0, project integrity passed. Merge commit 48b9cb86 Parser CI run 46562811865 queued and Project integrity 46562811868 running. Mainline 10 MiB full-vs-diagnostics result: 270.8 MB vs 245.3 MB JSON; RSS 1.316GB vs 1.202GB; parity true. Component profile rerun pending. 100MiB blocked until profile and packet detail redesign.",
-    "next_action": "1) Verify PR10 merge commit CI and read mainline 10MiB component breakdown. 2) If FieldNode tree/preview dominate, design compact packet summaries plus on-demand selected-frame field details (frame offsets and raw-frame detail endpoint) while keeping backward-compatible API default. 3) Re-run 10MiB benchmark and compare report bytes/RSS; only then decide 100MiB. 4) Run original four authorized local field PCAPs through parity; inspect 78 duplicate-ACK deltas by frame; keep PCAP local. 5) Build file-backed input and bounded session/report pipeline; per-flow/global interval/byte/flow caps, incomplete evidence, offline EOF vs live idle/grace, soak, TShark timeout/cancel/process/temp cleanup. TCP only.",
+    "current_work_package_status": "IN_PROGRESS — PR #11 draft/open. On-demand packet detail code, all four Python CI versions, TShark Golden, Project Integrity and 10 MiB benchmark passed on PR code head a9c72129. Benchmark: full JSON 271,127,156→11,903,806 B (-95.6095%), RSS 1,317,879,808→132,763,648 B (-89.9260%); diagnostics JSON 245,618,516→11,121,886 B (-95.4719%), RSS 1,204,191,232→124,338,176 B (-89.6745%); packet/session/TCP counts and per-mode stream/non-stream findings parity all true; FieldNode 380,416→0. PR head is advancing through documentation readback/revalidation; latest check before merge must be green.",
+    "next_action": "1) Verify latest PR #11 head Parser CI + Project Integrity after documentation updates; convert PR from draft to ready and merge once all are green. 2) Verify merge commit CI and run the newly unlocked 100 MiB on-demand/full-vs-inline benchmark under the existing 100 MiB input cap, record RSS/time/report bytes/parity; do not run 500 MiB. 3) Re-run original four authorized local field PCAPs and explain historical 78 duplicate-ACK frame deltas locally; do not upload PCAP. 4) Implement true file-backed input, batch concurrency cap, ParsedPacket lifetime optimization, per-flow/global interval/OOO byte/segment/flow limits with explicit incomplete/evicted evidence. 5) Separate offline EOF flush from live idle/closed-flow grace, test FIN/RST late packets, 4-tuple reuse and long flows; finish TShark timeout/cancel/reap/temp cleanup and soak. Stay TCP-only.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -195,7 +195,7 @@
           "No unvalidated eight-scenario expansion",
           "No rewrite of mature dissectors"
         ],
-        "current_session_result": "PR #7/#8/#9/#10 merged. PR #10 component profiler head CI passed 164 passed/2 skipped per Python 3.10–3.13, Golden diff 0, integrity pass. Merge commit 48b9cb86 Parser CI 46562811865 queued, integrity 46562811868 running; mainline 10MiB benchmark rerun with component breakdown pending. Existing 10MiB baseline: full JSON 270,780,298 B / RSS 1,316,491,264 B / 8.794s; diagnostics JSON 245,271,601 B / RSS 1,202,499,584 B / 8.459s; parity true. 100MiB blocked until report components and packet detail design. Original 78 dupACK field PCAPs remain local."
+        "current_session_result": "PR #11 has a measured 10 MiB win on input SHA d69f5ec1e09b53886a6e2be96cc5c985659359353cc8fd1c8d66e3f71ff1a124 (10,486,412 B; 8,270 packets; 66 sessions). Full inline/on_demand JSON: 271,127,156→11,903,806 B (-95.6095%); RSS 1,317,879,808→132,763,648 B (-89.9260%). Diagnostics inline/on_demand JSON: 245,618,516→11,121,886 B (-95.4719%); RSS 1,204,191,232→124,338,176 B (-89.6745%). Packet/session/TCP packet counts, non-stream findings and per-mode stream findings parity all true; retained FieldNode 380,416→0. Run 46615103109, benchmark job 142530305778, success. PR #11 remains draft/open pending latest-head verification and merge."
       }
     ],
     "milestone_status": {
@@ -204,10 +204,10 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "IN_PROGRESS — PR7/8/9/10 merged. PR10 head CI green (164 passed/2 skipped each Python 3.10–3.13, Golden diff 0, integrity pass); merge CI and 10MiB component profile rerun pending. Baseline 10MiB JSON 270.8MB full/245.3MB diagnostics, RSS 1.316GB/1.202GB; 100MiB intentionally blocked until report component analysis and packet detail redesign."
+      "TCP-SCALE-POC-01": "10 MiB on-demand report/retention blocker validated as solved for the UI's first-response contract (PR #11 pending merge): JSON reduced ~95.5%, peak RSS ~89.7–89.9%, findings parity true. 100 MiB benchmark unlocked; 500 MiB remains gated by file-backed/bounded pipeline."
     },
-    "latest_session_memo": "docs/conversations/2026-12-01_TCP全量与轻量诊断模式基准推进.md",
-    "latest_sync_commit": "48b9cb8621afc9492020351f3f730d6f9a6ec15f (PR #10 merged; component-profile benchmark pending)",
+    "latest_session_memo": "docs/conversations/2026-12-01_TCP按需报文详情与架构对标推进.md",
+    "latest_sync_commit": "b922197ceb06f2af9d488a69b9a9b340e7bd20f6 (PR #11 branch head at state update; unmerged)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -412,6 +412,15 @@
         "10 MiB capture generated 270.8 MB full / 245.3 MB diagnostics JSON (about 25.8x / 23.4x input); profile packet field trees and output serialization before attempting 100 MiB.",
         "This does not demonstrate 500 MiB support; input bytes and ParsedPacket/FieldNode/report remain materialized."
       ]
+    },
+    "latest_pr": {
+      "number": 11,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/11",
+      "head": "b922197ceb06f2af9d488a69b9a340e7bd20f6",
+      "status": "DRAFT / code+benchmark validated; latest docs-updated head recheck pending",
+      "work_package": "TCP-SCALE-POC-01",
+      "benchmark_run_id": 46615103109,
+      "benchmark_job_id": 142530305778
     }
   },
   "project_controls": {
@@ -515,7 +524,7 @@
     "reference_document": "docs/22_仓库明文与WSL工作纪律.md"
   },
   "ci_status": {
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "before": {
       "runs": 82,
       "failed": 82,
@@ -535,11 +544,11 @@
         "parser-tests Python 3.13 (same)"
       ],
       "defect_found_by_ci": "K4: editable install failed on every clean checkout because the package discovery range was not declared; fixed in pyproject.toml",
-      "current_branch_status": "PR10 merged; head CI green, merge Parser CI 46562811865 queued, Project integrity 46562811868 running; mainline 10MiB component-profile benchmark pending.",
+      "current_branch_status": "PR #11 code + 10 MiB benchmark passed on code/workflow head a9c72129: Python 3.10–3.13 full pytest and TShark Golden; benchmark JSON/RSS reductions ~95.5%/~89.7–89.9%; Project Integrity passed. Documentation and project-state records were then updated on branch; a current-head check is still required before merge.",
       "last_verified_green_commit": "9f2755fc41ce5218d9342ee6eac3219198beddbd",
       "parser_run_id": 46473773819,
       "project_integrity_run_id": 46473773919,
-      "latest_work_branch": "main"
+      "latest_work_branch": "perf/tcp-on-demand-packet-details-2026-12-01"
     },
     "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences"
   },

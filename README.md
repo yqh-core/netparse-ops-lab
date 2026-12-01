@@ -43,7 +43,16 @@ Current TCP follow-up branch `feat/tcp-diagnostics-only-opt-in-2026-12-01` keeps
 
 ### Current TCP increment (2026-12-01)
 
-PR #7 merged: <https://github.com/yqh-core/netparse-ops-lab/pull/7> (merge `a73e2991`). PR #6 was closed unmerged because of old branch history; PR #7 is the cleanly rebased version. It adds opt-in payload-free TCP sequence diagnostics (gaps, out-of-order and unverified overlap ranges), lazy PCAP/PCAPNG record iteration, and a bilingual mode selector. Full byte-stream reconstruction remains the default. Initial CI caught a stale batch API status assertion; it was fixed in commit `4667b7b` and PR #7 head CI passed: Python 3.10–3.13 each 158 passed / 2 skipped; TShark golden value/position/frame diff 0; project integrity passed. Merge-commit CI is queued. This is not a full streaming parser and does not claim to fix the 500 MiB MemoryError.
+PR #7 merged: <https://github.com/yqh-core/netparse-ops-lab/pull/7> (merge `a73e2991`). PR #6 was closed unmerged because of old branch history; PR #7 is the cleanly rebased version. It adds opt-in payload-free TCP sequence diagnostics (gaps, out-of-order and unverified overlap ranges), lazy PCAP/PCAPNG record iteration, and a bilingual mode selector. Full byte-stream reconstruction remains the default. Merge-commit Parser CI `46560659262` passed on Python 3.10–3.13 (158 passed / 2 skipped each; TShark Golden diff 0); Project Integrity `46560659231` passed. This is not a full streaming parser and does not claim to fix the 500 MiB MemoryError.
 
 
-PR #8 merged: <https://github.com/yqh-core/netparse-ops-lab/pull/8> (`16116ffd`). Adds evidence-bounded FIN capture-order vs TCP sequence-space findings based on PcapPlusPlus #1979. Head CI passed Python 3.10–3.13 (162 passed / 2 skipped each), TShark Golden diff 0 and project integrity. Merge-commit Parser CI is still running; no field-PCAP reproduction is claimed.
+PR #8 merged: <https://github.com/yqh-core/netparse-ops-lab/pull/8> (`16116ffd`). Adds evidence-bounded FIN capture-order vs TCP sequence-space findings based on PcapPlusPlus #1979. Merge-commit Parser CI `46561433478` passed on Python 3.10–3.13 (162 passed / 2 skipped each; TShark Golden diff 0); Project Integrity `46561433439` passed. No field-PCAP reproduction is claimed.
+
+
+### Current TCP report-architecture increment (2026-12-01)
+
+PR #10 is merged; its component profiler confirmed that FieldNode tree JSON occupies 202,820,990 B (74.90%) of the 270,780,298 B full report for the 10 MiB / 8,270-packet synthetic capture. This is why diagnostics_only alone was not enough.
+
+PR #11 draft: <https://github.com/yqh-core/netparse-ops-lab/pull/11>. The browser requests compact packet summaries, then slices the original PCAP/PCAPNG File and sends only the selected frame to a stateless detail endpoint. The REST inline default remains compatible. Python 3.10–3.13 pytest, TShark Golden, Project Integrity and the 10 MiB benchmark passed. On the same 10,486,412-byte / 8,270-packet / 66-session input, full JSON fell 271,127,156→11,903,806 B (-95.61%) and peak RSS 1,317,879,808→132,763,648 B (-89.93%); diagnostics_only JSON fell 245,618,516→11,121,886 B (-95.47%) and RSS 1,204,191,232→124,338,176 B (-89.67%). Packet/session/TCP counts and findings parity were true; retained FieldNode count fell 380,416→0. The 100 MiB test is now the next gated step; 500 MiB support is not claimed until file-backed/bounded processing is complete.
+
+Architecture research and reusable next-protocol method: docs/research/tcp_packet_analysis_architecture_patterns_2026-12-01.md. Session handoff: docs/conversations/2026-12-01_TCP按需报文详情与架构对标推进.md.

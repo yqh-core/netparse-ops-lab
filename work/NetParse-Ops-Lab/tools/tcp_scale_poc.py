@@ -98,6 +98,7 @@ def write_pcap(path: Path, target_bytes: int, payload_size: int = 1200) -> dict:
     with path.open("wb") as f:
         header = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
         f.write(header)
+        sha.update(header)  # The digest must cover the complete PCAP, including its global header.
         ts = 1_700_000_000
         for src, dst, sp, dp, seq, ack, flags, payload in scenarios():
             frame = tcp_frame(src, dst, sp, dp, seq, ack, flags, payload, count + 1)
@@ -105,7 +106,11 @@ def write_pcap(path: Path, target_bytes: int, payload_size: int = 1200) -> dict:
             f.write(record); sha.update(record); count += 1
         base_seq = 200_000
         # Spread the bulk across 64 stable 4-tuples to exercise session maps.
-        while f.tell() < target_bytes:
+        # Keep the generated capture at or below the requested size. The
+        # service enforces an exact 100 MiB upload cap; writing one final full
+        # record after crossing the target would otherwise make --sizes-mib 100
+        # exceed that cap by up to one Ethernet/TCP record.
+        while f.tell() + 16 + 54 + payload_size <= target_bytes:
             flow = count % 64
             src = f"10.20.{flow // 16}.{flow % 16 + 1}"
             dst = f"198.51.{flow // 16}.{flow % 16 + 1}"
@@ -258,7 +263,7 @@ def profile_report_components(report: dict) -> dict:
     }
 
 
-def worker(engine: str, path: Path, timeout: int) -> dict:
+def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inline") -> dict:
     started = time.perf_counter()
     if engine in {"python", "python_full", "python_diagnostics_only"}:
         from collections import Counter
@@ -266,7 +271,7 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
 
         mode = "diagnostics_only" if engine == "python_diagnostics_only" else "full"
         data = path.read_bytes()
-        report = analyze_capture(data, path.name, tcp_mode=mode)
+        report = analyze_capture(data, path.name, tcp_mode=mode, packet_detail_mode=packet_detail_mode)
         # Include JSON serialization in the measurement: this is part of the
         # real REST response path and can materially increase peak memory.
         serialized = json.dumps(report, ensure_ascii=False, separators=(",", ":"))
@@ -291,6 +296,7 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
             "session_count": report["session_count"],
             "tcp_packet_count": sum(1 for packet in report.get("packets", []) if packet.get("tcp")),
             "tcp_analysis_mode": mode,
+            "packet_detail_mode": packet_detail_mode,
             "finding_count": sum(findings.values()),
             "non_stream_finding_counts": non_stream_codes,
             "stream_finding_counts": stream_codes,
@@ -353,9 +359,10 @@ def worker(engine: str, path: Path, timeout: int) -> dict:
     return result
 
 
-def run_isolated(engine: str, path: Path, timeout: int) -> dict:
+def run_isolated(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inline") -> dict:
     cmd = [sys.executable, str(Path(__file__).resolve()), "--worker", engine,
-           "--input", str(path), "--timeout", str(timeout)]
+           "--input", str(path), "--timeout", str(timeout),
+           "--packet-detail-mode", packet_detail_mode]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30)
     if proc.returncode:
         raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
@@ -369,29 +376,42 @@ def main():
     parser.add_argument("--payload-size", type=int, default=1200)
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--mode-comparison", action="store_true", help="compare full vs payload-free TCP diagnostics using the same generated captures")
+    parser.add_argument("--packet-detail-comparison", action="store_true", help="compare inline field trees with selected-frame on-demand details")
+    parser.add_argument("--packet-detail-mode", choices=["inline", "on_demand"], default="inline")
     parser.add_argument("--worker", choices=["python", "python_full", "python_diagnostics_only", "tshark"])
     parser.add_argument("--input", type=Path)
     args = parser.parse_args()
     if args.worker:
         if not args.input:
             parser.error("--input is required in worker mode")
-        print(json.dumps(worker(args.worker, args.input, args.timeout)))
+        print(json.dumps(worker(args.worker, args.input, args.timeout, args.packet_detail_mode)))
         return
     args.output_dir.mkdir(parents=True, exist_ok=True)
     report = {"poc": "TCP-SCALE-POC-01", "python": sys.version,
               "platform": sys.platform, "machine": machine_context(),
-              "mode_comparison": args.mode_comparison, "results": []}
+              "mode_comparison": args.mode_comparison,
+              "packet_detail_comparison": args.packet_detail_comparison, "results": []}
     for size in args.sizes_mib:
         capture_path = args.output_dir / f"tcp-scale-{size}MiB.pcap"
         generated = write_pcap(capture_path, size * 1024 * 1024, args.payload_size)
         item = {"generated": generated, "engines": {}}
-        for engine in (("python_full", "python_diagnostics_only", "tshark") if args.mode_comparison else ("python", "tshark")):
+        if args.packet_detail_comparison:
+            engine_runs = (
+                ("python_full_inline", "python_full", "inline"),
+                ("python_full_on_demand", "python_full", "on_demand"),
+                ("python_diagnostics_inline", "python_diagnostics_only", "inline"),
+                ("python_diagnostics_on_demand", "python_diagnostics_only", "on_demand"),
+            )
+        else:
+            engine_runs = tuple((name, name, args.packet_detail_mode) for name in
+                                (("python_full", "python_diagnostics_only", "tshark") if args.mode_comparison else ("python", "tshark")))
+        for display_name, engine, detail_mode in engine_runs:
             try:
-                item["engines"][engine] = run_isolated(engine, capture_path, args.timeout)
+                item["engines"][display_name] = run_isolated(engine, capture_path, args.timeout, detail_mode)
             except Exception as exc:
-                item["engines"][engine] = {"status": "UNAVAILABLE_OR_FAILED",
-                                           "error": str(exc)}
-        py = item["engines"].get("python_full", item["engines"].get("python", {}))
+                item["engines"][display_name] = {"status": "UNAVAILABLE_OR_FAILED",
+                                                  "error": str(exc)}
+        py = item["engines"].get("python_full_inline", item["engines"].get("python_full", item["engines"].get("python", {})))
         ts = item["engines"].get("tshark", {})
         if "packet_count" in py and "packet_count" in ts:
             item["packet_count_parity"] = py["packet_count"] == ts["packet_count"]
@@ -416,6 +436,28 @@ def main():
                     "full_overlap_bytes": full.get("stream_overlap_bytes"),
                     "diagnostics_overlap_bytes": diag.get("stream_overlap_bytes"),
                 }
+        if args.packet_detail_comparison:
+            item["packet_detail_comparison"] = {}
+            for label, inline_key, lazy_key in (
+                ("full", "python_full_inline", "python_full_on_demand"),
+                ("diagnostics_only", "python_diagnostics_inline", "python_diagnostics_on_demand"),
+            ):
+                inline = item["engines"].get(inline_key, {})
+                lazy = item["engines"].get(lazy_key, {})
+                if "packet_count" in inline and "packet_count" in lazy:
+                    item["packet_detail_comparison"][label] = {
+                        "packet_count_parity": inline["packet_count"] == lazy["packet_count"],
+                        "session_count_parity": inline["session_count"] == lazy["session_count"],
+                        "tcp_packet_count_parity": inline["tcp_packet_count"] == lazy["tcp_packet_count"],
+                        "non_stream_finding_parity": inline["non_stream_finding_counts"] == lazy["non_stream_finding_counts"],
+                        "stream_finding_parity": inline["stream_finding_counts"] == lazy["stream_finding_counts"],
+                        "report_size_reduction_bytes": inline["report_bytes"] - lazy["report_bytes"],
+                        "report_size_reduction_ratio": round((inline["report_bytes"] - lazy["report_bytes"]) / inline["report_bytes"], 6) if inline.get("report_bytes") else None,
+                        "peak_rss_reduction_bytes": inline["peak_rss_bytes"] - lazy["peak_rss_bytes"],
+                        "peak_rss_reduction_ratio": round((inline["peak_rss_bytes"] - lazy["peak_rss_bytes"]) / inline["peak_rss_bytes"], 6) if inline.get("peak_rss_bytes") else None,
+                        "field_nodes_inline": inline["report_components"]["field_node_count"],
+                        "field_nodes_on_demand": lazy["report_components"]["field_node_count"],
+                    }
         report["results"].append(item)
     report_path = args.output_dir / "report.json"
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
