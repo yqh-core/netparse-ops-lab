@@ -97,3 +97,8 @@ Next TCP-only package: TCP-RESOURCE-01 per-flow/global reassembly budgets, rever
 ### Final TCP-PAGE-01 latest-head rerun (2026-12-02)
 
 Latest tested docs/code head `cb6fd7a`: Parser CI `46908537510` and Project Integrity `46908537590` both passed; Python 3.10–3.13 each 182 passed / 2 skipped. The full 100 MiB workflow passed. Fixed PCAP SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`, 82,578 packets / 66 sessions; full JSON 97,978,831 B exported in 1.529344 s / 1,480 chunks, 4.808 ms median page query, 200 rows/page. Same-run A/B: peak RSS 855,308,288→835,383,296 B (-2.3296%), elapsed 16.904024→16.944871 s (+0.2416%, within 15%), report bytes unchanged and all parity true. Active export pin protects report DB from TTL/close/LRU until transfer completes. PR #15 awaits one final status-sync commit check and exact-SHA merge.
+
+
+### TCP-P0-B merged / TCP-P0-C started (2026-12-02)
+
+PR #15 merged into main at `083e33c`. The 100 MiB report paging/export and active-export lifetime protections passed the exact-head pipeline and same-run A/B. Next package is TCP-RESOURCE-01: a fixed-seed adversarial interval insertion benchmark and semantic tests precede any production resource caps or data-structure replacement. See `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md`; benchmark CI measures ordered/reverse/shuffled/sparse/overlap inputs in Full and Diagnostics-only modes. No WSL, no 500 MiB claim.

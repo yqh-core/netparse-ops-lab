@@ -121,3 +121,6 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 
 - [TCP 资源治理对抗区间基准](research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md)：固定 seed 的 reverse-disjoint/random/sparse/overlap benchmark 与语义冻结测试；当前只量测，不提前引入替代索引。
+
+
+- [TCP-RESOURCE-01 对抗区间基准](research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md)：P0-B 已 merge；P0-C 当前 benchmark、semantic tests、竞品证据、CI 与接手顺序。

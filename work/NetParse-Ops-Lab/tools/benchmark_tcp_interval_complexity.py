@@ -132,6 +132,14 @@ def main():
             "results":results,"scaling":scaling_rows(results)}
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    print("SCALING (observed only; no hard gate):")
+    for row in report["scaling"]:
+        print(
+            f"{row['pattern']:18s} {row['mode']:16s} "
+            f"n={row['from_segments']}->{row['to_segments']} "
+            f"time_ratio={row['time_ratio']} "
+            f"observed_exponent={row['observed_time_exponent']}"
+        )
     print(f"Wrote {a.output}")
     return 0
 

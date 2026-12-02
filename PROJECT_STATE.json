@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · TCP P0-B true server-side packet paging",
     "current_work_package": "TCP-PAGE-01",
-    "current_work_package_status": "TCP-PAGE-01 code, lifecycle and performance acceptance PASS. Latest tested PR head cb6fd7a: Parser CI 46908537510 and Project Integrity 46908537590 both success. Four Python versions each 182 passed/2 skipped; JS syntax, TShark Golden, 10 MiB modes, selected-frame, near-limit 100 MiB, server-side paging/full export and same-run A/B all pass. Final A/B RSS -2.3296%, elapsed +0.2416% (within 15%), report bytes unchanged, parity true. A state-only sync commit is being written; recheck its workflows and exact PR head before merge.",
-    "next_action": "1) Finish Parser CI run 46909791604 current A/B step and confirm Project Integrity 46909791607 for exact PR #15 head a900704. 2) Merge PR #15 with expected_head_sha and verify main CI. 3) Reconcile feat/tcp-resource-01-2026-12-02 with merged main; run baseline interval benchmark sizes 1000/2000/4000/8000/16000, Full + Diagnostics-only, fixed seed, 3 repeats. 4) Compare block-sorted and balanced-tree candidates on identical corpus SHA and semantic parity. 5) Implement measured per-flow/global resource budgets and explicit incomplete evidence. TCP only; no WSL; 500 MiB unsupported.",
+    "current_work_package_status": "TCP-PAGE-01 merged into main at 083e33c; TCP-RESOURCE-01 now active. The resource branch adds a deterministic Full/Diagnostics-only interval complexity benchmark and semantic adversarial tests; the benchmark is wired into Parser CI. No production limits or interval index replacement have been committed before baseline measurements.",
+    "next_action": "1) Complete main Parser CI run 46911934679 for merge commit 083e33c. 2) Open PR #16 from feat/tcp-resource-01-2026-12-02 to main; run Python 3.10–3.13, TShark Golden, Project Integrity, 100 MiB full pipeline and the new interval benchmark. 3) Read benchmark curves for ordered/reverse-disjoint/random/sparse/overlap in Full and Diagnostics-only; identify any material superlinear insertion cost. 4) Prototype block-sorted index and balanced interval treap behind identical parity tests; select based on same-runner A/B and semantic parity. 5) Then implement per-flow/global byte+metadata budgets, active-flow limits and explicit incomplete evidence with below/at/above boundary tests. TCP only; no WSL; no 500 MiB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -213,6 +213,15 @@
         "acceptance_reference": "docs/11_长期研发总控台.md §9.27; docs/21_数通协议工具市场驱动整合方法论.md G8; docs/research/tcp_session_facts_architecture_review_2026-12-02.md",
         "scope": "Stable analysis ID/cursor, server-side filtering/search, TTL/storage/concurrency limits, cleanup, complete report export, multi-point parity, preserve client-side original File slice and selected-frame detail.",
         "current_session_result": "Latest tested head cb6fd7a: Parser CI 46908537510 and Project Integrity 46908537590 all green; each Python 3.10–3.13 182 passed/2 skipped. 100 MiB input SHA f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0; 82,578 packets/66 sessions; analysis 17.285527s; first response 17,582,894B; DB 136,196,096B; page median 4.808ms; full JSON 97,978,831B in 1.529344s / 1,480 chunks (bound 6,081; gate 60s); RSS 599,293,952B. Same-run A/B two repeats: baseline RSS 855,308,288B/16.904024s; PR RSS 835,383,296B/16.944871s; RSS -2.3296%, elapsed +0.2416% within 15%, report bytes unchanged, all parity true. Active-export pin/TTL/close test included. Final state-only commit must pass CI/Integrity before PR merge."
+      },
+      {
+        "id": "TCP-RESOURCE-01",
+        "title": "Bound per-flow/global TCP stream state and preserve explicit incomplete evidence",
+        "status": "IN_PROGRESS — adversarial interval baseline and semantics frozen; PR #16 validation pending",
+        "priority": "P0",
+        "acceptance_reference": "docs/11_长期研发总控台.md §9.30; docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md; docs/21_数通协议工具市场驱动整合方法论.md G9/G10",
+        "scope": "Measure current sorted-list interval insertion under ordered, reverse-disjoint, fixed-seed shuffled, sparse-range and overlap-heavy workloads in Full and Diagnostics-only modes. Preserve TCP first-captured-byte semantics, packet references, gaps/overlaps and evidence. Then evaluate block-sorted and balanced-tree candidates; only after corpus evidence set per-flow/global payload, OOO bytes, segment/interval and active-flow budgets with machine-readable incomplete status.",
+        "current_session_result": "PR #15 TCP-PAGE-01 merged to main at 083e33c after exact-head Parser CI and Project Integrity success. Preparation branch feat/tcp-resource-01-2026-12-02 contains benchmark_tcp_interval_complexity.py, test_tcp_interval_adversarial.py, research and G10 method. CI now runs sizes 1000/2000/4000/8000, two repeats, both modes and five adversarial patterns. No production interval structure or resource cap changed until measurements are reviewed."
       }
     ],
     "milestone_status": {
@@ -223,12 +232,12 @@
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
       "TCP-SCALE-POC-01": "PR #11/#12/#13/#14 merged; PR #15 TCP-PAGE-01 remains open pending latest-head final A/B check. TCP only.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
-      "TCP-PAGE-01": "CODE_AND_BENCHMARK_PASS — cb6fd7a Parser CI 46908537510 + Project Integrity 46908537590 + full 100MiB benchmark all success; state-only sync commit must be checked then merge.",
-      "TCP-RESOURCE-01": "PREPARATION_BRANCH_CREATED — adversarial interval complexity harness and semantic tests added on feat/tcp-resource-01-2026-12-02; production changes/PR gated on TCP-PAGE-01 merge.",
+      "TCP-PAGE-01": "MERGED — PR #15 merged at 083e33c1678fea0606ca647902dd8370c590e69d; Parser CI run 46909791604 and Project Integrity 46909791607 passed on exact head a900704; main push CI re-run 46911934679 pending final result.",
+      "TCP-RESOURCE-01": "IN_PROGRESS — PR #16 preparation branch includes deterministic adversarial interval benchmark, semantic regression tests, CI benchmark step and competitor/method documentation. No production caps/index change before measurements.",
       "TCP-LIFECYCLE-01": "BACKLOG_AFTER_TCP-RESOURCE-01"
     },
     "latest_session_memo": "docs/conversations/2026-12-02_TCP_server_side_paging_implementation.md",
-    "latest_sync_commit": "a900704edb7a28da75dce9560c2c2b74154a86da",
+    "latest_sync_commit": "56ca7b6b545feb1ca7a983b03e3972bdfb6d5daf",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -448,10 +457,10 @@
     "latest_pr": {
       "number": 15,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/15",
-      "head": "cb6fd7a7c0977b2ecd0ba249618aebba0458e42e",
+      "head": "a900704edb7a28da75dce9560c2c2b74154a86da",
       "base": "main",
       "base_sha": "58b447905ef24fce0b32b57630c60262d7403093",
-      "status": "CODE/DOCS HEAD cb6fd7a tested: Parser CI 46908537510, Project Integrity 46908537590 and full 100 MiB benchmark success; a final state-only commit follows, so read live PR ref before merge.",
+      "status": "MERGED at 083e33c1678fea0606ca647902dd8370c590e69d; latest-head Parser CI 46909791604 + Project Integrity 46909791607 passed.",
       "work_package": "TCP-PAGE-01"
     },
     "tcp_packet_detail_2026_12_01": {
@@ -804,7 +813,15 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "Prepared TCP-RESOURCE-01 branch from exact PR #15 head a900704; added deterministic adversarial benchmark and semantic tests for reverse-disjoint, sparse-range and overlap-heavy traffic. No production interval data structure or numeric limits changed. This branch is not a PR until P0-B merge."
+    "latest_session_result": "Prepared TCP-RESOURCE-01 branch from exact PR #15 head a900704; added deterministic adversarial benchmark and semantic tests for reverse-disjoint, sparse-range and overlap-heavy traffic. No production interval data structure or numeric limits changed. This branch is not a PR until P0-B merge.",
+    "last_merged_pr": {
+      "number": 15,
+      "head": "a900704edb7a28da75dce9560c2c2b74154a86da",
+      "merge_commit": "083e33c1678fea0606ca647902dd8370c590e69d",
+      "parser_ci": 46909791604,
+      "project_integrity": 46909791607,
+      "merged": true
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -845,22 +862,17 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; TCP-PAGE-01 fully accepted on cb6fd7a, one final state-only sync commit check then merge; TCP-RESOURCE-01 next; no WSL.",
+    "last_session_scope": "TCP only; PR #15 P0-B merged at 083e33c, P0-C TCP-RESOURCE-01 active on feat/tcp-resource-01-2026-12-02; no WSL.",
     "current_pr15": {
-      "last_tested_head": "cb6fd7a7c0977b2ecd0ba249618aebba0458e42e",
-      "parser_run_id": 46908537510,
+      "number": 15,
+      "status": "MERGED",
+      "merge_commit": "083e33c1678fea0606ca647902dd8370c590e69d",
+      "parser_run_id": 46909791604,
       "parser_conclusion": "success",
-      "integrity_run_id": 46908537590,
-      "integrity_conclusion": "success",
-      "benchmark_job_id": 143557611526,
-      "benchmark_conclusion": "success",
-      "export_seconds": 1.529344,
-      "response_chunk_count": 1480,
-      "median_page_latency_ms": 4.808,
-      "ab_rss_reduction_ratio": 0.023296,
-      "ab_elapsed_increase_ratio": 0.002416,
-      "acceptance_status": "CODE_AND_BENCHMARK_ACCEPTED_FINAL_STATE_SYNC_PENDING"
-    }
+      "integrity_run_id": 46909791607,
+      "integrity_conclusion": "success"
+    },
+    "current_work_package": "TCP-RESOURCE-01"
   },
   "known_risks": [
     {
@@ -924,7 +936,7 @@
       "D6": "Every session reads latest main/PR head, changed files and Actions, and syncs PROJECT_STATE + handoff before closeout."
     },
     "reference_document": "docs/22_仓库明文与WSL工作纪律.md",
-    "latest_feature_branch": "feat/tcp-server-side-paging-2026-12-02",
+    "latest_feature_branch": "feat/tcp-resource-01-2026-12-02",
     "latest_feature_branch_base": "81f1db04bb6f9101fe1c1d36856c8473c535690a",
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained."
   },
@@ -976,12 +988,6 @@
       "title": "public repository has no LICENSE file",
       "status": "OPEN / needs a decision by the owner",
       "detail": "yqh-core/netparse-ops-lab is public since 2026-11-30 (ADR-15) but carries no SPDX licence, so the default is all-rights-reserved: nobody may legally reuse it. Choosing a licence (MIT / Apache-2.0 / a proprietary notice) is an owner decision and also affects how the integrated third-party tools are attributed."
-    },
-    {
-      "id": "P0-B-STATE-SYNC-SHA",
-      "title": "Final status-state sync commit verification and merge PR #15",
-      "status": "PENDING / FINAL CHECK",
-      "detail": "Latest tested code/docs head cb6fd7a passed Parser CI 46908537510 and Project Integrity 46908537590 with final same-run A/B. A final status-only commit updates the exact verified SHA/data; verify its own workflows then merge PR #15 with expected head."
     }
   ]
 }
