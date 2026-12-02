@@ -41,11 +41,27 @@ P0-A PacketSessionFact same-runner/same-SHA 100 MiB A/B reduced peak RSS by 10.0
 6. Same-SHA 10/100 MiB API benchmarks: first-response bytes, page-query latency, full export bytes, peak RSS, elapsed, disk use and packet/session/findings/correlation parity.
 7. Browser request race, page/capture switch and selected-frame detail using original File offset.
 
+
+## Latest-head CI finding and export correction (2026-12-02)
+
+PR #15 last verified HEAD before this fix: `0f110d91d651b73c83da2ca8266a7f9c5f58cde9`.
+- Parser CI run `46884976824`: Python 3.10–3.13, inline JS syntax, TShark Golden and 100 MiB paging benchmark job completed successfully.
+- Project Integrity run `46884976855`: project-state JSON and plaintext guard passed.
+- The workflow conclusion was green, but the benchmark only printed metrics and had no latency gate. Actual 100 MiB service benchmark: 104,857,572 B, SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`, 82,578 packets / 66 sessions; first response 17,582,894 B / 200 rows; SQLite 136,196,096 B; median page query 8.959 ms; full export 97,978,831 B; peak RSS after analysis 565,456,896 B; **full export 320.089316 s**. Earlier OFFSET implementation measured 138.667391 s. No RSS improvement claim is made without comparable same-run A/B.
+- Source review found two defects in the cursor revision: one response chunk was yielded per packet row (82,578 tiny chunks), and the global report-store lock was held while yielding the packet stream. A single SQL cursor removed OFFSET rescans but did not solve response scheduling or lock scope.
+- Corrective code committed as `ced9ae562dd47dac0ef428dc16ad79e3d14fa677`: keyset batches of 1,000 rows; registry lock held only during each DB read; JSON fragments coalesced into approximately 64 KiB response chunks. Added `tests/test_report_store.py` covering 5,000 + 17 packet multi-capture export, packet ordering, UTF-8 and bounded chunk count.
+- Benchmark now records response chunk count and fails when export exceeds 60 s, emits excessive chunks, or returns incorrect page row counts. This change has not yet passed its new-head Actions; do not mark accepted.
+
+## Current acceptance status
+
+PR #15 remains open and must not be merged until corrected HEAD passes Python 3.10–3.13, browser JS syntax, TShark Golden where installed, Project Integrity/plaintext guard, page/filter/export parity, and actual 100 MiB service benchmark. The provisional export gate is 60 seconds on the same GitHub-hosted runner and deterministic 100 MiB SHA. This is a synthetic regression gate, not a universal field-capture guarantee.
+
 ## Next sequence
 
-- Create PR #15, inspect exact diff, run Actions and fix real failures.
-- Measure performance with same-SHA 10/100 MiB; do not claim server-side paging reduces parser peak RSS unless measured.
-- After merge, TCP-RESOURCE-01: per-flow/global sequence intervals, out-of-order bytes/segments and active-flow caps; every eviction must emit explicit incomplete evidence.
-- Then TCP-LIFECYCLE-01: offline EOF vs live idle/closed-flow grace, FIN/RST late data, 4-tuple reuse, TShark cancel/reap and soak.
+1. Read Actions for the latest PR #15 HEAD; inspect job/step logs and actual benchmark output, not only workflow conclusion.
+2. Require 82,578 packet summaries in order, session/findings/correlation parity, valid JSON, 200-row first pages, cross-layer TCP/IPv4 filtering, TTL/quota/cleanup and browser request-race tests.
+3. Require full export under 60 seconds and bounded response chunks; compare initial response bytes, page latency, SQLite bytes, peak RSS and elapsed time. Do not claim parser-internal RSS reduction from pagination.
+4. Merge PR #15 only after every gate passes; then verify merge commit and main CI.
+5. Next TCP-only package: TCP-RESOURCE-01 per-flow/global sequence intervals, OOO bytes/segments, active-flow ceilings and explicit incomplete/evicted evidence. Then TCP-LIFECYCLE-01 offline EOF vs live idle/closed-flow grace, FIN/RST late payload, tuple reuse, TShark cancel/reap and soak.
 
-500 MiB remains unsupported. Server-side paging does not mean the parser's internal pipeline is fully bounded.
+500 MiB remains unsupported. Continue with GitHub-native remote branch/tree/commit/ref operations; WSL is not required.

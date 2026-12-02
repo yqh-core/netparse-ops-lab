@@ -83,3 +83,28 @@ Required gates:
 ## Boundaries and non-claims
 
 Server-side paging limits browser transfer and DOM retention; it does not automatically bound the parser's internal ParsedPacket/session working set. Session/correlation metadata still ships in the initial response; if later measurements show it dominates, split session details into a follow-up endpoint without hiding the key findings operators need. The SQLite store is a single-host/process Preview component, not a replicated report database. Per-flow/global TCP reassembly caps, explicit incomplete evidence, offline/live lifecycle, TShark cancel/reap/soak remain future TCP P0. No 500 MiB support or production-ready claim.
+
+
+## Latest-head performance correction: streaming chunk granularity and lock scope (2026-12-02)
+
+### Measured failure
+
+PR #15 head `0f110d91d651b73c83da2ca8266a7f9c5f58cde9` passed test matrix and Project Integrity, but the real 100 MiB API benchmark showed 82,578 packet summaries, a 97,978,831-byte full export, 17,582,894-byte initial response with 200 rows, a 136,196,096-byte SQLite DB and 8.959 ms median page query. Peak RSS after analysis was 565,456,896 B (not comparable to a prior same-run A/B). Full export took **320.089316 s**, worse than the earlier OFFSET implementation at 138.667391 s.
+
+### Source-level root cause
+
+The cursor implementation still yielded each packet JSON row as an individual response chunk. Starlette adapts a synchronous streaming iterator through its thread pool; one chunk per row can produce tens of thousands of scheduling hops. The registry-wide lock was also held while the generator yielded data, so slow-client back-pressure could block unrelated report-store operations. Removing OFFSET rescans did not address either problem. CI only printed metrics and did not enforce a latency budget.
+
+### Corrective design (code commit ced9ae5; validation pending)
+
+- Query packets in keyset batches of 1,000 rows using `(capture_index, packet_index)`; fetch each batch under the registry lock, then release the lock before yielding packet bytes.
+- Coalesce serializer fragments into a bounded ~64 KiB output buffer, not a single in-memory JSON document.
+- Record actual response chunk count.
+- Make the 100 MiB benchmark fail if full export exceeds 60 s or chunk count exceeds `ceil(export_bytes / 16 KiB) + 100` (with minimum guard), and fail on incorrect initial/page row counts.
+- Add deterministic multi-capture coverage for packet order, complete row counts, UTF-8 and bounded chunk count.
+
+The 60-second threshold is a provisional regression guard for the same GitHub-hosted runner and deterministic corpus. Recalibrate only from repeated same-runner measurements; never silently loosen a failed result.
+
+### Reusable protocol-tool lesson
+
+Streaming has independent dimensions: source read granularity, parser state/object lifetime, DB fetch granularity and HTTP response chunk granularity. A linear DB cursor can still be slow if it yields one tiny HTTP chunk per record. Do not hold a global registry/store lock across a generator yield or client back-pressure. Product-relevant benchmark limits must be failing assertions; a green workflow that merely prints a 320-second export is not a valid product gate.

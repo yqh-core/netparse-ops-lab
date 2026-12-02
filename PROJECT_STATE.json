@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · TCP P0-B true server-side packet paging",
     "current_work_package": "TCP-PAGE-01",
-    "current_work_package_status": "IMPLEMENTED; latest code head 98deb62bafcf9d58ebde02cd7d5482dc3429f421. Initial PR #15 head e24b25a passed all Python 3.10–3.13 tests, browser JS syntax, TShark Golden, Project Integrity/plaintext guard, and actual 100 MiB service benchmark. Benchmark verified 200 initial rows, 82,578 total, 136,196,096-byte SQLite DB, 5.258 ms median page query, 17,582,894-byte initial response, 97,978,831-byte full export, 598,986,752-byte peak RSS. BUT full export took 138.667 seconds due repeated growing OFFSET page queries. Corrective commit 98deb62 changes export to one ordered SQLite cursor with fetchmany(1000), preserving bounded memory and linear scan. Latest-head CI and Project Integrity are queued; do not merge until rerun confirms export latency materially improves and parity remains exact.",
-    "next_action": "1) Wait for latest-head PR #15 Parser CI and Project Integrity at 98deb62. 2) Inspect 100 MiB server-page benchmark after the single ordered SQLite cursor fix; compare export time against prior 138.667s and verify full JSON/packet/session/findings/correlation parity. 3) If performance/parity passes, merge PR #15 using expected head SHA and verify merge/main CI. If not, fix before merge. 4) Then TCP-RESOURCE-01 per-flow/global interval/OOO bytes/segments/active-flow caps with explicit incomplete evidence. 5) Then TCP-LIFECYCLE-01 offline/live lifecycle, FIN/RST late data, tuple reuse, TShark cancel/reap and soak. TCP only; no 500 MiB support.",
+    "current_work_package_status": "PR #15 remains OPEN. Last verified head 0f110d91 passed Python 3.10–3.13, Node inline JS, TShark Golden and Project Integrity, but the real 100 MiB service benchmark exported 97,978,831 B / 82,578 packet summaries in 320.089316 s (prior OFFSET path: 138.667391 s). Source review found one HTTP yield per packet and the report-store lock held across yields. Corrective code commit ced9ae5 uses 1,000-row keyset reads, releases the lock between DB reads, coalesces output to ~64 KiB chunks, adds a multi-capture export regression and hard benchmark gates (60 s / chunk count). This correction is not yet Actions-verified; do not merge until the latest HEAD passes.",
+    "next_action": "1) Verify new PR #15 HEAD CI: Python 3.10–3.13, Node syntax, TShark Golden, Project Integrity/plaintext guard and report-store regression. 2) Inspect actual 100 MiB benchmark; require export <=60 s, chunk count under bound, 82,578 packet rows, correct page rows and full report parity; check no material regression in initial response/page latency/disk/RSS. 3) If all gates pass, merge PR #15 at expected latest SHA and verify merge commit/main CI; otherwise fix the failed gate. 4) Then TCP-RESOURCE-01 per-flow/global sequence intervals, OOO bytes/segments and active-flow caps with explicit incomplete/evicted evidence. 5) Then TCP-LIFECYCLE-01 offline/live lifecycle, FIN/RST late payload, tuple reuse, TShark cancel/reap and soak. TCP only; 500 MiB unsupported. GitHub-native workflow; WSL not required.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -212,7 +212,7 @@
         "priority": "P0",
         "acceptance_reference": "docs/11_长期研发总控台.md §9.27; docs/21_数通协议工具市场驱动整合方法论.md G8; docs/research/tcp_session_facts_architecture_review_2026-12-02.md",
         "scope": "Stable analysis ID/cursor, server-side filtering/search, TTL/storage/concurrency limits, cleanup, complete report export, multi-point parity, preserve client-side original File slice and selected-frame detail.",
-        "current_session_result": "2026-12-02: started implementation on feat/tcp-server-side-paging-2026-12-02. report_store.py SQLite, on-demand packet sink, page/search/protocol-layer/export/delete endpoints, browser page fetch and TestClient regressions committed; Actions not yet run."
+        "current_session_result": "2026-12-02 last verified head 0f110d91: CI green, but 100 MiB export took 320.089316 s / 97,978,831 B / 82,578 packets (prior OFFSET version 138.667391 s). Root cause: per-row HTTP yields and store-wide lock held across yields. Correction committed as ced9ae5: keyset batches of 1,000, release lock between DB reads, ~64 KiB response chunks, multi-capture export regression, hard 60 s and chunk-count benchmark gates. Latest-head Actions pending; do not merge before verified."
       }
     ],
     "milestone_status": {
@@ -221,14 +221,14 @@
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
-      "TCP-SCALE-POC-01": "PR #11/#12/#13 merged and main CI fully green. PR #13 same-SHA 100 MiB RSS -10.17%, elapsed +0.72%, response parity. PR #14 starts TCP P0-A compact session facts; awaiting full CI and benchmark. Next P0-B true server-side paging, then P0-C per-flow/global state caps and P0-D lifecycle/cleanup. No 500 MiB claim.",
+      "TCP-SCALE-POC-01": "PR #11/#12/#13/#14 merged; PR #15 server-side paging remains open pending export performance correction. TCP-only; P0-C resource ceilings follow only after P0-B acceptance.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
-      "TCP-PAGE-01": "IMPLEMENTED — first CI and 100 MiB paging benchmark passed, but export measured 138.667s due OFFSET rescans; corrective cursor optimization committed 98deb62; latest-head CI/benchmark pending. Not yet merged.",
+      "TCP-PAGE-01": "BLOCKED_ON_EXPORT_PERFORMANCE — last tested head passed CI but 100 MiB export measured 320.089316 s; ced9ae5 keyset/lock/chunk fix awaiting latest-head CI and hard 60 s benchmark gate.",
       "TCP-RESOURCE-01": "READY_AFTER_PAGE — per-flow/global interval/OOO bytes/segments/active-flow limits with explicit incomplete evidence.",
       "TCP-LIFECYCLE-01": "BACKLOG_AFTER_RESOURCE — offline EOF/live idle lifecycle, FIN/RST late data, 4-tuple reuse, TShark cancel/reap and soak."
     },
     "latest_session_memo": "docs/conversations/2026-12-02_TCP_server_side_paging_implementation.md",
-    "latest_sync_commit": "98deb62bafcf9d58ebde02cd7d5482dc3429f421",
+    "latest_sync_commit": "ced9ae562dd47dac0ef428dc16ad79e3d14fa677",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -448,10 +448,10 @@
     "latest_pr": {
       "number": 15,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/15",
-      "head": "98deb62bafcf9d58ebde02cd7d5482dc3429f421",
+      "head": "ced9ae562dd47dac0ef428dc16ad79e3d14fa677",
       "base": "main",
       "base_sha": "58b447905ef24fce0b32b57630c60262d7403093",
-      "status": "OPEN — first full CI passed at e24b25a; benchmark exposed 138.667s export caused by repeated OFFSET scans; corrective single ordered SQLite cursor committed as 98deb62; latest-head CI and benchmark queued.",
+      "status": "OPEN — code correction ced9ae5 pushed; latest-head Python/JS/Golden/Project Integrity and 100 MiB <=60 s + chunk-count gates pending.",
       "work_package": "TCP-PAGE-01"
     },
     "tcp_packet_detail_2026_12_01": {
@@ -687,7 +687,7 @@
       ]
     },
     "tcp_page_2026_12_02": {
-      "status": "IMPLEMENTED_LATEST_HEAD_CI_PENDING",
+      "status": "IMPLEMENTED_AWAITING_LATEST_HEAD_PERFORMANCE_GATES",
       "branch": "feat/tcp-server-side-paging-2026-12-02",
       "pull_request": 15,
       "latest_head": "98deb62bafcf9d58ebde02cd7d5482dc3429f421",
@@ -729,7 +729,7 @@
         "full_export_json_close_valid": true
       },
       "performance_finding": "Server paging is functional and bounded the initial packet rows to 200; 100 MiB API initial response is still 17.58 MB due report metadata/sessions/findings. The full export initially took 138.667s because iter_export repeatedly called get_page with growing OFFSET. This was a real unacceptable performance regression and was not accepted.",
-      "corrective_change": "98deb62 replaces repeated page/COUNT/OFFSET calls in export with one ordered SELECT packet_json cursor and fetchmany(1000), streaming raw stored JSON rows and preserving bounded memory. Re-run same 100 MiB benchmark and complete export parity before acceptance.",
+      "corrective_change": "ced9ae5: keyset fetch in 1,000-row batches on (capture_index, packet_index); registry lock held only during each DB read; serializer fragments coalesced into ~64 KiB HTTP chunks; benchmark hard fails over 60 s or excessive response chunk count; regression covers complete 5,000+17 packet multi-capture export.",
       "limitations": [
         "process-local report registry; sticky routing/shared store required for multi-worker",
         "temporary reports may not survive process restart",
@@ -738,12 +738,36 @@
         "no 500 MiB support"
       ],
       "acceptance_pending": [
-        "latest-head Python 3.10–3.13 suite and browser JS syntax",
+        "latest-head Python 3.10–3.13 and Node JS",
         "TShark Golden and Project Integrity/plaintext guard",
-        "repeat 100 MiB server paging benchmark; full export time must improve materially",
-        "verify full export JSON validity, all 82,578 packet summaries, sessions/findings/correlation parity",
-        "no material regression in initial response, SQLite disk, page latency, peak RSS"
-      ]
+        "actual 100 MiB full export <=60 seconds and response chunk count under bound",
+        "all 82,578 packet summaries and session/findings/correlation parity",
+        "page order/filter correctness and no material regression in initial response/page latency/disk/RSS"
+      ],
+      "latest_verified_head": "0f110d91d651b73c83da2ca8266a7f9c5f58cde9",
+      "latest_code_head": "ced9ae562dd47dac0ef428dc16ad79e3d14fa677",
+      "latest_verified_runs": {
+        "parser_ci_run": 46884976824,
+        "project_integrity_run": 46884976855,
+        "benchmark_job": 143473892085,
+        "parser_ci_conclusion": "success",
+        "project_integrity_conclusion": "success"
+      },
+      "latest_benchmark": {
+        "capture_bytes": 104857572,
+        "capture_sha256": "f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0",
+        "packets": 82578,
+        "sessions": 66,
+        "first_page_rows": 200,
+        "initial_response_bytes": 17582894,
+        "sqlite_store_bytes": 136196096,
+        "median_page_latency_ms": 8.959,
+        "full_export_bytes": 97978831,
+        "full_export_seconds": 320.089316,
+        "peak_rss_after_analysis_bytes": 565456896,
+        "prior_offset_export_seconds": 138.667391,
+        "interpretation": "CI workflow success did not enforce export latency; no same-runner RSS A/B claim. Corrected chunk/lock implementation requires new latest-head validation."
+      }
     }
   },
   "project_controls": {
@@ -782,10 +806,22 @@
     "plaintext_guard": {
       "enabled": true,
       "script": "scripts/check_encrypted_artifacts.py",
-      "working_area": "GitHub-native remote API; server-side blob/tree/commit; no Windows NTFS local writes; Project Integrity Action must pass",
+      "working_area": "GitHub-native remote API; feature-branch blob/tree/commit/ref writes; no local NTFS worktree; Project Integrity Action remains mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; PR #14 P0-A accepted and merged; PR #15 P0-B server-side paging in progress; GitHub-native remote branch/PR workflow"
+    "last_session_scope": "TCP only; PR #14 P0-A accepted/merged; PR #15 P0-B open after 100 MiB export performance failure; GitHub-native remote workflow, no WSL required.",
+    "current_pr15": {
+      "head": "ced9ae562dd47dac0ef428dc16ad79e3d14fa677",
+      "parser_run_id": 46884976824,
+      "parser_status": "completed",
+      "parser_conclusion": "success",
+      "integrity_run_id": 46884976855,
+      "integrity_status": "completed",
+      "integrity_conclusion": "success",
+      "benchmark_job_id": 143473892085,
+      "benchmark_export_seconds": 320.089316,
+      "acceptance_status": "CORRECTION_PUSHED_LATEST_HEAD_VALIDATION_PENDING"
+    }
   },
   "known_risks": [
     {
@@ -841,16 +877,17 @@
       "detection_gate": "scripts/check_encrypted_artifacts.py"
     },
     "discipline": {
-      "D1": "All development happens in WSL (ext4) at ~/work/netparse-ops-lab; the Windows NTFS copy is read-only.",
-      "D2": "python3 scripts/check_encrypted_artifacts.py must exit 0 before any add/commit/push; the same gate runs in CI.",
-      "D3": "Never author repository text content on Windows NTFS paths.",
-      "D4": "git add/commit/push are executed inside WSL (SSH via ssh.github.com:443 with ~/.ssh/id_ed25519_yqhcore).",
-      "D5": "The Windows-side repository copy is read-only and must not be used for development.",
-      "D6": "Every new session verifies the working tree is inside WSL and that the plaintext gate passes before doing product work."
+      "D1": "Current active work uses GitHub-native remote branch/tree/commit/ref operations; WSL is not a prerequisite.",
+      "D2": "Code and documentation changes are written through GitHub APIs to feature branches; product changes are delivered by PR, not direct main writes.",
+      "D3": "No Windows NTFS local repository writes are used in the current remote workflow; no local worktree is required.",
+      "D4": "Commit/tree/ref updates use the expected branch-head SHA lease; re-read branch state after every write.",
+      "D5": "Parser CI and Project Integrity/plaintext guard remain mandatory; remote authoring does not bypass testing or content integrity.",
+      "D6": "Every session reads the latest GitHub main/PR head, exact commit, changed files and Actions; PROJECT_STATE and handoff are synced before closeout."
     },
     "reference_document": "docs/22_仓库明文与WSL工作纪律.md",
-    "latest_feature_branch": "feat/file-backed-pcap-ingress-2026-12-02 (MERGED)",
-    "latest_feature_branch_base": "81f1db04bb6f9101fe1c1d36856c8473c535690a"
+    "latest_feature_branch": "feat/tcp-server-side-paging-2026-12-02",
+    "latest_feature_branch_base": "81f1db04bb6f9101fe1c1d36856c8473c535690a",
+    "discipline_update": "D31 (2026-12-02): GitHub-native remote branch/tree/commit/ref workflow supersedes WSL as a mandatory local-worktree prerequisite; historical encryption incident and recovery record remains unchanged."
   },
   "ci_status": {
     "as_of": "2026-12-02",
@@ -879,7 +916,7 @@
       "project_integrity_run_id": 46473773919,
       "latest_work_branch": "main"
     },
-    "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences",
+    "local_equivalent": "Historical local equivalent only (not the current work path): prior WSL work tree 113 passed and Golden baseline replay 0 value / 0 offset differences. Current sessions may use GitHub-native remote workflow without WSL.",
     "current_pr14_status": "CODE GATES PASSED at a6c6806: Parser CI run 46815221051 success (Python 3.10–3.13, JS syntax, TShark Golden, 10/100 MiB and same-runner A/B); Project Integrity 46815221102 success. Latest docs/state synchronization commit requires its own Project Integrity readback before merge.",
     "current_work_branch": "feat/tcp-server-side-paging-2026-12-02",
     "current_pr15": {
