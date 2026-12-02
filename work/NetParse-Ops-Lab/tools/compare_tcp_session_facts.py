@@ -9,9 +9,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tools.tcp_scale_poc import write_pcap
-
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools.tcp_scale_poc import write_pcap
 PARITY_KEYS = (
     "packet_count",
     "session_count",
