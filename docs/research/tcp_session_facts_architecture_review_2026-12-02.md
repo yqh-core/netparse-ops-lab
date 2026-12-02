@@ -78,3 +78,14 @@ PR #14： https://github.com/yqh-core/netparse-ops-lab/pull/14
 ## 不在本次范围
 
 Server-side paging、analysis ID/TTL/temp storage、per-flow/global resource caps、offline/live lifecycle、TShark cancel/reap/soak 均仍是后续 P0。500 MiB 仍不支持；本报告不作生产就绪声明。
+
+
+## CI 发现的 metadata aliasing 纠偏（2026-12-02）
+
+严格摘要 parity 测试最初失败，定位到 decoder 中 `packet.transport = meta` 与 `packet.tcp = meta` 指向**同一 dict**。如果 summary builder 先将该 dict 原位裁剪成 TCP 字段集合，再将 transport 同一 dict 原位裁剪成更小的 transport 字段集合，前一步刚保留的 `seq/ack/flags/window/header_length` 会被第二步删除。最初 100 MiB on-demand benchmark 因此得到较小但字段不完整的 87,120,602 B 响应；该数字是无效结果，已明确废弃，不得作为性能收益。
+
+修复：在修改共享 dict 前，先对更小的 transport subset 创建独立投影；然后仅对共享的 TCP metadata dict 做原位裁剪。最终 JSON 的 TCP 与 Transport 内容各自保持原响应合同。测试显式检查 decoder alias、summary transport projection 的值与完整 packet summary 对照。修复提交：`b5f49730041dd3af927efa00d3156c1c6bbb7f14` 和 `6a0796fe4ebed1705fecdc011a4eb8c7dd9824bc`。
+
+可复用教训：做对象去重 / 原位压缩前，必须建立实际对象引用图（alias graph），不能只按字段 schema 想象它们是独立对象。需要覆盖别名正例、非别名对象、修改顺序和最终 wire JSON parity。共享对象只允许在最后一个内部消费者完成后裁剪；多个响应字段如果对同一对象需要不同的 projection，应保留一份必要的小型 projection，而不是以破坏协议字段换取表面内存收益。
+
+修复后最新 PR CI：四个 Python 版本与 Project Integrity/明文守卫均通过；最终同 SHA 10/100 MiB benchmark 仍须等待该最新 head 的运行结果，不引用已废弃数字。
