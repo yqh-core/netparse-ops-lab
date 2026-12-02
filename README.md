@@ -70,3 +70,9 @@ Merged as `7dc83690389594c17d48f2bd43d8b01d6b2f5035`. The API passes `UploadFile
 ### TCP P0-A accepted (2026-12-02)
 
 PR #14: <https://github.com/yqh-core/netparse-ops-lab/pull/14>. On-demand mode now uses compact `PacketSessionFact` records; it retains payload only through stream analysis, then releases it; packet-summary metadata is reused without changing the response contract. Same-runner/same-SHA 100 MiB A/B against main: RSS 928,610,304→835,579,904 B (-10.0182%), elapsed 21.702593→21.509763 s (-0.8885%), report JSON remains 97,978,387 B, all packet/session/findings/stream/correlation/report-component parity true. Parser CI 46815221051 and Project Integrity 46815221102 passed. TShark was unavailable for the 100 MiB runner; no 500 MiB claim. Next TCP P0 is genuine server-side packet paging, not another DOM pager.
+
+
+### TCP P0-A / P0-B 状态（2026-12-02）
+
+PR #14 已合并：on-demand PacketSessionFact 同 runner / same-SHA 100 MiB A/B 峰值 RSS 降低约 10.03%，耗时改善约 1.42%，report bytes 和所有 packet/session/findings/stream/correlation parity 不变。当前只继续 TCP P0-B：把现有 DOM-only pager 改为真正 server-side packet summary paging；使用临时 SQLite、analysis ID、稳定 offset、server-side search/protocol stack filter、TTL/quota、complete JSON streaming export。选中帧继续用用户本地 File.slice()。研究/边界见 docs/research/tcp_server_side_paging_architecture_review_2026-12-02.md。
+
