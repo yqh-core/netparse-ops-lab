@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · TCP P0-B true server-side packet paging",
     "current_work_package": "TCP-PAGE-01",
-    "current_work_package_status": "IN_PROGRESS — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093. Current branch feat/tcp-server-side-paging-2026-12-02 adds bounded per-analysis SQLite packet summary storage, on-demand-only sink writes, first-page/offset/search/protocol layer API, streaming full export and UI page fetch while preserving local File.slice() selected-frame detail. P0-B CI, complete page/export parity and same-SHA benchmarks are pending; do not claim server paging or RSS benefit accepted until Actions measurements pass.",
-    "next_action": "1) Finish code review for report_store.py, API page/search/filter/export/delete, service packet_summary_sink and async browser race/selected-frame behavior. 2) Create PR #15 and read actual Actions results: Python 3.10–3.13, Node syntax, TShark Golden, Project Integrity/plaintext guard. 3) Fix all functional issues, including cross-protocol-stack filters, TTL, per-report/global quotas, active report caps, orphan file cleanup and full export parity. 4) Same-SHA 10/100 MiB benchmark first response bytes, page query latency, export bytes, peak RSS, wall time, disk bytes and full findings/session/correlation parity. 5) Merge only after latest-head CI and benchmark success. 6) Next TCP-RESOURCE-01 per-flow/global sequence interval/OOO bytes/segments/active-flow limits with explicit incomplete evidence, then TCP-LIFECYCLE-01 offline/live lifecycle, FIN/RST late data, 4-tuple reuse, TShark cancel/reap and soak. TCP only; no 500 MiB claim.",
+    "current_work_package_status": "IN_PROGRESS — PR #15 open on feat/tcp-server-side-paging-2026-12-02. SQLite temporary report store, packet-summary sink, first-page/API page-search-protocol filter, streaming full export and browser page fetching are implemented. Regression tests cover single/batch, multi-point parity, export, filters, TTL and quota failure. A same-SHA 100 MiB paging benchmark is now part of Parser CI and measures first-response bytes, SQLite bytes, page latency, complete export bytes and peak RSS; final acceptance waits for latest-head Actions.",
+    "next_action": "1) Read the latest PR #15 Parser CI and Project Integrity, including the new 100 MiB server-side paging API benchmark. 2) Fix real failures and rerun; verify 200-row initial responses, all-layer protocol filtering, export completeness, TTL/quota cleanup and browser request race. 3) Review the same-SHA 100 MiB page/export/disk/RSS/time measurements; do not claim paging lowers parser-internal RSS. 4) Merge only when latest-head Python 3.10–3.13, Node syntax, Golden, plaintext guard and all paging parity/benchmark gates pass. 5) Then TCP-RESOURCE-01 per-flow/global intervals/OOO bytes/segments/active-flow limits with explicit incomplete evidence; then TCP-LIFECYCLE-01 offline/live lifecycle, FIN/RST late data, tuple reuse, TShark cancel/reap and soak. TCP only; 500 MiB unsupported.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -223,12 +223,12 @@
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
       "TCP-SCALE-POC-01": "PR #11/#12/#13 merged and main CI fully green. PR #13 same-SHA 100 MiB RSS -10.17%, elapsed +0.72%, response parity. PR #14 starts TCP P0-A compact session facts; awaiting full CI and benchmark. Next P0-B true server-side paging, then P0-C per-flow/global state caps and P0-D lifecycle/cleanup. No 500 MiB claim.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
-      "TCP-PAGE-01": "IN_PROGRESS — server-side packet paging and SQLite temporary report store implementation; PR #15/Actions/benchmark pending.",
+      "TCP-PAGE-01": "IN_PROGRESS — PR #15 open; server-side page store/API/UI and tests implemented; latest-head CI and 100 MiB paging benchmark pending.",
       "TCP-RESOURCE-01": "READY_AFTER_PAGE — per-flow/global interval/OOO bytes/segments/active-flow limits with explicit incomplete evidence.",
       "TCP-LIFECYCLE-01": "BACKLOG_AFTER_RESOURCE — offline EOF/live idle lifecycle, FIN/RST late data, 4-tuple reuse, TShark cancel/reap and soak."
     },
     "latest_session_memo": "docs/conversations/2026-12-02_TCP_server_side_paging_implementation.md",
-    "latest_sync_commit": "58b447905ef24fce0b32b57630c60262d7403093 (PR #14 merge; current P0-B work is on feat/tcp-server-side-paging-2026-12-02)",
+    "latest_sync_commit": "0883306f72b3cf4dd34836d07b0757b13a898d80",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -446,12 +446,13 @@
       ]
     },
     "latest_pr": {
-      "number": 14,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/14",
-      "head": "b7c51213bfea1b52bbb9e831d97199c47291d934",
-      "merge_commit_sha": "58b447905ef24fce0b32b57630c60262d7403093",
-      "status": "MERGED — P0-A PacketSessionFact; Parser CI and Project Integrity passed; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
-      "work_package": "TCP-FACTS-01"
+      "number": 15,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/15",
+      "head": "0883306f72b3cf4dd34836d07b0757b13a898d80",
+      "base": "main",
+      "base_sha": "58b447905ef24fce0b32b57630c60262d7403093",
+      "status": "OPEN / P0-B server-side paging implementation and tests committed; latest-head Parser CI and same-SHA 100 MiB paging benchmark pending acceptance.",
+      "work_package": "TCP-PAGE-01"
     },
     "tcp_packet_detail_2026_12_01": {
       "status": "MERGED",
@@ -684,6 +685,46 @@
         "same-SHA 10/100 MiB page query/export/disk/RSS/time benchmark",
         "complete packet/session/findings/stream/multi-point parity"
       ]
+    },
+    "tcp_page_2026_12_02": {
+      "status": "IN_PROGRESS_PR15",
+      "branch": "feat/tcp-server-side-paging-2026-12-02",
+      "base_sha": "58b447905ef24fce0b32b57630c60262d7403093",
+      "pull_request": 15,
+      "features": [
+        "on-demand only SQLite packet-summary storage per analysis_id",
+        "first page max 200 summaries per capture",
+        "server-side offset, search and protocol-stack-layer filters",
+        "full JSON export streams rows from SQLite in bounded batches",
+        "explicit report close, idle TTL and per/global storage quotas",
+        "UI reuses initial page, fetches subsequent pages and guards stale async responses",
+        "selected frame detail continues to use original browser File.slice()"
+      ],
+      "tests_added": [
+        "batch/single capture report store parity",
+        "offset/order/page limit",
+        "search and SYN flag matching",
+        "TCP and IPv4 filter layer semantics",
+        "complete multi-capture JSON export and correlation parity",
+        "TTL and per-analysis size cap rejection"
+      ],
+      "benchmark_script": "work/NetParse-Ops-Lab/tools/benchmark_tcp_server_paging.py",
+      "benchmark_gate": "same-SHA 100 MiB real file-backed analyze-batch service entry; report initial response bytes, page query latency, full export bytes/time, SQLite disk bytes, peak RSS and packet/session/finding counters",
+      "limitations": [
+        "process-local report registry; sticky routing/shared store required for multi-worker",
+        "temporary reports may not survive process restart",
+        "server paging bounds browser delivery, not internal ParsedPacket/session RSS",
+        "no 500 MiB support"
+      ],
+      "ci": {
+        "parser_run_id": 46819191794,
+        "parser_status": "in_progress",
+        "parser_conclusion": null,
+        "integrity_run_id": 46819191818,
+        "integrity_status": "completed",
+        "integrity_conclusion": "success",
+        "latest_head": "0883306f72b3cf4dd34836d07b0757b13a898d80"
+      }
     }
   },
   "project_controls": {
@@ -725,7 +766,7 @@
       "working_area": "GitHub-native remote API; server-side blob/tree/commit; no Windows NTFS local writes; Project Integrity Action must pass",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; PR #14 P0-A merged; P0-B server-side paging implementation; GitHub-native branch/PR workflow"
+    "last_session_scope": "TCP only; PR #14 P0-A accepted and merged; PR #15 P0-B server-side paging in progress; GitHub-native remote branch/PR workflow"
   },
   "known_risks": [
     {
@@ -821,7 +862,16 @@
     },
     "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences",
     "current_pr14_status": "CODE GATES PASSED at a6c6806: Parser CI run 46815221051 success (Python 3.10–3.13, JS syntax, TShark Golden, 10/100 MiB and same-runner A/B); Project Integrity 46815221102 success. Latest docs/state synchronization commit requires its own Project Integrity readback before merge.",
-    "current_work_branch": "feat/tcp-server-side-paging-2026-12-02 based on main merge 58b447905ef24fce0b32b57630c60262d7403093; P0-B code/docs/tests in progress; PR #15 and Actions acceptance pending."
+    "current_work_branch": "feat/tcp-server-side-paging-2026-12-02",
+    "current_pr15": {
+      "head": "0883306f72b3cf4dd34836d07b0757b13a898d80",
+      "parser_run_id": 46819191794,
+      "parser_status": "in_progress",
+      "parser_conclusion": null,
+      "project_integrity_run_id": 46819191818,
+      "project_integrity_status": "completed",
+      "project_integrity_conclusion": "success"
+    }
   },
   "open_items": [
     {
