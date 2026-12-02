@@ -718,3 +718,33 @@ def test_all_semantically_decoded_tcp_option_subfields_are_schema_registered():
         ("warning", "TCP_ACCECN_ON_SYN"),
         ("info", "TCP_OPTION_PADDING_NONZERO"),
     ]
+
+
+def test_compact_session_packet_facts_match_parsed_packet_analysis():
+    from copy import deepcopy
+    from netparse.models import SessionPacketFact
+
+    for mode in ("full", "diagnostics_only"):
+        reference_packets = packets()
+        compact_source_packets = packets()
+        expected = analyze_sessions(reference_packets, stream_mode=mode)
+        compact_facts = [
+            SessionPacketFact(
+                index=packet.index,
+                timestamp=packet.timestamp,
+                tcp=deepcopy(packet.tcp),
+                ip=deepcopy(packet.ip),
+                diagnostics=deepcopy(packet.diagnostics),
+                payload_bytes=packet.payload_bytes,
+            )
+            for packet in compact_source_packets
+            if packet.tcp and packet.ip
+        ]
+        assert compact_facts
+        assert all(not hasattr(fact, "fields") for fact in compact_facts)
+        actual = analyze_sessions(
+            compact_facts,
+            stream_mode=mode,
+            include_derived_fields=False,
+        )
+        assert actual == expected
