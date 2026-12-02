@@ -108,3 +108,11 @@ The 60-second threshold is a provisional regression guard for the same GitHub-ho
 ### Reusable protocol-tool lesson
 
 Streaming has independent dimensions: source read granularity, parser state/object lifetime, DB fetch granularity and HTTP response chunk granularity. A linear DB cursor can still be slow if it yields one tiny HTTP chunk per record. Do not hold a global registry/store lock across a generator yield or client back-pressure. Product-relevant benchmark limits must be failing assertions; a green workflow that merely prints a 320-second export is not a valid product gate.
+
+## Final latest-code performance/lifecycle confirmation (2026-12-02)
+
+The corrected exporter has passed current code verification on `a014fe4`: exact 100 MiB input SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`, 82,578 packets, 97,978,831-byte complete JSON. Export 2.694650 s, 1,480 chunks (limit 6,081), median page query 8.750 ms, each of offsets 0/200/400/600/800 returns 200 rows. The initial response is 17,582,894 B (not just packet rows); SQLite is 136,196,096 B; peak RSS after analysis/export 599,044,096 B. Full same-input report parity is true.
+
+The same-run base-vs-PR A/B (two repeats) measured baseline median RSS 855,400,448 B / 29.050024 s versus PR 835,428,352 B / 28.845249 s; RSS down 2.3348%, elapsed improved 0.7049%, report bytes identical (97,978,387 B); all packet/session/finding/stream/correlation/report components parity true.
+
+The active-export lifecycle pin is included in the tested PR head: explicit close/TTL/LRU defers physical close/unlink while an export holds a reference. After the last export exits, a pending deletion is finalized. The test uses 4,000 rows and verifies full export; it must not be confused with the 200-row initial API page.

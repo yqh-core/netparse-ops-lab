@@ -85,3 +85,10 @@ PR #15 now includes keyset-batched report export, bounded ~64 KiB HTTP chunks, a
 ### TCP next package
 
 TCP-RESOURCE-01 is researched but not implemented. It will add per-flow/global byte and metadata budgets, adversarial reverse-order interval benchmarks, active-flow ceilings and explicit incomplete evidence. See `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md` and methodology G9.
+
+
+### TCP-PAGE-01 final verification (2026-12-02)
+
+PR #15 code HEAD `a014fe4`: Parser CI 46906298847, Project Integrity 46906298631, benchmark job 143549594789 all passed. Fixed 100 MiB corpus (82,578 packets / 66 sessions) full JSON export 97,978,831 B in 2.694650 s with 1,480 chunks (hard limits 60 s / 6,081 chunks), 8.750 ms median server page query and 200 rows per page. Full packet/session/finding/stream/correlation parity true. Same-run two-repeat A/B: peak RSS -2.3348%, elapsed -0.7049%, report bytes unchanged. Active-export pin test ensures TTL/close/LRU cannot interrupt an in-flight export and defers DB cleanup. PR #15 still open pending the docs/state commit's own CI/Integrity and merge verification.
+
+Next TCP-only package: TCP-RESOURCE-01 per-flow/global reassembly budgets, reverse-order interval complexity, active-flow limits and explicit incomplete evidence; see `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md`. No WSL, no 500 MiB claim.

@@ -145,3 +145,27 @@
 
 `docs/21_数通协议工具市场驱动整合方法论.md` G9 将本次教训提炼为跨协议方法：先划分资源生命周期，再竞品源码对照、固定样本做 adversarial workload、明确预算/不完整语义、性能 parity 门禁，最后才实施。每个新协议只复用方法，不复制 TCP schema。
 
+
+## Final current-head verification: a014fe4 (2026-12-02)
+
+Parser CI run `46906298847` completed success on SHA `a014fe488b7741c0ba3874e4f83321dfb576f004`; all four Python versions, JS syntax, TShark Golden and benchmark job passed. Project Integrity run `46906298631` completed success on the same SHA. Benchmark job `143549594789` completed success.
+
+Deterministic 100 MiB PCAP:
+- Input 104,857,572 B; SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`; 82,578 packets; 66 TCP sessions.
+- Analysis 31.308550 s; 200 initial packet rows; initial response 17,582,894 B; temporary SQLite 136,196,096 B; peak RSS after analysis/export 599,044,096 B.
+- Full JSON 97,978,831 B; export 2.694650 s; 1,480 response chunks / max allowed 6,081; 60 s hard gate passed.
+- Page offsets 0/200/400/600/800 each returned 200 rows; query times 25.560/8.837/8.160/8.750/7.882 ms; median 8.750 ms.
+- Original capture and payload are not persisted; server paging is not parser-internal reassembly memory boundedness; store remains process-local.
+
+Final same-run base-vs-PR on-demand SessionFacts A/B:
+- Same deterministic 100 MiB PCAP SHA, 2 repeats per side.
+- Baseline median: peak RSS 855,400,448 B; elapsed 29.050024 s; 2,843.07 packets/s; report 97,978,387 B.
+- PR median: peak RSS 835,428,352 B; elapsed 28.845249 s; 2,862.88 packets/s; report 97,978,387 B.
+- Peak RSS reduction 19,972,096 B (2.3348%); elapsed improved 0.204774 s (0.7049%); report byte delta 0.
+- Packet count, session count, TCP packet count, finding counts, non-stream/stream finding counts, report bytes, correlated-flow JSON, stream gap/overlap, packet detail mode, input SHA and report components all parity true. Acceptance flags: all_parity=true, rss_improved=true, elapsed_regression_within_15_percent=true.
+
+This final verification includes the active-export pinning change (`active_exports`/deferred delete) and the corrected test that asserts full export contains all 4,000 rows, not the 200-row page. PR #15 is now ready to merge subject to verifying its exact latest documentation commit checks; it has not yet been merged.
+
+### Additional P0-C data-model warning
+
+The current packet page size controls only packet-summary rows. The first JSON response remains 17,582,894 B for 200 packet summaries, which indicates other report components (notably session and correlated-flow visibility) need component-level byte attribution before any pruning. Do not remove visibility records merely to reduce response bytes; first establish which cross-point packet evidence is required and add parity tests.
