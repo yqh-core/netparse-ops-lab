@@ -443,6 +443,7 @@ class PacketReportStore:
                     if index:
                         yield b","
                     yield from emit(child, capture_index)
+                yield b"]"
             else:
                 yield encoder.encode(value).encode("utf-8")
 
