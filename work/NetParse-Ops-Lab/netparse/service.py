@@ -97,6 +97,11 @@ def _packet_summary_dict(packet) -> dict:
         "header_length", "identification", "flags", "fragment_offset",
     )
     transport_keys = ("src_port", "dst_port", "length", "payload_length", "checksum_status")
+    # TCP decoder intentionally aliases packet.transport to packet.tcp. Build the
+    # smaller transport projection before trimming the retained TCP dictionary;
+    # otherwise in-place TCP compaction would erase the transport-only length.
+    transport_summary = pick(packet.transport, transport_keys)
+    tcp_summary = retain_in_place(packet.tcp, tcp_keys) if is_fact else pick(packet.tcp, tcp_keys)
     return {
         "index": packet.index, "timestamp": packet.timestamp,
         "captured_len": packet.captured_len, "original_len": packet.original_len,
@@ -107,9 +112,9 @@ def _packet_summary_dict(packet) -> dict:
         "fields": [], "diagnostics": [],
         "diagnostics_count": len(packet.diagnostics),
         "diagnostics_by_severity": diagnostic_counts,
-        "tcp": retain_in_place(packet.tcp, tcp_keys) if is_fact else pick(packet.tcp, tcp_keys),
+        "tcp": tcp_summary,
         "ip": retain_in_place(packet.ip, ip_keys) if is_fact else pick(packet.ip, ip_keys),
-        "transport": retain_in_place(packet.transport, transport_keys) if is_fact else pick(packet.transport, transport_keys),
+        "transport": transport_summary,
         "payload_hex": "", "frame_hex": "", "frame_hex_truncated": True,
         "error": packet.error, "capture_warnings": capture_warnings,
         "detail_available": True, "details_loaded": False,
