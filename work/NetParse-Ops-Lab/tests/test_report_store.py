@@ -52,6 +52,7 @@ def test_export_pins_report_against_ttl_and_defers_delete_until_complete(tmp_pat
 
     store = PacketReportStore(root=tmp_path)
     analysis_id = store.create()
+    export = None
     try:
         for packet_index in range(1, 4001):
             store.append_packet(
@@ -97,12 +98,10 @@ def test_export_pins_report_against_ttl_and_defers_delete_until_complete(tmp_pat
 
         payload = first_chunk + b"".join(export)
         report = json.loads(payload)
-        assert len(report["packets"]) == 200
+        assert len(report["packets"]) == 4000
         assert report["packet_paging"]["total_count"] == 4000
         assert not db_path.exists()
     finally:
-        try:
+        if export is not None:
             export.close()
-        except (UnboundLocalError, Exception):
-            pass
         store.delete(analysis_id)
