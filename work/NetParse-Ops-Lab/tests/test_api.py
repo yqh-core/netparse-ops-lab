@@ -235,6 +235,39 @@ def test_on_demand_uses_compact_session_facts_and_preserves_session_parity(monke
     assert not any(observed['has_field_tree'])
     assert any(length>0 for length in observed['payload_lengths'])
     assert report['sessions']==inline['sessions']
+
+    tcp_keys=('src_port','dst_port','seq','ack','flags','window_raw','window_effective',
+              'window_scale_shift','payload_length','checksum_status','header_length')
+    ip_keys=('src','dst','version','ttl','protocol','total_length','header_length',
+             'identification','flags','fragment_offset')
+    transport_keys=('src_port','dst_port','length','payload_length','checksum_status')
+    for summary,full_packet in zip(report['packets'],inline['packets']):
+        assert summary['index']==full_packet['index']
+        assert summary['timestamp']==full_packet['timestamp']
+        assert summary['captured_len']==full_packet['captured_len']
+        assert summary['original_len']==full_packet['original_len']
+        assert summary['link_type']==full_packet['link_type']
+        assert summary['interface_id']==full_packet['interface_id']
+        assert summary['data_offset']==full_packet['data_offset']
+        assert summary['protocol_stack']==full_packet['protocol_stack']
+        assert summary['summary']==full_packet['summary']
+        assert summary['tcp']==({k:v for k,v in full_packet['tcp'].items() if k in tcp_keys}
+                                if full_packet['tcp'] else None)
+        assert summary['ip']==({k:v for k,v in full_packet['ip'].items() if k in ip_keys}
+                               if full_packet['ip'] else None)
+        assert summary['transport']==({k:v for k,v in full_packet['transport'].items() if k in transport_keys}
+                                      if full_packet['transport'] else None)
+        expected_counts={}
+        capture_warnings=[]
+        for diagnostic in full_packet['diagnostics']:
+            severity=diagnostic['severity']
+            expected_counts[severity]=expected_counts.get(severity,0)+1
+            if diagnostic['code']=='CAPTURE_METADATA':
+                capture_warnings.append(diagnostic['detail'])
+        assert summary['diagnostics_count']==len(full_packet['diagnostics'])
+        assert summary['diagnostics_by_severity']==expected_counts
+        assert summary['capture_warnings']==capture_warnings
+        assert summary['error']==full_packet['error']
     assert all(packet['fields']==[] and packet['frame_hex']=='' and packet['payload_hex']==''
                for packet in report['packets'])
     assert all(packet['detail_available'] and not packet['details_loaded']
