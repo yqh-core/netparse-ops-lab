@@ -502,3 +502,36 @@ def test_upload_size_limits_return_413_without_materializing_full_upload(monkeyp
             ],
         )
         assert batch.status_code == 413
+
+
+
+def test_server_report_store_enforces_ttl_and_per_analysis_storage_limit(monkeypatch):
+    import time
+    import netparse.api as api_module
+    import netparse.report_store as store_module
+
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    with TestClient(app) as client:
+        # A deliberately tiny report quota must fail explicitly, not return a
+        # silently truncated packet list or keep an orphaned temporary database.
+        monkeypatch.setattr(store_module,'ANALYSIS_MAX_BYTES',1)
+        limited=client.post(
+            '/api/analyze-batch',
+            data={'packet_detail_mode':'on_demand'},
+            files=[('files',('too-large-report.pcap',data,'application/octet-stream'))],
+        )
+        assert limited.status_code==507, limited.text
+
+        monkeypatch.setattr(store_module,'ANALYSIS_MAX_BYTES',256*1024*1024)
+        monkeypatch.setattr(store_module,'ANALYSIS_TTL_SECONDS',1)
+        created=client.post(
+            '/api/analyze-batch',
+            data={'packet_detail_mode':'on_demand'},
+            files=[('files',('expiring.pcap',data,'application/octet-stream'))],
+        )
+        assert created.status_code==200, created.text
+        analysis_id=created.json()['analysis_id']
+        with api_module.packet_report_store._lock:
+            api_module.packet_report_store._entries[analysis_id].last_access=time.time()-10
+        expired=client.get(f'/api/analysis/{analysis_id}/captures/0/packets')
+        assert expired.status_code==404
