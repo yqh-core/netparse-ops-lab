@@ -1,9 +1,9 @@
-# 22 · 仓库明文与 WSL 工作纪律
+# 22 · 仓库文本完整性与 GitHub 远程工作纪律
 
 > 建立日期：2026-11-30　状态：**生效中（硬性约束）**
 > 触发事件：2026-11-30 发现仓库中 52 个受版本控制的文件在 GitHub 上是**不可读的密文**。
 
-## 1. 事件事实
+## 1. 历史事件事实（根因与修复记录保留）
 
 | 项 | 事实 |
 | --- | --- |
@@ -15,7 +15,7 @@
 
 > 教训：**密文是"提交上去才可见"的问题**。在 Windows 工作目录里测试全绿、文件也能正常打开，只有把字节单独拿出来看才会发现它根本不是文本。
 
-## 2. 根因
+## 2. 历史根因
 
 企业透明加密按**写入路径**生效，而不是按文件语义生效：
 
@@ -28,16 +28,21 @@
 
 因此"同一份内容在不同路径下产物不同"，**在 Windows 上做的任何校验都不足以证明仓库是明文**——必须做字节级检查（见 §4 的守卫口径），而且**不能用"能打开、能预览"当作明文证据**。
 
-## 3. 工作纪律（硬性，不可绕过）
+## 3. 当前有效纪律：GitHub 原生远程工作流（2026-12-02 更新）
+
+用户已明确要求当前研发会话**不使用 WSL**。为避免经企业加密层写入本地文件，当前执行路径改为 GitHub 原生远程修改：GitHub Contents/Git Data API 在 GitHub 服务端创建 blob/tree/commit；本会话不在 Windows NTFS 或其他本地挂载目录生成仓库文本，也不关闭、卸载或绕过企业透明加密。
 
 | 编号 | 纪律 | 执行方式 |
 | --- | --- | --- |
-| **D1** | **所有研发在 WSL 内进行** | 工作面固定为 `~/work/netparse-ops-lab`（ext4，不经加密层）。Windows 侧 NTFS 目录只作为只读参考与最终交付输出区 |
-| **D2** | **提交前必须过明文守卫** | `python3 scripts/check_encrypted_artifacts.py` 退出码非 0 即**禁止** `git add/commit/push`。该守卫同时接入 CI（`.github/workflows/project-integrity.yml`） |
-| **D3** | **禁止在 Windows NTFS 路径生成仓库内容** | 不在 NTFS 上生成或改写 `.md`/`.txt`/`.csv`/`.html` 等仓库文本；确需生成，写入 WSL |
-| **D4** | **提交动作在 WSL 内完成** | `git add` / `git commit` / `git push` 全部在 WSL 执行；SSH 走 `ssh.github.com:443` + `~/.ssh/id_ed25519_yqhcore`（宿主 `github.com` 主站 TLS 被拦，443 通道可用） |
-| **D5** | **Windows 侧副本只读** | Windows 目录中的仓库副本不再用于开发；如需查看，用 `\wsl.localhost\Ubuntu-24.04\home\yqh\work\netparse-ops-lab` 只读访问 |
-| **D6** | **新会话先做环境自检** | 新会话第一步确认工作面在 WSL 且 `scripts/check_encrypted_artifacts.py` 通过，再谈业务 |
+| **D1** | 不在受透明加密影响的 Windows NTFS 工作区写仓库文本 | 远程编辑直接写入 GitHub 仓库对象；本地 NTFS 副本只读 |
+| **D2** | 所有代码变更先进入独立分支 | 使用 GitHub API 从已核验的 main SHA 创建短期分支；不得直接修改 main |
+| **D3** | 通过 PR 执行代码集成 | 每个代码增量提交 PR，先检查 diff、测试和 Actions，再决定合并 |
+| **D4** | Project Integrity 明文守卫是硬门禁 | PR 的 `.github/workflows/project-integrity.yml` 必须通过 JSON 校验与 `scripts/check_encrypted_artifacts.py`；未通过禁止合并 |
+| **D5** | Parser CI 与资源基准是产品门禁 | Python 3.10–3.13、Node JS syntax、TShark Golden、同 SHA 10/100 MiB benchmark 均需读取真实运行结果；TShark 不可用要明确记为 unavailable |
+| **D6** | 提交和合并后必须远程回读 | 核对 branch head、PR diff、merge commit、关键文件内容与 Actions run；未回读的变更不算 SYNCED |
+| **D7** | WSL 不再是当前远程研发的前置条件 | 用户明确要求不使用 WSL 时，采用 GitHub API 工作流；如将来改成本地工作树，应重新检查写入路径与明文安全，不能在 NTFS 上试写验证 |
+
+GitHub API 远程写入与直接改 main 不同：本项目仍采用短分支 + PR。远程 API 写入并不自动证明文本安全，因此 Project Integrity/plaintext guard 必须在每个 PR 中实际运行并通过。
 
 ## 4. 明文守卫的判定口径
 
@@ -62,12 +67,14 @@
 
 - **真实抓包与客户数据**按 `docs/16_安全与语料隐私治理.md` 管理，与明文纪律无关；PCAP/PDF/图片等二进制制品不要求"UTF-8 可读"。
 - 本纪律**只针对仓库内容**，不改变企业加密策略本身，也不试图绕过或关闭加密客户端。
-- 若未来出现新的写入路径（如 IDE、脚本、同步盘），按 D2 兜底：守卫是唯一准入条件。
+- GitHub 远程 API 是当前允许的写入路径，但仍必须通过 D4/D5。
+- 若未来出现新的本地写入路径（IDE、脚本、同步盘等），不得默认安全；先验证写入路径，再运行明文守卫。
 
 ## 7. 关联
 
 - 约定条目：`docs/03_工作方法与工程约定.md` §10
 - 会话启动：`docs/15_新会话启动指令.md`
+- GitHub 远程分支/PR 工作流：`docs/13_研发工作流与每次会话 GitHub 同步协议.md`
 - 守卫脚本：`scripts/check_encrypted_artifacts.py`
 - 守卫接入：`.github/workflows/project-integrity.yml`
 
