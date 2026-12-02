@@ -180,16 +180,16 @@ async function renderPackets(){
   const expectedSearch=query.toLowerCase();
   const expectedProtocol=filter.toUpperCase();
   const paging=cap.packet_paging||{};
+  const token=++packetRequestToken;
   const cacheMatches=Array.isArray(cap.packets)
    &&Number(paging.offset||0)===expectedOffset
    &&String(paging.search||'')===expectedSearch
    &&String(paging.protocol||'ALL')===expectedProtocol;
-  let result,token=null;
+  let result;
   try{
    if(cacheMatches){
     result={...paging,packets:cap.packets};
    }else{
-    token=++packetRequestToken;
     root.innerHTML=`<div class="empty">${esc(t('loading'))}</div>`;
     pager.innerHTML='';
     const params=new URLSearchParams({offset:String(expectedOffset),limit:String(PACKET_PAGE_SIZE),search:query,protocol:filter});
@@ -213,7 +213,7 @@ async function renderPackets(){
    root.querySelectorAll('[data-index]').forEach(b=>b.addEventListener('click',()=>{activePacket=Number(b.dataset.index);root.querySelectorAll('[data-index]').forEach(x=>x.classList.toggle('active',x===b));renderDetail()}));
    renderDetail();
   }catch(error){
-   if(token!==null&&token!==packetRequestToken)return;
+   if(token!==packetRequestToken)return;
    root.innerHTML=`<div class="notice">${esc(t('loadError'))}: ${esc(error.message||String(error))}</div>`;
   }
   return;
