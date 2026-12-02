@@ -6,7 +6,7 @@ from .triage import scenario_catalog
 import hashlib
 from . import __version__
 from .field_schema import TCP_FIELD_SCHEMA_VERSION
-from .models import CapturePacket, FieldNode
+from .models import CapturePacket, FieldNode, SessionPacketFact
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -63,12 +63,16 @@ class _HashingReader:
         return self.digest.hexdigest()
 
 
+def _pick_packet_summary_fields(source, keys):
+    if not source:
+        return None
+    return {key: source[key] for key in keys if key in source}
+
+
 def _packet_summary_dict(packet) -> dict:
     """Compact packet-list record; full fields are decoded only for a selected frame."""
     def pick(source, keys):
-        if not source:
-            return None
-        return {key: source[key] for key in keys if key in source}
+        return _pick_packet_summary_fields(source, keys)
 
     diagnostic_counts = {}
     capture_warnings = []
@@ -121,6 +125,10 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
     # materialize a second list containing every raw frame.
     frame_preview_bytes = (4096 if tcp_mode == "full" else 256) if packet_detail_mode == "inline" else 0
     parsed=[]
+    session_facts=[]
+    packet_summaries=[]
+    counts={}
+    diagnostic_counts={}
     packet_count=0
     for capture_packet in iter_capture(capture_source):
         packet_count += 1
@@ -133,33 +141,63 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
             packet.fields.clear()
             packet.frame_hex = ""
             packet.payload_hex = ""
-        parsed.append(packet)
+            summary = _packet_summary_dict(packet)
+            # Keep the TCP metadata dictionary by reference only until session
+            # analysis adds negotiated Window Scale context. It is projected to
+            # the public allow-listed fields after analysis.
+            summary["_tcp_source"] = packet.tcp
+            packet_summaries.append(summary)
+            for layer in packet.protocol_stack:
+                root=layer.split(" (")[0]
+                counts[root]=counts.get(root,0)+1
+            for diagnostic in packet.diagnostics:
+                diagnostic_counts[diagnostic.code]=diagnostic_counts.get(diagnostic.code,0)+1
+            if packet.tcp and packet.ip:
+                session_facts.append(SessionPacketFact(
+                    index=packet.index,
+                    timestamp=packet.timestamp,
+                    tcp=packet.tcp,
+                    ip=packet.ip,
+                    diagnostics=packet.diagnostics,
+                    payload_bytes=packet.payload_bytes,
+                ))
+        else:
+            parsed.append(packet)
         capture_packet.data = b""
+        del packet
 
     if hashing_reader is not None:
         capture_sha256 = hashing_reader.hexdigest()
-    sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
     if packet_detail_mode == "on_demand":
-        # Session analysis may append one derived Window Scale node per packet.
-        # No packet-level field tree or preview is retained in the summary response.
-        for packet in parsed:
-            packet.fields.clear()
-            packet.frame_hex = ""
-            packet.payload_hex = ""
-            packet.payload_bytes = b""
+        sessions=analyze_sessions(
+            session_facts, stream_mode=tcp_mode, include_derived_fields=False
+        )
+        for summary in packet_summaries:
+            tcp_source = summary.pop("_tcp_source", None)
+            summary["tcp"] = _pick_packet_summary_fields(tcp_source, (
+                "src_port", "dst_port", "seq", "ack", "flags", "window_raw",
+                "window_effective", "window_scale_shift", "payload_length",
+                "checksum_status", "header_length",
+            ))
+        # The flow analyzer returns only plain session dictionaries; packet facts
+        # and full-mode payload references are no longer needed after this point.
+        session_facts.clear()
+        del session_facts
+    else:
+        sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
+        counts={}
+        for p in parsed:
+            for layer in p.protocol_stack:
+                root=layer.split(" (")[0]
+                counts[root]=counts.get(root,0)+1
+        diagnostic_counts={}
+        for p in parsed:
+            for d in p.diagnostics:
+                diagnostic_counts[d.code]=diagnostic_counts.get(d.code,0)+1
     for session in sessions:
         session["capture_point"] = capture_point
         session["capture_role"] = capture_role
         session["capture_file"] = filename
-    counts={}
-    for p in parsed:
-        for layer in p.protocol_stack:
-            root=layer.split(" (")[0]
-            counts[root]=counts.get(root,0)+1
-    diagnostic_counts={}
-    for p in parsed:
-        for d in p.diagnostics:
-            diagnostic_counts[d.code]=diagnostic_counts.get(d.code,0)+1
     report = {
         "filename":filename,"capture_point":capture_point,"capture_role":capture_role,
         "capture_sha256":capture_sha256,"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
@@ -170,7 +208,7 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         "sessions":sessions,
         "packet_detail_mode":packet_detail_mode,
         "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
-        "packets":[_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed],
+        "packets":packet_summaries if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed],
         "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
                         "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP"],
                         "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
