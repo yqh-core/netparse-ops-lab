@@ -1,7 +1,7 @@
 from __future__ import annotations
 from collections import defaultdict
 import hashlib
-from .models import ParsedPacket, FieldNode
+from .models import ParsedPacket, SessionPacketFact, FieldNode
 from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .triage import decorate_finding
 from .stream import analyze_streams
@@ -185,7 +185,7 @@ def _connection_fingerprint(items,generation):
     return f"midstream-generation={generation}"
 
 
-def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool | set[int] = False, stream_mode: str = "full") -> list[dict]:
+def analyze_sessions(packets: list[ParsedPacket | SessionPacketFact], *, include_ack_decisions: bool | set[int] = False, stream_mode: str = "full", include_derived_fields: bool = True) -> list[dict]:
     if stream_mode not in {"full", "diagnostics_only"}:
         raise ValueError("stream_mode must be 'full' or 'diagnostics_only'")
 
@@ -704,20 +704,23 @@ def analyze_sessions(packets: list[ParsedPacket], *, include_ack_decisions: bool
                 if "SYN" not in m["flags"] and "RST" not in m["flags"] and window_scaling_negotiated and src in ws:
                     m["window_effective"] = m["window_raw"] << ws[src]
                     m["window_scale_shift"] = ws[src]
-                    p.fields.append(FieldNode(id="tcp.session.effective_window", name="Effective Window (derived)", layer="TCP Session Context",
-                        byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"],
-                        value=m["window_effective"], unit="bytes", description=f"Derived from raw Window {m['window_raw']} × 2^{ws[src]}; both endpoints advertised Window Scale in their SYN-bearing handshake segments.",
-                        spec="RFC 7323", status="derived", schema_version=TCP_FIELD_SCHEMA_VERSION))
+                    if include_derived_fields:
+                        p.fields.append(FieldNode(id="tcp.session.effective_window", name="Effective Window (derived)", layer="TCP Session Context",
+                            byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"],
+                            value=m["window_effective"], unit="bytes", description=f"Derived from raw Window {m['window_raw']} × 2^{ws[src]}; both endpoints advertised Window Scale in their SYN-bearing handshake segments.",
+                            spec="RFC 7323", status="derived", schema_version=TCP_FIELD_SCHEMA_VERSION))
                 elif "RST" in m["flags"]:
                     m["window_effective"] = None; m["window_scale_shift"] = None
-                    p.fields.append(FieldNode(id="tcp.session.effective_window", name="Effective Window (derived)", layer="TCP Session Context",
-                        byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"], value=None, unit="bytes",
-                        description="Not applicable: an RST segment is not interpreted as an ordinary receive-window advertisement.",spec="RFC 9293",status="unavailable", schema_version=TCP_FIELD_SCHEMA_VERSION))
+                    if include_derived_fields:
+                        p.fields.append(FieldNode(id="tcp.session.effective_window", name="Effective Window (derived)", layer="TCP Session Context",
+                            byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"], value=None, unit="bytes",
+                            description="Not applicable: an RST segment is not interpreted as an ordinary receive-window advertisement.",spec="RFC 9293",status="unavailable", schema_version=TCP_FIELD_SCHEMA_VERSION))
                 elif "SYN" not in m["flags"]:
                     m["window_effective"] = None; m["window_scale_shift"] = None
-                    p.fields.append(FieldNode(id="tcp.session.effective_window", name="Effective Window (derived)", layer="TCP Session Context",
-                        byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"], value=None, unit="bytes",
-                        description="Not calculated: Window Scale negotiation was not fully observed in both SYN directions.",spec="RFC 7323",status="unavailable", schema_version=TCP_FIELD_SCHEMA_VERSION))
+                    if include_derived_fields:
+                        p.fields.append(FieldNode(id="tcp.session.effective_window", name="Effective Window (derived)", layer="TCP Session Context",
+                            byte_offset=0, bit_offset=0, bit_length=0, raw_hex="", raw_value=m["window_raw"], value=None, unit="bytes",
+                            description="Not calculated: Window Scale negotiation was not fully observed in both SYN directions.",spec="RFC 7323",status="unavailable", schema_version=TCP_FIELD_SCHEMA_VERSION))
 
             mss_by_sender={f"{ip}:{port}":val for (ip,port),val in mss.items()}
             ws_by_sender={f"{ip}:{port}":shift for (ip,port),shift in ws.items()}
