@@ -303,3 +303,73 @@ def test_file_backed_big_endian_pcapng_epb_spb_and_truncation_cursor(tmp_path):
     with pytest.raises(CaptureError):
         list(iter_capture(broken))
     assert broken.tell() == 3
+
+
+def test_on_demand_service_uses_compact_facts_and_preserves_packet_summary_contract(monkeypatch):
+    from pathlib import Path
+    import netparse.service as service
+    from netparse.models import SessionPacketFact
+
+    capture_path = Path("samples/tcp_ops_lab.pcap")
+    raw = capture_path.read_bytes()
+    original_analyze_sessions = service.analyze_sessions
+    observed = {"compact": False, "packet_count": 0}
+
+    def inspect_session_facts(packets, **kwargs):
+        assert kwargs.get("include_derived_fields") is False
+        assert packets
+        assert all(isinstance(item, SessionPacketFact) for item in packets)
+        assert all(not hasattr(item, "fields") for item in packets)
+        observed["compact"] = True
+        observed["packet_count"] = len(packets)
+        return original_analyze_sessions(packets, **kwargs)
+
+    monkeypatch.setattr(service, "analyze_sessions", inspect_session_facts)
+    compact = service.analyze_capture(
+        raw, capture_path.name, packet_detail_mode="on_demand"
+    )
+    inline = service.analyze_capture(raw, capture_path.name, packet_detail_mode="inline")
+
+    assert observed["compact"]
+    assert observed["packet_count"] == sum(
+        1 for packet in inline["packets"] if packet.get("tcp") and packet.get("ip")
+    )
+    assert compact["packet_count"] == inline["packet_count"]
+    assert compact["session_count"] == inline["session_count"]
+    assert compact["sessions"] == inline["sessions"]
+    assert compact["protocol_counts"] == inline["protocol_counts"]
+    assert compact["diagnostic_counts"] == inline["diagnostic_counts"]
+    assert len(compact["packets"]) == len(inline["packets"])
+
+    tcp_keys = (
+        "src_port", "dst_port", "seq", "ack", "flags", "window_raw",
+        "window_effective", "window_scale_shift", "payload_length",
+        "checksum_status", "header_length",
+    )
+    ip_keys = (
+        "src", "dst", "version", "ttl", "protocol", "total_length",
+        "header_length", "identification", "flags", "fragment_offset",
+    )
+    transport_keys = (
+        "src_port", "dst_port", "length", "payload_length", "checksum_status",
+    )
+    for summary, full in zip(compact["packets"], inline["packets"]):
+        assert "_tcp_source" not in summary
+        for key in (
+            "index", "timestamp", "captured_len", "original_len", "link_type",
+            "interface_id", "data_offset", "protocol_stack", "summary", "error",
+        ):
+            assert summary[key] == full[key]
+        for key, allowed in (
+            ("tcp", tcp_keys), ("ip", ip_keys), ("transport", transport_keys),
+        ):
+            expected = (
+                {name: full[key][name] for name in allowed if name in full[key]}
+                if full.get(key) else None
+            )
+            assert summary[key] == expected
+        assert summary["diagnostics_count"] == len(full["diagnostics"])
+        by_severity = {}
+        for diagnostic in full["diagnostics"]:
+            by_severity[diagnostic["severity"]] = by_severity.get(diagnostic["severity"], 0) + 1
+        assert summary["diagnostics_by_severity"] == by_severity
