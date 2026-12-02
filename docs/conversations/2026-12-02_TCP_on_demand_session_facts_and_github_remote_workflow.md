@@ -66,3 +66,14 @@ PR #14：<https://github.com/yqh-core/netparse-ops-lab/pull/14>
 6. TCP P0-D offline/live lifecycle、FIN/RST late payload、4-tuple reuse、TShark cancel/reap/soak。
 
 500 MiB 不支持；现场 78 duplicate-ACK deltas 的四份授权 PCAP 仍须用户本地数据验证，不上传原始抓包。
+
+
+## CI-driven parity correction
+
+The first complete packet-summary parity assertion exposed a real alias: decoder sets `packet.transport = packet.tcp`, so these attributes share one metadata dict. The first summary compaction trimmed that dict to TCP keys and then trimmed the same object again to transport keys, deleting TCP seq/ack/flags/window/header_length fields. The first 100 MiB benchmark on that incomplete-output head returned 87,120,602 B and is **invalid/superseded**, not a performance result.
+
+Corrective implementation: make the small transport projection before trimming the shared TCP dictionary; retain the TCP dictionary in place for the TCP response. Test checks the decoder alias and exact packet-summary field parity. Fix commits:
+- `b5f49730041dd3af927efa00d3156c1c6bbb7f14` — preserve transport projection before compacting shared TCP metadata.
+- `6a0796fe4ebed1705fecdc011a4eb8c7dd9824bc` — regression assertion for alias semantics and full packet summary fields.
+
+Latest head at this documentation point: `6a0796fe4ebed1705fecdc011a4eb8c7dd9824bc`. Parser CI Python 3.10–3.13 and Project Integrity/plaintext guard passed; same-SHA benchmark run 46813716963 is in progress. Use only the benchmark produced by the corrected head. If it is unavailable or parity diverges, keep PR open and do not merge.
