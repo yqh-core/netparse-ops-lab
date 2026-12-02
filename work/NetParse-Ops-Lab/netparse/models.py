@@ -105,3 +105,41 @@ class ParsedPacket:
             "tcp": self.tcp, "ip": ({k: (v.hex() if isinstance(v, bytes) else v) for k, v in self.ip.items()} if self.ip else None), "transport": self.transport,
             "payload_hex": self.payload_hex, "frame_hex": self.frame_hex, "frame_hex_truncated": self.frame_hex_truncated, "error": self.error,
         }
+
+
+@dataclass
+class PacketSessionFact:
+    """Compact on-demand record shared by TCP session analysis and packet summaries.
+
+    It deliberately omits FieldNode trees and frame/payload hex previews. Mutable
+    TCP/IP/transport dictionaries and the payload buffer are transferred by
+    reference from the decoded packet; payload remains alive until stream analysis
+    completes, then the service releases it.
+    """
+    index: int
+    timestamp: float
+    captured_len: int
+    original_len: int
+    link_type: int
+    protocol_stack: list[str]
+    summary: str
+    diagnostics: list[Diagnostic]
+    tcp: dict[str, Any] | None
+    ip: dict[str, Any] | None
+    transport: dict[str, Any] | None
+    payload_bytes: bytes
+    error: str | None
+    interface_id: int | None
+    data_offset: int | None
+
+    @classmethod
+    def from_parsed(cls, packet: ParsedPacket) -> "PacketSessionFact":
+        return cls(
+            index=packet.index, timestamp=packet.timestamp,
+            captured_len=packet.captured_len, original_len=packet.original_len,
+            link_type=packet.link_type, protocol_stack=packet.protocol_stack,
+            summary=packet.summary, diagnostics=packet.diagnostics,
+            tcp=packet.tcp, ip=packet.ip, transport=packet.transport,
+            payload_bytes=packet.payload_bytes, error=packet.error,
+            interface_id=packet.interface_id, data_offset=packet.data_offset,
+        )
