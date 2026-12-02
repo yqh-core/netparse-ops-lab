@@ -280,7 +280,10 @@ def test_on_demand_uses_compact_session_facts_and_preserves_session_parity(monke
     summary=report['packets'][tcp_index]
     assert summary['tcp'] is fact.tcp
     assert summary['ip'] is fact.ip
-    assert summary['transport'] is fact.transport
+    assert summary['transport'] == {key: value for key, value in fact.transport.items()
+                                    if key in transport_keys}
+    assert summary['transport'] is not fact.transport
+    assert fact.tcp is fact.transport  # decoder's TCP transport metadata is intentionally aliased
     assert summary['protocol_stack'] is fact.protocol_stack
     assert fact.payload_bytes==b''  # released only after stream analysis finished
 
