@@ -78,7 +78,7 @@ def _new_interval_index(index_backend: str):
 
 def _intervals_from(accepted, starts, position: int):
     """Iterate accepted intervals from position without copying the suffix."""
-    if starts is None:
+    if starts is not None:
         return (accepted[index] for index in range(position, len(accepted)))
     return accepted.islice(position)
 
@@ -180,7 +180,7 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
         end = start + len(data)
 
         # Locate the first accepted interval that might intersect this segment.
-        pos = accepted.bisect_key_left(start) if starts is None else bisect_left(starts, start)
+        pos = bisect_left(starts, start) if starts is not None else accepted.bisect_key_left(start)
         if pos and accepted[pos - 1]["end"] > start:
             pos -= 1
 
@@ -517,7 +517,7 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
             ambiguous_packets.append(segment["index"])
         end = start + segment["length"]
 
-        pos = accepted.bisect_key_left(start) if starts is None else bisect_left(starts, start)
+        pos = bisect_left(starts, start) if starts is not None else accepted.bisect_key_left(start)
         if pos and accepted[pos - 1]["end"] > start:
             pos -= 1
 
