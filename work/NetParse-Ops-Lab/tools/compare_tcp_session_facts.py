@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import statistics
@@ -19,8 +20,19 @@ PARITY_KEYS = (
     "non_stream_finding_counts",
     "stream_finding_counts",
     "report_bytes",
+    "correlated_flow_json_bytes",
+    "stream_gap_regions",
+    "stream_overlap_bytes",
     "packet_detail_mode",
 )
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def run_worker(source_root: Path, capture: Path, timeout: int) -> dict:
@@ -59,6 +71,7 @@ def main() -> int:
         description="Same-runner/same-SHA A/B for TCP on-demand PacketSessionFact."
     )
     parser.add_argument("--baseline-root", type=Path, required=True)
+    parser.add_argument("--baseline-ref", required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("/tmp/netparse-session-facts-ab"))
     parser.add_argument("--size-mib", type=int, default=100)
     parser.add_argument("--payload-size", type=int, default=1200)
@@ -77,6 +90,9 @@ def main() -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     capture = args.output_dir / f"tcp-facts-ab-{args.size_mib}MiB.pcap"
     generated = write_pcap(capture, args.size_mib * 1024 * 1024, args.payload_size)
+    observed_sha = file_sha256(capture)
+    if observed_sha != generated["sha256"]:
+        raise SystemExit(f"generated capture SHA mismatch: {observed_sha} != {generated['sha256']}")
 
     runs = {"baseline": [], "head": []}
     # Alternate order to reduce systematic warm-cache / runner-load bias.
@@ -85,12 +101,13 @@ def main() -> int:
     for repeat in range(args.repeats):
         for label in (order if repeat % 2 == 0 else tuple(reversed(order))):
             result = run_worker(roots[label], capture, args.timeout)
-            if result.get("capture_sha256") != generated["sha256"]:
-                raise SystemExit(
-                    f"{label} worker analyzed a different capture SHA: "
-                    f"{result.get('capture_sha256')} != {generated['sha256']}"
-                )
+            # Every child receives this identical, read-only file path. Hash once
+            # before and after the A/B sequence to detect accidental modification.
             runs[label].append(result)
+
+    final_sha = file_sha256(capture)
+    if final_sha != observed_sha:
+        raise SystemExit(f"benchmark input changed during A/B: {observed_sha} -> {final_sha}")
 
     baseline = runs["baseline"]
     head = runs["head"]
@@ -99,10 +116,7 @@ def main() -> int:
         and all(row.get(key) == baseline[0].get(key) for row in baseline)
         for key in PARITY_KEYS
     }
-    parity["capture_sha256"] = all(
-        row.get("capture_sha256") == generated["sha256"]
-        for row in baseline + head
-    )
+    parity["same_input_sha256"] = observed_sha == generated["sha256"] == final_sha
     parity["report_components"] = all(
         row.get("report_components") == baseline[0].get("report_components")
         for row in head
@@ -120,7 +134,8 @@ def main() -> int:
     head_elapsed = metric(head, "elapsed_seconds")
     summary = {
         "capture": generated,
-        "baseline_ref": "pull_request.base.sha",
+        "capture_sha256_verified": observed_sha,
+        "baseline_ref": args.baseline_ref,
         "api_contract": "analyze_capture_batch_single_capture",
         "mode": "full TCP + packet_detail_mode=on_demand",
         "repeats_each": args.repeats,
