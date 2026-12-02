@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · TCP P0-B true server-side packet paging",
     "current_work_package": "TCP-PAGE-01",
-    "current_work_package_status": "TCP-PAGE-01 merged to main at 083e33c; TCP-RESOURCE-01 active under PR #16. The PR adds fixed-seed adversarial interval complexity baseline and semantic tests, and wires Full/Diagnostics-only measurements into CI. Latest PR #16 head 46f597f: Project Integrity passed; Parser CI 46912505729 in progress.",
-    "next_action": "1) Complete PR #16 Parser CI 46912505729 (Python 3.10–3.13, JS, Golden, existing 10/100 MiB/page/export/A-B and new adversarial interval benchmark) and verify Project Integrity 46912505544. 2) Inspect benchmark logs for Full/Diagnostics-only ordered/reverse/random/sparse/overlap scaling at 1k/2k/4k/8k, two repeats; preserve hashes and semantic summaries. 3) If baseline demonstrates material regression, prototype block-sorted and balanced-tree indexes behind identical parity tests; choose via same-runner A/B. 4) Implement actual per-flow/global payload/metadata/active-flow budgets and explicit incomplete evidence in a follow-up code package only after evidence. 5) Then TCP-LIFECYCLE-01. TCP only; no WSL; 500 MiB unsupported.",
+    "current_work_package_status": "TCP-PAGE-01 merged to main at 083e33c. TCP-RESOURCE-01 PR #16 active. First 1k–8k adversarial interval benchmark passed but did not demonstrate a clear quadratic scaling curve; added high-cardinality 16k/32k/64k reverse/random workload. Resource-budget ownership clarified: analyze_sessions for per-analysis, analyze_capture_batch for batch-global; analyze_streams is per-flow/generation.",
+    "next_action": "1) Run latest PR #16 head CI with 16k/32k/64k reverse-disjoint and random-shuffle in Full/Diagnostics-only, 2 repeats; inspect wall-time curve, RSS notes and complete semantic outputs. 2) Decide on block-sorted/tree index only from larger data; if no material regression, retain list and focus on resource budgets. 3) Implement budget owner in analyze_sessions (per analysis) and share from analyze_capture_batch (per batch) into every analyze_streams call; keep per-flow counters inside stream; do not recreate global counters per flow. 4) Define payload bytes, OOO bytes, segment/interval metadata, active flows and cleanup limits; emit machine-readable incomplete evidence and precise hash scope. Test below/at/above each limit and preserve header/session findings. 5) Keep ParsedPacket/session/report/browser memory as separate budget layers; do not claim the reassembly budget bounds the entire parser RSS. TCP only; no WSL; no 500 MiB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -221,7 +221,7 @@
         "priority": "P0",
         "acceptance_reference": "docs/11_长期研发总控台.md §9.30; docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md; docs/21_数通协议工具市场驱动整合方法论.md G9/G10",
         "scope": "Measure current sorted-list interval insertion under ordered, reverse-disjoint, fixed-seed shuffled, sparse-range and overlap-heavy workloads in Full and Diagnostics-only modes. Preserve TCP first-captured-byte semantics, packet references, gaps/overlaps and evidence. Then evaluate block-sorted and balanced-tree candidates; only after corpus evidence set per-flow/global payload, OOO bytes, segment/interval and active-flow budgets with machine-readable incomplete status.",
-        "current_session_result": "PR #15 TCP-PAGE-01 merged to main at 083e33c after exact-head Parser CI and Project Integrity success. Preparation branch feat/tcp-resource-01-2026-12-02 contains benchmark_tcp_interval_complexity.py, test_tcp_interval_adversarial.py, research and G10 method. CI now runs sizes 1000/2000/4000/8000, two repeats, both modes and five adversarial patterns. No production interval structure or resource cap changed until measurements are reviewed."
+        "current_session_result": "PR #16 test head 852edb6 Parser CI 46912702952 + Project Integrity 46912703062 passed; interval benchmark job 143572491486 success. Initial 1k–8k results: Full ordered/reverse/random/sparse/overlap at 8k = 35.376/43.639/48.901/44.899/53.745ms; Diagnostics-only = 21.212/36.485/35.757/28.419/29.123ms. Adjacent scaling exponents ~0.55–1.36, no clear quadratic curve at this scale. CI now extended to 16k/32k/64k reverse/random. Budget owner correction: analyze_sessions for per-analysis, analyze_capture_batch for batch-global; never recreate global counter inside per-generation analyze_streams."
       }
     ],
     "milestone_status": {
@@ -233,11 +233,11 @@
       "TCP-SCALE-POC-01": "PR #11/#12/#13/#14 merged; PR #15 TCP-PAGE-01 remains open pending latest-head final A/B check. TCP only.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
       "TCP-PAGE-01": "MERGED — PR #15 at 083e33c; exact-head Parser CI and Project Integrity passed. Main push Parser CI 46911934679 separately running; main push Project Integrity 46911934547 passed.",
-      "TCP-RESOURCE-01": "IN_PROGRESS — PR #16 open; benchmark harness + adversarial semantic tests + CI complexity step. Latest head 46f597f Project Integrity passed; Parser CI running. Production index/caps remain unchanged pending benchmark evidence.",
+      "TCP-RESOURCE-01": "IN_PROGRESS — first 1k–8k interval baseline did not show clear quadratic scaling (max full ~53.7ms; exponents ~0.55–1.36). Added 16k/32k/64k reverse/random Full+Diagnostics CI. Architecture owner clarified: analyze_sessions per-analysis, analyze_capture_batch batch-global; PR #16 latest head checks pending.",
       "TCP-LIFECYCLE-01": "BACKLOG_AFTER_TCP-RESOURCE-01"
     },
     "latest_session_memo": "docs/conversations/2026-12-02_TCP_server_side_paging_implementation.md",
-    "latest_sync_commit": "46f597ffabec95bf5d001872b78a20f8ab2e5e83",
+    "latest_sync_commit": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -457,10 +457,10 @@
     "latest_pr": {
       "number": 16,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/16",
-      "head": "46f597ffabec95bf5d001872b78a20f8ab2e5e83",
+      "head": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
       "base": "main",
       "base_sha": "083e33c1678fea0606ca647902dd8370c590e69d",
-      "status": "OPEN — Project Integrity 46912505544 success; Parser CI 46912505729 running. No production caps/index changes in this PR.",
+      "status": "OPEN — previous tested head 852edb6 Parser CI 46912702952, Integrity 46912703062 and benchmark all success. High-cardinality extension added; latest-head validation pending.",
       "work_package": "TCP-RESOURCE-01"
     },
     "tcp_packet_detail_2026_12_01": {
@@ -876,12 +876,14 @@
     },
     "current_work_package": "TCP-RESOURCE-01",
     "current_pr16": {
-      "head": "46f597ffabec95bf7a983b03e3972bdfb6d5daf",
-      "parser_run_id": 46912505729,
-      "parser_status": "in_progress",
-      "integrity_run_id": 46912505544,
-      "integrity_status": "success",
-      "benchmark": "TCP interval adversarial complexity sizes 1000/2000/4000/8000, two repeats, Full+Diagnostics-only"
+      "last_tested_head": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
+      "parser_run_id": 46912702952,
+      "parser_conclusion": "success",
+      "integrity_run_id": 46912703062,
+      "integrity_conclusion": "success",
+      "benchmark_job_id": 143572491486,
+      "benchmark_conclusion": "success",
+      "benchmark_result": "1k-8k five patterns; no clear quadratic curve; added 16k/32k/64k reverse/random"
     }
   },
   "known_risks": [

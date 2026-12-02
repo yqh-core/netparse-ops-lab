@@ -109,3 +109,11 @@ jobs:
           python tools/benchmark_tcp_interval_complexity.py
           --sizes 1000 2000 4000 8000 --repeats 2
           --output artifacts/tcp-interval-complexity/benchmark.json
+      - name: Benchmark high-cardinality reverse and shuffled TCP intervals
+        run: >
+          python tools/benchmark_tcp_interval_complexity.py
+          --sizes 16000 32000 64000
+          --patterns reverse_disjoint random_shuffle
+          --modes full diagnostics_only
+          --repeats 2
+          --output artifacts/tcp-interval-complexity/high-cardinality.json

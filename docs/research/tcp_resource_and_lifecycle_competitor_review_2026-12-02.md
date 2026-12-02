@@ -194,3 +194,34 @@ It deliberately defines **no hard latency threshold** and changes no production 
 python tools/benchmark_tcp_interval_complexity.py --sizes 1000 2000 4000 8000 16000 --repeats 3 --output artifacts/tcp-interval-complexity/baseline.json
 ```
 The matching `tests/test_tcp_interval_adversarial.py` freezes reverse-order, sparse-gap and overlap/first-captured-byte semantics. Do not infer production O(n²) failure from source alone; compare the current list index with block-sorted and balanced-tree candidates only after same-runner evidence.
+
+## 7. First adversarial baseline results (PR #16, 2026-12-02)
+
+Latest tested PR #16 head at this measurement: `852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c`; Parser CI `46912702952` completed success, including the benchmark job `143572491486`. Project Integrity `46912703062` passed.
+
+The first benchmark used two repeats at N=1,000/2,000/4,000/8,000, all five patterns, Full and Diagnostics-only. Median wall time at N=8,000:
+
+| Pattern | Full | Diagnostics-only |
+|---|---:|---:|
+| Ordered | 35.376 ms | 21.212 ms |
+| Reverse-disjoint | 43.639 ms | 36.485 ms |
+| Fixed-seed random shuffle | 48.901 ms | 35.757 ms |
+| Sparse ranges | 44.899 ms | 28.419 ms |
+| Overlap-heavy | 53.745 ms | 29.123 ms |
+
+Across adjacent N→2N steps, observed time exponents ranged approximately 0.55–1.36. The reverse/random inputs were slower than ordered input, but the tested range did **not** demonstrate a clear quadratic wall-time curve or a user-visible bottleneck: the slowest 8k case was ~49 ms for random Full and ~54 ms for overlap-heavy Full. This is a small synthetic CPU benchmark, not a 100k-flow/real-capture conclusion. Do not replace the production index or introduce a third-party sorted-container dependency on this evidence alone.
+
+### 7.1 Higher-cardinality confirmation now added
+
+The same CI job now runs a targeted second pass at N=16k/32k/64k for reverse-disjoint and fixed-seed random-shuffle, both Full and Diagnostics-only, two repeats. This isolates the patterns most likely to exercise list insertion movement and avoids multiplying the full five-pattern matrix at larger sizes. The benchmark still has no hard time threshold; inspect memory/time/semantic summaries and CI duration before deciding whether a tree/block index prototype is justified.
+
+### 7.2 Resource-budget ownership correction
+
+Current code confirms `analyze_streams()` is called inside `analyze_sessions()` for each connection generation. A counter created only inside `analyze_streams()` would therefore be a per-flow/per-generation limit, not an analysis-global limit. Correct ownership model for the future budget:
+- `analyze_sessions()` creates one analysis-scope budget for a single capture/session analysis and passes it into every `analyze_streams()` / direction call.
+- `analyze_capture_batch()` creates one shared budget for the whole multi-point analysis and passes it into each per-capture analysis. If product policy instead chooses independent per-capture budgets, label them as such; never call them global to the batch.
+- Per-direction/per-generation counters stay local to the stream; shared analysis counters aggregate Full and Diagnostics-only metadata across every flow. A global budget must not be recreated for each flow.
+- Keep input/ParsedPacket working-set, reassembly state, report-store disk and browser transport as separate budgets. Adding a reassembly budget does not bound the earlier ParsedPacket list.
+- Reuse the established SACK scoreboard overflow pattern as a semantic reference: limit hit emits a warning and suspends the affected inference rather than silently claiming complete evidence. Do not couple the new generic budget implementation to the SACK-specific scoreboard.
+
+Future implementation must preserve the difference between per-flow cap, per-analysis cap and per-batch cap in machine-readable limit events and documentation.

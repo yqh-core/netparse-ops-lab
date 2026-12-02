@@ -162,3 +162,13 @@ Next: open PR #16 to main; wait for Python 3.10–3.13, Golden, Project Integrit
 - New CI step benchmarks current Full and Diagnostics-only sequence interval functions against ordered/reverse/random/sparse/overlap-heavy inputs at 1k/2k/4k/8k with two repeats.
 - New semantic tests preserve reverse-order coverage and out-of-order packet references, sparse gaps, overlap geometry and mode content semantics.
 - No production algorithm replacement, no numeric caps and no third-party dependency until the baseline is read.
+
+
+## PR #16 first interval baseline and high-cardinality follow-up (2026-12-02)
+
+- PR #16 tested head `852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c`: Parser CI 46912702952 and Project Integrity 46912703062 success; benchmark job 143572491486 success.
+- First 1k/2k/4k/8k baseline (two repeats; five patterns; both modes) max 8k wall times: Full ordered 35.376ms, reverse 43.639ms, random 48.901ms, sparse 44.899ms, overlap 53.745ms; Diagnostics-only 21.212/36.485/35.757/28.419/29.123ms. Adjacent scaling exponent range ~0.55–1.36. This does not yet justify swapping the sorted-list index.
+- Latest PR branch extends CI to 16k/32k/64k for reverse-disjoint and random-shuffle, Full + Diagnostics-only, two repeats.
+- Architecture correction: analyze_streams is called per connection-generation inside analyze_sessions. The single-capture global resource budget owner must be analyze_sessions and shared with all flows; batch-global budget must be created in analyze_capture_batch and shared across captures. A counter instantiated in analyze_streams is only per-stream. ParsedPacket/session working-set, reassembly, report storage and browser transport are separate memory layers.
+- The SACK scoreboard's existing 4096-range overflow warning and suspended inference is a useful degrade-semantics pattern, not a generic budget implementation.
+
