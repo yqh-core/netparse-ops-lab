@@ -413,6 +413,20 @@ def test_on_demand_batch_uses_server_pages_and_streaming_full_export():
         assert second_page['packets'][0]['index']>first_page['packets'][-1]['index']
         assert second_page['has_previous'] is True
 
+        tcp_all=client.get(
+            f"/api/analysis/{analysis_id}/captures/0/packets",
+            params={'offset':0,'limit':200,'protocol':'TCP'},
+        ).json()['packets']
+        ipv4_all=client.get(
+            f"/api/analysis/{analysis_id}/captures/0/packets",
+            params={'offset':0,'limit':200,'protocol':'IPv4'},
+        ).json()['packets']
+        assert tcp_all and ipv4_all
+        ipv4_indexes={packet['index'] for packet in ipv4_all}
+        assert all(packet['index'] in ipv4_indexes for packet in tcp_all)
+        assert all(any(layer.startswith('IPv4') for layer in packet['protocol_stack'])
+                   for packet in ipv4_all)
+
         searched=client.get(
             f"/api/analysis/{analysis_id}/captures/0/packets",
             params={'offset':0,'limit':20,'search':'SYN','protocol':'TCP'},
