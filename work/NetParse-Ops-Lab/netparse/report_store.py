@@ -405,23 +405,27 @@ class PacketReportStore:
                             yield from emit(capture, index)
                         yield b"]"
                     elif key == "packets" and capture_index is not None and isinstance(child, list):
+                        # Export with one ordered SQLite cursor, not repeated OFFSET
+                        # page queries. OFFSET gets progressively slower on large
+                        # reports; this cursor keeps the scan linear and bounded.
                         yield b"["
-                        offset = 0
-                        page_size = PAGE_SIZE_DEFAULT
-                        first_packet = True
-                        while True:
-                            page = self.get_page(
-                                analysis_id, capture_index,
-                                offset=offset, limit=page_size,
+                        with self._lock:
+                            entry = self._entry(analysis_id)
+                            cursor = entry.connection.execute(
+                                "SELECT packet_json FROM packets "
+                                "WHERE capture_index=? ORDER BY packet_index",
+                                (capture_index,),
                             )
-                            for packet in page["packets"]:
-                                if not first_packet:
-                                    yield b","
-                                first_packet = False
-                                yield encoder.encode(packet).encode("utf-8")
-                            offset += len(page["packets"])
-                            if not page["has_next"] or not page["packets"]:
-                                break
+                            first_packet = True
+                            while True:
+                                rows = cursor.fetchmany(1000)
+                                if not rows:
+                                    break
+                                for (packet_json,) in rows:
+                                    if not first_packet:
+                                        yield b","
+                                    first_packet = False
+                                    yield packet_json.encode("utf-8")
                         yield b"]"
                     else:
                         yield from emit(child, capture_index)
