@@ -1,4 +1,8 @@
 """Adversarial interval input semantics, frozen before index optimization."""
+import random
+
+import pytest
+
 from netparse.stream import analyze_direction, analyze_direction_diagnostics
 
 
@@ -48,3 +52,33 @@ def test_overlap_heavy_corpus_preserves_overlap_geometry_and_content_mode():
     assert diag["conflicting_bytes"] is None
     assert diag["overlap_content_status"]=="not_checked"
     assert full["unique_bytes"]==diag["unique_bytes"]
+
+
+@pytest.mark.parametrize("pattern", ["reverse_disjoint", "random_shuffle", "sparse_ranges", "overlap_heavy"])
+def test_sortedcontainers_candidate_preserves_exact_full_and_diagnostics_semantics(pattern):
+    pytest.importorskip("sortedcontainers")
+    count = 128
+    order = list(range(count))
+    stride = 16
+    if pattern == "reverse_disjoint":
+        order.reverse()
+    elif pattern == "random_shuffle":
+        random.Random(20261202).shuffle(order)
+    elif pattern == "sparse_ranges":
+        order.reverse()
+        stride = 64
+    elif pattern == "overlap_heavy":
+        stride = 8
+    segments = _segments(order, stride=stride)
+
+    list_full = analyze_direction("candidate-parity", segments, None)
+    candidate_full = analyze_direction(
+        "candidate-parity", segments, None, interval_index="sortedcontainers"
+    )
+    list_diagnostics = analyze_direction_diagnostics("candidate-parity", segments, None)
+    candidate_diagnostics = analyze_direction_diagnostics(
+        "candidate-parity", segments, None, interval_index="sortedcontainers"
+    )
+
+    assert candidate_full == list_full
+    assert candidate_diagnostics == list_diagnostics

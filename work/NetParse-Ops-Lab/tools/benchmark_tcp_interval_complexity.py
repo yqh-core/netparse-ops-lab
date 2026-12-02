@@ -49,6 +49,7 @@ def build_segments(count, pattern, payload_bytes=64, seed=20261202):
                          "flags":[],"data":payload,"length":payload_bytes})
         digest.update(struct.pack("!II",pos+1,seq))
         digest.update(struct.pack("!I",payload_bytes))
+        digest.update(payload)
     return segments, digest.hexdigest()
 
 
@@ -63,7 +64,7 @@ def summarize(result, mode):
             "coverage_ratio":result["coverage_ratio"]}
 
 
-def run_case(count, pattern, mode, payload_bytes, seed, repeats):
+def run_case(count, pattern, mode, payload_bytes, seed, repeats, index_backend):
     segments, corpus_sha = build_segments(count,pattern,payload_bytes,seed)
     analyzer = analyze_direction if mode == "full" else analyze_direction_diagnostics
     samples, semantic = [], None
@@ -72,14 +73,14 @@ def run_case(count, pattern, mode, payload_bytes, seed, repeats):
             {k:v for k,v in row.items() if k!="data"} for row in segments
         ]
         started=time.perf_counter()
-        result=analyzer(f"benchmark:{pattern}",inputs,None)
+        result=analyzer(f"benchmark:{pattern}",inputs,None,interval_index=index_backend)
         samples.append(time.perf_counter()-started)
         current=summarize(result,mode)
         if semantic is not None and current!=semantic:
             raise RuntimeError(f"non-deterministic output: {pattern}/{mode}/{count}")
         semantic=current
         del result
-    return {"pattern":pattern,"mode":mode,"segments":count,
+    return {"pattern":pattern,"mode":mode,"index_backend":index_backend,"segments":count,
             "payload_bytes_per_segment":payload_bytes,"corpus_sha256":corpus_sha,
             "repeats":repeats,"elapsed_seconds":[round(x,6) for x in samples],
             "elapsed_median_seconds":round(statistics.median(samples),6),
@@ -90,14 +91,14 @@ def run_case(count, pattern, mode, payload_bytes, seed, repeats):
 def scaling_rows(results):
     groups={}
     for row in results:
-        groups.setdefault((row["pattern"],row["mode"]),[]).append(row)
+        groups.setdefault((row["pattern"],row["mode"],row["index_backend"]),[]).append(row)
     out=[]
-    for (pattern,mode),rows in sorted(groups.items()):
+    for (pattern,mode,index_backend),rows in sorted(groups.items()):
         rows.sort(key=lambda x:x["segments"])
         for a,b in zip(rows,rows[1:]):
             nr=b["segments"]/a["segments"]
             tr=b["elapsed_median_seconds"]/max(a["elapsed_median_seconds"],1e-9)
-            out.append({"pattern":pattern,"mode":mode,"from_segments":a["segments"],
+            out.append({"pattern":pattern,"mode":mode,"index_backend":index_backend,"from_segments":a["segments"],
                         "to_segments":b["segments"],"size_ratio":round(nr,4),
                         "time_ratio":round(tr,4),
                         "observed_time_exponent":round(math.log(max(tr,1e-9))/math.log(nr),4)})
@@ -109,6 +110,7 @@ def main():
     p.add_argument("--sizes",type=int,nargs="+",default=[1000,2000,4000,8000])
     p.add_argument("--patterns",nargs="+",choices=PATTERNS,default=list(PATTERNS))
     p.add_argument("--modes",nargs="+",choices=("full","diagnostics_only"),default=["full","diagnostics_only"])
+    p.add_argument("--index-backends",nargs="+",choices=("list","sortedcontainers"),default=["list"])
     p.add_argument("--payload-bytes",type=int,default=64)
     p.add_argument("--seed",type=int,default=20261202)
     p.add_argument("--repeats",type=int,default=2)
@@ -117,16 +119,17 @@ def main():
     if any(n<1 for n in a.sizes) or a.repeats<1:
         p.error("sizes and repeats must be positive")
     results=[]
-    for pattern in a.patterns:
-        for mode in a.modes:
-            for count in sorted(set(a.sizes)):
-                row=run_case(count,pattern,mode,a.payload_bytes,a.seed,a.repeats)
-                results.append(row)
-                print(f"{pattern:18s} {mode:16s} n={count:6d} median={row['elapsed_median_seconds']:.6f}s")
+    for index_backend in a.index_backends:
+        for pattern in a.patterns:
+            for mode in a.modes:
+                for count in sorted(set(a.sizes)):
+                    row=run_case(count,pattern,mode,a.payload_bytes,a.seed,a.repeats,index_backend)
+                    results.append(row)
+                    print(f"{index_backend:15s} {pattern:18s} {mode:16s} n={count:6d} median={row['elapsed_median_seconds']:.6f}s")
     report={"benchmark":"tcp_interval_insertion_complexity","schema_version":1,
             "seed":a.seed,"payload_bytes_per_segment":a.payload_bytes,"repeats":a.repeats,
-            "patterns":a.patterns,"modes":a.modes,"sizes":sorted(set(a.sizes)),
-            "implementation_under_test":"current bisect + Python sorted-list insertion",
+            "patterns":a.patterns,"modes":a.modes,"index_backends":a.index_backends,"sizes":sorted(set(a.sizes)),
+            "implementation_under_test":"production list index vs optional SortedContainers SortedKeyList candidate",
             "rss_note":"process high-water RSS is cumulative across cases, not per-case",
             "timing_note":"observational baseline; no hard threshold before repeated same-runner data",
             "results":results,"scaling":scaling_rows(results)}
@@ -135,7 +138,7 @@ def main():
     print("SCALING (observed only; no hard gate):")
     for row in report["scaling"]:
         print(
-            f"{row['pattern']:18s} {row['mode']:16s} "
+            f"{row['index_backend']:15s} {row['pattern']:18s} {row['mode']:16s} "
             f"n={row['from_segments']}->{row['to_segments']} "
             f"time_ratio={row['time_ratio']} "
             f"observed_exponent={row['observed_time_exponent']}"

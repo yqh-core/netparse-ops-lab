@@ -60,7 +60,39 @@ def _difference_count(left: bytes, right: bytes) -> int:
     return sum(a != b for a, b in zip(left, right))
 
 
-def analyze_direction(direction_key: str, segments: list[dict], isn: int | None):
+def _new_interval_index(index_backend: str):
+    """Create the production list or an optional SortedContainers benchmark index."""
+    if index_backend == "list":
+        return [], []
+    if index_backend == "sortedcontainers":
+        try:
+            from sortedcontainers import SortedKeyList
+        except ImportError as exc:
+            raise RuntimeError(
+                "Install the optional test dependency sortedcontainers==2.4.0 "
+                "to benchmark this interval-index candidate"
+            ) from exc
+        return SortedKeyList(key=lambda item: item["start"]), None
+    raise ValueError("interval_index must be 'list' or 'sortedcontainers'")
+
+
+def _intervals_from(accepted, starts, position: int):
+    """Iterate accepted intervals from position without copying the suffix."""
+    if starts is None:
+        return (accepted[index] for index in range(position, len(accepted)))
+    return accepted.islice(position)
+
+
+def _insert_interval(accepted, starts, piece: dict[str, Any]) -> None:
+    if starts is None:
+        accepted.add(piece)
+        return
+    insert_at = bisect_left(starts, piece["start"])
+    starts.insert(insert_at, piece["start"])
+    accepted.insert(insert_at, piece)
+
+
+def analyze_direction(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list"):
     """Reconstruct one direction of a TCP connection generation.
 
     ``segments`` entries contain ``seq``, ``data`` (bytes), ``index`` and an
@@ -128,8 +160,7 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None)
     # captured segment covering it; later overlaps are compared but never
     # overwrite the original bytes. A sorted interval index avoids the old
     # all-pairs O(n^2) overlap scan.
-    accepted: list[dict[str, Any]] = []
-    starts: list[int] = []
+    accepted, starts = _new_interval_index(interval_index)
     overlap_records = []
     overlap_regions_total = 0
     overlap_bytes = 0
@@ -149,20 +180,17 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None)
         end = start + len(data)
 
         # Locate the first accepted interval that might intersect this segment.
-        pos = bisect_left(starts, start)
+        pos = accepted.bisect_key_left(start) if starts is None else bisect_left(starts, start)
         if pos and accepted[pos - 1]["end"] > start:
             pos -= 1
 
         cursor = start
         additions = []
         new_bytes = 0
-        scan = pos
-        while scan < len(accepted):
-            existing = accepted[scan]
+        for existing in _intervals_from(accepted, starts, pos):
             if existing["start"] >= end:
                 break
             if existing["end"] <= start:
-                scan += 1
                 continue
 
             lo = max(start, existing["start"])
@@ -196,7 +224,6 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None)
                     "second_packet": s["index"],
                 })
             cursor = max(cursor, hi)
-            scan += 1
 
         if cursor < end:
             piece = data[cursor - start:]
@@ -206,9 +233,7 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None)
 
         # Insert newly covered slices into the sorted disjoint interval index.
         for piece in additions:
-            insert_at = bisect_left(starts, piece["start"])
-            starts.insert(insert_at, piece["start"])
-            accepted.insert(insert_at, piece)
+            _insert_interval(accepted, starts, piece)
 
         # A late segment is out of order when its start precedes an earlier
         # segment start and it contributes bytes not already covered. A fully
@@ -406,7 +431,7 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None)
     return result
 
 
-def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn: int | None):
+def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list"):
     """Analyze TCP sequence geometry without retaining or comparing payload bytes.
 
     This mode preserves sequence offsets, unique covered ranges, gaps and
@@ -478,8 +503,7 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
 
     # The accepted interval index contains only offsets and packet IDs. No
     # payload bytes are copied, sliced, compared, hashed or retained.
-    accepted: list[dict[str, Any]] = []
-    starts: list[int] = []
+    accepted, starts = _new_interval_index(interval_index)
     overlap_records = []
     overlap_regions_total = 0
     overlap_bytes = 0
@@ -493,20 +517,17 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
             ambiguous_packets.append(segment["index"])
         end = start + segment["length"]
 
-        pos = bisect_left(starts, start)
+        pos = accepted.bisect_key_left(start) if starts is None else bisect_left(starts, start)
         if pos and accepted[pos - 1]["end"] > start:
             pos -= 1
 
         cursor = start
         additions = []
         new_bytes = 0
-        scan = pos
-        while scan < len(accepted):
-            existing = accepted[scan]
+        for existing in _intervals_from(accepted, starts, pos):
             if existing["start"] >= end:
                 break
             if existing["end"] <= start:
-                scan += 1
                 continue
 
             lo = max(start, existing["start"])
@@ -537,7 +558,6 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
                     "second_packet": segment["index"],
                 })
             cursor = max(cursor, hi)
-            scan += 1
 
         if cursor < end:
             additions.append({
@@ -547,9 +567,7 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
             new_bytes += end - cursor
 
         for piece in additions:
-            insert_at = bisect_left(starts, piece["start"])
-            starts.insert(insert_at, piece["start"])
-            accepted.insert(insert_at, piece)
+            _insert_interval(accepted, starts, piece)
 
         if max_end_seen is not None and start < max_end_seen and new_bytes > 0:
             out_of_order.append(segment["index"])
@@ -675,7 +693,7 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
     return result
 
 
-def analyze_streams(items, *, mode: str = "full"):
+def analyze_streams(items, *, mode: str = "full", interval_index: str = "list"):
     """Analyze both TCP directions in full or payload-free sequence mode."""
     if mode not in {"full", "diagnostics_only"}:
         raise ValueError("mode must be 'full' or 'diagnostics_only'")
@@ -709,9 +727,9 @@ def analyze_streams(items, *, mode: str = "full"):
     for direction, segs in per_direction.items():
         key = f"{direction[0]}:{direction[1]}"
         if mode == "diagnostics_only":
-            res = analyze_direction_diagnostics(key, segs, isn_by_direction.get(direction))
+            res = analyze_direction_diagnostics(key, segs, isn_by_direction.get(direction), interval_index=interval_index)
         else:
-            res = analyze_direction(key, segs, isn_by_direction.get(direction))
+            res = analyze_direction(key, segs, isn_by_direction.get(direction), interval_index=interval_index)
         directions[key] = res
         all_findings.extend(res.get("findings", []))
 
