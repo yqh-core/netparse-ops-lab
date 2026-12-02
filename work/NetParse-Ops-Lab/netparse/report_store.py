@@ -33,6 +33,8 @@ class _Entry:
     last_access: float
     pending_rows: int = 0
     completed: bool = False
+    active_exports: int = 0
+    delete_requested: bool = False
 
 
 class PacketReportStore:
@@ -84,19 +86,27 @@ class PacketReportStore:
 
     def _entry(self, analysis_id: str) -> _Entry:
         entry = self._entries.get(analysis_id)
-        if entry is None:
-            raise KeyError("Analysis report expired or does not exist")
+        if entry is None or entry.delete_requested:
+            raise KeyError("Analysis report expired, closing or does not exist")
         now = time.time()
-        if entry.completed and now - entry.last_access > ANALYSIS_TTL_SECONDS:
+        if entry.completed and entry.active_exports == 0 and now - entry.last_access > ANALYSIS_TTL_SECONDS:
             self._delete_locked(analysis_id)
             raise KeyError("Analysis report expired or does not exist")
         entry.last_access = now
         return entry
 
     def _delete_locked(self, analysis_id: str) -> None:
-        entry = self._entries.pop(analysis_id, None)
+        entry = self._entries.get(analysis_id)
         if entry is None:
             return
+        # A response generator may be between bounded DB batches while its
+        # consumer is applying back-pressure. Defer close/unlink until all
+        # active exports release their references; new API operations are
+        # rejected as soon as deletion is requested.
+        if entry.active_exports:
+            entry.delete_requested = True
+            return
+        self._entries.pop(analysis_id, None)
         try:
             entry.connection.close()
         finally:
@@ -109,7 +119,7 @@ class PacketReportStore:
         now = time.time()
         expired = [
             key for key, entry in self._entries.items()
-            if entry.completed and now - entry.last_access > ANALYSIS_TTL_SECONDS
+            if entry.completed and entry.active_exports == 0 and now - entry.last_access > ANALYSIS_TTL_SECONDS
         ]
         for key in expired:
             self._delete_locked(key)
@@ -150,7 +160,7 @@ class PacketReportStore:
                self._total_size_locked() > STORE_MAX_BYTES):
             candidates = [
                 (key, entry) for key, entry in self._entries.items()
-                if key != current_id and entry.completed
+                if key != current_id and entry.completed and entry.active_exports == 0 and not entry.delete_requested
             ]
             if not candidates:
                 if current is not None:
@@ -165,7 +175,10 @@ class PacketReportStore:
         with self._lock:
             self._reap_locked()
             while len(self._entries) >= STORE_MAX_ACTIVE:
-                completed = [key for key, entry in self._entries.items() if entry.completed]
+                completed = [
+                    key for key, entry in self._entries.items()
+                    if entry.completed and entry.active_exports == 0 and not entry.delete_requested
+                ]
                 if not completed:
                     raise ReportStoreError("Too many analyses are already in progress")
                 oldest_id = min(completed, key=lambda key: self._entries[key].last_access)
@@ -386,7 +399,27 @@ class PacketReportStore:
             if not row:
                 raise ReportStoreError("Analysis report is not finalized")
             report = json.loads(row[0])
+            # Keep this SQLite connection alive while the HTTP consumer may
+            # pause between yielded chunks. TTL/DELETE/global LRU must not
+            # unlink the DB until this generator exits.
+            entry.active_exports += 1
+            entry.last_access = time.time()
 
+        try:
+            yield from self._iter_export_body(analysis_id, entry, report, encoder)
+        finally:
+            with self._lock:
+                entry.active_exports = max(0, entry.active_exports - 1)
+                if entry.active_exports == 0 and entry.delete_requested:
+                    self._delete_locked(analysis_id)
+
+    def _iter_export_body(
+        self,
+        analysis_id: str,
+        entry: _Entry,
+        report: dict[str, Any],
+        encoder: json.JSONEncoder,
+    ) -> Iterator[bytes]:
         def packet_json_rows(capture_index: int) -> Iterator[str]:
             # Keyset pagination uses the (capture_index, packet_index) primary key.
             # Each read is protected by the registry lock, but no lock is held
@@ -394,7 +427,12 @@ class PacketReportStore:
             last_packet_index = -1
             while True:
                 with self._lock:
-                    entry = self._entry(analysis_id)
+                    # The entry is pinned by iter_export() until its finally
+                    # block runs. Do not call _entry(): explicit close marks
+                    # it unavailable to new requests but must not break this
+                    # already-started export.
+                    if self._entries.get(analysis_id) is not entry:
+                        raise KeyError("Analysis report disappeared during export")
                     rows = entry.connection.execute(
                         "SELECT packet_index, packet_json FROM packets "
                         "WHERE capture_index=? AND packet_index>? "
