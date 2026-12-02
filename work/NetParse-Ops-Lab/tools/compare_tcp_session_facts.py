@@ -128,7 +128,7 @@ def main() -> int:
     )
 
     def metric(rows: list[dict], key: str) -> float:
-        return float(statistics.median(int(row[key]) for row in rows))
+        return float(statistics.median(float(row[key]) for row in rows))
 
     baseline_rss = metric(baseline, "peak_rss_bytes")
     head_rss = metric(head, "peak_rss_bytes")
