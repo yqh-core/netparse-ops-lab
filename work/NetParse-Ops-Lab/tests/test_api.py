@@ -362,6 +362,123 @@ def test_on_demand_compacts_packet_signatures_only_after_multi_point_correlation
         assert len(__import__('json').dumps(compact)) < len(__import__('json').dumps(full))
 
 
+
+
+def test_on_demand_batch_uses_server_pages_and_streaming_full_export():
+    import json
+
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    files=[
+        ('files',('client.pcap',data,'application/octet-stream')),
+        ('files',('server.pcap',data,'application/octet-stream')),
+    ]
+    metadata={
+        'capture_points':'["Client","Server"]',
+        'capture_roles':'["client","server"]',
+        'packet_detail_mode':'on_demand',
+    }
+    with TestClient(app) as client:
+        response=client.post('/api/analyze-batch',data=metadata,files=files)
+        assert response.status_code==200, response.text
+        report=response.json()
+        analysis_id=report['analysis_id']
+        assert report['total_packets']==20
+        assert report['file_count']==2
+        assert report['multi_point_flow_count']==1
+
+        for capture in report['captures']:
+            paging=capture['packet_paging']
+            assert paging['server_side'] is True
+            assert paging['total_count']==capture['packet_count']==10
+            assert len(capture['packets'])==10
+            assert all(packet['detail_available'] for packet in capture['packets'])
+
+        first=client.get(
+            f"/api/analysis/{analysis_id}/captures/0/packets",
+            params={'offset':0,'limit':3,'protocol':'TCP'},
+        )
+        assert first.status_code==200, first.text
+        first_page=first.json()
+        assert first_page['total_count']==10
+        assert first_page['filtered_count']>0
+        assert len(first_page['packets'])==3
+        assert all(packet['tcp'] for packet in first_page['packets'])
+
+        second=client.get(
+            f"/api/analysis/{analysis_id}/captures/0/packets",
+            params={'offset':3,'limit':3,'protocol':'TCP'},
+        )
+        assert second.status_code==200, second.text
+        second_page=second.json()
+        assert second_page['packets'][0]['index']>first_page['packets'][-1]['index']
+        assert second_page['has_previous'] is True
+
+        searched=client.get(
+            f"/api/analysis/{analysis_id}/captures/0/packets",
+            params={'offset':0,'limit':20,'search':'SYN','protocol':'TCP'},
+        )
+        assert searched.status_code==200, searched.text
+        assert all('SYN' in packet['tcp']['flags'] for packet in searched.json()['packets'])
+
+        too_many=client.get(
+            f"/api/analysis/{analysis_id}/captures/0/packets",
+            params={'offset':0,'limit':201},
+        )
+        assert too_many.status_code==400
+        invalid=client.get('/api/analysis/not-a-valid-analysis/captures/0/packets')
+        assert invalid.status_code==404
+
+        exported=client.get(f'/api/analysis/{analysis_id}/export')
+        assert exported.status_code==200, exported.text[:500]
+        full=json.loads(exported.content)
+        assert len(full['captures'])==2
+        for capture_index,capture in enumerate(full['captures']):
+            assert len(capture['packets'])==10
+            assert [p['index'] for p in capture['packets']]==list(range(1,11))
+            page=client.get(
+                f"/api/analysis/{analysis_id}/captures/{capture_index}/packets",
+                params={'offset':0,'limit':200},
+            ).json()
+            assert page['packets']==capture['packets']
+        assert full['correlated_flow_count']==report['correlated_flow_count']
+        assert full['correlated_flows']==report['correlated_flows']
+
+        closed=client.delete(f'/api/analysis/{analysis_id}')
+        assert closed.status_code==200 and closed.json()['closed'] is True
+        missing=client.get(f'/api/analysis/{analysis_id}/captures/0/packets')
+        assert missing.status_code==404
+
+
+def test_on_demand_single_capture_uses_report_store_and_exports_all_summaries():
+    import json
+
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    with TestClient(app) as client:
+        response=client.post(
+            '/api/analyze',
+            data={'packet_detail_mode':'on_demand'},
+            files={'file':('single.pcap',data,'application/octet-stream')},
+        )
+        assert response.status_code==200, response.text
+        report=response.json()
+        analysis_id=report['analysis_id']
+        assert report['packet_paging']['server_side'] is True
+        assert len(report['packets'])==report['packet_count']==10
+
+        page=client.get(
+            f'/api/analysis/{analysis_id}/captures/0/packets',
+            params={'offset':0,'limit':4},
+        )
+        assert page.status_code==200, page.text
+        assert len(page.json()['packets'])==4
+
+        exported=client.get(f'/api/analysis/{analysis_id}/export')
+        assert exported.status_code==200
+        complete=json.loads(exported.content)
+        assert len(complete['packets'])==10
+        assert complete['packets'][:4]==page.json()['packets']
+        client.delete(f'/api/analysis/{analysis_id}')
+
 def test_upload_size_limits_return_413_without_materializing_full_upload(monkeypatch):
     from fastapi.testclient import TestClient
     import netparse.api as api_module
