@@ -107,3 +107,7 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP file-backed upload ingress 推进纪要](conversations/2026-12-02_TCP_file_backed_upload_ingress_and_competitor_review.md)：记录 main 基线、feature branch、改动文件、提交、竞品证据、CI pending 状态和下一会话具体接续步骤。
 
 - [TCP file-backed ingress PR #13 最终验收与资源收益](conversations/2026-12-02_TCP_file_backed_upload_ingress_and_competitor_review.md)：合并 SHA、Python/TShark Golden/Project Integrity、10/100 MiB 实测、单次 SHA 纠偏和下一 P0 对象生命周期/服务端分页门禁。
+
+
+- [TCP Session Facts 架构对标与 P0-A 决策](research/tcp_session_facts_architecture_review_2026-12-02.md)：Arkime/TShark/GoPacket/PcapPlusPlus 的数据访问、buffer ownership 与 TCP 重组生命周期对照。
+- [TCP P0-A SessionPacketFact 与 GitHub 远程研发交接](conversations/2026-12-02_TCP_on_demand_session_facts_and_github_remote_workflow.md)：PR #14 当前代码、语义约束、CI 门禁、远程 GitHub 工作流和下一 P0。
