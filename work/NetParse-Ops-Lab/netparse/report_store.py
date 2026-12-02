@@ -67,14 +67,14 @@ class PacketReportStore:
             """CREATE TABLE packets (
                 capture_index INTEGER NOT NULL,
                 packet_index INTEGER NOT NULL,
-                protocol TEXT NOT NULL,
+                protocols TEXT NOT NULL,
                 search_text TEXT NOT NULL,
                 packet_json TEXT NOT NULL,
                 PRIMARY KEY (capture_index, packet_index)
             )"""
         )
         conn.execute(
-            "CREATE INDEX packets_by_protocol ON packets(capture_index, protocol, packet_index)"
+            "CREATE INDEX packets_by_protocol ON packets(capture_index, protocols, packet_index)"
         )
         conn.execute(
             "CREATE INDEX packets_by_index ON packets(capture_index, packet_index)"
@@ -171,19 +171,21 @@ class PacketReportStore:
             return analysis_id
 
     @staticmethod
-    def _packet_protocol(packet: dict[str, Any]) -> str:
+    def _packet_protocol_tags(packet: dict[str, Any]) -> str:
+        """Store every visible layer: filters match the stack, not only the top layer."""
+        tags = {
+            str(layer).split(" (", 1)[0].split(" ", 1)[0].upper()
+            for layer in (packet.get("protocol_stack") or [])
+        }
         if packet.get("tcp"):
-            return "TCP"
-        if packet.get("transport") and packet["transport"].get("src_port") is not None:
-            return "UDP"
-        stack = packet.get("protocol_stack") or []
-        if any(str(layer).startswith("ARP") for layer in stack):
-            return "ARP"
-        if any(str(layer).startswith("IPv6") for layer in stack):
-            return "IPv6"
-        if any(str(layer).startswith("IPv4") for layer in stack):
-            return "IPv4"
-        return str(stack[-1]).split(" ", 1)[0] if stack else "OTHER"
+            tags.add("TCP")
+        elif (packet.get("transport") or {}).get("src_port") is not None:
+            # The decoder aliases TCP transport metadata to tcp, so this branch
+            # only labels non-TCP transport records such as UDP.
+            tags.add("UDP")
+        if not tags:
+            tags.add("OTHER")
+        return "|" + "|".join(sorted(tags)) + "|"
 
     @staticmethod
     def _search_text(packet: dict[str, Any]) -> str:
@@ -203,13 +205,13 @@ class PacketReportStore:
 
     def append_packet(self, analysis_id: str, capture_index: int, packet: dict[str, Any]) -> None:
         encoded = json.dumps(packet, separators=(",", ":"), ensure_ascii=False)
-        protocol = self._packet_protocol(packet)
+        protocols = self._packet_protocol_tags(packet)
         search_text = self._search_text(packet)
         with self._lock:
             entry = self._entry(analysis_id)
             entry.connection.execute(
-                "INSERT INTO packets(capture_index, packet_index, protocol, search_text, packet_json) VALUES(?,?,?,?,?)",
-                (int(capture_index), int(packet["index"]), protocol, search_text, encoded),
+                "INSERT INTO packets(capture_index, packet_index, protocols, search_text, packet_json) VALUES(?,?,?,?,?)",
+                (int(capture_index), int(packet["index"]), protocols, search_text, encoded),
             )
             entry.pending_rows += 1
             if entry.pending_rows >= 500:
@@ -287,8 +289,8 @@ class PacketReportStore:
         where = ["capture_index = ?"]
         params: list[Any] = [capture_index]
         if protocol != "ALL":
-            where.append("protocol = ?")
-            params.append(protocol)
+            where.append("protocols LIKE ?")
+            params.append("%|" + protocol + "|%")
         if search:
             where.append("search_text LIKE ? ESCAPE '\\'")
             params.append("%" + self._escape_like(search) + "%")
