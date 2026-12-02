@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · TCP P0-B true server-side packet paging",
     "current_work_package": "TCP-PAGE-01",
-    "current_work_package_status": "IN_PROGRESS — PR #15 open on feat/tcp-server-side-paging-2026-12-02. SQLite temporary report store, packet-summary sink, first-page/API page-search-protocol filter, streaming full export and browser page fetching are implemented. Regression tests cover single/batch, multi-point parity, export, filters, TTL and quota failure. A same-SHA 100 MiB paging benchmark is now part of Parser CI and measures first-response bytes, SQLite bytes, page latency, complete export bytes and peak RSS; final acceptance waits for latest-head Actions.",
-    "next_action": "1) Read the latest PR #15 Parser CI and Project Integrity, including the new 100 MiB server-side paging API benchmark. 2) Fix real failures and rerun; verify 200-row initial responses, all-layer protocol filtering, export completeness, TTL/quota cleanup and browser request race. 3) Review the same-SHA 100 MiB page/export/disk/RSS/time measurements; do not claim paging lowers parser-internal RSS. 4) Merge only when latest-head Python 3.10–3.13, Node syntax, Golden, plaintext guard and all paging parity/benchmark gates pass. 5) Then TCP-RESOURCE-01 per-flow/global intervals/OOO bytes/segments/active-flow limits with explicit incomplete evidence; then TCP-LIFECYCLE-01 offline/live lifecycle, FIN/RST late data, tuple reuse, TShark cancel/reap and soak. TCP only; 500 MiB unsupported.",
+    "current_work_package_status": "IMPLEMENTED; latest code head 98deb62bafcf9d58ebde02cd7d5482dc3429f421. Initial PR #15 head e24b25a passed all Python 3.10–3.13 tests, browser JS syntax, TShark Golden, Project Integrity/plaintext guard, and actual 100 MiB service benchmark. Benchmark verified 200 initial rows, 82,578 total, 136,196,096-byte SQLite DB, 5.258 ms median page query, 17,582,894-byte initial response, 97,978,831-byte full export, 598,986,752-byte peak RSS. BUT full export took 138.667 seconds due repeated growing OFFSET page queries. Corrective commit 98deb62 changes export to one ordered SQLite cursor with fetchmany(1000), preserving bounded memory and linear scan. Latest-head CI and Project Integrity are queued; do not merge until rerun confirms export latency materially improves and parity remains exact.",
+    "next_action": "1) Wait for latest-head PR #15 Parser CI and Project Integrity at 98deb62. 2) Inspect 100 MiB server-page benchmark after the single ordered SQLite cursor fix; compare export time against prior 138.667s and verify full JSON/packet/session/findings/correlation parity. 3) If performance/parity passes, merge PR #15 using expected head SHA and verify merge/main CI. If not, fix before merge. 4) Then TCP-RESOURCE-01 per-flow/global interval/OOO bytes/segments/active-flow caps with explicit incomplete evidence. 5) Then TCP-LIFECYCLE-01 offline/live lifecycle, FIN/RST late data, tuple reuse, TShark cancel/reap and soak. TCP only; no 500 MiB support.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -223,12 +223,12 @@
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
       "TCP-SCALE-POC-01": "PR #11/#12/#13 merged and main CI fully green. PR #13 same-SHA 100 MiB RSS -10.17%, elapsed +0.72%, response parity. PR #14 starts TCP P0-A compact session facts; awaiting full CI and benchmark. Next P0-B true server-side paging, then P0-C per-flow/global state caps and P0-D lifecycle/cleanup. No 500 MiB claim.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
-      "TCP-PAGE-01": "IN_PROGRESS — PR #15 open; server-side page store/API/UI and tests implemented; latest-head CI and 100 MiB paging benchmark pending.",
+      "TCP-PAGE-01": "IMPLEMENTED — first CI and 100 MiB paging benchmark passed, but export measured 138.667s due OFFSET rescans; corrective cursor optimization committed 98deb62; latest-head CI/benchmark pending. Not yet merged.",
       "TCP-RESOURCE-01": "READY_AFTER_PAGE — per-flow/global interval/OOO bytes/segments/active-flow limits with explicit incomplete evidence.",
       "TCP-LIFECYCLE-01": "BACKLOG_AFTER_RESOURCE — offline EOF/live idle lifecycle, FIN/RST late data, 4-tuple reuse, TShark cancel/reap and soak."
     },
     "latest_session_memo": "docs/conversations/2026-12-02_TCP_server_side_paging_implementation.md",
-    "latest_sync_commit": "0883306f72b3cf4dd34836d07b0757b13a898d80",
+    "latest_sync_commit": "98deb62bafcf9d58ebde02cd7d5482dc3429f421",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -448,10 +448,10 @@
     "latest_pr": {
       "number": 15,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/15",
-      "head": "0883306f72b3cf4dd34836d07b0757b13a898d80",
+      "head": "98deb62bafcf9d58ebde02cd7d5482dc3429f421",
       "base": "main",
       "base_sha": "58b447905ef24fce0b32b57630c60262d7403093",
-      "status": "OPEN / P0-B server-side paging implementation and tests committed; latest-head Parser CI and same-SHA 100 MiB paging benchmark pending acceptance.",
+      "status": "OPEN — first full CI passed at e24b25a; benchmark exposed 138.667s export caused by repeated OFFSET scans; corrective single ordered SQLite cursor committed as 98deb62; latest-head CI and benchmark queued.",
       "work_package": "TCP-PAGE-01"
     },
     "tcp_packet_detail_2026_12_01": {
@@ -687,44 +687,63 @@
       ]
     },
     "tcp_page_2026_12_02": {
-      "status": "IN_PROGRESS_PR15",
+      "status": "IMPLEMENTED_LATEST_HEAD_CI_PENDING",
       "branch": "feat/tcp-server-side-paging-2026-12-02",
-      "base_sha": "58b447905ef24fce0b32b57630c60262d7403093",
       "pull_request": 15,
-      "features": [
-        "on-demand only SQLite packet-summary storage per analysis_id",
-        "first page max 200 summaries per capture",
-        "server-side offset, search and protocol-stack-layer filters",
-        "full JSON export streams rows from SQLite in bounded batches",
-        "explicit report close, idle TTL and per/global storage quotas",
-        "UI reuses initial page, fetches subsequent pages and guards stale async responses",
-        "selected frame detail continues to use original browser File.slice()"
-      ],
-      "tests_added": [
-        "batch/single capture report store parity",
-        "offset/order/page limit",
-        "search and SYN flag matching",
-        "TCP and IPv4 filter layer semantics",
-        "complete multi-capture JSON export and correlation parity",
-        "TTL and per-analysis size cap rejection"
-      ],
-      "benchmark_script": "work/NetParse-Ops-Lab/tools/benchmark_tcp_server_paging.py",
-      "benchmark_gate": "same-SHA 100 MiB real file-backed analyze-batch service entry; report initial response bytes, page query latency, full export bytes/time, SQLite disk bytes, peak RSS and packet/session/finding counters",
+      "latest_head": "98deb62bafcf9d58ebde02cd7d5482dc3429f421",
+      "prior_head_benchmark": {
+        "head": "e24b25a46f36e0d360ee4f9ff5653d22e40bef29",
+        "capture_bytes": 104857572,
+        "capture_sha256": "f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0",
+        "packets": 82578,
+        "sessions": 66,
+        "first_page_rows": 200,
+        "first_response_bytes": 17582894,
+        "sqlite_store_bytes": 136196096,
+        "peak_rss_after_analysis_bytes": 598986752,
+        "page_offsets": [
+          0,
+          200,
+          400,
+          600,
+          800
+        ],
+        "page_rows": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "page_latency_ms": [
+          28.943,
+          5.835,
+          5.258,
+          5.139,
+          4.876
+        ],
+        "median_page_latency_ms": 5.258,
+        "full_export_bytes": 97978831,
+        "full_export_elapsed_seconds": 138.667391,
+        "export_peak_rss_bytes": 598986752,
+        "full_export_json_close_valid": true
+      },
+      "performance_finding": "Server paging is functional and bounded the initial packet rows to 200; 100 MiB API initial response is still 17.58 MB due report metadata/sessions/findings. The full export initially took 138.667s because iter_export repeatedly called get_page with growing OFFSET. This was a real unacceptable performance regression and was not accepted.",
+      "corrective_change": "98deb62 replaces repeated page/COUNT/OFFSET calls in export with one ordered SELECT packet_json cursor and fetchmany(1000), streaming raw stored JSON rows and preserving bounded memory. Re-run same 100 MiB benchmark and complete export parity before acceptance.",
       "limitations": [
         "process-local report registry; sticky routing/shared store required for multi-worker",
         "temporary reports may not survive process restart",
-        "server paging bounds browser delivery, not internal ParsedPacket/session RSS",
+        "server paging bounds browser packet rows and response, not parser-internal ParsedPacket/session RSS",
+        "first response still includes sessions/findings and is 17.58 MB on the 100 MiB synthetic case",
         "no 500 MiB support"
       ],
-      "ci": {
-        "parser_run_id": 46819191794,
-        "parser_status": "in_progress",
-        "parser_conclusion": null,
-        "integrity_run_id": 46819191818,
-        "integrity_status": "completed",
-        "integrity_conclusion": "success",
-        "latest_head": "0883306f72b3cf4dd34836d07b0757b13a898d80"
-      }
+      "acceptance_pending": [
+        "latest-head Python 3.10–3.13 suite and browser JS syntax",
+        "TShark Golden and Project Integrity/plaintext guard",
+        "repeat 100 MiB server paging benchmark; full export time must improve materially",
+        "verify full export JSON validity, all 82,578 packet summaries, sessions/findings/correlation parity",
+        "no material regression in initial response, SQLite disk, page latency, peak RSS"
+      ]
     }
   },
   "project_controls": {
@@ -864,13 +883,15 @@
     "current_pr14_status": "CODE GATES PASSED at a6c6806: Parser CI run 46815221051 success (Python 3.10–3.13, JS syntax, TShark Golden, 10/100 MiB and same-runner A/B); Project Integrity 46815221102 success. Latest docs/state synchronization commit requires its own Project Integrity readback before merge.",
     "current_work_branch": "feat/tcp-server-side-paging-2026-12-02",
     "current_pr15": {
-      "head": "0883306f72b3cf4dd34836d07b0757b13a898d80",
-      "parser_run_id": 46819191794,
-      "parser_status": "in_progress",
-      "parser_conclusion": null,
-      "project_integrity_run_id": 46819191818,
-      "project_integrity_status": "completed",
-      "project_integrity_conclusion": "success"
+      "head": "98deb62bafcf9d58ebde02cd7d5482dc3429f421",
+      "parser_run_id": 46884874739,
+      "parser_status": "queued",
+      "integrity_run_id": 46884874724,
+      "integrity_status": "queued",
+      "previous_head_parser_run_id": 46819620095,
+      "previous_head_parser_conclusion": "success",
+      "previous_head_integrity_run_id": 46819620161,
+      "previous_head_integrity_conclusion": "success"
     }
   },
   "open_items": [
