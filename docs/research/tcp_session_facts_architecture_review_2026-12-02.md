@@ -89,3 +89,25 @@ Server-side paging、analysis ID/TTL/temp storage、per-flow/global resource cap
 可复用教训：做对象去重 / 原位压缩前，必须建立实际对象引用图（alias graph），不能只按字段 schema 想象它们是独立对象。需要覆盖别名正例、非别名对象、修改顺序和最终 wire JSON parity。共享对象只允许在最后一个内部消费者完成后裁剪；多个响应字段如果对同一对象需要不同的 projection，应保留一份必要的小型 projection，而不是以破坏协议字段换取表面内存收益。
 
 修复后最新 PR CI：四个 Python 版本与 Project Integrity/明文守卫均通过；最终同 SHA 10/100 MiB benchmark 仍须等待该最新 head 的运行结果，不引用已废弃数字。
+
+
+## P0-A final same-runner/same-SHA acceptance (2026-12-02)
+
+Latest accepted head: `a6c6806e5d8f0eec5e13146e70c10dcc4f512de4` (before this final documentation sync). Parser CI run `46815221051` completed success: Python 3.10/3.11/3.12/3.13 full suite, inline JS syntax and TShark Golden all passed; benchmark job completed success. Project Integrity run `46815221102` completed success including JSON and transparent-encryption plaintext guard.
+
+A new CI gate checked out the exact PR base `fb7f55aea693186554fb2b3376d5c7ed27e38d7e` and compared base vs PR on the **same GitHub runner**, with the **same generated 100 MiB PCAP SHA256** `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0` (104,857,572 B / 82,578 packets), through the same `analyze_capture_batch_single_capture` API contract, full TCP + `packet_detail_mode=on_demand`, two isolated runs per version with alternating order. Median results:
+
+| Metric | Base main | PR head | Change |
+|---|---:|---:|---:|
+| Peak RSS | 928,610,304 B | 835,579,904 B | **-93,030,400 B / -10.0182%** |
+| Elapsed | 21.702593 s | 21.509763 s | **-0.192830 s / -0.8885%** |
+| Throughput | 3,804.99 pps | 3,839.64 pps | +0.91% |
+| Report JSON | 97,978,387 B | 97,978,387 B | unchanged |
+
+Parity was true for packet/session/TCP packet counts, total/non-stream/stream findings, correlated-flow JSON bytes, stream gap/overlap metrics, detail mode, same input SHA and every profiled report component. The CI gate's `all_parity`, `rss_improved`, and `elapsed_regression_within_15_percent` were all true.
+
+This establishes a measured ~10.02% peak-RSS reduction for this 100 MiB synthetic corpus and runner, with unchanged report contract and no elapsed regression. It does not generalize to every real capture. TShark was unavailable on the 100 MiB runner; the separately installed small Golden sample passed, but **no 100 MiB TShark parity claim** is made. This is not server-side paging or a complete bounded-memory parser; 500 MiB remains unsupported.
+
+## CI-discovered alias correction (retained as a permanent engineering rule)
+
+Decoder intentionally aliases `packet.transport` and `packet.tcp` to the same dictionary. Strict per-frame summary parity caught that sequential in-place trimming silently removed TCP fields. The final implementation first materializes the small transport projection, then compacts the shared TCP dictionary. A prior 87,120,602 B report produced while fields were missing is invalid and superseded; it is not counted as a performance result. The permanent test now compares every summary field against the inline projection and explicitly tests the alias.
