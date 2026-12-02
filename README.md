@@ -102,3 +102,8 @@ Latest tested docs/code head `cb6fd7a`: Parser CI `46908537510` and Project Inte
 ### TCP-P0-B merged / TCP-P0-C started (2026-12-02)
 
 PR #15 merged into main at `083e33c`. The 100 MiB report paging/export and active-export lifetime protections passed the exact-head pipeline and same-run A/B. Next package is TCP-RESOURCE-01: a fixed-seed adversarial interval insertion benchmark and semantic tests precede any production resource caps or data-structure replacement. See `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md`; benchmark CI measures ordered/reverse/shuffled/sparse/overlap inputs in Full and Diagnostics-only modes. No WSL, no 500 MiB claim.
+
+
+### TCP-RESOURCE-01 / PR #16
+
+PR #15 server-side paging is merged to main at `083e33c`. PR #16 adds deterministic adversarial interval benchmarks (ordered/reverse/shuffled/sparse/overlap; Full + Diagnostics-only) and semantic tests before any production reassembler change. CI/Project Integrity status and current next steps live in `PROJECT_STATE.json` and docs/11.

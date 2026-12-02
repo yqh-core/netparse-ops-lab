@@ -152,3 +152,13 @@ P0-C prep branch `feat/tcp-resource-01-2026-12-02` is created from the exact P0-
 - A new CI step runs the five patterns in both modes at 1k/2k/4k/8k segments, two repeats.
 
 Next: open PR #16 to main; wait for Python 3.10–3.13, Golden, Project Integrity, current 10/100 MiB pipeline and interval benchmark. Inspect actual scaling logs. If sorted-list movement degrades materially, prototype block-sorted and balanced tree behind exact parity tests; do not add dependencies until A/B. Then implement per-flow/global limits and incomplete evidence. TCP only, no WSL, no 500 MiB.
+
+
+## PR #16 TCP-RESOURCE-01 opened (2026-12-02)
+
+- PR #15 merged at main commit `083e33c1678fea0606ca647902dd8370c590e69d`.
+- PR #16: `https://github.com/yqh-core/netparse-ops-lab/pull/16`, branch `feat/tcp-resource-01-2026-12-02`, head `46f597ffabec95bf5d001872b78a20f8ab2e5e83`.
+- Project Integrity run `46912505544` passed; Parser CI `46912505729` running.
+- New CI step benchmarks current Full and Diagnostics-only sequence interval functions against ordered/reverse/random/sparse/overlap-heavy inputs at 1k/2k/4k/8k with two repeats.
+- New semantic tests preserve reverse-order coverage and out-of-order packet references, sparse gaps, overlap geometry and mode content semantics.
+- No production algorithm replacement, no numeric caps and no third-party dependency until the baseline is read.
