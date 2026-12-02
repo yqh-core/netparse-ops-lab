@@ -71,6 +71,23 @@ class CapturePacket:
     capture_warnings: list[str] = field(default_factory=list)
     data_offset: int | None = None
 
+@dataclass(slots=True)
+class SessionPacketFact:
+    """Minimum packet facts required by TCP session analysis.
+
+    This deliberately excludes decoded field trees, transport presentation,
+    protocol labels and frame previews. The packet-list summary is stored
+    separately, allowing the full ParsedPacket object to be released before
+    connection-level analysis completes.
+    """
+    index: int
+    timestamp: float
+    tcp: dict[str, Any]
+    ip: dict[str, Any]
+    diagnostics: list[Diagnostic] = field(default_factory=list)
+    payload_bytes: bytes = b""
+
+
 @dataclass
 class ParsedPacket:
     index: int
