@@ -94,6 +94,8 @@ jobs:
         run: python tools/tcp_scale_poc.py --sizes-mib 10 --packet-detail-comparison --output-dir artifacts/tcp-packet-detail-benchmark
       - name: Validate near-limit 100 MiB full TCP analysis with on-demand details
         run: python tools/tcp_scale_poc.py --sizes-mib 100 --packet-detail-mode on_demand --output-dir artifacts/tcp-100mib-on-demand
+      - name: Benchmark 100 MiB server-side paging, page latency and full export
+        run: python tools/benchmark_tcp_server_paging.py --size-mib 100 --output-dir /tmp/netparse-server-paging-100mib
       - name: Same-run base vs PR on-demand TCP session-facts A/B
         if: github.event_name == 'pull_request'
         run: >

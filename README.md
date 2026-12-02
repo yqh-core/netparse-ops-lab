@@ -70,3 +70,30 @@ Merged as `7dc83690389594c17d48f2bd43d8b01d6b2f5035`. The API passes `UploadFile
 ### TCP P0-A accepted (2026-12-02)
 
 PR #14: <https://github.com/yqh-core/netparse-ops-lab/pull/14>. On-demand mode now uses compact `PacketSessionFact` records; it retains payload only through stream analysis, then releases it; packet-summary metadata is reused without changing the response contract. Same-runner/same-SHA 100 MiB A/B against main: RSS 928,610,304→835,579,904 B (-10.0182%), elapsed 21.702593→21.509763 s (-0.8885%), report JSON remains 97,978,387 B, all packet/session/findings/stream/correlation/report-component parity true. Parser CI 46815221051 and Project Integrity 46815221102 passed. TShark was unavailable for the 100 MiB runner; no 500 MiB claim. Next TCP P0 is genuine server-side packet paging, not another DOM pager.
+
+
+### TCP P0-A / P0-B 状态（2026-12-02）
+
+PR #14 已合并：on-demand PacketSessionFact 同 runner / same-SHA 100 MiB A/B 峰值 RSS 降低约 10.03%，耗时改善约 1.42%，report bytes 和所有 packet/session/findings/stream/correlation parity 不变。当前只继续 TCP P0-B：把现有 DOM-only pager 改为真正 server-side packet summary paging；使用临时 SQLite、analysis ID、稳定 offset、server-side search/protocol stack filter、TTL/quota、complete JSON streaming export。选中帧继续用用户本地 File.slice()。研究/边界见 docs/research/tcp_server_side_paging_architecture_review_2026-12-02.md。
+
+
+
+### TCP P0-B server-side paging — performance and lifecycle correction (2026-12-02)
+
+PR #15 now includes keyset-batched report export, bounded ~64 KiB HTTP chunks, and active-export pinning so TTL/close/LRU cannot interrupt an in-flight full report. The deterministic 100 MiB corpus (82,578 packets; SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`) measured 2.095 s full export vs 320.089 s on the earlier cursor implementation; 1,480 chunks (limit 6,081), 6.67 ms median page query, 200 initial packet summaries. Same-run SessionFacts A/B at commit `be1038a` preserved all report parity and reduced median RSS 2.31%, elapsed 1.17%. Export-lifecycle pin fix is on current PR HEAD and requires its own final same-run A/B result before merge. Current 17.58 MB initial response and process-local SQLite store remain known boundaries; no parser-internal RSS or 500 MiB support claim.
+
+### TCP next package
+
+TCP-RESOURCE-01 is researched but not implemented. It will add per-flow/global byte and metadata budgets, adversarial reverse-order interval benchmarks, active-flow ceilings and explicit incomplete evidence. See `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md` and methodology G9.
+
+
+### TCP-PAGE-01 final verification (2026-12-02)
+
+PR #15 code HEAD `a014fe4`: Parser CI 46906298847, Project Integrity 46906298631, benchmark job 143549594789 all passed. Fixed 100 MiB corpus (82,578 packets / 66 sessions) full JSON export 97,978,831 B in 2.694650 s with 1,480 chunks (hard limits 60 s / 6,081 chunks), 8.750 ms median server page query and 200 rows per page. Full packet/session/finding/stream/correlation parity true. Same-run two-repeat A/B: peak RSS -2.3348%, elapsed -0.7049%, report bytes unchanged. Active-export pin test ensures TTL/close/LRU cannot interrupt an in-flight export and defers DB cleanup. PR #15 still open pending the docs/state commit's own CI/Integrity and merge verification.
+
+Next TCP-only package: TCP-RESOURCE-01 per-flow/global reassembly budgets, reverse-order interval complexity, active-flow limits and explicit incomplete evidence; see `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md`. No WSL, no 500 MiB claim.
+
+
+### Final TCP-PAGE-01 latest-head rerun (2026-12-02)
+
+Latest tested docs/code head `cb6fd7a`: Parser CI `46908537510` and Project Integrity `46908537590` both passed; Python 3.10–3.13 each 182 passed / 2 skipped. The full 100 MiB workflow passed. Fixed PCAP SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`, 82,578 packets / 66 sessions; full JSON 97,978,831 B exported in 1.529344 s / 1,480 chunks, 4.808 ms median page query, 200 rows/page. Same-run A/B: peak RSS 855,308,288→835,383,296 B (-2.3296%), elapsed 16.904024→16.944871 s (+0.2416%, within 15%), report bytes unchanged and all parity true. Active export pin protects report DB from TTL/close/LRU until transfer completes. PR #15 awaits one final status-sync commit check and exact-SHA merge.

@@ -2,9 +2,10 @@ from __future__ import annotations
 from pathlib import Path
 import json
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from .service import analyze_capture, analyze_capture_batch, analyze_packet_frame, MAX_CAPTURE_BYTES, MAX_BATCH_FILES, MAX_BATCH_BYTES, MAX_PACKET_FRAME_BYTES
+from .report_store import packet_report_store, ReportStoreError
 from . import __version__
 
 BASE=Path(__file__).resolve().parent.parent
@@ -16,7 +17,8 @@ def index(): return (BASE/"web"/"index.html").read_text(encoding="utf-8")
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok","version":__version__,"engine":"built-in reference decoder (stdlib)","tshark_available":_has_tshark(),"multi_capture":True,"ui_languages":["zh-CN","en"]}
+    packet_report_store.cleanup()
+    return {"status":"ok","version":__version__,"engine":"built-in reference decoder (stdlib)","tshark_available":_has_tshark(),"multi_capture":True,"server_side_packet_paging":True,"packet_page_size":200,"report_ttl_seconds":900,"ui_languages":["zh-CN","en"]}
 
 def _has_tshark():
     # Use the same resolver as the adapter so standard Windows installs outside
@@ -35,9 +37,25 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         raise HTTPException(400, f"Could not seek uploaded capture: {e}")
     if file_size > MAX_CAPTURE_BYTES:
         raise HTTPException(413, f"Capture exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB limit")
-    try: return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
-    except ValueError as e: raise HTTPException(400,str(e))
-    except Exception as e: raise HTTPException(400,f"Could not parse capture: {e}")
+    analysis_id = None
+    try:
+        if packet_detail_mode == "on_demand":
+            analysis_id = packet_report_store.create()
+            report = analyze_capture(
+                file.file, filename, capture_point, capture_role,
+                tcp_mode=tcp_mode, packet_detail_mode=packet_detail_mode,
+                packet_summary_sink=lambda packet: packet_report_store.append_packet(analysis_id, 0, packet),
+            )
+            return JSONResponse(packet_report_store.save_report(analysis_id, report))
+        return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
+    except ValueError as e:
+        if analysis_id:
+            packet_report_store.delete(analysis_id)
+        raise HTTPException(507 if isinstance(e, ReportStoreError) else 400,str(e))
+    except Exception as e:
+        if analysis_id:
+            packet_report_store.delete(analysis_id)
+        raise HTTPException(400,f"Could not parse capture: {e}")
 
 @app.post("/api/analyze-batch")
 async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline")):
@@ -69,9 +87,58 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
             "capture_point":str(points[index] if index<len(points) and points[index] else f"Observation point {index+1}"),
             "capture_role":str(roles[index] if index<len(roles) and roles[index] else "unknown"),
         })
-    try: return JSONResponse(analyze_capture_batch(captures,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
-    except ValueError as e: raise HTTPException(400,str(e))
-    except Exception as e: raise HTTPException(400,f"Could not compare captures: {e}")
+    analysis_id = None
+    try:
+        if packet_detail_mode == "on_demand":
+            analysis_id = packet_report_store.create()
+            report = analyze_capture_batch(
+                captures, tcp_mode=tcp_mode, packet_detail_mode=packet_detail_mode,
+                packet_summary_sink=lambda capture_index, packet: packet_report_store.append_packet(analysis_id, capture_index, packet),
+            )
+            return JSONResponse(packet_report_store.save_report(analysis_id, report))
+        return JSONResponse(analyze_capture_batch(captures,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
+    except ValueError as e:
+        if analysis_id:
+            packet_report_store.delete(analysis_id)
+        raise HTTPException(507 if isinstance(e, ReportStoreError) else 400,str(e))
+    except Exception as e:
+        if analysis_id:
+            packet_report_store.delete(analysis_id)
+        raise HTTPException(400,f"Could not compare captures: {e}")
+
+
+@app.get("/api/analysis/{analysis_id}/captures/{capture_index}/packets")
+def analysis_packet_page(analysis_id: str, capture_index: int, offset: int = 0, limit: int = 200,
+                         search: str = "", protocol: str = "all"):
+    try:
+        return packet_report_store.get_page(
+            analysis_id, capture_index, offset=offset, limit=limit,
+            search=search, protocol=protocol,
+        )
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except ReportStoreError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/analysis/{analysis_id}/export")
+def export_analysis_report(analysis_id: str):
+    try:
+        packet_report_store.validate(analysis_id)
+        stream = packet_report_store.iter_export(analysis_id)
+        return StreamingResponse(
+            stream, media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="netparse-ops-analysis.json"'},
+        )
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    except ReportStoreError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/analysis/{analysis_id}")
+def close_analysis_report(analysis_id: str):
+    return {"closed": packet_report_store.delete(analysis_id)}
 
 
 @app.post("/api/packet-detail")

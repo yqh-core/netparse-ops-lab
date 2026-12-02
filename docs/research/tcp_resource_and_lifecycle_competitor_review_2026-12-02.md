@@ -1,0 +1,185 @@
+# TCP 流状态资源治理与竞品架构复核（2026-12-02）
+
+状态：**TCP-RESOURCE-01 研究/设计完成，等待 TCP-PAGE-01 合并后实施。** 本文不是已实现声明，也不冻结未经测量的资源默认值。
+
+## 1. 当前实现盘点：哪些限制是真的，哪些只是展示限制
+
+以当前 PR #15 分支为准，主要代码边界如下：
+
+| 层 | 当前实现/边界 | 解释 |
+|---|---|---|
+| 上传入口 | 单文件 100 MiB、单文件 100,000 packets；批量 8 files、总 200 MiB、总 150,000 packets | 入口粗粒度保护；不是每条 TCP 流的重组预算 |
+| TCP 完整重组 | `stream.py` 保留段 Payload、accepted interval byte slices、packet indexes、ordered runs、gap/overlap evidence | Full 模式的对象数量/字节随每流观测规模增长 |
+| TCP diagnostics-only | 不持有/比较 Payload bytes，但仍积累 segment metadata、intervals、out-of-order indexes、ordered segments 和 gaps | 省去 Payload 字节不等于状态内存有界 |
+| TCP 展示输出 | `MAX_PREVIEW_BYTES=1024`、`MAX_GAP_REPORT=20`、`MAX_OVERLAP_REPORT=50` | 只约束 preview/findings 输出条数；不会限制 accepted intervals、segments 或内部 maps |
+| Session 分组 | `sessions.py::analyze_sessions` 先按 flow 收集 packet facts，再拆 connection generations | 总 packet cap 是粗上限；未见 per-flow/global session-state budget |
+| 多点关联 | `service.py::analyze_capture_batch` 构造每包 signatures，再展开 segment visibility | 完整 segment 可见性可能占用较大 report JSON；需要字段级体积剖析，不应先行裁剪 |
+| 报告存储 | P0-B 临时 SQLite；process-local；有 per-analysis/global disk quotas、active report count、TTL | 解决报告摘要与浏览器传输生命周期，不解决 parser/reassembly working set |
+| 浏览器首屏 | packet summary server-side page，selected frame 仍由原始本地 File.slice() 按需解码 | 限制首屏 packet rows；其它 session/correlation 证据仍需量测 |
+
+**纠偏**：不能用预览条数、报文页大小、PCAP 字节数或 SQLite 磁盘上限代替流重组状态上限。也不能把 server-side paging 说成 parser 内部 RSS 已经受控。
+
+### 1.1 当前区间算法的复杂度风险
+
+`stream.py` 中使用 `bisect` 寻找插入位置，但 `accepted` / `starts` 仍是 Python list。二分查找是 O(log n)，但在 list 头部/中间插入仍需移动后续引用，单次插入可达 O(n)。大量逆序、互不重叠片段可能产生 O(n²) 总移动成本。正常顺序抓包不一定触发。
+
+这是一项有源码依据的待测风险，不等于已证明线上会出现性能故障。下一阶段必须添加 reverse-order/disjoint 和 overlap-heavy 对抗 PCAP，测量随 segment count 增长的时间曲线，再决定保留 list、采用平衡树/区间树，或分块有序结构。不得只因为 SortedContainers 提供 B-tree-like sublists 就直接引入新依赖。
+
+### 1.2 Session/correlation working set 风险
+
+`analyze_sessions()` 按 flow 聚合完整 PacketSessionFact 列表。每个会话生成 `packet_signatures`；多点关联阶段再建 signature maps、occurrences 和 `segment_visibility`，on-demand 模式只在完成匹配后移除部分临时 signatures。应分别量测：
+- SessionFacts 临时对象峰值；
+- 每条 TCP 流与全局 stream interval / segment metadata；
+- 每条 capture 的 packet summary；
+- 多点 correlation 的 signature/visibility；
+- 最终 report JSON 首次响应体积。
+不要在未经 parity 验证前减少 segment visibility，因为它承担“某报文在哪个观察点可见/缺失”的现场定位证据。
+
+## 2. 成熟项目做法及适用边界
+
+| 项目 | 已观察到的设计 | 可借鉴点 | 不照搬的地方 |
+|---|---|---|---|
+| Linux TCP input | Out-of-order queue 使用 red-black tree 组织；接收内存受 socket 与全局 `tcp_mem` pressure accounting 约束；内存压力下存在 prune/drop 路径 | 适合大量乱序片段的数据结构；per-socket + global 两级预算；压力路径必须显式 | Linux 是在线收包栈，丢包后 TCP 可请求重传；离线 PCAP 分析不能静默丢弃后仍宣称字节流完整 |
+| GoPacket tcpassembly | 提供 per-connection 与 global buffered-page limits；超限时有 flush/degrade 路径；0 表示 unlimited；缓存高水位可能保留 | 每流与全局限额分开；明确配置调用方责任 | 不能复制 unlimited 默认；flush/degrade 必须映射为 NetParse 的 incomplete evidence |
+| PcapPlusPlus TcpReassembly | 提供 per-flow out-of-order fragment cap、closed connection delay、每轮 cleanup 数量等独立配置；0 值可能代表不限 | 把 OOO 片段预算、closed retention、cleanup batch 拆开 | 不能把“关闭即清理”简化成 FIN 立即释放；历史 FIN 后迟到数据案例需要回归 |
+| Wireshark | 区分 TCP 序列分析和上层 dissector 所需的 TCP stream reassembly；乱序重组有独立偏好 | 基础 TCP 故障诊断与完整 byte-stream 重组按需分层 | NetParse 目前 full 是默认且 UI 消费 stream_analysis；切默认模式前必须审计 API/CLI/UI 合同 |
+| Arkime | Session 搜索、服务端过滤/分页、再从会话下钻至原始 PCAP | 大结果集先检索再下钻 | 不照搬其 OpenSearch 多节点部署复杂度；当前 NetParse SQLite store 是 process-local |
+
+参考：
+- Linux `tcp_input.c`：https://github.com/torvalds/linux/blob/master/net/ipv4/tcp_input.c
+- Linux TCP sysctl/global memory controls：https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html
+- GoPacket：https://github.com/google/gopacket/blob/master/tcpassembly/assembly.go
+- PcapPlusPlus：https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/header/TcpReassembly.h
+- PcapPlusPlus implementation：https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/src/TcpReassembly.cpp
+- Wireshark：https://www.wireshark.org/docs/wsug_html_chunked/ChAdvReassemblySection.html
+- Arkime：https://arkime.com/
+- SortedContainers trade-offs (candidate only, not selected)：https://github.com/grantjenks/python-sortedcontainers/blob/master/docs/performance-scale.rst
+- Project’s prior source/issue evidence: `docs/research/tcp_tool_competitor_audit_2026-11-30.md`.
+
+### 2.1 关键设计结论
+
+1. 分开约束每条流与整个分析任务；只设 per-flow cap 会让大量小流绕开总预算，只设 global cap 则允许单一异常流吃掉全部预算。
+2. 分开约束 Payload bytes、OOO pending bytes、segment count、interval count、active flows、closed-flow retention 和 cleanup work；这些维度彼此不能替代。
+3. Full 与 diagnostics-only 都需要有界 metadata。Diagnostics-only 不应保留 payload bytes，但仍须为区间/事件对象设限。
+4. Offline PCAP EOF 和未来 live capture 的 idle timeout 是不同语义。离线 EOF 应报告观测终点并最终标记 gap/incomplete；live 才需要 idle grace/periodic expiry。
+5. 超限时可降级的是完整 byte-stream 内容，不是 TCP header/session findings。必须保留已有的 header-level evidence，并报告缺失区间、被影响的方向/flow generation 和 packet indexes。
+6. 任何 limit hit 都要让下游知道 `stream_analysis.status` 不再是 complete；不允许继续输出看似完整的 SHA、coverage ratio 或 reconstructed data。
+
+## 3. TCP-RESOURCE-01 目标设计（尚未实现）
+
+### 3.1 预算矩阵
+
+| 预算 | 作用域 | Full mode | Diagnostics-only | 超限语义 |
+|---|---|---|---|---|
+| Retained payload bytes | per direction / flow | 有 | 不保留 payload | stream reconstruction incomplete |
+| Pending out-of-order bytes | per flow + global | 有 | 以 sequence ranges/metadata 计量 | OOO evidence truncated/degraded |
+| Segment/fragment count | per flow + global | 有 | 有 | 保留 packet refs，停止追加无限 metadata |
+| Disjoint interval count | per direction + global | 有 | 有 | 区间分析 incomplete，标明首次触发阈值的帧 |
+| Active flow count | analysis global | 有 | 有 | 受控退化/拒绝新 flow，既有 flows 不可伪装完整 |
+| Closed-flow retention | generation/lifecycle | 离线 final flush；未来 live grace | 同样 | FIN/RST 后迟到数据保持可归档状态 |
+| Cleanup batch/work | analysis/live worker | 有 | 有 | 每轮清理工作有界，剩余工作可继续调度 |
+
+**默认数值不在研究阶段猜定**。先测目标 PCAP corpus 的真实分布和 adversarial 曲线，评估内存/证据/CPU 的 trade-off，再决定默认值和高级配置可见性。
+
+### 3.2 Machine-readable incomplete evidence
+
+建议在每个受影响方向上新增统一状态，不直接把内部异常转成 UI 根因：
+
+```json
+{
+  "status": "incomplete_resource_limit",
+  "reconstruction_complete": false,
+  "payload_content_status": "partial",
+  "limit_events": [{
+    "dimension": "per_flow_interval_count",
+    "limit": 0,
+    "observed": 0,
+    "flow_key": "…",
+    "direction": "…",
+    "connection_generation": 1,
+    "first_affected_packet": 0,
+    "affected_packet_indices": [],
+    "affected_sequence_range": null,
+    "action": "stopped_retaining_new_intervals"
+  }],
+  "hash_scope": "contiguous_prefix",
+  "coverage_is_complete": false
+}
+```
+
+以上为字段形状示意，数值与枚举须在实现 ADR 中冻结。状态至少要区分 `complete`、`not_requested`、`incomplete_gap`、`incomplete_resource_limit`、`incomplete_ambiguous_sequence`。已有 `stream_sha256` 目前是 contiguous prefix 的 SHA，不得把它对外解释成整条 TCP 字节流哈希；限额触发后必须标注 hash scope 和 incomplete state。
+
+### 3.3 对抗测试语料
+
+- **Reverse disjoint**：先到高序号、再以逆序插入大量彼此不重叠 segment，重点测 list insertion 复杂度。
+- **Random shuffle**：同一组互不重叠片段随机排列，固定 seed，多轮重复。
+- **Overlap-heavy**：部分重叠、完全重复、字节冲突，验证 first-captured-byte 语义及 conflict evidence。
+- **One hot flow**：单一大流、长连接、多段乱序，触发 per-flow 预算。
+- **Many small flows**：大量短流，触发 global active-flow/metadata 预算。
+- **Large gap / sparse ranges**：大量不连续小区间，触发 interval count，而 payload bytes 很少。
+- **Mixed pressure**：大流与大量小流交错，验证 global + per-flow 同时有效。
+- **Lifecycle**：FIN 先于后续低序号 payload、RST 先到、迟到数据、EOF finalization、idle/closed-flow grace、四元组重用。
+- **Slow consumer / active export**：导出期间 TTL 到期、显式关闭、LRU/global quota 触发，验证 pinned export 完整输出、结束后回收。
+
+### 3.4 验收门禁
+
+1. 每个限额 below / exactly-at / above 的确定性边界测试。
+2. limit 未触发的既有合成与 Golden corpus：packet/session/findings/stream-gap/overlap/hash scope/multi-point correlation parity。
+3. 每条 resource limit 都产生精确 machine-readable incomplete event 和 packet/sequence evidence；不能静默 drop，也不能把 incomplete 当 complete。
+4. Full 与 diagnostics-only 都有每流/全局资源曲线；分别报告 payload bytes、segment count、interval count、active flow count、peak RSS。
+5. adversarial benchmark 报告 N、2N、4N 的 wall-time 增长，不能只测顺序流量或只测一次大文件。
+6. 报告 API 首屏字节、selected detail、page latency、full export 和 SQLite bytes 分开测量；server-side paging 不作为 reassembly memory pass。
+7. 验证 FIN/RST/tuple reuse 和离线 EOF 语义；未来 live capture timeout 不得反向改变离线 PCAP 结果。
+8. Python 3.10–3.13、Node inline JS、TShark Golden（可用时）、Project Integrity/plaintext guard 全部通过。
+9. 性能和 RSS 采用同 SHA、同 PCAP、同 runner、至少两次 A/B；报告 median 和差异。没有可比 base 时只说单次观察。
+10. 不支持 500 MiB，除非另有完整 file-backed parsing/session/report working-set POC 和实测验收。
+
+## 4. 当前阻塞/顺序
+
+- 第一优先：完成并合并 TCP-PAGE-01 / PR #15（真正服务端分页、full export、active export lifetime pinning）。
+- 第二优先：TCP-RESOURCE-01（per-flow/global state budget、interval complexity 和显式 incomplete evidence）。
+- 第三优先：TCP-LIFECYCLE-01（offline/live 分离、FIN/RST late payload、tuple reuse、TShark subprocess cancel/reap、long soak）。
+- 不在这些门禁完成前新增 TCP 场景或引入下一协议。
+
+## 5. 可复用经验
+
+`docs/21_数通协议工具市场驱动整合方法论.md` G9 将本次教训提炼为跨协议方法：先划分资源生命周期，再竞品源码对照、固定样本做 adversarial workload、明确预算/不完整语义、性能 parity 门禁，最后才实施。每个新协议只复用方法，不复制 TCP schema。
+
+
+## Final current-head verification: a014fe4 (2026-12-02)
+
+Parser CI run `46906298847` completed success on SHA `a014fe488b7741c0ba3874e4f83321dfb576f004`; all four Python versions, JS syntax, TShark Golden and benchmark job passed. Project Integrity run `46906298631` completed success on the same SHA. Benchmark job `143549594789` completed success.
+
+Deterministic 100 MiB PCAP:
+- Input 104,857,572 B; SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`; 82,578 packets; 66 TCP sessions.
+- Analysis 31.308550 s; 200 initial packet rows; initial response 17,582,894 B; temporary SQLite 136,196,096 B; peak RSS after analysis/export 599,044,096 B.
+- Full JSON 97,978,831 B; export 2.694650 s; 1,480 response chunks / max allowed 6,081; 60 s hard gate passed.
+- Page offsets 0/200/400/600/800 each returned 200 rows; query times 25.560/8.837/8.160/8.750/7.882 ms; median 8.750 ms.
+- Original capture and payload are not persisted; server paging is not parser-internal reassembly memory boundedness; store remains process-local.
+
+Final same-run base-vs-PR on-demand SessionFacts A/B:
+- Same deterministic 100 MiB PCAP SHA, 2 repeats per side.
+- Baseline median: peak RSS 855,400,448 B; elapsed 29.050024 s; 2,843.07 packets/s; report 97,978,387 B.
+- PR median: peak RSS 835,428,352 B; elapsed 28.845249 s; 2,862.88 packets/s; report 97,978,387 B.
+- Peak RSS reduction 19,972,096 B (2.3348%); elapsed improved 0.204774 s (0.7049%); report byte delta 0.
+- Packet count, session count, TCP packet count, finding counts, non-stream/stream finding counts, report bytes, correlated-flow JSON, stream gap/overlap, packet detail mode, input SHA and report components all parity true. Acceptance flags: all_parity=true, rss_improved=true, elapsed_regression_within_15_percent=true.
+
+This final verification includes the active-export pinning change (`active_exports`/deferred delete) and the corrected test that asserts full export contains all 4,000 rows, not the 200-row page. PR #15 is now ready to merge subject to verifying its exact latest documentation commit checks; it has not yet been merged.
+
+### Additional P0-C data-model warning
+
+The current packet page size controls only packet-summary rows. The first JSON response remains 17,582,894 B for 200 packet summaries, which indicates other report components (notably session and correlated-flow visibility) need component-level byte attribution before any pruning. Do not remove visibility records merely to reduce response bytes; first establish which cross-point packet evidence is required and add parity tests.
+
+## Final latest-HEAD verification: cb6fd7a (2026-12-02)
+
+The latest PR documentation/state HEAD `cb6fd7a7c0977b2ecd0ba249618aebba0458e42e` was tested end-to-end:
+- Parser CI run `46908537510`: success. Python 3.10/3.11/3.12/3.13 each **182 passed, 2 skipped**; inline browser JS syntax and committed TShark Golden replay passed. The full TCP benchmark job `143557611526` succeeded, including 10 MiB Full vs Diagnostics-only, selected-frame on-demand details, near-limit 100 MiB analysis, 100 MiB paging/export and same-run base-vs-PR A/B.
+- Project Integrity run `46908537590`: success on the same HEAD.
+- 100 MiB deterministic input SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`; 104,857,572 bytes, 82,578 packets, 66 TCP sessions.
+- Analysis elapsed 17.285527 s; first page 200 packet rows; initial response 17,582,894 bytes; SQLite report DB 136,196,096 bytes; peak RSS 599,293,952 bytes.
+- Page offsets 0, 200, 400, 600, 800 all returned 200 rows. Query latencies 20.515 / 5.529 / 4.808 / 4.413 / 4.316 ms; median **4.808 ms**.
+- Full JSON 97,978,831 bytes exported in **1.529344 s** using **1,480 chunks** (bound 6,081; hard time gate 60 s). JSON closes correctly.
+- Same-run base-vs-PR A/B, two repeats each: baseline median RSS 855,308,288 bytes / 16.904024 s / 4,885.12 packets/s; PR median RSS 835,383,296 bytes / 16.944871 s / 4,873.38 packets/s. RSS reduction 19,924,992 bytes (**2.3296%**). Elapsed delta +0.040848 s (**+0.2416%**, within 15% acceptance). Report bytes 97,978,387 on both sides (delta 0). All packet/session/TCP/findings/stream/correlation/detail-mode/input-SHA/report-component parity true; acceptance all_parity=true, rss_improved=true, elapsed_regression_within_15_percent=true.
+- Active-export pinning code is included and tests passed: TTL, explicit close and LRU cannot physically remove a report DB while an export holds a reference; pending cleanup runs after the final export releases.
+
+Boundary remains unchanged: 17.58 MB first response (needs future component-size attribution), process-local SQLite, no raw PCAP/payload persistence, no parser-internal memory boundedness claim, no 500 MiB support.

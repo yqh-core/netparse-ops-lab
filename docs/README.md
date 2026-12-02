@@ -111,3 +111,10 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [TCP Session Facts 架构对标与 P0-A 决策](research/tcp_session_facts_architecture_review_2026-12-02.md)：Arkime/TShark/GoPacket/PcapPlusPlus 的数据访问、buffer ownership 与 TCP 重组生命周期对照。
 - [TCP P0-A SessionPacketFact 与 GitHub 远程研发交接](conversations/2026-12-02_TCP_on_demand_session_facts_and_github_remote_workflow.md)：PR #14 当前代码、语义约束、CI 门禁、远程 GitHub 工作流和下一 P0。
+
+
+- [TCP 服务端分页架构对标与验收](research/tcp_server_side_paging_architecture_review_2026-12-02.md)：Arkime/TShark/Termshark 与 SQLite/JSONL 对比，API 合同、存储边界、部署限制和验收门禁。
+- [TCP P0-B 服务端分页实施交接](conversations/2026-12-02_TCP_server_side_paging_implementation.md)：PR #14 已合并基线、当前分支、已实现文件、验收与下一步。
+
+
+- [TCP 资源预算与生命周期竞品复核](research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md)：当前 Full/Diagnostics-only 状态对象盘点、Linux/GoPacket/PcapPlusPlus/Wireshark/Arkime 对照、逆序区间复杂度风险、TCP-RESOURCE-01 预算/不完整证据及验收。

@@ -121,7 +121,7 @@ def _packet_summary_dict(packet) -> dict:
     }
 
 
-def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown", tcp_mode: str="full", packet_detail_mode: str="inline") -> dict:
+def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown", tcp_mode: str="full", packet_detail_mode: str="inline", packet_summary_sink=None) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if packet_detail_mode not in {"inline", "on_demand"}:
@@ -189,7 +189,7 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         "sessions":sessions,
         "packet_detail_mode":packet_detail_mode,
         "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
-        "packets":[_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed],
+        "packets":[] if packet_summary_sink is not None else ([_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed]),
         "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
                         "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP"],
                         "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
@@ -204,6 +204,11 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
             "MSS is a TCP option and is not the same as interface MTU or path MTU; this build does not infer a numeric PMTU from MSS alone."
         ]
     }
+    if packet_summary_sink is not None:
+        if packet_detail_mode != "on_demand":
+            raise ValueError("packet_summary_sink requires packet_detail_mode='on_demand'")
+        for packet in parsed:
+            packet_summary_sink(_packet_summary_dict(packet))
     if tcp_mode == "diagnostics_only":
         report["tcp_analysis_mode"] = "diagnostics_only"
         report["capture_limitations"].append(
@@ -256,7 +261,7 @@ def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float,
     return packet.to_dict()
 
 
-def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_detail_mode: str = "inline") -> dict:
+def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_detail_mode: str = "inline", packet_summary_sink=None) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if packet_detail_mode not in {"inline", "on_demand"}:
@@ -270,8 +275,13 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
         raise ValueError(f"Combined capture size exceeds {MAX_BATCH_BYTES//(1024*1024)} MB")
     reports=[]
     total_packets=0
-    for item in captures:
-        report=analyze_capture(item["data"],item.get("filename","capture.pcap"),item.get("capture_point","Unspecified observation point"),item.get("capture_role","unknown"),tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode)
+    for capture_index, item in enumerate(captures):
+        sink = None
+        if packet_summary_sink is not None:
+            if packet_detail_mode != "on_demand":
+                raise ValueError("packet_summary_sink requires packet_detail_mode='on_demand'")
+            sink = lambda packet, index=capture_index: packet_summary_sink(index, packet)
+        report=analyze_capture(item["data"],item.get("filename","capture.pcap"),item.get("capture_point","Unspecified observation point"),item.get("capture_role","unknown"),tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,packet_summary_sink=sink)
         total_packets += report["packet_count"]
         if total_packets>MAX_BATCH_PACKETS:
             raise ValueError(f"Combined captures contain more than {MAX_BATCH_PACKETS} packets; narrow the files before analysis")
