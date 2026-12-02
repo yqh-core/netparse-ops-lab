@@ -115,3 +115,6 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [TCP 服务端分页架构对标与验收](research/tcp_server_side_paging_architecture_review_2026-12-02.md)：Arkime/TShark/Termshark 与 SQLite/JSONL 对比，API 合同、存储边界、部署限制和验收门禁。
 - [TCP P0-B 服务端分页实施交接](conversations/2026-12-02_TCP_server_side_paging_implementation.md)：PR #14 已合并基线、当前分支、已实现文件、验收与下一步。
+
+
+- [TCP 资源预算与生命周期竞品复核](research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md)：当前 Full/Diagnostics-only 状态对象盘点、Linux/GoPacket/PcapPlusPlus/Wireshark/Arkime 对照、逆序区间复杂度风险、TCP-RESOURCE-01 预算/不完整证据及验收。

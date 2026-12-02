@@ -65,3 +65,35 @@ PR #15 remains open and must not be merged until corrected HEAD passes Python 3.
 5. Next TCP-only package: TCP-RESOURCE-01 per-flow/global sequence intervals, OOO bytes/segments, active-flow ceilings and explicit incomplete/evicted evidence. Then TCP-LIFECYCLE-01 offline EOF vs live idle/closed-flow grace, FIN/RST late payload, tuple reuse, TShark cancel/reap and soak.
 
 500 MiB remains unsupported. Continue with GitHub-native remote branch/tree/commit/ref operations; WSL is not required.
+
+
+## Latest correction and verified 100 MiB results (2026-12-02)
+
+### PR #15 performance fix
+
+- Old cursor-based exporter at `0f110d91`: 97,978,831-byte JSON / 82,578 packet rows took 320.089316 s (the earlier OFFSET build took 138.667391 s).
+- `ced9ae5`: 1,000-row keyset reads on the composite packet key, no global lock held across yields, ~64 KiB buffered response chunks, hard 60 s and chunk-count gate. First CI exposed a missing `]` in regular-list serialization; corrected in `be1038a`.
+- `be1038a` same 100 MiB SHA benchmark: 2.094775 s, 1,480 response chunks vs 6,081 allowed, 6.67 ms median page query; all 82,578 packet summaries exported. First response remains 17,582,894 bytes / 200 packet rows; report store DB 136,196,096 bytes; analysis RSS 559,513,600 bytes. This is a service-side page/export result, not a parser-internal RSS reduction claim.
+- Same-run base vs PR SessionFacts A/B at `be1038a`: report bytes/parity unchanged; median RSS 855,066,624 → 835,276,800 B (-2.3144%); elapsed 21.801958 → 21.547889 s (-1.1653%). This is a measured same-runner A/B, not a universal workload guarantee.
+- `eb3f4d1`: added active-export pinning. TTL cleanup, explicit close and LRU cannot unlink/close a report DB while a generator is paused between chunks; new requests are rejected on delete request; final export release performs deferred cleanup. First test assertion incorrectly expected the paged 200 rows, but full export correctly returns all 4,000; corrected in `a014fe4`.
+- Current HEAD at handoff start: `a014fe488b7741c0ba3874e4f83321dfb576f004`. Parser CI `46906298847` passed Python 3.10–3.13 tests (182 passed / 2 skipped per matrix after test correction), JS syntax and TShark Golden; Project Integrity `46906298631` passed. 10 MiB and 100 MiB tests passed; final 100 MiB same-run A/B was pending at time of this memo. Read the exact run/jobs/logs before merge; never assume pending means success.
+
+### Current boundaries and remaining P0-B checks
+
+- The temporary SQLite store is process-local and does not store original PCAP/payload. Multi-worker/multi-host is not claimed.
+- Server-side paging reduces first-page packet summary transfer and browser rows. It does not make parser/session/reassembly memory bounded.
+- The first response still measures 17.58 MB because sessions/correlation evidence also exists; inspect actual component-size breakdown before any evidence reduction.
+- 500 MiB remains unsupported.
+- PR #15 has not been merged. Do not merge before current-head A/B result and latest CI/Integrity results are all green.
+
+### TCP-RESOURCE-01 successor
+
+Research and full acceptance are now in `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md`; the reusable protocol-neutral resource-budget workflow is G9 in `docs/21_数通协议工具市场驱动整合方法论.md`. P0-C measures per-flow/global Payload + metadata budgets, active-flow ceilings, sorted-list adversarial insertion, incomplete evidence and offline/live lifecycle. It starts only after P0-B merge.
+
+### Exact handoff sequence
+
+1. Poll Parser CI run `46906298847` final benchmark job `143549594789` and read the full log, especially same-run base-vs-PR A/B.
+2. Verify Project Integrity run `46906298631` and exact latest PR SHA.
+3. If all gates pass, merge PR #15 using expected exact head SHA; verify merge commit, main CI and PR state.
+4. Then start TCP-RESOURCE-01 using the research/roadmap documents. GitHub Issues API is disabled (410), so these repository docs plus PROJECT_STATE are canonical. No WSL required.
+

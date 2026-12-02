@@ -76,3 +76,12 @@ PR #14: <https://github.com/yqh-core/netparse-ops-lab/pull/14>. On-demand mode n
 
 PR #14 已合并：on-demand PacketSessionFact 同 runner / same-SHA 100 MiB A/B 峰值 RSS 降低约 10.03%，耗时改善约 1.42%，report bytes 和所有 packet/session/findings/stream/correlation parity 不变。当前只继续 TCP P0-B：把现有 DOM-only pager 改为真正 server-side packet summary paging；使用临时 SQLite、analysis ID、稳定 offset、server-side search/protocol stack filter、TTL/quota、complete JSON streaming export。选中帧继续用用户本地 File.slice()。研究/边界见 docs/research/tcp_server_side_paging_architecture_review_2026-12-02.md。
 
+
+
+### TCP P0-B server-side paging — performance and lifecycle correction (2026-12-02)
+
+PR #15 now includes keyset-batched report export, bounded ~64 KiB HTTP chunks, and active-export pinning so TTL/close/LRU cannot interrupt an in-flight full report. The deterministic 100 MiB corpus (82,578 packets; SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`) measured 2.095 s full export vs 320.089 s on the earlier cursor implementation; 1,480 chunks (limit 6,081), 6.67 ms median page query, 200 initial packet summaries. Same-run SessionFacts A/B at commit `be1038a` preserved all report parity and reduced median RSS 2.31%, elapsed 1.17%. Export-lifecycle pin fix is on current PR HEAD and requires its own final same-run A/B result before merge. Current 17.58 MB initial response and process-local SQLite store remain known boundaries; no parser-internal RSS or 500 MiB support claim.
+
+### TCP next package
+
+TCP-RESOURCE-01 is researched but not implemented. It will add per-flow/global byte and metadata budgets, adversarial reverse-order interval benchmarks, active-flow ceilings and explicit incomplete evidence. See `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md` and methodology G9.
