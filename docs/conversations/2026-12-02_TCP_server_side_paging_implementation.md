@@ -121,3 +121,21 @@ This final verification includes the active-export pinning change (`active_expor
 ## Final next step
 
 The implementation and benchmark work for TCP-PAGE-01 is accepted on code head a014fe4. Current branch has a further docs/state commit; read exact current PR head and its Parser CI + Project Integrity before merge. If both are green and PR checks match that exact SHA, merge PR #15 with expected_head_sha. Verify main merge commit and main CI. Then begin TCP-RESOURCE-01 from the new competitor-review document.
+
+## Final latest-HEAD verification: cb6fd7a (2026-12-02)
+
+The latest PR documentation/state HEAD `cb6fd7a7c0977b2ecd0ba249618aebba0458e42e` was tested end-to-end:
+- Parser CI run `46908537510`: success. Python 3.10/3.11/3.12/3.13 each **182 passed, 2 skipped**; inline browser JS syntax and committed TShark Golden replay passed. The full TCP benchmark job `143557611526` succeeded, including 10 MiB Full vs Diagnostics-only, selected-frame on-demand details, near-limit 100 MiB analysis, 100 MiB paging/export and same-run base-vs-PR A/B.
+- Project Integrity run `46908537590`: success on the same HEAD.
+- 100 MiB deterministic input SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`; 104,857,572 bytes, 82,578 packets, 66 TCP sessions.
+- Analysis elapsed 17.285527 s; first page 200 packet rows; initial response 17,582,894 bytes; SQLite report DB 136,196,096 bytes; peak RSS 599,293,952 bytes.
+- Page offsets 0, 200, 400, 600, 800 all returned 200 rows. Query latencies 20.515 / 5.529 / 4.808 / 4.413 / 4.316 ms; median **4.808 ms**.
+- Full JSON 97,978,831 bytes exported in **1.529344 s** using **1,480 chunks** (bound 6,081; hard time gate 60 s). JSON closes correctly.
+- Same-run base-vs-PR A/B, two repeats each: baseline median RSS 855,308,288 bytes / 16.904024 s / 4,885.12 packets/s; PR median RSS 835,383,296 bytes / 16.944871 s / 4,873.38 packets/s. RSS reduction 19,924,992 bytes (**2.3296%**). Elapsed delta +0.040848 s (**+0.2416%**, within 15% acceptance). Report bytes 97,978,387 on both sides (delta 0). All packet/session/TCP/findings/stream/correlation/detail-mode/input-SHA/report-component parity true; acceptance all_parity=true, rss_improved=true, elapsed_regression_within_15_percent=true.
+- Active-export pinning code is included and tests passed: TTL, explicit close and LRU cannot physically remove a report DB while an export holds a reference; pending cleanup runs after the final export releases.
+
+Boundary remains unchanged: 17.58 MB first response (needs future component-size attribution), process-local SQLite, no raw PCAP/payload persistence, no parser-internal memory boundedness claim, no 500 MiB support.
+
+## State sync and merge gate
+
+The research, methodology G9, roadmap, README, state and this handoff are in the PR branch. Current head recorded before this state correction is `cb6fd7a7c0977b2ecd0ba249618aebba0458e42e`. A final status-only sync commit is being written; verify live PR head and both latest workflows after it. If green, merge PR #15 with exact `expected_head_sha` and verify main merge commit/main CI. Then begin TCP-RESOURCE-01.
