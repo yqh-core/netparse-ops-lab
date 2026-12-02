@@ -74,6 +74,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout PR base source for same-run lifecycle A/B
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -88,3 +94,10 @@ jobs:
         run: python tools/tcp_scale_poc.py --sizes-mib 10 --packet-detail-comparison --output-dir artifacts/tcp-packet-detail-benchmark
       - name: Validate near-limit 100 MiB full TCP analysis with on-demand details
         run: python tools/tcp_scale_poc.py --sizes-mib 100 --packet-detail-mode on_demand --output-dir artifacts/tcp-100mib-on-demand
+      - name: Same-run base vs PR on-demand TCP session-facts A/B
+        if: github.event_name == 'pull_request'
+        run: >
+          python tools/compare_tcp_session_facts.py
+          --baseline-root "$GITHUB_WORKSPACE/baseline/work/NetParse-Ops-Lab"
+          --size-mib 100 --repeats 2 --timeout 900
+          --output-dir /tmp/netparse-session-facts-ab
