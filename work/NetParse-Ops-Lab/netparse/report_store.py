@@ -239,6 +239,11 @@ class PacketReportStore:
                     "page_size": PAGE_SIZE_DEFAULT,
                 }
             stored["analysis_id"] = analysis_id
+            if stored.get("packet_detail_mode") == "on_demand":
+                stored["export_notes"] = [
+                    "All packet summaries are included. Full frame fields are decoded locally when selected and are not persisted in the temporary server report store.",
+                    "完整报文摘要均已导出。选中报文的完整字段在浏览器本地从原始抓包重新解码，不会持久化到服务端临时报告库。",
+                ]
             payload = json.dumps(stored, separators=(",", ":"), ensure_ascii=False)
             entry.connection.execute(
                 "INSERT OR REPLACE INTO meta(key,value) VALUES('report_json',?)",
