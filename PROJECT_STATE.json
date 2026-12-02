@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP-SCALE-POC-01 · TCP P0-A on-demand SessionPacketFact",
     "current_work_package": "TCP-FACTS-01",
-    "current_work_package_status": "IN_PROGRESS — PR #14 open on feat/tcp-on-demand-session-facts-2026-12-02. On-demand mode now uses compact PacketSessionFact instead of retaining full ParsedPacket shells; payload remains until stream analysis completes, then is released; packet summary reuses TCP/IP/transport dictionaries and protocol_stack. Inline path is unchanged. New regression asserts inline/on-demand session parity, payload lifetime, absence of fields tree on fact objects, and shared summary identity. Parser CI, Project Integrity/plaintext guard and same-SHA 10/100 MiB benchmark are pending; no RSS benefit or ACCEPTED claim until measured.",
-    "next_action": "1) Read PR #14 Parser CI and Project Integrity/plaintext guard on the latest head. 2) Fix any parity or cross-version failures and rerun. 3) Inspect the same-SHA 10/100 MiB actual batch API benchmark: peak RSS, elapsed, packets/s, response bytes, session/findings/stream/correlation parity; do not infer memory gain from object design alone. 4) Merge only after all gates pass, then verify main and record measured results. 5) Start TCP P0-B true server-side paging with analysis ID, stable cursor, server-side filtering, TTL, storage/size/concurrency limits, cleanup, full export and multi-point parity. 6) Continue TCP P0-C per-flow/global OOO/interval/active-flow limits and explicit incomplete evidence; then P0-D offline/live lifecycle, FIN/RST late data, tuple reuse, TShark cancel/reap and soak. TCP only; 500 MiB unsupported.",
+    "current_work_package_status": "ACCEPTED — PR #14 code head passed Parser CI and Project Integrity; same-runner/same-SHA 100 MiB A/B confirms peak RSS -10.0182% with unchanged report bytes and full parity. PR documentation synchronization is being completed before merge.",
+    "next_action": "1) Complete the current PR #14 documentation/state synchronization and wait for its latest Project Integrity/plaintext guard. 2) Merge PR #14 after branch head/diff/status readback. 3) Verify merge commit, main Parser CI and Project Integrity. 4) Start the next TCP-only package TCP-PAGE-01: true server-side packet paging with stable analysis ID/cursor, server-side search/protocol filters, TTL, size/concurrency caps, cleanup, full JSON export, multi-point parity and selected-frame detail via the original client File slice. 5) Then TCP-RESOURCE-01: per-flow/global intervals/OOO bytes/segments/active-flow ceilings with explicit incomplete evidence. 6) TCP-LIFECYCLE-01: offline EOF vs live idle/closed-flow grace, FIN/RST late packets, tuple reuse, TShark cancel/reap and soak. TCP only; no 500 MiB claim.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -200,10 +200,18 @@
       {
         "id": "TCP-FACTS-01",
         "title": "Reduce on-demand TCP working set with compact session facts",
-        "status": "IN_PROGRESS",
+        "status": "ACCEPTED",
         "priority": "P0",
         "acceptance_reference": "docs/research/tcp_session_facts_architecture_review_2026-12-02.md; PR #14",
-        "current_session_result": "PR #14 open. Compact PacketSessionFact path and parity/lifecycle tests committed; CI/benchmark pending."
+        "current_session_result": "PR #14 P0-A accepted after full CI, Project Integrity and same-runner/same-SHA A/B; peak RSS -10.0182%, elapsed -0.8885%, report size and all packet/session/findings/stream/correlation parity unchanged."
+      },
+      {
+        "id": "TCP-PAGE-01",
+        "title": "Implement true server-side packet paging and bounded temporary report store",
+        "status": "READY",
+        "priority": "P0",
+        "acceptance_reference": "docs/11_长期研发总控台.md §9.27; docs/21_数通协议工具市场驱动整合方法论.md G8; docs/research/tcp_session_facts_architecture_review_2026-12-02.md",
+        "scope": "Stable analysis ID/cursor, server-side filtering/search, TTL/storage/concurrency limits, cleanup, complete report export, multi-point parity, preserve client-side original File slice and selected-frame detail."
       }
     ],
     "milestone_status": {
@@ -213,7 +221,8 @@
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
       "TCP-SCALE-POC-01": "PR #11/#12/#13 merged and main CI fully green. PR #13 same-SHA 100 MiB RSS -10.17%, elapsed +0.72%, response parity. PR #14 starts TCP P0-A compact session facts; awaiting full CI and benchmark. Next P0-B true server-side paging, then P0-C per-flow/global state caps and P0-D lifecycle/cleanup. No 500 MiB claim.",
-      "TCP-FACTS-01": "IN_PROGRESS — PR #14 open; CI and same-SHA benchmark pending."
+      "TCP-FACTS-01": "ACCEPTED — PR #14 all gates passed: same-run 100 MiB RSS -10.0182%, elapsed -0.8885%, report bytes and all packet/session/findings/stream/correlation components unchanged. Merge pending latest docs-sync Project Integrity.",
+      "TCP-PAGE-01": "READY — next sole P0: replace DOM-only 200-row paging with server-side paged report API and bounded temporary storage."
     },
     "latest_session_memo": "docs/conversations/2026-12-02_TCP_on_demand_session_facts_and_github_remote_workflow.md",
     "latest_sync_commit": "7dc83690389594c17d48f2bd43d8b01d6b2f5035",
@@ -436,10 +445,10 @@
     "latest_pr": {
       "number": 14,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/14",
-      "head": "feat/tcp-on-demand-session-facts-2026-12-02",
+      "head": "a6c6806e5d8f0eec5e13146e70c10dcc4f512de4",
       "base": "main",
       "base_sha": "fb7f55aea693186554fb2b3376d5c7ed27e38d7e",
-      "status": "OPEN — implementation/tests/documents committed; Parser CI, Project Integrity/plaintext guard and benchmarks pending; no measured RSS claim",
+      "status": "OPEN / code gates passed at head a6c6806; same-runner same-SHA A/B passed; docs/state sync commits follow; latest Project Integrity guard must be re-read before merge",
       "work_package": "TCP-FACTS-01"
     },
     "tcp_packet_detail_2026_12_01": {
@@ -573,37 +582,68 @@
       }
     },
     "tcp_session_facts_2026_12_02": {
-      "status": "PR_OPEN_CI_PENDING",
+      "status": "ACCEPTED_CODE_AND_PERFORMANCE_GATES_PASSED",
       "branch": "feat/tcp-on-demand-session-facts-2026-12-02",
       "pull_request": 14,
+      "code_head": "a6c6806e5d8f0eec5e13146e70c10dcc4f512de4",
       "base_sha": "fb7f55aea693186554fb2b3376d5c7ed27e38d7e",
-      "code_commits": [
-        "cb26c356257fbf2177e470b214db3abaa7513243",
-        "e339f30bf79e0d42f63f9271f2c11f4a92079b0f",
-        "01ec8b9c63811af00f737f198c57f879e3beb898",
-        "aa251504c1253957a80bb7d4803811f9c8feaa5f"
-      ],
-      "changes": [
-        "PacketSessionFact for on-demand only",
-        "retain payload through stream analysis then release",
-        "mutate summary dictionaries in place after session analysis",
-        "inline path unchanged"
-      ],
-      "acceptance": [
-        "inline/on-demand session parity",
-        "payload lifetime",
-        "summary references shared dictionaries",
-        "Python 3.10-3.13 full suite",
-        "Node syntax",
-        "TShark Golden",
-        "Project Integrity plaintext guard",
-        "same-SHA 10/100 MiB actual batch API benchmark"
-      ],
+      "parser_ci_run": 46815221051,
+      "project_integrity_run": 46815221102,
+      "benchmark_job": 143235253390,
+      "benchmark": {
+        "input_bytes": 104857572,
+        "input_sha256": "f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0",
+        "packets": 82578,
+        "sessions": 66,
+        "findings": 141,
+        "baseline_ref": "fb7f55aea693186554fb2b3376d5c7ed27e38d7e",
+        "repeats_per_version": 2,
+        "baseline_median": {
+          "peak_rss_bytes": 928610304,
+          "elapsed_seconds": 21.702593,
+          "packets_per_second": 3804.99,
+          "report_bytes": 97978387
+        },
+        "head_median": {
+          "peak_rss_bytes": 835579904,
+          "elapsed_seconds": 21.509763,
+          "packets_per_second": 3839.64,
+          "report_bytes": 97978387
+        },
+        "delta": {
+          "peak_rss_reduction_bytes": 93030400,
+          "peak_rss_reduction_ratio": 0.100182,
+          "elapsed_increase_seconds": -0.19283,
+          "elapsed_increase_ratio": -0.008885,
+          "report_bytes_delta": 0
+        },
+        "parity": {
+          "packet_count": true,
+          "session_count": true,
+          "tcp_packet_count": true,
+          "finding_count": true,
+          "non_stream_finding_counts": true,
+          "stream_finding_counts": true,
+          "report_bytes": true,
+          "correlated_flow_json_bytes": true,
+          "stream_gap_regions": true,
+          "stream_overlap_bytes": true,
+          "packet_detail_mode": true,
+          "same_input_sha256": true,
+          "report_components": true
+        },
+        "acceptance": {
+          "all_parity": true,
+          "rss_improved": true,
+          "elapsed_regression_within_15_percent": true
+        }
+      },
       "non_claims": [
-        "No RSS gain claimed before benchmark",
-        "Not server-side paging",
-        "Not a fully bounded streaming pipeline",
-        "No 500 MiB support"
+        "Measurement applies to this deterministic 100 MiB corpus and GitHub runner; not a guarantee for every field capture.",
+        "TShark was unavailable for the 100 MiB runner; no large-capture TShark parity claim.",
+        "Not server-side paging.",
+        "Not a fully bounded streaming parser.",
+        "No 500 MiB support."
       ]
     }
   },
@@ -646,7 +686,7 @@
       "working_area": "GitHub-native remote API; server-side blob/tree/commit; no Windows NTFS local writes; Project Integrity Action must pass",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; P0-A compact on-demand session facts; GitHub-native branch/PR workflow"
+    "last_session_scope": "TCP only; P0-A compact session facts accepted; next P0-B server-side paging; GitHub-native branch/PR workflow"
   },
   "known_risks": [
     {
@@ -741,7 +781,7 @@
       "latest_work_branch": "main"
     },
     "local_equivalent": "WSL work tree: 113 passed; golden baseline replay 0 value / 0 offset differences",
-    "current_pr14_status": "OPEN / Parser CI and Project Integrity/plaintext guard pending at state write time; do not treat as pass until Actions results are fetched."
+    "current_pr14_status": "CODE GATES PASSED at a6c6806: Parser CI run 46815221051 success (Python 3.10–3.13, JS syntax, TShark Golden, 10/100 MiB and same-runner A/B); Project Integrity 46815221102 success. Latest docs/state synchronization commit requires its own Project Integrity readback before merge."
   },
   "open_items": [
     {
