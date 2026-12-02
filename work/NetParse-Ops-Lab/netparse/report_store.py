@@ -416,6 +416,10 @@ class PacketReportStore:
 
         yield from emit(report, None)
 
+    def validate(self, analysis_id: str) -> None:
+        with self._lock:
+            self._entry(analysis_id)
+
     def delete(self, analysis_id: str) -> bool:
         with self._lock:
             existed = analysis_id in self._entries
