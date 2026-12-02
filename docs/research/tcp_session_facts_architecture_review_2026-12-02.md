@@ -1,0 +1,80 @@
+# TCP session facts：数据访问与状态生命周期竞品对标（2026-12-02）
+
+## 范围与证据等级
+
+本报告只回答一个工程问题：TCP 抓包分析在解析完成前后，哪些报文数据必须保留、哪些应按需读取、哪些可在完成状态分析后释放。竞品功能属于 PRODUCT-CAPABILITY / REPOSITORY-CANDIDATE，不能据此推断用户需求规模。来源在 2026-12-02 检查。
+
+## 成熟工具观察
+
+### Arkime：会话检索与分页访问
+
+Arkime Sessions API 的 `/api/sessions` 接受常用 SessionsQuery 参数，明确提供 `length`（返回条数）和 `start`（分页偏移），并支持请求指定返回字段。官方 API 还将 sessions、CSV、PCAP 导出等作为独立访问路径。
+
+可借鉴：列表访问契约应明确 page window、total/filtered count 和所需字段；不要让 UI 下载完整结果再本地切片。后续 NetParse P0-B 可以用更轻的临时 SQLite/JSONL 存储实现同类合同，而不是引入 Arkime 的 OpenSearch 集群。
+
+来源：
+- https://arkime.com/apiv3 （Sessions API、SessionsQuery 的 start/length/fields）
+- https://arkime.com/learn （官方 API 文档入口）
+
+### TShark / Wireshark：摘要与详细解码的分离
+
+TShark 官方 man page 支持读取已保存 capture，并将解码结果写入 stdout 或文件；`-T fields` 可按字段输出，而不是必须为 UI 构造每包完整层级 field tree。Wireshark 同时提供丰富的逐帧字段树供深入检查。
+
+可借鉴：packet list 与 packet detail 是两个不同消费者。列表只需要稳定摘要；用户选中某帧后，再从原始抓包读取那一帧并解码详细字段。NetParse PR #11 已采用本地 File slice + stateless packet-detail endpoint，本轮不重复开发 TShark dissector。
+
+来源：
+- https://www.wireshark.org/docs/man-pages/tshark
+- https://www.wireshark.org/docs/wsug_html_chunked/ChAdvReassemblySection
+
+### GoPacket：reader 与 packet buffer 生命周期
+
+GoPacket pcapgo 支持 PCAP/PCAPNG reader，提供普通 packet read 与 ZeroCopyReadPacketData。Zero-copy 读取降低分配，但返回数据会与 reader 的复用缓冲区生命周期绑定，不能假设数据在下一次读取后仍有效。
+
+可借鉴：只有消费者同步完成、或已将跨包/跨 flow 所需数据复制到自有缓冲区后，才可复用底层读缓冲。NetParse full TCP stream 在分析阶段仍要访问 payload，因此 PR #14 不做 zero-copy buffer reuse；只缩短 decoded object 和不必要字段树的生命周期。
+
+来源：
+- https://github.com/google/gopacket/blob/master/pcapgo/read.go
+- https://github.com/google/gopacket/blob/master/pcapgo/doc.go
+
+### PcapPlusPlus：乱序片段与 closed-flow cleanup 独立管理
+
+PcapPlusPlus TcpReassemblyConfiguration 分开暴露 closedConnectionDelay、maxNumToClean 与 maxOutOfOrderFragments。文档明确指出 maxOutOfOrderFragments 默认 0 表示 unlimited；connection 关闭后会保留一段时间，以便处理 FIN/RST 之后到达的报文。
+
+可借鉴：后续 P0-C 必须分别设 per-flow/global OOO 与 interval 限额、closed-flow grace/cleanup；不能复制成熟库的无限量默认值，也不能在 FIN/RST 时立刻清掉所有证据。该点不属于本轮 P0-A 的实现范围。
+
+来源：
+- https://pcapplusplus.github.io/api-docs/next/structpcpp_1_1_tcp_reassembly_configuration.html
+- https://pcapplusplus.github.io/api-docs/next/_tcp_reassembly_8h.html
+- https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/header/TcpReassembly.h
+
+## NetParse 当前实际差距
+
+- PR #13 已把上传入口改为 file-backed reader，但 session analysis 前仍会保留 capture 内所有 ParsedPacket。
+- PR #11/#12 已把 detail tree 移出 on-demand 列表响应，并把 UI DOM 列表限制为 200 行；但 200 行分页不是 server-side paging。
+- 100 MiB 报告仍约 97,977,988 B，packet summary 约 80,589,778 B；峰值 RSS 约 928,370,688 B（PR #13 同 SHA 基线）。
+- TCP session analysis 需要 TCP/IP metadata、diagnostics、frame index/time 与 payload 生命周期；stream analysis 需要在完成重组前保留 payload。UI summary 只需其子集。
+
+## P0-A 最小决策：PacketSessionFact
+
+PR #14： https://github.com/yqh-core/netparse-ops-lab/pull/14
+
+- inline 模式继续使用完整 ParsedPacket，不改变默认字段树合同。
+- on-demand 模式解码当前帧后立即转换成轻量 PacketSessionFact，不把 FieldNode list、frame_hex、payload_hex 的空字段外壳保留在 capture-wide list 中。
+- PacketSessionFact 保留 session/stream 所需的 index、timestamp、capture metadata、protocol stack、summary、diagnostics、TCP/IP/transport metadata、error 和 payload。
+- payload 在 analyze_sessions/analyze_streams 期间保留，完成后释放。
+- sessions 的 Window Scale 派生字段仍写入 TCP metadata；仅当 packet 对象存在 fields sink 时才附加 FieldNode，on-demand detail 由用户选中后重新解码。
+- 关联/会话分析完成后，TCP/IP/transport dict 原位裁剪为 summary 所需字段，并由 report 直接引用；不再新建一份 dict projection。
+
+## 必须通过的反证与验收
+
+1. 同一样本 inline 与 on-demand 的 sessions / findings / stream_analysis 逐值一致。
+2. full 模式 payload 在 session/stream analysis 前可访问；analysis 完成后被释放。
+3. diagnostics_only 不保留 payload，sequence diagnostics 保持既有行为。
+4. packet summary 与 fact 的 TCP/IP/transport dict、protocol stack 是相同对象引用，证明没有第二份投影 copy；HTTP JSON 内容仍与基线字段合同一致。
+5. 单帧按需详情能重新解码出与 inline 的字段 ID、raw_hex、Window Scale 派生值一致。
+6. Python 3.10–3.13 full suite、Node syntax、TShark Golden、Project Integrity/plaintext guard 通过。
+7. 相同 SHA 的 10/100 MiB 真实 batch API benchmark 必须报告 RSS、elapsed、packets/s、report bytes、session/findings/correlation/stream parity。对象设计变化不等于已经获得比例确定的 RSS 收益。
+
+## 不在本次范围
+
+Server-side paging、analysis ID/TTL/temp storage、per-flow/global resource caps、offline/live lifecycle、TShark cancel/reap/soak 均仍是后续 P0。500 MiB 仍不支持；本报告不作生产就绪声明。
