@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import math
 import resource
 import statistics
 import time
@@ -19,6 +20,10 @@ from fastapi import UploadFile
 import netparse.api as api
 from netparse.report_store import PacketReportStore
 from tools.tcp_scale_poc import write_pcap
+
+
+MAX_FULL_EXPORT_SECONDS = 60.0
+EXPORT_CHUNK_TARGET_BYTES = 16 * 1024
 
 
 def rss_bytes() -> int:
@@ -47,16 +52,18 @@ async def run_analysis(capture: Path):
         )
 
 
-async def run_export(analysis_id: str, output_path: Path) -> int:
+async def run_export(analysis_id: str, output_path: Path) -> tuple[int, int]:
     response = api.export_analysis_report(analysis_id)
     byte_count = 0
+    chunk_count = 0
     with output_path.open("wb") as output:
         async for chunk in response.body_iterator:
             if isinstance(chunk, str):
                 chunk = chunk.encode("utf-8")
             output.write(chunk)
             byte_count += len(chunk)
-    return byte_count
+            chunk_count += 1
+    return byte_count, chunk_count
 
 
 async def main(args) -> int:
@@ -102,7 +109,7 @@ async def main(args) -> int:
         page_latency_median_ms = statistics.median(page_latencies)
 
         export_started = time.perf_counter()
-        export_bytes = await run_export(analysis_id, export_path)
+        export_bytes, export_chunk_count = await run_export(analysis_id, export_path)
         export_elapsed = time.perf_counter() - export_started
         with export_path.open("rb") as stream:
             stream.seek(-1, 2)
@@ -138,6 +145,9 @@ async def main(args) -> int:
             "export": {
                 "full_json_bytes": export_bytes,
                 "elapsed_seconds": round(export_elapsed, 6),
+                "response_chunk_count": export_chunk_count,
+                "maximum_allowed_chunk_count": max(100, math.ceil(export_bytes / EXPORT_CHUNK_TARGET_BYTES) + 100),
+                "time_gate_seconds": MAX_FULL_EXPORT_SECONDS,
                 "peak_rss_after_export_bytes": rss_bytes(),
                 "valid_json_close_byte": last_byte.decode("ascii"),
                 "spooled_path": str(export_path),
@@ -152,6 +162,16 @@ async def main(args) -> int:
         output = args.output_dir / "server-paging-benchmark.json"
         output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=2))
+        if export_elapsed > MAX_FULL_EXPORT_SECONDS:
+            raise SystemExit(f"Full JSON export took {export_elapsed:.3f}s; gate is {MAX_FULL_EXPORT_SECONDS:.1f}s")
+        max_chunks = max(100, math.ceil(export_bytes / EXPORT_CHUNK_TARGET_BYTES) + 100)
+        if export_chunk_count > max_chunks:
+            raise SystemExit(f"Full JSON export emitted {export_chunk_count} chunks; gate is {max_chunks}")
+        expected_page_counts = [min(200, max(0, int(initial["total_packets"]) - offset)) for offset in (0, 200, 400, 600, 800)]
+        if page_counts != expected_page_counts:
+            raise SystemExit(f"Unexpected server page row counts: {page_counts}; expected {expected_page_counts}")
+        if first_page_count != min(200, int(initial["total_packets"])):
+            raise SystemExit(f"Initial page has {first_page_count} rows; expected {min(200, int(initial['total_packets']))}")
         return 0
     finally:
         if analysis_id:

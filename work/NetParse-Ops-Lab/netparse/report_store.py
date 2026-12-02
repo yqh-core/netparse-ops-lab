@@ -375,7 +375,7 @@ class PacketReportStore:
             return report
 
     def iter_export(self, analysis_id: str) -> Iterator[bytes]:
-        """Stream complete JSON while reading packet summary rows in bounded pages."""
+        """Stream complete JSON with bounded SQLite reads and coalesced response chunks."""
         encoder = json.JSONEncoder(ensure_ascii=False, separators=(",", ":"))
         with self._lock:
             entry = self._entry(analysis_id)
@@ -386,6 +386,27 @@ class PacketReportStore:
             if not row:
                 raise ReportStoreError("Analysis report is not finalized")
             report = json.loads(row[0])
+
+        def packet_json_rows(capture_index: int) -> Iterator[str]:
+            # Keyset pagination uses the (capture_index, packet_index) primary key.
+            # Each read is protected by the registry lock, but no lock is held
+            # while the ASGI/HTTP response consumer is receiving packet bytes.
+            last_packet_index = -1
+            while True:
+                with self._lock:
+                    entry = self._entry(analysis_id)
+                    rows = entry.connection.execute(
+                        "SELECT packet_index, packet_json FROM packets "
+                        "WHERE capture_index=? AND packet_index>? "
+                        "ORDER BY packet_index LIMIT 1000",
+                        (capture_index, last_packet_index),
+                    ).fetchall()
+                    entry.last_access = time.time()
+                if not rows:
+                    break
+                for packet_index, packet_json in rows:
+                    last_packet_index = int(packet_index)
+                    yield packet_json
 
         def emit(value: Any, capture_index: int | None = None) -> Iterator[bytes]:
             if isinstance(value, dict):
@@ -405,27 +426,13 @@ class PacketReportStore:
                             yield from emit(capture, index)
                         yield b"]"
                     elif key == "packets" and capture_index is not None and isinstance(child, list):
-                        # Export with one ordered SQLite cursor, not repeated OFFSET
-                        # page queries. OFFSET gets progressively slower on large
-                        # reports; this cursor keeps the scan linear and bounded.
                         yield b"["
-                        with self._lock:
-                            entry = self._entry(analysis_id)
-                            cursor = entry.connection.execute(
-                                "SELECT packet_json FROM packets "
-                                "WHERE capture_index=? ORDER BY packet_index",
-                                (capture_index,),
-                            )
-                            first_packet = True
-                            while True:
-                                rows = cursor.fetchmany(1000)
-                                if not rows:
-                                    break
-                                for (packet_json,) in rows:
-                                    if not first_packet:
-                                        yield b","
-                                    first_packet = False
-                                    yield packet_json.encode("utf-8")
+                        first_packet = True
+                        for packet_json in packet_json_rows(capture_index):
+                            if not first_packet:
+                                yield b","
+                            first_packet = False
+                            yield packet_json.encode("utf-8")
                         yield b"]"
                     else:
                         yield from emit(child, capture_index)
@@ -436,12 +443,23 @@ class PacketReportStore:
                     if index:
                         yield b","
                     yield from emit(child, capture_index)
-                yield b"]"
             else:
                 yield encoder.encode(value).encode("utf-8")
 
         capture_context = None if isinstance(report.get("captures"), list) else 0
-        yield from emit(report, capture_context)
+        # Starlette adapts synchronous iterators through a thread pool. Yielding
+        # one HTTP chunk per packet creates tens of thousands of scheduler hops
+        # for large captures. Coalesce fragments to a bounded 64 KiB response
+        # buffer; this bounds chunk count without materializing the full report.
+        chunk_target_bytes = 64 * 1024
+        pending = bytearray()
+        for fragment in emit(report, capture_context):
+            pending.extend(fragment)
+            if len(pending) >= chunk_target_bytes:
+                yield bytes(pending)
+                pending.clear()
+        if pending:
+            yield bytes(pending)
 
     def validate(self, analysis_id: str) -> None:
         with self._lock:
