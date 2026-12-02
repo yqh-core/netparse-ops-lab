@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import os
 import secrets
-import shutil
 import sqlite3
 import tempfile
 import threading
@@ -33,6 +32,7 @@ class _Entry:
     created_at: float
     last_access: float
     pending_rows: int = 0
+    completed: bool = False
 
 
 class PacketReportStore:
@@ -87,7 +87,7 @@ class PacketReportStore:
         if entry is None:
             raise KeyError("Analysis report expired or does not exist")
         now = time.time()
-        if now - entry.last_access > ANALYSIS_TTL_SECONDS:
+        if entry.completed and now - entry.last_access > ANALYSIS_TTL_SECONDS:
             self._delete_locked(analysis_id)
             raise KeyError("Analysis report expired or does not exist")
         entry.last_access = now
@@ -109,10 +109,18 @@ class PacketReportStore:
         now = time.time()
         expired = [
             key for key, entry in self._entries.items()
-            if now - entry.last_access > ANALYSIS_TTL_SECONDS
+            if entry.completed and now - entry.last_access > ANALYSIS_TTL_SECONDS
         ]
         for key in expired:
             self._delete_locked(key)
+        # Recover abandoned files left by a crashed previous process after their TTL.
+        known_paths = {entry.path.resolve() for entry in self._entries.values()}
+        for path in self.root.glob("*.sqlite3"):
+            try:
+                if path.resolve() not in known_paths and now - path.stat().st_mtime > ANALYSIS_TTL_SECONDS:
+                    path.unlink(missing_ok=True)
+            except OSError:
+                continue
 
     def _flush_locked(self, entry: _Entry) -> None:
         entry.connection.commit()
@@ -142,7 +150,7 @@ class PacketReportStore:
                self._total_size_locked() > STORE_MAX_BYTES):
             candidates = [
                 (key, entry) for key, entry in self._entries.items()
-                if key != current_id
+                if key != current_id and entry.completed
             ]
             if not candidates:
                 if current is not None:
@@ -157,7 +165,10 @@ class PacketReportStore:
         with self._lock:
             self._reap_locked()
             while len(self._entries) >= STORE_MAX_ACTIVE:
-                oldest_id = min(self._entries, key=lambda key: self._entries[key].last_access)
+                completed = [key for key, entry in self._entries.items() if entry.completed]
+                if not completed:
+                    raise ReportStoreError("Too many analyses are already in progress")
+                oldest_id = min(completed, key=lambda key: self._entries[key].last_access)
                 self._delete_locked(oldest_id)
             analysis_id = secrets.token_urlsafe(24)
             path = self.root / f"{analysis_id}.sqlite3"
@@ -216,6 +227,7 @@ class PacketReportStore:
             entry.pending_rows += 1
             if entry.pending_rows >= 500:
                 self._flush_locked(entry)
+                self._enforce_global_limits_locked(analysis_id)
 
     def save_report(self, analysis_id: str, report: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
@@ -256,6 +268,7 @@ class PacketReportStore:
                 (str(time.time()),),
             )
             self._flush_locked(entry)
+            entry.completed = True
             self._enforce_global_limits_locked(analysis_id)
             return self.load_report(analysis_id)
 
