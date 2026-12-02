@@ -183,3 +183,14 @@ The latest PR documentation/state HEAD `cb6fd7a7c0977b2ecd0ba249618aebba0458e42e
 - Active-export pinning code is included and tests passed: TTL, explicit close and LRU cannot physically remove a report DB while an export holds a reference; pending cleanup runs after the final export releases.
 
 Boundary remains unchanged: 17.58 MB first response (needs future component-size attribution), process-local SQLite, no raw PCAP/payload persistence, no parser-internal memory boundedness claim, no 500 MiB support.
+
+
+## 6. Executable adversarial interval baseline (TCP-RESOURCE-01)
+
+The deterministic harness `work/NetParse-Ops-Lab/tools/benchmark_tcp_interval_complexity.py` measures current Full and Diagnostics-only production functions. It reports median wall time, semantic summaries, corpus hashes and N-to-2N scaling exponents for ordered, reverse-disjoint, fixed-seed shuffled, sparse-range and overlap-heavy traffic.
+
+It deliberately defines **no hard latency threshold** and changes no production data structure. RSS is process high-water and cumulative across cases, not a per-case comparison. After P0-B merge, run:
+```bash
+python tools/benchmark_tcp_interval_complexity.py --sizes 1000 2000 4000 8000 16000 --repeats 3 --output artifacts/tcp-interval-complexity/baseline.json
+```
+The matching `tests/test_tcp_interval_adversarial.py` freezes reverse-order, sparse-gap and overlap/first-captured-byte semantics. Do not infer production O(n²) failure from source alone; compare the current list index with block-sorted and balanced-tree candidates only after same-runner evidence.

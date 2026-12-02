@@ -118,3 +118,6 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 
 - [TCP 资源预算与生命周期竞品复核](research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md)：当前 Full/Diagnostics-only 状态对象盘点、Linux/GoPacket/PcapPlusPlus/Wireshark/Arkime 对照、逆序区间复杂度风险、TCP-RESOURCE-01 预算/不完整证据及验收。
+
+
+- [TCP 资源治理对抗区间基准](research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md)：固定 seed 的 reverse-disjoint/random/sparse/overlap benchmark 与语义冻结测试；当前只量测，不提前引入替代索引。

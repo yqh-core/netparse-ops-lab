@@ -138,7 +138,7 @@
     "current_milestone": "TCP-SCALE-POC-01 · TCP P0-B true server-side packet paging",
     "current_work_package": "TCP-PAGE-01",
     "current_work_package_status": "TCP-PAGE-01 code, lifecycle and performance acceptance PASS. Latest tested PR head cb6fd7a: Parser CI 46908537510 and Project Integrity 46908537590 both success. Four Python versions each 182 passed/2 skipped; JS syntax, TShark Golden, 10 MiB modes, selected-frame, near-limit 100 MiB, server-side paging/full export and same-run A/B all pass. Final A/B RSS -2.3296%, elapsed +0.2416% (within 15%), report bytes unchanged, parity true. A state-only sync commit is being written; recheck its workflows and exact PR head before merge.",
-    "next_action": "1) Verify latest state-only sync commit Parser CI + Project Integrity and exact PR head. 2) Merge PR #15 with expected_head_sha if clean, then verify merge commit, main head and main CI. 3) Begin TCP-RESOURCE-01 from docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md: per-flow/global payload and metadata budgets, adversarial reverse-order interval complexity, active-flow caps and explicit incomplete evidence. 4) Then TCP-LIFECYCLE-01. TCP only; no WSL; 500 MiB unsupported.",
+    "next_action": "1) Finish Parser CI run 46909791604 current A/B step and confirm Project Integrity 46909791607 for exact PR #15 head a900704. 2) Merge PR #15 with expected_head_sha and verify main CI. 3) Reconcile feat/tcp-resource-01-2026-12-02 with merged main; run baseline interval benchmark sizes 1000/2000/4000/8000/16000, Full + Diagnostics-only, fixed seed, 3 repeats. 4) Compare block-sorted and balanced-tree candidates on identical corpus SHA and semantic parity. 5) Implement measured per-flow/global resource budgets and explicit incomplete evidence. TCP only; no WSL; 500 MiB unsupported.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -224,11 +224,11 @@
       "TCP-SCALE-POC-01": "PR #11/#12/#13/#14 merged; PR #15 TCP-PAGE-01 remains open pending latest-head final A/B check. TCP only.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
       "TCP-PAGE-01": "CODE_AND_BENCHMARK_PASS — cb6fd7a Parser CI 46908537510 + Project Integrity 46908537590 + full 100MiB benchmark all success; state-only sync commit must be checked then merge.",
-      "TCP-RESOURCE-01": "RESEARCH_DESIGN_READY — after P0-B merge; per-flow/global state budgets, reverse-order complexity, active-flow caps, incomplete evidence.",
+      "TCP-RESOURCE-01": "PREPARATION_BRANCH_CREATED — adversarial interval complexity harness and semantic tests added on feat/tcp-resource-01-2026-12-02; production changes/PR gated on TCP-PAGE-01 merge.",
       "TCP-LIFECYCLE-01": "BACKLOG_AFTER_TCP-RESOURCE-01"
     },
     "latest_session_memo": "docs/conversations/2026-12-02_TCP_server_side_paging_implementation.md",
-    "latest_sync_commit": "cb6fd7a7c0977b2ecd0ba249618aebba0458e42e",
+    "latest_sync_commit": "a900704edb7a28da75dce9560c2c2b74154a86da",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -803,7 +803,8 @@
         "prior_offset_export_seconds": 138.667391,
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
-    }
+    },
+    "latest_session_result": "Prepared TCP-RESOURCE-01 branch from exact PR #15 head a900704; added deterministic adversarial benchmark and semantic tests for reverse-disjoint, sparse-range and overlap-heavy traffic. No production interval data structure or numeric limits changed. This branch is not a PR until P0-B merge."
   },
   "project_controls": {
     "source_of_truth_order": [
