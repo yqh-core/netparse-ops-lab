@@ -332,6 +332,8 @@ class PacketReportStore:
                 "capture_index": capture_index,
                 "offset": offset,
                 "limit": limit,
+                "search": search,
+                "protocol": protocol,
                 "total_count": total_count,
                 "filtered_count": filtered_count,
                 "has_previous": offset > 0 and filtered_count > 0,
