@@ -414,7 +414,8 @@ class PacketReportStore:
             else:
                 yield encoder.encode(value).encode("utf-8")
 
-        yield from emit(report, None)
+        capture_context = None if isinstance(report.get("captures"), list) else 0
+        yield from emit(report, capture_context)
 
     def validate(self, analysis_id: str) -> None:
         with self._lock:
