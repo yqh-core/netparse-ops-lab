@@ -176,30 +176,44 @@ async function renderPackets(){
  const query=$('search').value.trim(),filter=$('protoFilter').value;
  const root=$('packetList'),pager=$('packetPager');
  if(cap.packet_paging?.server_side&&analysis.analysis_id){
-  const token=++packetRequestToken;
-  root.innerHTML=`<div class="empty">${esc(t('loading'))}</div>`;
-  pager.innerHTML='';
+  const expectedOffset=packetPage*PACKET_PAGE_SIZE;
+  const expectedSearch=query.toLowerCase();
+  const expectedProtocol=filter.toUpperCase();
+  const paging=cap.packet_paging||{};
+  const cacheMatches=Array.isArray(cap.packets)
+   &&Number(paging.offset||0)===expectedOffset
+   &&String(paging.search||'')===expectedSearch
+   &&String(paging.protocol||'ALL')===expectedProtocol;
+  let result,token=null;
   try{
-   const params=new URLSearchParams({offset:String(packetPage*PACKET_PAGE_SIZE),limit:String(PACKET_PAGE_SIZE),search:query,protocol:filter});
-   const url='/api/analysis/'+encodeURIComponent(analysis.analysis_id)+'/captures/'+activeCapture+'/packets?'+params.toString();
-   const response=await fetch(url);
-   if(!response.ok)throw new Error((await response.text()).slice(0,1000));
-   const result=await response.json();
-   if(token!==packetRequestToken||!analysis||analysis.captures[activeCapture]!==cap)return;
-   cap.packets=result.packets||[];
-   cap.packet_paging={...cap.packet_paging,...result};
+   if(cacheMatches){
+    result={...paging,packets:cap.packets};
+   }else{
+    token=++packetRequestToken;
+    root.innerHTML=`<div class="empty">${esc(t('loading'))}</div>`;
+    pager.innerHTML='';
+    const params=new URLSearchParams({offset:String(expectedOffset),limit:String(PACKET_PAGE_SIZE),search:query,protocol:filter});
+    const url='/api/analysis/'+encodeURIComponent(analysis.analysis_id)+'/captures/'+activeCapture+'/packets?'+params.toString();
+    const response=await fetch(url);
+    if(!response.ok)throw new Error((await response.text()).slice(0,1000));
+    result=await response.json();
+    if(token!==packetRequestToken||!analysis||analysis.captures[activeCapture]!==cap)return;
+    cap.packets=result.packets||[];
+    cap.packet_paging={...cap.packet_paging,...result};
+   }
+   const packets=result.packets||[];
    const count=result.filtered_count,totalPages=Math.max(1,Math.ceil(count/PACKET_PAGE_SIZE));
    if(packetPage>=totalPages&&packetPage>0){packetPage=totalPages-1;return renderPackets();}
-   if(cap.packets.length){if(activePacket<0||activePacket>=cap.packets.length)activePacket=0;}
+   if(packets.length){if(activePacket<0||activePacket>=packets.length)activePacket=0;}
    else activePacket=-1;
-   const start=Number(result.offset||0),end=start+cap.packets.length;
-   root.innerHTML=cap.packets.map((p,i)=>`<button class='packet ${i===activePacket?'active':''}' data-index='${i}'><div class='packet-top'><span>#${p.index} · ${new Date(p.timestamp*1000).toLocaleString()}</span><span>${p.captured_len} B</span></div><div class='packet-main'>${esc(p.summary)}</div><div class='packet-sub'>${esc(p.protocol_stack.join(' › '))}</div></button>`).join('')||`<div class='empty'>${esc(t('noPacket'))}</div>`;
+   const start=Number(result.offset||0),end=start+packets.length;
+   root.innerHTML=packets.map((p,i)=>`<button class='packet ${i===activePacket?'active':''}' data-index='${i}'><div class='packet-top'><span>#${p.index} · ${new Date(p.timestamp*1000).toLocaleString()}</span><span>${p.captured_len} B</span></div><div class='packet-main'>${esc(p.summary)}</div><div class='packet-sub'>${esc(p.protocol_stack.join(' › '))}</div></button>`).join('')||`<div class='empty'>${esc(t('noPacket'))}</div>`;
    pager.innerHTML=count?`<span class='packet-pager-info'>${esc(t('packetPageInfo')(packetPage+1,totalPages,start+1,end,count))}</span><div class='packet-pager-actions'><button class='btn' id='packetPrev' ${packetPage===0?'disabled':''}>${esc(t('packetPrev'))}</button><button class='btn' id='packetNext' ${packetPage>=totalPages-1?'disabled':''}>${esc(t('packetNext'))}</button></div>`:'';
    if(count){$('packetPrev').addEventListener('click',()=>changePacketPage(packetPage-1));$('packetNext').addEventListener('click',()=>changePacketPage(packetPage+1));}
    root.querySelectorAll('[data-index]').forEach(b=>b.addEventListener('click',()=>{activePacket=Number(b.dataset.index);root.querySelectorAll('[data-index]').forEach(x=>x.classList.toggle('active',x===b));renderDetail()}));
    renderDetail();
   }catch(error){
-   if(token!==packetRequestToken)return;
+   if(token!==null&&token!==packetRequestToken)return;
    root.innerHTML=`<div class="notice">${esc(t('loadError'))}: ${esc(error.message||String(error))}</div>`;
   }
   return;
