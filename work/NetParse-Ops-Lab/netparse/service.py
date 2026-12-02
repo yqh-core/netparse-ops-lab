@@ -6,7 +6,7 @@ from .triage import scenario_catalog
 import hashlib
 from . import __version__
 from .field_schema import TCP_FIELD_SCHEMA_VERSION
-from .models import CapturePacket, FieldNode
+from .models import CapturePacket, FieldNode, PacketSessionFact
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -64,39 +64,57 @@ class _HashingReader:
 
 
 def _packet_summary_dict(packet) -> dict:
-    """Compact packet-list record; full fields are decoded only for a selected frame."""
+    """Build a compact list row; on-demand facts donate their dictionaries in place."""
     def pick(source, keys):
         if not source:
             return None
         return {key: source[key] for key in keys if key in source}
 
+    def retain_in_place(source, keys):
+        if not source:
+            return None
+        allowed = set(keys)
+        for key in tuple(source):
+            if key not in allowed:
+                del source[key]
+        return source
+
+    is_fact = isinstance(packet, PacketSessionFact)
     diagnostic_counts = {}
     capture_warnings = []
     for item in packet.diagnostics:
         diagnostic_counts[item.severity] = diagnostic_counts.get(item.severity, 0) + 1
         if item.code == "CAPTURE_METADATA":
             capture_warnings.append(item.detail)
+
+    tcp_keys = (
+        "src_port", "dst_port", "seq", "ack", "flags", "window_raw",
+        "window_effective", "window_scale_shift", "payload_length",
+        "checksum_status", "header_length",
+    )
+    ip_keys = (
+        "src", "dst", "version", "ttl", "protocol", "total_length",
+        "header_length", "identification", "flags", "fragment_offset",
+    )
+    transport_keys = ("src_port", "dst_port", "length", "payload_length", "checksum_status")
+    # TCP decoder intentionally aliases packet.transport to packet.tcp. Build the
+    # smaller transport projection before trimming the retained TCP dictionary;
+    # otherwise in-place TCP compaction would erase the transport-only length.
+    transport_summary = pick(packet.transport, transport_keys)
+    tcp_summary = retain_in_place(packet.tcp, tcp_keys) if is_fact else pick(packet.tcp, tcp_keys)
     return {
         "index": packet.index, "timestamp": packet.timestamp,
         "captured_len": packet.captured_len, "original_len": packet.original_len,
         "link_type": packet.link_type, "interface_id": packet.interface_id,
         "data_offset": packet.data_offset,
-        "protocol_stack": list(packet.protocol_stack), "summary": packet.summary,
+        "protocol_stack": packet.protocol_stack if is_fact else list(packet.protocol_stack),
+        "summary": packet.summary,
         "fields": [], "diagnostics": [],
         "diagnostics_count": len(packet.diagnostics),
         "diagnostics_by_severity": diagnostic_counts,
-        "tcp": pick(packet.tcp, (
-            "src_port", "dst_port", "seq", "ack", "flags", "window_raw",
-            "window_effective", "window_scale_shift", "payload_length",
-            "checksum_status", "header_length",
-        )),
-        "ip": pick(packet.ip, (
-            "src", "dst", "version", "ttl", "protocol", "total_length",
-            "header_length", "identification", "flags", "fragment_offset",
-        )),
-        "transport": pick(packet.transport, (
-            "src_port", "dst_port", "length", "payload_length", "checksum_status",
-        )),
+        "tcp": tcp_summary,
+        "ip": retain_in_place(packet.ip, ip_keys) if is_fact else pick(packet.ip, ip_keys),
+        "transport": transport_summary,
         "payload_hex": "", "frame_hex": "", "frame_hex_truncated": True,
         "error": packet.error, "capture_warnings": capture_warnings,
         "detail_available": True, "details_loaded": False,
@@ -133,6 +151,7 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
             packet.fields.clear()
             packet.frame_hex = ""
             packet.payload_hex = ""
+            packet = PacketSessionFact.from_parsed(packet)
         parsed.append(packet)
         capture_packet.data = b""
 
@@ -140,12 +159,12 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         capture_sha256 = hashing_reader.hexdigest()
     sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
     if packet_detail_mode == "on_demand":
-        # Session analysis may append one derived Window Scale node per packet.
-        # No packet-level field tree or preview is retained in the summary response.
+        # Stream/session analysis is complete. Release retained payload bytes before
+        # packet-summary projection; facts have no field tree or frame preview attrs.
         for packet in parsed:
-            packet.fields.clear()
-            packet.frame_hex = ""
-            packet.payload_hex = ""
+            fields = getattr(packet, "fields", None)
+            if fields is not None:
+                fields.clear()
             packet.payload_bytes = b""
     for session in sessions:
         session["capture_point"] = capture_point

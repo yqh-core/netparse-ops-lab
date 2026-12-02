@@ -4,17 +4,14 @@
 
 我们先研究开源社区、论坛和 GitHub 上用户实际遇到的问题，再核验成熟工具已经具备的能力，只补足真实存在的整合缺口，不重复造轮子。当前 TCP 规模 POC 已执行：10/100 MiB 的 Python/TShark 报文与会话计数一致；500 MiB 时 Python 全量内存路径在 6 GB 地址空间限制下 MemoryError。发现级对照覆盖 1,667 条连接，仍有 197 个规则差异和 30 个抓包盲点；重复 ACK 基础规则已按 RFC 5681 窄幅修正并通过 CI；现场逐帧归因尚待重跑。
 
-## ⚠️ 仓库明文纪律（硬性）
+## 仓库文本完整性与 GitHub 远程工作流
 
-宿主装有企业文档透明加密（Esafenet Cobra DocGuard）：**在 Windows NTFS 上写出的文档类文件会落盘成密文**，一旦提交，GitHub 上的仓库内容就是不可读的。
+本仓库曾发生企业透明加密导致文档提交后不可读的问题，历史事件与字节级守卫口径见 [docs/22](docs/22_仓库明文与WSL工作纪律.md)。当前会话采用 **GitHub 原生远程工作流**：直接在 GitHub 上创建工作分支、写入 Git 对象、提交并创建 PR，不要求 WSL，也不在 Windows NTFS 本地工作区写仓库文件。
 
-因此本仓库的硬性纪律是：
-
-1. **所有研发在 WSL（ext4）内进行**，工作面 `~/work/netparse-ops-lab`；Windows 侧副本只读。
-2. **提交前必须过明文守卫**：`python3 scripts/check_encrypted_artifacts.py` 退出码非 0 禁止提交（CI 同款守卫）。
-3. `git add/commit/push` 一律在 WSL 内执行。
-
-背景、判定口径与历史密文恢复来源：[docs/22_仓库明文与WSL工作纪律.md](docs/22_仓库明文与WSL工作纪律.md)
+- 所有代码变更先进入独立分支和 PR，不直接写入 main。
+- 每个 PR 必须通过 Project Integrity 的 JSON 校验和明文/加密文件守卫，以及 Parser CI 的完整测试、Golden 和基准门禁。
+- 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
+- 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
 ## 当前工作
 
@@ -68,3 +65,8 @@ Current work remains TCP-only: next reduce packet-summary response data, then se
 ### TCP file-backed upload ingress (PR #13 merged 2026-12-02)
 
 Merged as `7dc83690389594c17d48f2bd43d8b01d6b2f5035`. The API passes `UploadFile.file` directly to the parser; classic PCAP records and PCAPNG blocks are read incrementally; SHA-256 is calculated in the same parse pass without a second whole-file read. Python 3.10–3.13, TShark Golden sample replay, Project Integrity and 10/100 MiB benchmark gates passed. On the same 104,857,572-byte capture (82,578 packets, 66 sessions), report JSON remains 97,977,988 B, but peak RSS fell from 1,033,506,816 B to 928,370,688 B (-10.17%) with elapsed time increasing only 0.72% (21.544s to 21.700s). TShark was unavailable on the 100 MiB benchmark runner, so no large-capture TShark parity claim is made. ParsedPacket/session/payload retention and the 80.6 MB packet-summary response remain open; the current 200-row UI pager is DOM-only, not server-side paging. Research: `docs/research/file_backed_capture_ingestion_competitor_review_2026-12-02.md`; handoff: `docs/conversations/2026-12-02_TCP_file_backed_upload_ingress_and_competitor_review.md`.
+
+
+### TCP P0-A accepted (2026-12-02)
+
+PR #14: <https://github.com/yqh-core/netparse-ops-lab/pull/14>. On-demand mode now uses compact `PacketSessionFact` records; it retains payload only through stream analysis, then releases it; packet-summary metadata is reused without changing the response contract. Same-runner/same-SHA 100 MiB A/B against main: RSS 928,610,304→835,579,904 B (-10.0182%), elapsed 21.702593→21.509763 s (-0.8885%), report JSON remains 97,978,387 B, all packet/session/findings/stream/correlation/report-component parity true. Parser CI 46815221051 and Project Integrity 46815221102 passed. TShark was unavailable for the 100 MiB runner; no 500 MiB claim. Next TCP P0 is genuine server-side packet paging, not another DOM pager.

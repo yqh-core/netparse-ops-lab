@@ -211,26 +211,81 @@ def test_on_demand_packet_summary_and_selected_frame_detail_round_trip():
         assert decoded['tcp']['window_effective']==full_packet['tcp']['window_effective']
 
 
-def test_on_demand_mode_discards_all_packet_field_nodes_before_session_analysis(monkeypatch):
+def test_on_demand_uses_compact_session_facts_and_preserves_session_parity(monkeypatch):
     import netparse.service as service
+    from netparse.models import PacketSessionFact
 
     data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    inline=service.analyze_capture(data,packet_detail_mode='inline')
     observed={}
     original=service.analyze_sessions
 
     def inspect(parsed, **kwargs):
-        observed['field_counts_before_session_analysis']=[len(packet.fields) for packet in parsed]
+        observed['facts']=parsed
+        observed['is_fact']=[isinstance(packet,PacketSessionFact) for packet in parsed]
+        observed['has_field_tree']=[hasattr(packet,'fields') for packet in parsed]
+        observed['payload_lengths']=[len(packet.payload_bytes) for packet in parsed if packet.tcp]
         return original(parsed, **kwargs)
 
     monkeypatch.setattr(service,'analyze_sessions',inspect)
     report=service.analyze_capture(data,packet_detail_mode='on_demand')
-    assert observed['field_counts_before_session_analysis']
-    assert all(count==0 for count in observed['field_counts_before_session_analysis'])
+
     assert report['packet_detail_mode']=='on_demand'
+    assert all(observed['is_fact'])
+    assert not any(observed['has_field_tree'])
+    assert any(length>0 for length in observed['payload_lengths'])
+    assert report['sessions']==inline['sessions']
+
+    tcp_keys=('src_port','dst_port','seq','ack','flags','window_raw','window_effective',
+              'window_scale_shift','payload_length','checksum_status','header_length')
+    ip_keys=('src','dst','version','ttl','protocol','total_length','header_length',
+             'identification','flags','fragment_offset')
+    transport_keys=('src_port','dst_port','length','payload_length','checksum_status')
+    for summary,full_packet in zip(report['packets'],inline['packets']):
+        assert summary['index']==full_packet['index']
+        assert summary['timestamp']==full_packet['timestamp']
+        assert summary['captured_len']==full_packet['captured_len']
+        assert summary['original_len']==full_packet['original_len']
+        assert summary['link_type']==full_packet['link_type']
+        assert summary['interface_id']==full_packet['interface_id']
+        assert summary['data_offset']==full_packet['data_offset']
+        assert summary['protocol_stack']==full_packet['protocol_stack']
+        assert summary['summary']==full_packet['summary']
+        assert summary['tcp']==({k:v for k,v in full_packet['tcp'].items() if k in tcp_keys}
+                                if full_packet['tcp'] else None)
+        assert summary['ip']==({k:v for k,v in full_packet['ip'].items() if k in ip_keys}
+                               if full_packet['ip'] else None)
+        assert summary['transport']==({k:v for k,v in full_packet['transport'].items() if k in transport_keys}
+                                      if full_packet['transport'] else None)
+        expected_counts={}
+        capture_warnings=[]
+        for diagnostic in full_packet['diagnostics']:
+            severity=diagnostic['severity']
+            expected_counts[severity]=expected_counts.get(severity,0)+1
+            if diagnostic['code']=='CAPTURE_METADATA':
+                capture_warnings.append(diagnostic['detail'])
+        assert summary['diagnostics_count']==len(full_packet['diagnostics'])
+        assert summary['diagnostics_by_severity']==expected_counts
+        assert summary['capture_warnings']==capture_warnings
+        assert summary['error']==full_packet['error']
     assert all(packet['fields']==[] and packet['frame_hex']=='' and packet['payload_hex']==''
                for packet in report['packets'])
     assert all(packet['detail_available'] and not packet['details_loaded']
                for packet in report['packets'])
+
+    # The list response reuses each fact's already-decoded metadata dicts/layer list
+    # after session analysis, rather than allocating a second projected copy.
+    tcp_index=next(i for i,packet in enumerate(observed['facts']) if packet.tcp)
+    fact=observed['facts'][tcp_index]
+    summary=report['packets'][tcp_index]
+    assert summary['tcp'] is fact.tcp
+    assert summary['ip'] is fact.ip
+    assert summary['transport'] == {key: value for key, value in fact.transport.items()
+                                    if key in transport_keys}
+    assert summary['transport'] is not fact.transport
+    assert fact.tcp is fact.transport  # decoder's TCP transport metadata is intentionally aliased
+    assert summary['protocol_stack'] is fact.protocol_stack
+    assert fact.payload_bytes==b''  # released only after stream analysis finished
 
 
 def test_pcapng_frame_offsets_point_to_original_epb_and_spb_bytes():
