@@ -99,5 +99,6 @@ jobs:
         run: >
           python tools/compare_tcp_session_facts.py
           --baseline-root "$GITHUB_WORKSPACE/baseline/work/NetParse-Ops-Lab"
+          --baseline-ref "${{ github.event.pull_request.base.sha }}"
           --size-mib 100 --repeats 2 --timeout 900
           --output-dir /tmp/netparse-session-facts-ab
