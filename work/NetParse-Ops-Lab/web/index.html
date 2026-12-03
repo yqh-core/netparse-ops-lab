@@ -93,6 +93,15 @@ function scenarioMatches(f){const wanted=$('scenario').value||'all';return wante
 function endpointKey(endpoint){return endpoint?`${endpoint.ip}:${endpoint.port}`:''}
 function endpointValue(map,key){return map&&key!==''&&map[key]!==undefined?map[key]:null}
 function sessionHandshakeLabel(value){if(value==='complete')return t('handshakeComplete');return t('handshakePartial')}
+function captureLifecycleLabel(state){
+ const labels={
+  no_close_control_observed:lang==='zh'?'离线抓包结束：未观察到 FIN/RST（不代表连接仍开放）':'Offline capture ended: no FIN/RST observed (not proof the socket stayed open)',
+  half_close_observed:lang==='zh'?'仅观察到单向 FIN':'One-sided FIN observed',
+  both_fin_observed:lang==='zh'?'观察到双方 FIN':'FIN observed from both endpoints',
+  reset_observed:lang==='zh'?'观察到 RST':'RST observed'
+ };
+ return labels[state]||'';
+}
 function renderSessions(){
  const all=[];for(const cap of analysis.captures)for(const session of cap.sessions)all.push({...session,point:cap.capture_point,filename:cap.filename});
  const root=$('sessionList');if(!all.length){root.innerHTML=`<div class="empty">${esc(t('noSessions'))}</div>`;return}

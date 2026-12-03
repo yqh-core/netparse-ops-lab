@@ -2,7 +2,7 @@ from __future__ import annotations
 import argparse,json
 from pathlib import Path
 from .service import analyze_capture
-from .engines.tshark import available,parse_pdml,TSharkUnavailable
+from .engines.tshark import available,parse_pdml,TSharkUnavailable,TSharkExecutionTimeout
 
 def main():
     ap=argparse.ArgumentParser(prog="netparse",description="Ops-focused PCAP/PCAPNG protocol parser prototype")
@@ -19,7 +19,7 @@ def main():
         print(json.dumps({"python_reference_decoder":"available","tshark_available":available()},indent=2)); return
     if args.command=="tshark":
         try: result=parse_pdml(args.capture)
-        except TSharkUnavailable as e: ap.error(str(e))
+        except (TSharkUnavailable, TSharkExecutionTimeout) as e: ap.error(str(e))
     else:
         path=Path(args.capture)
         result=analyze_capture(path.read_bytes(),path.name,tcp_mode=args.tcp_mode)

@@ -3,7 +3,9 @@ from types import SimpleNamespace
 import pytest
 
 import netparse.engines.tshark as adapter
-from netparse.engines.tshark import available, TSharkUnavailable, parse_pdml
+from netparse.engines.tshark import (
+    available, TSharkUnavailable, TSharkExecutionTimeout, parse_pdml,
+)
 
 
 def test_tshark_adapter_reports_missing_dependency_cleanly(monkeypatch):
@@ -44,3 +46,37 @@ def test_tshark_adapter_searches_standard_windows_install_path(monkeypatch):
     monkeypatch.setattr(adapter.shutil, "which", lambda name: None)
     monkeypatch.setattr(adapter.os.path, "exists", lambda path: path == r"C:\Program Files\Wireshark\tshark.exe")
     assert adapter.find_executable() == r"C:\Program Files\Wireshark\tshark.exe"
+
+
+def test_tshark_pdml_timeout_is_a_readable_domain_error(monkeypatch):
+    import subprocess
+
+    monkeypatch.setattr(adapter, "find_executable", lambda: "tshark")
+
+    def timed_out(*args, **kwargs):
+        assert kwargs["timeout"] == 3
+        raise subprocess.TimeoutExpired(args[0], timeout=3)
+
+    monkeypatch.setattr(adapter.subprocess, "run", timed_out)
+    with pytest.raises(TSharkExecutionTimeout, match="PDML decode exceeded 3 seconds"):
+        parse_pdml("long-capture.pcap", timeout=3)
+
+
+def test_tshark_version_timeout_keeps_successful_pdml_result(monkeypatch):
+    import subprocess
+
+    xml = '<pdml><packet><proto name="frame"><field name="frame.number" show="1"/></proto></packet></pdml>'
+    calls = iter([
+        SimpleNamespace(returncode=0, stdout=xml, stderr=""),
+        subprocess.TimeoutExpired(["tshark", "--version"], timeout=10),
+    ])
+
+    def fake_run(*args, **kwargs):
+        return next(calls)
+
+    monkeypatch.setattr(adapter, "find_executable", lambda: "tshark")
+    monkeypatch.setattr(adapter.subprocess, "run", fake_run)
+
+    result = parse_pdml("sample.pcap")
+    assert len(result["packets"]) == 1
+    assert "version query timed out after 10 seconds" in result["tshark_version"]

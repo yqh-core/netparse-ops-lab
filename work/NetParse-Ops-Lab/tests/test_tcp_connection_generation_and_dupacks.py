@@ -238,3 +238,55 @@ def test_fin_capture_order_detection_handles_sequence_number_wraparound():
     assert "TCP_FIN_CAPTURE_ORDER_REVERSED" in codes
     assert "TCP_DATA_AFTER_FIN_CANDIDATE" not in codes
     assert session["fin_capture_order_reversed"] == [[4, 5]]
+
+
+def test_offline_capture_eof_without_fin_or_rst_is_not_reported_as_live_socket_open():
+    packets = complete_handshake(1, 1.0, 1000, 9000) + [
+        packet(4, 1.03, CLIENT, SERVER, 1001, 9001, flags=("ACK",), payload=b"GET /"),
+    ]
+    session = analyze_sessions(packets)[0]
+    lifecycle = session["capture_lifecycle"]
+
+    assert lifecycle["capture_mode"] == "offline_file"
+    assert lifecycle["boundary"] == "input_eof"
+    assert lifecycle["status"] == "no_close_control_observed"
+    assert lifecycle["network_socket_state"] == "not_inferable_from_capture_alone"
+    assert lifecycle["fin_senders"] == []
+    assert lifecycle["rst_senders"] == []
+    assert lifecycle["last_observed_packet_index"] == 4
+    assert "does not prove the live socket remained open" in lifecycle["interpretation"]
+    assert "TCP_FIN_CLOSE" not in [finding["code"] for finding in session["findings"]]
+    assert "TCP_RST_SEEN" not in [finding["code"] for finding in session["findings"]]
+
+
+def test_capture_lifecycle_distinguishes_half_close_and_both_fin_observed():
+    half_close_packets = complete_handshake(1, 1.0, 1000, 9000) + [
+        packet(4, 1.03, CLIENT, SERVER, 1001, 9001, flags=("FIN", "ACK")),
+    ]
+    both_fin_packets = half_close_packets + [
+        packet(5, 1.04, SERVER, CLIENT, 9001, 1002, flags=("FIN", "ACK")),
+    ]
+
+    half = analyze_sessions(half_close_packets)[0]["capture_lifecycle"]
+    both = analyze_sessions(both_fin_packets)[0]["capture_lifecycle"]
+
+    assert half["status"] == "half_close_observed"
+    assert half["fin_senders"] == [f"{CLIENT[0]}:{CLIENT[1]}"]
+    assert both["status"] == "both_fin_observed"
+    assert set(both["fin_senders"]) == {
+        f"{CLIENT[0]}:{CLIENT[1]}",
+        f"{SERVER[0]}:{SERVER[1]}",
+    }
+    assert both["network_socket_state"] == "not_inferable_from_capture_alone"
+
+
+def test_capture_lifecycle_prioritizes_observed_rst_over_fin_metadata():
+    packets = complete_handshake(1, 1.0, 1000, 9000) + [
+        packet(4, 1.03, CLIENT, SERVER, 1001, 9001, flags=("FIN", "ACK")),
+        packet(5, 1.04, SERVER, CLIENT, 9001, 1002, flags=("RST", "ACK")),
+    ]
+    lifecycle = analyze_sessions(packets)[0]["capture_lifecycle"]
+
+    assert lifecycle["status"] == "reset_observed"
+    assert lifecycle["rst_senders"] == [f"{SERVER[0]}:{SERVER[1]}"]
+    assert lifecycle["fin_senders"] == [f"{CLIENT[0]}:{CLIENT[1]}"]

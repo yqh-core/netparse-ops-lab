@@ -4,6 +4,11 @@ from pathlib import Path
 
 class TSharkUnavailable(RuntimeError): pass
 
+
+class TSharkExecutionTimeout(TimeoutError):
+    """TShark did not complete an offline operation within its configured timeout."""
+
+
 def find_executable() -> str | None:
     """Locate tshark, including PATH variants and default Windows locations."""
     found = shutil.which("tshark") or shutil.which("tshark.exe")
@@ -28,8 +33,16 @@ def parse_pdml(path: str | Path, timeout: int = 120) -> dict:
     exe=find_executable()
     if not exe: raise TSharkUnavailable("tshark executable was not found on PATH")
     p=Path(path)
-    proc=subprocess.run([exe,"-n","-r",str(p),"-T","pdml"],capture_output=True,text=True,
-                        encoding="utf-8",errors="replace",timeout=timeout)
+    try:
+        proc=subprocess.run([exe,"-n","-r",str(p),"-T","pdml"],capture_output=True,text=True,
+                            encoding="utf-8",errors="replace",timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        # subprocess.run terminates and waits for its direct child before
+        # propagating TimeoutExpired. This adapter does not claim process-group
+        # cancellation for arbitrary descendants.
+        raise TSharkExecutionTimeout(
+            f"TShark PDML decode exceeded {timeout} seconds for {p.name}"
+        ) from exc
     if proc.returncode:
         raise RuntimeError(f"TShark failed ({proc.returncode}): {proc.stderr[-2000:]}")
     root=ET.fromstring(proc.stdout)
@@ -46,8 +59,14 @@ def parse_pdml(path: str | Path, timeout: int = 120) -> dict:
                     "show":f.get("show"),"value":f.get("value"),"pos":int(f.get("pos")) if f.get("pos") else None,
                     "size":int(f.get("size")) if f.get("size") else None,"unmaskedvalue":f.get("unmaskedvalue")})
         packets.append({"protocols":protocols,"fields":fields})
-    version_proc = subprocess.run([exe,"--version"],capture_output=True,text=True,
-                                  encoding="utf-8",errors="replace",timeout=10)
-    version_lines = version_proc.stdout.splitlines()
-    version = version_lines[0].strip() if version_lines else f"TShark at {exe} (version unavailable)"
+    try:
+        version_proc = subprocess.run([exe,"--version"],capture_output=True,text=True,
+                                      encoding="utf-8",errors="replace",timeout=10)
+    except subprocess.TimeoutExpired:
+        # Version lookup is metadata only. The PDML decode already succeeded,
+        # so retain its packet result and make the unavailable version explicit.
+        version = f"TShark at {exe} (version query timed out after 10 seconds)"
+    else:
+        version_lines = version_proc.stdout.splitlines()
+        version = version_lines[0].strip() if version_lines else f"TShark at {exe} (version unavailable)"
     return {"engine":"tshark-pdml","tshark_version":version,"packets":packets}
