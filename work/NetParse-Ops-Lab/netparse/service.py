@@ -2,6 +2,7 @@ from __future__ import annotations
 from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
+from .tcp_resource import TCPResourceBudget
 from .triage import scenario_catalog
 import hashlib
 from . import __version__
@@ -121,7 +122,7 @@ def _packet_summary_dict(packet) -> dict:
     }
 
 
-def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown", tcp_mode: str="full", packet_detail_mode: str="inline", packet_summary_sink=None) -> dict:
+def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str="Unspecified observation point", capture_role: str="unknown", tcp_mode: str="full", packet_detail_mode: str="inline", packet_summary_sink=None, tcp_resource_budget: TCPResourceBudget | None = None, resource_capture_index: int = 0) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if packet_detail_mode not in {"inline", "on_demand"}:
@@ -157,7 +158,13 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
 
     if hashing_reader is not None:
         capture_sha256 = hashing_reader.hexdigest()
-    sessions=analyze_sessions(parsed, stream_mode=tcp_mode)
+    resource_budget = tcp_resource_budget or TCPResourceBudget()
+    resource_budget.set_capture_point(resource_capture_index, capture_point)
+    sessions=analyze_sessions(
+        parsed, stream_mode=tcp_mode, tcp_resource_budget=resource_budget,
+        capture_index=resource_capture_index, capture_point=capture_point,
+    )
+    tcp_resource_summary = resource_budget.summary_for_capture(resource_capture_index)
     if packet_detail_mode == "on_demand":
         # Stream/session analysis is complete. Release retained payload bytes before
         # packet-summary projection; facts have no field tree or frame preview attrs.
@@ -214,6 +221,11 @@ def analyze_capture(data: bytes, filename: str="upload.pcap", capture_point: str
         report["capture_limitations"].append(
             "Payload-free TCP sequence diagnostics were performed: sequence gaps, out-of-order arrivals and overlap ranges are available. Payload bytes were not retained or compared, so overlap content is unverified and stream hashes/reconstructed chunks are unavailable. Raw frame preview is limited to 256 bytes."
         )
+    if tcp_resource_summary["status"] == "incomplete_resource_limit":
+        report["capture_limitations"].append(
+            "TCP stream detail is incomplete because a per-flow or per-analysis resource limit was reached. Packet/header/session findings remain available, but affected stream coverage, gap totals and hashes are unavailable. Do not interpret tool-limited stream evidence as network packet loss."
+        )
+        report["tcp_resource_summary"] = tcp_resource_summary
     return report
 
 
@@ -261,7 +273,7 @@ def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float,
     return packet.to_dict()
 
 
-def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_detail_mode: str = "inline", packet_summary_sink=None) -> dict:
+def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_detail_mode: str = "inline", packet_summary_sink=None, tcp_resource_budget: TCPResourceBudget | None = None) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if packet_detail_mode not in {"inline", "on_demand"}:
@@ -275,13 +287,21 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
         raise ValueError(f"Combined capture size exceeds {MAX_BATCH_BYTES//(1024*1024)} MB")
     reports=[]
     total_packets=0
+    # One shared budget spans every capture point in this batch.
+    batch_resource_budget = tcp_resource_budget or TCPResourceBudget()
     for capture_index, item in enumerate(captures):
         sink = None
         if packet_summary_sink is not None:
             if packet_detail_mode != "on_demand":
                 raise ValueError("packet_summary_sink requires packet_detail_mode='on_demand'")
             sink = lambda packet, index=capture_index: packet_summary_sink(index, packet)
-        report=analyze_capture(item["data"],item.get("filename","capture.pcap"),item.get("capture_point","Unspecified observation point"),item.get("capture_role","unknown"),tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,packet_summary_sink=sink)
+        report=analyze_capture(
+            item["data"], item.get("filename","capture.pcap"),
+            item.get("capture_point","Unspecified observation point"),
+            item.get("capture_role","unknown"), tcp_mode=tcp_mode,
+            packet_detail_mode=packet_detail_mode, packet_summary_sink=sink,
+            tcp_resource_budget=batch_resource_budget, resource_capture_index=capture_index,
+        )
         total_packets += report["packet_count"]
         if total_packets>MAX_BATCH_PACKETS:
             raise ValueError(f"Combined captures contain more than {MAX_BATCH_PACKETS} packets; narrow the files before analysis")
@@ -444,7 +464,7 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             for observation in flow.get("observations", []):
                 observation.pop("packet_signatures", None)
 
-    return {
+    batch_report = {
         "analysis_mode":"multi-point-capture-comparison" if len(reports)>1 else "single-capture-analysis",
         "packet_detail_mode":packet_detail_mode,
         "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
@@ -462,3 +482,7 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             "A packet absent from one capture is not proof of a network drop unless capture filters, interface direction, snaplen and capture-drop counters are verified."
         ]
     }
+    batch_resource_summary = batch_resource_budget.summary()
+    if batch_resource_summary["status"] == "incomplete_resource_limit":
+        batch_report["tcp_resource_summary"] = batch_resource_summary
+    return batch_report

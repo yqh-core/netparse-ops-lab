@@ -16,6 +16,7 @@ HALF = 1 << 31
 MAX_PREVIEW_BYTES = 1024
 MAX_GAP_REPORT = 20
 MAX_OVERLAP_REPORT = 50
+MAX_PACKET_EVIDENCE_REFS = 256
 
 
 def _finding(severity, code, title, detail, recommendation, packet_indices, evidence=None):
@@ -92,7 +93,7 @@ def _insert_interval(accepted, starts, piece: dict[str, Any]) -> None:
     accepted.insert(insert_at, piece)
 
 
-def analyze_direction(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list"):
+def analyze_direction(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list", resource_budget=None, capture_index: int = 0, flow_id: str | None = None, connection_generation: int = 1):
     """Reconstruct one direction of a TCP connection generation.
 
     ``segments`` entries contain ``seq``, ``data`` (bytes), ``index`` and an
@@ -168,6 +169,8 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
     conflicting_bytes = 0
     conflicting_packet_ids = []
     identical_packet_ids = []
+    conflicting_packet_refs_truncated = False
+    identical_packet_refs_truncated = False
     out_of_order = []
     max_end_seen = None
     ambiguous_packets = []
@@ -209,9 +212,17 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
             conflicting_bytes += conflict_count
             identical_overlap_bytes += overlap_len - conflict_count
             if conflict_count:
-                conflicting_packet_ids.extend(existing["packet_indices"] + [s["index"]])
+                for packet_id in existing["packet_indices"] + [s["index"]]:
+                    if len(conflicting_packet_ids) < MAX_PACKET_EVIDENCE_REFS:
+                        conflicting_packet_ids.append(packet_id)
+                    else:
+                        conflicting_packet_refs_truncated = True
             if overlap_len > conflict_count:
-                identical_packet_ids.extend(existing["packet_indices"] + [s["index"]])
+                for packet_id in existing["packet_indices"] + [s["index"]]:
+                    if len(identical_packet_ids) < MAX_PACKET_EVIDENCE_REFS:
+                        identical_packet_ids.append(packet_id)
+                    else:
+                        identical_packet_refs_truncated = True
             overlap_regions_total += 1
             if len(overlap_records) < MAX_OVERLAP_REPORT:
                 overlap_records.append({
@@ -231,7 +242,22 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
                               "packet_indices": [s["index"]]})
             new_bytes += len(piece)
 
-        # Insert newly covered slices into the sorted disjoint interval index.
+        out_of_order_candidate_bytes = 0
+        if max_end_seen is not None and start < max_end_seen:
+            out_of_order_candidate_bytes = sum(
+                max(0, min(piece["end"], max_end_seen) - piece["start"])
+                for piece in additions
+            )
+        if resource_budget is not None and additions:
+            if not resource_budget.reserve_intervals(
+                capture_index=capture_index, flow_id=flow_id or direction_key,
+                generation=connection_generation, direction=direction_key,
+                packet_index=s["index"], sequence_start=start, sequence_end=end,
+                interval_count=len(additions),
+                out_of_order_candidate_bytes=out_of_order_candidate_bytes,
+                omitted_out_of_order_candidate_bytes=out_of_order_candidate_bytes,
+            ):
+                continue
         for piece in additions:
             _insert_interval(accepted, starts, piece)
 
@@ -282,6 +308,10 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
     result["overlaps"] = overlap_records
     result["overlap_regions_total"] = overlap_regions_total
     result["overlaps_truncated"] = max(0, overlap_regions_total - len(overlap_records))
+    if conflicting_packet_refs_truncated:
+        result["conflicting_packet_refs_truncated"] = True
+    if identical_packet_refs_truncated:
+        result["identical_overlap_packet_refs_truncated"] = True
     result["out_of_order_packets"] = list(dict.fromkeys(out_of_order))
     result["ambiguous_sequence_packets"] = list(dict.fromkeys(ambiguous_packets))
 
@@ -426,12 +456,41 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
             "or use another observation point to establish a closer sequence-space anchor.",
             ambiguous_packets, evidence=["A sequence number is exactly half the 32-bit sequence space from the base"]))
 
+    resource_events = (
+        resource_budget.events_for_flow(capture_index, flow_id or direction_key, direction_key)
+        if resource_budget is not None else []
+    )
+    if resource_events:
+        findings = [finding for finding in findings if finding["code"] != "TCP_STREAM_GAP"]
+        result.update({
+            "reassembly_status": "incomplete_resource_limit",
+            "reconstruction_complete": False,
+            "coverage_is_complete": False,
+            "coverage_ratio": None,
+            "unique_bytes": None,
+            "expected_span": None,
+            "gap_regions_total": None,
+            "gap_bytes_total": None,
+            "gaps": [],
+            "gaps_truncated": None,
+            "stream_sha256": None,
+            "stream_hash_scope": "incomplete_resource_limited_subset",
+            "stream_preview_status": "partial",
+            "contiguous_prefix_bytes": None,
+            "contiguous_prefix_status": "partial",
+            "overlap_evidence_status": "partial",
+            "out_of_order_evidence_status": "partial",
+            "resource_limit_events": resource_events,
+        })
+        result["issues"] = [finding["code"] for finding in findings]
+        result["findings"] = findings
+        return result
     result["issues"] = [f["code"] for f in findings]
     result["findings"] = findings
     return result
 
 
-def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list"):
+def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list", resource_budget=None, capture_index: int = 0, flow_id: str | None = None, connection_generation: int = 1):
     """Analyze TCP sequence geometry without retaining or comparing payload bytes.
 
     This mode preserves sequence offsets, unique covered ranges, gaps and
@@ -566,6 +625,22 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
             })
             new_bytes += end - cursor
 
+        out_of_order_candidate_bytes = 0
+        if max_end_seen is not None and start < max_end_seen:
+            out_of_order_candidate_bytes = sum(
+                max(0, min(piece["end"], max_end_seen) - piece["start"])
+                for piece in additions
+            )
+        if resource_budget is not None and additions:
+            if not resource_budget.reserve_intervals(
+                capture_index=capture_index, flow_id=flow_id or direction_key,
+                generation=connection_generation, direction=direction_key,
+                packet_index=segment["index"], sequence_start=start, sequence_end=end,
+                interval_count=len(additions),
+                out_of_order_candidate_bytes=out_of_order_candidate_bytes,
+                omitted_out_of_order_candidate_bytes=out_of_order_candidate_bytes,
+            ):
+                continue
         for piece in additions:
             _insert_interval(accepted, starts, piece)
 
@@ -688,79 +763,280 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
             evidence=["A sequence number is exactly half the 32-bit sequence space from the base"],
         ))
 
+    resource_events = (
+        resource_budget.events_for_flow(capture_index, flow_id or direction_key, direction_key)
+        if resource_budget is not None else []
+    )
+    if resource_events:
+        findings = [finding for finding in findings if finding["code"] != "TCP_STREAM_GAP"]
+        result.update({
+            "reassembly_status": "incomplete_resource_limit",
+            "reconstruction_complete": False,
+            "coverage_is_complete": False,
+            "coverage_ratio": None,
+            "unique_bytes": None,
+            "expected_span": None,
+            "gap_regions_total": None,
+            "gap_bytes_total": None,
+            "gaps": [],
+            "gaps_truncated": None,
+            "overlap_evidence_status": "partial",
+            "out_of_order_evidence_status": "partial",
+            "resource_limit_events": resource_events,
+        })
+        result["issues"] = [finding["code"] for finding in findings]
+        result["findings"] = findings
+        return result
     result["issues"] = [finding["code"] for finding in findings]
     result["findings"] = findings
     return result
 
 
-def analyze_streams(items, *, mode: str = "full", interval_index: str = "list"):
-    """Analyze both TCP directions in full or payload-free sequence mode."""
+def _resource_limit_finding(events: list[dict]) -> dict:
+    dimensions = sorted({event["dimension"] for event in events})
+    scopes = sorted({event["scope"] for event in events})
+    packets = [event["first_affected_packet"] for event in events if event.get("first_affected_packet") is not None]
+    detail = (
+        f"TCP stream detail retention reached a {', '.join(scopes)} resource limit "
+        f"({', '.join(dimensions)}). Packet/header/session findings remain available, "
+        "but affected stream coverage and hashes are incomplete."
+    )
+    if packets:
+        detail += f" First affected packet: {min(packets)}."
+    return _finding(
+        "warning", "TCP_STREAM_RESOURCE_LIMIT",
+        "TCP stream analysis is incomplete because a resource limit was reached",
+        detail,
+        "Narrow the capture time range or filters and re-run. Compare both directions and adjacent observation points. Do not interpret tool-limited stream evidence as network packet loss or a sequence gap.",
+        packets,
+        evidence=[
+            f'{event["scope"]} {event["dimension"]}: observed {event["observed_at_trigger"]}, limit {event["limit"]}'
+            for event in events
+        ],
+    )
+
+
+def analyze_streams(
+    items, *, mode: str = "full", interval_index: str = "list",
+    resource_budget=None, capture_index: int = 0, flow_id: str | None = None,
+    connection_generation: int = 1,
+):
+    """Analyze both TCP directions with optional shared resource accounting."""
     if mode not in {"full", "diagnostics_only"}:
         raise ValueError("mode must be 'full' or 'diagnostics_only'")
+    if resource_budget is not None:
+        if flow_id is None:
+            raise ValueError("flow_id is required when TCP resource budgeting is enabled")
+        first_packet = items[0][0].index if items else None
+        if not resource_budget.start_flow(capture_index, flow_id, connection_generation, first_packet):
+            events = resource_budget.events_for_flow(capture_index, flow_id)
+            observed_bytes = 0
+            for packet, _src, _dst, meta in items:
+                length = int(meta.get("payload_length", 0))
+                if mode == "full":
+                    payload = getattr(packet, "payload_bytes", None)
+                    if payload is None:
+                        hex_payload = getattr(packet, "payload_hex", "") or ""
+                        payload = bytes.fromhex(hex_payload.replace(" ", ""))
+                    observed_bytes += len(payload or b"")
+                else:
+                    observed_bytes += max(0, length)
+            summary = {
+                "mode": mode, "directions_analyzed": 0, "bytes_received": observed_bytes,
+                "unique_bytes": None, "retransmitted_bytes": None,
+                "overlapping_bytes": None, "gap_regions": None, "gap_bytes": None,
+                "has_gap": None, "has_conflict": None,
+                "status": "incomplete_resource_limit", "resource_limits_hit": len(events),
+            }
+            if mode == "diagnostics_only":
+                summary["overlap_content_status"] = "not_checked"
+            return {
+                "directions": {}, "findings": [_resource_limit_finding(events)],
+                "summary": summary, "status": "incomplete_resource_limit",
+                "resource_limit_events": events,
+            }
+
     per_direction: dict[tuple, list] = {}
     isn_by_direction: dict[tuple, int | None] = {}
+    first_payload_anchor: dict[tuple, tuple[float, int, int]] = {}
+    stats_by_direction: dict[tuple, dict[str, int]] = {}
+
     for packet, src, dst, meta in items:
         direction = (src[0], src[1])
         flags = set(meta.get("flags", []))
         if "SYN" in flags and "ACK" not in flags:
             isn_by_direction[direction] = int(meta["seq"])
+        length = int(meta.get("payload_length", 0))
+        if length <= 0:
+            continue
+        if mode == "full":
+            payload = getattr(packet, "payload_bytes", None)
+            if payload is None:
+                hex_payload = getattr(packet, "payload_hex", "") or ""
+                payload = bytes.fromhex(hex_payload.replace(" ", ""))
+            if not payload:
+                continue
+            length = len(payload)
+        candidate_anchor = (float(packet.timestamp), int(packet.index), int(meta["seq"]))
+        if direction not in first_payload_anchor or candidate_anchor[:2] < first_payload_anchor[direction][:2]:
+            first_payload_anchor[direction] = candidate_anchor
+    for packet, src, dst, meta in items:
+        direction = (src[0], src[1])
+        length = int(meta.get("payload_length", 0))
+        if length <= 0:
+            continue
         payload = getattr(packet, "payload_bytes", None)
         if payload is None:
             hex_payload = getattr(packet, "payload_hex", "") or ""
             payload = bytes.fromhex(hex_payload.replace(" ", ""))
-        length = int(meta.get("payload_length", len(payload or b"")))
-        if length > 0:
-            segment = {
-                "seq": int(meta["seq"]), "index": packet.index,
-                "flags": list(meta.get("flags", [])), "timestamp": packet.timestamp,
-            }
-            if mode == "diagnostics_only":
-                segment["length"] = length
-            else:
-                if not payload:
-                    continue
-                segment["data"] = bytes(payload)
-            per_direction.setdefault(direction, []).append(segment)
+        if mode == "full":
+            if not payload:
+                continue
+            length = len(payload)
+
+        stats = stats_by_direction.setdefault(direction, {
+            "segments_observed": 0, "payload_bytes_observed": 0,
+            "segments_admitted": 0, "payload_bytes_admitted": 0,
+            "segments_omitted": 0, "payload_bytes_omitted": 0,
+        })
+        stats["segments_observed"] += 1
+        stats["payload_bytes_observed"] += length
+
+        base = (
+            (int(isn_by_direction[direction]) + 1) % SEQ_MOD
+            if direction in isn_by_direction else first_payload_anchor[direction][2]
+        )
+        sequence_offset, _ambiguous = _signed_seq_offset(int(meta["seq"]), base)
+        retained_payload_bytes = len(payload) if mode == "full" else 0
+        admitted = True
+        if resource_budget is not None:
+            admitted = resource_budget.admit_segment(
+                capture_index=capture_index, flow_id=flow_id,
+                generation=connection_generation,
+                direction=f"{direction[0]}:{direction[1]}",
+                packet_index=packet.index, sequence=sequence_offset,
+                payload_bytes=retained_payload_bytes,
+            )
+        if not admitted:
+            stats["segments_omitted"] += 1
+            stats["payload_bytes_omitted"] += retained_payload_bytes
+            continue
+
+        segment = {
+            "seq": int(meta["seq"]), "index": packet.index,
+            "flags": list(meta.get("flags", [])), "timestamp": packet.timestamp,
+        }
+        if mode == "diagnostics_only":
+            segment["length"] = length
+        else:
+            segment["data"] = bytes(payload)
+        per_direction.setdefault(direction, []).append(segment)
+        stats["segments_admitted"] += 1
+        stats["payload_bytes_admitted"] += retained_payload_bytes
+
+    for direction in stats_by_direction:
+        per_direction.setdefault(direction, [])
 
     directions: dict[str, Any] = {}
     all_findings = []
-    for direction, segs in per_direction.items():
+    for direction, segments in per_direction.items():
         key = f"{direction[0]}:{direction[1]}"
         if mode == "diagnostics_only":
-            res = analyze_direction_diagnostics(key, segs, isn_by_direction.get(direction), interval_index=interval_index)
+            res = analyze_direction_diagnostics(
+                key, segments, isn_by_direction.get(direction), interval_index=interval_index,
+                resource_budget=resource_budget, capture_index=capture_index,
+                flow_id=flow_id, connection_generation=connection_generation,
+            )
         else:
-            res = analyze_direction(key, segs, isn_by_direction.get(direction), interval_index=interval_index)
+            res = analyze_direction(
+                key, segments, isn_by_direction.get(direction), interval_index=interval_index,
+                resource_budget=resource_budget, capture_index=capture_index,
+                flow_id=flow_id, connection_generation=connection_generation,
+            )
+        stats = stats_by_direction.get(direction, {})
+        events = (
+            resource_budget.events_for_flow(capture_index, flow_id, key)
+            if resource_budget is not None else []
+        )
+        if events:
+            res.update({
+                "segments_observed_total": stats.get("segments_observed", 0),
+                "payload_bytes_observed_total": stats.get("payload_bytes_observed", 0),
+                "segments_admitted": stats.get("segments_admitted", 0),
+                "payload_bytes_admitted": stats.get("payload_bytes_admitted", 0),
+                "segments_omitted": stats.get("segments_omitted", 0),
+                "payload_bytes_omitted": stats.get("payload_bytes_omitted", 0),
+            })
+            res.update({
+                "reassembly_status": "incomplete_resource_limit",
+                "reconstruction_complete": False,
+                "coverage_is_complete": False,
+                "coverage_ratio": None,
+                "unique_bytes": None,
+                "expected_span": None,
+                "gap_regions_total": None,
+                "gap_bytes_total": None,
+                "gaps": [],
+                "gaps_truncated": None,
+                "resource_limit_events": events,
+                "stream_evidence_status": "partial",
+            })
+            res["findings"] = [
+                finding for finding in res.get("findings", [])
+                if finding["code"] != "TCP_STREAM_GAP"
+            ]
+            if mode == "full":
+                res["stream_sha256"] = None
+                res["stream_hash_scope"] = "incomplete_resource_limited_subset"
+                res["stream_preview_status"] = "partial"
+                res["payload_content_status"] = "partial"
+                for run in res.get("reassembled", []):
+                    run["sha256"] = None
+                    run["hash_scope"] = "incomplete_resource_limited_subset"
         directions[key] = res
         all_findings.extend(res.get("findings", []))
 
+    flow_events = resource_budget.events_for_flow(capture_index, flow_id) if resource_budget is not None else []
+    if flow_events:
+        all_findings.append(_resource_limit_finding(flow_events))
+
+    bytes_received = sum(value["payload_bytes_observed"] for value in stats_by_direction.values())
+    incomplete = bool(flow_events)
     if mode == "diagnostics_only":
         summary = {
             "mode": mode,
             "directions_analyzed": len(directions),
-            "bytes_received": sum(d["payload_bytes_received"] for d in directions.values()),
-            "unique_bytes": sum(d["unique_bytes"] for d in directions.values()),
+            "bytes_received": bytes_received,
+            "unique_bytes": None if incomplete else sum(d["unique_bytes"] for d in directions.values()),
             "retransmitted_bytes": None,
-            "overlapping_bytes": sum(d["overlapping_bytes"] for d in directions.values()),
+            "overlapping_bytes": None if incomplete else sum(d["overlapping_bytes"] for d in directions.values()),
             "identical_overlap_bytes": None,
             "conflicting_bytes": None,
-            "gap_regions": sum(d["gap_regions_total"] for d in directions.values()),
-            "gap_bytes": sum(d["gap_bytes_total"] for d in directions.values()),
-            "has_gap": any(d["gap_regions_total"] for d in directions.values()),
+            "gap_regions": None if incomplete else sum(d["gap_regions_total"] for d in directions.values()),
+            "gap_bytes": None if incomplete else sum(d["gap_bytes_total"] for d in directions.values()),
+            "has_gap": None if incomplete else any(d["gap_regions_total"] for d in directions.values()),
             "has_conflict": None,
             "overlap_content_status": "not_checked",
         }
     else:
         summary = {
             "directions_analyzed": len(directions),
-            "bytes_received": sum(d["payload_bytes_received"] for d in directions.values()),
-            "unique_bytes": sum(d["unique_bytes"] for d in directions.values()),
-            "retransmitted_bytes": sum(d["retransmitted_bytes"] for d in directions.values()),
-            "overlapping_bytes": sum(d["overlapping_bytes"] for d in directions.values()),
-            "identical_overlap_bytes": sum(d["identical_overlap_bytes"] for d in directions.values()),
-            "conflicting_bytes": sum(d["conflicting_bytes"] for d in directions.values()),
-            "gap_regions": sum(d["gap_regions_total"] for d in directions.values()),
-            "gap_bytes": sum(d["gap_bytes_total"] for d in directions.values()),
-            "has_gap": any(d["gap_regions_total"] for d in directions.values()),
-            "has_conflict": any(d["conflicting_bytes"] for d in directions.values()),
+            "bytes_received": bytes_received,
+            "unique_bytes": None if incomplete else sum(d["unique_bytes"] for d in directions.values()),
+            "retransmitted_bytes": None if incomplete else sum(d["retransmitted_bytes"] for d in directions.values()),
+            "overlapping_bytes": None if incomplete else sum(d["overlapping_bytes"] for d in directions.values()),
+            "identical_overlap_bytes": None if incomplete else sum(d["identical_overlap_bytes"] for d in directions.values()),
+            "conflicting_bytes": None if incomplete else sum(d["conflicting_bytes"] for d in directions.values()),
+            "gap_regions": None if incomplete else sum(d["gap_regions_total"] for d in directions.values()),
+            "gap_bytes": None if incomplete else sum(d["gap_bytes_total"] for d in directions.values()),
+            "has_gap": None if incomplete else any(d["gap_regions_total"] for d in directions.values()),
+            "has_conflict": None if incomplete else any(d["conflicting_bytes"] for d in directions.values()),
         }
-    return {"directions": directions, "findings": all_findings, "summary": summary}
+    result = {"directions": directions, "findings": all_findings, "summary": summary}
+    if incomplete:
+        result["status"] = "incomplete_resource_limit"
+        result["resource_limit_events"] = flow_events
+        summary["status"] = "incomplete_resource_limit"
+        summary["resource_limits_hit"] = len(flow_events)
+    return result
+

@@ -562,6 +562,19 @@ CATALOG = {
         "filter":"tcp.analysis.zero_window || tcp.window_size_value == 0",
     },
 
+    "TCP_STREAM_RESOURCE_LIMIT": {
+        "category":"all","confidence":"high","severity":"warning","standard":"NetParse TCP reassembly resource policy",
+        "title_zh":"TCP 字节流分析因资源上限而不完整",
+        "detail_zh":"工具已达到单流、单次分析或多抓包批次的 TCP 重组资源上限，并停止保留受影响的部分流证据。已解析的 TCP 报文、头部字段和会话级判断仍然可用，但受影响方向的字节流、覆盖率和哈希不能视为完整。",
+        "recommendation_zh":"缩小抓包时间范围或过滤条件后重新分析；必要时拆分超大流或批次。结合其他观察点核验。不要把工具因资源上限未保留的数据解释为网络丢包或抓包缺口。",
+        "expected_en":"The analyzer retained only a bounded subset of stream detail. Missing detail after the recorded limit is unknown, not evidence of network loss.",
+        "expected_zh":"分析器只保留了有界的流证据；达到记录的资源上限后未保留的内容属于未知，不能据此认定网络丢包。",
+        "actions_en":["Narrow the capture window or packet filters and re-run analysis.","Inspect the recorded flow, capture point, first affected frame and limit dimension.","Correlate adjacent observation points before attributing a path fault."],
+        "actions_zh":["缩小抓包时间窗口或过滤条件后重新分析。","检查报告记录的流、观察点、首个受影响报文和具体限额维度。","结合相邻观察点再判断是否为路径故障。"],
+        "caveats_en":["Packet/header/session findings are retained, but affected stream coverage and hashes are incomplete; tool-limited omissions are not TCP loss evidence."],
+        "caveats_zh":["报文/头部/会话级判断仍保留，但受影响字节流的覆盖率和哈希不完整；工具限额导致的未保留内容不是 TCP 丢包证据。"],
+    },
+
 }
 
 

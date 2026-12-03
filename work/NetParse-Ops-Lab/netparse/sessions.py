@@ -5,6 +5,7 @@ from .models import ParsedPacket, PacketSessionFact, FieldNode
 from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .triage import decorate_finding
 from .stream import analyze_streams
+from .tcp_resource import TCPResourceBudget
 
 MAX_SACK_SCOREBOARD_RANGES = 4096
 
@@ -192,9 +193,13 @@ def _connection_fingerprint(items,generation):
     return f"midstream-generation={generation}"
 
 
-def analyze_sessions(packets: list[ParsedPacket | PacketSessionFact], *, include_ack_decisions: bool | set[int] = False, stream_mode: str = "full") -> list[dict]:
+def analyze_sessions(packets: list[ParsedPacket | PacketSessionFact], *, include_ack_decisions: bool | set[int] = False, stream_mode: str = "full", tcp_resource_budget: TCPResourceBudget | None = None, capture_index: int = 0, capture_point: str | None = None) -> list[dict]:
     if stream_mode not in {"full", "diagnostics_only"}:
         raise ValueError("stream_mode must be 'full' or 'diagnostics_only'")
+    # One budget belongs to this entire capture analysis, not to each flow.
+    if tcp_resource_budget is None:
+        tcp_resource_budget = TCPResourceBudget()
+    tcp_resource_budget.set_capture_point(capture_index, capture_point)
 
     flows=defaultdict(list)
     for p in packets:
@@ -729,13 +734,23 @@ def analyze_sessions(packets: list[ParsedPacket | PacketSessionFact], *, include
             mss_by_sender={f"{ip}:{port}":val for (ip,port),val in mss.items()}
             ws_by_sender={f"{ip}:{port}":shift for (ip,port),shift in ws.items()}
             mss_limits={f"{sender[0]}:{sender[1]}":mss.get(peer) for sender,peer in ((a,b),(b,a))}
-            stream_result=analyze_streams(items, mode=stream_mode)
+            flow_budget_id = f"{a[0]}:{a[1]}|{b[0]}:{b[1]}|generation={connection_generation}|{connection_fingerprint}"
+            stream_result=analyze_streams(
+                items, mode=stream_mode, resource_budget=tcp_resource_budget,
+                capture_index=capture_index, flow_id=flow_budget_id,
+                connection_generation=connection_generation,
+            )
             findings=list(findings)+list(stream_result.get('findings',[]))
             stream_public={
                 "summary":stream_result["summary"],
                 "directions":{k:{kk:vv for kk,vv in v.items() if kk!="findings"} for k,v in stream_result["directions"].items()},
             }
-            if stream_mode == "diagnostics_only":
+            if stream_result.get("status") == "incomplete_resource_limit":
+                stream_public.update({
+                    "status":"incomplete_resource_limit",
+                    "resource_limit_events":stream_result.get("resource_limit_events", []),
+                })
+            elif stream_mode == "diagnostics_only":
                 stream_public.update({
                     "status":"sequence_diagnostics_only",
                     "mode":"diagnostics_only",
