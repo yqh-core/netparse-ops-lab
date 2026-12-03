@@ -142,3 +142,6 @@ The next TCP-only work package makes offline capture EOF distinct from observed 
 ### TCP-LIFECYCLE-01: offline capture boundary slice accepted (2026-12-03)
 
 PR #19 merged at `15bf2d5`. Offline PCAP EOF is distinct from observed FIN/RST, with explicit caveats that live socket state cannot be inferred from a single capture. TShark PDML timeout has a readable CLI error; a secondary version lookup timeout does not invalidate parsed packets. Exact PR CI passed; the 100 MiB A/B preserved prior diagnostic parity and attributed all +30,175 report bytes to the new session metadata. The broader lifecycle package remains in progress (cleanup, fault injection and soak); see `PROJECT_STATE.json` and docs/11 §9.40.
+
+
+Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project Integrity 47077318681 both passed. The accepted offline EOF slice does not close the remaining TCP lifecycle cleanup/soak work.

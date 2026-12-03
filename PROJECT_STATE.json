@@ -137,8 +137,8 @@
   "execution": {
     "current_milestone": "TCP P0-D · offline/live capture lifecycle and subprocess reliability",
     "current_work_package": "TCP-LIFECYCLE-01",
-    "current_work_package_status": "TCP-LIFECYCLE-01 first slice accepted and merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. PR #19 exact head ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9 passed Parser CI 47076242607 and Project Integrity 47076243527. Main post-merge Project Integrity 47077318681 passed; main Parser CI 47077318535 has four Python matrix jobs passed and its 10/100 MiB benchmark in progress at this sync. Remaining lifecycle work: cleanup/closed-flow ownership, FIN/RST late-data and tuple-reuse fault injection, slow-consumer/export cleanup and soak. No live capture API exists; do not add wall-clock idle timers or process-tree cancellation speculatively.",
-    "next_action": "1) Finish post-merge main Parser CI 47077318535 benchmark and record its final result. 2) Continue TCP-LIFECYCLE-01 within TCP only: audit per-generation/flow close and cleanup boundaries; preserve late payload after FIN/RST and tuple reuse; add fault injection for parser exception, failed export, report close/TTL/LRU, TShark non-zero exit/timeout and resource release. 3) Add slow-consumer/concurrent export and repeated analyze/export/close/TTL soak; preserve incomplete resource events and capture_lifecycle metadata. 4) Do not claim process-group/descendant cancellation from the synchronous subprocess.run adapter; add it only if a concrete async caller owns that process tree. No live capture API exists, so no speculative idle timer. 5) After lifecycle acceptance move to PRODUCT-WORKFLOW-01: safe compressed capture bundles, protocol-stack selector and coverage status, unified severity/affected-layer/capture-point/evidence/confidence/caveat/mitigation schema. One capture point yields candidate causes, not a named router/firewall root cause; multi-point attribution must account for NAT/proxy/LB and clock offset. TCP only; no WSL; no 500 MiB.",
+    "current_work_package_status": "TCP-LIFECYCLE-01 first slice accepted and merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. Exact PR #19 head ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9 passed Parser CI 47076242607 and Project Integrity 47076243527. Main post-merge Parser CI 47077318535 and Project Integrity 47077318681 both passed. Remaining lifecycle work: cleanup/closed-flow ownership, FIN/RST late-data and tuple-reuse fault injection, slow-consumer/export cleanup and soak. No live capture API exists; do not add wall-clock idle timers or process-tree cancellation speculatively.",
+    "next_action": "Continue TCP-LIFECYCLE-01 within TCP only: (1) audit per-generation and per-flow close/cleanup ownership without changing offline EOF semantics; (2) add deterministic fault injection for late payload after FIN/RST, tuple reuse, parser exceptions, failed report export, close/TTL/LRU while export active, TShark non-zero exit/timeout and resource release; (3) add slow-consumer/concurrent export and repeated analyze/export/close/TTL soak, ensuring no leaked report DB/temp handles and preserved incomplete-resource/capture_lifecycle evidence; (4) only design process-tree cancellation if a concrete async owner is introduced—current synchronous TShark subprocess timeout covers direct child only; no speculative live idle timer because there is no live capture API; (5) after full TCP lifecycle acceptance, begin PRODUCT-WORKFLOW-01: safe compressed bundles, protocol-stack selector/coverage status, severity/affected layer/observation point/evidence/confidence/caveat/mitigation schema. Single-point PCAP produces candidate causes, not a named network-device root cause; multi-point attribution needs NAT/proxy/LB mapping and clock offset. TCP only; no WSL; no 500 MiB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -252,7 +252,7 @@
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
       "TCP-PAGE-01": "ACCEPTED / MERGED — PR #15 merge 083e33c; exact-head CI, 100 MiB export and same-run A/B passed.",
       "TCP-RESOURCE-01": "ACCEPTED — PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5. 64k reverse-disjoint: list 1.022590/0.937397 s vs SortedContainers 0.538433/0.471597 s (Full/Diagnostics); random: list 0.978977/0.801037 s vs candidate 0.905060/0.774289 s. Keep list; no runtime dependency.",
-      "TCP-LIFECYCLE-01": "IN_PROGRESS — PR #19 first slice accepted/merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. Exact PR head ee48fa0 Parser CI 47076242607 + Integrity 47076243527 passed; four Python versions each 204 passed / 2 skipped; UI JS and Golden pass. Offline EOF no longer conflated with FIN/RST; TShark PDML timeout is explicit. 100 MiB A/B all old semantic parity true, added report bytes exactly session metadata delta; RSS -2.3267%, elapsed -0.2141%. Main Parser CI 47077318535 post-merge benchmark was in progress at state sync; Integrity 47077318681 passed. Continue flow cleanup, late-packet/tuple reuse fault injection, slow-consumer/soak; no speculative live timers.",
+      "TCP-LIFECYCLE-01": "IN_PROGRESS — PR #19 first slice accepted/merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. Exact PR head ee48fa0 Parser CI 47076242607 + Integrity 47076243527 passed; four Python versions each 204 passed/2 skipped; UI JS and Golden pass. Main post-merge Parser CI 47077318535 and Integrity 47077318681 both passed. Offline EOF no longer conflated with FIN/RST; TShark PDML timeout is explicit. 100 MiB A/B old semantic parity true, report bytes +30,175 exactly equal session JSON delta; RSS -2.3267%, elapsed -0.2141%. Continue cleanup ownership, late-packet/tuple reuse and exception fault injection, slow-consumer/soak. No speculative live timers.",
       "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks."
     },
     "latest_session_memo": "docs/conversations/2026-12-03_TCP_lifecycle_offline_eof_and_tshark_timeout.md",
@@ -973,9 +973,12 @@
       "integrity_run_id": 47076243527,
       "integrity_conclusion": "success",
       "main_parser_run_id": 47077318535,
-      "main_parser_status": "in_progress",
+      "main_parser_status": "success",
       "main_integrity_run_id": 47077318681,
-      "main_integrity_conclusion": "success"
+      "main_integrity_conclusion": "success",
+      "main_parser_conclusion": "success",
+      "docs_state_integrity_run_id": 47078188404,
+      "docs_state_integrity_status": "queued"
     },
     "tcp_lifecycle_01_first_slice": {
       "status": "ACCEPTED / MERGED",
@@ -1071,7 +1074,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; PR #19 merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d; offline EOF/FIN/RST metadata and TShark timeout accepted; remaining lifecycle cleanup/fault-injection/slow-consumer/soak; main Parser CI 47077318535 postmerge benchmark was in progress at status sync; no WSL, no 500 MiB.",
+    "last_session_scope": "TCP only; PR #19 merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d; offline EOF/FIN/RST metadata and TShark timeout accepted; main post-merge Parser CI 47077318535 and Integrity 47077318681 passed; remaining TCP lifecycle cleanup/fault-injection/slow-consumer/soak; no WSL, no 500 MiB.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1109,7 +1112,7 @@
       "last_feature_branch": "feat/tcp-lifecycle-01-offline-capture-boundary",
       "merge_commit": "15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d",
       "final_head": "ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9",
-      "status": "PR19_ACCEPTED_MERGED"
+      "status": "FIRST_SLICE_ACCEPTED_MERGED / TCP_LIFECYCLE_01_REMAINS_IN_PROGRESS"
     }
   },
   "known_risks": [
@@ -1247,9 +1250,12 @@
       "integrity_conclusion": "success",
       "python_matrix": "3.10/3.11/3.12/3.13 each 204 passed, 2 skipped",
       "main_push_parser_run_id": 47077318535,
-      "main_push_parser_status": "in_progress",
+      "main_push_parser_status": "success",
       "main_push_integrity_run_id": 47077318681,
-      "main_push_integrity_conclusion": "success"
+      "main_push_integrity_conclusion": "success",
+      "main_push_parser_conclusion": "success",
+      "docs_state_integrity_run_id": 47078188404,
+      "docs_state_integrity_status": "queued"
     }
   },
   "open_items": [

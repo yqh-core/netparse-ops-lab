@@ -76,7 +76,7 @@ Status: offline EOF / FIN/RST observation slice **ACCEPTED / MERGED**.
 - Final PR head: `ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9`
 - Parser CI: `47076242607` SUCCESS; Project Integrity: `47076243527` SUCCESS.
 - Python 3.10/3.11/3.12/3.13 each 204 passed / 2 skipped.
-- Main post-merge Integrity `47077318681` SUCCESS; main Parser `47077318535` four Python jobs passed and post-merge benchmark running at state sync.
+- Main post-merge Parser CI `47077318535` SUCCESS (all four Python matrix jobs and the 10/100 MiB benchmark job passed); main Project Integrity `47077318681` SUCCESS.
 
 100 MiB A/B (input SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`, 82,578 packets / 66 sessions):
 - Baseline RSS 855,298,048 B / 17.634915 s / report 97,978,387 B.
@@ -87,3 +87,6 @@ Status: offline EOF / FIN/RST observation slice **ACCEPTED / MERGED**.
 - TShark was unavailable on 100MiB CI runner; no large-capture TShark parity claim. Golden sample replay passed.
 
 The accepted slice is not the entire lifecycle program. Remaining: closed-flow cleanup ownership, late packets and tuple-reuse fault injection, resource cleanup after failed analysis/export, slow-consumer and long-soak. Offline EOF stays deterministic and no wall-clock idle timer is added. Live capture is not currently a product mode. Synchronous TShark timeout only guarantees direct-child handling; process-group/descendant cancellation remains unimplemented until an actual async owner exists. No other protocol until remaining TCP lifecycle gates are complete.
+
+
+Main post-merge verification was confirmed after the previous handoff sync: Parser CI 47077318535 and Project Integrity 47077318681 both completed SUCCESS on merge SHA 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. The main-push Parser CI included all four Python versions and the full 10/100 MiB benchmark job. The main docs/state sync commit c67d796 triggered Project Integrity run 47078188404; its status was queued at the next state-sync point.

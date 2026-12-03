@@ -444,3 +444,6 @@ SortedContainers wins reverse-disjoint but loses on random-shuffle. Keep the bui
 ### Remaining TCP-LIFECYCLE-01 scope
 
 The offline EOF/FIN/RST observation slice is accepted, not the entire lifecycle program. Still required: fault-injection for flow cleanup/late packets/tuple generations and exception paths; bounded closed-flow retention without wall-clock expiry for offline files; temporary resource/report cleanup under slow consumer/export; long-soak. Live capture is not currently a product mode, so do not invent idle timers. Synchronous TShark timeout only guarantees its direct child; no process-group/descendant cancellation claim. Add that only if an actual async process-tree owner exists. No other protocol until remaining TCP lifecycle gates are complete. No 500 MiB support.
+
+
+Main post-merge verification confirmation: Parser CI 47077318535 and Project Integrity 47077318681 both SUCCESS on merge SHA 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. The lifecycle slice is accepted; remaining cleanup/soak work remains open as specified above.
