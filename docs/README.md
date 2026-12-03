@@ -131,3 +131,5 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [2026-12-03 TCP 资源基准与产品工作流交接](conversations/2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head CI、16k/32k/64k benchmark、竞品源码复核、下一 TCP budget implementation 和产品需求状态。
 
 - [TCP-RESOURCE-02 bounded reassembly implementation handoff](conversations/2026-12-03_TCP_resource_budget_implementation.md)：per-flow/analysis/batch budget owner、limit-event schema、incomplete evidence、自动化测试和 100 MiB 复验门禁。
+
+- [TCP-RESOURCE-02 final acceptance and TCP-LIFECYCLE-01 handoff](conversations/2026-12-03_TCP_resource_budget_implementation.md)：PR #17 合并 SHA、四版本 CI、100 MiB A/B、分页导出、高基数区间结果、剩余边界和下一工作包。

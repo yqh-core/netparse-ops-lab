@@ -42,3 +42,42 @@ Initial preview guardrails: per flow 64 MiB retained payload / 16 MiB out-of-ord
 ## Boundaries
 
 This only bounds TCP reassembly state. It does not bound ParsedPacket/session-fact working sets, cross-point signature materialization, SQLite report store, HTTP/browser memory, or total worker RSS. No 500 MiB claim. No ZIP/TAR extraction or other protocol work in this package. No WSL.
+
+
+---
+
+## Final acceptance and handoff (2026-12-03)
+
+Status: **TCP-RESOURCE-02 ACCEPTED / MERGED**.
+- Merge: `0719797470206a0fd47bf7bff4d8217756804a80`
+- Final PR head: `fdfde6239e56ece37aac35716291c7aa884e8470`
+- Parser CI: `47072077690` SUCCESS
+- Project Integrity: `47072077671` SUCCESS
+- Python 3.10/3.11/3.12/3.13: each 198 passed / 2 skipped. The one warning is an upstream Starlette/AnyIO deprecation warning.
+- Main post-merge Project Integrity `47073301864` SUCCESS; main Parser CI `47073301746` SUCCESS.
+
+100 MiB same-run A/B:
+- Baseline: RSS 855,277,568 B; 21.822989 s; report 97,978,387 B.
+- PR: RSS 835,248,128 B; 22.450156 s; report 97,978,387 B.
+- RSS change -2.3419%; elapsed change +2.8739%; all parity true.
+
+100 MiB paging/export:
+- 104,857,572 B input, SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`.
+- 82,578 packets / 66 sessions; analysis 26.456973 s; 200 packet rows / 17,582,894 B initial response; SQLite 136,196,096 B; peak RSS 564,887,552 B.
+- Median page query 7.037 ms; full JSON 97,978,831 B, 1,480 chunks, 2.111474 s; valid JSON close.
+
+High-card interval:
+- 64k reverse list Full/Diagnostics 1.177320/1.030795 s vs SortedContainers 0.669755/0.545343 s.
+- 64k random list Full/Diagnostics 1.176363/1.010223 s vs candidate 1.148027/0.970683 s.
+- Keep built-in list; no runtime dependency. Performance evidence is synthetic and workload-specific.
+
+Next package: **TCP-LIFECYCLE-01**. Keep this single-protocol focus:
+1. Separate offline PCAP EOF from live idle expiry. EOF is capture boundary, not proof of network FIN or successful close.
+2. Test late data after FIN/RST, capture order vs sequence-space order, tuple reuse and generation preservation.
+3. Harden TShark timeout/cancel/terminate/reap/pipe closure/temp cleanup under failure injection.
+4. Add deterministic slow-consumer, concurrent export, cleanup and long-soak tests.
+5. Retain incomplete evidence and never translate analyzer-side truncation/eviction into network-loss findings.
+
+After lifecycle acceptance, return to full operator product flow: safe compressed-bundle import, protocol-stack selector, protocol coverage display, severity/affected-layer/observation-point/finding-frame/confidence/caveat/mitigation schema. Root-cause attribution must be evidence-bound: one capture point identifies candidates, not a named network device; multi-point matching must document NAT/proxy/LB translation and time synchronization.
+
+Boundaries remain: the resource ledger bounds TCP reassembly state only, not PacketSessionFact/session/correlation/report/API/browser RSS; SQLite report store is process-local; 500 MiB unsupported; no WSL.

@@ -299,3 +299,48 @@ Offline PCAP EOF, FIN/RST late data retention, tuple reuse cleanup, TShark cance
 New deterministic tests cover per-flow segment and retained-payload limits, interval-growth and out-of-order-byte limits, Diagnostics-only metadata degradation, per-analysis sharing across multiple flows, batch-global sharing across capture points and active-flow admission. The existing suite remains the no-limit regression contract.
 
 Pending before merge: exact-head Python 3.10–3.13 Parser CI, inline JS, TShark Golden, Project Integrity/plaintext guard, 10/100 MiB service workflow, selected-frame, server paging/full export, same-run base-vs-PR A/B, no-limit packet/session/findings/stream/correlation parity and observed overhead. This section records implementation intent; it is not a passed-CI or accepted-release claim.
+
+
+## 8.5 Final TCP-RESOURCE-02 acceptance (2026-12-03)
+
+PR #17 was merged into `main` at `0719797470206a0fd47bf7bff4d8217756804a80`. Final PR head `fdfde6239e56ece37aac35716291c7aa884e8470` passed Parser CI run `47072077690` and Project Integrity run `47072077671`. Python 3.10/3.11/3.12/3.13 each reported **198 passed, 2 skipped**. One third-party warning is emitted by Starlette's TestClient for the deprecated `anyio.abc.BlockingPortal` alias; no project test failed. Main push Project Integrity `47073301864` passed and main Parser CI `47073301746` passed after merge.
+
+### 100 MiB same-runner/same-SHA A/B
+
+Input: 104,857,572 bytes; SHA-256 `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`; 82,578 packets; 66 TCP sessions. Base is merged main `6addfde987cc97e37ff3fdf5098528748e1f5aa5`; PR is final head `fdfde6239e56ece37aac35716291c7aa884e8470`; same API, same runner, two isolated repeats per side.
+
+| Metric | Baseline median | PR median | Change |
+|---|---:|---:|---:|
+| Peak RSS | 855,277,568 B | 835,248,128 B | **-20,029,440 B (-2.3419%)** |
+| Elapsed | 21.822989 s | 22.450156 s | +0.627167 s (**+2.8739%**) |
+| Packets/s | 3,784.22 | 3,678.28 | -2.8% |
+| Report JSON | 97,978,387 B | 97,978,387 B | 0 B |
+
+Acceptance flags: `all_parity=true`, `rss_improved=true`, `elapsed_regression_within_15_percent=true`. Packet/session/TCP packet counts, finding counts, non-stream/stream findings, report bytes, correlated-flow JSON, gap/overlap evidence, packet detail mode, input SHA and report components all match. The resource ledger adds a small measured CPU overhead while reducing peak RSS on this deterministic corpus; do not generalize this percentage to all field captures.
+
+### 100 MiB paging and full export
+
+On the same deterministic input: analysis 26.456973 s; 82,578 packets / 66 sessions; initial JSON 17,582,894 B with 200 packet rows; temporary SQLite database 136,196,096 B; peak RSS after analysis 564,887,552 B. Server pages at offsets 0/200/400/600/800 each returned 200 rows; query times 29.637/7.368/7.037/6.866/6.737 ms, median **7.037 ms**. Full report export was 97,978,831 B in **2.111474 s**, 1,480 chunks (hard bound 6,081), correct JSON close byte `}`; peak RSS 564,887,552 B. Raw PCAP and payload were not persisted. The SQLite store remains process-local.
+
+### Final adversarial interval data-structure comparison
+
+Final-head 64k medians:
+
+| Pattern / mode | Built-in list | SortedContainers |
+|---|---:|---:|
+| Reverse-disjoint Full | 1.177320 s | 0.669755 s |
+| Reverse-disjoint Diagnostics-only | 1.030795 s | 0.545343 s |
+| Random-shuffle Full | 1.176363 s | 1.148027 s |
+| Random-shuffle Diagnostics-only | 1.010223 s | 0.970683 s |
+
+SortedContainers is approximately 43% faster on reverse-disjoint Full and 47% on reverse-disjoint Diagnostics-only, but only about 2.4% / 3.9% faster on random-shuffle. It remains a test/benchmark-only optional dependency. **Production keeps the built-in list** because the gain is workload-specific and the measured current-list 64k cases stay around 1.0–1.2 seconds; do not add a runtime dependency on this synthetic evidence alone. The N-to-2N exponents on reverse list inputs trend roughly 1.25–1.62, while the candidate is closer to 1.02–1.22; this is an algorithm comparison signal, not proof of a user-visible field incident.
+
+### Correctness follow-up retained in the accepted head
+
+The final PR head includes a regression guard for snaplen/IP-truncated input: Full stream reconstruction must not create a byte-stream direction from TCP header payload-length metadata when the corresponding captured payload bytes are absent. Diagnostics-only can still use its decoded sequence geometry, but Full only reconstructs captured payload bytes. This preserves the earlier evidence contract and prevents missing captured bytes from becoming invented stream content.
+
+### Accepted scope and remaining limits
+
+The accepted budget covers only TCP reassembly state. It does **not** bound the earlier ParsedPacket/PacketSessionFact working set, cross-point signatures/visibility, SQLite/report store, API or browser memory, or total process RSS. The current 64/16 MiB per-flow, 128/64 MiB per-analysis and 192/96 MiB batch byte ceilings plus segment/interval/flow-generation ceilings remain *preview safety guardrails*, not statistically tuned operator defaults. Revisit them against authorized field captures before calling them optimal. The 100 MiB pipeline is validated; **500 MiB remains unsupported**.
+
+Next TCP-only work is TCP-LIFECYCLE-01: offline EOF versus live idle expiry, late payload after FIN/RST, tuple reuse and connection generations, TShark cancellation/timeout/terminate/reap, cleanup and long soak. Do not start another protocol before lifecycle acceptance.

@@ -127,3 +127,8 @@ Next: implement per-flow / per-analysis / per-batch TCP stream budgets and expli
 ### TCP-RESOURCE-02 implementation (2026-12-03)
 
 The latest main has merged PR #16 at `6addfde`; main Parser CI and Project Integrity pass. The next TCP-only branch adds per-flow, per-analysis and cross-capture batch reassembly budgets plus machine-readable incomplete evidence. It preserves the production list interval index and adds no runtime sorted-container dependency. Exact PR-head CI, 100 MiB parity/performance and no-limit regression checks are pending. See `PROJECT_STATE.json`, `docs/11_长期研发总控台.md §9.37` and `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §8`.
+
+
+### TCP-RESOURCE-02 accepted; TCP-LIFECYCLE-01 next (2026-12-03)
+
+PR #17 merged at `0719797470206a0fd47bf7bff4d8217756804a80`. Final head Parser CI `47072077690` / Project Integrity `47072077671` both passed. Four Python versions each 198 passed / 2 skipped. The 100 MiB A/B preserved every report parity field, reduced peak RSS 2.3419% and increased elapsed 2.8739% within the 15% gate. 100 MiB server paging/export and final 64k adversarial interval benchmark passed. Next TCP-only package is lifecycle correctness (offline EOF, FIN/RST late data, tuple reuse, cancel/reap, cleanup/soak); see `PROJECT_STATE.json` and docs/11 §9.38.

@@ -135,10 +135,10 @@
     "product_strategy_status": "Market research and mature open-source tool integration control product direction; the fixed eight-scenario TCP backlog remains superseded. Current execution stays TCP-only because TCP scale/reassembly and UI/data-contract work is active; no other protocol starts before TCP P0 acceptance."
   },
   "execution": {
-    "current_milestone": "TCP P0-C · bounded reassembly state and explicit incomplete evidence",
-    "current_work_package": "TCP-RESOURCE-02",
-    "current_work_package_status": "Implementation committed to feat/tcp-resource-02-bounded-reassembly; per-flow, per-analysis and shared batch-global accounting is wired through sessions/service/stream. Parser CI and Project Integrity are pending on the PR head. Initial guardrail thresholds are provisional and must be reviewed against the deterministic 100 MiB API workflow and semantic tests before merge.",
-    "next_action": "1) Verify PR #17 exact HEAD: Python 3.10–3.13 full suite, new resource-budget tests, inline JS, TShark Golden, Project Integrity/plaintext guard. 2) Verify existing 100 MiB full-analysis, selected-frame, server paging/export and same-run A/B gates; confirm no-limit packet/session/findings/stream/correlation parity and acceptable overhead. 3) Fix any CI or semantic regression; ensure interval/OOO cap marks both affected directions incomplete where the shared per-flow budget has stopped retention. 4) Record exact CI run IDs, input SHA, wall time/RSS and limit-boundary results in PROJECT_STATE and research review; merge only the exact green head. 5) Then TCP-LIFECYCLE-01: offline EOF, FIN/RST late payload, tuple reuse, cancellation/reap, bounded cleanup and soak. TCP only; no WSL; no 500 MiB.",
+    "current_milestone": "TCP P0-D · offline/live stream lifecycle and capture-completeness integrity",
+    "current_work_package": "TCP-LIFECYCLE-01",
+    "current_work_package_status": "TCP-RESOURCE-02 accepted and merged to main at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 passed Parser CI 47072077690 and Project Integrity 47072077671. Post-merge main Project Integrity 47073301864 passed; main Parser CI 47073301746 is running post-merge verification. 10/100 MiB workflow, selected-frame detail, server paging/export, same-run A/B and interval benchmarks passed on the exact PR head.",
+    "next_action": "1) TCP-LIFECYCLE-01: audit and test offline PCAP EOF finalization separately from future live-capture idle expiry; exercise payload arriving after FIN/RST, out-of-capture-order FIN, connection tuple reuse/generation, late retransmitted bytes and partial close. Preserve evidence rather than immediately deleting closed flows. 2) Harden TShark subprocess lifecycle: cancellation, timeout, process-group terminate/kill/reap, pipe closure and temp-file cleanup under exceptions; add deterministic fault injection and long-soak/slow-consumer tests. 3) Add resource cleanup/TTL/eviction semantics for stream state without converting analyzer-side truncation into network loss findings; verify packet/session evidence remains retained and flow status is machine-readable. 4) Re-run Python 3.10–3.13, Golden/TShark, Project Integrity, 100 MiB API paging/export and same-run performance/parity after lifecycle changes. 5) After TCP lifecycle acceptance, implement PRODUCT-WORKFLOW-01 from docs/22: compressed capture bundles with archive-bomb/path traversal/expanded-size guards; protocol-stack selector and clear parser coverage; severity/affected-layer/capture-point/evidence-frame/candidate-node/confidence/caveat/mitigation report contract. Do not claim a specific router/firewall root cause unless multi-point observations or user-supplied topology/NAT mappings support it. TCP only until lifecycle acceptance; no WSL; no 500 MiB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -226,11 +226,20 @@
       {
         "id": "TCP-RESOURCE-02",
         "title": "Implement bounded TCP reassembly budgets and explicit incomplete evidence",
-        "status": "IN_PROGRESS",
+        "status": "ACCEPTED — merged",
         "priority": "P0",
         "acceptance_reference": "docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §8; docs/21_数通协议工具市场驱动整合方法论.md G13; docs/11_长期研发总控台.md §9.37",
         "scope": "Per-flow/generation retained payload, out-of-order bytes, segments and intervals; per-analysis active flow and aggregate budgets; one shared batch-global ledger across capture points. Preserve TCP header/session facts while making affected stream evidence explicitly incomplete.",
-        "current_session_result": "Feature branch feat/tcp-resource-02-bounded-reassembly contains the first implementation and deterministic tests. Initial default guardrails remain provisional pending exact-head CI and the existing 100 MiB same-runner API/performance/parity gate."
+        "current_session_result": "PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 passed Parser CI 47072077690 (Python 3.10–3.13 each 198 passed/2 skipped) and Project Integrity 47072077671. Post-merge main Project Integrity 47073301864 passed; main Parser CI 47073301746 post-merge rerun in progress at last state sync. 100 MiB A/B parity true, RSS -2.3419%, elapsed +2.8739%; report bytes unchanged. Default limits remain provisional preview guardrails, not a field-distribution optimum."
+      },
+      {
+        "id": "TCP-LIFECYCLE-01",
+        "title": "Harden offline TCP stream finalization, FIN/RST late data, tuple reuse and subprocess cleanup",
+        "status": "NEXT_IN_PROGRESS",
+        "priority": "P0",
+        "acceptance_reference": "docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §§2, 3.3, 3.4; docs/21_数通协议工具市场驱动整合方法论.md G14; docs/11_长期研发总控台.md §9.38",
+        "scope": "Separate offline EOF from future live idle expiry; preserve late payload after FIN/RST; validate connection generations/tuple reuse; make TShark cancel/timeout/terminate/reap and cleanup deterministic; fault-injection and long soak.",
+        "current_session_result": "TCP-RESOURCE-02 accepted. This is the next TCP-only gate; no other protocol implementation until offline/live lifecycle semantics and cleanup are accepted."
       }
     ],
     "milestone_status": {
@@ -243,8 +252,8 @@
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
       "TCP-PAGE-01": "ACCEPTED / MERGED — PR #15 merge 083e33c; exact-head CI, 100 MiB export and same-run A/B passed.",
       "TCP-RESOURCE-01": "ACCEPTED — PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5. 64k reverse-disjoint: list 1.022590/0.937397 s vs SortedContainers 0.538433/0.471597 s (Full/Diagnostics); random: list 0.978977/0.801037 s vs candidate 0.905060/0.774289 s. Keep list; no runtime dependency.",
-      "TCP-LIFECYCLE-01": "BACKLOG_AFTER_TCP-RESOURCE-02",
-      "TCP-RESOURCE-02": "IN_PROGRESS — implementation on feat/tcp-resource-02-bounded-reassembly; CI, 100 MiB parity/performance and exact limit-boundary acceptance pending."
+      "TCP-LIFECYCLE-01": "NEXT — offline EOF vs live idle semantics, late data after FIN/RST, four-tuple reuse, cancellation/reap, deterministic cleanup and soak. No other protocol starts before this gate.",
+      "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks."
     },
     "latest_session_memo": "docs/conversations/2026-12-03_TCP_resource_budget_implementation.md",
     "latest_sync_commit": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
@@ -465,11 +474,16 @@
       ]
     },
     "latest_pr": {
-      "number": 16,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/16",
-      "head": "e4428ef5e02203d73f7ff8cab2cf37ebb70941e8",
-      "status": "MERGED at 6addfde987cc97e37ff3fdf5098528748e1f5aa5",
-      "work_package": "TCP-RESOURCE-01"
+      "number": 17,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/17",
+      "head": "fdfde6239e56ece37aac35716291c7aa884e8470",
+      "base": "main",
+      "status": "MERGED at 0719797470206a0fd47bf7bff4d8217756804a80",
+      "work_package": "TCP-RESOURCE-02",
+      "parser_run_id": 47072077690,
+      "parser_conclusion": "success",
+      "integrity_run_id": 47072077671,
+      "integrity_conclusion": "success"
     },
     "tcp_packet_detail_2026_12_01": {
       "status": "MERGED",
@@ -821,93 +835,41 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-03: PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5; main Parser CI 47068121887 and Project Integrity 47068121907 passed. Began TCP-RESOURCE-02 on feat/tcp-resource-02-bounded-reassembly. Added ReassemblyBudgetLedger/ReassemblyBudgetSet with per-flow, per-analysis and shared batch-global scopes; wired through analyze_sessions, analyze_capture_batch and analyze_streams. Full mode accounts retained payload bytes; both modes account segments, intervals and OOO bytes; active flow generations are capped. Resource-limit events carry scope/dimension/limit/observed/capture point/generation/direction/first affected packet/sequence range/action. Affected stream status becomes incomplete_resource_limit; header/session findings remain available. Added tests for per-flow segments/payload/interval/OOO, diagnostics-only, analysis-global flows and cross-capture batch budget. Exact CI and 100 MiB same-run parity gates pending.",
+    "latest_session_result": "2026-12-03 final acceptance: PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact final PR head fdfde6239e56ece37aac35716291c7aa884e8470: Parser CI 47072077690 success; Project Integrity 47072077671 success; Python 3.10/3.11/3.12/3.13 each 198 passed, 2 skipped, one third-party Starlette/AnyIO DeprecationWarning. Same-runner/same-SHA 100 MiB A/B: baseline RSS 855,277,568 B / 21.822989 s; PR RSS 835,248,128 B / 22.450156 s; RSS -20,029,440 B (-2.3419%), elapsed +0.627167 s (+2.8739%, within 15%), report 97,978,387 B unchanged, all packet/session/TCP/finding/non-stream/stream/correlation/detail-mode/input-SHA/report-component parity true. 100 MiB paging: 82,578 packets/66 sessions, analysis 26.456973 s, first response 17,582,894 B / 200 rows, SQLite 136,196,096 B, peak RSS 564,887,552 B, page median 7.037 ms, full JSON 97,978,831 B, 1,480 chunks, export 2.111474 s, valid JSON close. Main post-merge Project Integrity 47073301864 success; Parser CI 47073301746 has all Python matrix jobs passed and benchmark job in progress at status sync. See research §8.5 and handoff memo.",
     "last_merged_pr": {
-      "number": 16,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/16",
-      "merge_commit": "6addfde987cc97e37ff3fdf5098528748e1f5aa5",
-      "merged_at": "2026-12-03T08:36:57Z"
+      "number": 17,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/17",
+      "merge_commit": "0719797470206a0fd47bf7bff4d8217756804a80",
+      "merged_at": "2026-12-03T09:09:50Z"
     },
     "open_items": [],
     "tcp_interval_benchmark_2026_12_03": {
-      "exact_head": "e4428ef5e02203d73f7ff8cab2cf37ebb70941e8",
-      "parser_ci_run": 46918217624,
-      "project_integrity_run": 46918217684,
-      "benchmark_job": 143592410968,
-      "sizes": [
-        16000,
-        32000,
-        64000
-      ],
-      "repeats": 2,
-      "patterns": [
-        "reverse_disjoint",
-        "random_shuffle"
-      ],
-      "modes": [
-        "full",
-        "diagnostics_only"
-      ],
-      "medians_seconds": {
-        "list": {
-          "reverse_disjoint": {
-            "full": [
-              0.127806,
-              0.343306,
-              1.02259
-            ],
-            "diagnostics_only": [
-              0.104931,
-              0.314484,
-              0.937397
-            ]
-          },
-          "random_shuffle": {
-            "full": [
-              0.132481,
-              0.355593,
-              0.978977
-            ],
-            "diagnostics_only": [
-              0.108277,
-              0.290376,
-              0.801037
-            ]
-          }
+      "head": "fdfde6239e56ece37aac35716291c7aa884e8470",
+      "list_64k": {
+        "reverse_disjoint": {
+          "full_seconds": 1.17732,
+          "diagnostics_seconds": 1.030795
         },
-        "sortedcontainers": {
-          "reverse_disjoint": {
-            "full": [
-              0.114281,
-              0.244251,
-              0.538433
-            ],
-            "diagnostics_only": [
-              0.094365,
-              0.215518,
-              0.471597
-            ]
-          },
-          "random_shuffle": {
-            "full": [
-              0.154145,
-              0.376925,
-              0.90506
-            ],
-            "diagnostics_only": [
-              0.119976,
-              0.311313,
-              0.774289
-            ]
-          }
+        "random_shuffle": {
+          "full_seconds": 1.176363,
+          "diagnostics_seconds": 1.010223
         }
       },
-      "decision": "Keep list as production default; optional SortedContainers candidate only. No runtime dependency.",
-      "caveat": "Synthetic single-flow data. RSS is process high-water cumulative across cases, not a per-case delta."
+      "sortedcontainers_64k": {
+        "reverse_disjoint": {
+          "full_seconds": 0.669755,
+          "diagnostics_seconds": 0.545343
+        },
+        "random_shuffle": {
+          "full_seconds": 1.148027,
+          "diagnostics_seconds": 0.970683
+        }
+      },
+      "decision": "Keep Python list as production default; optional SortedContainers has large reverse-only gain but small random-shuffle gain and is not added as a runtime dependency."
     },
     "tcp_resource_02": {
-      "branch": "feat/tcp-resource-02-bounded-reassembly",
-      "status": "IMPLEMENTATION_COMMITTED_CI_PENDING",
+      "branch": "main",
+      "status": "ACCEPTED / MERGED",
       "resource_model": {
         "per_flow": {
           "payload_bytes": 67108864,
@@ -930,7 +892,72 @@
           "active_flows": 20000
         }
       },
-      "acceptance": "Do not accept defaults until Parser CI, Project Integrity, resource unit tests, no-limit parity and 100 MiB API performance gates pass. Defaults are preview safety guardrails based on supported ingress ceilings, not empirically optimal field-traffic limits."
+      "acceptance": "Do not accept defaults until Parser CI, Project Integrity, resource unit tests, no-limit parity and 100 MiB API performance gates pass. Defaults are preview safety guardrails based on supported ingress ceilings, not empirically optimal field-traffic limits.",
+      "merge_commit": "0719797470206a0fd47bf7bff4d8217756804a80",
+      "final_head": "fdfde6239e56ece37aac35716291c7aa884e8470",
+      "parser_run_id": 47072077690,
+      "integrity_run_id": 47072077671,
+      "main_parser_run_id": 47073301746,
+      "main_integrity_run_id": 47073301864,
+      "ab": {
+        "input_sha256": "f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0",
+        "packets": 82578,
+        "sessions": 66,
+        "baseline_peak_rss_bytes": 855277568,
+        "pr_peak_rss_bytes": 835248128,
+        "peak_rss_reduction_bytes": 20029440,
+        "peak_rss_reduction_ratio": 0.023419,
+        "baseline_elapsed_seconds": 21.822989,
+        "pr_elapsed_seconds": 22.450156,
+        "elapsed_increase_seconds": 0.627167,
+        "elapsed_increase_ratio": 0.028739,
+        "baseline_report_bytes": 97978387,
+        "pr_report_bytes": 97978387,
+        "all_parity": true
+      },
+      "paging_100mib": {
+        "analysis_elapsed_seconds": 26.456973,
+        "first_response_bytes": 17582894,
+        "initial_packet_rows": 200,
+        "sqlite_bytes": 136196096,
+        "peak_rss_bytes": 564887552,
+        "page_rows": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "page_latency_ms": [
+          29.637,
+          7.368,
+          7.037,
+          6.866,
+          6.737
+        ],
+        "median_page_latency_ms": 7.037,
+        "full_json_bytes": 97978831,
+        "export_seconds": 2.111474,
+        "chunks": 1480,
+        "chunk_limit": 6081,
+        "valid_json": true,
+        "raw_capture_persisted": false,
+        "payload_persisted": false,
+        "store_process_local": true
+      }
+    },
+    "current_pr17": {
+      "number": 17,
+      "status": "MERGED",
+      "merge_commit": "0719797470206a0fd47bf7bff4d8217756804a80",
+      "parser_run_id": 47072077690,
+      "parser_conclusion": "success",
+      "integrity_run_id": 47072077671,
+      "integrity_conclusion": "success",
+      "main_parser_run_id": 47073301746,
+      "main_parser_status": "completed_success",
+      "main_integrity_run_id": 47073301864,
+      "main_integrity_conclusion": "success"
     }
   },
   "project_controls": {
@@ -972,7 +999,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; PR #16 merged at 6addfde; TCP-RESOURCE-02 bounded reassembly implementation on feat/tcp-resource-02-bounded-reassembly; CI and 100 MiB parity/performance acceptance pending; no WSL.",
+    "last_session_scope": "TCP only; PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80; TCP-RESOURCE-02 accepted with exact-head Parser/Integrity and same-run 100 MiB A/B; next TCP-LIFECYCLE-01; no WSL, no 500 MiB.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -982,7 +1009,7 @@
       "integrity_run_id": 46909791607,
       "integrity_conclusion": "success"
     },
-    "current_work_package": "TCP-RESOURCE-02",
+    "current_work_package": "TCP-LIFECYCLE-01",
     "current_pr16": {
       "number": 16,
       "status": "MERGED",
@@ -994,8 +1021,16 @@
       "benchmark_summary": "64k reverse-disjoint and random-shuffle; list retained, no runtime dependency"
     },
     "current_pr17": {
-      "branch": "feat/tcp-resource-02-bounded-reassembly",
-      "status": "BRANCH_IMPLEMENTATION_COMMITTED_PR_PENDING"
+      "number": 17,
+      "status": "MERGED",
+      "merge_commit": "0719797470206a0fd47bf7bff4d8217756804a80",
+      "head": "fdfde6239e56ece37aac35716291c7aa884e8470",
+      "parser_run_id": 47072077690,
+      "parser_conclusion": "success",
+      "integrity_run_id": 47072077671,
+      "integrity_conclusion": "success",
+      "main_parser_run_id": 47073301746,
+      "main_integrity_run_id": 47073301864
     }
   },
   "known_risks": [
@@ -1065,7 +1100,7 @@
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained."
   },
   "ci_status": {
-    "as_of": "2026-12-02",
+    "as_of": "2026-12-03",
     "before": {
       "runs": 82,
       "failed": 82,
@@ -1104,6 +1139,18 @@
       "previous_head_parser_conclusion": "success",
       "previous_head_integrity_run_id": 46819620161,
       "previous_head_integrity_conclusion": "success"
+    },
+    "current_pr17": {
+      "exact_head": "fdfde6239e56ece37aac35716291c7aa884e8470",
+      "parser_run_id": 47072077690,
+      "parser_conclusion": "success",
+      "integrity_run_id": 47072077671,
+      "integrity_conclusion": "success",
+      "python_matrix": "3.10/3.11/3.12/3.13 each 198 passed, 2 skipped, 1 third-party Starlette/AnyIO DeprecationWarning",
+      "main_push_parser_run_id": 47073301746,
+      "main_push_parser_conclusion": "success",
+      "main_push_integrity_run_id": 47073301864,
+      "main_push_integrity_conclusion": "success"
     }
   },
   "open_items": [
