@@ -124,6 +124,10 @@ def main() -> int:
         # are reported as a delta, while all pre-existing report components
         # must remain unchanged.
         components.pop("session_json_bytes", None)
+        # This ratio uses total report bytes as its denominator, so the
+        # additive lifecycle metadata changes it even when the field tree
+        # itself is byte-for-byte identical.
+        components.pop("field_tree_share_of_report_ratio", None)
         return components
 
     parity["report_components_except_additive_lifecycle_metadata"] = all(

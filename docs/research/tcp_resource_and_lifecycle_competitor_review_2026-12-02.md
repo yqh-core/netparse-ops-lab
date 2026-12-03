@@ -391,7 +391,7 @@ Future asynchronous cancellation, process-group termination/reap and temporary w
 
 The 100 MiB A/B still compares packet/session/TCP counts, findings, stream gap/overlap, correlation bytes and all prior report components. The new capture_lifecycle field is an intentional additive session JSON field:
 - the comparator requires deterministic lifecycle state counts across repeated PR runs and their sum to equal session count;
-- it excludes only session_json_bytes from old component equality and reports its delta separately;
+- it excludes session_json_bytes and the denominator-derived field_tree_share_of_report_ratio from old component equality and reports the added session bytes separately;
 - total report_bytes_delta must equal the session lifecycle metadata byte delta; all other report components and protocol findings remain identical.
 
 This prevents an intentional, documented metadata addition from being misreported as a parser semantic regression while still making its exact response-size cost visible.

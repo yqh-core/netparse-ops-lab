@@ -72,7 +72,10 @@ def test_tshark_version_timeout_keeps_successful_pdml_result(monkeypatch):
     ])
 
     def fake_run(*args, **kwargs):
-        return next(calls)
+        result = next(calls)
+        if isinstance(result, subprocess.TimeoutExpired):
+            raise result
+        return result
 
     monkeypatch.setattr(adapter, "find_executable", lambda: "tshark")
     monkeypatch.setattr(adapter.subprocess, "run", fake_run)

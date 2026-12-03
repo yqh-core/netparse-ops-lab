@@ -67,6 +67,6 @@ def parse_pdml(path: str | Path, timeout: int = 120) -> dict:
         # so retain its packet result and make the unavailable version explicit.
         version = f"TShark at {exe} (version query timed out after 10 seconds)"
     else:
-        version_lines = version_proc.stdout.splitlines()
+        version_lines = (version_proc.stdout or "").splitlines()
         version = version_lines[0].strip() if version_lines else f"TShark at {exe} (version unavailable)"
     return {"engine":"tshark-pdml","tshark_version":version,"packets":packets}

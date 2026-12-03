@@ -37,7 +37,7 @@ Sources: PcapPlusPlus next API docs (https://pcapplusplus.github.io/api-docs/nex
 
 The session JSON gains an additive lifecycle field. The same-run 100MiB A/B tool therefore:
 - keeps all prior packet/session/TCP/finding/stream/correlation parity keys;
-- excludes only aggregate session_json_bytes from old component equality;
+- excludes aggregate session_json_bytes and the denominator-derived field_tree_share_of_report_ratio from old component equality;
 - requires lifecycle status counts to be deterministic and total to equal session count;
 - requires report byte delta to equal session JSON byte delta.
 The extra bytes remain visible in the A/B result; they are not discarded.
