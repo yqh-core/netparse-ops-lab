@@ -245,3 +245,19 @@ def test_payload_byte_limit_is_per_flow_and_exact_limit_is_accepted():
     assert event["first_affected_packet"] == 3
     assert direction["payload_bytes_retained"] == 8
     assert direction["payload_bytes_received"] == 12
+
+
+
+def test_full_mode_does_not_create_a_stream_direction_from_uncaptured_payload():
+    items = _items(count=1)
+    packet, _src, _dst, _meta = items[0]
+    packet.payload_bytes = b""
+    packet.payload_hex = ""
+    result = analyze_streams(items, mode="full")
+
+    # The legacy Full-mode contract only reconstructs captured bytes. A wire
+    # payload length alone must not create a stream direction when snaplen or
+    # capture truncation left no payload bytes to analyze.
+    assert result["directions"] == {}
+    assert result["summary"]["directions_analyzed"] == 0
+    assert "status" not in result["summary"]

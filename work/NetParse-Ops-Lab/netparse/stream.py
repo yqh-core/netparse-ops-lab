@@ -749,11 +749,27 @@ def analyze_streams(
             isn_by_direction[direction] = int(meta["seq"])
         length = int(meta.get("payload_length", 0) or 0)
         if length > 0:
+            if mode == "full":
+                payload = getattr(packet, "payload_bytes", None)
+                if payload is None:
+                    hex_payload = getattr(packet, "payload_hex", "") or ""
+                    payload = bytes.fromhex(hex_payload.replace(" ", ""))
+                # Preserve the previous Full-mode contract: a packet whose
+                # captured payload bytes are unavailable does not create a
+                # reconstructed stream segment merely because the wire header
+                # advertises a payload length (e.g. snaplen truncation).
+                if not payload:
+                    continue
+                observed_payload_bytes = len(payload)
+            else:
+                # Diagnostics-only uses the decoded sequence-space payload
+                # length without retaining or reading any payload bytes.
+                observed_payload_bytes = length
             has_payload = True
             first_payload_packet = packet.index if first_payload_packet is None else min(first_payload_packet, packet.index)
             stats = observed_by_direction.setdefault(direction, {"segments": 0, "payload_bytes": 0})
             stats["segments"] += 1
-            stats["payload_bytes"] += length
+            stats["payload_bytes"] += observed_payload_bytes
 
     admitted = True
     if resource_budget is not None and has_payload:
