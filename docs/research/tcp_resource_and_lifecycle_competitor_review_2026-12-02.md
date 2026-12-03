@@ -405,3 +405,42 @@ This prevents an intentional, documented metadata addition from being misreporte
 - No other protocol until TCP lifecycle acceptance. No 500 MiB claim.
 
 The current code changes are on feat/tcp-lifecycle-01-offline-capture-boundary; this section records implementation intent, not an accepted PR until exact-head CI passes.
+
+
+## 10. TCP-LIFECYCLE-01 first slice final acceptance (2026-12-03)
+
+PR #19 merged at `15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d`. Exact head `ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9` passed Parser CI `47076242607` and Project Integrity `47076243527`. Python 3.10/3.11/3.12/3.13 each **204 passed / 2 skipped**; inline browser JS and committed TShark Golden replay passed. Main post-merge Project Integrity `47077318681` passed; main Parser CI `47077318535` had four Python matrix jobs passed and its post-merge benchmark job running at this state sync.
+
+### Final 100 MiB A/B contract
+
+Same input SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`, 82,578 packets / 66 TCP sessions; same runner, API and two isolated repeats per side.
+
+| Metric | Baseline | Lifecycle PR | Change |
+|---|---:|---:|---:|
+| Peak RSS | 855,298,048 B | 835,397,632 B | **-19,900,416 B (-2.3267%)** |
+| Elapsed | 17.634915 s | 17.597151 s | -0.037764 s (-0.2141%) |
+| Report JSON | 97,978,387 B | 98,008,562 B | +30,175 B |
+| Session JSON | baseline | +30,175 B | exact report delta |
+
+Parity flags: all pre-existing packet/session/TCP/finding/non-stream/stream/correlation/detail-mode/input-SHA/report components (excluding only additive session_json_bytes and denominator-derived field_tree_share_of_report_ratio) are true. `capture_lifecycle_metadata_deterministic=true`; `lifecycle_metadata_size_is_accounted_for=true`. Status distribution on the 66-session deterministic corpus: 64 `no_close_control_observed`, 1 `half_close_observed`, 1 `reset_observed`. The field tree bytes themselves remain unchanged.
+
+### 100 MiB server paging/export
+
+- Input 104,857,572 B / SHA above / 82,578 packets / 66 sessions.
+- Analysis 18.633113 s; first response 17,613,069 B / 200 packet rows; SQLite 136,224,768 B; peak RSS 599,617,536 B.
+- Server pages at offsets 0/200/400/600/800, each 200 rows; median page query **5.066 ms**.
+- Full JSON **98,009,006 B**, **1,481 chunks**, export **1.506907 s**, JSON closed correctly.
+- Raw PCAP/payload not persisted; report store remains process-local. TShark was not installed on the 100 MiB CI runner, so no 100 MiB TShark parity claim is made; the committed TShark Golden sample replay passed.
+
+### Interval index decision on the final lifecycle head
+
+| Pattern (64k) | Built-in list Full / Diagnostics | SortedContainers Full / Diagnostics |
+|---|---:|---:|
+| Reverse-disjoint | 0.772911 / 0.679563 s | 0.586034 / 0.443399 s |
+| Random-shuffle | 0.926142 / 0.757942 s | 1.028665 / 0.885076 s |
+
+SortedContainers wins reverse-disjoint but loses on random-shuffle. Keep the built-in list in production; no runtime dependency. This synthetic comparison does not identify a user-visible field bottleneck.
+
+### Remaining TCP-LIFECYCLE-01 scope
+
+The offline EOF/FIN/RST observation slice is accepted, not the entire lifecycle program. Still required: fault-injection for flow cleanup/late packets/tuple generations and exception paths; bounded closed-flow retention without wall-clock expiry for offline files; temporary resource/report cleanup under slow consumer/export; long-soak. Live capture is not currently a product mode, so do not invent idle timers. Synchronous TShark timeout only guarantees its direct child; no process-group/descendant cancellation claim. Add that only if an actual async process-tree owner exists. No other protocol until remaining TCP lifecycle gates are complete. No 500 MiB support.

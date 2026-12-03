@@ -65,3 +65,25 @@ Python 3.10–3.13 full test suite; Node inline JS syntax; TShark Golden; Projec
 - no other protocol until lifecycle accepted.
 
 Boundaries: no WSL, no 500MiB; this PR does not add zip bundles or other protocol parsing. Single-PCAP EOF cannot identify a named firewall/router root cause.
+
+
+---
+
+## PR #19 final acceptance (2026-12-03)
+
+Status: offline EOF / FIN/RST observation slice **ACCEPTED / MERGED**.
+- Merge: `15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d`
+- Final PR head: `ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9`
+- Parser CI: `47076242607` SUCCESS; Project Integrity: `47076243527` SUCCESS.
+- Python 3.10/3.11/3.12/3.13 each 204 passed / 2 skipped.
+- Main post-merge Integrity `47077318681` SUCCESS; main Parser `47077318535` four Python jobs passed and post-merge benchmark running at state sync.
+
+100 MiB A/B (input SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`, 82,578 packets / 66 sessions):
+- Baseline RSS 855,298,048 B / 17.634915 s / report 97,978,387 B.
+- PR RSS 835,397,632 B / 17.597151 s / report 98,008,562 B.
+- RSS -2.3267%; elapsed -0.2141%; report bytes +30,175 B, exactly equals session_json_bytes delta. All old semantic report parity true.
+- Lifecycle status counts: 64 no-close-control-observed, 1 half-close, 1 reset.
+- Paging/export: analysis 18.633113 s; first response 17,613,069 B / 200 rows; SQLite 136,224,768 B; peak RSS 599,617,536 B; page median 5.066 ms; full JSON 98,009,006 B / 1,481 chunks / 1.506907 s; JSON valid.
+- TShark was unavailable on 100MiB CI runner; no large-capture TShark parity claim. Golden sample replay passed.
+
+The accepted slice is not the entire lifecycle program. Remaining: closed-flow cleanup ownership, late packets and tuple-reuse fault injection, resource cleanup after failed analysis/export, slow-consumer and long-soak. Offline EOF stays deterministic and no wall-clock idle timer is added. Live capture is not currently a product mode. Synchronous TShark timeout only guarantees direct-child handling; process-group/descendant cancellation remains unimplemented until an actual async owner exists. No other protocol until remaining TCP lifecycle gates are complete.

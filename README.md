@@ -137,3 +137,8 @@ PR #17 merged at `0719797470206a0fd47bf7bff4d8217756804a80`. Final head Parser C
 ### TCP-LIFECYCLE-01 in progress (2026-12-03)
 
 The next TCP-only work package makes offline capture EOF distinct from observed FIN/RST. Active branch: feat/tcp-lifecycle-01-offline-capture-boundary. Session JSON and UI now distinguish no close control observed, one-sided FIN, both FIN and RST while explicitly marking live socket state as not inferable from a PCAP alone. TShark PDML timeout is surfaced as a readable CLI error; a secondary version lookup timeout does not invalidate parsed packets. Exact-head CI and 100 MiB A/B are pending; see PROJECT_STATE.json, docs/11 §9.39 and the TCP resource/lifecycle research report §9.
+
+
+### TCP-LIFECYCLE-01: offline capture boundary slice accepted (2026-12-03)
+
+PR #19 merged at `15bf2d5`. Offline PCAP EOF is distinct from observed FIN/RST, with explicit caveats that live socket state cannot be inferred from a single capture. TShark PDML timeout has a readable CLI error; a secondary version lookup timeout does not invalidate parsed packets. Exact PR CI passed; the 100 MiB A/B preserved prior diagnostic parity and attributed all +30,175 report bytes to the new session metadata. The broader lifecycle package remains in progress (cleanup, fault injection and soak); see `PROJECT_STATE.json` and docs/11 §9.40.
