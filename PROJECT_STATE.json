@@ -135,10 +135,10 @@
     "product_strategy_status": "Market research and mature open-source tool integration control product direction; the fixed eight-scenario TCP backlog remains superseded. Current execution stays TCP-only because TCP scale/reassembly and UI/data-contract work is active; no other protocol starts before TCP P0 acceptance."
   },
   "execution": {
-    "current_milestone": "TCP-P0-C · TCP stream resource governance and trustworthy incomplete evidence",
-    "current_work_package": "TCP-RESOURCE-01",
-    "current_work_package_status": "PR #16 exact HEAD e4428ef benchmark and semantic contract passed. Keep built-in list as production default: SortedContainers is ~1.9–2.0x faster on 64k reverse-disjoint input but only ~3–7.5% faster on random input; synthetic evidence does not justify a runtime dependency. Next implement per-flow, per-analysis and per-batch budgets with explicit incomplete evidence.",
-    "next_action": "Merge PR #16 after exact-head CI and integrity pass. Then implement TCP-RESOURCE-02: analyze_sessions owns per-analysis budget; analyze_capture_batch owns and shares batch-global budget; per-flow counters are passed into analyze_streams. Cover retained payload bytes, OOO bytes, segments, intervals and active stream generations. On limit hit preserve packet/header/session findings, mark affected stream incomplete_resource_limit and emit scope, dimension, limit, observed, capture point, flow generation, first affected frame, direction, sequence range and action. Test below/at/above each limit, multiple flows sharing a budget, both TCP modes, batch captures and no-limit parity. Then TCP-LIFECYCLE-01. TCP only; no WSL; no 500 MiB.",
+    "current_milestone": "TCP P0-C · bounded reassembly state and explicit incomplete evidence",
+    "current_work_package": "TCP-RESOURCE-02",
+    "current_work_package_status": "Implementation committed to feat/tcp-resource-02-bounded-reassembly; per-flow, per-analysis and shared batch-global accounting is wired through sessions/service/stream. Parser CI and Project Integrity are pending on the PR head. Initial guardrail thresholds are provisional and must be reviewed against the deterministic 100 MiB API workflow and semantic tests before merge.",
+    "next_action": "1) Verify PR #17 exact HEAD: Python 3.10–3.13 full suite, new resource-budget tests, inline JS, TShark Golden, Project Integrity/plaintext guard. 2) Verify existing 100 MiB full-analysis, selected-frame, server paging/export and same-run A/B gates; confirm no-limit packet/session/findings/stream/correlation parity and acceptable overhead. 3) Fix any CI or semantic regression; ensure interval/OOO cap marks both affected directions incomplete where the shared per-flow budget has stopped retention. 4) Record exact CI run IDs, input SHA, wall time/RSS and limit-boundary results in PROJECT_STATE and research review; merge only the exact green head. 5) Then TCP-LIFECYCLE-01: offline EOF, FIN/RST late payload, tuple reuse, cancellation/reap, bounded cleanup and soak. TCP only; no WSL; no 500 MiB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -217,11 +217,20 @@
       {
         "id": "TCP-RESOURCE-01",
         "title": "Bound per-flow/global TCP stream state and preserve explicit incomplete evidence",
-        "status": "IN_PROGRESS — benchmark gate passed; explicit resource-budget implementation is next",
+        "status": "ACCEPTED — adversarial benchmark and semantic contract merged; production list retained",
         "priority": "P0",
         "acceptance_reference": "docs/11_长期研发总控台.md §9.32; docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §7.3; docs/21_数通协议工具市场驱动整合方法论.md G9–G12",
         "scope": "Use high-cardinality adversarial results and mature-tool source audit to implement conservative per-flow/per-analysis/per-batch TCP reassembly limits; preserve TCP header/session findings and emit machine-readable incomplete evidence. Do not replace the production list interval index or add a runtime sortedcontainers dependency without stronger field-capture evidence.",
-        "current_session_result": "2026-12-03: PR #16 exact HEAD e4428ef5e02203d73f7ff8cab2cf37ebb70941e8 passed Parser CI 46918217624 (Python 3.10–3.13, JS syntax, TShark Golden, standard + high-cardinality adversarial benchmark) and Project Integrity 46918217684. At 64k, list vs SortedContainers reverse-disjoint Full 1.022590s vs 0.538433s; Diagnostics-only 0.937397s vs 0.471597s. Random Full 0.978977s vs 0.905060s; Diagnostics-only 0.801037s vs 0.774289s. Decision: retain list; no runtime dependency. GoPacket uses per-flow/total buffering controls but defaults unlimited; PcapPlusPlus exposes per-flow OOO cap and separate closed-flow cleanup; reuse dimensions not defaults. See resource review §7.3–7.4 and product workflow docs/22."
+        "current_session_result": "PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5. 64k reverse-disjoint list vs SortedContainers: Full 1.022590s vs 0.538433s; Diagnostics-only 0.937397s vs 0.471597s. Random Full 0.978977s vs 0.905060s; Diagnostics-only 0.801037s vs 0.774289s. The candidate's benefit is workload-specific, so no runtime dependency or production index replacement."
+      },
+      {
+        "id": "TCP-RESOURCE-02",
+        "title": "Implement bounded TCP reassembly budgets and explicit incomplete evidence",
+        "status": "IN_PROGRESS",
+        "priority": "P0",
+        "acceptance_reference": "docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §8; docs/21_数通协议工具市场驱动整合方法论.md G13; docs/11_长期研发总控台.md §9.37",
+        "scope": "Per-flow/generation retained payload, out-of-order bytes, segments and intervals; per-analysis active flow and aggregate budgets; one shared batch-global ledger across capture points. Preserve TCP header/session facts while making affected stream evidence explicitly incomplete.",
+        "current_session_result": "Feature branch feat/tcp-resource-02-bounded-reassembly contains the first implementation and deterministic tests. Initial default guardrails remain provisional pending exact-head CI and the existing 100 MiB same-runner API/performance/parity gate."
       }
     ],
     "milestone_status": {
@@ -233,10 +242,11 @@
       "TCP-SCALE-POC-01": "PR #11/#12/#13/#14 merged; PR #15 TCP-PAGE-01 remains open pending latest-head final A/B check. TCP only.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
       "TCP-PAGE-01": "ACCEPTED / MERGED — PR #15 merge 083e33c; exact-head CI, 100 MiB export and same-run A/B passed.",
-      "TCP-RESOURCE-01": "BENCHMARK GATE PASSED — PR #16 exact HEAD e4428ef CI + integrity green. 64k reverse/random comparison complete. Keep list production index; no runtime dependency. Next implement explicit budgets/incomplete evidence.",
-      "TCP-LIFECYCLE-01": "BACKLOG_AFTER_TCP-RESOURCE-01"
+      "TCP-RESOURCE-01": "ACCEPTED — PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5. 64k reverse-disjoint: list 1.022590/0.937397 s vs SortedContainers 0.538433/0.471597 s (Full/Diagnostics); random: list 0.978977/0.801037 s vs candidate 0.905060/0.774289 s. Keep list; no runtime dependency.",
+      "TCP-LIFECYCLE-01": "BACKLOG_AFTER_TCP-RESOURCE-02",
+      "TCP-RESOURCE-02": "IN_PROGRESS — implementation on feat/tcp-resource-02-bounded-reassembly; CI, 100 MiB parity/performance and exact limit-boundary acceptance pending."
     },
-    "latest_session_memo": "docs/conversations/2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md",
+    "latest_session_memo": "docs/conversations/2026-12-03_TCP_resource_budget_implementation.md",
     "latest_sync_commit": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -458,9 +468,7 @@
       "number": 16,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/16",
       "head": "e4428ef5e02203d73f7ff8cab2cf37ebb70941e8",
-      "base": "main",
-      "base_sha": "083e33c1678fea0606ca647902dd8370c590e69d",
-      "status": "EXACT HEAD e4428ef Parser CI 46918217624 PASS; Project Integrity 46918217684 PASS. High-cardinality 16k/32k/64k reverse/random benchmark passed; merge candidate.",
+      "status": "MERGED at 6addfde987cc97e37ff3fdf5098528748e1f5aa5",
       "work_package": "TCP-RESOURCE-01"
     },
     "tcp_packet_detail_2026_12_01": {
@@ -813,15 +821,12 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-03: PR #16 exact HEAD e4428ef5e02203d73f7ff8cab2cf37ebb70941e8 passed Parser CI 46918217624 (Python 3.10–3.13, JS syntax, TShark Golden, standard + high-cardinality adversarial benchmark) and Project Integrity 46918217684. At 64k, list vs SortedContainers reverse-disjoint Full 1.022590s vs 0.538433s; Diagnostics-only 0.937397s vs 0.471597s. Random Full 0.978977s vs 0.905060s; Diagnostics-only 0.801037s vs 0.774289s. Decision: retain list; no runtime dependency. GoPacket uses per-flow/total buffering controls but defaults unlimited; PcapPlusPlus exposes per-flow OOO cap and separate closed-flow cleanup; reuse dimensions not defaults. See resource review §7.3–7.4 and product workflow docs/22.",
+    "latest_session_result": "2026-12-03: PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5; main Parser CI 47068121887 and Project Integrity 47068121907 passed. Began TCP-RESOURCE-02 on feat/tcp-resource-02-bounded-reassembly. Added ReassemblyBudgetLedger/ReassemblyBudgetSet with per-flow, per-analysis and shared batch-global scopes; wired through analyze_sessions, analyze_capture_batch and analyze_streams. Full mode accounts retained payload bytes; both modes account segments, intervals and OOO bytes; active flow generations are capped. Resource-limit events carry scope/dimension/limit/observed/capture point/generation/direction/first affected packet/sequence range/action. Affected stream status becomes incomplete_resource_limit; header/session findings remain available. Added tests for per-flow segments/payload/interval/OOO, diagnostics-only, analysis-global flows and cross-capture batch budget. Exact CI and 100 MiB same-run parity gates pending.",
     "last_merged_pr": {
-      "number": 15,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/15",
-      "head": "a900704edb7a28da75dce9560c2c2b74154a86da",
-      "merge_commit": "083e33c1678fea0606ca647902dd8370c590e69d",
-      "parser_ci": 46909791604,
-      "project_integrity": 46909791607,
-      "merged": true
+      "number": 16,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/16",
+      "merge_commit": "6addfde987cc97e37ff3fdf5098528748e1f5aa5",
+      "merged_at": "2026-12-03T08:36:57Z"
     },
     "open_items": [],
     "tcp_interval_benchmark_2026_12_03": {
@@ -899,6 +904,33 @@
       },
       "decision": "Keep list as production default; optional SortedContainers candidate only. No runtime dependency.",
       "caveat": "Synthetic single-flow data. RSS is process high-water cumulative across cases, not a per-case delta."
+    },
+    "tcp_resource_02": {
+      "branch": "feat/tcp-resource-02-bounded-reassembly",
+      "status": "IMPLEMENTATION_COMMITTED_CI_PENDING",
+      "resource_model": {
+        "per_flow": {
+          "payload_bytes": 67108864,
+          "out_of_order_bytes": 16777216,
+          "segments": 20000,
+          "intervals": 20000
+        },
+        "analysis": {
+          "payload_bytes": 134217728,
+          "out_of_order_bytes": 67108864,
+          "segments": 100000,
+          "intervals": 100000,
+          "active_flows": 10000
+        },
+        "batch": {
+          "payload_bytes": 201326592,
+          "out_of_order_bytes": 100663296,
+          "segments": 150000,
+          "intervals": 150000,
+          "active_flows": 20000
+        }
+      },
+      "acceptance": "Do not accept defaults until Parser CI, Project Integrity, resource unit tests, no-limit parity and 100 MiB API performance gates pass. Defaults are preview safety guardrails based on supported ingress ceilings, not empirically optimal field-traffic limits."
     }
   },
   "project_controls": {
@@ -940,7 +972,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; P0-B PR #15 merged at 083e33c; TCP-RESOURCE-01 PR #16 active; no WSL.",
+    "last_session_scope": "TCP only; PR #16 merged at 6addfde; TCP-RESOURCE-02 bounded reassembly implementation on feat/tcp-resource-02-bounded-reassembly; CI and 100 MiB parity/performance acceptance pending; no WSL.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -950,16 +982,20 @@
       "integrity_run_id": 46909791607,
       "integrity_conclusion": "success"
     },
-    "current_work_package": "TCP-RESOURCE-01",
+    "current_work_package": "TCP-RESOURCE-02",
     "current_pr16": {
-      "last_tested_head": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
-      "parser_run_id": 46912702952,
+      "number": 16,
+      "status": "MERGED",
+      "merge_commit": "6addfde987cc97e37ff3fdf5098528748e1f5aa5",
+      "parser_run_id": 47068121887,
       "parser_conclusion": "success",
-      "integrity_run_id": 46912703062,
+      "integrity_run_id": 47068121907,
       "integrity_conclusion": "success",
-      "benchmark_job_id": 143572491486,
-      "benchmark_conclusion": "success",
-      "benchmark_result": "1k-8k five patterns; no clear quadratic curve; added 16k/32k/64k reverse/random"
+      "benchmark_summary": "64k reverse-disjoint and random-shuffle; list retained, no runtime dependency"
+    },
+    "current_pr17": {
+      "branch": "feat/tcp-resource-02-bounded-reassembly",
+      "status": "BRANCH_IMPLEMENTATION_COMMITTED_PR_PENDING"
     }
   },
   "known_risks": [
