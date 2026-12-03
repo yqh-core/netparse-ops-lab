@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-02",
+  "last_updated": "2026-12-03",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -44,7 +44,7 @@
       "GoPacket",
       "PcapAnalyzer"
     ],
-    "integration_rule": "Candidate list only. Audit current code, tests, maintenance, dependency licenses, privacy, performance and deployment boundaries before integration. PcapAnalyzer source audit is recorded in docs/research/competitor_source_audit_2026-11-30.md; no dependency is approved.",
+    "integration_rule": "Candidate list only. Audit current code, tests, maintenance, dependency licenses, privacy, performance and deployment boundaries before integration. No dependency is approved. PR #16 does not select SortedContainers as a runtime dependency.",
     "scope_rule": "Do not lock a TCP scenario list or protocol order before evidence review. Existing TCP implementation/schema/registry remain available assets, but do not define the market roadmap by themselves.",
     "engine_selection_status": "NOT_SELECTED — TCP scale/reassembly benchmark POC and license/deployment review required."
   },
@@ -135,10 +135,10 @@
     "product_strategy_status": "Market research and mature open-source tool integration control product direction; the fixed eight-scenario TCP backlog remains superseded. Current execution stays TCP-only because TCP scale/reassembly and UI/data-contract work is active; no other protocol starts before TCP P0 acceptance."
   },
   "execution": {
-    "current_milestone": "TCP-SCALE-POC-01 · TCP P0-B true server-side packet paging",
-    "current_work_package": "TCP-PAGE-01",
-    "current_work_package_status": "TCP-PAGE-01 code, lifecycle and performance acceptance PASS. Latest tested PR head cb6fd7a: Parser CI 46908537510 and Project Integrity 46908537590 both success. Four Python versions each 182 passed/2 skipped; JS syntax, TShark Golden, 10 MiB modes, selected-frame, near-limit 100 MiB, server-side paging/full export and same-run A/B all pass. Final A/B RSS -2.3296%, elapsed +0.2416% (within 15%), report bytes unchanged, parity true. A state-only sync commit is being written; recheck its workflows and exact PR head before merge.",
-    "next_action": "1) Verify latest state-only sync commit Parser CI + Project Integrity and exact PR head. 2) Merge PR #15 with expected_head_sha if clean, then verify merge commit, main head and main CI. 3) Begin TCP-RESOURCE-01 from docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md: per-flow/global payload and metadata budgets, adversarial reverse-order interval complexity, active-flow caps and explicit incomplete evidence. 4) Then TCP-LIFECYCLE-01. TCP only; no WSL; 500 MiB unsupported.",
+    "current_milestone": "TCP-P0-C · TCP stream resource governance and trustworthy incomplete evidence",
+    "current_work_package": "TCP-RESOURCE-01",
+    "current_work_package_status": "PR #16 exact HEAD e4428ef benchmark and semantic contract passed. Keep built-in list as production default: SortedContainers is ~1.9–2.0x faster on 64k reverse-disjoint input but only ~3–7.5% faster on random input; synthetic evidence does not justify a runtime dependency. Next implement per-flow, per-analysis and per-batch budgets with explicit incomplete evidence.",
+    "next_action": "Merge PR #16 after exact-head CI and integrity pass. Then implement TCP-RESOURCE-02: analyze_sessions owns per-analysis budget; analyze_capture_batch owns and shares batch-global budget; per-flow counters are passed into analyze_streams. Cover retained payload bytes, OOO bytes, segments, intervals and active stream generations. On limit hit preserve packet/header/session findings, mark affected stream incomplete_resource_limit and emit scope, dimension, limit, observed, capture point, flow generation, first affected frame, direction, sequence range and action. Test below/at/above each limit, multiple flows sharing a budget, both TCP modes, batch captures and no-limit parity. Then TCP-LIFECYCLE-01. TCP only; no WSL; no 500 MiB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -213,6 +213,15 @@
         "acceptance_reference": "docs/11_长期研发总控台.md §9.27; docs/21_数通协议工具市场驱动整合方法论.md G8; docs/research/tcp_session_facts_architecture_review_2026-12-02.md",
         "scope": "Stable analysis ID/cursor, server-side filtering/search, TTL/storage/concurrency limits, cleanup, complete report export, multi-point parity, preserve client-side original File slice and selected-frame detail.",
         "current_session_result": "Latest tested head cb6fd7a: Parser CI 46908537510 and Project Integrity 46908537590 all green; each Python 3.10–3.13 182 passed/2 skipped. 100 MiB input SHA f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0; 82,578 packets/66 sessions; analysis 17.285527s; first response 17,582,894B; DB 136,196,096B; page median 4.808ms; full JSON 97,978,831B in 1.529344s / 1,480 chunks (bound 6,081; gate 60s); RSS 599,293,952B. Same-run A/B two repeats: baseline RSS 855,308,288B/16.904024s; PR RSS 835,383,296B/16.944871s; RSS -2.3296%, elapsed +0.2416% within 15%, report bytes unchanged, all parity true. Active-export pin/TTL/close test included. Final state-only commit must pass CI/Integrity before PR merge."
+      },
+      {
+        "id": "TCP-RESOURCE-01",
+        "title": "Bound per-flow/global TCP stream state and preserve explicit incomplete evidence",
+        "status": "IN_PROGRESS — benchmark gate passed; explicit resource-budget implementation is next",
+        "priority": "P0",
+        "acceptance_reference": "docs/11_长期研发总控台.md §9.32; docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §7.3; docs/21_数通协议工具市场驱动整合方法论.md G9–G12",
+        "scope": "Use high-cardinality adversarial results and mature-tool source audit to implement conservative per-flow/per-analysis/per-batch TCP reassembly limits; preserve TCP header/session findings and emit machine-readable incomplete evidence. Do not replace the production list interval index or add a runtime sortedcontainers dependency without stronger field-capture evidence.",
+        "current_session_result": "2026-12-03: PR #16 exact HEAD e4428ef5e02203d73f7ff8cab2cf37ebb70941e8 passed Parser CI 46918217624 (Python 3.10–3.13, JS syntax, TShark Golden, standard + high-cardinality adversarial benchmark) and Project Integrity 46918217684. At 64k, list vs SortedContainers reverse-disjoint Full 1.022590s vs 0.538433s; Diagnostics-only 0.937397s vs 0.471597s. Random Full 0.978977s vs 0.905060s; Diagnostics-only 0.801037s vs 0.774289s. Decision: retain list; no runtime dependency. GoPacket uses per-flow/total buffering controls but defaults unlimited; PcapPlusPlus exposes per-flow OOO cap and separate closed-flow cleanup; reuse dimensions not defaults. See resource review §7.3–7.4 and product workflow docs/22."
       }
     ],
     "milestone_status": {
@@ -223,12 +232,12 @@
       "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
       "TCP-SCALE-POC-01": "PR #11/#12/#13/#14 merged; PR #15 TCP-PAGE-01 remains open pending latest-head final A/B check. TCP only.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
-      "TCP-PAGE-01": "CODE_AND_BENCHMARK_PASS — cb6fd7a Parser CI 46908537510 + Project Integrity 46908537590 + full 100MiB benchmark all success; state-only sync commit must be checked then merge.",
-      "TCP-RESOURCE-01": "RESEARCH_DESIGN_READY — after P0-B merge; per-flow/global state budgets, reverse-order complexity, active-flow caps, incomplete evidence.",
+      "TCP-PAGE-01": "ACCEPTED / MERGED — PR #15 merge 083e33c; exact-head CI, 100 MiB export and same-run A/B passed.",
+      "TCP-RESOURCE-01": "BENCHMARK GATE PASSED — PR #16 exact HEAD e4428ef CI + integrity green. 64k reverse/random comparison complete. Keep list production index; no runtime dependency. Next implement explicit budgets/incomplete evidence.",
       "TCP-LIFECYCLE-01": "BACKLOG_AFTER_TCP-RESOURCE-01"
     },
-    "latest_session_memo": "docs/conversations/2026-12-02_TCP_server_side_paging_implementation.md",
-    "latest_sync_commit": "cb6fd7a7c0977b2ecd0ba249618aebba0458e42e",
+    "latest_session_memo": "docs/conversations/2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md",
+    "latest_sync_commit": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -446,13 +455,13 @@
       ]
     },
     "latest_pr": {
-      "number": 15,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/15",
-      "head": "cb6fd7a7c0977b2ecd0ba249618aebba0458e42e",
+      "number": 16,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/16",
+      "head": "e4428ef5e02203d73f7ff8cab2cf37ebb70941e8",
       "base": "main",
-      "base_sha": "58b447905ef24fce0b32b57630c60262d7403093",
-      "status": "CODE/DOCS HEAD cb6fd7a tested: Parser CI 46908537510, Project Integrity 46908537590 and full 100 MiB benchmark success; a final state-only commit follows, so read live PR ref before merge.",
-      "work_package": "TCP-PAGE-01"
+      "base_sha": "083e33c1678fea0606ca647902dd8370c590e69d",
+      "status": "EXACT HEAD e4428ef Parser CI 46918217624 PASS; Project Integrity 46918217684 PASS. High-cardinality 16k/32k/64k reverse/random benchmark passed; merge candidate.",
+      "work_package": "TCP-RESOURCE-01"
     },
     "tcp_packet_detail_2026_12_01": {
       "status": "MERGED",
@@ -803,6 +812,93 @@
         "prior_offset_export_seconds": 138.667391,
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
+    },
+    "latest_session_result": "2026-12-03: PR #16 exact HEAD e4428ef5e02203d73f7ff8cab2cf37ebb70941e8 passed Parser CI 46918217624 (Python 3.10–3.13, JS syntax, TShark Golden, standard + high-cardinality adversarial benchmark) and Project Integrity 46918217684. At 64k, list vs SortedContainers reverse-disjoint Full 1.022590s vs 0.538433s; Diagnostics-only 0.937397s vs 0.471597s. Random Full 0.978977s vs 0.905060s; Diagnostics-only 0.801037s vs 0.774289s. Decision: retain list; no runtime dependency. GoPacket uses per-flow/total buffering controls but defaults unlimited; PcapPlusPlus exposes per-flow OOO cap and separate closed-flow cleanup; reuse dimensions not defaults. See resource review §7.3–7.4 and product workflow docs/22.",
+    "last_merged_pr": {
+      "number": 15,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/15",
+      "head": "a900704edb7a28da75dce9560c2c2b74154a86da",
+      "merge_commit": "083e33c1678fea0606ca647902dd8370c590e69d",
+      "parser_ci": 46909791604,
+      "project_integrity": 46909791607,
+      "merged": true
+    },
+    "open_items": [],
+    "tcp_interval_benchmark_2026_12_03": {
+      "exact_head": "e4428ef5e02203d73f7ff8cab2cf37ebb70941e8",
+      "parser_ci_run": 46918217624,
+      "project_integrity_run": 46918217684,
+      "benchmark_job": 143592410968,
+      "sizes": [
+        16000,
+        32000,
+        64000
+      ],
+      "repeats": 2,
+      "patterns": [
+        "reverse_disjoint",
+        "random_shuffle"
+      ],
+      "modes": [
+        "full",
+        "diagnostics_only"
+      ],
+      "medians_seconds": {
+        "list": {
+          "reverse_disjoint": {
+            "full": [
+              0.127806,
+              0.343306,
+              1.02259
+            ],
+            "diagnostics_only": [
+              0.104931,
+              0.314484,
+              0.937397
+            ]
+          },
+          "random_shuffle": {
+            "full": [
+              0.132481,
+              0.355593,
+              0.978977
+            ],
+            "diagnostics_only": [
+              0.108277,
+              0.290376,
+              0.801037
+            ]
+          }
+        },
+        "sortedcontainers": {
+          "reverse_disjoint": {
+            "full": [
+              0.114281,
+              0.244251,
+              0.538433
+            ],
+            "diagnostics_only": [
+              0.094365,
+              0.215518,
+              0.471597
+            ]
+          },
+          "random_shuffle": {
+            "full": [
+              0.154145,
+              0.376925,
+              0.90506
+            ],
+            "diagnostics_only": [
+              0.119976,
+              0.311313,
+              0.774289
+            ]
+          }
+        }
+      },
+      "decision": "Keep list as production default; optional SortedContainers candidate only. No runtime dependency.",
+      "caveat": "Synthetic single-flow data. RSS is process high-water cumulative across cases, not a per-case delta."
     }
   },
   "project_controls": {
@@ -844,21 +940,26 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; TCP-PAGE-01 fully accepted on cb6fd7a, one final state-only sync commit check then merge; TCP-RESOURCE-01 next; no WSL.",
+    "last_session_scope": "TCP only; P0-B PR #15 merged at 083e33c; TCP-RESOURCE-01 PR #16 active; no WSL.",
     "current_pr15": {
-      "last_tested_head": "cb6fd7a7c0977b2ecd0ba249618aebba0458e42e",
-      "parser_run_id": 46908537510,
+      "number": 15,
+      "status": "MERGED",
+      "merge_commit": "083e33c1678fea0606ca647902dd8370c590e69d",
+      "parser_run_id": 46909791604,
       "parser_conclusion": "success",
-      "integrity_run_id": 46908537590,
+      "integrity_run_id": 46909791607,
+      "integrity_conclusion": "success"
+    },
+    "current_work_package": "TCP-RESOURCE-01",
+    "current_pr16": {
+      "last_tested_head": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
+      "parser_run_id": 46912702952,
+      "parser_conclusion": "success",
+      "integrity_run_id": 46912703062,
       "integrity_conclusion": "success",
-      "benchmark_job_id": 143557611526,
+      "benchmark_job_id": 143572491486,
       "benchmark_conclusion": "success",
-      "export_seconds": 1.529344,
-      "response_chunk_count": 1480,
-      "median_page_latency_ms": 4.808,
-      "ab_rss_reduction_ratio": 0.023296,
-      "ab_elapsed_increase_ratio": 0.002416,
-      "acceptance_status": "CODE_AND_BENCHMARK_ACCEPTED_FINAL_STATE_SYNC_PENDING"
+      "benchmark_result": "1k-8k five patterns; no clear quadratic curve; added 16k/32k/64k reverse/random"
     }
   },
   "known_risks": [
@@ -923,7 +1024,7 @@
       "D6": "Every session reads latest main/PR head, changed files and Actions, and syncs PROJECT_STATE + handoff before closeout."
     },
     "reference_document": "docs/22_仓库明文与WSL工作纪律.md",
-    "latest_feature_branch": "feat/tcp-server-side-paging-2026-12-02",
+    "latest_feature_branch": "feat/tcp-resource-01-2026-12-02",
     "latest_feature_branch_base": "81f1db04bb6f9101fe1c1d36856c8473c535690a",
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained."
   },
@@ -975,12 +1076,6 @@
       "title": "public repository has no LICENSE file",
       "status": "OPEN / needs a decision by the owner",
       "detail": "yqh-core/netparse-ops-lab is public since 2026-11-30 (ADR-15) but carries no SPDX licence, so the default is all-rights-reserved: nobody may legally reuse it. Choosing a licence (MIT / Apache-2.0 / a proprietary notice) is an owner decision and also affects how the integrated third-party tools are attributed."
-    },
-    {
-      "id": "P0-B-STATE-SYNC-SHA",
-      "title": "Final status-state sync commit verification and merge PR #15",
-      "status": "PENDING / FINAL CHECK",
-      "detail": "Latest tested code/docs head cb6fd7a passed Parser CI 46908537510 and Project Integrity 46908537590 with final same-run A/B. A final status-only commit updates the exact verified SHA/data; verify its own workflows then merge PR #15 with expected head."
     }
   ]
 }

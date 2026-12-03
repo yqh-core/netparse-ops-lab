@@ -97,3 +97,29 @@ Next TCP-only package: TCP-RESOURCE-01 per-flow/global reassembly budgets, rever
 ### Final TCP-PAGE-01 latest-head rerun (2026-12-02)
 
 Latest tested docs/code head `cb6fd7a`: Parser CI `46908537510` and Project Integrity `46908537590` both passed; Python 3.10–3.13 each 182 passed / 2 skipped. The full 100 MiB workflow passed. Fixed PCAP SHA `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`, 82,578 packets / 66 sessions; full JSON 97,978,831 B exported in 1.529344 s / 1,480 chunks, 4.808 ms median page query, 200 rows/page. Same-run A/B: peak RSS 855,308,288→835,383,296 B (-2.3296%), elapsed 16.904024→16.944871 s (+0.2416%, within 15%), report bytes unchanged and all parity true. Active export pin protects report DB from TTL/close/LRU until transfer completes. PR #15 awaits one final status-sync commit check and exact-SHA merge.
+
+
+### TCP-P0-B merged / TCP-P0-C started (2026-12-02)
+
+PR #15 merged into main at `083e33c`. The 100 MiB report paging/export and active-export lifetime protections passed the exact-head pipeline and same-run A/B. Next package is TCP-RESOURCE-01: a fixed-seed adversarial interval insertion benchmark and semantic tests precede any production resource caps or data-structure replacement. See `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md`; benchmark CI measures ordered/reverse/shuffled/sparse/overlap inputs in Full and Diagnostics-only modes. No WSL, no 500 MiB claim.
+
+
+### TCP-RESOURCE-01 / PR #16
+
+PR #15 server-side paging is merged to main at `083e33c`. PR #16 adds deterministic adversarial interval benchmarks (ordered/reverse/shuffled/sparse/overlap; Full + Diagnostics-only) and semantic tests before any production reassembler change. CI/Project Integrity status and current next steps live in `PROJECT_STATE.json` and docs/11.
+
+
+### TCP-RESOURCE-01 measured baseline and next gate (2026-12-02)
+
+The first 1k–8k adversarial run did not show a clear quadratic wall-time curve (maximum Full case ~53.7ms at 8k; adjacent observed exponents ~0.55–1.36). PR #16 CI now extends reverse/random patterns to 16k/32k/64k before any interval index replacement. Resource budget owner must be above the per-flow stream call: `analyze_sessions` for per-analysis, `analyze_capture_batch` for batch-global; see research §7.
+
+### TCP resource benchmark and field-workflow handoff (2026-12-03)
+
+PR #16 exact HEAD e4428ef passed Parser CI 46918217624 and Project Integrity 46918217684. At 64k, SortedContainers was ~47–50% faster for reverse-disjoint inputs but only ~3–8% faster for random shuffle. This is synthetic single-flow evidence; keep the built-in list production index and no runtime dependency. Full measurements and upstream caveats are in docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md.
+
+Next: implement per-flow / per-analysis / per-batch TCP stream budgets and explicit incomplete evidence. User-facing field workflow requirements are documented in docs/22_现场排障工作流与风险定位产品要求.md. Current UI accepts separate PCAP/PCAPNG files and capture-point labels; ZIP/TAR extraction, generic deep-protocol selection and NAT tuple-translation-aware node localization are not delivered features.
+### TCP resource benchmark and field-workflow handoff (2026-12-03)
+
+PR #16 exact HEAD e4428ef passed Parser CI 46918217624 and Project Integrity 46918217684. At 64k, SortedContainers was ~47–50% faster for reverse-disjoint inputs but only ~3–8% faster for random shuffle. This is synthetic single-flow evidence; keep the built-in list production index and no runtime dependency. Full measurements and upstream caveats are in docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md.
+
+Next: implement per-flow / per-analysis / per-batch TCP stream budgets and explicit incomplete evidence. User-facing field workflow requirements are documented in docs/22_现场排障工作流与风险定位产品要求.md. Current UI accepts separate PCAP/PCAPNG files and capture-point labels; ZIP/TAR extraction, generic deep-protocol selection and NAT tuple-translation-aware node localization are not delivered features.

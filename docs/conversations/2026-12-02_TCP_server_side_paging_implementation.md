@@ -139,3 +139,36 @@ Boundary remains unchanged: 17.58 MB first response (needs future component-size
 ## State sync and merge gate
 
 The research, methodology G9, roadmap, README, state and this handoff are in the PR branch. Current head recorded before this state correction is `cb6fd7a7c0977b2ecd0ba249618aebba0458e42e`. A final status-only sync commit is being written; verify live PR head and both latest workflows after it. If green, merge PR #15 with exact `expected_head_sha` and verify main merge commit/main CI. Then begin TCP-RESOURCE-01.
+
+
+## PR #15 merged and TCP-RESOURCE-01 started (2026-12-02)
+
+PR #15 merged using expected head `a900704edb7a28da75dce9560c2c2b74154a86da`; merge commit `083e33c1678fea0606ca647902dd8370c590e69d`. Pre-merge Parser CI `46909791604` success (four Python versions; full pipeline including same-run A/B) and Project Integrity `46909791607` success. Main push Parser CI `46911934679` was still running at note time; main push Project Integrity `46911934547` succeeded.
+
+P0-C prep branch `feat/tcp-resource-01-2026-12-02` is created from the exact P0-B head and contains:
+- `tools/benchmark_tcp_interval_complexity.py`: fixed-seed workload generator, Full/Diagnostics-only timing, corpus SHA, semantic summary, N-to-2N scaling exponents; no hard threshold.
+- `tests/test_tcp_interval_adversarial.py`: reverse-disjoint, sparse-range and overlap-heavy semantic regression.
+- competitor research, G10 methodology and PROJECT_STATE handoff.
+- A new CI step runs the five patterns in both modes at 1k/2k/4k/8k segments, two repeats.
+
+Next: open PR #16 to main; wait for Python 3.10–3.13, Golden, Project Integrity, current 10/100 MiB pipeline and interval benchmark. Inspect actual scaling logs. If sorted-list movement degrades materially, prototype block-sorted and balanced tree behind exact parity tests; do not add dependencies until A/B. Then implement per-flow/global limits and incomplete evidence. TCP only, no WSL, no 500 MiB.
+
+
+## PR #16 TCP-RESOURCE-01 opened (2026-12-02)
+
+- PR #15 merged at main commit `083e33c1678fea0606ca647902dd8370c590e69d`.
+- PR #16: `https://github.com/yqh-core/netparse-ops-lab/pull/16`, branch `feat/tcp-resource-01-2026-12-02`, head `46f597ffabec95bf5d001872b78a20f8ab2e5e83`.
+- Project Integrity run `46912505544` passed; Parser CI `46912505729` running.
+- New CI step benchmarks current Full and Diagnostics-only sequence interval functions against ordered/reverse/random/sparse/overlap-heavy inputs at 1k/2k/4k/8k with two repeats.
+- New semantic tests preserve reverse-order coverage and out-of-order packet references, sparse gaps, overlap geometry and mode content semantics.
+- No production algorithm replacement, no numeric caps and no third-party dependency until the baseline is read.
+
+
+## PR #16 first interval baseline and high-cardinality follow-up (2026-12-02)
+
+- PR #16 tested head `852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c`: Parser CI 46912702952 and Project Integrity 46912703062 success; benchmark job 143572491486 success.
+- First 1k/2k/4k/8k baseline (two repeats; five patterns; both modes) max 8k wall times: Full ordered 35.376ms, reverse 43.639ms, random 48.901ms, sparse 44.899ms, overlap 53.745ms; Diagnostics-only 21.212/36.485/35.757/28.419/29.123ms. Adjacent scaling exponent range ~0.55–1.36. This does not yet justify swapping the sorted-list index.
+- Latest PR branch extends CI to 16k/32k/64k for reverse-disjoint and random-shuffle, Full + Diagnostics-only, two repeats.
+- Architecture correction: analyze_streams is called per connection-generation inside analyze_sessions. The single-capture global resource budget owner must be analyze_sessions and shared with all flows; batch-global budget must be created in analyze_capture_batch and shared across captures. A counter instantiated in analyze_streams is only per-stream. ParsedPacket/session working-set, reassembly, report storage and browser transport are separate memory layers.
+- The SACK scoreboard's existing 4096-range overflow warning and suspended inference is a useful degrade-semantics pattern, not a generic budget implementation.
+

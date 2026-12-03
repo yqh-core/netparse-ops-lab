@@ -104,3 +104,17 @@ jobs:
           --baseline-ref "${{ github.event.pull_request.base.sha }}"
           --size-mib 100 --repeats 2 --timeout 900
           --output-dir /tmp/netparse-session-facts-ab
+      - name: Benchmark adversarial TCP interval insertion complexity
+        run: >
+          python tools/benchmark_tcp_interval_complexity.py
+          --sizes 1000 2000 4000 8000 --repeats 2
+          --output artifacts/tcp-interval-complexity/benchmark.json
+      - name: Benchmark high-cardinality reverse and shuffled TCP intervals
+        run: >
+          python tools/benchmark_tcp_interval_complexity.py
+          --sizes 16000 32000 64000
+          --patterns reverse_disjoint random_shuffle
+          --modes full diagnostics_only
+          --index-backends list sortedcontainers
+          --repeats 2
+          --output artifacts/tcp-interval-complexity/high-cardinality.json
