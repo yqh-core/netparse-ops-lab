@@ -80,3 +80,20 @@ def test_tshark_version_timeout_keeps_successful_pdml_result(monkeypatch):
     result = parse_pdml("sample.pcap")
     assert len(result["packets"]) == 1
     assert "version query timed out after 10 seconds" in result["tshark_version"]
+
+
+def test_cli_converts_tshark_timeout_to_concise_usage_error(monkeypatch, capsys):
+    import sys
+    import netparse.cli as cli
+
+    def raise_timeout(*_args, **_kwargs):
+        raise TSharkExecutionTimeout("TShark PDML decode exceeded 3 seconds for slow.pcap")
+
+    monkeypatch.setattr(cli, "parse_pdml", raise_timeout)
+    monkeypatch.setattr(sys, "argv", ["netparse", "tshark", "slow.pcap"])
+
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+
+    assert error.value.code == 2
+    assert "PDML decode exceeded 3 seconds" in capsys.readouterr().err

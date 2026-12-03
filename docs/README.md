@@ -133,3 +133,6 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP-RESOURCE-02 bounded reassembly implementation handoff](conversations/2026-12-03_TCP_resource_budget_implementation.md)：per-flow/analysis/batch budget owner、limit-event schema、incomplete evidence、自动化测试和 100 MiB 复验门禁。
 
 - [TCP-RESOURCE-02 final acceptance and TCP-LIFECYCLE-01 handoff](conversations/2026-12-03_TCP_resource_budget_implementation.md)：PR #17 合并 SHA、四版本 CI、100 MiB A/B、分页导出、高基数区间结果、剩余边界和下一工作包。
+
+
+- [TCP-LIFECYCLE-01 offline EOF and TShark timeout implementation](conversations/2026-12-03_TCP_lifecycle_offline_eof_and_tshark_timeout.md)：离线 EOF 与 FIN/RST 的证据状态、竞品 lifecycle 语义、TShark timeout、A/B additive metadata 合同及验收门禁。

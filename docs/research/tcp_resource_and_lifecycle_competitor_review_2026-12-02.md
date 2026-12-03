@@ -344,3 +344,64 @@ The final PR head includes a regression guard for snaplen/IP-truncated input: Fu
 The accepted budget covers only TCP reassembly state. It does **not** bound the earlier ParsedPacket/PacketSessionFact working set, cross-point signatures/visibility, SQLite/report store, API or browser memory, or total process RSS. The current 64/16 MiB per-flow, 128/64 MiB per-analysis and 192/96 MiB batch byte ceilings plus segment/interval/flow-generation ceilings remain *preview safety guardrails*, not statistically tuned operator defaults. Revisit them against authorized field captures before calling them optimal. The 100 MiB pipeline is validated; **500 MiB remains unsupported**.
 
 Next TCP-only work is TCP-LIFECYCLE-01: offline EOF versus live idle expiry, late payload after FIN/RST, tuple reuse and connection generations, TShark cancellation/timeout/terminate/reap, cleanup and long soak. Do not start another protocol before lifecycle acceptance.
+
+
+## 9. TCP-LIFECYCLE-01 initial implementation: offline EOF is not FIN/RST (2026-12-03)
+
+### 9.1 The evidence distinction
+
+A PCAP/PCAPNG is an offline observation window. Its input EOF only says that the supplied evidence ends. It does not create a TCP FIN, RST, successful close handshake or proof that the live socket stayed open.
+
+The active branch feat/tcp-lifecycle-01-offline-capture-boundary adds a per-session capture_lifecycle object with:
+- capture_mode=offline_file and boundary=input_eof;
+- status: no_close_control_observed, half_close_observed, both_fin_observed, or reset_observed;
+- observed FIN/RST senders and last observed flow packet index/time;
+- network_socket_state=not_inferable_from_capture_alone;
+- explicit interpretation text.
+
+RST takes precedence if both FIN and RST were observed. Two FIN senders means FIN was observed from both endpoints, not that all FINs were acknowledged or all application work completed. One FIN is a one-sided/half-close observation. No FIN/RST is an informational visibility state only; it must not inflate warning/error counts or be treated as a device/network root cause.
+
+The browser session card presents a short bilingual lifecycle label; the detailed interpretation remains in the report for JSON/export consumers.
+
+### 9.2 Mature-tool lifecycle patterns: what transfers and what does not
+
+| Project | Verified behavior | Appropriate lesson | Boundary |
+|---|---|---|---|
+| PcapPlusPlus TcpReassembly | Closed connection information is retained for a delay so late packets after FIN can still be detected; current next docs show default 5-second delay, cleanup batch default 30, and zero OOO fragment cap means unlimited. | Keep close-control observation separate from immediate destruction; batch cleanup to avoid a large cleanup spike. | This is a live packet reassembly lifecycle. Do not add a wall-clock grace period to deterministic offline PCAP EOF. |
+| GoPacket tcpassembly | Per-connection and total buffered page limits exist; current defaults are zero/unlimited. Per-connection cap flushes the lowest sequence/contiguous data; global cap degrades by flushing the connection receiving the next packet. | Explicit per-connection + global ownership and observable degradation. | Its flush policy is optimized for a live sniffer, not a forensic tool that must preserve capture incompleteness instead of silently implying a complete stream. |
+| Wireshark | TCP sequence analysis and TCP stream reassembly are separate preferences; stream reassembly can be disabled to reduce memory/processing, and out-of-order reassembly has an additional preference. | Keep header/sequence diagnosis available independently of application byte-stream reassembly. | Do not confuse disabling stream reassembly with disabling TCP sequence analysis or claim higher-layer payload is fully decoded. |
+
+Sources:
+- PcapPlusPlus API docs: https://pcapplusplus.github.io/api-docs/next/structpcpp_1_1_tcp_reassembly_configuration.html
+- PcapPlusPlus cleanup/late-packet behavior: https://pcapplusplus.github.io/api-docs/next/_tcp_reassembly_8h.html
+- GoPacket tcpassembly options and flush behavior: https://github.com/google/gopacket/blob/master/tcpassembly/assembly.go
+- GoPacket package documentation: https://pkg.go.dev/github.com/google/gopacket/tcpassembly
+- Wireshark User Guide TCP reassembly: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvReassemblySection.html
+
+### 9.3 TShark timeout behavior
+
+The current TShark adapter is a synchronous offline PDML reference path, not the primary API parser. The lifecycle branch:
+- wraps a PDML command timeout as TSharkExecutionTimeout so CLI users receive a readable diagnostic instead of a raw traceback;
+- treats a timeout during the secondary --version lookup as missing metadata, because PDML parsing already succeeded;
+- relies on subprocess.run(timeout=...) cleanup of its direct child and explicitly does not claim process-group cancellation or descendant cleanup.
+
+Future asynchronous cancellation, process-group termination/reap and temporary workspace ownership must be implemented only at a caller that actually owns an async task/process tree. Tests need to fault-inject timeout, non-zero exit, stderr failure, caller cancellation, pipe closure and cleanup.
+
+### 9.4 A/B acceptance adjustment for additive lifecycle metadata
+
+The 100 MiB A/B still compares packet/session/TCP counts, findings, stream gap/overlap, correlation bytes and all prior report components. The new capture_lifecycle field is an intentional additive session JSON field:
+- the comparator requires deterministic lifecycle state counts across repeated PR runs and their sum to equal session count;
+- it excludes only session_json_bytes from old component equality and reports its delta separately;
+- total report_bytes_delta must equal the session lifecycle metadata byte delta; all other report components and protocol findings remain identical.
+
+This prevents an intentional, documented metadata addition from being misreported as a parser semantic regression while still making its exact response-size cost visible.
+
+### 9.5 Remaining lifecycle package work
+
+- Existing deterministic tests for FIN capture order vs sequence space, late payload after FIN/RST and four-tuple generation reuse remain required.
+- Add bounded offline cleanup/finalization and explicit live-idle semantics only if a live-capture caller is implemented; do not add speculative timers to file input.
+- Verify TShark timeout/CLI behavior, CI, Golden, no-limit report parity, 100 MiB same-run A/B and full export on the exact PR head.
+- Slow consumers, concurrent exports, report-store cleanup and worker soak remain report/process lifecycle gates, not changes to TCP sequence semantics.
+- No other protocol until TCP lifecycle acceptance. No 500 MiB claim.
+
+The current code changes are on feat/tcp-lifecycle-01-offline-capture-boundary; this section records implementation intent, not an accepted PR until exact-head CI passes.

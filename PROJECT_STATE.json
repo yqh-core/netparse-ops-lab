@@ -135,10 +135,10 @@
     "product_strategy_status": "Market research and mature open-source tool integration control product direction; the fixed eight-scenario TCP backlog remains superseded. Current execution stays TCP-only because TCP scale/reassembly and UI/data-contract work is active; no other protocol starts before TCP P0 acceptance."
   },
   "execution": {
-    "current_milestone": "TCP P0-D · offline/live stream lifecycle and capture-completeness integrity",
+    "current_milestone": "TCP P0-D · offline/live capture lifecycle and subprocess reliability",
     "current_work_package": "TCP-LIFECYCLE-01",
-    "current_work_package_status": "TCP-RESOURCE-02 accepted and merged to main at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 passed Parser CI 47072077690 and Project Integrity 47072077671. Post-merge main Project Integrity 47073301864 passed; main Parser CI 47073301746 is running post-merge verification. 10/100 MiB workflow, selected-frame detail, server paging/export, same-run A/B and interval benchmarks passed on the exact PR head.",
-    "next_action": "1) TCP-LIFECYCLE-01: audit and test offline PCAP EOF finalization separately from future live-capture idle expiry; exercise payload arriving after FIN/RST, out-of-capture-order FIN, connection tuple reuse/generation, late retransmitted bytes and partial close. Preserve evidence rather than immediately deleting closed flows. 2) Harden TShark subprocess lifecycle: cancellation, timeout, process-group terminate/kill/reap, pipe closure and temp-file cleanup under exceptions; add deterministic fault injection and long-soak/slow-consumer tests. 3) Add resource cleanup/TTL/eviction semantics for stream state without converting analyzer-side truncation into network loss findings; verify packet/session evidence remains retained and flow status is machine-readable. 4) Re-run Python 3.10–3.13, Golden/TShark, Project Integrity, 100 MiB API paging/export and same-run performance/parity after lifecycle changes. 5) After TCP lifecycle acceptance, implement PRODUCT-WORKFLOW-01 from docs/22: compressed capture bundles with archive-bomb/path traversal/expanded-size guards; protocol-stack selector and clear parser coverage; severity/affected-layer/capture-point/evidence-frame/candidate-node/confidence/caveat/mitigation report contract. Do not claim a specific router/firewall root cause unless multi-point observations or user-supplied topology/NAT mappings support it. TCP only until lifecycle acceptance; no WSL; no 500 MiB.",
+    "current_work_package_status": "Implementation is active on feat/tcp-lifecycle-01-offline-capture-boundary. Added explicit offline capture EOF lifecycle metadata (no close control / half-close / both FIN / RST), bilingual operator UI label/caveat, deterministic tests, TShark PDML timeout domain error and non-fatal version-query timeout fallback. Updated same-run A/B comparator to isolate additive session lifecycle bytes from pre-existing TCP/report parity. Exact branch-head Parser CI, Golden, 100 MiB API/A-B and Project Integrity are pending.",
+    "next_action": "1) Verify exact lifecycle branch HEAD: Python 3.10–3.13, offline EOF/FIN/RST lifecycle tests, existing late-payload-after-FIN/RST and tuple-reuse tests, TShark PDML/version-timeout tests, Node UI syntax, TShark Golden and Project Integrity. 2) Confirm 100 MiB API paging/export and same-run A/B: all pre-existing packet/session/findings/stream/correlation/report components remain identical; the only expected report-size change is session_json_bytes for added capture_lifecycle metadata, and comparator checks that report byte delta is fully accounted for by that field. 3) After PR acceptance, continue lifecycle subpackage: FIN/RST late data, tuple reuse, offline EOF vs future live idle expiry, bounded cleanup/closed-flow retention, TShark process cancellation/terminate/reap for any future async caller, failure injection and long soak. Do not claim process-group cancellation in current synchronous PDML adapter. 4) Only after TCP lifecycle acceptance move to PRODUCT-WORKFLOW-01: safe compressed bundles, protocol selector/coverage, severity/layer/observation-point/evidence/mitigation schema. One capture point yields candidate causes, not a named router/firewall root cause. TCP only; no WSL; no 500 MiB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -235,11 +235,11 @@
       {
         "id": "TCP-LIFECYCLE-01",
         "title": "Harden offline TCP stream finalization, FIN/RST late data, tuple reuse and subprocess cleanup",
-        "status": "NEXT_IN_PROGRESS",
+        "status": "IN_PROGRESS — offline EOF/close-control metadata and TShark timeout path implemented; exact-head CI and 100 MiB A/B pending",
         "priority": "P0",
         "acceptance_reference": "docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §§2, 3.3, 3.4; docs/21_数通协议工具市场驱动整合方法论.md G14; docs/11_长期研发总控台.md §9.38",
         "scope": "Separate offline EOF from future live idle expiry; preserve late payload after FIN/RST; validate connection generations/tuple reuse; make TShark cancel/timeout/terminate/reap and cleanup deterministic; fault-injection and long soak.",
-        "current_session_result": "TCP-RESOURCE-02 accepted. This is the next TCP-only gate; no other protocol implementation until offline/live lifecycle semantics and cleanup are accepted."
+        "current_session_result": "Branch feat/tcp-lifecycle-01-offline-capture-boundary, implementation commit b01ad92. Adds capture_lifecycle metadata and UI label; no-close state explicitly says live socket state is not inferable. TShark direct-child PDML timeout becomes a domain exception; version lookup timeout is non-fatal. Tests added for no-close, half-close, both FIN, RST priority and CLI timeout output. A/B comparator measures the additive session metadata byte delta while preserving pre-existing report-component parity."
       }
     ],
     "milestone_status": {
@@ -252,10 +252,10 @@
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
       "TCP-PAGE-01": "ACCEPTED / MERGED — PR #15 merge 083e33c; exact-head CI, 100 MiB export and same-run A/B passed.",
       "TCP-RESOURCE-01": "ACCEPTED — PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5. 64k reverse-disjoint: list 1.022590/0.937397 s vs SortedContainers 0.538433/0.471597 s (Full/Diagnostics); random: list 0.978977/0.801037 s vs candidate 0.905060/0.774289 s. Keep list; no runtime dependency.",
-      "TCP-LIFECYCLE-01": "NEXT — offline EOF vs live idle semantics, late data after FIN/RST, four-tuple reuse, cancellation/reap, deterministic cleanup and soak. No other protocol starts before this gate.",
+      "TCP-LIFECYCLE-01": "IN_PROGRESS — branch feat/tcp-lifecycle-01-offline-capture-boundary. Offline EOF is now explicit and separate from observed FIN/RST; TShark direct-child timeout is readable; branch CI/A-B pending. Full cleanup/cancel/soak lifecycle remains next within this work package.",
       "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks."
     },
-    "latest_session_memo": "docs/conversations/2026-12-03_TCP_resource_budget_implementation.md",
+    "latest_session_memo": "docs/conversations/2026-12-03_TCP_lifecycle_offline_eof_and_tshark_timeout.md",
     "latest_sync_commit": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -835,7 +835,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-03 final acceptance: PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact final PR head fdfde6239e56ece37aac35716291c7aa884e8470: Parser CI 47072077690 success; Project Integrity 47072077671 success; Python 3.10/3.11/3.12/3.13 each 198 passed, 2 skipped, one third-party Starlette/AnyIO DeprecationWarning. Same-runner/same-SHA 100 MiB A/B: baseline RSS 855,277,568 B / 21.822989 s; PR RSS 835,248,128 B / 22.450156 s; RSS -20,029,440 B (-2.3419%), elapsed +0.627167 s (+2.8739%, within 15%), report 97,978,387 B unchanged, all packet/session/TCP/finding/non-stream/stream/correlation/detail-mode/input-SHA/report-component parity true. 100 MiB paging: 82,578 packets/66 sessions, analysis 26.456973 s, first response 17,582,894 B / 200 rows, SQLite 136,196,096 B, peak RSS 564,887,552 B, page median 7.037 ms, full JSON 97,978,831 B, 1,480 chunks, export 2.111474 s, valid JSON close. Main post-merge Project Integrity 47073301864 success; Parser CI 47073301746 has all Python matrix jobs passed and benchmark job in progress at status sync. See research §8.5 and handoff memo.",
+    "latest_session_result": "2026-12-03: main post-merge Parser CI 47073301746 SUCCESS; main/docs Project Integrity 47073747366 SUCCESS. Created branch feat/tcp-lifecycle-01-offline-capture-boundary. Implemented per-session capture_lifecycle metadata for offline_file/input_eof with statuses no_close_control_observed, half_close_observed, both_fin_observed, reset_observed; records FIN/RST senders, last flow packet index/time, network_socket_state=not_inferable_from_capture_alone and explicit caveat that no FIN/RST does not prove live socket stayed open. UI session card displays concise bilingual lifecycle label. Added tests for no close controls, half-close, both FIN, RST priority. TShark PDML subprocess timeout is wrapped in TSharkExecutionTimeout; version query timeout is non-fatal because packet parse already succeeded; CLI displays a clean argparse error. Added deterministic timeout tests. Updated 100MiB A/B comparator: additive lifecycle session JSON bytes are measured separately and excluded from prior report-component equality, while requiring lifecycle counts to be deterministic and added report bytes to equal added session_json_bytes. Exact branch-head CI pending.",
     "last_merged_pr": {
       "number": 17,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/17",
@@ -950,14 +950,26 @@
       "number": 17,
       "status": "MERGED",
       "merge_commit": "0719797470206a0fd47bf7bff4d8217756804a80",
-      "parser_run_id": 47072077690,
-      "parser_conclusion": "success",
-      "integrity_run_id": 47072077671,
-      "integrity_conclusion": "success",
       "main_parser_run_id": 47073301746,
-      "main_parser_status": "completed_success",
+      "main_parser_conclusion": "success",
       "main_integrity_run_id": 47073301864,
-      "main_integrity_conclusion": "success"
+      "main_integrity_conclusion": "success",
+      "docs_state_integrity_run_id": 47073747366,
+      "docs_state_integrity_conclusion": "success"
+    },
+    "current_lifecycle_branch": {
+      "branch": "feat/tcp-lifecycle-01-offline-capture-boundary",
+      "base": "main at e3b5a1fa06c2ee4e82a06976023c6e13a5a4dedf",
+      "implementation_commit": "b01ad92acc0163cbd4c1e67a6e4a9fef71ea89eb",
+      "status": "IMPLEMENTATION_COMMITTED / PR AND CI PENDING",
+      "scope": [
+        "offline input EOF observation state, distinct from live socket state",
+        "no close control observed / one FIN / both FIN / RST statuses",
+        "bilingual UI session label and caveat",
+        "TShark PDML timeout exception and CLI handling",
+        "non-fatal TShark version query timeout",
+        "A/B comparator accounts for additive session lifecycle metadata separately"
+      ]
     }
   },
   "project_controls": {
@@ -999,7 +1011,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80; TCP-RESOURCE-02 accepted with exact-head Parser/Integrity and same-run 100 MiB A/B; next TCP-LIFECYCLE-01; no WSL, no 500 MiB.",
+    "last_session_scope": "TCP only; TCP-RESOURCE-02 accepted/merged; lifecycle branch feat/tcp-lifecycle-01-offline-capture-boundary at b01ad92 with offline EOF metadata and TShark timeout path; exact-head CI pending; no WSL, no 500 MiB.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1031,6 +1043,12 @@
       "integrity_conclusion": "success",
       "main_parser_run_id": 47073301746,
       "main_integrity_run_id": 47073301864
+    },
+    "current_lifecycle_branch": {
+      "branch": "feat/tcp-lifecycle-01-offline-capture-boundary",
+      "head": "b01ad92acc0163cbd4c1e67a6e4a9fef71ea89eb",
+      "status": "IMPLEMENTATION_COMMITTED / PR_PENDING",
+      "base": "e3b5a1fa06c2ee4e82a06976023c6e13a5a4dedf"
     }
   },
   "known_risks": [
@@ -1151,6 +1169,14 @@
       "main_push_parser_conclusion": "success",
       "main_push_integrity_run_id": 47073301864,
       "main_push_integrity_conclusion": "success"
+    },
+    "main_merge_pr17": {
+      "parser_run_id": 47073301746,
+      "parser_conclusion": "success",
+      "integrity_run_id": 47073301864,
+      "integrity_conclusion": "success",
+      "docs_state_integrity_run_id": 47073747366,
+      "docs_state_integrity_conclusion": "success"
     }
   },
   "open_items": [

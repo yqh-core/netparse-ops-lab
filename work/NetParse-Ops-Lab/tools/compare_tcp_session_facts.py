@@ -147,6 +147,14 @@ def main() -> int:
     head_rss = metric(head, "peak_rss_bytes")
     baseline_elapsed = metric(baseline, "elapsed_seconds")
     head_elapsed = metric(head, "elapsed_seconds")
+    lifecycle_session_bytes_delta = int(
+        head[0]["report_components"].get("session_json_bytes", 0)
+        - baseline[0]["report_components"].get("session_json_bytes", 0)
+    )
+    report_bytes_delta = int(head[0]["report_bytes"] - baseline[0]["report_bytes"])
+    parity["lifecycle_metadata_size_is_accounted_for"] = (
+        report_bytes_delta == lifecycle_session_bytes_delta
+    )
     summary = {
         "capture": generated,
         "capture_sha256_verified": observed_sha,
@@ -174,11 +182,8 @@ def main() -> int:
             "peak_rss_reduction_ratio": round((baseline_rss - head_rss) / baseline_rss, 6),
             "elapsed_increase_seconds": round(head_elapsed - baseline_elapsed, 6),
             "elapsed_increase_ratio": round((head_elapsed - baseline_elapsed) / baseline_elapsed, 6),
-            "report_bytes_delta": int(head[0]["report_bytes"] - baseline[0]["report_bytes"]),
-            "session_json_bytes_delta": int(
-                head[0]["report_components"].get("session_json_bytes", 0)
-                - baseline[0]["report_components"].get("session_json_bytes", 0)
-            ),
+            "report_bytes_delta": report_bytes_delta,
+            "session_json_bytes_delta": lifecycle_session_bytes_delta,
         },
         "raw_runs": runs,
         "acceptance": {
