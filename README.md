@@ -112,3 +112,14 @@ PR #15 server-side paging is merged to main at `083e33c`. PR #16 adds determinis
 ### TCP-RESOURCE-01 measured baseline and next gate (2026-12-02)
 
 The first 1k–8k adversarial run did not show a clear quadratic wall-time curve (maximum Full case ~53.7ms at 8k; adjacent observed exponents ~0.55–1.36). PR #16 CI now extends reverse/random patterns to 16k/32k/64k before any interval index replacement. Resource budget owner must be above the per-flow stream call: `analyze_sessions` for per-analysis, `analyze_capture_batch` for batch-global; see research §7.
+
+### TCP resource benchmark and field-workflow handoff (2026-12-03)
+
+PR #16 exact HEAD e4428ef passed Parser CI 46918217624 and Project Integrity 46918217684. At 64k, SortedContainers was ~47–50% faster for reverse-disjoint inputs but only ~3–8% faster for random shuffle. This is synthetic single-flow evidence; keep the built-in list production index and no runtime dependency. Full measurements and upstream caveats are in docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md.
+
+Next: implement per-flow / per-analysis / per-batch TCP stream budgets and explicit incomplete evidence. User-facing field workflow requirements are documented in docs/22_现场排障工作流与风险定位产品要求.md. Current UI accepts separate PCAP/PCAPNG files and capture-point labels; ZIP/TAR extraction, generic deep-protocol selection and NAT tuple-translation-aware node localization are not delivered features.
+### TCP resource benchmark and field-workflow handoff (2026-12-03)
+
+PR #16 exact HEAD e4428ef passed Parser CI 46918217624 and Project Integrity 46918217684. At 64k, SortedContainers was ~47–50% faster for reverse-disjoint inputs but only ~3–8% faster for random shuffle. This is synthetic single-flow evidence; keep the built-in list production index and no runtime dependency. Full measurements and upstream caveats are in docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md.
+
+Next: implement per-flow / per-analysis / per-batch TCP stream budgets and explicit incomplete evidence. User-facing field workflow requirements are documented in docs/22_现场排障工作流与风险定位产品要求.md. Current UI accepts separate PCAP/PCAPNG files and capture-point labels; ZIP/TAR extraction, generic deep-protocol selection and NAT tuple-translation-aware node localization are not delivered features.

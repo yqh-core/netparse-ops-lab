@@ -39,3 +39,6 @@
 
 
 - [2026-12-02 TCP 服务端分页实施](2026-12-02_TCP_server_side_paging_implementation.md)：P0-B 的 report store、服务端分页 API、UI 改造、边界和验证状态。
+
+- [2026-12-03 TCP resource benchmark and product workflow handoff](2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head benchmark evidence, competitor resource contracts, next TCP budget implementation and user-facing troubleshooting workflow requirements.
+- [2026-12-03 TCP resource benchmark and product workflow handoff](2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head benchmark evidence, competitor resource contracts, next TCP budget implementation and user-facing troubleshooting workflow requirements.

@@ -124,3 +124,8 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 
 - [TCP-RESOURCE-01 对抗区间基准](research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md)：P0-B 已 merge；P0-C 当前 benchmark、semantic tests、竞品证据、CI 与接手顺序。
+
+- [TCP 现场排障工作流与风险定位产品要求](22_现场排障工作流与风险定位产品要求.md)：多文件/多观察点输入、协议/场景聚焦、风险分级、证据链、节点定位边界和安全归档输入验收。
+- [2026-12-03 TCP 资源基准与产品工作流交接](conversations/2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head CI、16k/32k/64k benchmark、竞品源码复核、下一 TCP budget implementation 和产品需求状态。
+- [TCP 现场排障工作流与风险定位产品要求](22_现场排障工作流与风险定位产品要求.md)：多文件/多观察点输入、协议/场景聚焦、风险分级、证据链、节点定位边界和安全归档输入验收。
+- [2026-12-03 TCP 资源基准与产品工作流交接](conversations/2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head CI、16k/32k/64k benchmark、竞品源码复核、下一 TCP budget implementation 和产品需求状态。
