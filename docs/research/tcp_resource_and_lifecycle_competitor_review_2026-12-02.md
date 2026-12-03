@@ -249,3 +249,53 @@ At 64k, SortedContainers reduces reverse-disjoint elapsed time by approximately 
 - **PcapPlusPlus TcpReassembly:** maxOutOfOrderFragments is per-flow; zero means unlimited. closedConnectionDelay deliberately retains closed-connection metadata so packets after FIN can still be detected; maxNumToClean bounds cleanup work per purge. Reuse separate OOO, closed-flow-retention and cleanup-work dimensions, but preserve offline PCAP EOF as a final observation boundary. Sources: https://pcapplusplus.github.io/api-docs/next/structpcpp_1_1_tcp_reassembly_configuration.html, https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/header/TcpReassembly.h and https://pcapplusplus.github.io/api-docs/next/_tcp_reassembly_8h.html.
 
 **Cross-project correction:** upstream controls are useful, but some ship unlimited defaults or degrade by flushing. The offline investigator must never treat forced partial data as complete. Defaults must come from bounded capture distributions and explicit user-visible trade-offs.
+
+## 8. TCP-RESOURCE-02 bounded reassembly implementation (2026-12-03)
+
+### 8.1 Ownership and budget dimensions
+
+The first implementation is isolated in `work/NetParse-Ops-Lab/netparse/resource_budget.py` and is passed through the existing orchestration boundary:
+
+- `analyze_sessions()` owns one analysis ledger for all connection generations in a single capture.
+- `analyze_capture_batch()` owns one batch ledger and passes the same object into every capture analysis. Capture index prefixes flow keys so identical 4-tuples at different observation points do not collapse into one flow.
+- `analyze_streams()` receives the budget set for the current connection generation. It does not create a new analysis-global counter.
+- Per-flow/generation limits and per-analysis/batch limits are checked atomically before a segment or interval is committed.
+
+The first guardrail values in code (bytes are exact bytes):
+
+| Scope | Retained payload bytes | Out-of-order bytes | Segments | Intervals | Active flows |
+|---|---:|---:|---:|---:|---:|
+| Per flow/generation | 67,108,864 | 16,777,216 | 20,000 | 20,000 | — |
+| Per capture analysis | 134,217,728 | 67,108,864 | 100,000 | 100,000 | 10,000 |
+| Multi-capture batch | 201,326,592 | 100,663,296 | 150,000 | 150,000 | 20,000 |
+
+**Default-value caveat:** these are initial preview safety envelopes anchored to the currently admitted 100 MiB/file, 200 MiB/batch, 100k/150k packet ceilings. They are not asserted to be statistically optimal for field traffic. CI's deterministic 100 MiB workload, authorized operator captures and future mixed-flow/long-soak evidence must be used to recalibrate them. If a supported ordinary workload hits a cap, revise the envelope with recorded evidence rather than silently relaxing it.
+
+Full mode charges retained payload bytes. Diagnostics-only charges zero retained payload bytes because it intentionally retains no payload, but still charges segments, intervals and logical out-of-order sequence bytes. Segment and interval counts are different dimensions: one packet can create multiple newly retained disjoint slices.
+
+### 8.2 Limit-hit semantics and report contract
+
+The first rejected mutation creates a machine-readable event containing:
+
+- scope (`per_flow`, `analysis`, or `batch`) and dimension;
+- limit and attempted observed total;
+- capture index and user-supplied capture point;
+- connection generation and direction (or `both` for flow-wide admission/segment limits);
+- first affected packet and affected sequence range, where available;
+- action taken (stop retaining a new flow, segment or interval).
+
+The affected stream direction is marked `incomplete_resource_limit`; the stream's `coverage_is_complete` becomes false and the coverage ratio is nulled rather than suggesting complete coverage. Full-mode SHA output is explicitly scoped as `contiguous_prefix_before_resource_limit`; it is not a full-stream hash. A session-level `TCP_STREAM_RESOURCE_LIMIT` warning is separate from network fault findings. Existing TCP header, ACK/window/FIN/RST/session findings remain available.
+
+The product must distinguish tool-side truncation from packet loss or capture omission. A resource-limit event is an analysis-quality warning, not a network root cause. The operator should narrow the time range/filter and re-run or inspect a different observation point.
+
+### 8.3 Scope limits that remain
+
+This budget bounds only TCP reassembly state and the data newly retained for it. It does **not** bound the earlier `ParsedPacket`/`PacketSessionFact` list, per-capture session-fact working set, cross-point signature/visibility materialization, SQLite report database, HTTP response or browser. Do not claim a bounded full-parser RSS from this change. The 500 MiB input ceiling remains unsupported.
+
+Offline PCAP EOF, FIN/RST late data retention, tuple reuse cleanup, TShark cancellation/reap and long-soak behavior remain TCP-LIFECYCLE-01, after this package is accepted.
+
+### 8.4 Automated acceptance in the active PR
+
+New deterministic tests cover per-flow segment and retained-payload limits, interval-growth and out-of-order-byte limits, Diagnostics-only metadata degradation, per-analysis sharing across multiple flows, batch-global sharing across capture points and active-flow admission. The existing suite remains the no-limit regression contract.
+
+Pending before merge: exact-head Python 3.10–3.13 Parser CI, inline JS, TShark Golden, Project Integrity/plaintext guard, 10/100 MiB service workflow, selected-frame, server paging/full export, same-run base-vs-PR A/B, no-limit packet/session/findings/stream/correlation parity and observed overhead. This section records implementation intent; it is not a passed-CI or accepted-release claim.

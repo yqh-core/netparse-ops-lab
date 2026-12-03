@@ -92,7 +92,7 @@ def _insert_interval(accepted, starts, piece: dict[str, Any]) -> None:
     accepted.insert(insert_at, piece)
 
 
-def analyze_direction(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list"):
+def analyze_direction(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list", resource_budget=None, flow_key: str = "", flow_generation: int = 1):
     """Reconstruct one direction of a TCP connection generation.
 
     ``segments`` entries contain ``seq``, ``data`` (bytes), ``index`` and an
@@ -171,6 +171,8 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
     out_of_order = []
     max_end_seen = None
     ambiguous_packets = []
+    processed_segments = []
+    resource_limited = False
 
     for s in arrival:
         start, ambiguous = rel(s["seq"])
@@ -231,16 +233,32 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
                               "packet_indices": [s["index"]]})
             new_bytes += len(piece)
 
+        # Resource limits are checked before committing any interval from this
+        # segment. On overflow, preserve prior evidence and stop this direction.
+        late_new_bytes = new_bytes if max_end_seen is not None and start < max_end_seen else 0
+        if resource_budget is not None and not resource_budget.try_interval_growth(
+            flow_key, direction=direction_key, flow_generation=flow_generation,
+            packet_index=s["index"], interval_count=len(additions),
+            out_of_order_bytes=late_new_bytes,
+            sequence_range={"start": start, "end": end},
+        ):
+            resource_limited = True
+            break
+
         # Insert newly covered slices into the sorted disjoint interval index.
         for piece in additions:
             _insert_interval(accepted, starts, piece)
+        processed_segments.append(s)
 
         # A late segment is out of order when its start precedes an earlier
         # segment start and it contributes bytes not already covered. A fully
         # covered duplicate is retransmission, not reordering.
-        if max_end_seen is not None and start < max_end_seen and new_bytes > 0:
+        if late_new_bytes > 0:
             out_of_order.append(s["index"])
         max_end_seen = end if max_end_seen is None else max(max_end_seen, end)
+
+    if resource_limited:
+        segs = processed_segments
 
     # Build the public segment index in sequence order, not arrival order.
     ordered_segments = []
@@ -431,7 +449,7 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
     return result
 
 
-def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list"):
+def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list", resource_budget=None, flow_key: str = "", flow_generation: int = 1):
     """Analyze TCP sequence geometry without retaining or comparing payload bytes.
 
     This mode preserves sequence offsets, unique covered ranges, gaps and
@@ -510,6 +528,8 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
     out_of_order = []
     max_end_seen = None
     ambiguous_packets = []
+    processed_segments = []
+    resource_limited = False
 
     for segment in arrival:
         start, ambiguous = rel(segment["seq"])
@@ -566,12 +586,26 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
             })
             new_bytes += end - cursor
 
+        late_new_bytes = new_bytes if max_end_seen is not None and start < max_end_seen else 0
+        if resource_budget is not None and not resource_budget.try_interval_growth(
+            flow_key, direction=direction_key, flow_generation=flow_generation,
+            packet_index=segment["index"], interval_count=len(additions),
+            out_of_order_bytes=late_new_bytes,
+            sequence_range={"start": start, "end": end},
+        ):
+            resource_limited = True
+            break
+
         for piece in additions:
             _insert_interval(accepted, starts, piece)
+        processed_segments.append(segment)
 
-        if max_end_seen is not None and start < max_end_seen and new_bytes > 0:
+        if late_new_bytes > 0:
             out_of_order.append(segment["index"])
         max_end_seen = end if max_end_seen is None else max(max_end_seen, end)
+
+    if resource_limited:
+        segs = processed_segments
 
     ordered_segments = []
     for segment in sorted(segs, key=lambda x: (rel(x["seq"])[0], x["index"])):
@@ -693,45 +727,143 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
     return result
 
 
-def analyze_streams(items, *, mode: str = "full", interval_index: str = "list"):
-    """Analyze both TCP directions in full or payload-free sequence mode."""
+def analyze_streams(
+    items, *, mode: str = "full", interval_index: str = "list",
+    resource_budget=None, flow_key: str = "", flow_generation: int = 1,
+):
+    """Analyze both TCP directions, preserving explicit resource-limit evidence."""
     if mode not in {"full", "diagnostics_only"}:
         raise ValueError("mode must be 'full' or 'diagnostics_only'")
     per_direction: dict[tuple, list] = {}
     isn_by_direction: dict[tuple, int | None] = {}
+    observed_by_direction: dict[tuple, dict] = {}
+    has_payload = False
+    first_payload_packet = None
+
+    # First pass records observed totals without retaining additional segment
+    # objects. This lets the report distinguish observed from retained evidence.
     for packet, src, dst, meta in items:
         direction = (src[0], src[1])
         flags = set(meta.get("flags", []))
         if "SYN" in flags and "ACK" not in flags:
             isn_by_direction[direction] = int(meta["seq"])
+        length = int(meta.get("payload_length", 0) or 0)
+        if length > 0:
+            if mode == "full":
+                payload = getattr(packet, "payload_bytes", None)
+                if payload is None:
+                    hex_payload = getattr(packet, "payload_hex", "") or ""
+                    payload = bytes.fromhex(hex_payload.replace(" ", ""))
+                # Preserve the previous Full-mode contract: a packet whose
+                # captured payload bytes are unavailable does not create a
+                # reconstructed stream segment merely because the wire header
+                # advertises a payload length (e.g. snaplen truncation).
+                if not payload:
+                    continue
+                observed_payload_bytes = len(payload)
+            else:
+                # Diagnostics-only uses the decoded sequence-space payload
+                # length without retaining or reading any payload bytes.
+                observed_payload_bytes = length
+            has_payload = True
+            first_payload_packet = packet.index if first_payload_packet is None else min(first_payload_packet, packet.index)
+            stats = observed_by_direction.setdefault(direction, {"segments": 0, "payload_bytes": 0})
+            stats["segments"] += 1
+            stats["payload_bytes"] += observed_payload_bytes
+
+    admitted = True
+    if resource_budget is not None and has_payload:
+        admitted = resource_budget.admit_flow(
+            flow_key, flow_generation=flow_generation,
+            packet_index=first_payload_packet or 1,
+        )
+
+    blocked = not admitted
+    for packet, src, dst, meta in items:
+        direction = (src[0], src[1])
+        length = int(meta.get("payload_length", 0) or 0)
+        if length <= 0 or blocked:
+            continue
         payload = getattr(packet, "payload_bytes", None)
         if payload is None:
             hex_payload = getattr(packet, "payload_hex", "") or ""
             payload = bytes.fromhex(hex_payload.replace(" ", ""))
-        length = int(meta.get("payload_length", len(payload or b"")))
-        if length > 0:
-            segment = {
-                "seq": int(meta["seq"]), "index": packet.index,
-                "flags": list(meta.get("flags", [])), "timestamp": packet.timestamp,
-            }
-            if mode == "diagnostics_only":
-                segment["length"] = length
-            else:
-                if not payload:
-                    continue
-                segment["data"] = bytes(payload)
-            per_direction.setdefault(direction, []).append(segment)
+        if mode == "full" and not payload:
+            continue
+        payload_length = len(payload) if mode == "full" else 0
+        if resource_budget is not None and not resource_budget.try_segment(
+            flow_key, direction="both", flow_generation=flow_generation,
+            packet_index=packet.index, payload_bytes=payload_length,
+        ):
+            blocked = True
+            continue
+        segment = {
+            "seq": int(meta["seq"]), "index": packet.index,
+            "flags": list(meta.get("flags", [])), "timestamp": packet.timestamp,
+        }
+        if mode == "diagnostics_only":
+            segment["length"] = length
+        else:
+            segment["data"] = bytes(payload)
+        per_direction.setdefault(direction, []).append(segment)
 
     directions: dict[str, Any] = {}
     all_findings = []
-    for direction, segs in per_direction.items():
+    flow_events = (
+        resource_budget.events_for_flow(flow_key)
+        if resource_budget is not None and has_payload else []
+    )
+    for direction, observed in observed_by_direction.items():
         key = f"{direction[0]}:{direction[1]}"
+        segs = per_direction.get(direction, [])
         if mode == "diagnostics_only":
-            res = analyze_direction_diagnostics(key, segs, isn_by_direction.get(direction), interval_index=interval_index)
+            res = analyze_direction_diagnostics(
+                key, segs, isn_by_direction.get(direction), interval_index=interval_index,
+                resource_budget=resource_budget, flow_key=flow_key,
+                flow_generation=flow_generation,
+            )
         else:
-            res = analyze_direction(key, segs, isn_by_direction.get(direction), interval_index=interval_index)
+            res = analyze_direction(
+                key, segs, isn_by_direction.get(direction), interval_index=interval_index,
+                resource_budget=resource_budget, flow_key=flow_key,
+                flow_generation=flow_generation,
+            )
+
+        direction_events = [
+            event for event in flow_events
+            if event.get("direction") in {key, "both"}
+            or event.get("dimension") in {"intervals", "out_of_order_bytes"}
+        ]
+        # An interval limit can be discovered while this direction is analyzed.
+        if resource_budget is not None and not direction_events:
+            direction_events = [
+                event for event in resource_budget.events_for_flow(flow_key)
+                if event.get("direction") in {key, "both"}
+                or event.get("dimension") in {"intervals", "out_of_order_bytes"}
+            ]
+        if direction_events:
+            retained_segments = len(res.get("segments", []))
+            retained_payload = sum(int(x.get("length", 0)) for x in res.get("segments", []))
+            res["segments_observed"] = int(observed["segments"])
+            res["payload_bytes_received"] = int(observed["payload_bytes"])
+            res["segments_retained"] = retained_segments
+            res["payload_bytes_retained"] = retained_payload if mode == "full" else 0
+            res["status"] = "incomplete_resource_limit"
+            res["reassembly_status"] = "incomplete_resource_limit"
+            res["reconstruction_complete"] = False
+            res["coverage_is_complete"] = False
+            res["resource_limit_events"] = direction_events
+            res["coverage_ratio"] = None
+            if mode == "full":
+                res["hash_scope"] = "contiguous_prefix_before_resource_limit"
+            res["issues"] = list(dict.fromkeys(
+                list(res.get("issues", [])) + ["TCP_STREAM_RESOURCE_LIMIT"]
+            ))
         directions[key] = res
         all_findings.extend(res.get("findings", []))
+
+    if resource_budget is not None and has_payload:
+        flow_events = resource_budget.events_for_flow(flow_key)
 
     if mode == "diagnostics_only":
         summary = {
@@ -763,4 +895,11 @@ def analyze_streams(items, *, mode: str = "full", interval_index: str = "list"):
             "has_gap": any(d["gap_regions_total"] for d in directions.values()),
             "has_conflict": any(d["conflicting_bytes"] for d in directions.values()),
         }
-    return {"directions": directions, "findings": all_findings, "summary": summary}
+    if flow_events:
+        summary["status"] = "incomplete_resource_limit"
+        summary["resource_limit_count"] = len(flow_events)
+        summary["resource_limit_events"] = flow_events
+    return {
+        "directions": directions, "findings": all_findings, "summary": summary,
+        "resource_limit_events": flow_events,
+    }

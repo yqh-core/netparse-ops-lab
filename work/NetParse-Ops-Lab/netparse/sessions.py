@@ -5,6 +5,7 @@ from .models import ParsedPacket, PacketSessionFact, FieldNode
 from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .triage import decorate_finding
 from .stream import analyze_streams
+from .resource_budget import ReassemblyBudgetSet
 
 MAX_SACK_SCOREBOARD_RANGES = 4096
 
@@ -192,10 +193,19 @@ def _connection_fingerprint(items,generation):
     return f"midstream-generation={generation}"
 
 
-def analyze_sessions(packets: list[ParsedPacket | PacketSessionFact], *, include_ack_decisions: bool | set[int] = False, stream_mode: str = "full") -> list[dict]:
+def analyze_sessions(
+    packets: list[ParsedPacket | PacketSessionFact], *,
+    include_ack_decisions: bool | set[int] = False, stream_mode: str = "full",
+    batch_resource_ledger=None, capture_index: int = 0,
+    capture_point: str = "Unspecified observation point",
+) -> list[dict]:
     if stream_mode not in {"full", "diagnostics_only"}:
         raise ValueError("stream_mode must be 'full' or 'diagnostics_only'")
 
+    resource_budget = ReassemblyBudgetSet(
+        capture_index=capture_index, capture_point=capture_point,
+        batch_ledger=batch_resource_ledger,
+    )
     flows=defaultdict(list)
     for p in packets:
         if not p.tcp or not p.ip: continue
@@ -729,8 +739,42 @@ def analyze_sessions(packets: list[ParsedPacket | PacketSessionFact], *, include
             mss_by_sender={f"{ip}:{port}":val for (ip,port),val in mss.items()}
             ws_by_sender={f"{ip}:{port}":shift for (ip,port),shift in ws.items()}
             mss_limits={f"{sender[0]}:{sender[1]}":mss.get(peer) for sender,peer in ((a,b),(b,a))}
-            stream_result=analyze_streams(items, mode=stream_mode)
+            flow_budget_key = f"{a[0]}|{a[1]}|{b[0]}|{b[1]}#{connection_generation}"
+            stream_result=analyze_streams(
+                items, mode=stream_mode, resource_budget=resource_budget,
+                flow_key=flow_budget_key, flow_generation=connection_generation,
+            )
             findings=list(findings)+list(stream_result.get('findings',[]))
+            resource_events = stream_result.get("resource_limit_events", [])
+            for event in resource_events:
+                finding = _finding(
+                    "warning", "TCP_STREAM_RESOURCE_LIMIT",
+                    "TCP stream analysis reached a resource safety limit",
+                    f"TCP reassembly stopped retaining evidence for this connection generation because the "
+                    f"{event['scope']} {event['dimension']} limit ({event['limit']}) would be exceeded "
+                    f"(observed attempt: {event['observed']}). Earlier packet/header/session findings remain available; "
+                    "the affected stream result is incomplete.",
+                    "Narrow the capture time range or traffic filter and analyze again. Do not treat the partial "
+                    "stream hash, coverage ratio or missing later evidence as a network loss diagnosis.",
+                    [event["first_affected_packet"]],
+                )
+                finding.update({
+                    "category": "all",
+                    "confidence": "high",
+                    "standard": "NetParse TCP reassembly resource-safety policy",
+                    "evidence": [
+                        f"Limit scope={event['scope']}; dimension={event['dimension']}; "
+                        f"limit={event['limit']}; attempted={event['observed']}",
+                        f"Capture point={event['capture_point']}; direction={event['direction']}; "
+                        f"first affected packet={event['first_affected_packet']}",
+                    ],
+                    "caveats": [
+                        "This is a tool-side analysis completeness warning, not evidence that the network dropped packets.",
+                        "Packet/header/session findings remain based on the captured packets.",
+                    ],
+                    "resource_limit": event,
+                })
+                findings.append(finding)
             stream_public={
                 "summary":stream_result["summary"],
                 "directions":{k:{kk:vv for kk,vv in v.items() if kk!="findings"} for k,v in stream_result["directions"].items()},
@@ -740,6 +784,12 @@ def analyze_sessions(packets: list[ParsedPacket | PacketSessionFact], *, include
                     "status":"sequence_diagnostics_only",
                     "mode":"diagnostics_only",
                     "reason":"TCP sequence geometry is analyzed without retaining or comparing payload bytes; overlap content and byte-stream reconstruction are not requested.",
+                })
+            if resource_events:
+                stream_public.update({
+                    "status": "incomplete_resource_limit",
+                    "resource_limit_events": resource_events,
+                    "reason": "TCP stream evidence is partial because a per-flow, per-analysis or multi-capture resource limit was reached. Header/session findings remain available.",
                 })
             result.append({
                 "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}","endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},

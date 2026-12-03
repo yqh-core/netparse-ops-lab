@@ -123,3 +123,7 @@ Next: implement per-flow / per-analysis / per-batch TCP stream budgets and expli
 PR #16 exact HEAD e4428ef passed Parser CI 46918217624 and Project Integrity 46918217684. At 64k, SortedContainers was ~47–50% faster for reverse-disjoint inputs but only ~3–8% faster for random shuffle. This is synthetic single-flow evidence; keep the built-in list production index and no runtime dependency. Full measurements and upstream caveats are in docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md.
 
 Next: implement per-flow / per-analysis / per-batch TCP stream budgets and explicit incomplete evidence. User-facing field workflow requirements are documented in docs/22_现场排障工作流与风险定位产品要求.md. Current UI accepts separate PCAP/PCAPNG files and capture-point labels; ZIP/TAR extraction, generic deep-protocol selection and NAT tuple-translation-aware node localization are not delivered features.
+
+### TCP-RESOURCE-02 implementation (2026-12-03)
+
+The latest main has merged PR #16 at `6addfde`; main Parser CI and Project Integrity pass. The next TCP-only branch adds per-flow, per-analysis and cross-capture batch reassembly budgets plus machine-readable incomplete evidence. It preserves the production list interval index and adds no runtime sorted-container dependency. Exact PR-head CI, 100 MiB parity/performance and no-limit regression checks are pending. See `PROJECT_STATE.json`, `docs/11_长期研发总控台.md §9.37` and `docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §8`.
