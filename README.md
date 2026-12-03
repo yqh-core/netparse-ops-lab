@@ -132,3 +132,8 @@ The latest main has merged PR #16 at `6addfde`; main Parser CI and Project Integ
 ### TCP-RESOURCE-02 accepted; TCP-LIFECYCLE-01 next (2026-12-03)
 
 PR #17 merged at `0719797470206a0fd47bf7bff4d8217756804a80`. Final head Parser CI `47072077690` / Project Integrity `47072077671` both passed. Four Python versions each 198 passed / 2 skipped. The 100 MiB A/B preserved every report parity field, reduced peak RSS 2.3419% and increased elapsed 2.8739% within the 15% gate. 100 MiB server paging/export and final 64k adversarial interval benchmark passed. Next TCP-only package is lifecycle correctness (offline EOF, FIN/RST late data, tuple reuse, cancel/reap, cleanup/soak); see `PROJECT_STATE.json` and docs/11 §9.38.
+
+
+### TCP-LIFECYCLE-01 in progress (2026-12-03)
+
+The next TCP-only work package makes offline capture EOF distinct from observed FIN/RST. Active branch: feat/tcp-lifecycle-01-offline-capture-boundary. Session JSON and UI now distinguish no close control observed, one-sided FIN, both FIN and RST while explicitly marking live socket state as not inferable from a PCAP alone. TShark PDML timeout is surfaced as a readable CLI error; a secondary version lookup timeout does not invalidate parsed packets. Exact-head CI and 100 MiB A/B are pending; see PROJECT_STATE.json, docs/11 §9.39 and the TCP resource/lifecycle research report §9.

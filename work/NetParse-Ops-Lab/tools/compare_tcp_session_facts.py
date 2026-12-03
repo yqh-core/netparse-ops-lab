@@ -21,7 +21,6 @@ PARITY_KEYS = (
     "finding_count",
     "non_stream_finding_counts",
     "stream_finding_counts",
-    "report_bytes",
     "correlated_flow_json_bytes",
     "stream_gap_regions",
     "stream_overlap_bytes",
@@ -119,12 +118,30 @@ def main() -> int:
         for key in PARITY_KEYS
     }
     parity["same_input_sha256"] = observed_sha == generated["sha256"] == final_sha
-    parity["report_components"] = all(
-        row.get("report_components") == baseline[0].get("report_components")
+    def core_report_components(row: dict) -> dict:
+        components = dict(row.get("report_components") or {})
+        # TCP capture-lifecycle metadata is intentionally additive. Its bytes
+        # are reported as a delta, while all pre-existing report components
+        # must remain unchanged.
+        components.pop("session_json_bytes", None)
+        # This ratio uses total report bytes as its denominator, so the
+        # additive lifecycle metadata changes it even when the field tree
+        # itself is byte-for-byte identical.
+        components.pop("field_tree_share_of_report_ratio", None)
+        return components
+
+    parity["report_components_except_additive_lifecycle_metadata"] = all(
+        core_report_components(row) == core_report_components(baseline[0])
         for row in head
     ) and all(
-        row.get("report_components") == baseline[0].get("report_components")
+        core_report_components(row) == core_report_components(baseline[0])
         for row in baseline
+    )
+    head_lifecycle_counts = head[0].get("capture_lifecycle_status_counts", {})
+    parity["capture_lifecycle_metadata_deterministic"] = bool(head_lifecycle_counts) and all(
+        row.get("capture_lifecycle_status_counts") == head_lifecycle_counts
+        and sum(row.get("capture_lifecycle_status_counts", {}).values()) == row.get("session_count")
+        for row in head
     )
 
     def metric(rows: list[dict], key: str) -> float:
@@ -134,6 +151,14 @@ def main() -> int:
     head_rss = metric(head, "peak_rss_bytes")
     baseline_elapsed = metric(baseline, "elapsed_seconds")
     head_elapsed = metric(head, "elapsed_seconds")
+    lifecycle_session_bytes_delta = int(
+        head[0]["report_components"].get("session_json_bytes", 0)
+        - baseline[0]["report_components"].get("session_json_bytes", 0)
+    )
+    report_bytes_delta = int(head[0]["report_bytes"] - baseline[0]["report_bytes"])
+    parity["lifecycle_metadata_size_is_accounted_for"] = (
+        report_bytes_delta == lifecycle_session_bytes_delta
+    )
     summary = {
         "capture": generated,
         "capture_sha256_verified": observed_sha,
@@ -142,6 +167,7 @@ def main() -> int:
         "mode": "full TCP + packet_detail_mode=on_demand",
         "repeats_each": args.repeats,
         "parity": parity,
+        "capture_lifecycle_status_counts": head[0].get("capture_lifecycle_status_counts", {}),
         "baseline_median": {
             "peak_rss_bytes": int(baseline_rss),
             "elapsed_seconds": round(baseline_elapsed, 6),
@@ -153,13 +179,15 @@ def main() -> int:
             "elapsed_seconds": round(head_elapsed, 6),
             "packets_per_second": round(metric(head, "packets_per_second"), 2),
             "report_bytes": head[0]["report_bytes"],
+            "session_json_bytes": head[0]["report_components"].get("session_json_bytes"),
         },
         "delta": {
             "peak_rss_reduction_bytes": int(baseline_rss - head_rss),
             "peak_rss_reduction_ratio": round((baseline_rss - head_rss) / baseline_rss, 6),
             "elapsed_increase_seconds": round(head_elapsed - baseline_elapsed, 6),
             "elapsed_increase_ratio": round((head_elapsed - baseline_elapsed) / baseline_elapsed, 6),
-            "report_bytes_delta": int(head[0]["report_bytes"] - baseline[0]["report_bytes"]),
+            "report_bytes_delta": report_bytes_delta,
+            "session_json_bytes_delta": lifecycle_session_bytes_delta,
         },
         "raw_runs": runs,
         "acceptance": {

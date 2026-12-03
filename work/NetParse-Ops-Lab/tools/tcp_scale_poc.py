@@ -293,6 +293,10 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
             session.get("stream_analysis", {}).get("summary") or {}
             for session in report.get("sessions", [])
         ]
+        lifecycle_state_counts = Counter(
+            (session.get("capture_lifecycle") or {}).get("status", "missing")
+            for session in report.get("sessions", [])
+        )
         report_bytes = len(serialized.encode("utf-8"))
         measured_peak_rss = peak_rss_bytes()
         profile_started = time.perf_counter()
@@ -315,6 +319,7 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
             "component_profile_seconds": component_profile_seconds,
             "stream_gap_regions": sum(x.get("gap_regions", 0) or 0 for x in stream_summaries),
             "stream_overlap_bytes": sum(x.get("overlapping_bytes", 0) or 0 for x in stream_summaries),
+            "capture_lifecycle_status_counts": dict(sorted(lifecycle_state_counts.items())),
             "_measured_peak_rss_bytes": measured_peak_rss,
         }
         del serialized, report, api_report, capture_file

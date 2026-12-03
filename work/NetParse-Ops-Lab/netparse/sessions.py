@@ -661,6 +661,38 @@ def analyze_sessions(
 
             fin_capture_order_reversed = [list(pair) for pair in sorted(fin_capture_order_reversed)]
             data_after_fin_candidates = sorted(data_after_fin_candidates)
+
+            # Offline input EOF is an evidence boundary, not a TCP close event.
+            # Keep the observed FIN/RST control packets separate from any claim
+            # about the live socket's state after the capture file ended.
+            endpoint_names = {f"{a[0]}:{a[1]}", f"{b[0]}:{b[1]}"}
+            fin_senders = sorted({event["sender"] for event in fin_events})
+            rst_senders = sorted({event["sender"] for event in rst_events})
+            if rst_events:
+                lifecycle_status = "reset_observed"
+                lifecycle_meaning = "RST was observed in this connection generation; this records the capture evidence, not the identity of the device that originated it."
+            elif endpoint_names.issubset(set(fin_senders)):
+                lifecycle_status = "both_fin_observed"
+                lifecycle_meaning = "FIN was observed from both endpoints. This does not by itself prove that every FIN was acknowledged or that application work completed."
+            elif fin_events:
+                lifecycle_status = "half_close_observed"
+                lifecycle_meaning = "FIN was observed from one endpoint only; this may be a half-close or an incomplete/asymmetric capture."
+            else:
+                lifecycle_status = "no_close_control_observed"
+                lifecycle_meaning = "No FIN or RST was observed for this connection generation before the offline capture input ended. This does not prove the live socket remained open."
+            last_flow_packet = max(items, key=lambda item: item[0].index)
+            capture_lifecycle = {
+                "capture_mode": "offline_file",
+                "boundary": "input_eof",
+                "status": lifecycle_status,
+                "network_socket_state": "not_inferable_from_capture_alone",
+                "fin_senders": fin_senders,
+                "rst_senders": rst_senders,
+                "last_observed_packet_index": int(last_flow_packet[0].index),
+                "last_observed_packet_timestamp": float(last_flow_packet[0].timestamp),
+                "interpretation": lifecycle_meaning,
+            }
+
             if fin_capture_order_reversed:
                 related = sorted({x for pair in fin_capture_order_reversed for x in pair})
                 findings.append(_finding(
@@ -803,6 +835,7 @@ def analyze_sessions(
                 "max_ip_packet_size_by_sender":{f"{ip}:{port}":v for (ip,port),v in max_ip_packet_size_by_sender.items()},
                 "zero_window_events":zero_windows,"window_update_events":window_updates,"zero_window_probe_candidates":zero_window_probe_candidates,
                 "reset_packets":resets,"reset_events":rst_events,"fin_packets":fins,"fin_events":fin_events,
+                "capture_lifecycle":capture_lifecycle,
                 "fin_capture_order_reversed":fin_capture_order_reversed,"data_after_fin_candidates":data_after_fin_candidates,
                 "retransmission_candidates":retrans,"sequence_gap_events":sequence_gap_events,"sequence_overlap_events":overlap_events,
                 "duplicate_ack_candidates":dupacks,"duplicate_ack_events":duplicate_ack_events,
