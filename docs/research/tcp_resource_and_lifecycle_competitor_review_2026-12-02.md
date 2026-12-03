@@ -1,6 +1,6 @@
 # TCP 流状态资源治理与竞品架构复核（2026-12-02）
 
-状态：**TCP-RESOURCE-01 研究/设计完成，等待 TCP-PAGE-01 合并后实施。** 本文不是已实现声明，也不冻结未经测量的资源默认值。
+状态：**TCP-PAGE-01 已合并；TCP-RESOURCE-01 对抗基准已在 PR #16 精确 HEAD 验收；资源预算实现仍待推进。** 本文区分已验证事实、合成基准和待实施设计，不把资源默认值或生产能力写成既成事实。
 
 ## 1. 当前实现盘点：哪些限制是真的，哪些只是展示限制
 
@@ -225,3 +225,27 @@ Current code confirms `analyze_streams()` is called inside `analyze_sessions()` 
 - Reuse the established SACK scoreboard overflow pattern as a semantic reference: limit hit emits a warning and suspends the affected inference rather than silently claiming complete evidence. Do not couple the new generic budget implementation to the SACK-specific scoreboard.
 
 Future implementation must preserve the difference between per-flow cap, per-analysis cap and per-batch cap in machine-readable limit events and documentation.
+
+## 7.3 Exact latest-head high-cardinality benchmark and decision (2026-12-03)
+
+Evidence: exact PR #16 HEAD e4428ef5e02203d73f7ff8cab2cf37ebb70941e8; Parser CI 46918217624; Project Integrity 46918217684; benchmark job 143592410968. The 16k/32k/64k high-cardinality stage completed successfully with two repeats per case.
+
+| Pattern / mode | List 16k / 32k / 64k (s) | SortedContainers 16k / 32k / 64k (s) |
+|---|---:|---:|
+| Reverse-disjoint / Full | 0.127806 / 0.343306 / 1.022590 | 0.114281 / 0.244251 / 0.538433 |
+| Reverse-disjoint / Diagnostics-only | 0.104931 / 0.314484 / 0.937397 | 0.094365 / 0.215518 / 0.471597 |
+| Random shuffle / Full | 0.132481 / 0.355593 / 0.978977 | 0.154145 / 0.376925 / 0.905060 |
+| Random shuffle / Diagnostics-only | 0.108277 / 0.290376 / 0.801037 | 0.119976 / 0.311313 / 0.774289 |
+
+At 64k, SortedContainers reduces reverse-disjoint elapsed time by approximately 47.3% in Full and 49.7% in Diagnostics-only. Random-shuffle improvement is only approximately 7.5% and 3.3%; at 16k and 32k it is slower for random shuffle. List N-to-2N observed exponents for reverse/random are approximately 1.43–1.58; candidate values approximately 1.10–1.31. The first 1k–8k five-pattern pass remained below ~54 ms at 8k.
+
+**Decision:** retain the built-in list index as production default and do not introduce SortedContainers as a runtime dependency. The candidate helps a narrow reverse-disjoint stress pattern but offers little gain on randomized arrivals; evidence is synthetic, single-flow and runner-specific. Revisit only with authorized field-capture distributions, mixed-flow benchmarks and same-runner end-to-end API A/B. No production parser behavior changed in PR #16.
+
+**Measurement boundary:** workflow RSS is process high-water and cumulative across cases, not a per-case RSS delta. This run establishes elapsed-time observations and semantic benchmark completion, not quantified memory improvement or production capacity.
+
+## 7.4 Rechecked mature-tool resource and lifecycle contracts (2026-12-03)
+
+- **GoPacket tcpassembly:** current upstream AssemblerOptions exposes MaxBufferedPagesPerConnection and MaxBufferedPagesTotal. On limit hit, the assembler degrades/flushes queued data. The documented defaults are zero (unlimited), and the package warns that memory can grow without regular Flush* calls. Reuse the two-scope accounting and explicit degradation contract, but do not copy unlimited defaults or treat forced flush as complete offline stream evidence. Sources: https://github.com/google/gopacket/blob/master/tcpassembly/assembly.go and https://pkg.go.dev/github.com/gopacket/gopacket/tcpassembly.
+- **PcapPlusPlus TcpReassembly:** maxOutOfOrderFragments is per-flow; zero means unlimited. closedConnectionDelay deliberately retains closed-connection metadata so packets after FIN can still be detected; maxNumToClean bounds cleanup work per purge. Reuse separate OOO, closed-flow-retention and cleanup-work dimensions, but preserve offline PCAP EOF as a final observation boundary. Sources: https://pcapplusplus.github.io/api-docs/next/structpcpp_1_1_tcp_reassembly_configuration.html, https://github.com/seladb/PcapPlusPlus/blob/master/Packet%2B%2B/header/TcpReassembly.h and https://pcapplusplus.github.io/api-docs/next/_tcp_reassembly_8h.html.
+
+**Cross-project correction:** upstream controls are useful, but some ship unlimited defaults or degrade by flushing. The offline investigator must never treat forced partial data as complete. Defaults must come from bounded capture distributions and explicit user-visible trade-offs.
