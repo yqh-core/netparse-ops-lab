@@ -173,19 +173,26 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 
 ## 有线调度通信运维（2026-12-10）
 
-**当前主线：** 已合并的 L0–L7 架构、协议矩阵和故障知识库规范，叠加正在验收的 IMS 多协议 POC。现有 v0.3.1 仍是 TCP Preview 基线，不代表 IMS 产品已发布。
+**当前主线：** TCP/PCAP 是共享底座；有线调度 IMS 的 SIP/SDP/RTP/RTCP/SCTP/Diameter POC 已进入 main，PR #39 已增加确定性注册、呼叫、分叉、早期媒体、媒体质量和释放场景回归语料。当前工作包仍为 **DISPATCH-IMS-D1**，不是生产验收。
 
+- [端到端分析架构与下一阶段实施计划](docs/37_有线调度IMS端到端分析实施计划与架构更新.md)
+- [当前全局复核基线](docs/35_有线调度通信运维全局复核与项目执行基线.md)
 - [总体架构与端到端流程](docs/26_有线调度通信运维总体架构与端到端流程.md)
-- [风险诊断与故障知识库规范](docs/27_通信运维故障知识库与风险诊断规范.md)
-- [协议矩阵与验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
-- [IMS 解码 POC 与数据合同](docs/29_有线调度IMS解码POC与数据合同.md)
-- [协议精细分析与知识库执行计划](docs/30_有线调度协议精细分析与故障知识库执行计划.md)
-- [现场运维工作流与首批规则](docs/31_有线调度运维分析工作流与首批故障规则.md)
-- [架构复核与下一阶段执行基线](docs/32_有线调度通信运维架构复核与下一阶段执行基线.md)
+- [故障知识库与风险诊断规范](docs/27_通信运维故障知识库与风险诊断规范.md)
+- [协议分析矩阵与验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
+- [成熟工具语义对照](docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md)
+- [Decoder Adapter ADR-36](docs/36_Decoder_Adapter候选评估与集成决策ADR.md)
+- [本轮架构复核与会话交接](docs/conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md)
 
-当前 IMS decoder 代码在 PR #30 验收；SLL2 来源元数据修复、逐 m-line 的 RTP/RTCP 和“网络可见不等于应用已消费/播放”的证据边界已写入 POC/排障计划。SIP/SDP/RTP/RTCP 与 SCTP/Diameter 仍是开发中的 POC，不应视为 v0.3.1 已发布功能。原始现场 PCAP 不上传公共仓库；没有 RR/XR 不输出接收端质量结论。
+### 当前状态与验收边界
 
+- **最新 main：** 4191a64e60080a24ce91f3b46ff528733b4ea7a5；PR #39 已合并。
+- **最新已核验门禁：** Python 3.10–3.13、TShark 5.0.0 IMS synthetic oracle、Project Integrity、TCP 10 MiB benchmark 均 SUCCESS。
+- **D1-A：** 授权脱敏现场 IMS 报文 frame/field/value/offset 对拍仍未完成；没有可用授权输入时保持 BLOCKED。
+- **D1-B：** 已完成版本/源码/职责审计；基于 PR #39 合成语料的成熟工具同语料实际运行对照仍 OPEN。
+- **D1-C：** Decoder Adapter ADR 仍是 PROPOSED；生产 decoder 保持 NOT_SELECTED。
+- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均为 synthetic regression only，field-confirmed=0、production-verified=0。
+- **隐私：** 原始现场 PCAP 中出现过 SIP Digest 与明文 SNMP community；原件、认证材料、真实身份、敏感 AVP 和音频不得进入公开仓库、CI artifact 或普通日志。
+- **产品体验：** 默认按一次通话的注册→呼叫信令→SDP→双向媒体→释放显示；先展示阶段、风险、证据和 1–3 项下一步，高级字段折叠展开。
 
-### 2026-12-10 PR #36 后续状态
-
-PR #36 已合并至 main（e9f7a7ea）。精确 HEAD 的 Python 3.10–3.13、TShark 5.0.0 strict selected-field synthetic oracle、TCP 10 MiB benchmark 和 Project Integrity 均通过；这不是现场 PCAP 或生产验收。当前唯一主线仍为 DISPATCH-IMS-D1，D1-A 授权现场 parity 尚未完成。详见 [全局执行基线](docs/35_有线调度通信运维全局复核与项目执行基线.md)、[D1-B 工具研究](docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md) 和 [Decoder Adapter ADR](docs/36_Decoder_Adapter候选评估与集成决策ADR.md)。
+生产解码器选型、现场规则确认和生产验收均未完成。
