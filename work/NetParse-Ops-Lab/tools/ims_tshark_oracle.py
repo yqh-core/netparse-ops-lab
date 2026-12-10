@@ -384,8 +384,12 @@ def main() -> int:
         "protocol_count_mismatches": count_mismatches,
         "protocol_frame_mismatches": frame_mismatches,
         "field_value_mismatches": field_mismatches,
-        "strict_match": not count_mismatches and not frame_mismatches and not field_mismatches,
-        "note": "A zero-difference result on this selected field set is not proof of full decoder parity.",
+        "field_coverage_complete": bool(report["tshark"]["field_names_checked"]),
+        "strict_match": (
+            bool(report["tshark"]["field_names_checked"])
+            and not count_mismatches and not frame_mismatches and not field_mismatches
+        ),
+        "note": "A zero-difference result on this selected field set is not proof of full decoder parity; empty field coverage never passes strict mode.",
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     print(rendered)
