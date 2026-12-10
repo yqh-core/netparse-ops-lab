@@ -455,6 +455,38 @@ def _sctp_frame(
     return sll2 + ip
 
 
+def _sctp_idata_frame(
+    src_ip: str, dst_ip: str, src_port: int, dst_port: int,
+    user_data: bytes = b"", *, tsn: int = 100, stream_id: int = 1,
+    message_id: int = 1, ppid_or_fsn: int = 46, flags: int = 0x03,
+    verification_tag: int = 0x11223344,
+) -> bytes:
+    src = ipaddress.ip_address(src_ip).packed
+    dst = ipaddress.ip_address(dst_ip).packed
+    length = 20 + len(user_data)
+    chunk = (
+        bytes([64, flags]) + length.to_bytes(2, "big")
+        + tsn.to_bytes(4, "big") + stream_id.to_bytes(2, "big")
+        + bytes(2) + message_id.to_bytes(4, "big")
+        + ppid_or_fsn.to_bytes(4, "big") + user_data
+    )
+    chunk += bytes((-len(chunk)) % 4)
+    sctp = (
+        src_port.to_bytes(2, "big") + dst_port.to_bytes(2, "big")
+        + verification_tag.to_bytes(4, "big") + bytes(4) + chunk
+    )
+    sctp = sctp[:8] + _checksum(sctp).to_bytes(4, "little") + sctp[12:]
+    total_length = 20 + len(sctp)
+    ip = struct.pack(
+        "!BBHHHBBH4s4s", 0x45, 0, total_length, 8, 0x4000, 64, 132, 0, src, dst,
+    )
+    ip = ip[:10] + _checksum(ip).to_bytes(2, "big") + ip[12:]
+    sll2 = struct.pack(
+        "!HHIHBB8s", 0x0800, 0, 4, 1, 0, 6, bytes.fromhex("0011223344550000"),
+    )
+    return sll2 + ip + sctp
+
+
 def test_diameter_message_parses_command_and_avp_metadata_without_values():
     private_value = b"subscriber-number-1001"
     avps = [
@@ -644,6 +676,49 @@ def test_sctp_port_3868_without_diameter_ppid_is_not_decoded_as_diameter():
     assert communication["diameter"]["message_count"] == 0
     assert communication["sctp"]["complete_user_message_count"] == 1
     assert communication["sctp"]["diameter_user_message_count"] == 0
+
+
+def test_sctp_classic_data_does_not_allow_interleaved_fragmented_messages():
+    first = _diameter(16777216, 300, True, 0x01020304, [])
+    other = _diameter(16777216, 301, True, 0x05060708, [])
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, first[:12],
+                    flags=0x02, tsn=100, stream_id=1, stream_sequence=1),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, other,
+                    flags=0x03, tsn=101, stream_id=2, stream_sequence=1),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, first[12:],
+                    flags=0x01, tsn=102, stream_id=1, stream_sequence=1),
+    ]
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    assert communication["diameter"]["message_count"] == 1
+    assert communication["diameter"]["transactions"][0]["command_code"] == 301
+    assert any(
+        "consecutive TSNs" in item["reason"]
+        for item in communication["sctp"]["incomplete_messages"]
+    )
+
+
+def test_sctp_i_data_interleaving_is_reported_and_not_misdecoded():
+    diameter = _diameter(16777216, 300, True, 0x01020304, [])
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, diameter[:12],
+                    flags=0x02, tsn=100),
+        _sctp_idata_frame("10.0.0.1", "10.0.0.2", 3868, 3868,
+                          tsn=101, message_id=4, flags=0x03),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, diameter[12:],
+                    flags=0x01, tsn=102),
+    ]
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    assert communication["diameter"]["message_count"] == 0
+    assert communication["sctp"]["unsupported_idata_chunk_count"] == 1
+    assert any(
+        item["status"] == "unsupported_idata"
+        for item in communication["sctp"]["incomplete_messages"]
+    )
+    assert any(
+        "I-DATA chunk interrupted" in item["reason"]
+        for item in communication["sctp"]["incomplete_messages"]
+    )
 
 
 def test_sdp_field_spans_keep_exact_crlf_offsets():
