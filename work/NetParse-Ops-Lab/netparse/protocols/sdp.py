@@ -58,13 +58,14 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
     current: dict[str, Any] | None = None
     diagnostics: list[str] = []
     offsets: list[dict[str, Any]] = []
+    newline_width = 2 if "\r\n" in text else 1
     byte_offset = 0
 
     for line_number, line in enumerate(raw_lines, start=1):
         encoded = line.encode("utf-8", errors="replace")
         if len(encoded) > MAX_SDP_LINE_BYTES:
             diagnostics.append(f"line {line_number} exceeds the 4096-byte line limit")
-            byte_offset += len(encoded) + 1
+            byte_offset += len(encoded) + newline_width
             continue
         if not line:
             byte_offset += len(encoded) + 1
@@ -131,7 +132,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                 }
                 media_sections.append(current)
                 offsets.append({"name": "SDP Media", "value": parts[0], "line": line_number,
-                                "byte_offset": len(text[:char_offset].encode("utf-8"))})
+                                "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded) + newline_width})
         elif kind == "a":
             attr_name, sep, attr_value = value.partition(":")
             name = attr_name.strip().lower()
@@ -192,7 +193,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                 target.setdefault("attributes", []).append({"name": name, "value": attr_value[:256]})
             else:
                 target.setdefault("attributes", []).append({"name": name, "value_present": bool(attr_value)})
-        char_offset += len(line) + 1
+        byte_offset += len(encoded) + newline_width
 
     for section in media_sections:
         if section["connection"] is None:
