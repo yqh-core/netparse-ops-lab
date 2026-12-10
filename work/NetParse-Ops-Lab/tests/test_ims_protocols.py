@@ -159,7 +159,7 @@ def test_rtp_header_csrc_extension_and_padding_boundaries():
     header = bytes([0xB1, 0x80]) + struct.pack("!HII", 65535, 123456, 0x01020304)
     csrc = struct.pack("!I", 0x05060708)
     extension = struct.pack("!HHI", 0xBEDE, 1, 0x11223344)
-    payload = b"voice" + b"\x02"
+    payload = b"voice" + b"\x00\x02"
     parsed = parse_rtp_packet(header + csrc + extension + payload)
     assert parsed is not None
     assert parsed["status"] == "candidate"
