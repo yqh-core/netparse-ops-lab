@@ -296,3 +296,18 @@ PR #23 当前分支 head：`b7c5fc0b60ac2b66a6cf966f875532afac39b9aa`；PR 保�
 ### 10.2 下一门禁
 
 先让上述快路径通过 TCP-only 和 non-standard SIP TCP port 回归、Python 3.10–3.13、TShark 5.0.0 synthetic oracle、Project Integrity；再重跑 10/100 MiB、on-demand、分页/完整导出、same-run A/B 和 adversarial interval checks。只有 exact-head 所有门禁通过，才继续授权脱敏现场 PCAP field/frame/PDML-offset parity；synthetic oracle 不能替代 field parity。
+
+
+## 11. 100 MiB TCP baseline A/B and server paging result after IMS POC port (2026-12-10)
+
+Parser CI run 48543760674 completed SUCCESS on code/test head 51071c206dc9fa716124d4a92989048334fbbe38. The comparison baseline was main commit 7be91ebda1833229ccf03a1fe5cb71d56fdea517.
+
+- Corpus: 100 MiB, 82,578 packets and 66 TCP sessions.
+- On-demand analysis: 25.028289 s; initial response 17,613,745 bytes with 200 packet rows; server page size 200; median page query 6.61 ms.
+- Full JSON export: 98,009,682 bytes, 1,481 chunks, 2.116077 s; valid JSON close byte verified; peak RSS after export 581,877,760 bytes.
+- Same-run two-repeat A/B: baseline median peak RSS 855,633,920 B / 22.581862 s; POC head 836,810,752 B / 22.927326 s. RSS reduction 18,823,168 B (2.1999%); elapsed increase 0.345464 s (1.5298%), within the 15% gate.
+- All packet/session/TCP/non-stream/stream finding parity true. Report bytes delta +676; breakdown: communication_analysis property +30 B, capabilities +244 B, capture_limitations +402 B; expected delta +676 B; unexplained delta 0; session JSON delta 0.
+- Adversarial interval test completed for reverse-disjoint, random-shuffle, sparse and overlap-heavy list workloads and sortedcontainers cases up to 64k interval entries.
+- The TShark TCP 100 MiB comparator was unavailable on this runner. This does not affect the separate successful TShark 5.0.0 synthetic IMS selected-field oracle; no 100 MiB TShark parity claim is made.
+
+The result applies to unchanged parser/test tree on code commit 51071c2. Later commits to the current branch updated documentation/state only. Current docs tip 79cceab has a fresh Parser CI run in progress; its four Python matrix jobs and synthetic oracle have passed so far, while the 10/100 MiB performance job is still running.
