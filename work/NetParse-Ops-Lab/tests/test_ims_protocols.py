@@ -1505,4 +1505,35 @@ def test_sip_cancel_200_and_invite_487_are_separate_transactions():
     assert txs[("CANCEL", 1)]["response_codes"] == [200]
     assert txs[("INVITE", 1)]["response_codes"] == [487]
     assert txs[("INVITE", 1)]["state"] == "final_response_observed"
-    assert "IMS_CALL_RELEASE_NOT_OBSERVED" not in {item["code"] for item in communication["diagnostics"]}
+    diagnostic_codes = {item["code"] for item in communication["diagnostics"]}
+    assert "IMS_CALL_CANCELLED_OBSERVED" in diagnostic_codes
+    assert "IMS_CALL_SETUP_REJECTED" not in diagnostic_codes
+    assert "IMS_CALL_RELEASE_NOT_OBSERVED" not in diagnostic_codes
+
+
+def test_required_100rel_without_matching_prack_is_reported_not_treated_as_media_success():
+    call_id = "reliable-183-no-prack"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_header = "To: <sip:callee@example.invalid>;tag=callee"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-no-prack",
+        from_header, "To: <sip:callee@example.invalid>",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    reliable_progress = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-no-prack",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 78",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_progress),
+    ]))
+    communication = report["communication_analysis"]
+    call = communication["calls"]["groups"][0]
+    assert call["dialogs"][0]["state"] == "session_progress_observed"
+    assert call["dialogs"][0]["reliable_provisional_responses"][0]["state"] == "prack_not_observed_in_capture"
+    diagnostics = {item["code"] for item in communication["diagnostics"]}
+    assert "IMS_CALL_PRACK_NOT_OBSERVED" in diagnostics
+    assert "IMS_MEDIA_RTP_NOT_OBSERVED" in diagnostics
+    assert "IMS_CALL_SETUP_REJECTED" not in diagnostics
