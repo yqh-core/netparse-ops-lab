@@ -3691,3 +3691,28 @@ def test_truncated_sll2_header_is_reported_without_guessing_link_metadata():
     assert parsed.link_metadata is None
     assert "SLL2_HEADER_TRUNCATED" in {item.code for item in parsed.diagnostics}
     assert not any(field.name == "SLL2 Interface Index" for field in parsed.fields)
+
+
+def test_sll2_unknown_types_and_oversize_address_length_are_preserved_without_guessing():
+    base = _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, b"SIP test")
+    header = struct.pack("!HHIHBB8s", 0x0800, 0, 9, 0xFFFF, 0xFE, 9, bytes(range(8)))
+    raw = header + base[20:]
+    packet = CapturePacket(1, 1.0, len(raw), len(raw), 276, raw)
+    parsed = decode_packet(packet)
+
+    sll2 = parsed.link_metadata["sll2"]
+    assert sll2["interface_index"] == 9
+    assert sll2["hardware_type"] == 0xFFFF
+    assert sll2["hardware_type_name"] is None
+    assert sll2["packet_type"] == 0xFE
+    assert sll2["packet_type_name"] is None
+    assert sll2["address_length"] == 9
+    assert sll2["address_hex"] == "00 01 02 03 04 05 06 07"
+    assert sll2["link_address"] is None
+    assert "SLL2_ADDRESS_LENGTH_EXCEEDS_FIELD" in {
+        item.code for item in parsed.diagnostics
+    }
+    fields = {field.name: field for field in parsed.fields}
+    assert fields["SLL2 Hardware Type"].value == 0xFFFF
+    assert fields["SLL2 Packet Type"].value == 0xFE
+    assert fields["SLL2 Address Length"].value == 9
