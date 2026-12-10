@@ -39,6 +39,20 @@ def _sdp(address: str, port: int) -> str:
     )
 
 
+def _sdp_revision(address: str, port: int, session_id: int, version: int) -> str:
+    return (
+        "v=0\r\n"
+        f"o=- {session_id} {version} IN IP4 {address}\r\n"
+        "s=dispatch-call\r\n"
+        f"c=IN IP4 {address}\r\n"
+        "t=0 0\r\n"
+        f"m=audio {port} RTP/AVP 0\r\n"
+        "a=mid:audio\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=ptime:20\r\n"
+    )
+
+
 def _udp_frame(src_ip: str, dst_ip: str, src_port: int, dst_port: int, payload: bytes) -> bytes:
     src = ipaddress.ip_address(src_ip).packed
     dst = ipaddress.ip_address(dst_ip).packed
@@ -1621,3 +1635,92 @@ def test_ims_knowledge_catalog_has_fifteen_unique_versioned_rules_and_clear_acti
     } <= active
     assert catalog["impact_model"]["default_business_severity"] == "unknown"
     assert catalog["impact_model"]["default_evidence_completeness"] == "unknown"
+
+
+def test_sdp_reinvite_effective_interval_maps_rtp_before_and_after_revision():
+    call_id = "sdp-effective-reinvite"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller-tag"
+    to_header = "To: <sip:callee@example.invalid>;tag=callee-tag"
+
+    invite_v1 = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite-v1",
+        from_header, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    answer_v1 = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite-v1",
+        from_header, to_header, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    ack_v1 = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-ack-v1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+
+    reinvite_v2 = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-v2",
+        from_header, to_header, f"Call-ID: {call_id}",
+        "CSeq: 2 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 10, 2))
+    answer_v2 = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-v2",
+        from_header, to_header, f"Call-ID: {call_id}",
+        "CSeq: 2 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 20, 2))
+    ack_v2 = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-ack-v2",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 2 ACK",
+    ])
+
+    def rtp(seq: int, ssrc: int) -> bytes:
+        return bytes([0x80, 0x00]) + struct.pack("!HII", seq, seq * 160, ssrc) + (b"\x00" * 40)
+
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_v1),       # 1
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer_v1),       # 2
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack_v1),          # 3
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp(100, 0x11111111)),  # 4 old active
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, reinvite_v2),     # 5 offer only
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp(101, 0x11111111)),  # 6 old still active
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer_v2),       # 7 new contract effective
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp(102, 0x11111111)),  # 8 stale endpoint
+        _udp_frame("10.0.0.1", "10.0.0.2", 41000, 51000, rtp(200, 0x22222222)),  # 9 new endpoint
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack_v2),          # 10
+    ]
+    report = analyze_capture(_pcap(frames), filename="sdp-effective-reinvite.pcap")
+    communication = report["communication_analysis"]
+    sdp = communication["sdp"]
+
+    assert sdp["revision_count"] == 4
+    assert sdp["negotiation_count"] == 2
+    assert sdp["effective_media_contract_count"] == 2
+    assert sdp["pending_negotiation_count"] == 0
+
+    first, second = sdp["effective_media_contracts"]
+    assert first["offer_frame"] == 1 and first["answer_frame"] == 2
+    assert first["offer_origin_session_id"] == "10"
+    assert first["offer_origin_version"] == "1"
+    assert first["answer_origin_session_id"] == "20"
+    assert first["answer_origin_version"] == "1"
+    assert first["effective_from"] == 1.02
+    assert first["effective_until"] == 1.12
+    assert first["rtp_endpoints"] == [("10.0.0.1", 40000), ("10.0.0.2", 50000)]
+
+    assert second["offer_frame"] == 5 and second["answer_frame"] == 7
+    assert second["offer_origin_version"] == "2"
+    assert second["answer_origin_version"] == "2"
+    assert second["effective_from"] == 1.12
+    assert second["effective_until"] is None
+    assert second["rtp_endpoints"] == [("10.0.0.1", 41000), ("10.0.0.2", 51000)]
+
+    assert communication["media"]["rtp_candidate_packets"] == 4
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 3
+    assert communication["media"]["rtp_flow_count"] == 2
+    flow_by_negotiation = {flow["negotiation_id"]: flow for flow in communication["media"]["rtp_flows"]}
+    assert len(flow_by_negotiation) == 2
+    old_flow = flow_by_negotiation[first["negotiation_id"]]
+    new_flow = flow_by_negotiation[second["negotiation_id"]]
+    assert old_flow["evidence_frames"] == [4, 6]
+    assert new_flow["evidence_frames"] == [9]
+    assert old_flow["media_match"]["effective_until"] == 1.12
+    assert new_flow["media_match"]["effective_from"] == 1.12
