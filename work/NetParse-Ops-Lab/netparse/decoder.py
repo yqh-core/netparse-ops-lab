@@ -3,6 +3,9 @@ import ipaddress, struct
 from .models import ParsedPacket, CapturePacket
 from .protocols.common import add_field, diag, checksum16, hx
 from .protocols.tcp import decode_tcp
+from .protocols.sip import parse_sip_datagram
+from .protocols.rtp import parse_rtp_packet
+from .protocols.rtcp import parse_rtcp_compound
 
 DLT_EN10MB=1
 DLT_RAW_VALUES={12,101,228,229}
@@ -259,10 +262,89 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
         out.transport={"src_port":src,"dst_port":dst,"length":ln,"checksum":cs,"payload_length":len(udp_payload)}
         out.summary=f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} UDP {len(udp_payload)} bytes"
         out.payload_hex=hx(udp_payload[:256])
-        if src in (53,67,68,69,123,161,162) or dst in (53,67,68,69,123,161,162):
-            hint={53:"DNS",67:"DHCP",68:"DHCP",69:"TFTP",123:"NTP",161:"SNMP",162:"SNMP Trap"}
-            p=hint.get(dst) or hint.get(src)
-            out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
+        sip_message = parse_sip_datagram(udp_payload)
+        if sip_message is not None:
+            out.application = {"protocol": "SIP", "message": sip_message}
+            out.protocol_stack.append("SIP")
+            if sip_message.get("sdp") is not None:
+                out.protocol_stack.append("SDP")
+            start_line = sip_message.get("start_line")
+            if start_line:
+                start_raw = start_line.encode("ascii", errors="replace")
+                start_pos = udp_payload.find(start_raw)
+                if start_pos >= 0:
+                    add_field(out.fields, "SIP Start Line", "SIP", 0, abs_off + 8 + start_pos,
+                              len(start_raw) * 8, start_raw, start_line, spec="RFC 3261")
+            for span in sip_message.get("field_spans", []):
+                field_offset = int(span.get("byte_offset", -1))
+                field_length = int(span.get("raw_length", 0))
+                if field_offset < 0 or field_length <= 0 or field_offset + field_length > len(udp_payload):
+                    continue
+                raw_field = udp_payload[field_offset:field_offset + field_length]
+                add_field(out.fields, f"SIP {span['name']}", "SIP", 0, abs_off + 8 + field_offset,
+                          len(raw_field) * 8, raw_field, span.get("value"), spec="RFC 3261")
+            sdp = sip_message.get("sdp")
+            if sdp:
+                body_offset = int(sip_message.get("sdp_body_offset") or 0)
+                for span in sdp.get("field_spans", []):
+                    field_offset = body_offset + int(span.get("byte_offset", 0))
+                    field_length = int(span.get("raw_length", 0))
+                    if field_length <= 0 or field_offset + field_length > len(udp_payload):
+                        continue
+                    raw_field = udp_payload[field_offset:field_offset + field_length]
+                    add_field(out.fields, span.get("name", "SDP Field"), "SDP", 0,
+                              abs_off + 8 + field_offset, len(raw_field) * 8,
+                              raw_field, span.get("value"), spec="RFC 8866")
+            if sip_message.get("status") in {"malformed", "truncated", "rejected"}:
+                diag(out.diagnostics, "warning", "SIP_MESSAGE_INCOMPLETE",
+                     "SIP message is incomplete or malformed",
+                     str(sip_message.get("error") or sip_message.get("status")),
+                     "Verify UDP capture completeness, Content-Length and the original frame.",
+                     category="application", confidence="high", standard="RFC 3261",
+                     evidence=[f"frame {out.index}"], wireshark_filter="sip")
+            sip_label = sip_message.get("method") or (
+                f"{sip_message.get('status_code')} {sip_message.get('reason') or ''}".strip()
+            )
+            out.summary = f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} SIP {sip_label}"
+        else:
+            rtcp = parse_rtcp_compound(udp_payload)
+            if rtcp is not None:
+                out.application = {"protocol": "RTCP", "rtcp": rtcp}
+                out.protocol_stack.append("RTCP candidate")
+                if len(udp_payload) >= 2:
+                    add_field(out.fields, "RTCP Packet Type", "RTCP", 0, abs_off + 9, 8,
+                              udp_payload[1:2], udp_payload[1], spec="RFC 3550")
+                if rtcp.get("status") == "malformed":
+                    diag(out.diagnostics, "warning", "RTCP_COMPOUND_MALFORMED",
+                         "RTCP compound packet is malformed", str(rtcp.get("error")),
+                         "Check RTCP length, padding and nested report-block boundaries.",
+                         category="format", confidence="high", standard="RFC 3550",
+                         evidence=[f"frame {out.index}"], wireshark_filter="rtcp")
+            else:
+                rtp = parse_rtp_packet(udp_payload)
+                if rtp is not None:
+                    out.application = {"protocol": "RTP", "rtp": rtp}
+                    out.protocol_stack.append("RTP candidate")
+                    if rtp.get("status") == "candidate":
+                        for name, offset, raw, value, bits in (
+                            ("RTP Version", 0, udp_payload[0:1], rtp["version"], 2),
+                            ("RTP Payload Type", 1, udp_payload[1:2], rtp["payload_type"], 7),
+                            ("RTP Sequence Number", 2, udp_payload[2:4], rtp["sequence_number"], 16),
+                            ("RTP Timestamp", 4, udp_payload[4:8], rtp["timestamp"], 32),
+                            ("RTP SSRC", 8, udp_payload[8:12], rtp["ssrc"], 32),
+                        ):
+                            add_field(out.fields, name, "RTP", 0, abs_off + 8 + offset,
+                                      bits, raw, value, spec="RFC 3550")
+                    else:
+                        diag(out.diagnostics, "warning", "RTP_HEADER_MALFORMED",
+                             "RTP candidate has an invalid header", str(rtp.get("error")),
+                             "Check RTP header length, CSRC, extension and padding boundaries.",
+                             category="format", confidence="high", standard="RFC 3550",
+                             evidence=[f"frame {out.index}"], wireshark_filter="rtp")
+                if src in (53,67,68,69,123,161,162) or dst in (53,67,68,69,123,161,162):
+                    hint={53:"DNS",67:"DHCP",68:"DHCP",69:"TFTP",123:"NTP",161:"SNMP",162:"SNMP Trap"}
+                    p=hint.get(dst) or hint.get(src)
+                    out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
     elif proto==89:
         out.protocol_stack.append("OSPF (payload decoder pending)")
         out.summary=f"{out.ip['src']} → {out.ip['dst']} OSPF ({len(payload)} bytes)"
