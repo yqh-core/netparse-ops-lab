@@ -100,6 +100,11 @@ def test_multi_media_d1b_scenario_correlates_rtp_directions_and_rtcp_reporter_ta
     report = analyze_capture(captures[item["filename"]], filename=item["filename"])
     communication = report["communication_analysis"]
     media = communication["media"]
+    assert communication["sdp"]["effective_media_contract_count"] == 2, {
+        "negotiations": communication["sdp"]["negotiations"],
+        "pending": communication["sdp"]["pending_negotiations"],
+        "contracts": communication["sdp"]["effective_media_contracts"],
+    }
 
     assert communication["sdp"]["media_section_count"] == 4  # two m-lines in each of two SDP revisions
     assert media["rtp_confirmed_by_sdp_packets"] == 4
