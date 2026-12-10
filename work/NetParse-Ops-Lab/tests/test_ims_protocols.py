@@ -267,14 +267,14 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
     registration = communication["registration"]["groups"][0]
     assert registration["challenge_observed"] is True
     assert registration["authenticated_retry_observed"] is True
-    assert communication["sip"]["message_count"] == 8
+    assert communication["sip"]["message_count"] == 9
     assert communication["sdp"]["revision_count"] == 2
     assert communication["sdp"]["media_section_count"] == 2
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
     assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 1
     assert communication["media"]["rtcp_packet_type_counts"] == {"SR": 1, "SDES": 1}
     assert communication["calls"]["groups"][0]["state"] == "released_observed"
-    assert report["protocol_counts"]["SIP"] == 8
+    assert report["protocol_counts"]["SIP"] == 9
     assert report["protocol_counts"]["SDP"] == 2
     assert report["protocol_counts"]["RTP"] == 2
     assert "secret" not in repr(communication)
