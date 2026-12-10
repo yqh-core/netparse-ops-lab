@@ -377,7 +377,7 @@
       ],
       "code_prefixes": [],
       "symptom": "An SDP offer/answer transaction is incomplete, rejected by in-dialog glare, has unpaired media sections, or yields no compatible common payload type/transport.",
-      "applicability": "Only matched SIP transactions with SDP bodies are considered. A media contract becomes active only after a valid offer and a later answer with a compatible active m-line and at least one common payload type.",
+      "applicability": "Offer/Answer pairing requires matched SIP transactions with SDP bodies. The 491 glare mapping is emitted only for in-dialog INVITE/UPDATE offers with captured SDP and an exact transaction response plus matching Dialog tags. A media contract becomes active only after a valid offer and a later answer with a compatible active m-line and at least one common payload type; a 491 does not create or replace a media contract.",
       "evidence_requirements": [
         "SIP transaction identity, CSeq method/number and Via branch",
         "Offer and answer frame references and their timestamps",
@@ -393,16 +393,18 @@
       ],
       "false_positive_limits": [
         "The answer may be outside the capture window or on an unobserved signaling path.",
-        "Late-offer SDP in PRACK/ACK is not fully paired by the current POC.",
         "A port-zero media section may be an intentional rejection, not an error.",
         "An SDP incompatibility finding describes captured negotiation facts, not the vendor/device root cause.",
-        "A 491 is a valid glare resolution, not proof of a network fault; the competing offer or subsequent retry may be outside the capture window."
+        "A 491 is a valid glare resolution, not proof of a network fault; the competing offer or subsequent retry may be outside the capture window.",
+        "The 491 glare rule covers captured SDP-bearing in-dialog INVITE/UPDATE offers with an exact matched transaction; it does not claim to classify every SIP glare case, including requests without SDP."
       ],
       "standards": [
         "RFC 3261",
         "RFC 3264",
         "RFC 8866",
-        "3GPP TS 24.229"
+        "3GPP TS 24.229",
+        "RFC 3311",
+        "RFC 6141"
       ],
       "validation_status": "synthetic_regression_only"
     },

@@ -3098,3 +3098,15 @@ def test_update_491_glare_is_correlated_to_its_own_cseq_and_dialog_without_creat
     assert "IMS_SDP_OFFER_REJECTED_491_GLARE" in {
         item["code"] for item in communication["diagnostics"]
     }
+
+
+def test_491_glare_finding_has_chinese_and_english_operator_copy_in_the_ui():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parents[1] / "web" / "index.html").read_text(encoding="utf-8")
+    assert "function communicationFindingText(finding)" in html
+    assert "IMS_SDP_OFFER_REJECTED_491_GLARE" in html
+    assert "会话媒体更新遇到并发冲突（SIP 491）" in html
+    assert "Session media update encountered offer glare (SIP 491)" in html
+    assert "The 491 is the final response to this update request, not an SDP Answer." in html
+    assert "不要把 491 直接当作编解码或 RTP 路径故障。" in html
