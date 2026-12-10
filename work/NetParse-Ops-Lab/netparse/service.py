@@ -206,7 +206,7 @@ def analyze_capture(
         "packets":[] if packet_summary_sink is not None else ([_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed]),
         "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
                         "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP","SCTP","SIP (UDP)","SDP","RTP header candidates","RTCP compound candidates","Diameter (complete SCTP DATA chunk)"],
-                        "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP","SCTP","Diameter"],
+                        "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
                         "tcp_stream_reassembly":{"status":"phase_1","scope":"TCP sequence-space byte reconstruction per direction and connection generation",
                                                 "features":["sequence-number wraparound","SYN-relative or explicitly unknown base","first-captured overlap preservation","gap separation","duplicate/conflicting overlap accounting","out-of-order detection"]},
                         "not_implemented":["SIP over TCP stream integration","SCTP/Diameter decoding","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
