@@ -151,3 +151,8 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [有线调度真实现场 PCAP 复盘报告](research/ims_dispatch_field_capture_analysis_2026-12-10.md)：SLL2 双接口、REGISTER/SIP Dialog/SDP/RTP/RTCP、Diameter Cx/Sh 的现场证据与 D1–D5 工作包。
 - [2026-12-10 有线调度 PCAP 复盘纪要](conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md)：本轮结果、纠偏、隐私边界与下一会话入口。
+
+- [有线调度协议状态机与故障知识库规范](26_有线调度协议状态机与故障知识库规范.md)：从 REGISTER 到 BYE 的状态语义，细化 100/180/183/PRACK/200/ACK/CANCEL，SDP revision、RTP/RTCP、UDP/TCP/SCTP/Diameter，首批故障条目、严重程度/置信度/证据完整度与自动化验收。
+- [DISPATCH-IMS-02 成熟解码器对照 POC 实施计划](27_DISPATCH-IMS-02成熟解码器对照POC实施计划.md)：固定 TShark 4.6.6 对照、sngrep SIP ladder、HOMER/VoIPmonitor 媒体 QoS workflow、SIPp 合成回归、许可/隐私/部署门禁和 D1–D5 顺序。
+- 当前状态：D0 现场 PCAP 复盘完成；D1 POC 为唯一下一主工作包。SCTP 与 Diameter Base/Cx/Sh 已由现场样本确认，提升为首轮验证范围；未观察到的协议仍按条件能力管理。SIP/SDP/RTP/RTCP/SCTP/Diameter 业务级生产解析尚未交付。
+- 新会话从 PROJECT_STATE.json、docs/11 §10.6–10.8、docs/26、docs/27 和最新 conversations 记录继续。启动语句仍为：“按 GitHub 的项目计划和工作方法进行推进”。
