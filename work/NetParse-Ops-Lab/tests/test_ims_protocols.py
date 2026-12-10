@@ -400,3 +400,91 @@ def test_sdp_field_spans_keep_exact_crlf_offsets():
         offset = span["byte_offset"]
         raw = span["raw_line"].encode("ascii")
         assert sdp[offset:offset + len(raw)] == raw
+
+
+
+def test_release_pending_is_not_reported_as_confirmed_release():
+    call_id = "call-release-pending"
+    invite = _sip("INVITE sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-rel-1",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:1002@ims.example>",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-rel-1",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:1002@ims.example>;tag=b",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ack = _sip("ACK sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-rel-ack",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:1002@ims.example>;tag=b",
+        f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    bye = _sip("BYE sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-rel-bye",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:1002@ims.example>;tag=b",
+        f"Call-ID: {call_id}", "CSeq: 2 BYE",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, bye),
+    ]))
+    call = report["communication_analysis"]["calls"]["groups"][0]
+    assert call["state"] == "release_pending"
+    assert "IMS_CALL_RELEASE_INCOMPLETE" in {
+        item["code"] for item in report["communication_analysis"]["diagnostics"]
+    }
+
+
+def test_rtcp_rr_report_block_fields_are_decoded():
+    ssrc = 0x01020304
+    report_block = (
+        ssrc.to_bytes(4, "big")
+        + bytes([64])
+        + bytes([0, 0, 5])
+        + (1234).to_bytes(4, "big")
+        + (80).to_bytes(4, "big")
+        + (10).to_bytes(4, "big")
+        + (20).to_bytes(4, "big")
+    )
+    rr = bytes([0x81, 201, 0, 7]) + (0x05060708).to_bytes(4, "big") + report_block
+    parsed = parse_rtcp_compound(rr)
+    assert parsed and parsed["status"] == "candidate"
+    block = parsed["packets"][0]["report_blocks"][0]
+    assert block["ssrc"] == ssrc
+    assert block["fraction_lost"] == 64
+    assert block["cumulative_packets_lost"] == 5
+    assert block["highest_sequence"] == 1234
+    assert block["interarrival_jitter"] == 80
+
+
+def test_diameter_request_without_answer_and_error_result_generate_findings():
+    app_id = 16777216
+    request = _diameter(app_id, 300, True, 0x10203040, [
+        _avp(264, b"icscf.example"), _avp(1, b"private-subscriber"),
+    ])
+    no_answer_report = analyze_capture(_pcap([
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, request),
+    ]))
+    no_answer_codes = {
+        item["code"] for item in no_answer_report["communication_analysis"]["diagnostics"]
+    }
+    assert "IMS_DIAMETER_NO_ANSWER" in no_answer_codes
+
+    answer = _diameter(app_id, 300, False, 0x10203040, [
+        _avp(268, (5001).to_bytes(4, "big")),
+    ])
+    error_report = analyze_capture(_pcap([
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, request),
+        _sctp_frame("10.0.0.2", "10.0.0.1", 3868, 3868, answer),
+    ]))
+    error_codes = {
+        item["code"] for item in error_report["communication_analysis"]["diagnostics"]
+    }
+    assert "IMS_DIAMETER_RESULT_FAILURE" in error_codes
