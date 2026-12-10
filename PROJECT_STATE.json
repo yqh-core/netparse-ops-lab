@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "ARCHITECTURE_KB_PROTOCOL_MATRIX_V1_MERGED_TO_MAIN; IMS_DECODER_POC_PORTED_TO_PR30; EXACT_HEAD_CI_PARTIAL_PASS; POST_DOC_SYNC_RECHECK_REQUIRED; FIELD_PARITY_AND_PRODUCTION_ACCEPTANCE_OPEN",
+        "status": "PR30_CLEAN_INTEGRATION_PARENT_GATES_PASSED_CURRENT_EDGE_TEST_HEAD_PENDING",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "PR #30 remains OPEN on branch feat/ims-decoder-clean-integration-2026-12-10. Parent HEAD at this session read: 92612e2072334df9c146475c08cf8ff0de722fcd (base main 7be91ebda1833229ccf03a1fe5cb71d56fdea517). On that SHA: Project Integrity run 48545082616 SUCCESS; Python 3.10/3.11/3.12/3.13 and TShark 5.0.0 synthetic IMS oracle SUCCESS in Parser CI 48545082540; tcp-mode-benchmark (10 MiB) still IN_PROGRESS. This documentation sync creates a new branch HEAD, so parent-SHA checks are historical context only; rerun exact-head CI and all remaining scale/paging/export/A-B/UI gates before merge. PR #23 remains source/history and must not be merged as-is. Field-PCAP parity, mature-tool semantic comparison, license/privacy/deployment ADR and production verification remain open.",
+        "implementation_gate": "PR #30 is based on latest main and contains the multi-protocol POC plus SLL2 metadata/localization tests. Parent exact head ed0da31 passed Parser CI and Project Integrity, including Python 3.10–3.13, selected-field TShark 5.0.0 synthetic IMS strict oracle, 100 MiB paging/export and same-run TCP A/B. Current head 11498b adds unknown SLL2 type and oversize address-length regression and requires fresh Parser CI/Project Integrity. This is POC acceptance only, not real field parity or production product acceptance.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -112,7 +112,8 @@
           "docs/research/ims_dispatch_open_source_market_update_2026-12-10.md",
           "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md",
           "docs/32_有线调度通信运维架构复核与下一阶段执行基线.md",
-          "docs/conversations/2026-12-10_有线调度通信运维架构复核与计划同步.md"
+          "docs/conversations/2026-12-10_有线调度通信运维架构复核与计划同步.md",
+          "docs/conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -157,7 +158,7 @@
           "report": "docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md",
           "conversation_memo": "docs/conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md",
           "privacy": "Original capture contains SIP Digest material and cleartext SNMP community; original PCAP and credentials are not committed to the public repository.",
-          "independent_oracle_status": "PARTIAL — PR #30 exact-head fixed TShark 5.0.0 synthetic IMS selected-field oracle passed; authorized field-PCAP field/frame/PDML-offset parity and mature-tool semantic parity remain pending.",
+          "independent_oracle_status": "PARTIAL — TShark 5.0.0 synthetic IMS selected-field strict oracle passed on PR #30 parent head; new edge-test head reruns oracle; authorized sanitized field-PCAP full parity remains open.",
           "key_facts": {
             "frame_count": 45825,
             "duration_seconds": 51.523658,
@@ -290,10 +291,10 @@
     "product_strategy_status": "TCP/PCAP capture, transport, reassembly, resource and evidence contracts remain the shared foundation. Wired-dispatch D0 field review and architecture/KB/protocol matrix are accepted/merged; IMS decoder/UI POC is on PR #30 and not merged. At latest read of exact PR30 HEAD 6bcea43f2a961d47ae05ef9dc5633d37c2c7bb85, Project Integrity, Python 3.10–3.13 and TShark 5.0.0 synthetic oracle passed; TCP scale/paging/A-B benchmark remained in progress. Production engine is NOT_SELECTED; field parity and production acceptance remain open."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-02 · PR #30 exact-head acceptance; then D1 field/tool parity",
+    "current_milestone": "DISPATCH-IMS-02 · PR #30 IMS POC exact-head acceptance and D1 field/tool validation",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #30 remains OPEN on branch feat/ims-decoder-clean-integration-2026-12-10. Parent HEAD at this session read: 92612e2072334df9c146475c08cf8ff0de722fcd (base main 7be91ebda1833229ccf03a1fe5cb71d56fdea517). On that SHA: Project Integrity run 48545082616 SUCCESS; Python 3.10/3.11/3.12/3.13 and TShark 5.0.0 synthetic IMS oracle SUCCESS in Parser CI 48545082540; tcp-mode-benchmark (10 MiB) still IN_PROGRESS. This documentation sync creates a new branch HEAD, so parent-SHA checks are historical context only; rerun exact-head CI and all remaining scale/paging/export/A-B/UI gates before merge. PR #23 remains source/history and must not be merged as-is. Field-PCAP parity, mature-tool semantic comparison, license/privacy/deployment ADR and production verification remain open.",
-    "next_action": "Refresh PR #30 branch HEAD after this documentation sync. Require Project Integrity, Python 3.10–3.13, TShark 5.0.0 synthetic oracle, 10/100 MiB TCP mode and same-run A/B, paging/export, adversarial interval and UI/report gates on the exact same SHA. Inspect full job logs on failures; do not weaken assertions or inherit results from parent SHA. Compare latest PR #23 source diff and shared-file changes only after gates pass. Do not merge PR #30 until exact-head acceptance and sensitive-data review pass. Then run D1 authorized sanitized field-PCAP frame/field/offset parity, sngrep SIP ladder/Dialog/fork comparison, HOMER/VoIPmonitor RTP/RTCP semantics comparison, and decoder license/privacy/Windows/Linux deployment/performance ADR. Keep production engine NOT_SELECTED until D1 completes.",
+    "current_work_package_status": "PR #30 is the single candidate integration branch based on main 7be91ebda1833229ccf03a1fe5cb71d56fdea517. Parent exact head ed0da31d8b7b3c0453efebb224d45f3db277c59d passed Parser CI 48543227935 and Project Integrity 48543227998. Python 3.10/3.11/3.12/3.13 each 305 passed / 2 skipped / 2 warnings; TShark 5.0.0 synthetic IMS selected-field oracle strict_match=true; 100 MiB A/B all_parity=true, RSS -2.0286%, elapsed +1.8961%; 100 MiB server paging median 6.171ms and export 1.978615s. Current head 11498b79b4a73e76604153d7e81a3206cda2e63e adds SLL2 unknown-type/oversize-address regression and has Parser CI 48545612457 queued/in progress; latest exact-head gates still pending. PR #23/#29 remain open and are not to be merged; close only after PR #30 accepted.",
+    "next_action": "Refresh PR #30 current head 11498b79b4a73e76604153d7e81a3206cda2e63e workflow 48545612457 and exact-head Project Integrity. Inspect the new unknown-ARPHRD/unknown-packet-type/address-length>8 test. If all parser, TShark 5.0.0 selected-field oracle, Python 3.10–3.13, TCP scale, 100 MiB paging/export, same-run A/B and interval jobs pass, review full PR diff and sensitive-data guard and merge only if no conflicts. Verify main post-merge checks; then close old PR #23 and duplicate PR #29 as superseded. D1 remains open for authorized sanitized field-PCAP value/frame/offset parity, sngrep 1.10.0 SIP ladder/Dialog/fork comparison, HOMER 11 and VoIPmonitor 2026.11.0 media/RTCP/reporter-target/multi-point semantic comparison, and decoder adapter license/distribution/privacy/Windows-Linux deployment/performance ADR. Do not select a production decoder until D1 acceptance.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -415,10 +416,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "IN_PROGRESS — PR #30 OPEN; parent HEAD checks partial pass; documentation sync requires fresh exact-head CI",
+        "status": "IN_PROGRESS — PR #30 SINGLE CANDIDATE; PREVIOUS HEAD GATES PASS; CURRENT EDGE-TEST HEAD CHECKS PENDING",
         "priority": "P0",
-        "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md; docs/29_有线调度IMS解码POC与数据合同.md; docs/30_有线调度协议精细分析与故障知识库执行计划.md; docs/31_有线调度运维分析工作流与首批故障规则.md; docs/32_有线调度通信运维架构复核与下一阶段执行基线.md; docs/32_有线调度通信运维架构复核与下一阶段执行基线.md; docs/research/ims_dispatch_open_source_market_update_2026-12-10.md",
-        "current_session_result": "2026-12-10: parent PR #30 HEAD 92612e2072334df9c146475c08cf8ff0de722fcd had Project Integrity 48545082616 SUCCESS, Python 3.10–3.13 + TShark 5.0.0 synthetic oracle SUCCESS, TCP 10 MiB benchmark IN_PROGRESS. This docs sync creates a new head; rerun exact-head gates. sngrep #466/#499/#510 added to market research and architecture regression boundaries. Field parity and mature-tool semantic comparisons remain open."
+        "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md; docs/29_有线调度IMS解码POC与数据合同.md; docs/30_有线调度协议精细分析与故障知识库执行计划.md; docs/31_有线调度运维分析工作流与首批故障规则.md; docs/32_有线调度通信运维架构复核与下一阶段执行基线.md",
+        "current_session_result": "PR #30 is the single candidate integration branch based on main 7be91ebda1833229ccf03a1fe5cb71d56fdea517. Parent exact head ed0da31d8b7b3c0453efebb224d45f3db277c59d passed Parser CI 48543227935 and Project Integrity 48543227998. Python 3.10/3.11/3.12/3.13 each 305 passed / 2 skipped / 2 warnings; TShark 5.0.0 synthetic IMS selected-field oracle strict_match=true; 100 MiB A/B all_parity=true, RSS -2.0286%, elapsed +1.8961%; 100 MiB server paging median 6.171ms and export 1.978615s. Current head 11498b79b4a73e76604153d7e81a3206cda2e63e adds SLL2 unknown-type/oversize-address regression and has Parser CI 48545612457 queued/in progress; latest exact-head gates still pending. PR #23/#29 remain open and are not to be merged; close only after PR #30 accepted."
       },
       {
         "id": "DISPATCH-IMS-03",
@@ -442,7 +443,7 @@
       "TCP-LIFECYCLE-01": "PAUSED_BY_USER_SCOPE_EXPANSION — first offline EOF/FIN/RST slice is accepted; cleanup/closed-flow ownership, late data/tuple reuse, slow-consumer/export cleanup and soak remain unfinished and are preserved as shared TCP foundation work.",
       "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks.",
       "DISPATCH-IMS-01": "D0 ACCEPTED — user-provided capture reviewed; registration, SIP call/Dialog, SDP, RTP/RTCP, Diameter Cx/Sh, capture-interface provenance, limitations and sensitive-data boundaries documented. No production parser code claimed.",
-      "DISPATCH-IMS-02": "IN_PROGRESS — PR #30 OPEN; parent HEAD checks partial pass, new docs sync requires fresh exact-head CI; then D1 field/tool parity.",
+      "DISPATCH-IMS-02": "IN_PROGRESS — PR #30 is the single candidate clean integration. Parent exact head completed all Parser CI/Project Integrity/bench gates; current edge-test head 11498b79 requires fresh exact-head checks. PR #23/#29 remain duplicate source/history and are not merge targets.",
       "DISPATCH-IMS-03": "COMPLETED / MERGED — PR #26 merged as d5447346db3efbcc7171faef2687624492549158."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md",
@@ -1021,7 +1022,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: Reviewed main at 58c0f3e7b77def2c53c4e2959660d3302d87cf56, confirmed PR #22 merged and PR #23 remains open on head 1261359c02bea4802cd593ad6fb6aba398395815. PR #23 Project Integrity 48537781201 passed; Parser CI 48537781263 was still in progress at readback. Created branch docs/dispatch-ims-architecture-kb-2026-12-10 and added docs/26 (L0–L7 architecture/end-to-end workflow), docs/27 (versioned fault KB, severity/confidence/completeness model), docs/28 (field-calibrated protocol matrix and D1–D5 acceptance), D22 ADR, roadmap/console/index/changelog/README updates and a full session handoff memo. This is a documentation/architecture milestone only: PR #23 remains POC; no production parser, field parity or release is claimed. Original field PCAP remains excluded due SIP Digest and SNMP community. Architecture/KB PR #26 is open on branch docs/dispatch-ims-architecture-kb-2026-12-10 at head fc8e872b61a30fe8bf5142941f31da5d75591398 (12 files; docs-only). Project Integrity run 48539114886 passed; no Parser CI run was present at readback. Session memo records this exact status. Subsequent refresh: PR #23 exact head 1261359c02bea4802cd593ad6fb6aba398395815 Parser CI 48537781263 completed SUCCESS and Project Integrity 48537781201 SUCCESS. Python 3.10–3.13 matrix all success (logs read: 3.11/3.12/3.13 each 303 passed, 2 skipped, 2 warnings). Fixed TShark 5.0.0 synthetic IMS oracle strict_match=true; protocol-count/frame/field-value/field-offset mismatch sets empty and field_coverage_complete=true for selected fields (not full decoder parity). 100 MiB same-run A/B all_parity=true, RSS -2.1632%, elapsed +1.5682% within 15%; paging median 8.218ms, export 2.714861s. The TShark 100MiB TCP comparator was unavailable; this is separate from the passing synthetic IMS oracle. PR #23 remains open/unmerged POC; field capture and sngrep/HOMER/VoIPmonitor review remain pending. See the updated session memo. Final D1 refinement: synthetic TShark 5.0.0 selected-field oracle is PASS (strict_match=true; field_coverage_complete=true; selected count/frame/value/offset mismatch sets empty). D1 remains PARTIAL: expanded field-PCAP parity, sngrep ladder/dialog review, HOMER/VoIPmonitor media workflow review and license/deployment/privacy ADR remain open. PR #26 current pre-final-sync snapshot head 73429d5a96abb0850c8d4b0fcfbc997082c6800f; Project Integrity 48539114886 passed only on initial PR head fc8e872b61a30fe8bf5142941f31da5d75591398; later branch commits have no exact-head run at readback, so recheck before merge. PR #26 exact-head Project Integrity checkpoint b672d371173062b74cd313a2aba489df138c8d20 passed run 48539519258; project-state, JSON syntax and transparent-encryption ciphertext guard steps all success. This was the branch head immediately before the latest memo/state sync commits; merge must use the PR's current exact-head checks.",
+    "latest_session_result": "2026-12-10: Chose PR #30 feat/ims-decoder-clean-integration-2026-12-10 as the single clean integration line; it is based on main 7be91ebda1833229ccf03a1fe5cb71d56fdea517 and includes SLL2 full-header provenance, localized field names, Loopback/outgoing and corrected 19-byte truncation regression. Previous exact head ed0da31d8b7b3c0453efebb224d45f3db277c59d Parser CI 48543227935 and Project Integrity 48543227998 both SUCCESS. Python 3.10/3.11/3.12/3.13 each 305 passed, 2 skipped, 2 warnings; TShark 5.0.0 synthetic IMS selected-field strict match=true with zero selected count/frame/value/offset mismatches; 100 MiB paging 82,578 packets/66 sessions, median page 6.171 ms, JSON export 98,009,682 B in 1.978615 s / 1,481 chunks; same-run A/B all_parity=true, RSS -2.0286%, elapsed +1.8961%, +676 report bytes fully explained by additive communication/capability/capture limitation metadata. 100 MiB TCP TShark comparator unavailable; distinct from passing IMS synthetic oracle. Added docs D23 and detailed SLL2/RTP application evidence boundaries to docs/29–31, engineering console and README. Added a test for unknown SLL2 numeric types and address_length>8 on head 11498b79b4a73e76604153d7e81a3206cda2e63e; Parser CI 48545612457 is queued/in progress. Exact-head checks must be refreshed after state/handoff sync. PR #23/#29 remain open duplicates; do not merge; close only after PR #30 acceptance. A temporary branch feat/wired-dispatch-ims-poc-clean-2026-12-10 was created by this session but no PR was opened; it is not the canonical line and may be abandoned.",
     "last_merged_pr": {
       "number": 19,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/19",
@@ -1691,8 +1692,8 @@
     {
       "id": "README-IMS-POSITION",
       "title": "Align top-level README/README.en product positioning after PR #20 merges",
-      "status": "OPEN — POST-MERGE PR23 RECONCILIATION",
-      "detail": "PR #26 architecture/docs links are on main. PR #23 still carries stale README/roadmap docs and conflicts after merge; clean code branch must reconcile README without overwriting canonical docs/26–28 links."
+      "status": "CLOSED_2026-12-10",
+      "detail": "Top-level README includes wired-dispatch architecture and docs 26–32. It clearly distinguishes v0.3.1 TCP Preview from the unmerged IMS POC."
     },
     {
       "id": "DISPATCH-CAPTURE-TOPOLOGY",
@@ -1733,8 +1734,14 @@
     {
       "id": "DISPATCH-PR23-REBASE",
       "title": "Reconstruct IMS decoder POC code PR from current main after architecture merge",
-      "status": "IN PROGRESS — PR #30 OPEN; parent HEAD Python 3.10–3.13/TShark/Integrity PASS; 10 MiB benchmark and post-doc-sync exact-head checks pending",
-      "detail": "PR #30 contains the cleanly ported IMS decoder foundation and SLL2 source metadata fixes. Parent HEAD 92612e2072334df9c146475c08cf8ff0de722fcd: Project Integrity 48545082616 SUCCESS; Python 3.10–3.13 and TShark 5.0.0 synthetic IMS oracle SUCCESS; 10 MiB TCP mode benchmark was IN_PROGRESS. This session adds documentation and market issue evidence, producing a new exact head that must rerun all gates. PR #23 remains source/history, not mergeable as-is."
+      "status": "IN_PROGRESS — PR #30 SINGLE CANDIDATE; EXACT-HEAD EDGE-TEST CHECKS PENDING",
+      "detail": "PR #30 is the selected clean integration branch. Parent head ed0da31 Parser CI 48543227935 and Project Integrity 48543227998 passed; current head 11498b79 adds an SLL2 unknown-type/oversize-address regression and requires fresh exact-head checks. PR #23/#29 are duplicate source/history; do not merge; close after PR #30 acceptance."
+    },
+    {
+      "id": "DISPATCH-PR30-EXACT-HEAD",
+      "title": "Complete latest PR #30 exact-head Parser CI and Project Integrity",
+      "status": "IN_PROGRESS — Parser CI 48545612457",
+      "detail": "Current head 11498b79b4a73e76604153d7e81a3206cda2e63e adds unknown SLL2 type and address-length>8 regression. Previous parent head ed0da31 passed full Parser CI 48543227935 and Project Integrity 48543227998; do not merge until current head passes Python matrix, TShark oracle, all benchmark/paging/A-B/interval gates and Project Integrity."
     }
   ]
 }
