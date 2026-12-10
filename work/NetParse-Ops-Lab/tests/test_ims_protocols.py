@@ -502,6 +502,71 @@ def test_diameter_request_without_answer_and_error_result_generate_findings():
 
 
 
+def test_diameter_informational_result_1001_is_not_reported_as_failure():
+    app_id = 16777216
+    hop = 0x22334455
+    request = _diameter(app_id, 300, True, hop, [])
+    answer = _diameter(app_id, 300, False, hop, [
+        _avp(268, (1001).to_bytes(4, "big")),
+    ])
+    report = analyze_capture(_pcap([
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, request),
+        _sctp_frame("10.0.0.2", "10.0.0.1", 3868, 3868, answer),
+    ]))
+    diagnostics = report["communication_analysis"]["diagnostics"]
+    codes = {item["code"] for item in diagnostics}
+    assert "IMS_DIAMETER_INFORMATIONAL_RESULT" in codes
+    assert "IMS_DIAMETER_RESULT_FAILURE" not in codes
+
+
+def test_diameter_redirect_result_3006_is_not_reported_as_terminal_failure():
+    app_id = 16777216
+    hop = 0x33445566
+    request = _diameter(app_id, 300, True, hop, [])
+    answer = _diameter(app_id, 300, False, hop, [
+        _avp(268, (3006).to_bytes(4, "big")),
+        _avp(292, b"aaa://redirect.example"),
+    ])
+    report = analyze_capture(_pcap([
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, request),
+        _sctp_frame("10.0.0.2", "10.0.0.1", 3868, 3868, answer),
+    ]))
+    diagnostics = report["communication_analysis"]["diagnostics"]
+    codes = {item["code"] for item in diagnostics}
+    assert "IMS_DIAMETER_REDIRECT_INDICATION" in codes
+    assert "IMS_DIAMETER_RESULT_FAILURE" not in codes
+    assert "aaa://redirect.example" not in repr(report["communication_analysis"])
+
+
+def test_diameter_base_avp_names_follow_iana_and_vendor_codes_do_not_alias():
+    base = _diameter(16777216, 300, True, 0x44556677, [
+        _avp(267, (1).to_bytes(4, "big")),
+        _avp(287, (2).to_bytes(4, "big")),
+        _avp(292, b"aaa://base-redirect.example"),
+        _avp(301, (3).to_bytes(4, "big")),
+        _avp(480, (1).to_bytes(4, "big")),
+        _avp(483, (1).to_bytes(4, "big")),
+        _avp(485, (4).to_bytes(4, "big")),
+    ])
+    parsed = parse_diameter_message(base)
+    assert parsed is not None
+    assert [item["name"] for item in parsed["avps"]] == [
+        "Firmware-Version", "Accounting-Sub-Session-Id", "Redirect-Host",
+        "DRMP", "Accounting-Record-Type", "Accounting-Realtime-Required",
+        "Accounting-Record-Number",
+    ]
+
+    vendor = _diameter(16777216, 300, True, 0x55667788, [
+        _avp(268, (5001).to_bytes(4, "big"), vendor_id=99999),
+        _avp(292, b"aaa://vendor-host.example", vendor_id=99999),
+    ])
+    vendor_parsed = parse_diameter_message(vendor)
+    assert vendor_parsed is not None
+    assert vendor_parsed["result_codes"] == []
+    assert [item["name"] for item in vendor_parsed["avps"]] == ["AVP-268", "AVP-292"]
+    assert "aaa://vendor-host.example" not in repr(vendor_parsed)
+
+
 def test_rtp_marker_and_dynamic_payload_type_overlap_is_resolved_by_sdp():
     sdp = _sdp("10.0.0.1", 40000).replace(
         "m=audio 40000 RTP/AVP 0 101",
