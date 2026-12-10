@@ -292,7 +292,8 @@
         "IMS_CALL_PRACK_RESPONSE_NOT_OBSERVED",
         "IMS_CALL_PRACK_REJECTED",
         "IMS_CALL_PRACK_RACK_UNMATCHED",
-        "IMS_CALL_100REL_RSEQ_INVALID"
+        "IMS_CALL_100REL_RSEQ_INVALID",
+        "IMS_CALL_PRACK_PATTERN5_NOT_ESTABLISHED"
       ],
       "code_prefixes": [],
       "symptom": "Require: 100rel and RSeq are observed but no matching PRACK/RAck or successful PRACK final response is visible.",
@@ -369,7 +370,9 @@
         "IMS_SDP_ANSWER_WITHOUT_CAPTURED_OFFER",
         "IMS_SDP_MEDIA_SECTION_MISMATCH",
         "IMS_SDP_NEGOTIATION_INCOMPLETE",
-        "IMS_SDP_OFFER_ANSWER_INCOMPATIBLE"
+        "IMS_SDP_OFFER_ANSWER_INCOMPATIBLE",
+        "IMS_SDP_PREVIEW_FINAL_MISMATCH",
+        "IMS_SDP_RESPONSE_AFTER_RELIABLE_ANSWER"
       ],
       "code_prefixes": [],
       "symptom": "An SDP offer/answer transaction is incomplete, has unpaired media sections, or yields no compatible common payload type/transport.",

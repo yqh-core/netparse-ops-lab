@@ -2444,3 +2444,278 @@ def test_sdp_delayed_offer_rejects_ack_and_prack_with_reversed_dialog_tag_roles(
     assert prack_report["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert any(item["status"] == "late_offer_answer_pending_prack"
                for item in prack_report["sdp"]["pending_negotiations"])
+
+
+def test_rfc6337_pattern5_prack_offer_is_answered_in_200_prack_and_updates_early_media():
+    call_id = "rfc6337-pattern5-prack-offer"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    invite_branch = "z9hG4bK-pattern5-invite"
+    prack_branch = "z9hG4bK-pattern5-prack"
+
+    invite_offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    reliable_answer = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 77", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    prack_offer = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 77 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 30, 2))
+    prack_answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 40, 2))
+    invite_ok = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-pattern5-ack",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x55555555) + (b"\x00" * 40)
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_answer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 51000, 41000, rtp),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, invite_ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+    ]))["communication_analysis"]
+    negotiations = communication["sdp"]["negotiations"]
+    invite_exchange = next(item for item in negotiations
+                           if item["exchange_type"] == "invite_offer_reliable_provisional_answer")
+    pattern5 = next(item for item in negotiations
+                    if item["exchange_type"] == "pattern_5_prack_offer_200_prack_answer")
+
+    assert invite_exchange["offer_frame"] == 1
+    assert invite_exchange["answer_frame"] == 2
+    assert invite_exchange["early_media"] is True
+    assert pattern5["offer_frame"] == 3
+    assert pattern5["answer_frame"] == 4
+    assert pattern5["early_media"] is True
+    assert pattern5["triggering_reliable_response_frame"] == 2
+    assert pattern5["triggering_rseq"] == 77
+    assert pattern5["prior_invite_negotiation_id"] == invite_exchange["negotiation_id"]
+
+    contracts = communication["sdp"]["effective_media_contracts"]
+    assert len(contracts) == 2
+    assert contracts[0]["effective_from"] == 1.02
+    assert contracts[0]["effective_until"] == 1.06
+    assert contracts[1]["effective_from"] == 1.06
+    assert contracts[1]["active"] is True
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 1
+
+    dialog = communication["calls"]["groups"][0]["dialogs"][0]
+    reliable = dialog["reliable_provisional_responses"][0]
+    assert reliable["sdp_message_role"] == "answer"
+    assert reliable["sdp_answer_observed"] is True
+    assert reliable["sdp_offer_observed"] is False
+    assert reliable["prack_offer_frame"] == 3
+    assert reliable["prack_offer_answer_frame"] == 4
+    assert reliable["prack_offer_state"] == "answer_observed"
+
+
+def test_rfc6337_pattern5_rejects_prack_offer_if_reliable_response_has_no_invite_answer():
+    call_id = "rfc6337-pattern5-no-prior-answer"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    invite_branch = "z9hG4bK-pattern5-no-answer"
+    prack_branch = "z9hG4bK-pattern5-no-answer-prack"
+
+    invite_offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    reliable_without_answer = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 78",
+    ])
+    prack_offer = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 78 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 30, 2))
+    prack_answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 40, 2))
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_without_answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_answer),
+    ]))["communication_analysis"]
+
+    assert not any(item["exchange_type"] == "pattern_5_prack_offer_200_prack_answer"
+                   for item in communication["sdp"]["negotiations"])
+    assert communication["sdp"]["effective_media_contract_count"] == 0
+    assert any(item["status"] == "prack_offer_requires_reliable_invite_answer"
+               for item in communication["sdp"]["pending_negotiations"])
+    finding = next(item for item in communication["diagnostics"]
+                   if item["code"] == "IMS_CALL_PRACK_PATTERN5_NOT_ESTABLISHED")
+    assert finding["knowledge"]["rule_id"] == "SIP-PRACK-001"
+
+
+def test_rfc6337_pattern5_rejects_mismatched_rack_even_when_200_prack_has_sdp():
+    call_id = "rfc6337-pattern5-wrong-rack"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    invite_branch = "z9hG4bK-pattern5-wrong-rack"
+    prack_branch = "z9hG4bK-pattern5-wrong-rack-prack"
+
+    invite_offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    reliable_answer = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 79", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    wrong_prack = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 80 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 30, 2))
+    wrong_prack_answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 40, 2))
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, wrong_prack),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, wrong_prack_answer),
+    ]))["communication_analysis"]
+
+    assert not any(item["exchange_type"] == "pattern_5_prack_offer_200_prack_answer"
+                   for item in communication["sdp"]["negotiations"])
+    assert communication["sdp"]["effective_media_contract_count"] == 1
+    assert any(item["status"] == "prack_offer_rack_unmatched"
+               for item in communication["sdp"]["pending_negotiations"])
+    assert "IMS_CALL_PRACK_PATTERN5_NOT_ESTABLISHED" in {
+        item["code"] for item in communication["diagnostics"]
+    }
+
+
+def test_invite_unreliable_sdp_preview_does_not_activate_media_until_reliable_answer():
+    call_id = "invite-sdp-preview-then-reliable-answer"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-invite-sdp-preview"
+
+    invite_offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    preview = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    early_rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x66666666) + (b"\x00" * 40)
+    reliable_answer = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 81", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    prack = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-preview-prack",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 81 1 INVITE",
+    ])
+    prack_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-preview-prack",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+    ])
+    ignored_final_sdp = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 21, 1))
+    ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-preview-ack",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    final_rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 101, 320, 0x66666666) + (b"\x00" * 40)
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, preview),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, early_rtp),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_ok),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, ignored_final_sdp),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, final_rtp),
+    ]))["communication_analysis"]
+
+    assert communication["sdp"]["negotiation_count"] == 1
+    assert communication["sdp"]["effective_media_contract_count"] == 1
+    contract = communication["sdp"]["effective_media_contracts"][0]
+    assert contract["answer_frame"] == 4
+    assert contract["effective_from"] == 1.06
+    assert contract["offer_rtp_endpoint"] == ("10.0.0.1", 40000)
+    assert contract["answer_rtp_endpoint"] == ("10.0.0.2", 50000)
+    assert communication["sdp"]["preview_records"][0]["preview_frame"] == 2
+    assert communication["sdp"]["preview_records"][0]["consistent_with_reliable_answer"] is True
+    assert communication["sdp"]["ignored_response_records"][0]["frame"] == 7
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 1
+
+
+def test_invite_sdp_preview_mismatch_warns_but_reliable_answer_remains_effective():
+    call_id = "invite-sdp-preview-mismatch"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-invite-preview-mismatch"
+
+    invite_offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    preview = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    reliable_answer = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 82", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 21, 1))
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, preview),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_answer),
+    ]))["communication_analysis"]
+
+    assert communication["sdp"]["negotiation_count"] == 1
+    assert communication["sdp"]["effective_media_contract_count"] == 1
+    assert communication["sdp"]["effective_media_contracts"][0]["answer_frame"] == 3
+    assert communication["sdp"]["effective_media_contracts"][0]["answer_rtp_endpoint"] == ("10.0.0.2", 51000)
+    assert communication["sdp"]["preview_records"][0]["consistent_with_reliable_answer"] is False
+    mismatch = next(item for item in communication["diagnostics"]
+                    if item["code"] == "IMS_SDP_PREVIEW_FINAL_MISMATCH")
+    assert mismatch["evidence"] == [1, 2, 3]

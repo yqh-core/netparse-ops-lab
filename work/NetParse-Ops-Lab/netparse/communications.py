@@ -1118,6 +1118,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     sdp_negotiations: list[dict[str, Any]] = []
     pending_sdp_negotiations: list[dict[str, Any]] = []
     effective_media_contracts: list[dict[str, Any]] = []
+    sdp_preview_records: list[dict[str, Any]] = []
+    sdp_ignored_response_records: list[dict[str, Any]] = []
+    prack_offer_contexts: dict[int, dict[str, Any]] = {}
     paired_delayed_answer_frames: set[int] = set()
     seen_delayed_offer_keys: set[tuple[Any, ...]] = set()
 
@@ -1129,6 +1132,62 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         # Dialog tags are directional: From-tag and To-tag roles must not
         # be swapped when correlating ACK/PRACK across SIP transactions.
         return (str(from_tag), str(to_tag))
+
+    def _sdp_preview_signature(sdp: dict[str, Any]) -> tuple[Any, ...]:
+        """Compare normalized SDP facts without parser-offset or raw-body dependencies."""
+        def connection_signature(value: Any) -> tuple[Any, ...] | None:
+            if not isinstance(value, dict):
+                return None
+            return tuple(
+                value.get(key)
+                for key in ("network_type", "address_type", "address", "ip_version", "multicast")
+            )
+
+        media_signatures = []
+        for section in sdp.get("media", []) or []:
+            if not isinstance(section, dict):
+                continue
+            rtpmap = section.get("rtpmap") or {}
+            fmtp = section.get("fmtp") or {}
+            attributes = section.get("attributes") or []
+            media_signatures.append((
+                section.get("media"),
+                section.get("port"),
+                section.get("port_count"),
+                section.get("protocol"),
+                tuple(section.get("payload_types") or []),
+                connection_signature(section.get("connection")),
+                section.get("direction"),
+                tuple(sorted(
+                    (
+                        str(payload_type),
+                        mapping.get("encoding"),
+                        mapping.get("clock_rate"),
+                        mapping.get("channels"),
+                    )
+                    for payload_type, mapping in rtpmap.items()
+                    if isinstance(mapping, dict)
+                )),
+                tuple(sorted((str(payload_type), str(value)) for payload_type, value in fmtp.items())),
+                section.get("ptime_ms"),
+                section.get("maxptime_ms"),
+                section.get("rtcp_port"),
+                connection_signature(section.get("rtcp_connection")),
+                bool(section.get("rtcp_mux")),
+                section.get("mid"),
+                tuple(section.get("ssrcs") or []),
+                tuple(
+                    (item.get("name"), item.get("value"), item.get("value_present"))
+                    for item in attributes if isinstance(item, dict)
+                ),
+            ))
+        return (
+            sdp.get("origin_session_id"),
+            sdp.get("origin_version"),
+            connection_signature(sdp.get("connection")),
+            sdp.get("direction"),
+            tuple(media_signatures),
+        )
 
     for tx_key, tx_group in transactions_by_key.items():
         tx_group.sort(key=lambda item: (item["timestamp"], item["frame"]))
@@ -1147,34 +1206,237 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         offer_answer_pairs: list[tuple[dict[str, Any], dict[str, Any], str]] = []
 
         if request_sdp_messages:
+            call_messages = calls_by_id.get(str(tx_key[0]), []) if tx_key[0] else []
             for offer_message in request_sdp_messages:
                 if offer_message["frame"] in paired_delayed_answer_frames:
                     continue
+                offer_method = (offer_message.get("cseq") or {}).get("method") or offer_message.get("method")
+
+                if offer_method == "INVITE":
+                    later_answers = [
+                        response for response in response_sdp_messages
+                        if (response["timestamp"], response["frame"]) >
+                           (offer_message["timestamp"], offer_message["frame"])
+                        and (response.get("cseq") or {}).get("method") == "INVITE"
+                    ]
+                    reliable_answers = [
+                        response for response in later_answers
+                        if response.get("status_code") is not None
+                        and 101 <= response["status_code"] < 200
+                        and _header_has_token(response, "require", "100rel")
+                        and response.get("rseq") is not None
+                    ]
+                    final_answers = [
+                        response for response in later_answers
+                        if response.get("status_code") is not None
+                        and 200 <= response["status_code"] < 300
+                    ]
+                    answer_message = (
+                        min(reliable_answers, key=lambda item: (item["timestamp"], item["frame"]))
+                        if reliable_answers else (
+                            min(final_answers, key=lambda item: (item["timestamp"], item["frame"]))
+                            if final_answers else None
+                        )
+                    )
+                    if answer_message is not None:
+                        answer_is_reliable_provisional = answer_message in reliable_answers
+                        previews = [
+                            response for response in later_answers
+                            if response.get("status_code") is not None
+                            and 101 <= response["status_code"] < 200
+                            and not _header_has_token(response, "require", "100rel")
+                            and (response["timestamp"], response["frame"]) <
+                                (answer_message["timestamp"], answer_message["frame"])
+                        ]
+                        answer_signature = _sdp_preview_signature(answer_message.get("sdp") or {})
+                        for preview in previews:
+                            consistent = _sdp_preview_signature(preview.get("sdp") or {}) == answer_signature
+                            sdp_preview_records.append({
+                                "role": "unreliable_provisional_preview",
+                                "call_id": tx_key[0],
+                                "cseq_number": tx_key[3],
+                                "dialog_tags": sorted({
+                                    tag for tag in (preview.get("from_tag"), preview.get("to_tag")) if tag
+                                }),
+                                "offer_frame": offer_message["frame"],
+                                "preview_frame": preview["frame"],
+                                "preview_status_code": preview.get("status_code"),
+                                "reliable_answer_frame": answer_message["frame"],
+                                "reliable_answer_status_code": answer_message.get("status_code"),
+                                "consistent_with_reliable_answer": consistent,
+                                "state": "preview_consistent" if consistent else "preview_mismatch",
+                            })
+                        offer_answer_pairs.append((
+                            offer_message,
+                            answer_message,
+                            "invite_offer_reliable_provisional_answer"
+                            if answer_is_reliable_provisional else "invite_offer_2xx_answer",
+                        ))
+                        for response in later_answers:
+                            if (response["timestamp"], response["frame"]) <= (
+                                answer_message["timestamp"], answer_message["frame"]
+                            ):
+                                continue
+                            is_same_reliable_retransmission = (
+                                answer_is_reliable_provisional
+                                and response.get("status_code") == answer_message.get("status_code")
+                                and response.get("rseq") == answer_message.get("rseq")
+                                and _header_has_token(response, "require", "100rel")
+                                and _sdp_preview_signature(response.get("sdp") or {}) == answer_signature
+                            )
+                            if response.get("status_code") is not None and 101 <= response["status_code"] < 300:
+                                sdp_ignored_response_records.append({
+                                    "role": (
+                                        "retransmitted_reliable_answer"
+                                        if is_same_reliable_retransmission
+                                        else "ignored_after_reliable_answer"
+                                    ),
+                                    "call_id": tx_key[0],
+                                    "cseq_number": tx_key[3],
+                                    "frame": response["frame"],
+                                    "answer_frame": answer_message["frame"],
+                                    "status_code": response.get("status_code"),
+                                    "rseq": response.get("rseq"),
+                                })
+                        continue
+
+                    previews = [
+                        response for response in later_answers
+                        if response.get("status_code") is not None
+                        and 101 <= response["status_code"] < 200
+                        and not _header_has_token(response, "require", "100rel")
+                    ]
+                    for preview in previews:
+                        sdp_preview_records.append({
+                            "role": "unreliable_provisional_preview",
+                            "call_id": tx_key[0],
+                            "cseq_number": tx_key[3],
+                            "offer_frame": offer_message["frame"],
+                            "preview_frame": preview["frame"],
+                            "preview_status_code": preview.get("status_code"),
+                            "reliable_answer_frame": None,
+                            "reliable_answer_status_code": None,
+                            "consistent_with_reliable_answer": None,
+                            "state": "awaiting_reliable_answer",
+                        })
+                    pending_sdp_negotiations.append({
+                        "call_id": tx_key[0],
+                        "cseq_number": tx_key[3],
+                        "method": "INVITE",
+                        "frame": offer_message["frame"],
+                        "status": "offer_answer_pending",
+                        "reason": (
+                            "The INVITE carried an SDP offer, but no reliable provisional or 2xx INVITE SDP answer was observed. "
+                            "Any unreliable 1xx SDP is treated as a preview only and does not activate a media contract."
+                        ),
+                    })
+                    continue
+
+                if offer_method == "PRACK":
+                    rack = offer_message.get("rack") or {}
+                    tags = dialog_tag_pair(offer_message)
+                    matched_provisionals = [
+                        message for message in call_messages
+                        if message.get("message_type") == "response"
+                        and message.get("status_code") is not None
+                        and 101 <= message["status_code"] < 200
+                        and _header_has_token(message, "require", "100rel")
+                        and message.get("rseq") is not None
+                        and message.get("rseq") == rack.get("rseq")
+                        and (message.get("cseq") or {}).get("number") == rack.get("cseq")
+                        and (message.get("cseq") or {}).get("method") == rack.get("method") == "INVITE"
+                        and tags is not None
+                        and dialog_tag_pair(message) == tags
+                        and (message["timestamp"], message["frame"]) <
+                            (offer_message["timestamp"], offer_message["frame"])
+                    ]
+                    matched_provisional = (
+                        min(matched_provisionals, key=lambda item: (item["timestamp"], item["frame"]))
+                        if matched_provisionals else None
+                    )
+                    prior_invite_answer = None
+                    if matched_provisional is not None:
+                        prior_invite_answer = next((
+                            negotiation for negotiation in reversed(sdp_negotiations)
+                            if negotiation.get("call_id") == tx_key[0]
+                            and negotiation.get("answer_frame") == matched_provisional["frame"]
+                            and negotiation.get("offer_method") == "INVITE"
+                            and negotiation.get("exchange_type") == "invite_offer_reliable_provisional_answer"
+                            and tuple(negotiation.get("dialog_tags", [])) == tuple(sorted(tags or ()))
+                        ), None)
+
+                    if matched_provisional is None:
+                        pending_status = "prack_offer_rack_unmatched"
+                        reason = (
+                            "The PRACK carries an SDP offer, but its RAck did not match an earlier reliable provisional "
+                            "INVITE response by RSeq, INVITE CSeq, method and exact directional Dialog tags."
+                        )
+                    elif prior_invite_answer is None:
+                        pending_status = "prack_offer_requires_reliable_invite_answer"
+                        reason = (
+                            "RFC 6337 Pattern 5 permits a PRACK offer only when the reliable provisional response "
+                            "being acknowledged contains the answer to the previous INVITE offer."
+                        )
+                    else:
+                        prack_answers = [
+                            response for response in response_sdp_messages
+                            if response.get("status_code") is not None
+                            and 200 <= response["status_code"] < 300
+                            and (response.get("cseq") or {}).get("method") == "PRACK"
+                            and dialog_tag_pair(response) == tags
+                            and (response["timestamp"], response["frame"]) >
+                                (offer_message["timestamp"], offer_message["frame"])
+                        ]
+                        answer_message = (
+                            min(prack_answers, key=lambda item: (item["timestamp"], item["frame"]))
+                            if prack_answers else None
+                        )
+                        if answer_message is None:
+                            pending_status = "prack_offer_answer_pending_200_prack"
+                            reason = (
+                                "A Pattern 5 PRACK offer was observed after a valid reliable INVITE answer, "
+                                "but no SDP-bearing 2xx response to the same PRACK transaction was captured."
+                            )
+                        else:
+                            offer_answer_pairs.append((
+                                offer_message,
+                                answer_message,
+                                "pattern_5_prack_offer_200_prack_answer",
+                            ))
+                            prack_offer_contexts[offer_message["frame"]] = {
+                                "reliable_response_frame": matched_provisional["frame"],
+                                "rseq": matched_provisional.get("rseq"),
+                                "invite_cseq": (matched_provisional.get("cseq") or {}).get("number"),
+                                "prior_invite_negotiation_id": prior_invite_answer.get("negotiation_id"),
+                            }
+                            continue
+
+                    pending_sdp_negotiations.append({
+                        "call_id": tx_key[0],
+                        "cseq_number": tx_key[3],
+                        "method": "PRACK",
+                        "frame": offer_message["frame"],
+                        "status": pending_status,
+                        "reason": reason,
+                        "rack": rack,
+                        "reliable_response_frame": matched_provisional.get("frame") if matched_provisional else None,
+                    })
+                    continue
+
                 later_answers = [
                     response for response in response_sdp_messages
                     if (response["timestamp"], response["frame"]) >
                        (offer_message["timestamp"], offer_message["frame"])
                 ]
                 if not later_answers:
-                    offer_method = (offer_message.get("cseq") or {}).get("method") or offer_message.get("method")
-                    if offer_method in {"ACK", "PRACK"}:
-                        pending_sdp_negotiations.append({
-                            "call_id": tx_key[0],
-                            "cseq_number": tx_key[3],
-                            "method": tx_key[4],
-                            "frame": offer_message["frame"],
-                            "status": "answer_without_matching_delayed_offer",
-                            "reason": "SDP was carried by ACK/PRACK, but no delayed-offer response in the same Call-ID, CSeq and Dialog could be proven.",
-                        })
-                    else:
-                        pending_sdp_negotiations.append({
-                            "call_id": tx_key[0],
-                            "cseq_number": tx_key[3],
-                            "method": tx_key[4],
-                            "frame": offer_message["frame"],
-                            "status": "offer_answer_pending",
-                            "reason": "No later SDP-bearing final or provisional response was observed in this transaction.",
-                        })
+                    pending_sdp_negotiations.append({
+                        "call_id": tx_key[0],
+                        "cseq_number": tx_key[3],
+                        "method": tx_key[4],
+                        "frame": offer_message["frame"],
+                        "status": "offer_answer_pending",
+                        "reason": "No later SDP-bearing response was observed in this transaction.",
+                    })
                     continue
                 offer_answer_pairs.extend(
                     (offer_message, answer_message, "same_transaction")
@@ -1277,12 +1539,16 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 if answer_message.get("message_type") == "request"
                 else answer_message.get("to_tag")
             )
-            early_media = any(
-                message.get("message_type") == "response"
-                and message.get("status_code") is not None
-                and 101 <= message["status_code"] < 200
-                for message in (offer_message, answer_message)
+            early_media = (
+                exchange_type == "pattern_5_prack_offer_200_prack_answer"
+                or any(
+                    message.get("message_type") == "response"
+                    and message.get("status_code") is not None
+                    and 101 <= message["status_code"] < 200
+                    for message in (offer_message, answer_message)
+                )
             )
+            prack_offer_context = prack_offer_contexts.get(offer_message["frame"], {})
             offer_method = (offer_message.get("cseq") or {}).get("method") or offer_message.get("method")
             answer_method = (answer_message.get("cseq") or {}).get("method") or answer_message.get("method")
             dialog_tags = sorted({
@@ -1312,6 +1578,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "offer_status_code": offer_message.get("status_code"),
                 "answer_status_code": answer_message.get("status_code"),
                 "offer_rseq": offer_message.get("rseq") if offer_message.get("message_type") == "response" else None,
+                "triggering_reliable_response_frame": prack_offer_context.get("reliable_response_frame"),
+                "triggering_rseq": prack_offer_context.get("rseq"),
+                "triggering_invite_cseq": prack_offer_context.get("invite_cseq"),
+                "prior_invite_negotiation_id": prack_offer_context.get("prior_invite_negotiation_id"),
                 "offer_frame": offer_message["frame"],
                 "answer_frame": answer_message["frame"],
                 "offer_timestamp": offer_message["timestamp"],
@@ -1877,7 +2147,39 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     ),
                     None,
                 )
-                provisional_has_sdp_offer = isinstance(provisional.get("sdp"), dict)
+                sdp_invite_answer_negotiation = next(
+                    (
+                        item for item in sdp_negotiations
+                        if item.get("exchange_type") == "invite_offer_reliable_provisional_answer"
+                        and item.get("call_id") == call_id
+                        and item.get("cseq_number") == invite_cseq
+                        and tuple(item.get("dialog_tags", [])) == tuple(sorted((tag_a, tag_b)))
+                        and item.get("answer_frame") == provisional["frame"]
+                    ),
+                    None,
+                )
+                pattern5_negotiation = next(
+                    (
+                        item for item in sdp_negotiations
+                        if item.get("exchange_type") == "pattern_5_prack_offer_200_prack_answer"
+                        and item.get("call_id") == call_id
+                        and item.get("triggering_reliable_response_frame") == provisional["frame"]
+                    ),
+                    None,
+                )
+                preview_record = next(
+                    (
+                        item for item in sdp_preview_records
+                        if item.get("preview_frame") == provisional["frame"]
+                    ),
+                    None,
+                )
+                provisional_has_sdp = isinstance(provisional.get("sdp"), dict)
+                provisional_sdp_role = (
+                    "answer" if sdp_invite_answer_negotiation
+                    else ("offer" if sdp_prack_negotiation else
+                          ("preview" if preview_record else ("unclassified" if provisional_has_sdp else "none")))
+                )
                 prack_results.append({
                     "reliable_response_frame": provisional["frame"],
                     "rseq": provisional.get("rseq"),
@@ -1885,16 +2187,37 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "matching_prack_frame": prack.get("frame") if prack else None,
                     "prack_response_frame": prack_final.get("frame") if prack_final else None,
                     "prack_response_code": prack_final.get("status_code") if prack_final else None,
-                    "sdp_offer_observed": provisional_has_sdp_offer,
-                    "sdp_offer_frame": (
-                        sdp_prack_negotiation.get("offer_frame") if sdp_prack_negotiation
-                        else (provisional["frame"] if provisional_has_sdp_offer else None)
+                    "sdp_observed": provisional_has_sdp,
+                    "sdp_message_role": provisional_sdp_role,
+                    "sdp_offer_observed": bool(sdp_prack_negotiation),
+                    "sdp_offer_frame": sdp_prack_negotiation.get("offer_frame") if sdp_prack_negotiation else None,
+                    "sdp_answer_observed": bool(sdp_invite_answer_negotiation),
+                    "sdp_answer_frame": (
+                        sdp_invite_answer_negotiation.get("answer_frame")
+                        if sdp_invite_answer_negotiation else (
+                            sdp_prack_negotiation.get("answer_frame") if sdp_prack_negotiation else None
+                        )
                     ),
-                    "sdp_answer_frame": sdp_prack_negotiation.get("answer_frame") if sdp_prack_negotiation else None,
-                    "sdp_negotiation_id": sdp_prack_negotiation.get("negotiation_id") if sdp_prack_negotiation else None,
+                    "sdp_negotiation_id": (
+                        sdp_invite_answer_negotiation.get("negotiation_id")
+                        if sdp_invite_answer_negotiation else (
+                            sdp_prack_negotiation.get("negotiation_id") if sdp_prack_negotiation else None
+                        )
+                    ),
                     "sdp_answer_state": (
-                        "answer_in_prack_observed" if sdp_prack_negotiation
-                        else ("offer_answer_pending" if provisional_has_sdp_offer else "no_sdp_offer")
+                        "answer_to_invite_offer_observed" if sdp_invite_answer_negotiation
+                        else ("answer_in_prack_observed" if sdp_prack_negotiation
+                              else ("preview_waiting_for_reliable_answer" if preview_record else
+                                    ("offer_answer_pending" if provisional_has_sdp else "no_sdp")))
+                    ),
+                    "prack_offer_frame": pattern5_negotiation.get("offer_frame") if pattern5_negotiation else None,
+                    "prack_offer_answer_frame": pattern5_negotiation.get("answer_frame") if pattern5_negotiation else None,
+                    "prack_offer_negotiation_id": pattern5_negotiation.get("negotiation_id") if pattern5_negotiation else None,
+                    "prack_offer_state": "answer_observed" if pattern5_negotiation else (
+                        "pending" if prack and isinstance(prack.get("sdp"), dict) else "not_observed"
+                    ),
+                    "preview_consistent_with_reliable_answer": (
+                        preview_record.get("consistent_with_reliable_answer") if preview_record else None
                     ),
                     "state": prack_state,
                 })
@@ -2417,6 +2740,66 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     ))
 
     communication_diagnostics = []
+    for preview in sdp_preview_records:
+        if preview.get("consistent_with_reliable_answer") is False:
+            communication_diagnostics.append({
+                "severity": "warning",
+                "code": "IMS_SDP_PREVIEW_FINAL_MISMATCH",
+                "confidence": "high",
+                "title": "Unreliable provisional SDP preview differs from the reliable INVITE answer",
+                "detail": (
+                    "An unreliable provisional response carried an SDP preview that differs from the first reliable "
+                    "non-failure SDP answer for the same INVITE transaction and Dialog. The reliable answer is used "
+                    "for the effective media contract; the preview does not activate or replace that contract."
+                ),
+                "recommendation": "Compare the preview and reliable answer m-lines, media endpoints, direction, codec/PT mapping and origin version. Check the SIP proxy/SBC path for SDP rewriting or inconsistent provisional response generation.",
+                "standard": "RFC 6337 §3.1.1; RFC 3261 §13.2.1",
+                "evidence": [
+                    frame for frame in (
+                        preview.get("offer_frame"),
+                        preview.get("preview_frame"),
+                        preview.get("reliable_answer_frame"),
+                    ) if frame is not None
+                ],
+                "caveats": [
+                    "The finding identifies inconsistent SDP descriptions in one observed transaction; it does not by itself identify which network element modified the SDP.",
+                    "Only the first reliable non-failure response SDP is treated as the real answer for this INVITE offer/answer exchange."
+                ],
+            })
+    for ignored in sdp_ignored_response_records:
+        if ignored.get("role") == "ignored_after_reliable_answer":
+            communication_diagnostics.append({
+                "severity": "info",
+                "code": "IMS_SDP_RESPONSE_AFTER_RELIABLE_ANSWER",
+                "confidence": "high",
+                "title": "Later INVITE response SDP was ignored after the reliable answer",
+                "detail": (
+                    "An SDP body was observed in a later response to the same INVITE after the first reliable "
+                    "non-failure SDP answer had already completed the offer/answer exchange."
+                ),
+                "recommendation": "Inspect the SIP ladder and compare the later response with the first reliable answer; verify that the UAS/proxy does not restart or replace the completed INVITE offer/answer exchange in a subsequent response.",
+                "standard": "RFC 6337 §3.1.1",
+                "evidence": [ignored.get("answer_frame"), ignored.get("frame")],
+                "caveats": ["The later SDP is retained as observed evidence but is not used to create or replace an effective media contract."]
+            })
+    for pending in pending_sdp_negotiations:
+        if str(pending.get("status", "")).startswith("prack_offer_"):
+            communication_diagnostics.append({
+                "severity": "warning" if pending.get("status") != "prack_offer_answer_pending_200_prack" else "info",
+                "code": "IMS_CALL_PRACK_PATTERN5_NOT_ESTABLISHED",
+                "confidence": "medium",
+                "title": "PRACK SDP offer did not complete a valid RFC 6337 Pattern 5 exchange",
+                "detail": pending.get("reason", "The PRACK offer could not be linked to a completed reliable INVITE offer/answer exchange."),
+                "recommendation": "Verify the PRACK RAck RSeq/CSeq/method against the earlier reliable 1xx, confirm that this 1xx carried the answer to the INVITE offer, and inspect the 2xx response to the PRACK transaction.",
+                "standard": "RFC 6337 §§2.2, 3.2; RFC 3262 §§4–5",
+                "evidence": [
+                    frame for frame in (
+                        pending.get("frame"),
+                        pending.get("reliable_response_frame"),
+                    ) if frame is not None
+                ],
+                "caveats": ["A related reliable response or PRACK response may be outside the capture window or absent at this observation point."]
+            })
     # A deliberately conservative media-sequence threshold: one confirmed
     # SDP-linked SSRC/PT/direction flow, at least 10 packets, then at least
     # 3 sequence-gap candidates or 2 duplicate / out-of-order candidates.
@@ -3045,6 +3428,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "revisions": sdp_revisions[:1000],
             "negotiations": sdp_negotiations[:1000],
             "pending_negotiations": pending_sdp_negotiations[:1000],
+            "preview_records": sdp_preview_records[:1000],
+            "ignored_response_records": sdp_ignored_response_records[:1000],
             "effective_media_contracts": [
                 {k: v for k, v in contract.items()}
                 for contract in effective_media_contracts[:2000]
