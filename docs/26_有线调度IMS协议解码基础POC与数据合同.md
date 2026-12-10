@@ -158,6 +158,48 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 5. 检查真实样本在本地运行时的结果与本次 D0 人工复盘一致；原始 PCAP 不进入 CI artifact、GitHub issue 或 commit。
 6. 只有当 parity、边界、安全、资源上限和实际运维任务通过，才能把本 POC 升级为 D1 accepted；之后进入 TCP SIP framing integration / SCTP reassembly / 质量计算和 UI。
 
+## 8. D2 传输流与消息重组设计冻结
+
+本节是 D2 编码前的强制设计约束。三个层次的边界必须严格区分：TCP byte stream → SIP message；SCTP Association/TSN/Stream → SCTP user message；Diameter Message-Length → Diameter message。不得把一个 TCP segment、SCTP DATA chunk 或 UDP datagram 直接等同于上层完整业务消息。
+
+### A. SIP over TCP：复用现有 TCP 重组
+
+- 输入来自当前 TCP session 的每个方向与 connection generation。不得另写 TCP reassembler，也不得按四元组和时间相近就拼接不同 generation。
+- 在每个连续、无 gap 的方向字节区间上使用 Content-Length（含 compact header l）拆分 SIP message；允许多条 message 粘连在同一 byte stream，也允许一条 message 跨多个 TCP segment。
+- 未完成头、缺 Content-Length、负数/超上限长度、stream gap、资源限制，都必须成为 incomplete/rejected evidence；不完整 SDP 不得进入媒体关联。
+- 每个 SIP message 的 byte range 应映射回 contributing TCP frame set。若现有重组结果没有 segment-to-byte provenance，先补 provenance，不得虚构一个 frame number。
+- 事务和 Dialog 继续使用 Call-ID、Via branch、CSeq method/number、From/To tag；early Dialog、forked Dialog、re-INVITE、UPDATE、183/100rel/PRACK、CANCEL、BYE 要分状态保存。
+
+### B. SCTP：Association 与 DATA 重组
+
+- Association candidate 至少以双向端点 IP/port 和 Verification Tag 建模；INIT/INIT-ACK、COOKIE-ECHO/ACK 用于建立上下文。中途抓包缺握手时标记 context incomplete。
+- DATA chunk 解析 TSN（32-bit serial arithmetic）、Stream Identifier、Stream Sequence Number、PPID、U/B/E flags、长度与来源帧。禁止直接按抓包顺序把整个 Association payload 拼起来。
+- 传统 DATA chunk 依靠 B(begin)/E(end)、TSN 顺序及 Stream 语义恢复一个 user message。必须处理乱序、重传/重复 TSN、冲突 TSN 内容、缺片、mid-capture、TSN wrap、stream interleaving 和资源配额。
+- 只有完整、连续、可确认的 user message 才交给 Diameter decoder；缺首片/末片、TSN gap、冲突内容或 resource-limit 必须保留 incomplete status 和 evidence frame set。
+- RFC 8260 I-DATA 是独立切片；在 I-DATA MID/FSN 与交错消息故障注入通过前，不得声称支持 Association 内完整 interleaving。
+- 多宿主 Association 地址迁移和心跳需要区分；在单点抓包中看见另一地址不能自动推断为新关联或故障。
+
+### C. Diameter：在 SCTP user message 内按长度拆分
+
+- Diameter base header 固定最小 20 bytes，验证 Version、24-bit Message-Length、flags、24-bit Command-Code、Application-ID、Hop-by-Hop 和 End-to-End；Message-Length 小于 20、超出 user message 或资源上限时安全停止。
+- 一个 SCTP user message 可以包含一条或多条 Diameter message。按 Diameter Message-Length 逐条切分，余下不足 20 bytes 或长度声明不完整时记录 remainder，不吞掉、不伪造。
+- Request/Answer 匹配要绑定 Association、方向反转、Application-ID、Command-Code、Hop-by-Hop ID，并保留 End-to-End ID 作一致性校验；不能跨 Association 仅凭 Hop-by-Hop ID 合并。
+- Grouped AVP 解析必须设嵌套深度、AVP 数量、vendor dictionary 和 padding 资源上限。IANA 基础名称使用登记表；Vendor-ID=10415 的 Cx/Sh 名称使用显式 3GPP 白名单；未知 Vendor-ID/code 显示 AVP-N，不猜名称和值。
+- Diameter 入口同时核验 SCTP PPID / chunk context；不能只因传输端口等于 3868 就判定 Diameter。
+
+### D. D2 故障注入验收矩阵
+
+| 子系统 | 必测输入 | 必须得到的结果 |
+|---|---|---|
+| SIP/TCP framing | 一条消息跨多个 TCP segment；两条 SIP 消息粘连；完整消息+半条消息；缺/重复/冲突 Content-Length | 多消息正确拆帧；remainder 被保留；冲突与不完整不下传 SDP |
+| TCP provenance | out-of-order、duplicate retransmission、overlap、gap、mid-stream capture、四元组 generation reuse | 复用既有重组语义；message byte span 映射来源帧集；gap 前后不拼接 |
+| SCTP DATA | B/E 两片/三片、乱序、重复、冲突、TSN wrap、缺首/尾片、gap | 只有完整 user message 交付；incomplete/conflict status 可追溯到 frames |
+| SCTP Stream | 同 Association 多 Stream 交错、同 Stream 多消息、unordered、I-DATA | 不串流/串消息；I-DATA 未实现前显式标记 unsupported |
+| Diameter framing | 单条/多条消息、trailing incomplete、length 小于20、length超界、未知 command/app | 按 Message-Length 提取；错误和 remainder 有明确证据 |
+| 安全/资源 | 极大 Message-Length、AVP count/depth、恶意 padding、超多 chunk、巨大 TSN gap | 有界内存和 CPU；达到配额时标记 incomplete，不崩溃 |
+
+标准依据：RFC 3261（SIP stream transports / message framing）、RFC 4960（SCTP Association/DATA/TSN/Streams）、RFC 8260（I-DATA interleaving）、RFC 6733（Diameter framing）。所有实现须结合本部署网元和 3GPP Release 固定语义，不能从标准覆盖推断现场启用全部选项。
+
 ## 8. 后续工作包
 
 - **D1**：TShark / sngrep / VoIPmonitor / HOMER 字段与流程对照，完成 oracle 与 adapter ADR。
