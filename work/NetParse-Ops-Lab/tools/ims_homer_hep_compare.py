@@ -343,7 +343,7 @@ def compare(
                 counts, query_text = _query_counts(
                     homer, config_path, timeout=30, env=env
                 )
-                if counts[0] > 0 and counts[3] > 0 and counts[4] > 0:
+                if summarize_homer_counts(counts)["status"] == "PASS":
                     break
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
                 last_error = str(exc)
