@@ -52,9 +52,9 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 - 对 3006 DIAMETER_REDIRECT_INDICATION 和 3011 DIAMETER_REALM_REDIRECT_INDICATION 单独输出 redirect 提示，检查 Redirect-Host / 后续重定向请求，不将其混同为普通终端失败。
 - 其余协议错误、临时失败、永久失败及无法识别的 Result-Code 仍触发失败提示；失败提示保留帧号、结果值与推断边界。
 - IETF/base AVP 名称与编号按 IANA AAA Parameters registry 校正，例如 267 Firmware-Version、287 Accounting-Sub-Session-Id、292 Redirect-Host、301 DRMP、480/483/485 accounting fields；未分配编号不再赋予臆测名称。
-- 有 Vendor-ID 的 AVP 不得仅凭相同数字套用 IANA base 名称或 Result-Code 数值解释；当前未核验的 vendor-specific AVP 显示为通用 AVP-code，丢弃任意 AVP 原始值。
+- 有 Vendor-ID 的 AVP 不得仅凭相同数字套用 IANA base 名称或 Result-Code 数值解释；已按 3GPP TS 29.230 / TS 29.329 核验 Vendor-ID 10415 的 Cx/Sh AVP 600–627 与 700–708 映射，其余未知厂商 AVP 显示为通用 AVP-code；丢弃任意 AVP 原始值。
 
-依据：IANA AAA Parameters / AVP Codes（最后更新 2026-11-10）https://www.iana.org/assignments/aaa-parameters；RFC 6733 §§6.12、7.1 https://www.rfc-editor.org/rfc/rfc6733；RFC 7075（Realm Redirect）https://www.rfc-editor.org/rfc/rfc7075。
+依据：IANA AAA Parameters / AVP Codes（最后更新 2026-11-10）https://www.iana.org/assignments/aaa-parameters；RFC 6733 §§6.12、7.1 https://www.rfc-editor.org/rfc/rfc6733；RFC 7075（Realm Redirect）https://www.rfc-editor.org/rfc/rfc7075；3GPP TS 29.230（Vendor-ID 10415 / Cx AVP codes）与 TS 29.329（Sh AVPs）。
 
 ## 4. 安全和输入边界
 
