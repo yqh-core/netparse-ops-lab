@@ -68,7 +68,7 @@ def available_fields(executable: str, timeout: int) -> set[str]:
     for line in output.splitlines():
         if not line.startswith("F\t"):
             continue
-        columns = line.split("\t")
+        columns = line.split(",")
         if len(columns) > 2:
             fields.add(columns[2])
     return fields
@@ -96,7 +96,7 @@ def field_rows(
         return {}
     command = [
         executable, "-n", "-r", str(capture), "-T", "fields",
-        "-E", "separator=\t", "-E", "quote=n", "-E", "occurrence=f",
+        "-E", "separator=,", "-E", "quote=n", "-E", "occurrence=f",
         "-e", "frame.number",
     ]
     for field_name in fields:
