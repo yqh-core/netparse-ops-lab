@@ -104,7 +104,7 @@ def _packet_summary_dict(packet) -> dict:
     # otherwise in-place TCP compaction would erase the transport-only length.
     transport_summary = pick(packet.transport, transport_keys)
     tcp_summary = retain_in_place(packet.tcp, tcp_keys) if is_fact else pick(packet.tcp, tcp_keys)
-    return {
+    summary = {
         "index": packet.index, "timestamp": packet.timestamp,
         "captured_len": packet.captured_len, "original_len": packet.original_len,
         "link_type": packet.link_type, "interface_id": packet.interface_id,
@@ -117,11 +117,17 @@ def _packet_summary_dict(packet) -> dict:
         "tcp": tcp_summary,
         "ip": retain_in_place(packet.ip, ip_keys) if is_fact else pick(packet.ip, ip_keys),
         "transport": transport_summary,
-        "application": packet.application,
         "payload_hex": "", "frame_hex": "", "frame_hex_truncated": True,
         "error": packet.error, "capture_warnings": capture_warnings,
         "detail_available": True, "details_loaded": False,
     }
+    # Application facts are sparse. Do not serialize an explicit null for every
+    # non-application packet: on large TCP-only captures that adds avoidable
+    # report bytes and memory. Keep the field when a decoder produced real facts.
+    application = getattr(packet, "application", None)
+    if isinstance(application, dict) and application:
+        summary["application"] = application
+    return summary
 
 
 def analyze_capture(

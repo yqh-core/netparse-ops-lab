@@ -92,6 +92,20 @@ def _crc32c(data: bytes) -> int:
     return crc ^ 0xFFFFFFFF
 
 
+def test_on_demand_packet_summary_omits_empty_application_facts_for_tcp_only_capture():
+    # Ordinary TCP packets have no application decoder fact. Keep the compact
+    # TCP report contract instead of serializing application:null for every row.
+    packet = _tcp_frame(
+        "10.0.0.1", "10.0.0.2", 40000, 40001,
+        seq=100, ack=0, payload=b"", flags=0x02,
+    )
+    report = analyze_capture(_pcap([packet]), packet_detail_mode="on_demand")
+    assert report["packets"]
+    first = report["packets"][0]
+    assert "TCP" in first["protocol_stack"]
+    assert "application" not in first
+
+
 def test_sip_udp_request_response_and_authentication_values_are_not_retained():
     secret = "do-not-return-this-digest-value"
     payload = _sip("REGISTER sip:ims.example SIP/2.0", [
