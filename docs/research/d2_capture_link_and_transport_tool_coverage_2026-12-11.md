@@ -47,3 +47,35 @@ D2.1 只补 LinkType/VLAN/SLL/SLL2/Raw IP regression corpus；D2.2 补 IP fragme
 - RFC 8200 IPv6: https://www.rfc-editor.org/rfc/rfc8200
 - RFC 8260 SCTP I-DATA extension: https://www.rfc-editor.org/rfc/rfc8260
 - RFC 9260 SCTP: https://www.rfc-editor.org/rfc/rfc9260
+
+
+## 6. D2.1a 实施结果与公开社区证据补充（2026-12-11）
+
+### 6.1 NetParse 当前结果
+
+PR #53 已合并 main（merge commit e5a65e371d299f7bec2de2662d90bb3eb9eef997）。Linux SLL v1 LinkType 113 现在暴露 Packet Type、Hardware Type、Address Length、Address 和 Protocol，添加 header truncation 与超长 address length 诊断；独立测试覆盖 QinQ/VLAN offset、SLL v1、SLL2、截断和 interface_id/kernel index 分离。Python 3.10–3.13 每版 342 passed, 2 skipped；TShark 5.0.0、Project Integrity、PR-head TCP 大文件/分页/A-B/对抗区间门禁均通过。main post-merge 的 Parser/TShark/Integrity 已通过；main TCP benchmark 在最后回读时仍在运行。
+
+### 6.2 采集链路是真实排障前提，不只是 parser 技术细节
+
+VoIPmonitor 官方 troubleshooting 页面要求先确认数据实际到达捕获接口，再处理上层 SIP/RTP。其排查清单明确包括：SPAN 镜像是否同时覆盖 ingress/egress、VLAN tag 是否保留、过滤规则是否排除流量、sensor 的 id_sensor 是否正确、snaplen 是否导致 SIP 消息截断。文档还指出单方向镜像会让 RTP 只呈现一个方向，从而形成 one-way audio 的表象。
+
+**NetParse 产品转化：** 分析报告第一屏必须显示 CaptureObservation（接口/LinkType/方向/可见 VLAN/捕获长度/截断/时间窗）。一旦只观察到单方向或抓包不完整，必须降低 finding confidence，不得直接归因设备或运营商链路。
+
+### 6.3 Linux cooked capture 的语义边界
+
+Wireshark Wiki 说明 SLL 是 Linux libpcap 在 any 设备或真实链路层头无法统一提供时使用的 pseudo-link-layer；any 可能汇聚不同物理接口/不同链路层类型，因此 libpcap 使用一致的 cooked header。Wireshark display filter reference 分别提供 sll.pkttype、sll.hatype、sll.halen 和 sll.etype 等字段。
+
+**NetParse 产品转化：** SLL/SLL2 元数据与 Ethernet MAC/EtherType 不能混成一个对象；interface index、PCAPNG interface_id、sensor ID 必须独立字段。SLL 的 outgoing 标记只是采集语义，不证明物理介质上已经发送成功。
+
+### 6.4 成熟库的能力边界
+
+PcapPlusPlus 当前 feature overview（v25.05）列出 SLL/SLL2、VLAN、IPv4/IPv6、Raw IP、TCP/UDP 以及 SIP/SDP。该能力矩阵说明存在可复用的 LinkType/L2/L3 参考实现，但它不是完整 SCTP/Diameter 解析器，也不能仅凭协议清单证明字段 offset、异常报文或多观察点语义与 NetParse 相同。因此继续把它作为 oracle/adapter 候选，不直接增加产品运行依赖。
+
+### 6.5 本轮可追溯来源
+
+- VoIPmonitor capture/SPAN/VLAN/snaplen/id_sensor troubleshooting: https://www.voipmonitor.org/doc/Sniffer_troubleshooting
+- VoIPmonitor network interface/filter/snaplen/deduplication config: https://www.voipmonitor.org/doc/Sniffer_configuration
+- Wireshark Linux cooked capture semantics: https://wiki.wireshark.org/SLL/
+- Wireshark SLL field reference (sll.pkttype, sll.hatype, sll.halen, sll.etype): https://www.wireshark.org/docs/dfref/s/sll.html
+- PcapPlusPlus v25.05 feature overview: https://pcapplusplus.github.io/docs/v25.05/features
+- PcapPlusPlus current feature overview: https://pcapplusplus.github.io/docs/features
