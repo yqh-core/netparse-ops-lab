@@ -541,6 +541,9 @@ def self_test() -> None:
     assert _packet_value(fake, "sip.Method") == "INVITE"
     assert _packet_value(fake, "sip.CSeq.seq") == 7
     assert _packet_value(fake, "rtp.seq") is None
+    pdml = '<pdml><packet><proto name="frame"><field name="frame.number" show="1"/></proto><proto name="rtp"><field name="rtp.ssrc" pos="42" size="4"/></proto></packet></pdml>'
+    offsets = parse_pdml_field_offsets(pdml, ["rtp.ssrc"])
+    assert offsets == {1: {"rtp.ssrc": {"byte_offset": 42, "byte_length": 4}}}
     print("IMS TShark oracle self-test: PASS")
 
 
