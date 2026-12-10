@@ -386,7 +386,7 @@ def test_sctp_data_chunk_and_diameter_cx_transaction_are_exposed():
 def test_sctp_data_fragment_is_not_misdecoded_as_complete_diameter():
     diameter = _diameter(16777216, 300, True, 7, [_avp(264, b"hss.example")])
     frame = _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, diameter[:24], flags=0x02)
-    parsed = parse_sctp_packet(read_capture(_pcap([frame]))[0].data[14 + 20:])
+    parsed = parse_sctp_packet(read_capture(_pcap([frame]))[0].data[20 + 20:])
     assert parsed is not None
     assert parsed["chunks"][0]["status"] == "fragment"
     assert parsed["chunks"][0]["diameter_status"] == "reassembly-required"
