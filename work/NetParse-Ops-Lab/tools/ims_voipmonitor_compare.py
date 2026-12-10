@@ -106,7 +106,7 @@ def _query(
     env["MYSQL_PWD"] = password
     result = _run(
         [
-            mysql, "--batch", "--raw", "--skip-column-names",
+            mysql, "--skip-ssl", "--batch", "--raw", "--skip-column-names",
             "--host", host, "--port", str(port), "--user", user,
             "--database", database, "--execute", sql,
         ],
