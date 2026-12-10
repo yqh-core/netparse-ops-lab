@@ -1,51 +1,40 @@
 # NetParse Ops Lab
 
-**基于真实网络运维问题，整合成熟开源工具的数通抓包与协议分析平台。**
+**基于真实网络运维问题，整合成熟开源工具的数通抓包和协议分析平台。**
 
-我们先研究开源社区、论坛和 GitHub 上用户实际遇到的问题，再核验成熟工具已经具备的能力，只补足真实存在的整合缺口，不重复造轮子。当前可试用版本为 **v0.3.1 本地 Preview**，仅供本机/受控环境验证，不是公开托管服务或生产发布包。最新工作状态以 [PROJECT_STATE.json](PROJECT_STATE.json) 为准。
+项目先研究开源社区、论坛与 GitHub 上的真实故障，再核验成熟工具能力，优先补足跨工具、跨协议和运维流程中的实际缺口，不重复造轮子。当前产品基线为 v0.3.1 本地 Preview，仅用于本机/受控环境验证，不是生产发布包。机器状态以 PROJECT_STATE.json 为准。
 
-## 仓库文本完整性与 GitHub 远程工作流
+## GitHub 研发工作流
 
-本仓库曾发生企业透明加密导致文档提交后不可读的问题，历史事件与字节级守卫口径见 [docs/22](docs/22_仓库明文与WSL工作纪律.md)。当前会话采用 **GitHub 原生远程工作流**：直接在 GitHub 上创建工作分支、写入 Git 对象、提交并创建 PR，不要求 WSL，也不在 Windows NTFS 本地工作区写仓库文件。
+- 采用 GitHub 原生分支/PR；不使用 WSL，不直接提交 main。
+- 每个代码 PR 必须通过 Project Integrity、Parser CI、Golden、oracle 和相应资源基准门禁。
+- 合并前后回读精确 commit、文件内容和 Actions；未完成检查不得写成 PASS。
+- 每次会话结束同步 PROJECT_STATE.json、README、docs/README.md、长期研发总控台和 dated handoff。
 
-- 所有代码变更先进入独立分支和 PR，不直接写入 main。
-- 每个 PR 必须通过 Project Integrity 的 JSON 校验和明文/加密文件守卫，以及 Parser CI 的完整测试、Golden 和基准门禁。
-- 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
-- 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
+## 当前状态（2026-12-11）
 
-## 当前阶段（2026-12-11）
+**当前唯一工作包：DISPATCH-IMS-D2.1。** 最新 main HEAD：e5a65e371d299f7bec2de2662d90bb3eb9eef997。
 
-**产品基线：v0.3.1 本地 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** PR #43 和 PR #46 已合并；当前 main SHA 与 post-merge Actions 以 GitHub 实时状态为准。产品化基线见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，下一项 HOMER 实测计划见 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)。
-
-- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码 POC；DispatchCall 分析基础；分阶段知识库与风险模型；双语 UI。
-- **已合并的工具对照：** sngrep 1.10.0 SIP ladder/Dialog；VoIPmonitor 2026.11.0 CDR/RTP/RTCP；TShark 5.0.0 synthetic oracle。
-- **PR #43：** 已合并，merge commit b7fb5934d2c9380baca40799889a632eee9365ed。Python 3.10–3.13、TShark、VoIPmonitor、Project Integrity 和 TCP/资源基准均通过。
-- **PR #46：** 已合并，merge commit 0e59c7e71525062e1a651f5d1c43682e7bb2481f。新增持续双向 PCMU connected-audio 场景及 min-connected-calls=1 强制门槛；VoIPmonitor 输出 5 CDR、1 connected CDR、4.0 秒 connected duration、3 RTP stream rows、2 RTCP nonzero rows；sngrep 对照通过。
-- **TCP 基准：** 两项 PR 的 100 MiB 按需详情、server-side paging、同机 A/B 与高基数区间测试均完成；parity 为 true。合并后 main Parser Python 3.10–3.13、TShark、sngrep、VoIPmonitor 和 Project Integrity 均已通过；main TCP mode benchmark run 48593152143 在最后回读时仍在运行。
-- **HOMER：** HEP ingest/query 仍未实际执行；按 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md) 通过 heplify PCAP replay 生成 HEP，再验证 HOMER REGISTER / Call-ID 查询。HOMER 不作为 raw PCAP parser。
-- **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset parity 仍 BLOCKED。
-- **D1-C：** Decoder Adapter 仍 PROPOSED，生产 decoder NOT_SELECTED。
-- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic_regression_only，field-confirmed=0、production-verified=0。
-- **隐私：** 原始现场抓包含 SIP Digest、SNMP community 等材料，不得进入公开仓库、CI artifact、普通日志或外部 SaaS。
+- D1-B 成熟工具运行对照已合并：sngrep、VoIPmonitor、TShark 和 HOMER HEP ingest/query 已按各自角色集成；HOMER run #11、main Parser CI #616、Project Integrity #792 成功。
+- PR #49 已合并 D2 抓包链路与承载层路线。
+- PR #53 已合并：Linux SLL v1 packet/hardware/address 元数据、截断/非法地址长度诊断、QinQ/VLAN、SLL/SLL2 确定性测试；精确 HEAD Parser CI #618 和 Project Integrity #796 均通过。
+- 合并后 main Project Integrity #806 通过；Parser CI #622 最后回读时 Python 3.10–3.13 已通过，TShark 5.0.0 IMS oracle 与 TCP benchmark 仍在运行。
+- **重要边界：** 现有 TShark job 是 IMS（SIP/SDP/RTP/SCTP/Diameter）兼容对照，不是新增 SLL/VLAN 字段的直接 oracle。D2.1.1 必须另建 LinkType/VLAN/SLL/SLL2/RawIP/PCAPNG field/value/PDML-offset 对拍，才能宣布 D2.1 完成。
+- D1-A 现场字段 parity 仍 BLOCKED，等待授权脱敏现场 PCAP；原始抓包包含 SIP Digest、SNMP community 等敏感材料，不能上传公开 GitHub/CI。
+- D1-C 生产 decoder 仍 NOT_SELECTED，许可、分发、平台、隐私、资源和取消/清理/fallback 审查尚未完成。
+- 知识库 v1.5.0：20 条（12 active / 8 planned）；12 条 active 全部 synthetic-only，field-confirmed=0、production-verified=0。
 
 ## 有线调度端到端执行入口
 
-- [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
-- [HOMER HEP 摄取与查询实测计划](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
-- [2026-12-11 市场/工具/运维证据更新](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
-- [D1-B 同语料工具对照计划](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
-- [会话交接纪要](docs/conversations/2026-12-11_D1B连接媒体场景与HOMER_HEP计划推进纪要.md)
-
-## 有线调度端到端执行入口
-
-- [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
-- [HOMER HEP 摄取与查询实测计划](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
-- [2026-12-11 市场/工具/运维证据更新](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
-- [D1-B 同语料工具对照计划](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
-- [会话交接纪要](docs/conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md)
+- [产品化需求与统一业务分析流程](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
+- [协议阶段矩阵与故障知识库](docs/28_有线调度协议分析矩阵与验收计划.md) · [风险规则规范](docs/27_通信运维故障知识库与风险诊断规范.md)
+- [HOMER HEP 验收](docs/41_D1B_HOMER_HEP_ingest_query对照计划与验收.md) · [媒体状态](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)
+- [D2 链路/分片/承载层路线](docs/43_D2抓包链路与承载层扩展计划.md) · [D2.1.1 TShark L2 对拍计划](docs/44_D2.1.1_LinkType_TShark对拍与PCAPNG多接口验收计划.md)
+- [市场/工具/运维证据研究](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) · [D2 工具覆盖核验](docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md)
+- [本轮架构与状态同步纪要](docs/conversations/2026-12-11_D2.1链路层对拍与项目状态同步纪要.md)
+- [文档入口](docs/README.md) · [长期研发总控台](docs/11_长期研发总控台.md)
 
 ## 历史研究与架构资料
-
 **早期 TCP-SCALE-POC-01 · 大文件流式处理与 TCP 重组正确性 POC（历史验证与研究资料）**
 
 - [市场调研与整合原则](docs/20_市场调研驱动的数通工具整合原则.md)
@@ -177,53 +166,4 @@ PR #19 merged at `15bf2d5`. Offline PCAP EOF is distinct from observed FIN/RST, 
 
 Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project Integrity 47077318681 both passed. The accepted offline EOF slice does not close the remaining TCP lifecycle cleanup/soak work.
 
-
-## 有线调度通信运维（2026-12-10）
-
-**当前主线：** TCP/PCAP 是共享底座；有线调度 IMS 的 SIP/SDP/RTP/RTCP/SCTP/Diameter POC 已进入 main，PR #39 已增加确定性注册、呼叫、分叉、早期媒体、媒体质量和释放场景回归语料。当前工作包仍为 **DISPATCH-IMS-D1**，不是生产验收。
-
-- [端到端分析架构与下一阶段实施计划](docs/37_有线调度IMS端到端分析实施计划与架构更新.md)
-- [当前全局复核基线](docs/35_有线调度通信运维全局复核与项目执行基线.md)
-- [总体架构与端到端流程](docs/26_有线调度通信运维总体架构与端到端流程.md)
-- [故障知识库与风险诊断规范](docs/27_通信运维故障知识库与风险诊断规范.md)
-- [协议分析矩阵与验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
-- [成熟工具语义对照](docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md)
-- [Decoder Adapter ADR-36](docs/36_Decoder_Adapter候选评估与集成决策ADR.md)
-- [本轮架构复核与会话交接](docs/conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md)
-
-### 当前状态与验收边界
-
-- **本轮复核的 main 基线（PR #39 合并后、PR #40 文档同步前）：** 4191a64e60080a24ce91f3b46ff528733b4ea7a5。
-- **最新已核验门禁：** Python 3.10–3.13、TShark 5.0.0 IMS synthetic oracle、Project Integrity、TCP 10 MiB benchmark 均 SUCCESS。
-- **D1-A：** 授权脱敏现场 IMS 报文 frame/field/value/offset 对拍仍未完成；没有可用授权输入时保持 BLOCKED。
-- **D1-B：** 已完成版本/源码/职责审计；基于 PR #39 合成语料的成熟工具同语料实际运行对照仍 OPEN。
-- **D1-C：** Decoder Adapter ADR 仍是 PROPOSED；生产 decoder 保持 NOT_SELECTED。
-- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均为 synthetic regression only，field-confirmed=0、production-verified=0。
-- **隐私：** 原始现场 PCAP 中出现过 SIP Digest 与明文 SNMP community；原件、认证材料、真实身份、敏感 AVP 和音频不得进入公开仓库、CI artifact 或普通日志。
-- **产品体验：** 默认按一次通话的注册→呼叫信令→SDP→双向媒体→释放显示；先展示阶段、风险、证据和 1–3 项下一步，高级字段折叠展开。
-
-生产解码器选型、现场规则确认和生产验收均未完成。
-
-## 当前阶段（2026-12-11）
-
-**产品基线：v0.3.1 本地 Preview。当前唯一实施工作包：DISPATCH-IMS-D2.1（抓包链路、LinkType、VLAN/SLL/SLL2 回归）。** 最新 main HEAD：`105c95f8d801c61d766e8c5ef0379dba5fac605e`。
-
-- **D1-B 成熟工具运行对照已合入：** PR #43/#46 提供 TShark、sngrep、VoIPmonitor 对照；PR #50 合入 HOMER 11.0.367 + heplify 2.1.2 HEP ingest/query。main 合并提交 `06b8898fc152796b3673de1ce33819c329b2c84e` 的 HOMER run #11、Parser CI #616、Project Integrity #792 均 SUCCESS。
-- **D2 规划已合入：** PR #49 / commit `105c95f8d801c61d766e8c5ef0379dba5fac605e`；详见 [D2 抓包链路与承载层扩展计划](docs/43_D2抓包链路与承载层扩展计划.md)。
-- **D2.1 实施中：** clean-base PR [#53](https://github.com/yqh-core/netparse-ops-lab/pull/53)，head `6dd791cb200ea379c2accdb267794b52f31f399d`。扩展 Linux SLL v1 packet/hardware/address 元数据和截断/非法地址长度诊断，并补 QinQ/VLAN、SLL/SLL2 测试。Parser CI run #618、Project Integrity #796 最后回读仍在运行，未宣称通过。
-- **VoIPmonitor 已验证的 synthetic connected media：** 5 CDR、1 connected CDR、4.0 秒 connected duration、3 RTP stream rows、2 RTCP nonzero rows；不是现场音频/终端播放验证。
-- **HOMER 已验证的 synthetic HEP 流程：** PCAP replay → HEP → HOMER DuckLake 查询；使用隔离临时数据，不把 HOMER 当 raw-PCAP dissector。
-- **D1-A 现场验证仍 BLOCKED：** 需要授权脱敏现场 PCAP 完成 protocol/frame/field/value/offset parity。原始抓包含 SIP Digest 与 SNMP community，不得进入公开 GitHub/CI。
-- **D1-C 生产 decoder 仍 NOT_SELECTED：** 需完成 license、distribution、Windows/Linux、privacy、resource、timeout/cancel/cleanup/fallback ADR。
-- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 目前全部 synthetic-only，field-confirmed=0、production-verified=0。
-
-## 有线调度端到端架构与执行入口
-
-- [产品化需求与统一业务分析流程](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
-- [协议矩阵与故障知识库规范](docs/28_有线调度协议分析矩阵与验收计划.md) · [风险/知识规则规范](docs/27_通信运维故障知识库与风险诊断规范.md)
-- [D1-B HOMER HEP 运行验收](docs/41_D1B_HOMER_HEP_ingest_query对照计划与验收.md) · [连接媒体与 HEP 状态](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)
-- [D2 抓包链路、分片与承载层计划](docs/43_D2抓包链路与承载层扩展计划.md)
-- [2026-12-11 社区/工具与运维证据研究](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) · [D2 成熟工具覆盖核验](docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md)
-- [本会话架构复核与接续纪要](docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md)
-- [机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
 
