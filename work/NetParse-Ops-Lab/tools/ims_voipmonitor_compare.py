@@ -19,6 +19,14 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def parse_single_count(text: str) -> int:
+    """Parse a CLI query that returns a single integer count."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines or not lines[-1].isdigit():
+        raise ValueError(f"Expected a single integer count, got: {text!r}")
+    return int(lines[-1])
+
+
 def summarize_database(
     aggregate_output: str,
     rtp_count_output: str,
