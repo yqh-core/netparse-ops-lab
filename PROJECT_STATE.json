@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "POC_IMPLEMENTED; SOURCE_HEAD_PYTHON_AND_SYNTHETIC_ORACLE_GREEN; SOURCE_HEAD_TCP_BENCHMARK_IN_PROGRESS; FIELD_PARITY_AND_PRODUCT_GATES_OPEN",
+        "status": "POC_IMPLEMENTED; SOURCE_HEAD_PYTHON_AND_SYNTHETIC_ORACLE_GREEN; 100_MIB_ANALYSIS_AND_EXPORT_GREEN; SAME_RUN_AB_AND_ADVERSARIAL_GATES_IN_PROGRESS; FIELD_PARITY_AND_PRODUCT_GATES_OPEN",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "Source-code HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28 passed Python 3.10–3.13 and TShark 5.0.0 synthetic oracle; its full TCP benchmark is still running. Documentation/KB tip d0ea5a661fbe2a1b6d48fbb0040548fcbc1bb053 has Project Integrity success and Parser CI in progress. Synthetic oracle is not authorized field-PCAP field/frame/PDML offset parity. Production engine and third-party distribution choice remain open.",
+        "implementation_gate": "Source-code HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28 passed Python 3.10–3.13 and TShark 5.0.0 synthetic oracle; 100 MiB on-demand analysis and server-side paging/export steps completed, but same-run A/B and adversarial/high-cardinality steps are not yet complete. Latest market-audit tip 9c08dff60061add64e010120f424ce1d3624570d has Integrity success and Parser CI in progress. Authorized field-PCAP full field/frame/PDML offset parity and production engine selection remain open.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -203,21 +203,29 @@
       "iana_registry_notes": "Parsed Option records carry deployment notes for experimental Kinds 253/254, reserved known-unauthorized Kinds 31-33/70/76-78 and Kind 28 known incompatible deployment."
     },
     "latest_actions_diagnostic": {
-      "commit": "d0ea5a661fbe2a1b6d48fbb0040548fcbc1bb053",
-      "commit_kind": "documentation_and_KB_sync_after_source_head_0f507053",
-      "parser_ci_run": 48536247895,
+      "commit": "9c08dff60061add64e010120f424ce1d3624570d",
+      "parser_ci_run": 48536914005,
       "parser_ci_status": "in_progress",
-      "project_integrity_run": 48536247956,
+      "project_integrity_run": 48536914003,
       "project_integrity_status": "success",
       "source_code_head": "0f5070535253d4e6dfb0670adf4512aec8c9bd28",
-      "source_head_parser_ci_run": 48536072604,
-      "source_head_python_matrix": "Python 3.10–3.13 success",
-      "source_head_tshark_5_0_0_synthetic_oracle": "success",
-      "source_head_tcp_benchmark_run": 48536072604,
-      "source_head_tcp_benchmark_status": "in_progress at last readback",
-      "preceding_head": "eb8a23cf24a3101a384124c5f3f7abb33f4e4845",
-      "preceding_head_issue": "Python suite passed; downstream inline JavaScript syntax check failed due to an apostrophe in a single-quoted diagnostic string. Fixed in 0f507053.",
-      "diagnosis": "The latest source-code commit has passed the four-version Python matrix and TShark 5.0.0 synthetic oracle. The same source-head benchmark is still running. The subsequent docs/KB-only tip has Project Integrity success and Parser CI in progress. No authorized field-PCAP parity or production acceptance is claimed."
+      "source_code_validation": {
+        "parser_ci_run": 48536072604,
+        "python_3_10_to_3_13": "success",
+        "tshark_5_0_0_synthetic_oracle": "success",
+        "tcp_benchmark_status": "100 MiB on-demand analysis and 100 MiB paging/export completed; same-run A/B in progress; adversarial/high-cardinality pending"
+      },
+      "docs_kb_tip": "d0ea5a661fbe2a1b6d48fbb0040548fcbc1bb053",
+      "docs_kb_validation": {
+        "parser_ci_run": 48536247895,
+        "python_3_10_to_3_13": "success",
+        "tshark_5_0_0_synthetic_oracle": "success",
+        "project_integrity_run": 48536247956,
+        "project_integrity": "success",
+        "tcp_benchmark_status": "10 MiB; inline/on-demand; 100 MiB analysis; 100 MiB paging/export completed; same-run A/B in progress; adversarial/high-cardinality pending"
+      },
+      "latest_market_audit": "docs/research/ims_dispatch_open_source_market_update_2026-12-10.md",
+      "diagnosis": "Latest market-audit commit Project Integrity passed; exact-head Parser CI is in progress. Source-code Python matrix and synthetic oracle are green. Do not claim the full TCP scale gate is green until same-run A/B and adversarial/high-cardinality steps pass. No authorized field-PCAP parity or production acceptance is claimed."
     },
     "field_schema_version": "1.0.0",
     "iana_tcp_option_registry": {
@@ -233,8 +241,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 稳定化、现场对拍与协议生命周期深化",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 OPEN / UNMERGED. Source-code HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28 has Python 3.10–3.13 full test suites and TShark 5.0.0 synthetic oracle passed; the source-head TCP 10/100 MiB, paging/export, same-run A/B and adversarial/high-cardinality benchmark remains in progress. The subsequent docs/KB tip d0ea5a661fbe2a1b6d48fbb0040548fcbc1bb053 has Project Integrity success (48536247956) and Parser CI in progress (48536247895). Docs now record catalog v1.4.0 (16 rules, 12 active / 4 planned); all active rules remain synthetic-only. Authorized field-PCAP parity, mature-tool semantic parity, licensing/deployment review and production acceptance remain open.",
-    "next_action": "Poll Parser CI run 48536247895 for docs/KB tip d0ea5a661fbe2a1b6d48fbb0040548fcbc1bb053 and source-head benchmark run 48536072604 for code head 0f5070535253d4e6dfb0670adf4512aec8c9bd28. The source-head Python matrix and TShark 5.0.0 synthetic oracle are already green; do not repeat or mislabel them. When all same-source gates pass, complete D1 with an authorized sanitized field capture: selected-field/value/frame parity plus PDML raw-byte/offset comparison. Compare SIP ladder/Dialog semantics with sngrep 1.10.0 and media/RTCP metrics with HOMER 11 and VoIPmonitor Sniffer 2026.11.0. Keep PR #23 unmerged until field parity, license/deployment/privacy review and operator-workflow acceptance pass.",
+    "current_work_package_status": "PR #23 OPEN / UNMERGED. Source-code HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28 has Python 3.10–3.13 and TShark 5.0.0 synthetic oracle success; 10/100 MiB, paging/export completed, but same-run 100 MiB A/B is still running and adversarial/high-cardinality steps remain pending (run 48536072604). Docs/KB tip d0ea5a661fbe2a1b6d48fbb0040548fcbc1bb053 has Python matrix/TShark success, Integrity success, and the same benchmark stages 6–9 complete; A/B still running (run 48536247895). Latest market audit tip 9c08dff60061add64e010120f424ce1d3624570d has Project Integrity success (48536914003) and Parser CI in progress (48536914005). Knowledge catalog v1.4.0 has 16 rules (12 active, 4 planned); active rules remain synthetic-only. Field-PCAP parity, mature-tool semantic parity, license/deployment review and production acceptance remain open.",
+    "next_action": "Poll latest market-audit tip Parser CI run 48536914005 and both source/docs TCP benchmark runs 48536072604 / 48536247895. If all complete, record same-run A/B RSS/elapsed/report parity plus adversarial/high-cardinality results against their exact SHA. Then perform authorized sanitized field-PCAP TShark selected-field/frame/value and PDML raw-byte/offset comparison; compare SIP ladder/media semantics with sngrep 1.10.0 and RTCP/VQRTCPXR semantics with HOMER 11 and VoIPmonitor 2026.11.0. Keep PR #23 unmerged until field parity, tool/license/privacy review and operator acceptance pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -356,10 +364,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "POC_IMPLEMENTED; PYTHON_MATRIX_AND_SYNTHETIC_ORACLE_GREEN; TCP_BENCHMARK_AND_FIELD_PARITY_OPEN",
+        "status": "POC_IMPLEMENTED; PYTHON_MATRIX_AND_SYNTHETIC_ORACLE_GREEN; 100_MIB_ANALYSIS_EXPORT_GREEN; SAME_RUN_AB_AND_ADVERSARIAL_GATES_IN_PROGRESS; FIELD_PARITY_OPEN",
         "priority": "P0",
         "acceptance_reference": "docs/27_有线调度协议精细分析与故障知识库实施计划.md; docs/26_有线调度IMS协议解码基础POC与数据合同.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; PR #23 exact-head Actions",
-        "current_session_result": "2026-12-10: Source-code HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28. Python 3.10–3.13 full test suite and TShark 5.0.0 synthetic IMS oracle both passed; TCP scale benchmark run 48536072604 remains in progress. The docs/KB sync tip d0ea5a661fbe2a1b6d48fbb0040548fcbc1bb053 has Project Integrity run 48536247956 success and Parser CI run 48536247895 in progress. Current implementation includes SIP lifecycle/forks/PRACK Pattern 5, SDP time-scoped negotiation, RTP/RTCP reporter-target evidence, SCTP DATA/Diameter framing, RFC 491 glare and RFC 4028 Session Timer, bilingual UI and KB v1.4.0 (12 active / 4 planned; all active synthetic-only). A same-RSeq 77 multi-fork PRACK/SDP/RTP isolation regression is included. Field-PCAP and mature-tool parity remain open."
+        "current_session_result": "2026-12-10: Source code HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28 has all Python versions and TShark 5.0.0 synthetic oracle green. The source code benchmark run 48536072604 completed 10 MiB modes, on-demand, 100 MiB full analysis and server-side paging/export; same-run A/B is in progress, adversarial/high-cardinality pending. Docs/KB benchmark run 48536247895 is at the same stage. Latest research update 9c08dff60061add64e010120f424ce1d3624570d was added; Project Integrity 48536914003 passed and Parser CI 48536914005 is in progress. Market audit captures VoIPmonitor 2026.11.0 RTCP-JSON MOS-LQ input conditions, HOMER 11 optional VQRTCPXR/AGPL and sngrep 1.10.0 Media Inspector/HEP3 TCP; it explicitly separates telemetry from raw PCAP evidence. All 12 active KB v1.4.0 rules remain synthetic-only. Field PCAP and product acceptance remain open."
       }
     ],
     "milestone_status": {
