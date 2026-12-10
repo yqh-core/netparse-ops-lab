@@ -330,7 +330,7 @@
       "DISPATCH-IMS-01": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP — confirm actual protocols/transports and complete REGISTER→INVITE→SDP→RTP/RTCP→BYE flow before implementation."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度IMS通信运维架构规划与市场调研.md",
-    "latest_sync_commit": "848b7743766ddbbf3009df185c5198ce7431c673",
+    "latest_sync_commit": "737d4e427ccb122266f48d3325ad62fd9353e4be",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
