@@ -169,6 +169,57 @@ def test_sip_stream_framing_waits_for_complete_content_length():
     assert complete["remainder"] == b""
 
 
+def test_sip_over_tcp_reassembles_split_messages_and_survives_on_demand_mode():
+    call_id = "tcp-sip-call-1"
+    from_header = "From: <sip:1001@ims.example>;tag=caller"
+    to_header = "To: <sip:1002@ims.example>;tag=callee"
+    request = _sip("INVITE sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-tcp-invite",
+        from_header, "To: <sip:1002@ims.example>",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-tcp-invite",
+        from_header, to_header, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.2", 50000))
+    ack = _sip("ACK sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-tcp-ack",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+
+    request_cut = 83
+    response_cut = 97
+    client_seq = 101
+    server_seq = 901
+    frames = [
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 100, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, 900, 101, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, 901, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, 901, request[:request_cut]),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq + request_cut, 901, request[request_cut:]),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, server_seq, client_seq + len(request), response[:response_cut]),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, server_seq + response_cut, client_seq + len(request), response[response_cut:]),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq + len(request), server_seq + len(response), ack),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sip-tcp-synthetic.pcap")
+    communication = report["communication_analysis"]
+    assert communication["tcp_sip"]["status"] == "analyzed"
+    assert communication["tcp_sip"]["message_count"] == 3
+    messages = communication["sip"]["messages"]
+    assert [item["message"] for item in messages] == ["INVITE", "SIP/200 OK", "ACK"]
+    assert {item["transport"] for item in messages} == {"TCP"}
+    assert all(item["frame_indices"] for item in messages)
+    assert communication["calls"]["groups"][0]["state"] == "established_observed"
+
+    on_demand = analyze_capture(
+        _pcap(frames), filename="sip-tcp-on-demand.pcap", packet_detail_mode="on_demand",
+    )
+    assert on_demand["communication_analysis"]["tcp_sip"]["message_count"] == 3
+    assert all(packet["payload_hex"] == "" for packet in on_demand["packets"])
+
+
 def test_rtp_header_csrc_extension_and_padding_boundaries():
     # V=2, P=1, X=1, CC=1; marker=1, PT=0.
     header = bytes([0xB1, 0x80]) + struct.pack("!HII", 65535, 123456, 0x01020304)
