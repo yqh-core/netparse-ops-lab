@@ -114,7 +114,7 @@ function renderCommunication(){
  panel.classList.remove('hidden');
  summary.innerHTML=captures.map(function(item){
   const a=item.communication,cap=item.capture,s=a.sip||{},r=a.registration||{},cl=a.calls||{},m=a.media||{},d=a.diameter||{},st=a.sctp||{};
-  const metrics=[[t('commSip'),s.message_count||0],[t('commRegister'),r.transaction_group_count||0],[t('commCalls'),cl.call_id_group_count||0],[t('commSdp'),a.sdp&&a.sdp.media_section_count||0],[t('commRtp'),m.rtp_confirmed_by_sdp_packets||0],[t('commRtcp'),m.rtcp_confirmed_by_sdp_datagrams||0],[t('commSctp'),st.packet_count||0],[t('commDiameter'),d.message_count||0]];
+  const tcpSip=a.tcp_sip||{};const metrics=[[t('commSip'),s.message_count||0],[t('commSipTcp'),tcpSip.message_count||0],[t('commSipTcpIncomplete'),(tcpSip.incomplete_streams||[]).length],[t('commRegister'),r.transaction_group_count||0],[t('commCalls'),cl.call_id_group_count||0],[t('commSdp'),a.sdp&&a.sdp.media_section_count||0],[t('commRtp'),m.rtp_confirmed_by_sdp_packets||0],[t('commRtcp'),m.rtcp_confirmed_by_sdp_datagrams||0],[t('commSctp'),st.packet_count||0],[t('commDiameter'),d.message_count||0]];
   return '<div class="comm-box"><div class="field-meta">'+esc(t('commCapture'))+': '+esc(cap.capture_point||cap.filename||('#'+(item.index+1)))+'</div><div class="comm-summary">'+metrics.map(function(pair){return '<div class="comm-metric"><span>'+esc(pair[0])+'</span><b>'+Number(pair[1]).toLocaleString()+'</b></div>';}).join('')+'</div></div>';
  }).join('');
  findingsRoot.innerHTML=captures.map(function(item){
