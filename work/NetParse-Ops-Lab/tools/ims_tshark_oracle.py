@@ -327,9 +327,9 @@ def self_test() -> None:
     assert _normalize(123) == "123"
     assert _normalize("0x7b") == "123"
     assert _normalize("REGISTER") == "register"
-    catalog = parse_field_catalog("F\\tMethod\\tsip.Method\\tFT_STRING\\tsip\\tSIP method")
+    catalog = parse_field_catalog("F\tMethod\tsip.Method\tFT_STRING\tsip\tSIP method")
     assert catalog == {"sip.Method"}
-    rows = parse_field_rows("1\\tINVITE\\t7", ["sip.Method", "sip.CSeq.seq"])
+    rows = parse_field_rows("1\tINVITE\t7", ["sip.Method", "sip.CSeq.seq"])
     assert rows == {1: {"sip.Method": "INVITE", "sip.CSeq.seq": "7"}}
     fake = {"application": {"message": {
         "method": "INVITE", "status_code": None, "cseq": {"number": 7, "method": "INVITE"}
