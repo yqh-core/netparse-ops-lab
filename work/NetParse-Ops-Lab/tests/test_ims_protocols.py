@@ -1475,7 +1475,7 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
         if item["code"] == "IMS_REGISTER_NOT_CONFIRMED"
     )
     assert registration_finding["rule_id"] == "SIP-REG-001"
-    assert registration_finding["knowledge"]["catalog_version"] == "1.0.0"
+    assert registration_finding["knowledge"]["catalog_version"] == "1.1.0"
     assert registration_finding["knowledge"]["status"] == "active"
     assert registration_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
@@ -1696,7 +1696,7 @@ def test_ims_knowledge_catalog_has_fifteen_unique_versioned_rules_and_clear_acti
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.0.0"
+    assert catalog["catalog_version"] == "1.1.0"
     assert len(rules) == 15
     assert len(set(identifiers)) == len(identifiers)
     assert all(rule["version"] == 1 for rule in rules)
