@@ -258,8 +258,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 与成熟工具对照",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 remains open/unmerged. Latest documentation/state head before this final metadata correction: 5445367a8352af5035998eea9a7f0dcd9e4a639a. Parser CI 48475952780 was in progress with Python 3.10-3.13 and TShark 5.0.0 oracle jobs running; Project Integrity 48475952716 project-state job succeeded. Feature code head 6a8f4246 passed all Python 3.10-3.13 tests (256 passed/2 skipped/2 warnings each), TShark 5.0.0 synthetic oracle and Project Integrity. A benchmark on previous docs head 5ac was still in progress; do not reuse its result as latest-head benchmark. New docs commit triggers another exact-head check.",
-    "next_action": "Re-read exact-head Actions for the final docs commit and complete TCP mode/performance/selected-frame on-demand/paging/pathological interval benchmarks. If all gates pass, start DISPATCH-IMS-03 SIP lifecycle: REGISTER challenge/retry/refresh/expiry; distinguish 100/180/183; reliable provisional RSeq/RAck/PRACK and PRACK response; INVITE 2xx ACK vs non-2xx ACK; CANCEL/487; BYE/200; Dialog local/remote tag roles and forks. Then implement DISPATCH-IMS-04 time-scoped SDP offer/answer revisions → m-line/MID → RTP mapping, followed by directional RTP/RTCP SSRC/reporter correlation. Only after facts stabilize, implement versioned evidence-based KB rules and operator UI. Keep PR unmerged until exact-head gates and authorized field-capture parity.",
+    "current_work_package_status": "PR #23 remains open/unmerged. Latest documentation commit before this state snapshot: b8f35800fbbfc1e66004f593f381cd5056625ac4. Its Project Integrity run 48476061226 passed; Parser CI 48476061174 was in progress (Python matrix and TShark 5.0.0 synthetic oracle running). Feature code head 6a8f4246 passed Python 3.10–3.13 (256 passed/2 skipped/2 warnings each), UI JS, TCP Golden, TShark 5.0.0 synthetic oracle and Project Integrity. Older docs-head benchmarks 5ac/5445 remained in progress and must not be reported as latest-head benchmark results. This state-only commit triggers new exact-head CI; re-read live Actions after it.",
+    "next_action": "Re-read Actions for the new state snapshot commit; complete current-head Python/TShark/Integrity plus 10 MiB/100 MiB, on-demand, paging and pathological TCP benchmark gates. After green, begin DISPATCH-IMS-03 SIP lifecycle state model: ordered REGISTER challenge/retry/refresh/expiry; distinguish 100/180/183; reliable provisional RSeq/RAck/PRACK and PRACK response; INVITE 2xx ACK vs non-2xx ACK; CANCEL/487; BYE/200; Dialog local/remote tag roles and forks. Then DISPATCH-IMS-04 time-scoped SDP offer/answer revisions → m-line/MID → RTP mapping and directional RTP/RTCP SSRC/reporter correlation. Only after facts stabilize, implement versioned evidence-based KB rules and operator UI. Keep PR unmerged until exact-head gates and authorized field-capture parity.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -381,10 +381,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "POC_IMPLEMENTED_PENDING_LATEST_HEAD_GATES_AND_FIELD_PARITY",
+        "status": "POC_IMPLEMENTED_PENDING_NEW_HEAD_GATES_AND_FIELD_PARITY",
         "priority": "P0",
         "acceptance_reference": "docs/27_有线调度协议精细分析与故障知识库实施计划.md; docs/26_有线调度IMS协议解码基础POC与数据合同.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; PR #23 exact-head Actions",
-        "current_session_result": "Function code head 6a8f4246 passed Python 3.10-3.13 (256 passed/2 skipped/2 warnings each), UI JS, TShark 5.0.0 synthetic oracle, TCP Golden and Project Integrity. Documentation/state head 5445367a triggered Parser CI 48475952780 (in progress at last readback) and Project Integrity 48475952716 (job success). Previous 5ac benchmark 148910397267 was still executing; current head benchmark must be checked independently. PR #23 remains open/unmerged and real authorized field parity/tool workflow comparisons remain open."
+        "current_session_result": "Latest documentation commit before state snapshot: b8f35800fbbfc1e66004f593f381cd5056625ac4; Project Integrity 48476061226 passed; Parser CI 48476061174 in progress. Feature code head 6a8f4246 passed four Python matrix (256 passed/2 skipped/2 warnings each), UI JS, TCP Golden, TShark 5.0.0 synthetic oracle, and Integrity. Benchmark has not completed successfully on a current final head. PR #23 remains open/unmerged. Evidence frame is PCAP/Wireshark 1-based, UI index frame-1."
       }
     ],
     "milestone_status": {
@@ -403,7 +403,7 @@
       "DISPATCH-IMS-02": "READY — D1 mature decoder/workflow comparison POC; TShark structured-output parity, sngrep SIP ladder, HOMER/VoIPmonitor media-QoS workflow, license/deployment review and normalized data-contract freeze."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md",
-    "latest_sync_commit": "5445367a8352af5035998eea9a7f0dcd9e4a639a",
+    "latest_sync_commit": "b8f35800fbbfc1e66004f593f381cd5056625ac4",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1511,15 +1511,15 @@
       "benchmark_job_id": 148908953143,
       "benchmark_status": "in_progress",
       "merge_status": "OPEN_UNMERGED",
-      "latest_docs_head": "5445367a8352af5035998eea9a7f0dcd9e4a639a",
-      "latest_parser_run_id": 48475952780,
-      "latest_parser_status": "in_progress_at_last_readback",
+      "latest_docs_head": "b8f35800fbbfc1e66004f593f381cd5056625ac4",
+      "latest_parser_run_id": 48476061174,
+      "latest_parser_status": "in_progress",
       "latest_python_matrix": "Python 3.10–3.13 all success",
       "latest_tshark_5_0_0_oracle": "success",
-      "latest_project_integrity_run_id": 48475952716,
-      "latest_project_integrity_status": "project-state_job_success",
-      "latest_benchmark_job_id": "pending_on_current_head",
-      "latest_benchmark_status": "not_yet_confirmed_on_5445367"
+      "latest_project_integrity_run_id": 48476061226,
+      "latest_project_integrity_status": "success",
+      "latest_benchmark_job_id": "not_yet_reported_for_current_head",
+      "latest_benchmark_status": "pending_exact_head"
     },
     "recent_repair_commits": [
       "41247306183ac06c20d906c5ee872f3ab2688e7c",
@@ -1530,8 +1530,8 @@
     {
       "id": "DISPATCH-D1-CI",
       "title": "PR #23 exact-head validation",
-      "status": "OPEN_PENDING_FINAL_HEAD_GATES_AND_FIELD_PARITY",
-      "detail": "Function code head 6a8f4246 passed the Python matrix, TShark 5.0.0 synthetic oracle and Integrity. Documentation/state head 5445367a has Parser run 48475952780 in progress; Project Integrity 48475952716 project-state job success. The previous 5ac benchmark was still in progress and cannot be reused as a result for the current docs head. Re-read latest head Actions and complete all benchmark gates; authorized real field PCAP/PDML offset parity also remains open."
+      "status": "OPEN_PENDING_EXACT_HEAD_GATES_AND_FIELD_PARITY",
+      "detail": "Feature code head 6a8f4246 passed Python 3.10–3.13, UI JS, TCP Golden, TShark 5.0.0 synthetic oracle and Integrity. Latest docs head b8f35800 Project Integrity 48476061226 passed; Parser CI 48476061174 was in progress. A state-only snapshot triggers a new exact-head workflow. Benchmark acceptance on a final current head and authorized field PCAP/PDML offset parity remain open."
     },
     {
       "id": "DISPATCH-D1-FIELD-ORACLE",
