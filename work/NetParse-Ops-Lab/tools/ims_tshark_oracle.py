@@ -166,64 +166,44 @@ def _normalize(value: Any) -> str | None:
         return text.casefold()
 
 
+def local_protocol_frames(report: dict[str, Any]) -> dict[str, set[int]]:
+    """Return unique frame numbers for each locally recognized protocol fact."""
+    frames = {name: set() for name in PROTOCOL_FILTERS}
+    for index, packet in enumerate(report.get("packets", []), start=1):
+        frame = int(packet.get("index", index))
+        app = packet.get("application") or {}
+        protocol = app.get("protocol")
+        if protocol == "SIP":
+            frames["sip"].add(frame)
+            if (app.get("message") or {}).get("sdp") is not None:
+                frames["sdp"].add(frame)
+        if app.get("rtp") is not None:
+            frames["rtp"].add(frame)
+        if app.get("rtcp") is not None:
+            frames["rtcp"].add(frame)
+        if protocol == "SCTP":
+            frames["sctp"].add(frame)
+            if app.get("diameter_messages"):
+                frames["diameter"].add(frame)
+    return frames
+
+
 def local_protocol_counts(report: dict[str, Any]) -> dict[str, int]:
-    communication = report.get("communication_analysis") or {}
-    sip = communication.get("sip") or {}
-    sdp = communication.get("sdp") or {}
-    media = communication.get("media") or {}
-    sctp = communication.get("sctp") or {}
-    diameter = communication.get("diameter") or {}
     return {
-        "sip": int(sip.get("message_count", 0)),
-        "sdp": int(sdp.get("revision_count", 0)),
-        "rtp": int(media.get("rtp_candidate_packets", 0)),
-        "rtcp": int(media.get("rtcp_candidate_datagrams", 0)),
-        "sctp": int(sctp.get("packet_count", 0)),
-        "diameter": int(diameter.get("message_count", 0)),
+        protocol: len(frame_numbers)
+        for protocol, frame_numbers in local_protocol_frames(report).items()
     }
 
 
-def build_comparison(
-    capture: Path, executable: str, expected_version: str | None, timeout: int
-) -> dict[str, Any]:
-    if not capture.is_file():
-        raise FileNotFoundError(capture)
-    size = capture.stat().st_size
-    if size > 100 * 1024 * 1024:
-        raise RuntimeError("This oracle POC is capped at 100 MiB per capture")
-    version = tshark_version(executable, timeout)
-    if expected_version and version != expected_version:
-        raise RuntimeError(
-            f"TShark version mismatch: expected {expected_version}, found {version}"
-        )
-
-    data = capture.read_bytes()
-    netparse_report = analyze_capture(data, filename=capture.name)
-    local_packets = {
-        int(packet.get("index", index + 1)): packet
-        for index, packet in enumerate(netparse_report.get("packets", []))
-    }
-    tshark_counts = {
-        protocol: len(protocol_frame_numbers(executable, capture, protocol, timeout))
-        for protocol in PROTOCOL_FILTERS
-    }
-    local_counts = local_protocol_counts(netparse_report)
-    count_comparison = {
-        protocol: {
-            "netparse": local_counts[protocol],
-            "tshark": tshark_counts[protocol],
-            "delta_netparse_minus_tshark": local_counts[protocol] - tshark_counts[protocol],
-            "match": local_counts[protocol] == tshark_counts[protocol],
-        }
-        for protocol in PROTOCOL_FILTERS
-    }
-
-    registered_fields = available_fields(executable, timeout)
-    selected_fields = [name for name in FIELD_CANDIDATES if name in registered_fields]
-    tshark_rows = field_rows(executable, capture, selected_fields, timeout)
-    field_comparison: dict[str, dict[str, Any]] = {}
+def compare_field_rows(
+    local_packets: dict[int, dict[str, Any]],
+    tshark_rows: dict[int, dict[str, str]],
+    fields: list[str],
+) -> dict[str, dict[str, Any]]:
+    """Compare all frames on either side, including one-sided field presence."""
+    result: dict[str, dict[str, Any]] = {}
     candidate_frames = sorted(set(local_packets) | set(tshark_rows))
-    for field_name in selected_fields:
+    for field_name in fields:
         compared = 0
         differences = []
         local_present_frames = []
@@ -251,7 +231,7 @@ def build_comparison(
                         "value_mismatch"
                     ),
                 })
-        field_comparison[field_name] = {
+        result[field_name] = {
             "compared_frames": compared,
             "netparse_value_frames": len(local_present_frames),
             "tshark_value_frames": len(tshark_present_frames),
@@ -259,6 +239,58 @@ def build_comparison(
             "differences": differences[:200],
             "differences_truncated": len(differences) > 200,
         }
+    return result
+
+
+def build_comparison(
+    capture: Path, executable: str, expected_version: str | None, timeout: int
+) -> dict[str, Any]:
+    if not capture.is_file():
+        raise FileNotFoundError(capture)
+    size = capture.stat().st_size
+    if size > 100 * 1024 * 1024:
+        raise RuntimeError("This oracle POC is capped at 100 MiB per capture")
+    version = tshark_version(executable, timeout)
+    if expected_version and version != expected_version:
+        raise RuntimeError(
+            f"TShark version mismatch: expected {expected_version}, found {version}"
+        )
+
+    data = capture.read_bytes()
+    netparse_report = analyze_capture(data, filename=capture.name)
+    local_packets = {
+        int(packet.get("index", index + 1)): packet
+        for index, packet in enumerate(netparse_report.get("packets", []))
+    }
+    tshark_protocol_frames = {
+        protocol: set(protocol_frame_numbers(executable, capture, protocol, timeout))
+        for protocol in PROTOCOL_FILTERS
+    }
+    local_frames = local_protocol_frames(netparse_report)
+    count_comparison = {}
+    frame_comparison = {}
+    for protocol in PROTOCOL_FILTERS:
+        local_set = local_frames[protocol]
+        tshark_set = tshark_protocol_frames[protocol]
+        only_local = sorted(local_set - tshark_set)
+        only_tshark = sorted(tshark_set - local_set)
+        count_comparison[protocol] = {
+            "netparse": len(local_set),
+            "tshark": len(tshark_set),
+            "delta_netparse_minus_tshark": len(local_set) - len(tshark_set),
+            "match": local_set == tshark_set,
+        }
+        frame_comparison[protocol] = {
+            "netparse_only_frames": only_local[:200],
+            "tshark_only_frames": only_tshark[:200],
+            "netparse_only_truncated": len(only_local) > 200,
+            "tshark_only_truncated": len(only_tshark) > 200,
+        }
+
+    registered_fields = available_fields(executable, timeout)
+    selected_fields = [name for name in FIELD_CANDIDATES if name in registered_fields]
+    tshark_rows = field_rows(executable, capture, selected_fields, timeout)
+    field_comparison = compare_field_rows(local_packets, tshark_rows, selected_fields)
 
     return {
         "schema": "netparse-ims-tshark-oracle-v1",
@@ -278,6 +310,7 @@ def build_comparison(
             ],
         },
         "protocol_frame_counts": count_comparison,
+        "protocol_frame_comparison": frame_comparison,
         "field_value_comparison": field_comparison,
         "scope_notes": [
             "Count differences can reflect heuristic dissection, capture truncation, dissector preferences or distinct protocol-candidate rules.",
