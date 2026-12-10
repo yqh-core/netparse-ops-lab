@@ -1475,7 +1475,7 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
         if item["code"] == "IMS_REGISTER_NOT_CONFIRMED"
     )
     assert registration_finding["rule_id"] == "SIP-REG-001"
-    assert registration_finding["knowledge"]["catalog_version"] == "1.1.0"
+    assert registration_finding["knowledge"]["catalog_version"] == "1.2.0"
     assert registration_finding["knowledge"]["status"] == "active"
     assert registration_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
@@ -1696,7 +1696,7 @@ def test_ims_knowledge_catalog_has_fifteen_unique_versioned_rules_and_clear_acti
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.1.0"
+    assert catalog["catalog_version"] == "1.2.0"
     assert len(rules) == 15
     assert len(set(identifiers)) == len(identifiers)
     assert all(rule["version"] == 1 for rule in rules)
@@ -2960,3 +2960,141 @@ def test_in_dialog_update_offer_answer_is_a_separate_non_early_media_negotiation
                             if item["method"] == "UPDATE")
     assert update_contract["active"] is True
     assert update_contract["early_media"] is False
+
+
+def test_reinvite_491_glare_does_not_replace_the_last_accepted_sdp_contract():
+    call_id = "reinvite-491-glare"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>"
+    invite_branch = "z9hG4bK-glare-initial"
+    reinvite_branch = "z9hG4bK-glare-reinvite"
+
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    invite_ok = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    initial_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-glare-initial-ack",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    reinvite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={reinvite_branch}",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}",
+        "CSeq: 2 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 10, 2))
+    glare = _sip("SIP/2.0 491 Request Pending", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={reinvite_branch}",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}",
+        "CSeq: 2 INVITE",
+    ])
+    non_2xx_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={reinvite_branch}",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}", "CSeq: 2 ACK",
+    ])
+    old_media = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + (b"\x00" * 40)
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, invite_ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, initial_ack),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, reinvite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, glare),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, non_2xx_ack),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, old_media),
+    ]))["communication_analysis"]
+
+    sdp = communication["sdp"]
+    assert sdp["negotiation_count"] == 1
+    assert sdp["effective_media_contract_count"] == 1
+    assert sdp["pending_negotiation_count"] == 1
+    contract = sdp["effective_media_contracts"][0]
+    assert contract["offer_frame"] == 1
+    assert contract["answer_frame"] == 2
+    assert contract["effective_from"] == 1.02
+    assert contract["effective_until"] is None
+    assert contract["offer_rtp_endpoint"] == ("10.0.0.1", 40000)
+    assert contract["answer_rtp_endpoint"] == ("10.0.0.2", 50000)
+
+    pending = sdp["pending_negotiations"][0]
+    assert pending["method"] == "INVITE"
+    assert pending["frame"] == 4
+    assert pending["response_frame"] == 5
+    assert pending["response_status_code"] == 491
+    assert pending["status"] == "offer_answer_rejected_491_glare"
+    assert pending["dialog_from_tag"] == "caller"
+    assert pending["dialog_to_tag"] == "callee-tag"
+
+    transaction = next(item for item in communication["sip"]["transactions"]
+                       if item["method"] == "INVITE" and item["cseq_number"] == 2)
+    assert transaction["final_response_code"] == 491
+    assert transaction["completed_2xx"] is False
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 1
+
+    finding = next(item for item in communication["diagnostics"]
+                   if item["code"] == "IMS_SDP_OFFER_REJECTED_491_GLARE")
+    assert finding["severity"] == "info"
+    assert finding["evidence"] == [4, 5]
+    assert finding["knowledge"]["rule_id"] == "SDP-OA-001"
+    assert finding["knowledge"]["catalog_version"] == "1.2.0"
+
+
+def test_update_491_glare_is_correlated_to_its_own_cseq_and_dialog_without_creating_media():
+    call_id = "update-491-glare"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>"
+    initial_branch = "z9hG4bK-update-glare-initial"
+    update_branch = "z9hG4bK-update-glare"
+
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={initial_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    invite_ok = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={initial_branch}",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    initial_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-update-glare-ack",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    update = _sip("UPDATE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={update_branch}",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}",
+        "CSeq: 2 UPDATE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 10, 2))
+    glare = _sip("SIP/2.0 491 Request Pending", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={update_branch}",
+        caller, callee + ";tag=callee-tag", f"Call-ID: {call_id}",
+        "CSeq: 2 UPDATE",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, invite_ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, initial_ack),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, update),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, glare),
+    ]))["communication_analysis"]
+
+    assert communication["sdp"]["negotiation_count"] == 1
+    assert communication["sdp"]["effective_media_contract_count"] == 1
+    pending = next(item for item in communication["sdp"]["pending_negotiations"]
+                   if item["status"] == "offer_answer_rejected_491_glare")
+    assert pending["method"] == "UPDATE"
+    assert pending["cseq_number"] == 2
+    assert pending["frame"] == 4
+    assert pending["response_frame"] == 5
+    transaction = next(item for item in communication["sip"]["transactions"]
+                       if item["method"] == "UPDATE" and item["cseq_number"] == 2)
+    assert transaction["response_codes"] == [491]
+    assert "IMS_SDP_OFFER_REJECTED_491_GLARE" in {
+        item["code"] for item in communication["diagnostics"]
+    }

@@ -1121,6 +1121,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     sdp_preview_records: list[dict[str, Any]] = []
     sdp_ignored_response_records: list[dict[str, Any]] = []
     prack_offer_contexts: dict[int, dict[str, Any]] = {}
+    seen_sdp_glare_transactions: set[tuple[Any, ...]] = set()
     paired_delayed_answer_frames: set[int] = set()
     seen_delayed_offer_keys: set[tuple[Any, ...]] = set()
 
@@ -1232,6 +1233,47 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 if offer_message["frame"] in paired_delayed_answer_frames:
                     continue
                 offer_method = (offer_message.get("cseq") or {}).get("method") or offer_message.get("method")
+
+                if offer_method in {"INVITE", "UPDATE"} and offer_message.get("from_tag") and offer_message.get("to_tag"):
+                    # 491 is a final glare response, not an SDP answer. Correlate
+                    # it only inside the exact request transaction and directional
+                    # Dialog; the last accepted SDP contract remains unchanged.
+                    offer_tags = dialog_tag_pair(offer_message)
+                    glare_responses = [
+                        message for message in transactions_by_key.get(tx_key, [])
+                        if message.get("message_type") == "response"
+                        and message.get("status_code") == 491
+                        and offer_tags is not None
+                        and dialog_tag_pair(message) == offer_tags
+                        and (message["timestamp"], message["frame"]) >
+                            (offer_message["timestamp"], offer_message["frame"])
+                    ]
+                    if glare_responses:
+                        glare_key = (tx_key, offer_tags)
+                        if glare_key not in seen_sdp_glare_transactions:
+                            glare_response = min(
+                                glare_responses,
+                                key=lambda item: (item["timestamp"], item["frame"]),
+                            )
+                            seen_sdp_glare_transactions.add(glare_key)
+                            pending_sdp_negotiations.append({
+                                "call_id": tx_key[0],
+                                "cseq_number": tx_key[3],
+                                "method": offer_method,
+                                "frame": offer_message["frame"],
+                                "response_frame": glare_response["frame"],
+                                "response_status_code": 491,
+                                "dialog_tags": sorted(offer_tags),
+                                "dialog_from_tag": offer_message.get("from_tag"),
+                                "dialog_to_tag": offer_message.get("to_tag"),
+                                "status": "offer_answer_rejected_491_glare",
+                                "reason": (
+                                    "The in-dialog SDP offer received a final 491 Request Pending response. "
+                                    "This is a session-modification glare/retry outcome, not an SDP answer; "
+                                    "the new offer does not replace the previously accepted session parameters."
+                                ),
+                            })
+                        continue
 
                 if offer_method == "INVITE":
                     later_answers = [
@@ -2840,6 +2882,34 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "caveats": [
                     "The finding identifies inconsistent SDP descriptions in one observed transaction; it does not by itself identify which network element modified the SDP.",
                     "Only the first reliable non-failure response SDP is treated as the real answer for this INVITE offer/answer exchange."
+                ],
+            })
+    for pending in pending_sdp_negotiations:
+        if pending.get("status") == "offer_answer_rejected_491_glare":
+            method = pending.get("method") or "in-dialog request"
+            communication_diagnostics.append({
+                "severity": "info",
+                "code": "IMS_SDP_OFFER_REJECTED_491_GLARE",
+                "confidence": "high",
+                "title": "In-dialog SDP offer received 491 Request Pending (glare)",
+                "detail": (
+                    f"The {method} transaction received a matching 491 final response in the same Dialog. "
+                    "The response is not an SDP Answer and does not activate the proposed media revision; "
+                    "the previously accepted session parameters remain in effect."
+                ),
+                "recommendation": (
+                    "Compare both directions of in-dialog INVITE/UPDATE signaling for overlapping outstanding "
+                    "offers. Let the endpoint follow its SIP glare retry policy, then verify any later retry with "
+                    "a new CSeq and its own final response/SDP answer. Do not treat this response as a codec or RTP-path failure."
+                ),
+                "standard": "RFC 3261 §§14.1–14.2; RFC 3311 §§5.2–5.3",
+                "evidence": [
+                    frame for frame in (pending.get("frame"), pending.get("response_frame"))
+                    if frame is not None
+                ],
+                "caveats": [
+                    "The 491 response confirms the transaction outcome, but a single capture cannot prove which peer originated the competing offer or whether a later retry succeeded.",
+                    "Retry delay is not inferred because Call-ID ownership and endpoint timer policy are not established by this finding."
                 ],
             })
     for ignored in sdp_ignored_response_records:

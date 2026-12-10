@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "catalog_id": "wired_dispatch_ims",
-  "catalog_version": "1.1.0",
+  "catalog_version": "1.2.0",
   "updated_at": "2026-12-10",
-  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation.",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation.",
   "impact_model": {
     "business_severity": [
       "critical",
@@ -372,10 +372,11 @@
         "IMS_SDP_NEGOTIATION_INCOMPLETE",
         "IMS_SDP_OFFER_ANSWER_INCOMPATIBLE",
         "IMS_SDP_PREVIEW_FINAL_MISMATCH",
-        "IMS_SDP_RESPONSE_AFTER_RELIABLE_ANSWER"
+        "IMS_SDP_RESPONSE_AFTER_RELIABLE_ANSWER",
+        "IMS_SDP_OFFER_REJECTED_491_GLARE"
       ],
       "code_prefixes": [],
-      "symptom": "An SDP offer/answer transaction is incomplete, has unpaired media sections, or yields no compatible common payload type/transport.",
+      "symptom": "An SDP offer/answer transaction is incomplete, rejected by in-dialog glare, has unpaired media sections, or yields no compatible common payload type/transport.",
       "applicability": "Only matched SIP transactions with SDP bodies are considered. A media contract becomes active only after a valid offer and a later answer with a compatible active m-line and at least one common payload type.",
       "evidence_requirements": [
         "SIP transaction identity, CSeq method/number and Via branch",
@@ -387,13 +388,15 @@
         "Inspect the matching INVITE/re-INVITE/UPDATE transaction and the next SDP-bearing response",
         "Compare m-line index/MID, media protocol, port and common payload-type mappings",
         "Inspect PRACK/ACK bodies when a late offer is suspected",
-        "Check SIP Content-Length, TCP gaps and capture direction before declaring an SDP fault"
+        "Check SIP Content-Length, TCP gaps and capture direction before declaring an SDP fault",
+        "For 491 Request Pending on an in-dialog INVITE/UPDATE, compare overlapping offers in both directions and inspect the endpoint retry/new-CSeq sequence; retain the prior accepted media contract until a new answer is observed."
       ],
       "false_positive_limits": [
         "The answer may be outside the capture window or on an unobserved signaling path.",
         "Late-offer SDP in PRACK/ACK is not fully paired by the current POC.",
         "A port-zero media section may be an intentional rejection, not an error.",
-        "An SDP incompatibility finding describes captured negotiation facts, not the vendor/device root cause."
+        "An SDP incompatibility finding describes captured negotiation facts, not the vendor/device root cause.",
+        "A 491 is a valid glare resolution, not proof of a network fault; the competing offer or subsequent retry may be outside the capture window."
       ],
       "standards": [
         "RFC 3261",
