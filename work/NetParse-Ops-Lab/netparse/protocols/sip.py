@@ -1,0 +1,294 @@
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from .sdp import parse_sdp
+
+MAX_SIP_HEADERS = 256
+MAX_SIP_LINE_BYTES = 8192
+MAX_SIP_BODY_BYTES = 1024 * 1024
+
+_COMPACT_HEADERS = {
+    "v": "via", "f": "from", "t": "to", "i": "call-id",
+    "m": "contact", "l": "content-length", "c": "content-type",
+    "e": "content-encoding", "s": "subject", "k": "supported",
+}
+_SAFE_HEADERS = {
+    "via", "from", "to", "call-id", "cseq", "contact", "route", "record-route",
+    "path", "service-route", "expires", "event", "content-type", "content-length",
+    "supported", "require", "allow", "p-asserted-identity", "p-served-user",
+    "reason", "session-expires", "min-se", "rseq", "rack", "user-agent",
+    "server", "subscription-state", "accept", "accept-contact", "refer-to",
+    "referred-by", "replaces", "history-info",
+}
+_SECRET_HEADERS = {
+    "authorization", "proxy-authorization", "www-authenticate",
+    "proxy-authenticate", "authentication-info", "proxy-authentication-info",
+    "security-client", "security-server", "security-verify",
+}
+
+
+def _header_value(headers: dict[str, list[str]], name: str) -> str | None:
+    values = headers.get(name.lower())
+    return values[0] if values else None
+
+
+def _uri(value: str | None) -> str | None:
+    if not value:
+        return None
+    match = re.search(r"<([^>]+)>", value)
+    if match:
+        return match.group(1).strip()
+    return value.split(";", 1)[0].strip() or None
+
+
+def _tag(value: str | None) -> str | None:
+    if not value:
+        return None
+    match = re.search(r"(?:^|;)\s*tag\s*=\s*([^;\s]+)", value, re.IGNORECASE)
+    return match.group(1) if match else None
+
+
+def _branch(via: str | None) -> str | None:
+    if not via:
+        return None
+    match = re.search(r"(?:^|;)\s*branch\s*=\s*([^;\s]+)", via, re.IGNORECASE)
+    return match.group(1) if match else None
+
+
+def _is_sip_start(line: str) -> bool:
+    if line.upper().startswith("SIP/2.0 "):
+        return True
+    parts = line.split()
+    return len(parts) == 3 and parts[2].upper() == "SIP/2.0" and parts[0].isalpha()
+
+
+def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
+    """Parse one SIP message carried in a UDP datagram.
+
+    Authentication header values are deliberately not returned or retained.
+    The caller must preserve the original frame as the forensic source.
+    """
+    if not payload:
+        return None
+    first_line_end = payload.find(b"\n")
+    if first_line_end < 0:
+        first_line = payload.decode("ascii", errors="replace").strip()
+    else:
+        first_line = payload[:first_line_end].decode("ascii", errors="replace").rstrip("\r")
+    if not _is_sip_start(first_line):
+        return None
+
+    separator = payload.find(b"\r\n\r\n")
+    separator_size = 4
+    if separator < 0:
+        separator = payload.find(b"\n\n")
+        separator_size = 2
+    if separator < 0:
+        return {
+            "protocol": "SIP", "status": "malformed",
+            "error": "SIP header/body separator is missing",
+            "start_line": first_line, "headers": {}, "field_spans": [],
+        }
+
+    header_block = payload[:separator]
+    lines = header_block.replace(b"\r\n", b"\n").split(b"\n")
+    if not lines or len(lines) - 1 > MAX_SIP_HEADERS:
+        return {
+            "protocol": "SIP", "status": "rejected",
+            "error": "SIP header count exceeds the 256-header limit",
+            "start_line": first_line, "headers": {}, "field_spans": [],
+        }
+    if any(len(line) > MAX_SIP_LINE_BYTES for line in lines):
+        return {
+            "protocol": "SIP", "status": "rejected",
+            "error": "SIP header line exceeds the 8192-byte limit",
+            "start_line": first_line, "headers": {}, "field_spans": [],
+        }
+
+    start_line = lines[0].decode("ascii", errors="replace").strip()
+    request_method = None
+    request_uri = None
+    status_code = None
+    reason = None
+    parts = start_line.split(None, 2)
+    if start_line.upper().startswith("SIP/2.0 "):
+        if len(parts) < 2 or not parts[1].isdigit():
+            status = "malformed"
+            error = "SIP response line has an invalid status code"
+        else:
+            status_code = int(parts[1])
+            reason = parts[2] if len(parts) > 2 else ""
+            status, error = "ok", None
+    elif len(parts) == 3 and parts[2].upper() == "SIP/2.0":
+        request_method, request_uri = parts[0].upper(), parts[1]
+        status, error = "ok", None
+    else:
+        status, error = "malformed", "SIP start line is invalid"
+
+    unfolded: list[str] = []
+    for raw_line in lines[1:]:
+        value = raw_line.decode("latin-1", errors="replace")
+        if value[:1] in (" ", "\t") and unfolded:
+            unfolded[-1] += " " + value.strip()
+        else:
+            unfolded.append(value)
+
+    headers: dict[str, list[str]] = {}
+    field_spans: list[dict[str, Any]] = []
+    auth_present = False
+    proxy_auth_present = False
+    header_cursor = len(lines[0]) + 1
+    for line in unfolded:
+        raw_name, sep, raw_value = line.partition(":")
+        if not sep:
+            status, error = "malformed", "SIP header line is missing a colon"
+            continue
+        name = raw_name.strip().lower()
+        name = _COMPACT_HEADERS.get(name, name)
+        value = raw_value.strip()
+        if name in _SECRET_HEADERS:
+            auth_present = auth_present or name in {"authorization", "www-authenticate", "authentication-info"}
+            proxy_auth_present = proxy_auth_present or name in {"proxy-authorization", "proxy-authenticate", "proxy-authentication-info"}
+        else:
+            headers.setdefault(name, []).append(value)
+            if name in _SAFE_HEADERS and len(field_spans) < 256:
+                field_spans.append({
+                    "name": name, "value": value[:1024],
+                    "header_line": line[:2048],
+                })
+        header_cursor += len(line) + 1
+
+    content_length_text = _header_value(headers, "content-length")
+    content_type = (_header_value(headers, "content-type") or "").split(";", 1)[0].strip().lower()
+    body_start = separator + separator_size
+    available_body = payload[body_start:]
+    content_length = None
+    content_length_missing = content_length_text is None
+    if content_length_text is not None:
+        try:
+            content_length = int(content_length_text)
+            if content_length < 0 or content_length > MAX_SIP_BODY_BYTES:
+                raise ValueError
+        except ValueError:
+            status, error = "malformed", "SIP Content-Length is invalid or exceeds the 1 MiB body limit"
+            content_length = None
+    if content_length is None:
+        body = available_body
+    else:
+        body = available_body[:content_length]
+        if len(available_body) < content_length:
+            status, error = "truncated", "SIP body is shorter than Content-Length"
+        elif len(available_body) > content_length:
+            # Bytes after the declared message body are not silently parsed as part of SDP.
+            trailing_length = len(available_body) - content_length
+        else:
+            trailing_length = 0
+    if content_length is None:
+        trailing_length = 0
+    sdp = None
+    if content_type == "application/sdp" and status in {"ok", "partial"} and len(body) <= MAX_SIP_BODY_BYTES:
+        sdp = parse_sdp(body)
+
+    via = _header_value(headers, "via")
+    from_value = _header_value(headers, "from")
+    to_value = _header_value(headers, "to")
+    call_id = _header_value(headers, "call-id")
+    cseq_value = _header_value(headers, "cseq")
+    cseq_number = None
+    cseq_method = None
+    if cseq_value:
+        cseq_parts = cseq_value.split()
+        if len(cseq_parts) == 2 and cseq_parts[0].isdigit():
+            cseq_number, cseq_method = int(cseq_parts[0]), cseq_parts[1].upper()
+
+    expires = _header_value(headers, "expires")
+    try:
+        expires_value = int(expires) if expires is not None else None
+    except ValueError:
+        expires_value = None
+
+    safe_headers = {
+        name: values[0] if len(values) == 1 else values
+        for name, values in headers.items()
+    }
+    return {
+        "protocol": "SIP",
+        "status": status,
+        "error": error,
+        "message_type": "response" if status_code is not None else "request",
+        "start_line": start_line,
+        "method": request_method,
+        "request_uri": request_uri,
+        "status_code": status_code,
+        "reason": reason,
+        "call_id": call_id,
+        "cseq": {"number": cseq_number, "method": cseq_method} if cseq_value else None,
+        "via_branch": _branch(via),
+        "from_uri": _uri(from_value),
+        "to_uri": _uri(to_value),
+        "from_tag": _tag(from_value),
+        "to_tag": _tag(to_value),
+        "expires": expires_value,
+        "event": _header_value(headers, "event"),
+        "content_type": content_type or None,
+        "content_length": content_length,
+        "content_length_missing": content_length_missing,
+        "body_length": len(body),
+        "trailing_data_length": trailing_length,
+        "authorization_present": auth_present,
+        "proxy_authorization_present": proxy_auth_present,
+        "headers": safe_headers,
+        "header_count": len(unfolded),
+        "field_spans": field_spans,
+        "sdp": sdp,
+        "sdp_body_offset": body_start if sdp is not None else None,
+    }
+
+
+def extract_sip_stream_messages(data: bytes, *, max_message_bytes: int = 1024 * 1024) -> dict[str, Any]:
+    """Extract complete SIP messages from a TCP byte stream using Content-Length framing.
+
+    The returned remainder must be retained by the caller for the next TCP segment.
+    This helper does not maintain connection state or perform TCP reassembly.
+    """
+    messages: list[bytes] = []
+    offset = 0
+    error = None
+    while offset < len(data):
+        separator = data.find(b"\r\n\r\n", offset)
+        separator_size = 4
+        if separator < 0:
+            separator = data.find(b"\n\n", offset)
+            separator_size = 2
+        if separator < 0:
+            break
+        header_block = data[offset:separator]
+        if len(header_block) > max_message_bytes:
+            error = "SIP stream header exceeds the message size limit"
+            break
+        length = None
+        for line in header_block.replace(b"\r\n", b"\n").split(b"\n")[1:]:
+            name, sep, value = line.partition(b":")
+            if sep and _COMPACT_HEADERS.get(name.strip().decode("ascii", "ignore").lower(),
+                                             name.strip().decode("ascii", "ignore").lower()) == "content-length":
+                try:
+                    length = int(value.strip())
+                except ValueError:
+                    error = "SIP stream Content-Length is invalid"
+                break
+        if error:
+            break
+        if length is None:
+            error = "SIP over stream requires Content-Length framing"
+            break
+        if length < 0 or length > max_message_bytes:
+            error = "SIP stream Content-Length exceeds the message size limit"
+            break
+        end = separator + separator_size + length
+        if end > len(data):
+            break
+        messages.append(data[offset:end])
+        offset = end
+    return {"messages": messages, "remainder": data[offset:], "error": error}
