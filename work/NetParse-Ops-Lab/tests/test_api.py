@@ -94,6 +94,11 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert 'TCP Operations Analyzer' in page.text
         assert 'id="communicationPanel"' in page.text
         assert 'commSipTcpIncomplete' in page.text
+        assert 'commInitiatorDirection' in page.text
+        assert 'commReliable100rel' in page.text
+        assert 'communicationPrackState' in page.text
+        assert 'dialog_direction' in page.text
+        assert '100rel' in page.text
         assert 'id="communicationScenarioFilter"' in page.text
         assert 'renderCommunication' in page.text
         assert 'id="tcpMode"' in page.text
