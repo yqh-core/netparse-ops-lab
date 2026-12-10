@@ -18,19 +18,15 @@
 
 ## 当前执行顺序（2026-12-11）
 
-**唯一主工作包仍为 DISPATCH-IMS-D1。** 当前 main 基线已合并 PR #43（VoIPmonitor offline runtime）和 PR #46（connected-call media）。HOMER 11 HEP runtime 计划见 [docs/41](41_D1B_HOMER_HEP摄取与查询实测计划.md)，产品化执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)。
+**唯一主工作包仍为 DISPATCH-IMS-D1。** 最新 main HEAD 为 `5cef7c60c2ee52d789930d603f41810cdd4a217a`。产品化执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，HOMER 实测计划和状态见 [docs/41](41_D1B_HOMER_HEP_ingest_query对照计划与验收.md)、[docs/42](42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)。
 
-- PR #44 产品化/项目记忆基线已合并。
-- PR #43 已于 2026-12-11 合并（merge commit b7fb5934d2c9380baca40799889a632eee9365ed）。其 Python 3.10–3.13、TShark 5.0.0 synthetic oracle、VoIPmonitor 2026.11.0 runtime、Project Integrity 和 TCP 基准均通过。
-- PR #46 已于 2026-12-11 合并（merge commit 0e59c7e71525062e1a651f5d1c43682e7bb2481f）。它新增 connected-audio-media 场景。VoIPmonitor 识别 5 CDR、1 connected CDR（4.0 秒）、3 RTP stream rows、2 RTCP nonzero rows；sngrep 对照亦通过。其证据为 synthetic runtime，不是现场音频或终端播放验证。
-- 两个 PR 的 100 MiB 测试均覆盖完整解析/按需报文详情、server-side paging、同 SHA A/B、TCP interval complexity 和高基数反向/乱序输入。parity 均为 true；报告与内存实测数据记录在 GitHub Actions logs。
-- 合并后 main Parser CI、TShark、sngrep、VoIPmonitor 和 Project Integrity 正在复验；以当前 main SHA 的 Actions 为准，不沿用旧 PR HEAD 检查冒充 post-merge。
-- HOMER HEP ingest/query 尚未实际运行。下一步按 docs/41 使用 heplify PCAP replay → HEP → HOMER health/REGISTER/Call-ID search；HOMER 不作为 raw PCAP parser。
-- D1-A 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED；原始认证材料不得进入仓库/CI。
-- D1-C 生产 Decoder 仍 NOT_SELECTED；许可、分发、平台、隐私、资源、timeout/cancel/cleanup 和 fallback 门禁未通过。
-- IMS 知识目录仍为 v1.5.0（20 条：12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
+- PR #43、#46、#47 已合入 main；sngrep / VoIPmonitor / TShark / Python 矩阵 / TCP 10 MiB / Project Integrity 的主线代码门禁已通过。
+- VoIPmonitor synthetic runtime：5 CDR、1 connected CDR（4.0 秒）、3 RTP stream rows、2 RTCP nonzero rows。
+- HOMER 11.0.367 + heplify 2.1.2 在 PR #48 代码 HEAD 的 HEP runtime 已通过：SIP 7、INVITE 200 1、BYE 2、REGISTER 4、RTCP 6。首轮 Parquet flush 未完成，第二次 SQL poll 成功。
+- PR #48 后续状态同步与 main 冲突；HOMER workflow/comparator/tests 已重建到最新 main clean-base 分支，新的精确 HEAD 正在重新执行完整 CI。不能把旧 SHA PASS 迁移给新 SHA。
+- D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED；知识库 12 active 仍 synthetic-only。
 
-下一步：完成当前 main 的 post-merge CI；随后实现 docs/41 的 HOMER 11 HEP ingest/query 独立 runtime slice。D1-A 等待授权现场样本；D1-C 保持 NOT_SELECTED。不要以协议数量代替业务闭环。
+下一步：完成 clean-base HOMER 分支的 Python、TShark、HOMER runtime、TCP benchmark 和 Project Integrity 门禁；合并后回读 main post-merge。之后补 VLAN/SLL2、IPv6/fragment、SCTP/Diameter、多观察点/时钟差/截断语料，再验证 12 条 KB 规则的反例与误报边界。现场 parity 只使用授权脱敏 PCAP。
 
 ## 目录职责
 
