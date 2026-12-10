@@ -2093,6 +2093,26 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     ))
 
     communication_diagnostics = []
+    for report in confirmed_receiver_report_blocks:
+        if report.get("reported_stream_direction") == "target_stream_not_observed":
+            communication_diagnostics.append({
+                "severity": "info", "code": "IMS_MEDIA_RTCP_REPORT_TARGET_NOT_OBSERVED",
+                "confidence": "low",
+                "title": "RTCP Receiver Report references an RTP source SSRC not observed in this capture",
+                "detail": (
+                    "The RR report-block source SSRC "
+                    + str(report.get("report_target_ssrc"))
+                    + " was not found among SDP-confirmed RTP streams in the same effective media negotiation."
+                ),
+                "recommendation": "Check both RTP directions and the capture window around the report; verify whether the source SSRC was active before capture start, changed at an SBC/relay, or was observed at another interface.",
+                "standard": "RFC 3550 §6.4.2; RFC 3264",
+                "evidence": [report.get("frame")] if report.get("frame") is not None else [],
+                "caveats": [
+                    "An RTP source absent from this bounded capture is not proof that the sender stopped transmitting or that packets were lost.",
+                    "The receiver may report an SSRC whose RTP packets occurred before the capture window or on an unobserved path.",
+                    "The finding does not calculate MOS or infer end-user audio quality."
+                ],
+            })
     for incomplete in sctp_reassembly.get("incomplete_messages", [])[:200]:
         status = incomplete.get("status")
         communication_diagnostics.append({
