@@ -8,6 +8,7 @@ from typing import Any
 from .protocols.sip import extract_sip_stream_messages, parse_sip_datagram
 from .protocols.diameter import parse_diameter_messages
 from .stream import analyze_direction
+from .knowledge import enrich_communication_diagnostics
 
 
 def _packet_application(packet) -> dict[str, Any] | None:
@@ -2172,7 +2173,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "Audio payload is not decoded, retained or played.",
             ],
         },
-        "diagnostics": communication_diagnostics[:1000],
+        "diagnostics": enrich_communication_diagnostics(communication_diagnostics[:1000]),
         "capture_caveats": [
             "SIP over TCP is parsed only from bounded, contiguous reassembled runs with valid Content-Length. Incomplete, gapped or conflicting runs are not silently completed; TLS/SIP-TLS on port 5061 remains encrypted.",
             "Classic SCTP DATA B/E fragments are reassembled with TSN ordering, duplicate/conflict/gap checks and bounded resources; I-DATA interleaving remains explicitly unsupported.",
