@@ -20,13 +20,13 @@
 | 工具 | 本轮核实版本 | 主要职责 | 许可证据 | 本项目定位 |
 |---|---|---|---|---|
 | Wireshark/TShark | TShark 5.0.0 固定 CI oracle | 多协议 dissector、逐帧协议树、字段/值/offset；fields、PDML、JSON/EK 输出 | Wireshark 主体 GPLv2，部分组件许可不同 | 固定测试 oracle；可研究外部进程 Adapter；生产未选 |
-| sngrep | 1.10.0 upstream/package version（2026-11-27–30 可见于 Yocto/Homebrew 证据）；GitHub Releases 页面仍显示 1.9.0 为最近 Release | SIP 呼叫列表、ladder、协商 codec、Media Inspector、SIP-free RTP inspection | Homebrew formula 标注 GPL-3.0-or-later WITH cryptsetup-OpenSSL-exception；分发时仍需按具体源码/tag 核验 | UI/工作流参考，不复制代码 |
+| sngrep | v1.10.0 official GitHub Release (2026-11-25; tag commit `3b5a62b27b1851784a9bd8d358828164f46d1793`) | SIP 呼叫列表、ladder、协商 codec、Media Inspector、SIP-free RTP inspection | Upstream tag LICENSE is GPLv3; Homebrew package metadata separately notes cryptsetup-OpenSSL exception | UI/工作流参考，不复制代码 |
 | HOMER | 11.0.369，官方 Build-n-Release workflow #137 成功发布（2026-10-25）；11.0.371 被第三方列为 pre-release，不当作稳定版 | HEP ingest、Writer/Storage/Node/Coordinator、DuckLake/Parquet、查询、多节点 | AGPL-3.0 | 多观察点和数据域模型参考，不复制平台 |
 | VoIPmonitor Sniffer | 2026.11.0，2026-11-06 | SIP/RTP/RTCP/RTCP-XR、媒体腿和质量分析 | GPL-2 / GPL-2.0-or-later；WEB GUI 商业授权 | 媒体质量语义参考，不捆绑 GUI |
 | SIPp | v3.8.0，2026-10-13 | 可编排注册、认证重试、INVITE/100/180/183/200、PRACK、ACK、BYE、媒体场景 | LICENSE.txt 声明主体 GPLv2-or-later；少数字节发送文件有独立许可 | 合成测试发生器，不进入生产解码链 |
 
 **版本核验说明：**
-- sngrep 1.10.0 的版本/源码来源由 Homebrew formula（stable 1.10.0）及 Yocto meta-networking 更新补丁佐证；但 GitHub Releases 页面当前列出的最近正式 Release 仍为 v1.9.0。应固定实际 tag/commit 和构建来源，不把 package version 自动写成 GitHub Release。Homebrew formula 的许可标识为 GPL-3.0-or-later WITH cryptsetup-OpenSSL-exception。
+- sngrep v1.10.0 is an official GitHub Release, published 2026-11-25 at tag commit `3b5a62b27b1851784a9bd8d358828164f46d1793`; upstream tag `LICENSE` is GPLv3. Homebrew formula metadata separately records GPL-3.0-or-later WITH cryptsetup-OpenSSL-exception for its package build.
 - HOMER 官方 release workflow 的 Build-n-Release #137 将 11.0.369 标记为 published/success（2026-10-25），高于先前基线 11.0.367。第三方页面显示 11.0.371 属于 pre-release channel；本轮稳定发布基线按已成功发布的 11.0.369 记录。此前 11.0.390 仍无可复核依据。
 - VoIPmonitor 官方 Download 页面标注 Sniffer stable 2026.11.0；Web GUI 版本与许可不同。
 - SIPp 仓库 license API 元数据返回 NOASSERTION，但 LICENSE.txt 明确声明主体 GPLv2-or-later；对外分发前仍需逐文件核验例外许可和 NOTICE。
@@ -97,7 +97,7 @@
 
 - Wireshark README / license: https://github.com/wireshark/wireshark
 - TShark manual: https://www.wireshark.org/docs/man-pages/tshark.html
-- sngrep v1.10.0: https://github.com/irontec/sngrep/releases/tag/v1.10.0 ; https://github.com/irontec/sngrep/blob/v1.10.0/LICENSE ; https://formulae.brew.sh/formula/sngrep
+- sngrep v1.10.0 official release / source LICENSE: https://github.com/irontec/sngrep/releases/tag/v1.10.0 ; https://github.com/irontec/sngrep/blob/v1.10.0/LICENSE ; Homebrew package metadata: https://formulae.brew.sh/formula/sngrep
 - sngrep LICENSE: https://github.com/irontec/sngrep/blob/master/LICENSE
 - HOMER 11.0.367: https://github.com/sipcapture/homer/actions/workflows/release.yml
 - HOMER 11 README / architecture / AGPL-3.0: https://github.com/sipcapture/homer/tree/homer11
