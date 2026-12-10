@@ -6,11 +6,13 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 
 ## Current status — 2026-12-11
 
-- **Product baseline:** v0.3.1 local Preview; no production release is claimed.
-- **Current work package:** DISPATCH-IMS-D1. See the [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and the [HOMER HEP runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md).
-- **Mature-tool evidence:** sngrep 1.10.0 offline SIP ladder/Dialog comparison is merged. PR #43 has Python 3.10–3.13, TShark 5.0.0 synthetic oracle and VoIPmonitor 2026.11.0 runtime checks green; its TCP 10 MiB benchmark remains in progress.
-- **PR #46 connected-call scenario:** Python 3.10–3.13, TShark oracle, sngrep, VoIPmonitor runtime and Project Integrity checks passed. VoIPmonitor found 5 CDR rows, 1 connected CDR with 4.0 seconds connected duration, 3 RTP stream rows and 2 RTCP nonzero rows. Its TCP 10 MiB benchmark remains in progress. PR #46 is stacked on PR #43 and must merge after it.
-- **HOMER:** HEP ingest/query runtime comparison has not yet run. The planned path replays synthetic PCAP through heplify into HOMER HEP ingest and validates REGISTER/Call-ID searches; HOMER is not treated as a raw-PCAP parser.
+- **Product baseline:** v0.3.1 local Preview; no production release is claimed. Current main state is authoritative.
+- **Current work package:** DISPATCH-IMS-D1. See the [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and [HOMER HEP runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md).
+- **Merged mature-tool comparisons:** sngrep 1.10.0 SIP ladder/Dialog; VoIPmonitor Sniffer 2026.11.0 CDR/RTP/RTCP; TShark 5.0.0 synthetic field oracle.
+- **PR #43:** merged at b7fb5934d2c9380baca40799889a632eee9365ed. Python 3.10–3.13, TShark, VoIPmonitor, Project Integrity and TCP/scale gates passed.
+- **PR #46:** merged at 0e59c7e71525062e1a651f5d1c43682e7bb2481f. Added the sustained connected-audio synthetic scenario and a mandatory connected CDR count. VoIPmonitor found 5 CDRs, 1 connected CDR with 4.0 s duration, 3 RTP stream rows and 2 RTCP nonzero rows; sngrep and TShark checks also passed.
+- **TCP/scale evidence:** both PRs completed 100 MiB on-demand details, server-side paging, same-SHA A/B and high-cardinality interval tests with parity true. Post-merge main CI is being re-verified against the current main SHA.
+- **HOMER:** HEP ingest/query runtime comparison has not yet run. The next task is to replay synthetic PCAP through heplify into HOMER HEP ingest and verify REGISTER / Call-ID queries; HOMER is not a raw-PCAP parser.
 - **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked.
 - **D1-C:** production decoder is NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancellation/cleanup and fallback gates.
 - **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
@@ -18,10 +20,10 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 
 ## Wired-dispatch architecture and handoff
 
-- [Productization and implementation baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
-- [HOMER HEP ingest/query runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
-- [2026-12-11 market/tool/operator evidence refresh](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
-- [D1-B tool comparison plan and protocol coverage gaps](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
+- [Productization and execution baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
+- [HOMER 11 HEP ingest/query runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
+- [2026-12-11 research update](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
+- [D1-B tool comparison plan](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
 - [Troubleshooting knowledge base and risk model](docs/27_通信运维故障知识库与风险诊断规范.md)
 - [Protocol matrix and staged acceptance](docs/28_有线调度协议分析矩阵与验收计划.md)
 - [Project state](PROJECT_STATE.json) · [Engineering console](docs/11_长期研发总控台.md)
