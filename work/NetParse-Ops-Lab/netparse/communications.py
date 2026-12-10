@@ -1152,6 +1152,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 if duplicate is not None:
                     negotiation["duplicate_of"] = duplicate["negotiation_id"]
                     negotiation["status"] = "repeated_answer_same_sdp_version"
+                    negotiation["_answer_media_signature"] = answer_sdp.get("media", [])
                     sdp_negotiations.append(negotiation)
                     continue
                 sdp_negotiations.append(negotiation)
@@ -1728,6 +1729,18 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     rtp_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     media_direction_counts: dict[tuple[Any, ...], Counter[tuple[Any, ...]]] = defaultdict(Counter)
     confirmed_rtp = 0
+
+    def effective_contracts_at(timestamp: float) -> list[dict[str, Any]]:
+        return [
+            contract for contract in effective_media_contracts
+            if contract.get("active")
+            and timestamp >= contract["effective_from"]
+            and (
+                contract.get("effective_until") is None
+                or timestamp < contract["effective_until"]
+            )
+        ]
+
     for item in rtp_candidates:
         item["application"].setdefault("rtp_confirmed_by_sdp", False)
         item["application"].setdefault("rtcp_confirmed_by_sdp", False)
@@ -1739,27 +1752,39 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             (item.get("dst_ip"), item.get("dst_port")),
         }
         payload_type = rtp.get("payload_type")
+        timestamp = float(item.get("timestamp", 0.0))
         matched = [
-            section for section in media_sections
-            if section["rtp_endpoint"] in endpoints
-            and (not section["payload_types"] or payload_type in section["payload_types"])
+            contract for contract in effective_contracts_at(timestamp)
+            if endpoints.intersection(set(contract.get("rtp_endpoints", [])))
+            and (not contract.get("payload_types") or payload_type in contract["payload_types"])
         ]
-        logical_matches = {
-            (section["call_id"], section["media_index"], section["mid"], section["media"]): section
-            for section in matched
+        unique_matches = {
+            contract["negotiation_id"]: contract for contract in matched
         }
-        if len(logical_matches) == 1:
-            matched_section = max(logical_matches.values(), key=lambda section: section["revision_index"])
-            mapped_codec = matched_section["rtpmap"].get(payload_type)
-            static_codec = {0: "PCMU", 3: "GSM", 4: "G723", 5: "DVI4-8000", 8: "PCMA", 9: "G722", 18: "G729"}.get(payload_type)
+        if len(unique_matches) == 1:
+            matched_contract = next(iter(unique_matches.values()))
+            mapped_codec = (
+                matched_contract.get("answer_rtpmap", {}).get(payload_type)
+                or matched_contract.get("offer_rtpmap", {}).get(payload_type)
+                or {}
+            )
+            static_codec = {
+                0: "PCMU", 3: "GSM", 4: "G723", 5: "DVI4-8000",
+                8: "PCMA", 9: "G722", 18: "G729",
+            }.get(payload_type)
             item["application"]["rtp_confirmed_by_sdp"] = True
             item["application"]["media_match"] = {
-                "sdp_frame": matched_section["sdp_frame"],
-                "media_index": matched_section["media_index"],
-                "mid": matched_section["mid"],
-                "call_id": matched_section["call_id"],
-                "codec": (mapped_codec or {}).get("encoding") or static_codec,
-                "clock_rate": (mapped_codec or {}).get("clock_rate") or (8000 if static_codec else None),
+                "negotiation_id": matched_contract["negotiation_id"],
+                "offer_frame": matched_contract["offer_frame"],
+                "answer_frame": matched_contract["answer_frame"],
+                "effective_from": matched_contract["effective_from"],
+                "effective_until": matched_contract["effective_until"],
+                "media_index": matched_contract["media_index"],
+                "mid": matched_contract["mid"],
+                "call_id": matched_contract["call_id"],
+                "dialog_tags": matched_contract["dialog_tags"],
+                "codec": mapped_codec.get("encoding") or static_codec,
+                "clock_rate": mapped_codec.get("clock_rate") or (8000 if static_codec else None),
             }
             confirmed_rtp += 1
             item["application"]["rtp_classification"] = "RTP"
@@ -1769,18 +1794,26 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     if label in packet.protocol_stack:
                         packet.protocol_stack[packet.protocol_stack.index(label)] = "RTP"
             key = (
-                matched_section["call_id"], matched_section["media_index"], matched_section["mid"],
+                matched_contract["call_id"], matched_contract["negotiation_id"],
+                matched_contract["media_index"], matched_contract["mid"],
                 item.get("src_ip"), item.get("src_port"), item.get("dst_ip"), item.get("dst_port"),
                 rtp.get("ssrc"), payload_type,
             )
             rtp_groups[key].append(item)
-            matched_key = (matched_section["call_id"], matched_section["media_index"], matched_section["mid"])
+            matched_key = (
+                matched_contract["call_id"], matched_contract["negotiation_id"],
+                matched_contract["media_index"], matched_contract["mid"],
+            )
             media_direction_counts[matched_key][(
                 item.get("src_ip"), item.get("src_port"), item.get("dst_ip"), item.get("dst_port")
             )] += 1
         else:
             item["application"]["rtp_confirmed_by_sdp"] = False
             item["application"]["rtp_classification"] = "RTP candidate"
+            item["application"]["sdp_match_status"] = (
+                "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
+                else "no_effective_sdp_contract_at_packet_time"
+            )
 
     rtcp_type_counts: Counter[str] = Counter()
     confirmed_rtcp_type_counts: Counter[str] = Counter()
@@ -1799,18 +1832,32 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             (item.get("src_ip"), item.get("src_port")),
             (item.get("dst_ip"), item.get("dst_port")),
         }
-        matched = [
-            section for section in media_sections
-            if section["rtcp_endpoint"] in endpoints
-            or (section["rtcp_mux"] and section["rtp_endpoint"] in endpoints)
-        ]
-        logical_matches = {
-            (section["call_id"], section["media_index"], section["mid"], section["media"]): section
-            for section in matched
+        timestamp = float(item.get("timestamp", 0.0))
+        matched = []
+        for contract in effective_contracts_at(timestamp):
+            expected_rtcp_endpoints = set(contract.get("rtcp_endpoints", []))
+            if contract.get("rtcp_mux"):
+                expected_rtcp_endpoints.update(contract.get("rtp_endpoints", []))
+            if endpoints.intersection(expected_rtcp_endpoints):
+                matched.append(contract)
+        unique_matches = {
+            contract["negotiation_id"]: contract for contract in matched
         }
-        if len(logical_matches) == 1:
+        if len(unique_matches) == 1:
+            matched_contract = next(iter(unique_matches.values()))
             item["application"]["rtcp_confirmed_by_sdp"] = True
             item["application"]["rtcp_classification"] = "RTCP"
+            item["application"]["media_match"] = {
+                "negotiation_id": matched_contract["negotiation_id"],
+                "offer_frame": matched_contract["offer_frame"],
+                "answer_frame": matched_contract["answer_frame"],
+                "effective_from": matched_contract["effective_from"],
+                "effective_until": matched_contract["effective_until"],
+                "media_index": matched_contract["media_index"],
+                "mid": matched_contract["mid"],
+                "call_id": matched_contract["call_id"],
+                "dialog_tags": matched_contract["dialog_tags"],
+            }
             confirmed_rtcp += 1
             packet = next((p for p in packets if p.index == item["frame"]), None)
             if packet is not None:
@@ -1820,6 +1867,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         else:
             item["application"]["rtcp_confirmed_by_sdp"] = False
             item["application"]["rtcp_classification"] = "RTCP candidate"
+            item["application"]["sdp_match_status"] = (
+                "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
+                else "no_effective_sdp_contract_at_packet_time"
+            )
         for rtcp_packet in rtcp.get("packets", []):
             name = rtcp_packet.get("name", "unknown")
             rtcp_type_counts[name] += 1
@@ -2345,7 +2396,16 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         "sdp": {
             "revision_count": len(sdp_revisions),
             "media_section_count": len(media_sections),
+            "negotiation_count": sum(1 for item in sdp_negotiations if item.get("duplicate_of") is None),
+            "effective_media_contract_count": len(effective_media_contracts),
+            "pending_negotiation_count": len(pending_sdp_negotiations),
             "revisions": sdp_revisions[:1000],
+            "negotiations": sdp_negotiations[:1000],
+            "pending_negotiations": pending_sdp_negotiations[:1000],
+            "effective_media_contracts": [
+                {k: v for k, v in contract.items()}
+                for contract in effective_media_contracts[:2000]
+            ],
             "media_sections": [
                 {k: v for k, v in section.items() if k not in {"rtp_endpoint", "rtcp_endpoint"}}
                 for section in media_sections[:2000]
