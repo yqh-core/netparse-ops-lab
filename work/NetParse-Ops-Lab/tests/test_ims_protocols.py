@@ -1943,3 +1943,55 @@ def test_sdp_answer_without_common_payload_type_does_not_activate_media():
     assert communication["media"]["rtp_candidate_packets"] == 1
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert communication["media"]["rtp_flow_count"] == 0
+
+
+def test_non_2xx_invite_ack_uses_original_branch_and_is_distinct_from_2xx_ack():
+    call_id = "non-2xx-ack-lifecycle"
+    branch = "z9hG4bK-non2xx"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 7 INVITE",
+    ])
+    busy = _sip("SIP/2.0 486 Busy Here", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 7 INVITE",
+    ])
+    non_2xx_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 7 ACK",
+    ])
+
+    def analyze(include_ack: bool):
+        frames = [
+            _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+            _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, busy),
+        ]
+        if include_ack:
+            frames.append(_udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, non_2xx_ack))
+        return analyze_capture(_pcap(frames))
+
+    with_ack = analyze(include_ack=True)["communication_analysis"]
+    dialog = with_ack["calls"]["groups"][0]["dialogs"][0]
+    assert dialog["state"] == "failed_or_rejected_observed"
+    assert dialog["non_2xx_ack"]["status"] == "ack_observed"
+    assert dialog["non_2xx_ack"]["final_response_frames"] == [2]
+    assert dialog["non_2xx_ack"]["ack_frames"] == [3]
+    assert "IMS_CALL_NON_2XX_ACK_NOT_OBSERVED" not in {
+        item["code"] for item in with_ack["diagnostics"]
+    }
+
+    without_ack = analyze(include_ack=False)["communication_analysis"]
+    dialog_missing = without_ack["calls"]["groups"][0]["dialogs"][0]
+    assert dialog_missing["non_2xx_ack"]["status"] == "ack_not_observed"
+    assert dialog_missing["non_2xx_ack"]["missing_response_frames"] == [2]
+    finding = next(
+        item for item in without_ack["diagnostics"]
+        if item["code"] == "IMS_CALL_NON_2XX_ACK_NOT_OBSERVED"
+    )
+    assert finding["severity"] == "warning"
+    assert finding["confidence"] == "medium"
+    assert finding["knowledge"]["rule_id"] == "SIP-CALL-001"
+    assert finding["knowledge"]["validation_status"] == "synthetic_regression_only"
