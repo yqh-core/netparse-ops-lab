@@ -8,6 +8,8 @@ from netparse.decoder import decode_packet
 from netparse.models import CapturePacket
 from netparse.pcap import read_capture
 from netparse.protocols.rtcp import parse_rtcp_compound
+from netparse.protocols.sctp import parse_sctp_packet
+from netparse.protocols.diameter import parse_diameter_message
 from netparse.protocols.rtp import parse_rtp_packet
 from netparse.protocols.sdp import parse_sdp
 from netparse.protocols.sip import extract_sip_stream_messages, parse_sip_datagram
@@ -274,6 +276,7 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
     assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 1
     assert communication["media"]["rtcp_packet_type_counts"] == {"SR": 1, "SDES": 1}
     assert communication["calls"]["groups"][0]["state"] == "released_observed"
+    assert communication["calls"]["groups"][0]["dialogs"][0]["state"] == "released_observed"
     assert report["protocol_counts"]["SIP"] == 9
     assert report["protocol_counts"]["SDP"] == 2
     assert report["protocol_counts"]["RTP"] == 2
@@ -293,3 +296,107 @@ def test_sip_application_facts_survive_on_demand_packet_compaction():
     report = analyze_capture(capture, packet_detail_mode="on_demand")
     assert report["communication_analysis"]["sip"]["message_count"] == 1
     assert report["packets"][0]["application"]["protocol"] == "SIP"
+
+
+
+def _diameter(app_id: int, command: int, request: bool, hop: int, avps: list[bytes]) -> bytes:
+    body = b"".join(avps)
+    length = 20 + len(body)
+    flags = 0x80 if request else 0
+    return bytes([1]) + length.to_bytes(3, "big") + bytes([flags]) + command.to_bytes(3, "big") + (
+        app_id.to_bytes(4, "big") + hop.to_bytes(4, "big") + (0xABCDEF01).to_bytes(4, "big") + body
+    )
+
+
+def _avp(code: int, value: bytes, flags: int = 0x40, vendor_id: int | None = None) -> bytes:
+    header_length = 12 if vendor_id is not None else 8
+    length = header_length + len(value)
+    header = code.to_bytes(4, "big") + bytes([flags | (0x80 if vendor_id is not None else 0)]) + length.to_bytes(3, "big")
+    if vendor_id is not None:
+        header += vendor_id.to_bytes(4, "big")
+    raw = header + value
+    return raw + bytes((-len(raw)) % 4)
+
+
+def _sctp_frame(src_ip: str, dst_ip: str, src_port: int, dst_port: int, user_data: bytes,
+                ppid: int = 46, flags: int = 0x03) -> bytes:
+    data_length = 16 + len(user_data)
+    chunk = bytes([0, flags]) + data_length.to_bytes(2, "big") + (
+        (100).to_bytes(4, "big") + (1).to_bytes(2, "big") + (1).to_bytes(2, "big")
+        + ppid.to_bytes(4, "big") + user_data
+    )
+    chunk += bytes((-len(chunk)) % 4)
+    sctp = src_port.to_bytes(2, "big") + dst_port.to_bytes(2, "big") + (
+        (0x11223344).to_bytes(4, "big") + bytes(4) + chunk
+    )
+    src = ipaddress.ip_address(src_ip).packed
+    dst = ipaddress.ip_address(dst_ip).packed
+    total_length = 20 + len(sctp)
+    ip = struct.pack("!BBHHHBBH4s4s", 0x45, 0, total_length, 2, 0x4000, 64, 132, 0, src, dst) + sctp
+    sll2 = struct.pack("!HHIHBB8s", 0x0800, 0, 4, 1, 0, 6, bytes.fromhex("0011223344550000"))
+    return sll2 + ip
+
+
+def test_diameter_message_parses_command_and_avp_metadata_without_values():
+    private_value = b"subscriber-number-1001"
+    avps = [
+        _avp(264, b"hss.example"),
+        _avp(296, b"ims.example"),
+        _avp(1, private_value),
+        _avp(268, (2001).to_bytes(4, "big")),
+    ]
+    message = _diameter(16777216, 300, True, 0x12345678, avps)
+    parsed = parse_diameter_message(message)
+    assert parsed is not None
+    assert parsed["status"] == "ok"
+    assert parsed["request"] is True
+    assert parsed["command_name"] == "UAR/UAA"
+    assert parsed["application_id"] == 16777216
+    assert parsed["result_codes"] == [2001]
+    assert {item["name"] for item in parsed["avps"]} >= {"Origin-Host", "Origin-Realm", "User-Name", "Result-Code"}
+    assert private_value.decode() not in repr(parsed)
+
+
+def test_sctp_data_chunk_and_diameter_cx_transaction_are_exposed():
+    app_id = 16777216
+    request = _diameter(app_id, 300, True, 0x01020304, [
+        _avp(264, b"icscf.example"), _avp(1, b"private-subscriber"),
+    ])
+    answer = _diameter(app_id, 300, False, 0x01020304, [
+        _avp(264, b"hss.example"), _avp(268, (2001).to_bytes(4, "big")),
+    ])
+    capture = _pcap([
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, request),
+        _sctp_frame("10.0.0.2", "10.0.0.1", 3868, 3868, answer),
+    ])
+    report = analyze_capture(capture, filename="diameter-cx.pcap")
+    communication = report["communication_analysis"]
+    assert report["protocol_counts"]["SCTP"] == 2
+    assert report["protocol_counts"]["Diameter"] == 2
+    assert communication["sctp"]["packet_count"] == 2
+    assert communication["diameter"]["message_count"] == 2
+    assert communication["diameter"]["command_counts"] == {"UAR/UAA": 2}
+    transaction = communication["diameter"]["transactions"][0]
+    assert transaction["state"] == "answered_observed"
+    assert transaction["result_codes"] == [2001]
+    assert "User-Name" in transaction["avp_names"]
+    assert "private-subscriber" not in repr(communication)
+
+
+def test_sctp_data_fragment_is_not_misdecoded_as_complete_diameter():
+    diameter = _diameter(16777216, 300, True, 7, [_avp(264, b"hss.example")])
+    frame = _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, diameter[:24], flags=0x02)
+    parsed = parse_sctp_packet(read_capture(_pcap([frame]))[0].data[14 + 20:])
+    assert parsed is not None
+    assert parsed["chunks"][0]["status"] == "fragment"
+    assert parsed["chunks"][0]["diameter_status"] == "reassembly-required"
+    assert "diameter" not in parsed["chunks"][0]
+
+
+def test_sdp_field_spans_keep_exact_crlf_offsets():
+    sdp = _sdp("10.0.0.1", 40000).encode("ascii")
+    parsed = parse_sdp(sdp)
+    for span in parsed["field_spans"]:
+        offset = span["byte_offset"]
+        raw = span["raw_line"].encode("ascii")
+        assert sdp[offset:offset + len(raw)] == raw
