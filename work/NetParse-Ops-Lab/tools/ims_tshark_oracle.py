@@ -24,6 +24,11 @@ FIELD_CANDIDATES = (
     "sip.Status-Code",
     "sip.CSeq.seq",
     "sip.CSeq.method",
+    "sdp.media.media",
+    "sdp.media.port",
+    "sdp.media.proto",
+    "sdp.media.format",
+    "sdp.connection_info.address_type",
     "rtp.ssrc",
     "rtp.seq",
     "rtp.p_type",
@@ -137,6 +142,11 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     rtp = app.get("rtp") or {}
     rtcp = app.get("rtcp") or {}
     sctp = app.get("sctp") or {}
+    sdp = message.get("sdp") or {}
+    media_sections = sdp.get("media") or []
+    media = media_sections[0] if media_sections else {}
+    connection = media.get("connection") or sdp.get("connection") or {}
+    payload_types = media.get("payload_types") or []
     diameter_entries = app.get("diameter_messages") or []
     diameter = (diameter_entries[0].get("message") or {}) if diameter_entries else {}
 
@@ -145,6 +155,11 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
         "sip.Status-Code": message.get("status_code"),
         "sip.CSeq.seq": (message.get("cseq") or {}).get("number"),
         "sip.CSeq.method": (message.get("cseq") or {}).get("method"),
+        "sdp.media.media": media.get("media"),
+        "sdp.media.port": media.get("port"),
+        "sdp.media.proto": media.get("protocol"),
+        "sdp.media.format": payload_types[0] if payload_types else None,
+        "sdp.connection_info.address_type": connection.get("address_type"),
         "rtp.ssrc": rtp.get("ssrc"),
         "rtp.seq": rtp.get("sequence_number"),
         "rtp.p_type": rtp.get("payload_type"),
