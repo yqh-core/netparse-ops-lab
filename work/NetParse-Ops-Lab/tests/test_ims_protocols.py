@@ -2832,3 +2832,131 @@ def test_invite_sdp_preview_and_reliable_answer_are_scoped_per_forked_dialog():
         "callee-a": "prack_2xx_observed",
         "callee-b": "prack_2xx_observed",
     }
+
+
+def test_in_dialog_reinvite_reliable_183_is_not_classified_as_early_media():
+    call_id = "reinvite-183-not-early-media"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+
+    initial_invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-initial",
+        caller, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    initial_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-initial",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    initial_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-initial-ack",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+
+    reinvite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-update",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 10, 2))
+    reinvite_183 = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-update",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 INVITE",
+        "Require: 100rel", "RSeq: 901", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 20, 2))
+    prack = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-prack",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 3 PRACK",
+        "RAck: 901 2 INVITE",
+    ])
+    prack_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-prack",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 3 PRACK",
+    ])
+    reinvite_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-update",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 INVITE",
+    ])
+    reinvite_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reinvite-update-ack",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 ACK",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, initial_invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, initial_ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, initial_ack),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, reinvite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reinvite_183),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_ok),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reinvite_ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, reinvite_ack),
+    ]))["communication_analysis"]
+
+    negotiations = communication["sdp"]["negotiations"]
+    initial = next(item for item in negotiations if item["cseq_number"] == 1)
+    update = next(item for item in negotiations if item["cseq_number"] == 2)
+    assert initial["early_media"] is False
+    assert update["exchange_type"] == "invite_offer_reliable_provisional_answer"
+    assert update["answer_frame"] == 5
+    assert update["early_media"] is False
+
+    contracts = communication["sdp"]["effective_media_contracts"]
+    update_contract = next(item for item in contracts if item["cseq_number"] == 2)
+    assert update_contract["early_media"] is False
+
+    dialog = communication["calls"]["groups"][0]["dialogs"][0]
+    assert dialog["reliable_provisional_responses"][0]["state"] == "prack_2xx_observed"
+    assert dialog["early_media"]["state"] == "not_observed"
+
+
+def test_in_dialog_update_offer_answer_is_a_separate_non_early_media_negotiation():
+    call_id = "in-dialog-update-offer-answer"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-update-initial",
+        caller, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    invite_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-update-initial",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-update-initial-ack",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    update_offer = _sip("UPDATE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-update-request",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 UPDATE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 42000, 10, 2))
+    update_answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-update-request",
+        caller, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 UPDATE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 52000, 20, 2))
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, invite_ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, update_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, update_answer),
+    ]))["communication_analysis"]
+
+    update = next(item for item in communication["sdp"]["negotiations"]
+                  if item["offer_method"] == "UPDATE")
+    assert update["exchange_type"] == "same_transaction"
+    assert update["offer_frame"] == 4
+    assert update["answer_frame"] == 5
+    assert update["early_media"] is False
+    update_contract = next(item for item in communication["sdp"]["effective_media_contracts"]
+                            if item["method"] == "UPDATE")
+    assert update_contract["active"] is True
+    assert update_contract["early_media"] is False

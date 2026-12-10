@@ -1189,6 +1189,27 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             tuple(media_signatures),
         )
 
+    # Only the original initial INVITE Dialog exchange can create early media.
+    # A later in-dialog re-INVITE may also receive 183/100rel, but that is not
+    # pre-answer media and must not be presented as early media.
+    initial_invite_cseq_by_call: dict[str, int] = {}
+    initial_invites = sorted(
+        (
+            message for message in sip_messages
+            if message.get("message_type") == "request"
+            and message.get("method") == "INVITE"
+            and not message.get("to_tag")
+            and message.get("call_id")
+            and (message.get("cseq") or {}).get("number") is not None
+        ),
+        key=lambda item: (item.get("timestamp", 0.0), item.get("frame", 0)),
+    )
+    for initial_invite in initial_invites:
+        initial_invite_cseq_by_call.setdefault(
+            str(initial_invite["call_id"]),
+            int(initial_invite["cseq"]["number"]),
+        )
+
     for tx_key, tx_group in transactions_by_key.items():
         tx_group.sort(key=lambda item: (item["timestamp"], item["frame"]))
         request_sdp_messages = [
@@ -1439,6 +1460,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                                 "rseq": matched_provisional.get("rseq"),
                                 "invite_cseq": (matched_provisional.get("cseq") or {}).get("number"),
                                 "prior_invite_negotiation_id": prior_invite_answer.get("negotiation_id"),
+                                "early_media": bool(prior_invite_answer.get("early_media")),
                             }
                             continue
 
@@ -1583,17 +1605,27 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 if answer_message.get("message_type") == "request"
                 else answer_message.get("to_tag")
             )
-            early_media = (
-                exchange_type == "pattern_5_prack_offer_200_prack_answer"
-                or any(
-                    message.get("message_type") == "response"
-                    and message.get("status_code") is not None
-                    and 101 <= message["status_code"] < 200
-                    for message in (offer_message, answer_message)
-                )
-            )
             prack_offer_context = prack_offer_contexts.get(offer_message["frame"], {})
             offer_method = (offer_message.get("cseq") or {}).get("method") or offer_message.get("method")
+            initial_invite_cseq = initial_invite_cseq_by_call.get(str(tx_key[0]))
+            offer_cseq_number = (offer_message.get("cseq") or {}).get("number")
+            belongs_to_initial_invite = (
+                offer_method == "INVITE"
+                and initial_invite_cseq is not None
+                and offer_cseq_number == initial_invite_cseq
+            )
+            if exchange_type == "pattern_5_prack_offer_200_prack_answer":
+                early_media = bool(prack_offer_context.get("early_media"))
+            else:
+                early_media = bool(
+                    belongs_to_initial_invite
+                    and any(
+                        message.get("message_type") == "response"
+                        and message.get("status_code") is not None
+                        and 101 <= message["status_code"] < 200
+                        for message in (offer_message, answer_message)
+                    )
+                )
             answer_method = (answer_message.get("cseq") or {}).get("method") or answer_message.get("method")
             dialog_tags = sorted({
                 tag for tag in (

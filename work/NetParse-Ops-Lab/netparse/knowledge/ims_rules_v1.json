@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "catalog_id": "wired_dispatch_ims",
-  "catalog_version": "1.0.0",
+  "catalog_version": "1.1.0",
   "updated_at": "2026-12-10",
-  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings.",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation.",
   "impact_model": {
     "business_severity": [
       "critical",
