@@ -176,6 +176,19 @@ def analyze_capture(
     communication_analysis = build_communication_report(
         parsed, sessions=sessions, tcp_mode=tcp_mode,
     )
+    # SCTP DATA bytes are needed transiently for association-level reassembly,
+    # but must never be serialized inside packet.application or UI/API summaries.
+    for packet in parsed:
+        application = getattr(packet, "application", None)
+        if not isinstance(application, dict):
+            continue
+        sctp = application.get("sctp")
+        if not isinstance(sctp, dict):
+            continue
+        for chunk in sctp.get("chunks", []):
+            if isinstance(chunk, dict):
+                chunk.pop("user_data", None)
+                chunk.pop("payload_bytes", None)
     if packet_detail_mode == "on_demand":
         # Stream/session/application analysis is complete. Release retained payload
         # bytes before packet-summary projection; facts have no field tree or previews.
