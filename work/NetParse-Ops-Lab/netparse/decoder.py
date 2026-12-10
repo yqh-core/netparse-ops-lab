@@ -416,8 +416,9 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
                                   abs_off + diameter_offset + 12, 32,
                                   payload[diameter_offset + 12:diameter_offset + 16],
                                   diameter.get("hop_by_hop"), spec="RFC 6733")
-            # Raw SCTP user data is used only for the decoder and is never serialized.
-            chunk.pop("user_data", None)
+            # Keep DATA bytes only within the in-process analysis lifecycle.
+            # communications.py consumes them for TSN/stream reassembly; service.py
+            # removes them before any report or API projection is serialized.
         out.application = {
             "protocol": "SCTP",
             "sctp": sctp,
