@@ -1474,6 +1474,9 @@ def test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated():
     assert dialog_timeline[4]["reliable_100rel"] is True
     assert dialog_timeline[4]["rseq"] == 3456
     assert dialog_timeline[5]["rack"] == {"rseq": 3456, "cseq": 1, "method": "INVITE"}
+    call_timeline = {event["frame"]: event for event in call["timeline"]}
+    assert call_timeline[4]["dialog_direction"] == "responder_to_initiator"
+    assert call_timeline[5]["dialog_direction"] == "initiator_to_responder"
     assert [event["dialog_direction"] for event in dialog["timeline"] if event["message"] in {"INVITE", "SIP/180 Ringing", "SIP/183 Session Progress", "PRACK", "ACK"}] == [
         "initiator_to_responder", "responder_to_initiator", "responder_to_initiator",
         "initiator_to_responder", "initiator_to_responder",
