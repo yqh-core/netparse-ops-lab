@@ -18,8 +18,8 @@
 **基础版本：v0.3.1 Preview；当前主线：有线调度 IMS 多协议分析 POC。** v0.3.1 是现有 TCP 工具基线，不代表当前多协议能力已全部发布。Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL。
 
 - TCP/PCAP 基础：保留现有 TCP 字段、会话/重组、资源限制、文件流式读取、服务端分页和证据跳转能力。
-- 有线调度方向：已完成现场 PCAP 复盘、协议清单、总体架构、协议矩阵和首批故障知识库规范；当前处于 D1 成熟解码器对照与统一数据契约阶段。
-- PR #23 是多协议 POC，不是生产解析器完成证明；SIP 生命周期、SDP 多版本、RTP/RTCP 质量模型、Diameter 业务关联、现场独立对拍和知识规则测试仍须逐项验收。
+- 有线调度方向：现场复盘、L0–L7 总体架构、协议矩阵、知识库规范和 IMS 多协议 POC 已形成；PR #30 是唯一 clean integration candidate，代码 HEAD 968d 的 Gate 0 检查已通过，文档同步新 HEAD 还须复验。
+- PR #30 是 POC 集成，不是生产解析器完成证明；授权现场字段/帧/偏移 parity、成熟工具语义对照、Decoder Adapter 许可/部署 ADR 和逐条知识规则现场验证仍未完成。
 - 原始现场 PCAP 含认证材料和 SNMP community，不提交公开仓库或公共 CI。不得把无 RR/XR 的 RTP 统计解释为接收端丢包、jitter 或 MOS。
 - 当前没有正式安装包或公网托管服务；本地 Preview 不应暴露到公网。
 
