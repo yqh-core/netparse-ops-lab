@@ -3111,6 +3111,7 @@ def test_491_glare_finding_has_chinese_and_english_operator_copy_in_the_ui():
     assert "Session media update encountered offer glare (SIP 491)" in html
     assert "The 491 is the final response to this update request, not an SDP Answer." in html
     assert "不要把 491 直接当作编解码或 RTP 路径故障。" in html
+    assert "code==='IMS_SDP_OFFER_REJECTED_491_GLARE'" in html
 
 
 def test_sip_session_timer_422_min_se_retry_is_linked_by_call_id_method_cseq_and_dialog():
@@ -3251,3 +3252,34 @@ def test_sip_422_session_timer_guidance_has_chinese_and_english_operator_copy():
     assert "会话定时器协商收到 422，需核对 Min-SE" in html
     assert "Session timer negotiation received 422; inspect Min-SE" in html
     assert "A 422 is a valid session-timer response, not by itself proof that a call failed" in html
+
+
+def test_491_glare_response_with_reversed_dialog_tags_is_not_correlated():
+    call_id = "update-491-wrong-dialog"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>"
+    branch = "z9hG4bK-update-491-wrong-dialog"
+
+    offer = _sip("UPDATE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee + ";tag=callee", f"Call-ID: {call_id}",
+        "CSeq: 9 UPDATE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 43000, 10, 9))
+    wrong_dialog_491 = _sip("SIP/2.0 491 Request Pending", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        "From: <sip:callee@example.invalid>;tag=callee",
+        "To: <sip:caller@example.invalid>;tag=caller",
+        f"Call-ID: {call_id}", "CSeq: 9 UPDATE",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, wrong_dialog_491),
+    ]))["communication_analysis"]
+
+    assert not any(item["status"] == "offer_answer_rejected_491_glare"
+                   for item in communication["sdp"]["pending_negotiations"])
+    assert "IMS_SDP_OFFER_REJECTED_491_GLARE" not in {
+        item["code"] for item in communication["diagnostics"]
+    }
+    assert communication["sdp"]["effective_media_contract_count"] == 0

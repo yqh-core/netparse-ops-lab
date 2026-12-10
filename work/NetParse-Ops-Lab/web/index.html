@@ -198,7 +198,7 @@ function renderCommunication(){
   const scenario=$('communicationScenarioFilter')?.value||'all';
   const ds=(item.communication.diagnostics||[]).filter(function(finding){
    const code=finding.code||'';
-   return scenario==='all'||(scenario==='registration'&&code.indexOf('IMS_REGISTER')===0)||(scenario==='call'&&code.indexOf('IMS_CALL')===0)||(scenario==='media'&&code.indexOf('IMS_MEDIA')===0)||(scenario==='diameter'&&code.indexOf('IMS_DIAMETER')===0);
+   return scenario==='all'||(scenario==='registration'&&code.indexOf('IMS_REGISTER')===0)||(scenario==='call'&&(code.indexOf('IMS_CALL')===0||code==='IMS_SDP_OFFER_REJECTED_491_GLARE'))||(scenario==='media'&&code.indexOf('IMS_MEDIA')===0)||(scenario==='diameter'&&code.indexOf('IMS_DIAMETER')===0);
   }),index=item.index;
   return '<div class="comm-box"><h3>'+esc(t('commDiag'))+'</h3>'+(ds.length?'<div class="comm-findings">'+ds.slice(0,40).map(function(finding){
     const kb=finding.knowledge||{};
