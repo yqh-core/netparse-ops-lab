@@ -1827,3 +1827,65 @@ def test_media_only_rtp_candidates_are_visible_without_fabricating_sdp_associati
     )
     assert unlinked_finding["knowledge"]["rule_id"] == "RTP-FLOW-001"
     assert unlinked_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
+
+
+def test_rtcp_reporter_and_target_ssrc_are_separate_and_unobserved_target_is_not_loss():
+    call_id = "rtcp-target-not-in-capture"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-rtcp-target",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-rtcp-target",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.2", 50000))
+
+    rtp_ssrc = 0x11111111
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, rtp_ssrc) + (b"\x00" * 40)
+    reporter_ssrc = 0x22222222
+    target_ssrc = 0x33333333  # Deliberately not observed as an RTP source.
+    report_block = (
+        target_ssrc.to_bytes(4, "big")
+        + bytes([128])
+        + bytes([0, 0, 3])
+        + (100).to_bytes(4, "big")
+        + (80).to_bytes(4, "big")
+        + (1).to_bytes(4, "big")
+        + (2).to_bytes(4, "big")
+    )
+    rr = bytes([0x81, 201, 0, 7]) + reporter_ssrc.to_bytes(4, "big") + report_block
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, rr),
+    ]))
+    communication = report["communication_analysis"]
+    media = communication["media"]
+
+    assert media["rtp_confirmed_by_sdp_packets"] == 1
+    assert media["rtcp_confirmed_by_sdp_datagrams"] == 1
+    rr_block = media["confirmed_receiver_report_blocks"][0]
+    assert rr_block["reporter_ssrc"] == reporter_ssrc
+    assert rr_block["report_target_ssrc"] == target_ssrc
+    assert rr_block["reporter_side"] == "answerer"
+    assert rr_block["reported_stream_count"] == 0
+    assert rr_block["reported_stream_direction"] == "target_stream_not_observed"
+    assert rr_block["interarrival_jitter_ticks"] == 80
+    assert rr_block["interarrival_jitter_ms"] == 10.0
+
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTCP_REPORT_TARGET_NOT_OBSERVED"
+    )
+    assert finding["severity"] == "info"
+    assert finding["confidence"] == "low"
+    assert finding["knowledge"]["rule_id"] == "RTCP-RPT-001"
+    assert finding["knowledge"]["validation_status"] == "synthetic_regression_only"
+    assert "not proof" in " ".join(finding["caveats"]).lower()
