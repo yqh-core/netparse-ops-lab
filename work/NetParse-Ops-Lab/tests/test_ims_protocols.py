@@ -1392,6 +1392,7 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
     assert registration_finding["rule_id"] == "SIP-REG-001"
     assert registration_finding["knowledge"]["catalog_version"] == "1.0.0"
     assert registration_finding["knowledge"]["status"] == "active"
+    assert registration_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
     assert registration_finding["knowledge"]["evidence_completeness"] == "unknown"
     assert "IMS_REGISTER_AUTH_CHALLENGE_HANDLED" not in {
@@ -1526,6 +1527,11 @@ def test_sip_cancel_200_and_invite_487_are_separate_transactions():
     assert txs[("INVITE", 1)]["state"] == "final_response_observed"
     diagnostic_codes = {item["code"] for item in communication["diagnostics"]}
     assert "IMS_CALL_CANCELLED_OBSERVED" in diagnostic_codes
+    cancelled_finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_CALL_CANCELLED_OBSERVED"
+    )
+    assert cancelled_finding["rule_id"] == "SIP-REL-001"
     assert "IMS_CALL_SETUP_REJECTED" not in diagnostic_codes
     assert "IMS_CALL_RELEASE_NOT_OBSERVED" not in diagnostic_codes
 
@@ -1554,6 +1560,12 @@ def test_required_100rel_without_matching_prack_is_reported_not_treated_as_media
     assert call["dialogs"][0]["reliable_provisional_responses"][0]["state"] == "prack_not_observed_in_capture"
     diagnostics = {item["code"] for item in communication["diagnostics"]}
     assert "IMS_CALL_PRACK_NOT_OBSERVED" in diagnostics
+    prack_finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_CALL_PRACK_NOT_OBSERVED"
+    )
+    assert prack_finding["rule_id"] == "SIP-PRACK-001"
+    assert prack_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert "IMS_MEDIA_RTP_NOT_OBSERVED" not in diagnostics
     assert communication["sdp"]["revision_count"] == 0
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
