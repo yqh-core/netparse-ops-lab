@@ -3253,6 +3253,8 @@ def test_sip_422_session_timer_guidance_has_chinese_and_english_operator_copy():
     assert "会话定时器协商收到 422，需核对 Min-SE" in html
     assert "Session timer negotiation received 422; inspect Min-SE" in html
     assert "A 422 is a valid session-timer response, not by itself proof that a call failed" in html
+    assert "code.indexOf('IMS_SIP_SESSION_TIMER')===0" in html
+    assert "code.indexOf('IMS_SDP')===0" in html
 
 
 def test_491_glare_response_with_reversed_dialog_tags_is_not_correlated():
