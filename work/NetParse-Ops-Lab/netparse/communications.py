@@ -1191,9 +1191,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
 
                 if tags and cseq_method == "INVITE" and status_code is not None and 200 <= status_code < 300:
                     delayed_offer_key = (tx_key[0], tags, cseq_number, "2xx-ACK")
-                    if delayed_offer_key not in seen_delayed_offer_keys:
-                        seen_delayed_offer_keys.add(delayed_offer_key)
-                        ack_candidates = [
+                    if delayed_offer_key in seen_delayed_offer_keys:
+                        continue
+                    seen_delayed_offer_keys.add(delayed_offer_key)
+                    ack_candidates = [
                             message for message in call_messages
                             if message.get("message_type") == "request"
                             and message.get("method") == "ACK"
@@ -1215,10 +1216,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 ):
                     rseq = offer_message.get("rseq")
                     delayed_offer_key = (tx_key[0], tags, cseq_number, "100rel-PRACK", rseq)
-                    if delayed_offer_key not in seen_delayed_offer_keys:
-                        seen_delayed_offer_keys.add(delayed_offer_key)
-                        if rseq is not None:
-                            prack_candidates = [
+                    if delayed_offer_key in seen_delayed_offer_keys:
+                        continue
+                    seen_delayed_offer_keys.add(delayed_offer_key)
+                    if rseq is not None:
+                        prack_candidates = [
                                 message for message in call_messages
                                 if message.get("message_type") == "request"
                                 and message.get("method") == "PRACK"
