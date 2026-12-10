@@ -59,7 +59,7 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 ## 4. 安全和输入边界
 
 - SIP Authorization、Proxy-Authorization、WWW-Authenticate 等头值不进入结构化结果；只保留认证字段是否出现的布尔标志。
-- Diameter AVP 仅输出 code/确认过的 name/flags/vendor/length，白名单数值型 Result-Code 等除外；3GPP/vendor-specific AVP 未核验时显示 AVP-N，不猜名称；任意 AVP value 不回显。
+- Diameter AVP 仅输出 code/确认过的 name/flags/vendor/length，白名单数值型 Result-Code 等除外；IANA 基础 AVP 使用其标准名称；Vendor-ID=10415 的 Cx/Sh 白名单名称按 3GPP TS 29.229/29.329 范围显式登记；其他 vendor 或未知 code 显示 AVP-N，不猜名称；任意 AVP value 不回显。
 - RTCP SDES 的 CNAME/private 文本不保留。
 - SDP crypto、ICE password/username 等敏感属性值不保留。
 - SIP header、body、SDP lines、Diameter message、AVP count、RTCP block 都有显式边界。
@@ -177,6 +177,9 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 - HOMER source/license: https://github.com/sipcapture/homer
 - VoIPmonitor current download/releases: https://www.voipmonitor.org/download
 - VoIPmonitor source/license: https://github.com/voipmonitor/sniffer
+- IANA Assigned AVP Codes: https://www.iana.org/assignments/aaa-parameters/aaa-parameters.xhtml
+- 3GPP Cx/Dx AVP dictionary: TS 29.229 https://www.3gpp.org/dynareport/29229.htm
+- 3GPP Sh AVP dictionary: TS 29.329 https://www.3gpp.org/dynareport/29329.htm
 - Diameter PPID 46/47 and SCTP usage: RFC 6733 https://www.rfc-editor.org/rfc/rfc6733
 - SCTP: RFC 4960 https://www.rfc-editor.org/rfc/rfc4960
 - SIP: RFC 3261 https://www.rfc-editor.org/rfc/rfc3261
