@@ -246,7 +246,7 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
     rtp_a = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\x00" * 160
     rtp_b = bytes([0x80, 0x00]) + struct.pack("!HII", 200, 320, 0x22222222) + b"\x00" * 160
     sr = bytes([0x80, 200, 0, 6]) + struct.pack("!IIIIII", 0x22222222, 1, 2, 3, 4, 5)
-    sdes_body = struct.pack("!I", 0x22222222) + bytes([1, 3]) + b"abc" + b"\x00\x00"
+    sdes_body = struct.pack("!I", 0x22222222) + bytes([1, 3]) + b"abc" + b"\x00\x00\x00"
     sdes = bytes([0x81, 202, 0, 3]) + sdes_body
 
     frames = [
