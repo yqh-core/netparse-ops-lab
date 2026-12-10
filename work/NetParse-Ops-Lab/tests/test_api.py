@@ -11,6 +11,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert health.status_code==200
         assert health.json()['status']=='ok'
         assert health.json()['version']=='0.3.1'
+        assert health.json()['communication_analysis'] is True
+        assert 'SIP/UDP' in health.json()['communication_protocols']
+        assert 'SIP/TCP (bounded stream framing)' in health.json()['communication_protocols']
 
         sample=client.get('/api/sample')
         assert sample.status_code==200
@@ -89,6 +92,22 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert page.status_code==200
         assert 'NetParse' in page.text
         assert 'TCP Operations Analyzer' in page.text
+        assert 'id="communicationPanel"' in page.text
+        assert 'commSipTcpIncomplete' in page.text
+        assert 'commInitiatorDirection' in page.text
+        assert 'commReliable100rel' in page.text
+        assert 'communicationPrackState' in page.text
+        assert 'dialog_direction' in page.text
+        assert 'rtp_unlinked_candidate_flows' in page.text
+        assert 'commRtpUnlinked' in page.text
+        assert 'commRtpUnlinkedNote' in page.text
+        assert 'commNon2xxAck' in page.text
+        assert 'commNon2xxAckObserved' in page.text
+        assert 'commNon2xxAckMissing' in page.text
+        assert 'non_2xx_ack' in page.text
+        assert '100rel' in page.text
+        assert 'id="communicationScenarioFilter"' in page.text
+        assert 'renderCommunication' in page.text
         assert 'id="tcpMode"' in page.text
         assert 'diagnostics_only' in page.text
         assert 'Full byte-stream reconstruction (default)' in page.text

@@ -1,0 +1,834 @@
+{
+  "schema_version": 1,
+  "catalog_id": "wired_dispatch_ims",
+  "catalog_version": "1.5.0",
+  "updated_at": "2026-12-10",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation. Version 1.5.0 adds four source-backed planned/draft candidates for INVITE 2xx Contact, SDP rejected media-section port 0, Diameter Grouped/Vendor-Specific AVP context, and RTP tuple/SSRC epochs. These rules do not emit findings; all 12 existing active rules remain synthetic_regression_only pending authorized field validation.",
+  "impact_model": {
+    "business_severity": [
+      "critical",
+      "high",
+      "medium",
+      "low",
+      "info",
+      "unknown"
+    ],
+    "confidence": [
+      "high",
+      "medium",
+      "low",
+      "unknown"
+    ],
+    "evidence_completeness": [
+      "complete",
+      "partial",
+      "unknown"
+    ],
+    "default_business_severity": "unknown",
+    "default_evidence_completeness": "unknown",
+    "note": "Protocol alert level is not business impact severity. Unknown remains explicit until service impact and capture coverage are known."
+  },
+  "rules": [
+    {
+      "id": "NET-ARP-001",
+      "version": 1,
+      "status": "planned",
+      "title": "ARP request without observed reply",
+      "stage": "network_access",
+      "protocols": [
+        "ARP",
+        "Ethernet",
+        "VLAN"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [],
+      "symptom": "ARP requests are visible but no matching reply is present in the selected observation window.",
+      "applicability": "Only when the request/reply path and capture window are expected to be visible at this observation point.",
+      "evidence_requirements": [
+        "Request target IP and sender tuple",
+        "Capture point, VLAN and time window",
+        "Any matching reply frame"
+      ],
+      "next_checks": [
+        "Verify VLAN and SPAN/TAP direction",
+        "Capture at the peer or gateway",
+        "Check neighbor/ARP table and interface counters"
+      ],
+      "false_positive_limits": [
+        "A reply may be outside the capture window or on another interface."
+      ],
+      "standards": [
+        "RFC 826"
+      ],
+      "validation_status": "not_implemented"
+    },
+    {
+      "id": "NET-IP-001",
+      "version": 1,
+      "status": "planned",
+      "title": "IP unreachable or time-exceeded evidence",
+      "stage": "network_service",
+      "protocols": [
+        "IPv4",
+        "IPv6",
+        "ICMP",
+        "ICMPv6"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [],
+      "symptom": "ICMP unreachable or time-exceeded messages quote a packet associated with the affected flow.",
+      "applicability": "Requires a valid quoted original packet and correct direction interpretation.",
+      "evidence_requirements": [
+        "ICMP type/code",
+        "Quoted packet tuple and frame",
+        "Capture point and direction"
+      ],
+      "next_checks": [
+        "Identify the reporting hop from the quoted packet",
+        "Check route, ACL and next-hop state",
+        "Compare an adjacent observation point"
+      ],
+      "false_positive_limits": [
+        "A single ICMP error does not by itself identify the misconfigured device."
+      ],
+      "standards": [
+        "RFC 792",
+        "RFC 4443"
+      ],
+      "validation_status": "not_implemented"
+    },
+    {
+      "id": "UDP-TXN-001",
+      "version": 1,
+      "status": "planned",
+      "title": "Application transaction has no matching UDP response",
+      "stage": "transport",
+      "protocols": [
+        "UDP"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [],
+      "symptom": "A protocol request with a transaction identifier is visible but no matching response is observed.",
+      "applicability": "Only protocols with a defined request/response key and bounded timeout may use this rule.",
+      "evidence_requirements": [
+        "Protocol transaction key",
+        "Request and response direction",
+        "Capture window and observation point"
+      ],
+      "next_checks": [
+        "Verify the reverse path and peer service logs",
+        "Check packet filters and capture completeness",
+        "Compare at the peer or server-side interface"
+      ],
+      "false_positive_limits": [
+        "Ordinary UDP has no generic ACK requirement; absence in a PCAP is not proof the peer did not respond."
+      ],
+      "standards": [
+        "RFC 768"
+      ],
+      "validation_status": "not_implemented"
+    },
+    {
+      "id": "TCP-OPEN-001",
+      "version": 1,
+      "status": "planned",
+      "title": "TCP connection opening is incomplete at the capture point",
+      "stage": "transport",
+      "protocols": [
+        "TCP"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [],
+      "symptom": "SYN retransmissions or an incomplete handshake are observed without a matching SYN-ACK/ACK sequence.",
+      "applicability": "Requires both-direction visibility or an explicit partial-capture caveat.",
+      "evidence_requirements": [
+        "SYN/SYN-ACK/ACK frames",
+        "Direction and retransmission evidence",
+        "Capture start/end and point"
+      ],
+      "next_checks": [
+        "Capture both directions at a symmetric point",
+        "Check route, ACL and listener state",
+        "Correlate with endpoint socket state"
+      ],
+      "false_positive_limits": [
+        "One-sided capture cannot distinguish a missing response from an unobserved response path."
+      ],
+      "standards": [
+        "RFC 9293"
+      ],
+      "validation_status": "not_implemented"
+    },
+    {
+      "id": "TCP-STREAM-001",
+      "version": 1,
+      "status": "active",
+      "title": "TCP stream evidence is incomplete for SIP framing",
+      "stage": "transport",
+      "protocols": [
+        "TCP",
+        "SIP"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [
+        "IMS_CALL_SIP_TCP_"
+      ],
+      "symptom": "A SIP/TCP stream has a sequence gap, conflicting overlap, incomplete Content-Length body or resource-limit stop.",
+      "applicability": "Only complete contiguous TCP sequence-space runs with valid SIP framing are decoded.",
+      "evidence_requirements": [
+        "TCP gap/overlap/resource event",
+        "Source frame indices",
+        "SIP Content-Length and framing status"
+      ],
+      "next_checks": [
+        "Capture the missing sequence range at both directions",
+        "Compare the retransmission bytes and second observation point",
+        "Do not interpret SDP carried by an incomplete SIP message"
+      ],
+      "false_positive_limits": [
+        "A gap/conflict at the capture point does not prove network packet loss or endpoint application failure."
+      ],
+      "standards": [
+        "RFC 9293",
+        "RFC 3261"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SIP-REG-001",
+      "version": 1,
+      "status": "active",
+      "title": "REGISTER authentication, refresh or binding state is not confirmed",
+      "stage": "registration",
+      "protocols": [
+        "SIP",
+        "UDP",
+        "TCP"
+      ],
+      "diagnostic_codes": [
+        "IMS_REGISTER_AUTH_CHALLENGE_HANDLED",
+        "IMS_REGISTER_UNREGISTER_OBSERVED",
+        "IMS_REGISTER_NOT_CONFIRMED"
+      ],
+      "code_prefixes": [],
+      "symptom": "REGISTER transactions include an authentication challenge, authenticated retry, refresh failure, unregister or missing final response.",
+      "applicability": "REGISTER messages are grouped by observed Call-ID and subscriber URI tuple; each request/response is evaluated separately by CSeq and Via transaction identity.",
+      "evidence_requirements": [
+        "REGISTER request/response frames",
+        "CSeq method and number",
+        "Via branch and sent-by",
+        "401/407 and correct Authorization header type",
+        "Contact/Expires values"
+      ],
+      "next_checks": [
+        "Compare challenge CSeq to the next authenticated REGISTER",
+        "Check Contact binding and effective expiry",
+        "Inspect the latest refresh transaction and registrar/P-CSCF logs",
+        "Verify both signaling directions and capture window"
+      ],
+      "false_positive_limits": [
+        "401/407 is a challenge, not a terminal failure by itself. Missing response may be outside the capture. An observed 2xx does not prove the registrar's current database state."
+      ],
+      "standards": [
+        "RFC 3261 §§10, 22",
+        "3GPP TS 24.229"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SIP-CALL-001",
+      "version": 1,
+      "status": "active",
+      "title": "INVITE call setup stopped, rejected or has unresolved fork state",
+      "stage": "call_setup",
+      "protocols": [
+        "SIP"
+      ],
+      "diagnostic_codes": [
+        "IMS_CALL_SETUP_REJECTED",
+        "IMS_CALL_SETUP_INCOMPLETE",
+        "IMS_CALL_ACK_NOT_OBSERVED",
+        "IMS_CALL_FORK_PARTIALLY_RELEASED",
+        "IMS_CALL_NON_2XX_ACK_NOT_OBSERVED"
+      ],
+      "code_prefixes": [],
+      "symptom": "INVITE progression ends at a provisional response, receives a final failure, lacks a matching 2xx ACK or has forked Dialogs in different states.",
+      "applicability": "The result is scoped to the observed Call-ID and independently tracked To-tag Dialogs; it is not automatically a whole dispatch-call root cause.",
+      "evidence_requirements": [
+        "INVITE transaction key and CSeq",
+        "100/180/183/final response frames",
+        "Dialog tags and ACK CSeq",
+        "Forked To-tag state",
+        "Non-2xx final response and corresponding ACK frame, if observed, with CSeq/Via/Dialog-tag identity."
+      ],
+      "next_checks": [
+        "Locate the last observed SIP response and matching transaction",
+        "Check each To-tag Dialog independently",
+        "For 2xx, verify a matching ACK with the INVITE CSeq",
+        "Compare proxy/AS and endpoint logs",
+        "For a 3xx–6xx INVITE final, verify ACK with the same CSeq, original Via branch/sent-by and matching Dialog tags; do not confuse this with a 2xx Dialog ACK."
+      ],
+      "false_positive_limits": [
+        "100 does not prove the callee rang; 180 does not prove physical ringing; 183 does not prove early media; 2xx does not prove RTP is working.",
+        "A non-2xx ACK may be outside the capture window or on an unobserved route; this finding describes observed trace completeness, not endpoint behavior."
+      ],
+      "standards": [
+        "RFC 3261 §§12, 13, 21",
+        "3GPP TS 24.229"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SIP-PRACK-001",
+      "version": 1,
+      "status": "active",
+      "title": "Reliable provisional response and PRACK/RAck do not form a complete exchange",
+      "stage": "call_progress",
+      "protocols": [
+        "SIP"
+      ],
+      "diagnostic_codes": [
+        "IMS_CALL_PRACK_NOT_OBSERVED",
+        "IMS_CALL_PRACK_RESPONSE_NOT_OBSERVED",
+        "IMS_CALL_PRACK_REJECTED",
+        "IMS_CALL_PRACK_RACK_UNMATCHED",
+        "IMS_CALL_100REL_RSEQ_INVALID",
+        "IMS_CALL_PRACK_PATTERN5_NOT_ESTABLISHED"
+      ],
+      "code_prefixes": [],
+      "symptom": "Require: 100rel and RSeq are observed but no matching PRACK/RAck or successful PRACK final response is visible.",
+      "applicability": "Only applies when a provisional response explicitly requires reliable provisional response handling and contains a valid RSeq.",
+      "evidence_requirements": [
+        "1xx response frame, status code and To-tag",
+        "Require: 100rel and RSeq",
+        "PRACK RAck RSeq/CSeq/method",
+        "PRACK transaction and final response"
+      ],
+      "next_checks": [
+        "Match RAck RSeq/CSeq/method to the reliable 1xx",
+        "Check PRACK's Via branch and own response",
+        "Inspect retransmissions and both signaling directions"
+      ],
+      "false_positive_limits": [
+        "PRACK is not required for every 180/183. Missing PRACK in one PCAP may reflect an unobserved path or capture boundary."
+      ],
+      "standards": [
+        "RFC 3262 §§3–5",
+        "RFC 3261"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SIP-REL-001",
+      "version": 1,
+      "status": "active",
+      "title": "SIP cancellation or Dialog release is incomplete",
+      "stage": "release",
+      "protocols": [
+        "SIP"
+      ],
+      "diagnostic_codes": [
+        "IMS_CALL_CANCELLED_OBSERVED",
+        "IMS_CALL_RELEASE_INCOMPLETE",
+        "IMS_CALL_RELEASE_NOT_OBSERVED"
+      ],
+      "code_prefixes": [],
+      "symptom": "CANCEL/200 and INVITE/487, or BYE/2xx, do not form the expected transaction outcome in the observed capture.",
+      "applicability": "CANCEL, original INVITE and BYE are separate SIP transactions; each Dialog is evaluated independently.",
+      "evidence_requirements": [
+        "CANCEL request and matching 2xx",
+        "Original INVITE final response, commonly 487",
+        "BYE request and matching 2xx",
+        "Call-ID, tags, CSeq and Via branch"
+      ],
+      "next_checks": [
+        "Verify CANCEL and INVITE final responses separately",
+        "For a confirmed Dialog, match BYE/2xx per tag pair",
+        "Extend the capture through release",
+        "Check proxy/AS logs if a response is absent"
+      ],
+      "false_positive_limits": [
+        "CANCEL/200 does not mean INVITE succeeded. Absence of BYE does not prove the live call was not released."
+      ],
+      "standards": [
+        "RFC 3261 §§9, 15"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SIP-SESSION-001",
+      "version": 1,
+      "status": "active",
+      "title": "SIP session timer minimum interval negotiation is incomplete or below Min-SE",
+      "stage": "call_control",
+      "protocols": [
+        "SIP"
+      ],
+      "diagnostic_codes": [
+        "IMS_SIP_SESSION_TIMER_422_OBSERVED",
+        "IMS_SIP_SESSION_TIMER_422_MIN_SE_MISSING",
+        "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM",
+        "IMS_SIP_SESSION_TIMER_MIN_SE_BELOW_90",
+        "IMS_SIP_SESSION_TIMER_422_MIN_SE_INVALID",
+        "IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_MISSING",
+        "IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_INVALID"
+      ],
+      "code_prefixes": [],
+      "symptom": "An INVITE or UPDATE session refresh request receives 422 Session Interval Too Small; the required Min-SE, any next-CSeq retry and the largest known minimum for the applicable Call-ID/Dialog may be inspected.",
+      "applicability": "Only matched INVITE/UPDATE transactions with a captured Session-Expires request value and a matching 422 response are considered. A 422 must carry Min-SE >=90 seconds. If a retry is captured, it must carry Min-SE; before a Dialog exists the required value is the largest prior 422 Min-SE for that Call-ID, and after establishment it is the largest prior 422 Min-SE or session-refresh-request Min-SE for that Dialog. A 422 is not treated as call failure by itself.",
+      "evidence_requirements": [
+        "Original request frame, Call-ID, method, CSeq, directional Dialog tags and Session-Expires",
+        "Matching 422 response frame and Min-SE header",
+        "Any retry request frame, incremented CSeq, Session-Expires and Min-SE",
+        "Retry transaction final response frame/code when observed"
+      ],
+      "next_checks": [
+        "Verify the matching 422 response contains Min-SE and that the value is at least 90 seconds.",
+        "Inspect the next same-Call-ID/From/To request with CSeq incremented by one; when a retry is present, verify it carries Min-SE.",
+        "Compare the retry Min-SE with the largest prior 422 Min-SE for the pre-Dialog Call-ID, or the largest prior 422/session-refresh Min-SE for the established Dialog.",
+        "Check the retry Session-Expires and final response; verify the 2xx Session-Expires/refresher when observed.",
+        "Do not infer a fixed retry delay or session expiry time without endpoint/dialog evidence."
+      ],
+      "false_positive_limits": [
+        "A 422 is a valid session-timer negotiation response, not proof of call failure or media interruption.",
+        "The UAC MAY retry after 422; no retry in this capture window is not by itself a protocol violation.",
+        "A retry may be outside the capture window or visible only at another signaling observation point.",
+        "Only earlier Min-SE values visible in this capture are available; other proxies may impose an unseen larger value.",
+        "The current POC does not certify session expiration timers or prove periodic refresh arrival before expiration."
+      ],
+      "standards": [
+        "RFC 4028 §§5–7.4",
+        "RFC 3261",
+        "RFC 3311"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SDP-OA-001",
+      "version": 1,
+      "status": "active",
+      "title": "SDP offer/answer media sections are incompatible or incomplete",
+      "stage": "media_negotiation",
+      "protocols": [
+        "SIP",
+        "SDP"
+      ],
+      "diagnostic_codes": [
+        "IMS_SDP_OFFER_ANSWER_NOT_OBSERVED",
+        "IMS_SDP_ANSWER_WITHOUT_CAPTURED_OFFER",
+        "IMS_SDP_MEDIA_SECTION_MISMATCH",
+        "IMS_SDP_NEGOTIATION_INCOMPLETE",
+        "IMS_SDP_OFFER_ANSWER_INCOMPATIBLE",
+        "IMS_SDP_PREVIEW_FINAL_MISMATCH",
+        "IMS_SDP_RESPONSE_AFTER_RELIABLE_ANSWER",
+        "IMS_SDP_OFFER_REJECTED_491_GLARE"
+      ],
+      "code_prefixes": [],
+      "symptom": "An SDP offer/answer transaction is incomplete, rejected by in-dialog glare, has unpaired media sections, or yields no compatible common payload type/transport.",
+      "applicability": "Offer/Answer pairing requires matched SIP transactions with SDP bodies. The 491 glare mapping is emitted only for in-dialog INVITE/UPDATE offers with captured SDP and an exact transaction response plus matching Dialog tags. A media contract becomes active only after a valid offer and a later answer with a compatible active m-line and at least one common payload type; a 491 does not create or replace a media contract.",
+      "evidence_requirements": [
+        "SIP transaction identity, CSeq method/number and Via branch",
+        "Offer and answer frame references and their timestamps",
+        "SDP o= session-id/session-version and each m-line/MID",
+        "Offer/answer payload-type intersection, protocol and port state"
+      ],
+      "next_checks": [
+        "Inspect the matching INVITE/re-INVITE/UPDATE transaction and the next SDP-bearing response",
+        "Compare m-line index/MID, media protocol, port and common payload-type mappings",
+        "Inspect PRACK/ACK bodies when a late offer is suspected",
+        "Check SIP Content-Length, TCP gaps and capture direction before declaring an SDP fault",
+        "For 491 Request Pending on an in-dialog INVITE/UPDATE, compare overlapping offers in both directions and inspect the endpoint retry/new-CSeq sequence; retain the prior accepted media contract until a new answer is observed."
+      ],
+      "false_positive_limits": [
+        "The answer may be outside the capture window or on an unobserved signaling path.",
+        "A port-zero media section may be an intentional rejection, not an error.",
+        "An SDP incompatibility finding describes captured negotiation facts, not the vendor/device root cause.",
+        "A 491 is a valid glare resolution, not proof of a network fault; the competing offer or subsequent retry may be outside the capture window.",
+        "The 491 glare rule covers captured SDP-bearing in-dialog INVITE/UPDATE offers with an exact matched transaction; it does not claim to classify every SIP glare case, including requests without SDP."
+      ],
+      "standards": [
+        "RFC 3261",
+        "RFC 3264",
+        "RFC 8866",
+        "3GPP TS 24.229",
+        "RFC 3311",
+        "RFC 6141"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SDP-MEDIA-001",
+      "version": 1,
+      "status": "active",
+      "title": "SDP media endpoint does not match the observed RTP tuple",
+      "stage": "media_negotiation",
+      "protocols": [
+        "SDP",
+        "RTP",
+        "UDP"
+      ],
+      "diagnostic_codes": [
+        "IMS_MEDIA_RTP_NOT_OBSERVED",
+        "IMS_MEDIA_ONE_DIRECTION_VISIBLE"
+      ],
+      "code_prefixes": [],
+      "symptom": "Observed media tuple does not match a media endpoint in the effective SDP revision.",
+      "applicability": "Applies only when an effective, active SDP offer/answer media contract exists for the observed capture interval. Emits a no-RTP finding when no structurally valid RTP candidate matches the negotiated media endpoints/payload type, or a one-direction-visible finding when at least three matching packets are visible in only one direction.",
+      "evidence_requirements": [
+        "Effective SDP negotiation ID and offer/answer frames",
+        "m-line index/MID, media type, accepted payload types and c=/m= RTP/RTCP endpoints",
+        "Capture point, packet time interval and both observed transport directions",
+        "Candidate/confirmed RTP counts and matching direction evidence"
+      ],
+      "next_checks": [
+        "Compare each direction against the active SDP revision's c=/m= endpoint and accepted payload types.",
+        "Inspect whether an SBC, RTP relay, NAT or firewall rewrote the media tuple; compare authorized adjacent capture points.",
+        "Verify capture interface, direction, filter, snaplen and capture-drop counters.",
+        "Check whether media starts after answer/PRACK or the capture ends before the media interval.",
+        "Correlate RTCP and relay session evidence; do not infer codec without an accepted PT mapping."
+      ],
+      "false_positive_limits": [
+        "No RTP at one observation point does not prove the sender did not transmit or that the network dropped packets.",
+        "SBC/RTP relay/NAT may rewrite endpoints; legitimate topology changes can make a tuple invisible at a given point.",
+        "Media may be delayed, outside the capture window, blocked by capture filter, or carried using encrypted SRTP not distinguishable by payload inspection.",
+        "One-direction visibility at one point is not proof of end-user one-way audio."
+      ],
+      "standards": [
+        "RFC 3264",
+        "RFC 3550"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "RTP-FLOW-001",
+      "version": 1,
+      "status": "active",
+      "title": "Unlinked RTP candidate stream is visible without a unique SDP association",
+      "stage": "media",
+      "protocols": [
+        "RTP",
+        "UDP",
+        "SIP",
+        "SDP"
+      ],
+      "diagnostic_codes": [
+        "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
+      ],
+      "code_prefixes": [],
+      "symptom": "A structurally valid RTP-header candidate is observed, but no unique effective SIP/SDP media contract can associate it with a call or media section.",
+      "applicability": "Applies only to unlinked RTP-header candidates that do not match one unique active SDP media contract at the packet time. Keep these streams independent; do not apply this rule to an active SDP contract with no matching RTP or only one visible direction.",
+      "evidence_requirements": [
+        "RTP candidate frame references, observed source/destination IP and UDP ports",
+        "RTP version/header validity, payload type, SSRC and packet timestamps",
+        "Whether any effective SDP negotiation exists at the packet time and why no unique media section matched",
+        "Capture point, direction and capture-window limitations"
+      ],
+      "next_checks": [
+        "Check whether SIP/SDP signaling is absent from this capture, filtered, encrypted or outside the capture window.",
+        "Compare the observed RTP candidate tuple with effective SDP endpoints at the same packet time; inspect possible SBC, RTP relay or NAT rewriting using adjacent authorized capture points.",
+        "Keep SSRC, payload type, endpoints and frame evidence visible; do not assign Call-ID, codec, media direction or business identity without matching evidence."
+      ],
+      "false_positive_limits": [
+        "RTP header structure alone is a candidate classification, not proof that the UDP payload belongs to a call.",
+        "A media-only capture, missing signaling path, capture filter or encrypted media can leave a valid stream without a unique SDP association.",
+        "A candidate stream must not be treated as proof of a call, codec, endpoint fault or network loss."
+      ],
+      "standards": [
+        "RFC 3550",
+        "RFC 3264"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "RTP-SEQ-001",
+      "version": 1,
+      "status": "active",
+      "title": "RTP sequence or arrival-time anomaly candidate",
+      "stage": "media",
+      "protocols": [
+        "RTP"
+      ],
+      "diagnostic_codes": [
+        "IMS_MEDIA_RTP_SEQUENCE_ANOMALY_CANDIDATE"
+      ],
+      "code_prefixes": [],
+      "symptom": "RTP sequence gaps, duplicates, reordering or irregular arrival intervals exceed a documented sample threshold.",
+      "applicability": "Only applies to a uniquely SDP-confirmed RTP flow grouped by negotiation ID, media section, direction endpoints, SSRC and payload type. Minimum 10 observed packets; trigger when at least 3 sequence-gap candidates or at least 2 duplicate or out-of-order candidates are observed in that flow.",
+      "evidence_requirements": [
+        "Effective SDP negotiation and media section/m-line/MID",
+        "Capture point and direction endpoint tuple",
+        "SSRC, PT, negotiated codec/clock rate if available",
+        "At least 10 packet frames with timestamps and 16-bit RTP sequence numbers",
+        "Per-flow sequence gap, duplicate and reordering counts",
+        "Capture drop counters or second observation point, when available"
+      ],
+      "next_checks": [
+        "Compare the same SSRC and time window at a second observation point.",
+        "Check NIC, SPAN/TAP and capture-tool drop counters.",
+        "Separate sequence gaps, duplicates and out-of-order packets; inspect whether the RTP source or relay restarted.",
+        "Compare matching RTCP Receiver Report / Extended Report evidence before making receiver-quality claims.",
+        "Verify the active SDP revision, m-line/MID, payload type and clock rate for the flow."
+      ],
+      "false_positive_limits": [
+        "A sequence gap at one capture point is not proof of network packet loss; SPAN oversubscription, NIC drops, capture filters and asymmetric observation are alternatives.",
+        "Reordering and duplicates are not equivalent to lost packets.",
+        "The rule only triggers after a minimum sample size and conservative per-flow threshold; it is a candidate, not a root-cause verdict.",
+        "No MOS or receiver-reported loss is inferred from RTP sequence numbers alone."
+      ],
+      "standards": [
+        "RFC 3550 §§5.1, 6.4.1, 6.4.2"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "RTCP-RPT-001",
+      "version": 1,
+      "status": "active",
+      "title": "RTCP receiver report is absent or cannot be associated safely",
+      "stage": "media_quality",
+      "protocols": [
+        "RTCP",
+        "RTP"
+      ],
+      "diagnostic_codes": [
+        "IMS_MEDIA_RTCP_REPORT_TARGET_NOT_OBSERVED"
+      ],
+      "code_prefixes": [],
+      "symptom": "No RR/XR is observed, or report-block reporter/target SSRC and direction cannot be associated.",
+      "applicability": "Applies only when a valid RTCP SR/RR report block is linked to an effective SDP media contract. Keep reporter SSRC distinct from report target/source SSRC. A report target not observed in this capture is an information finding, not proof of packet loss or media failure.",
+      "evidence_requirements": [
+        "RTCP packet type, reporter SSRC and report-block target SSRC",
+        "SIP/SDP effective negotiation ID, m-line/MID and media endpoints",
+        "RTP source SSRC and packet evidence from the same effective interval",
+        "Capture frame/time, reporter endpoint and inferred direction quality"
+      ],
+      "next_checks": [
+        "Compare the report-block target SSRC with RTP SSRCs observed for the same effective negotiation and m-line/MID.",
+        "Verify reporter side and RTP direction using the SDP offerer/answerer endpoints.",
+        "Check both directions, adjacent capture points and capture start time before concluding the target stream is absent.",
+        "Interpret jitter in RTP clock ticks and convert to milliseconds only when exactly one clock rate is known."
+      ],
+      "false_positive_limits": [
+        "The RTP source may have transmitted before capture start or on an unobserved interface.",
+        "SSRC may change across relay, mixer or media restart; do not assume one SSRC per business call.",
+        "A missing target stream is not proof of network packet loss or one-way audio.",
+        "Do not infer MOS or receiver quality when the report block, clock rate, media direction or capture coverage is insufficient."
+      ],
+      "standards": [
+        "RFC 3550",
+        "RFC 3611"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SCTP-DIA-001",
+      "version": 1,
+      "status": "active",
+      "title": "SCTP DATA reassembly or Diameter request/answer has an incomplete or mismatched outcome",
+      "stage": "core_network",
+      "protocols": [
+        "SCTP",
+        "Diameter"
+      ],
+      "diagnostic_codes": [
+        "IMS_DIAMETER_END_TO_END_MISMATCH",
+        "IMS_DIAMETER_NO_ANSWER",
+        "IMS_DIAMETER_INFORMATIONAL_RESULT",
+        "IMS_DIAMETER_REDIRECT_INDICATION",
+        "IMS_DIAMETER_RESULT_FAILURE"
+      ],
+      "code_prefixes": [
+        "IMS_SCTP_DATA_"
+      ],
+      "symptom": "SCTP fragments are incomplete/conflicting, or a Diameter Request/Answer is missing, mismatched or returns an error-class result.",
+      "applicability": "Diameter is decoded only from complete SCTP user messages and transactions are association/application/command/identifier scoped.",
+      "evidence_requirements": [
+        "SCTP association generation and DATA TSN/stream evidence",
+        "Complete Diameter message boundary",
+        "Application-ID/Command-Code/Hop-by-Hop/End-to-End",
+        "Request and Answer frames/result codes"
+      ],
+      "next_checks": [
+        "Verify both-direction SCTP association visibility",
+        "Inspect TSN gaps/conflicting duplicates and I-DATA use",
+        "Check Diameter identifiers and peer reversal",
+        "Correlate Cx/Sh result with HSS/AS logs"
+      ],
+      "false_positive_limits": [
+        "An unanswered request in a bounded capture may have an answer outside the window. Informational 1xxx and redirect results are not terminal failures."
+      ],
+      "standards": [
+        "RFC 4960",
+        "RFC 6733",
+        "RFC 8260",
+        "3GPP TS 29.228",
+        "3GPP TS 29.329"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SIP-RESP-001",
+      "version": 1,
+      "status": "planned",
+      "title": "INVITE 2xx response has no usable Contact remote target",
+      "stage": "dialog_establishment",
+      "protocols": [
+        "SIP"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [],
+      "symptom": "A final 2xx response to an INVITE has no Contact header, or the remote target cannot be formed consistently with the Dialog and subsequent ACK/requests.",
+      "applicability": "Only evaluate a 2xx response whose CSeq method is INVITE. Do not apply to REGISTER 200 responses or other CSeq methods. Correlate by transaction and exact Dialog tags.",
+      "evidence_requirements": [
+        "2xx response status and CSeq method=INVITE",
+        "Call-ID and original From/To tag direction",
+        "Contact header presence and parse status",
+        "Subsequent ACK or in-dialog request/BYE frames if captured"
+      ],
+      "next_checks": [
+        "Inspect the exact 2xx INVITE response Contact and Record-Route/route-set context.",
+        "Check whether ACK and later requests use the correct Dialog tags and remote target.",
+        "Compare retransmissions and CSeq/branch association before attributing the issue to a peer."
+      ],
+      "false_positive_limits": [
+        "A partial capture may omit the first final response or its Contact header.",
+        "Redaction may preserve only header presence, not the URI; do not infer an invalid address from a redacted value.",
+        "A later BYE does not by itself prove the missing Contact caused termination."
+      ],
+      "standards": [
+        "RFC 3261 §12.1.1",
+        "RFC 3261 §13.3.1.4"
+      ],
+      "references": [
+        "https://github.com/asterisk/asterisk/issues/1711"
+      ],
+      "validation_status": "draft"
+    },
+    {
+      "id": "SDP-PORT0-001",
+      "version": 1,
+      "status": "planned",
+      "title": "An SDP m-line is rejected or removed; other media sections remain independent",
+      "stage": "media_negotiation",
+      "protocols": [
+        "SIP",
+        "SDP",
+        "RTP"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [],
+      "symptom": "An offer/answer contains an m-line with port 0, while other media sections may remain accepted and active.",
+      "applicability": "Evaluate each m-line/MID against the paired SDP revision. Port 0 denotes a rejected or removed media section; it is not evidence that the UDP port is blocked and does not automatically reject the whole call.",
+      "evidence_requirements": [
+        "Offer/answer SDP frames and effective revision",
+        "m-line index/MID, media type, port and protocol",
+        "Per-section direction attributes and accepted/rejected state",
+        "RTP observations for other accepted media sections"
+      ],
+      "next_checks": [
+        "Match the m-line in offer and answer by position/MID and effective negotiation.",
+        "Distinguish port 0 rejection/removal from inactive, sendonly or recvonly direction attributes.",
+        "Continue checking other accepted m-lines independently; do not stop media analysis for the whole call."
+      ],
+      "false_positive_limits": [
+        "A port 0 m-line can be a valid rejection/removal, not a network fault.",
+        "A held stream may use direction attributes and must not be conflated with a rejected m-line.",
+        "Single-point capture cannot prove whether a different accepted media stream reached the application."
+      ],
+      "standards": [
+        "RFC 3264 §8.2",
+        "RFC 8866"
+      ],
+      "references": [
+        "https://github.com/asterisk/asterisk/issues/1968",
+        "https://github.com/kamailio/kamailio/issues/5027"
+      ],
+      "validation_status": "draft"
+    },
+    {
+      "id": "DIA-AVP-001",
+      "version": 1,
+      "status": "planned",
+      "title": "Diameter Grouped AVP or vendor-specific application context is incomplete",
+      "stage": "core_network",
+      "protocols": [
+        "SCTP",
+        "Diameter"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [],
+      "symptom": "A Cx/Sh/Rx transaction contains Grouped AVPs or Vendor-Specific-Application-Id context that is not fully decoded or whose request/answer outcome is unresolved.",
+      "applicability": "Only analyze complete Diameter messages extracted from complete SCTP user messages. Interpret AVP code together with Vendor-Id and preserve Application-Id, command, request/answer bit and transaction identifiers.",
+      "evidence_requirements": [
+        "Complete Diameter Message-Length and command/application identifiers",
+        "AVP code, flags, declared length, Vendor-Id and value length",
+        "Vendor-Specific-Application-Id nested child metadata when available",
+        "Hop-by-Hop/End-to-End identifiers and request/answer/result frames"
+      ],
+      "next_checks": [
+        "Check Grouped AVP boundaries and zero-length values without assuming every empty value is malformed.",
+        "Compare the Application-Id and Vendor-Id context for the relevant Cx/Sh/Rx peer.",
+        "Correlate request/answer timing and Result-Code with HSS/AS/PCRF/peer logs before attributing a routing or implementation defect."
+      ],
+      "false_positive_limits": [
+        "A missing answer in a bounded capture may be outside the capture window or observed at another point.",
+        "An empty AVP value is not automatically a malformed Diameter message; its AVP type and specification govern semantics.",
+        "A passive PCAP cannot prove the peer's internal application-routing table or how a server consumed an AVP."
+      ],
+      "standards": [
+        "RFC 6733 §4.2",
+        "RFC 6733 §6.11",
+        "3GPP TS 29.228",
+        "3GPP TS 29.214",
+        "3GPP TS 29.329"
+      ],
+      "references": [
+        "https://github.com/kamailio/kamailio/issues/5027"
+      ],
+      "validation_status": "draft"
+    },
+    {
+      "id": "RTP-EPOCH-001",
+      "version": 1,
+      "status": "planned",
+      "title": "RTP source tuple or SSRC changes during an active media interval",
+      "stage": "media",
+      "protocols": [
+        "RTP",
+        "UDP",
+        "SDP"
+      ],
+      "diagnostic_codes": [],
+      "code_prefixes": [],
+      "symptom": "The observed RTP tuple or SSRC changes within an active media contract without a captured new SDP revision that explains the change.",
+      "applicability": "Treat this as a media-path epoch/change candidate only. Use the effective SDP revision, m-line/MID, direction, SSRC, tuple and timestamps; do not assume ICE/WebRTC is present in a wired dispatch deployment.",
+      "evidence_requirements": [
+        "Effective SDP offer/answer revision and media section",
+        "Before/after RTP source/destination tuple and SSRC",
+        "First/last frame/time for each observed media epoch",
+        "Adjacent capture point or ICE/STUN/relay evidence if available"
+      ],
+      "next_checks": [
+        "Compare the tuple change across both directions and adjacent capture points.",
+        "If ICE/STUN/DTLS or media-relay control evidence is present, correlate the selected path or relay mapping.",
+        "Check SBC/NAT/media-relay counters and endpoint logs before calling this a dropped-media fault."
+      ],
+      "false_positive_limits": [
+        "NAT rebinding, ICE candidate migration, SBC/media-relay anchoring or SSRC restart may be valid.",
+        "No SIP re-INVITE does not prove the media change is invalid when ICE/relay mechanisms are in use.",
+        "A single capture point cannot establish where packets were dropped or whether the application accepted them."
+      ],
+      "standards": [
+        "RFC 3550",
+        "RFC 8445",
+        "RFC 8489"
+      ],
+      "references": [
+        "https://github.com/asterisk/asterisk/issues/1955",
+        "https://github.com/asterisk/asterisk/issues/1847"
+      ],
+      "validation_status": "draft"
+    }
+  ],
+  "validation_scope": "No authorized sanitized field-PCAP rule validation is claimed yet. Field evidence and production acceptance are separate gates."
+}

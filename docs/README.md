@@ -27,7 +27,7 @@
 - [故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：规则 schema、Severity/Confidence/Completeness、协议证据边界、候选规则和验证状态机。
 - [协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场已观察/未观察/条件性协议、SIP 阶段、SDP/RTP/RTCP 字段、D1–D5 验收门禁。
 
-PR #23 是 decoder foundation POC，仍未合并；PR #26 已于 2026-12-10 合并到 main（merge `d5447346db3efbcc7171faef2687624492549158`）。PR #23 的旧 base 仍落后，且 docs/26/docs/27 与主分支架构/知识库文档路径冲突，GitHub 当前标记为 `dirty`，不得强行合并。必须从 main 重建干净代码 PR，保留解析代码/测试并把 POC 文档放到 docs/29–31。PR #23 exact HEAD `1261359c02bea4802cd593ad6fb6aba398395815` 历史 Parser CI、Python 3.10–3.13、TShark 5.0.0 合成 IMS oracle、Project Integrity 和 TCP benchmark 已通过；该结果只对该旧 exact HEAD 有效，不代表新分支、现场 PCAP parity 或完整 IMS 产品验收。
+PR #26 已于 2026-12-10 合并到 main（merge `d5447346db3efbcc7171faef2687624492549158`）。原代码 PR #23 仍 OPEN/UNMERGED，因旧 base 与 docs/26/docs/27 路径冲突而处于 `dirty` 状态，不可强行合并。干净替代代码 PR #30 已从当前 main 重建：<https://github.com/yqh-core/netparse-ops-lab/pull/30>，已迁入 SIP/SDP/RTP/RTCP/SCTP/Diameter 解析、报告/数据模型、知识目录、API、运维 UI、TShark oracle 和回归测试；首轮 CI 抓到一个 SLL2 截断测试夹具错误并已修正。本轮读取 PR #30 parent HEAD `92612e2072334df9c146475c08cf8ff0de722fcd`：Project Integrity、Python 3.10–3.13 与 TShark 5.0.0 synthetic IMS oracle 已通过；10 MiB TCP mode benchmark 尚在运行。任何文档或代码新提交都必须在新 exact HEAD 重新验收。旧 PR #23 的通过结果不能替代新 PR #30 的检查；现场 PCAP parity 和完整 IMS 产品验收仍未完成。
 
 知识库 POC v1.4.0 当前 16 条规则（12 active / 4 planned），12 条 active 均为 synthetic-only。不得把规则 active 等同于 field-confirmed 或 production-verified。
 
@@ -93,7 +93,7 @@ PR #23 是 decoder foundation POC，仍未合并；PR #26 已于 2026-12-10 合�
 - [TCP 规模 POC 与资源数据](../work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md)：10/100 MiB 计数 parity、500 MiB Python MemoryError 与本机 RSS 结果。
 - [TCP 发现级对照](../work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md)：1,667 条连接的 hard/soft/blind 比较、重复 ACK 规则纠偏和逐帧证据要求。
 - [TCP 市场与竞品生命周期审计](research/tcp_tool_competitor_audit_2026-11-30.md)：PcapPlusPlus FIN 后延迟清理、乱序缓存上限与 GoPacket 长时内存案例。
-- 新会话从 PROJECT_STATE.json 和 docs/11 开始；当前只做 TCP，不启动其他协议。
+- 新会话从 PROJECT_STATE.json、docs/11 和有线调度执行基线开始；TCP/PCAP 能力作为共享底座，当前业务主线为有线调度 IMS 端到端流程，协议扩展仍受现场证据与成熟工具整合门禁约束。
 
 - [TCP 语义对照纠偏与证据工具增强会话纪要](conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md)：记录本轮 RFC 规则修正、现场差异归因要求、测试边界和新会话接续顺序。
 
@@ -170,3 +170,7 @@ PR #23 是 decoder foundation POC，仍未合并；PR #26 已于 2026-12-10 合�
 - [IMS 开源工具与真实问题市场更新](research/ims_dispatch_open_source_market_update_2026-12-10.md)：Asterisk/SIP/媒体问题、sngrep/HOMER/VoIPmonitor 的近期能力与证据边界。
 - [SIP 生命周期状态机与界面证据推进纪要](conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md)：PR #23 中 SIP fork/RSeq/PRACK、Session Timer、491 glare、SDP/RTP/RTCP 规则实现记录。
 - [主架构合并与 PR #23 分支收敛交接](conversations/2026-12-10_主架构合并与PR23分支收敛交接.md)：PR #26 merge SHA、PR #23 dirty 原因、POC 文档重命名及干净代码 PR 重建步骤。
+- [IMS 解码 POC 干净分支重建进度](conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md)：PR #30 代码迁移、后续 SLL2 元数据增量、截断测试夹具修复和当前 exact-head CI 状态。
+
+- [有线调度通信运维架构复核与下一阶段执行基线](32_有线调度通信运维架构复核与下一阶段执行基线.md)：在 docs/26–31 基础上增量复核共享底座、业务 Profile、端到端链路、逐协议故障边界、成熟工具取舍和 D1–D5 执行门禁。
+- [2026-12-10 有线调度通信运维架构复核与计划同步](conversations/2026-12-10_有线调度通信运维架构复核与计划同步.md)：本轮 main/PR/Actions 读回状态、已完成事项、未完成验收和唯一下一主任务。

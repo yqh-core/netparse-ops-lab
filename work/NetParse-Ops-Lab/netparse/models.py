@@ -85,6 +85,7 @@ class ParsedPacket:
     tcp: dict[str, Any] | None = None
     ip: dict[str, Any] | None = None
     transport: dict[str, Any] | None = None
+    application: dict[str, Any] | None = None
     payload_hex: str = ""
     payload_bytes: bytes = b""
     frame_hex: str = ""
@@ -92,9 +93,10 @@ class ParsedPacket:
     error: str | None = None
     interface_id: int | None = None
     data_offset: int | None = None
+    link_metadata: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        result = {
             "index": self.index, "timestamp": self.timestamp,
             "captured_len": self.captured_len, "original_len": self.original_len,
             "link_type": self.link_type, "interface_id": self.interface_id, "data_offset": self.data_offset,
@@ -102,9 +104,14 @@ class ParsedPacket:
             "summary": self.summary,
             "fields": [f.to_dict() for f in self.fields],
             "diagnostics": [d.to_dict() for d in self.diagnostics],
-            "tcp": self.tcp, "ip": ({k: (v.hex() if isinstance(v, bytes) else v) for k, v in self.ip.items()} if self.ip else None), "transport": self.transport,
+            "tcp": self.tcp, "ip": ({k: (v.hex() if isinstance(v, bytes) else v) for k, v in self.ip.items()} if self.ip else None), "transport": self.transport, "application": self.application,
             "payload_hex": self.payload_hex, "frame_hex": self.frame_hex, "frame_hex_truncated": self.frame_hex_truncated, "error": self.error,
         }
+        # Link metadata is sparse (currently SLL/SLL2 only). Do not add a null
+        # member to every Ethernet/TCP packet in large reports.
+        if self.link_metadata:
+            result["link_metadata"] = self.link_metadata
+        return result
 
 
 @dataclass
@@ -127,10 +134,12 @@ class PacketSessionFact:
     tcp: dict[str, Any] | None
     ip: dict[str, Any] | None
     transport: dict[str, Any] | None
+    application: dict[str, Any] | None
     payload_bytes: bytes
     error: str | None
     interface_id: int | None
     data_offset: int | None
+    link_metadata: dict[str, Any] | None = None
 
     @classmethod
     def from_parsed(cls, packet: ParsedPacket) -> "PacketSessionFact":
@@ -140,6 +149,7 @@ class PacketSessionFact:
             link_type=packet.link_type, protocol_stack=packet.protocol_stack,
             summary=packet.summary, diagnostics=packet.diagnostics,
             tcp=packet.tcp, ip=packet.ip, transport=packet.transport,
-            payload_bytes=packet.payload_bytes, error=packet.error,
+            application=packet.application, payload_bytes=packet.payload_bytes, error=packet.error,
             interface_id=packet.interface_id, data_offset=packet.data_offset,
+            link_metadata=packet.link_metadata,
         )

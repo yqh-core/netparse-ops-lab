@@ -3,6 +3,10 @@ import ipaddress, struct
 from .models import ParsedPacket, CapturePacket
 from .protocols.common import add_field, diag, checksum16, hx
 from .protocols.tcp import decode_tcp
+from .protocols.sip import parse_sip_datagram
+from .protocols.rtp import parse_rtp_packet
+from .protocols.rtcp import parse_rtcp_compound
+from .protocols.sctp import parse_sctp_packet
 
 DLT_EN10MB=1
 DLT_RAW_VALUES={12,101,228,229}
@@ -10,7 +14,7 @@ DLT_LINUX_SLL=113
 DLT_LINUX_SLL2=276
 
 ETHERTYPES={0x0800:"IPv4",0x86DD:"IPv6",0x0806:"ARP",0x8100:"802.1Q VLAN",0x88A8:"802.1ad VLAN"}
-IP_PROTOCOLS={1:"ICMP",2:"IGMP",6:"TCP",17:"UDP",41:"IPv6 encapsulation",47:"GRE",50:"ESP",51:"AH",58:"ICMPv6",89:"OSPF",112:"VRRP"}
+IP_PROTOCOLS={1:"ICMP",2:"IGMP",6:"TCP",17:"UDP",41:"IPv6 encapsulation",47:"GRE",50:"ESP",51:"AH",58:"ICMPv6",89:"OSPF",112:"VRRP",132:"SCTP"}
 
 
 def _mac(b: bytes) -> str: return ":".join(f"{x:02x}" for x in b)
@@ -93,11 +97,72 @@ def _decode_link(data: bytes, link_type: int, out: ParsedPacket):
         add_field(out.fields,"SLL Protocol","Linux SLL",0,14,16,data[14:16],f"0x{proto:04X}",spec="Linux cooked capture v1")
         return proto,16
     if link_type == DLT_LINUX_SLL2:
-        if len(data)<20: return None,None
-        proto=struct.unpack("!H",data[:2])[0]
+        if len(data) < 20:
+            diag(
+                out.diagnostics, "error", "SLL2_HEADER_TRUNCATED",
+                "Linux cooked capture v2 header truncated",
+                f"Only {len(data)} bytes available; need 20.",
+                "Check snaplen and capture integrity before interpreting this frame.",
+                category="format", confidence="high", standard="Linux cooked capture v2 (DLT_LINUX_SLL2)",
+            )
+            return None, None
+
+        proto, reserved, interface_index, hardware_type, packet_type, address_length, address = struct.unpack(
+            "!HHIHBB8s", data[:20]
+        )
+        hardware_type_names = {1: "ARPHRD_ETHER", 772: "ARPHRD_LOOPBACK"}
+        packet_type_names = {
+            0: "host", 1: "broadcast", 2: "multicast",
+            3: "otherhost", 4: "outgoing", 5: "loopback",
+        }
+        hardware_type_name = hardware_type_names.get(hardware_type)
+        packet_type_name = packet_type_names.get(packet_type)
+        address_bytes = address[:min(address_length, len(address))]
+        link_address = _mac(address_bytes) if hardware_type == 1 and address_length == 6 else None
+
         out.protocol_stack.append("Linux cooked capture (SLL2)")
-        add_field(out.fields,"SLL2 Protocol","Linux SLL2",0,0,16,data[:2],f"0x{proto:04X}",spec="Linux cooked capture v2")
-        return proto,20
+        out.link_metadata = {
+            "sll2": {
+                "protocol": proto,
+                "reserved": reserved,
+                "interface_index": interface_index,
+                "hardware_type": hardware_type,
+                "hardware_type_name": hardware_type_name,
+                "packet_type": packet_type,
+                "packet_type_name": packet_type_name,
+                "address_length": address_length,
+                "address_hex": hx(address_bytes),
+                "link_address": link_address,
+            }
+        }
+        add_field(out.fields, "SLL2 Protocol", "Linux SLL2", 0, 0, 16, data[:2],
+                  f"0x{proto:04X}", spec="Linux cooked capture v2")
+        add_field(out.fields, "SLL2 Reserved", "Linux SLL2", 0, 2, 16, data[2:4],
+                  reserved, spec="Linux cooked capture v2")
+        add_field(out.fields, "SLL2 Interface Index", "Linux SLL2", 0, 4, 32, data[4:8],
+                  interface_index, description="Kernel interface index carried by the cooked header",
+                  spec="Linux cooked capture v2")
+        add_field(out.fields, "SLL2 Hardware Type", "Linux SLL2", 0, 8, 16, data[8:10],
+                  hardware_type, description=hardware_type_name or "Unrecognized ARPHRD value",
+                  spec="Linux cooked capture v2")
+        add_field(out.fields, "SLL2 Packet Type", "Linux SLL2", 0, 10, 8, data[10:11],
+                  packet_type, description=packet_type_name or "Unrecognized packet type",
+                  spec="Linux cooked capture v2")
+        add_field(out.fields, "SLL2 Address Length", "Linux SLL2", 0, 11, 8, data[11:12],
+                  address_length, unit="bytes", spec="Linux cooked capture v2")
+        add_field(out.fields, "SLL2 Address", "Linux SLL2", 0, 12, 64, data[12:20],
+                  link_address if link_address else hx(address_bytes),
+                  description="Link-layer address bytes; interpret using ARPHRD and address length",
+                  spec="Linux cooked capture v2")
+        if address_length > len(address):
+            diag(
+                out.diagnostics, "warning", "SLL2_ADDRESS_LENGTH_EXCEEDS_FIELD",
+                "SLL2 address length exceeds available header address bytes",
+                f"Header declares {address_length} address bytes; SLL2 carries at most {len(address)}.",
+                "Use the raw address bytes only; do not infer a complete link-layer address.",
+                category="format", confidence="high", standard="Linux cooked capture v2",
+            )
+        return proto, 20
     diag(out.diagnostics,"warning","LINKTYPE_NOT_SUPPORTED","Capture link type not yet supported",f"Link type {link_type} is not handled by this prototype.","Use Ethernet, raw IP, Linux SLL or SLL2 captures for this build.")
     return None,None
 
@@ -259,10 +324,192 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
         out.transport={"src_port":src,"dst_port":dst,"length":ln,"checksum":cs,"payload_length":len(udp_payload)}
         out.summary=f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} UDP {len(udp_payload)} bytes"
         out.payload_hex=hx(udp_payload[:256])
-        if src in (53,67,68,69,123,161,162) or dst in (53,67,68,69,123,161,162):
-            hint={53:"DNS",67:"DHCP",68:"DHCP",69:"TFTP",123:"NTP",161:"SNMP",162:"SNMP Trap"}
-            p=hint.get(dst) or hint.get(src)
-            out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
+        sip_message = parse_sip_datagram(udp_payload)
+        if sip_message is not None:
+            out.application = {"protocol": "SIP", "message": sip_message}
+            out.protocol_stack.append("SIP")
+            if sip_message.get("sdp") is not None:
+                out.protocol_stack.append("SDP")
+            start_line = sip_message.get("start_line")
+            if start_line:
+                start_raw = start_line.encode("ascii", errors="replace")
+                start_pos = udp_payload.find(start_raw)
+                if start_pos >= 0:
+                    add_field(out.fields, "SIP Start Line", "SIP", 0, abs_off + 8 + start_pos,
+                              len(start_raw) * 8, start_raw, start_line, spec="RFC 3261")
+            for span in sip_message.get("field_spans", []):
+                field_offset = int(span.get("byte_offset", -1))
+                field_length = int(span.get("raw_length", 0))
+                if field_offset < 0 or field_length <= 0 or field_offset + field_length > len(udp_payload):
+                    continue
+                raw_field = udp_payload[field_offset:field_offset + field_length]
+                add_field(out.fields, f"SIP {span['name']}", "SIP", 0, abs_off + 8 + field_offset,
+                          len(raw_field) * 8, raw_field, span.get("value"), spec="RFC 3261")
+            sdp = sip_message.get("sdp")
+            if sdp:
+                body_offset = int(sip_message.get("sdp_body_offset") or 0)
+                for span in sdp.get("field_spans", []):
+                    field_offset = body_offset + int(span.get("byte_offset", 0))
+                    field_length = int(span.get("raw_length", 0))
+                    if field_length <= 0 or field_offset + field_length > len(udp_payload):
+                        continue
+                    raw_field = udp_payload[field_offset:field_offset + field_length]
+                    add_field(out.fields, span.get("name", "SDP Field"), "SDP", 0,
+                              abs_off + 8 + field_offset, len(raw_field) * 8,
+                              raw_field, span.get("value"), spec="RFC 8866")
+            if sip_message.get("status") in {"malformed", "truncated", "rejected"}:
+                diag(out.diagnostics, "warning", "SIP_MESSAGE_INCOMPLETE",
+                     "SIP message is incomplete or malformed",
+                     str(sip_message.get("error") or sip_message.get("status")),
+                     "Verify UDP capture completeness, Content-Length and the original frame.",
+                     category="application", confidence="high", standard="RFC 3261",
+                     evidence=[f"frame {out.index}"], wireshark_filter="sip")
+            sip_label = sip_message.get("method") or (
+                f"{sip_message.get('status_code')} {sip_message.get('reason') or ''}".strip()
+            )
+            out.summary = f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} SIP {sip_label}"
+        else:
+            rtcp = parse_rtcp_compound(udp_payload)
+            rtp = parse_rtp_packet(udp_payload)
+            if rtp is not None and rtcp is not None:
+                # RTP marker + payload type values can overlap the RTCP packet-type
+                # range. Preserve both candidates and use SDP tuple/PT evidence later.
+                out.application = {"protocol": "RTP/RTCP candidate", "rtp": rtp, "rtcp": rtcp}
+                out.protocol_stack.append("RTP/RTCP candidate")
+            elif rtcp is not None:
+                out.application = {"protocol": "RTCP", "rtcp": rtcp}
+                out.protocol_stack.append("RTCP candidate")
+            elif rtp is not None:
+                out.application = {"protocol": "RTP", "rtp": rtp}
+                out.protocol_stack.append("RTP candidate")
+            if rtcp is not None:
+                if len(udp_payload) >= 2:
+                    add_field(out.fields, "RTCP Packet Type Candidate", "RTCP", 0, abs_off + 9, 8,
+                              udp_payload[1:2], udp_payload[1], spec="RFC 3550")
+                if rtcp.get("status") == "malformed":
+                    diag(out.diagnostics, "info", "RTCP_COMPOUND_CANDIDATE_MALFORMED",
+                         "RTCP interpretation candidate has invalid compound boundaries",
+                         str(rtcp.get("error")),
+                         "Confirm the SDP media endpoint and rtcp-mux setting before classifying this datagram as RTCP.",
+                         category="application", confidence="low", standard="RFC 3550",
+                         evidence=[f"frame {out.index}"], wireshark_filter="rtcp")
+            if rtp is not None:
+                if rtp.get("status") == "candidate":
+                    for name, offset, raw, value, bits in (
+                        ("RTP Version", 0, udp_payload[0:1], rtp["version"], 2),
+                        ("RTP Payload Type", 1, udp_payload[1:2], rtp["payload_type"], 7),
+                        ("RTP Sequence Number", 2, udp_payload[2:4], rtp["sequence_number"], 16),
+                        ("RTP Timestamp", 4, udp_payload[4:8], rtp["timestamp"], 32),
+                        ("RTP SSRC", 8, udp_payload[8:12], rtp["ssrc"], 32),
+                    ):
+                        add_field(out.fields, name, "RTP", 0, abs_off + 8 + offset,
+                                  bits, raw, value, spec="RFC 3550",
+                                  bit_in_byte=(1 if name == "RTP Payload Type" else 0))
+                else:
+                    diag(out.diagnostics, "warning", "RTP_HEADER_MALFORMED",
+                         "RTP candidate has an invalid header", str(rtp.get("error")),
+                         "Check RTP header length, CSRC, extension and padding boundaries.",
+                         category="format", confidence="high", standard="RFC 3550",
+                         evidence=[f"frame {out.index}"], wireshark_filter="rtp")
+            if src in (53,67,68,69,123,161,162) or dst in (53,67,68,69,123,161,162):
+                hint={53:"DNS",67:"DHCP",68:"DHCP",69:"TFTP",123:"NTP",161:"SNMP",162:"SNMP Trap"}
+                p=hint.get(dst) or hint.get(src)
+                out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
+    elif proto==132:
+        sctp = parse_sctp_packet(payload)
+        if sctp is None:
+            out.protocol_stack.append("SCTP")
+            diag(out.diagnostics, "warning", "SCTP_HEADER_TRUNCATED",
+                 "SCTP common header is truncated",
+                 "SCTP needs at least a 12-byte common header.",
+                 "Capture the complete transport header at the network observation point.",
+                 category="format", confidence="high", standard="RFC 4960",
+                 evidence=[f"frame {out.index}"], wireshark_filter="sctp")
+            return
+        out.protocol_stack.append("SCTP")
+        out.transport = {
+            "src_port": sctp["src_port"], "dst_port": sctp["dst_port"],
+            "verification_tag": sctp["verification_tag"],
+            "checksum": sctp["checksum"], "checksum_status": sctp["checksum_status"],
+        }
+        add_field(out.fields, "SCTP Source Port", "SCTP", 0, abs_off, 16,
+                  payload[0:2], sctp["src_port"], unit="port", spec="RFC 4960")
+        add_field(out.fields, "SCTP Destination Port", "SCTP", 0, abs_off + 2, 16,
+                  payload[2:4], sctp["dst_port"], unit="port", spec="RFC 4960")
+        add_field(out.fields, "SCTP Verification Tag", "SCTP", 0, abs_off + 4, 32,
+                  payload[4:8], sctp["verification_tag"], spec="RFC 4960")
+        add_field(out.fields, "SCTP Checksum", "SCTP", 0, abs_off + 8, 32,
+                  payload[8:12], f"0x{sctp['checksum']:08X}", spec="RFC 4960")
+        diameter_messages = []
+        for chunk in sctp.get("chunks", []):
+            chunk_offset = int(chunk.get("offset", 0))
+            chunk_abs = abs_off + chunk_offset
+            if chunk["name"] == "DATA":
+                add_field(out.fields, "SCTP DATA TSN", "SCTP", 0, chunk_abs + 4, 32,
+                          payload[chunk_offset + 4:chunk_offset + 8], chunk.get("tsn"), spec="RFC 4960")
+                add_field(out.fields, "SCTP Stream Identifier", "SCTP", 0, chunk_abs + 8, 16,
+                          payload[chunk_offset + 8:chunk_offset + 10], chunk.get("stream_id"), spec="RFC 4960")
+                add_field(out.fields, "SCTP Stream Sequence Number", "SCTP", 0, chunk_abs + 10, 16,
+                          payload[chunk_offset + 10:chunk_offset + 12], chunk.get("stream_sequence"), spec="RFC 4960")
+                add_field(out.fields, "SCTP Payload Protocol Identifier", "SCTP", 0, chunk_abs + 12, 32,
+                          payload[chunk_offset + 12:chunk_offset + 16], chunk.get("ppid"), spec="RFC 4960")
+                diameter = chunk.get("diameter")
+                if diameter is not None:
+                    chunk["diameter"] = diameter
+                    diameter_messages.append({
+                        "chunk_offset": chunk_offset,
+                        "data_offset": chunk.get("data_offset"),
+                        "message": diameter,
+                    })
+                    out.protocol_stack.append("Diameter")
+                    diameter_offset = int(chunk.get("data_offset", 0))
+                    message_length = int(diameter.get("message_length", 0))
+                    if message_length >= 20 and diameter_offset + message_length <= len(payload):
+                        add_field(out.fields, "Diameter Command Code", "Diameter", 0,
+                                  abs_off + diameter_offset + 5, 24,
+                                  payload[diameter_offset + 5:diameter_offset + 8],
+                                  diameter.get("command_code"), spec="RFC 6733")
+                        add_field(out.fields, "Diameter Application ID", "Diameter", 0,
+                                  abs_off + diameter_offset + 8, 32,
+                                  payload[diameter_offset + 8:diameter_offset + 12],
+                                  diameter.get("application_id"), spec="RFC 6733")
+                        add_field(out.fields, "Diameter Hop-by-Hop Identifier", "Diameter", 0,
+                                  abs_off + diameter_offset + 12, 32,
+                                  payload[diameter_offset + 12:diameter_offset + 16],
+                                  diameter.get("hop_by_hop"), spec="RFC 6733")
+            # Keep DATA bytes only within the in-process analysis lifecycle.
+            # communications.py consumes them for TSN/stream reassembly; service.py
+            # removes them before any report or API projection is serialized.
+        out.application = {
+            "protocol": "SCTP",
+            "sctp": sctp,
+            "diameter_messages": diameter_messages,
+        }
+        if sctp["status"] == "malformed":
+            diag(out.diagnostics, "warning", "SCTP_PACKET_MALFORMED",
+                 "SCTP packet has malformed chunk boundaries",
+                 "; ".join(sctp["diagnostics"]),
+                 "Verify chunk length, alignment and capture completeness.",
+                 category="format", confidence="high", standard="RFC 4960",
+                 evidence=[f"frame {out.index}"], wireshark_filter="sctp")
+        if any(item.get("message", {}).get("status") in {"truncated", "malformed", "rejected"}
+               for item in diameter_messages):
+            diag(out.diagnostics, "warning", "DIAMETER_MESSAGE_INCOMPLETE",
+                 "Diameter message is incomplete or malformed",
+                 "The captured SCTP DATA payload does not contain one complete valid Diameter message.",
+                 "Check SCTP DATA fragmentation/reassembly and Diameter message length.",
+                 category="format", confidence="high", standard="RFC 6733",
+                 evidence=[f"frame {out.index}"], wireshark_filter="diameter")
+        command_names = [
+            item["message"].get("command_name") or str(item["message"].get("command_code"))
+            for item in diameter_messages
+        ]
+        suffix = ", ".join(command_names[:4]) if command_names else f"{sctp['chunk_count']} SCTP chunks"
+        out.summary = (
+            f"{out.ip['src']}:{sctp['src_port']} → {out.ip['dst']}:{sctp['dst_port']} "
+            f"SCTP {suffix}"
+        )
+        out.payload_hex = hx(payload[:256])
     elif proto==89:
         out.protocol_stack.append("OSPF (payload decoder pending)")
         out.summary=f"{out.ip['src']} → {out.ip['dst']} OSPF ({len(payload)} bytes)"
