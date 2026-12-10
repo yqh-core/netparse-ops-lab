@@ -357,11 +357,13 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
 
         association_key = (pair, int(state["generation"]))
         if association_key not in associations and len(associations) >= 256:
-            capture_incomplete.append({
-                "status": "resource_limit",
-                "reason": "SCTP association candidate count exceeds the capture-wide limit of 256.",
-                "frame_indices": [int(packet.index)],
-            })
+            if not global_budget_exhausted:
+                capture_incomplete.append({
+                    "status": "resource_limit",
+                    "reason": "SCTP association candidate count exceeds the capture-wide limit of 256.",
+                    "frame_indices": [int(packet.index)],
+                })
+                global_budget_exhausted = True
             continue
         association = associations.setdefault(association_key, {
             "association_id": f"sctp-association-{len(associations) + 1}",
