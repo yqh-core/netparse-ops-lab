@@ -327,6 +327,10 @@ def self_test() -> None:
     assert _normalize(123) == "123"
     assert _normalize("0x7b") == "123"
     assert _normalize("REGISTER") == "register"
+    catalog = parse_field_catalog("F\\tMethod\\tsip.Method\\tFT_STRING\\tsip\\tSIP method")
+    assert catalog == {"sip.Method"}
+    rows = parse_field_rows("1\\tINVITE\\t7", ["sip.Method", "sip.CSeq.seq"])
+    assert rows == {1: {"sip.Method": "INVITE", "sip.CSeq.seq": "7"}}
     fake = {"application": {"message": {
         "method": "INVITE", "status_code": None, "cseq": {"number": 7, "method": "INVITE"}
     }}}
@@ -368,14 +372,19 @@ def main() -> int:
     count_mismatches = [
         name for name, item in report["protocol_frame_counts"].items() if not item["match"]
     ]
+    frame_mismatches = [
+        name for name, item in report["protocol_frame_comparison"].items()
+        if item["netparse_only_frames"] or item["tshark_only_frames"]
+    ]
     field_mismatches = [
         name for name, item in report["field_value_comparison"].items()
         if item["difference_count"]
     ]
     report["summary"] = {
         "protocol_count_mismatches": count_mismatches,
+        "protocol_frame_mismatches": frame_mismatches,
         "field_value_mismatches": field_mismatches,
-        "strict_match": not count_mismatches and not field_mismatches,
+        "strict_match": not count_mismatches and not frame_mismatches and not field_mismatches,
         "note": "A zero-difference result on this selected field set is not proof of full decoder parity.",
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
