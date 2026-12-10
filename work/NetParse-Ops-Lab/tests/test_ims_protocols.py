@@ -1385,9 +1385,15 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
         "initial_or_auth_retry", "initial_or_auth_retry", "refresh",
     ]
     assert registration["transactions"][-1]["final_response_code"] == 503
-    assert "IMS_REGISTER_NOT_CONFIRMED" in {
-        item["code"] for item in communication["diagnostics"]
-    }
+    registration_finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_REGISTER_NOT_CONFIRMED"
+    )
+    assert registration_finding["rule_id"] == "SIP-REG-001"
+    assert registration_finding["knowledge"]["catalog_version"] == "1.0.0"
+    assert registration_finding["knowledge"]["status"] == "active"
+    assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
+    assert registration_finding["knowledge"]["evidence_completeness"] == "unknown"
     assert "IMS_REGISTER_AUTH_CHALLENGE_HANDLED" not in {
         item["code"] for item in communication["diagnostics"]
     }
@@ -1565,3 +1571,28 @@ def test_100rel_require_comma_list_and_invalid_rseq_are_explicit():
     diagnostics = {item["code"] for item in communication["diagnostics"]}
     assert "IMS_CALL_100REL_RSEQ_INVALID" in diagnostics
     assert "IMS_CALL_PRACK_NOT_OBSERVED" not in diagnostics
+
+
+def test_ims_knowledge_catalog_has_fifteen_unique_versioned_rules_and_clear_active_scope():
+    from netparse.knowledge import get_ims_rule_catalog
+
+    catalog = get_ims_rule_catalog()
+    rules = catalog["rules"]
+    identifiers = [rule["id"] for rule in rules]
+    assert catalog["catalog_id"] == "wired_dispatch_ims"
+    assert catalog["catalog_version"] == "1.0.0"
+    assert len(rules) == 15
+    assert len(set(identifiers)) == len(identifiers)
+    assert all(rule["version"] == 1 for rule in rules)
+    active = {rule["id"] for rule in rules if rule["status"] == "active"}
+    assert {
+        "TCP-STREAM-001",
+        "SIP-REG-001",
+        "SIP-CALL-001",
+        "SIP-PRACK-001",
+        "SIP-REL-001",
+        "RTP-FLOW-001",
+        "SCTP-DIA-001",
+    } <= active
+    assert catalog["impact_model"]["default_business_severity"] == "unknown"
+    assert catalog["impact_model"]["default_evidence_completeness"] == "unknown"
