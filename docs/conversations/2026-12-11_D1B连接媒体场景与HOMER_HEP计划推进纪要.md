@@ -56,3 +56,15 @@
 4. HOMER runtime 结束后更新 D1-B 差异矩阵；D1-A 仍等待授权现场 PCAP；D1-C 仍 NOT_SELECTED。
 
 **恢复触发语：** “按 GitHub 的项目计划和工作方法进行推进。”
+
+
+## 7. 后续合并状态补充（2026-12-11）
+
+在本纪要初稿之后完成：
+- PR #43 merged: `b7fb5934d2c9380baca40799889a632eee9365ed`。
+- PR #46 merged: `0e59c7e71525062e1a651f5d1c43682e7bb2481f`。
+- PR #46 connected-call synthetic runtime: 5 CDR、1 connected CDR、4.0s connect duration、3 RTP stream rows、2 RTCP nonzero rows；所有 PR-level Parser/TShark/sngrep/VoIPmonitor/Project Integrity/TCP scale gates passed。
+- Main post-merge Parser 3.10–3.13、TShark、sngrep、VoIPmonitor 和 Project Integrity 均成功；main TCP benchmark run 48593152143 在最后检查时仍 IN_PROGRESS。
+- PR #47 本文档计划同步仍 OPEN，等待 Project Integrity 和 branch/main 同步后合并。
+
+**下一步：**先完成 main TCP benchmark 与剩余 post-merge check；然后实现 docs/41 的 HOMER 11 HEP runtime workflow。D1-A 仍需授权脱敏完整现场 PCAP，D1-C production decoder 仍 NOT_SELECTED。
