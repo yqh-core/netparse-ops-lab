@@ -25,9 +25,11 @@ def _header_has_token(message: dict[str, Any], name: str, token: str) -> bool:
     value = (message.get("headers") or {}).get(name.lower())
     values = value if isinstance(value, list) else ([value] if value else [])
     tokens = {
-        item.strip().lower()
+        token_piece.strip().lower()
         for value_item in values
-        for item in str(value_item).replace(",", " ").split()
+        for comma_item in str(value_item).split(",")
+        for token_piece in comma_item.split()
+        if token_piece.strip()
     }
     return token.lower() in tokens
 
@@ -1303,7 +1305,6 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 and m.get("status_code") is not None
                 and 101 <= m["status_code"] < 200
                 and _header_has_token(m, "require", "100rel")
-                and m.get("rseq") is not None
                 and (m.get("cseq") or {}).get("method") == "INVITE"
             ]
             prack_requests = [
@@ -1316,7 +1317,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 invite_cseq = (provisional.get("cseq") or {}).get("number")
                 matching_pracks = [
                     request for request in prack_requests
-                    if (request.get("rack") or {}).get("rseq") == provisional.get("rseq")
+                    if provisional.get("rseq") is not None
+                    and (request.get("rack") or {}).get("rseq") == provisional.get("rseq")
                     and (request.get("rack") or {}).get("cseq") == invite_cseq
                     and (request.get("rack") or {}).get("method") == "INVITE"
                     and request.get("from_tag") and request.get("to_tag")
@@ -1337,7 +1339,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                          and 200 <= item["status_code"] <= 699),
                         None,
                     )
-                if not prack:
+                if provisional.get("rseq") is None:
+                    prack_state = "rseq_missing_or_invalid"
+                elif not prack:
                     prack_state = "prack_not_observed_in_capture"
                 elif prack_final is None:
                     prack_state = "prack_response_not_observed"
