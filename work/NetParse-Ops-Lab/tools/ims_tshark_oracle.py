@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,17 @@ FIELD_CANDIDATES = (
     "diameter.applicationId",
     "diameter.hopbyhopid",
 )
+FIELD_OFFSET_NAMES = {
+    "rtp.ssrc": "RTP SSRC",
+    "rtp.seq": "RTP Sequence Number",
+    "rtp.p_type": "RTP Payload Type",
+    "rtcp.pt": "RTCP Packet Type Candidate",
+    "sctp.srcport": "SCTP Source Port",
+    "sctp.dstport": "SCTP Destination Port",
+    "diameter.cmd.code": "Diameter Command Code",
+    "diameter.applicationId": "Diameter Application ID",
+    "diameter.hopbyhopid": "Diameter Hop-by-Hop Identifier",
+}
 
 
 def _run(args: list[str], *, timeout: int, max_output: int = 256 * 1024 * 1024) -> str:
@@ -221,6 +233,119 @@ def _normalize(value: Any) -> str | None:
         return text.casefold()
 
 
+def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, dict[str, dict[str, int]]]:
+    """Extract only frame number and selected field byte positions from TShark PDML."""
+    try:
+        root = ET.fromstring(output)
+    except ET.ParseError as exc:
+        raise RuntimeError(f"TShark returned invalid PDML XML: {exc}") from exc
+    selected = set(field_names)
+    rows: dict[int, dict[str, dict[str, int]]] = {}
+    for packet in root.findall("./packet"):
+        frame_number = None
+        for field in packet.iter("field"):
+            if field.get("name") == "frame.number":
+                shown = field.get("show") or field.get("value")
+                if shown and shown.isdigit():
+                    frame_number = int(shown)
+                    break
+        if frame_number is None:
+            continue
+        row: dict[str, dict[str, int]] = {}
+        for field in packet.iter("field"):
+            name = field.get("name")
+            if name not in selected:
+                continue
+            position, size = field.get("pos"), field.get("size")
+            if position is None or size is None:
+                continue
+            try:
+                pos_value, size_value = int(position), int(size)
+            except ValueError:
+                continue
+            if pos_value < 0 or size_value < 1:
+                continue
+            row.setdefault(name, {"byte_offset": pos_value, "byte_length": size_value})
+        if row:
+            rows[frame_number] = row
+    return rows
+
+
+def local_field_offsets(
+    local_packets: dict[int, dict[str, Any]],
+) -> dict[int, dict[str, dict[str, int]]]:
+    """Project selected NetParse field nodes while requiring SDP-confirmed media."""
+    inverse = {field_node_name: field_name for field_name, field_node_name in FIELD_OFFSET_NAMES.items()}
+    result: dict[int, dict[str, dict[str, int]]] = {}
+    for frame, packet in local_packets.items():
+        app = packet.get("application") or {}
+        protocol = app.get("protocol")
+        row: dict[str, dict[str, int]] = {}
+        for item in packet.get("fields") or []:
+            field_name = inverse.get(item.get("name"))
+            if field_name is None:
+                continue
+            if field_name.startswith("rtp.") and app.get("rtp_confirmed_by_sdp") is not True:
+                continue
+            if field_name == "rtcp.pt" and app.get("rtcp_confirmed_by_sdp") is not True:
+                continue
+            if field_name.startswith("sctp.") and protocol != "SCTP":
+                continue
+            if field_name.startswith("diameter.") and not app.get("diameter_messages"):
+                continue
+            bit_offset = int(item.get("bit_offset", 0))
+            bit_length = int(item.get("bit_length", 0))
+            byte_offset = int(item.get("byte_offset", 0))
+            bit_in_first_byte = bit_offset % 8
+            byte_length = max(1, (bit_in_first_byte + bit_length + 7) // 8)
+            row[field_name] = {"byte_offset": byte_offset, "byte_length": byte_length}
+        if row:
+            result[int(frame)] = row
+    return result
+
+
+def compare_field_offsets(
+    local_rows: dict[int, dict[str, dict[str, int]]],
+    tshark_rows: dict[int, dict[str, dict[str, int]]],
+    field_names: list[str],
+) -> dict[str, dict[str, Any]]:
+    """Compare selected absolute frame byte offsets and field widths."""
+    result: dict[str, dict[str, Any]] = {}
+    frames = sorted(set(local_rows) | set(tshark_rows))
+    for name in field_names:
+        differences = []
+        local_present, tshark_present = [], []
+        for frame in frames:
+            local = (local_rows.get(frame) or {}).get(name)
+            remote = (tshark_rows.get(frame) or {}).get(name)
+            if local is not None:
+                local_present.append(frame)
+            if remote is not None:
+                tshark_present.append(frame)
+            if local == remote:
+                continue
+            if local is None and remote is None:
+                continue
+            differences.append({
+                "frame": frame,
+                "netparse": local,
+                "tshark": remote,
+                "difference_kind": (
+                    "netparse_only" if remote is None else
+                    "tshark_only" if local is None else
+                    "offset_or_width_mismatch"
+                ),
+            })
+        result[name] = {
+            "netparse_field_frames": len(local_present),
+            "tshark_field_frames": len(tshark_present),
+            "difference_count": len(differences),
+            "differences": differences[:200],
+            "differences_truncated": len(differences) > 200,
+        }
+    return result
+
+
 def local_protocol_frames(report: dict[str, Any]) -> dict[str, set[int]]:
     """Return frame sets for locally confirmed protocol facts, not raw heuristics."""
     frames = {name: set() for name in PROTOCOL_FILTERS}
@@ -356,6 +481,18 @@ def build_comparison(
     tshark_rows = field_rows(executable, capture, selected_fields, timeout)
     field_comparison = compare_field_rows(local_packets, tshark_rows, selected_fields)
 
+    offset_field_names = [name for name in FIELD_OFFSET_NAMES if name in selected_fields]
+    pdml = _run(
+        [executable, "-n", "-r", str(capture), "-T", "pdml"],
+        timeout=timeout,
+        max_output=128 * 1024 * 1024,
+    )
+    tshark_offsets = parse_pdml_field_offsets(pdml, offset_field_names)
+    local_offsets = local_field_offsets(local_packets)
+    field_offset_comparison = compare_field_offsets(
+        local_offsets, tshark_offsets, offset_field_names
+    )
+
     return {
         "schema": "netparse-ims-tshark-oracle-v1",
         "capture": {
@@ -377,7 +514,9 @@ def build_comparison(
         "protocol_frame_comparison": frame_comparison,
         "netparse_media_candidate_counts": local_media_candidate_counts(netparse_report),
         "field_value_comparison": field_comparison,
+        "field_offset_comparison": field_offset_comparison,
         "scope_notes": [
+            "PDML offset comparison is limited to selected RTP/RTCP/SCTP/Diameter fields; SIP/SDP field-span offset parity is not yet complete.",
             "Count differences can reflect heuristic dissection, capture truncation, dissector preferences or distinct protocol-candidate rules.",
             "Field-value comparison is limited to the listed selected fields; NetParse-only and TShark-only frame values are counted as differences.",
             "The capture filename, full executable path and capture SHA-256 are omitted from the output to reduce local environment and capture fingerprint disclosure.",
@@ -415,7 +554,7 @@ def main() -> int:
     parser.add_argument("--allow-version-mismatch", action="store_true")
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--output", type=Path, help="Optional sanitized JSON summary output path")
-    parser.add_argument("--strict", action="store_true", help="Return 1 when any selected protocol-frame/field mismatch exists")
+    parser.add_argument("--strict", action="store_true", help="Return 1 when any selected protocol-frame/field-value/field-offset mismatch exists")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
@@ -445,14 +584,19 @@ def main() -> int:
         name for name, item in report["field_value_comparison"].items()
         if item["difference_count"]
     ]
+    offset_mismatches = [
+        name for name, item in report["field_offset_comparison"].items()
+        if item["difference_count"]
+    ]
     report["summary"] = {
         "protocol_count_mismatches": count_mismatches,
         "protocol_frame_mismatches": frame_mismatches,
         "field_value_mismatches": field_mismatches,
+        "field_offset_mismatches": offset_mismatches,
         "field_coverage_complete": bool(report["tshark"]["field_names_checked"]),
         "strict_match": (
             bool(report["tshark"]["field_names_checked"])
-            and not count_mismatches and not frame_mismatches and not field_mismatches
+            and not count_mismatches and not frame_mismatches and not field_mismatches and not offset_mismatches
         ),
         "note": "A zero-difference result on this selected field set is not proof of full decoder parity; empty field coverage never passes strict mode.",
     }
