@@ -12,7 +12,28 @@ from tools.ims_voipmonitor_compare import (
 )
 
 
-def test_voipmonitor_cdr_and_rtp_evidence_passes_for_expected_output():
+def test_voipmonitor_cdr_rtp_and_connected_call_evidence_passes():
+    evidence = summarize_database(
+        aggregate_output="5\t1\t2\n",
+        rtp_count_output="2\n",
+        cdr_rows_output=(
+            "1\td1b-cancel_example_invalid\t1001\t1002\t0\t0\t0\t0\t0\n"
+            "2\td1b-early-media_example_invalid\t1001\t1002\t0\t0\t3\t0\t0\n"
+            "3\td1b-fork_example_invalid\t1001\t1002\t0\t0\t3\t0\t0\n"
+            "4\td1b-media_example_invalid\t1001\t1002\t0\t0\t3\t2\t0\n"
+            "5\td1b-connected-media_example_invalid\t1001\t1002\t2\t1\t3\t2\t0\n"
+        ),
+    )
+    assert evidence["status"] == "PASS"
+    assert evidence["cdr_count"] == 5
+    assert evidence["connected_calls"] == 1
+    assert evidence["rtcp_nonzero_rows"] == 2
+    assert evidence["rtp_stream_rows"] == 2
+    assert evidence["acceptance"]["connected_call_count_met"] is True
+    assert evidence["cdr_rows"][-1]["call_id_basename"] == "d1b-connected-media_example_invalid"
+
+
+def test_voipmonitor_evidence_rejects_zero_connected_calls_even_when_cdr_and_rtp_exist():
     evidence = summarize_database(
         aggregate_output="4\t0\t1\n",
         rtp_count_output="1\n",
@@ -23,12 +44,10 @@ def test_voipmonitor_cdr_and_rtp_evidence_passes_for_expected_output():
             "4\td1b-media_example_invalid\t1001\t1002\t0\t0\t3\t2\t0\n"
         ),
     )
-    assert evidence["status"] == "PASS"
-    assert evidence["cdr_count"] == 4
-    assert evidence["connected_calls"] == 0
-    assert evidence["rtcp_nonzero_rows"] == 1
-    assert evidence["rtp_stream_rows"] == 1
-    assert evidence["cdr_rows"][0]["call_id_basename"] == "d1b-cancel_example_invalid"
+    assert evidence["status"] == "DIFFERENCE_FOUND"
+    assert evidence["acceptance"]["cdr_count_met"] is True
+    assert evidence["acceptance"]["rtp_stream_count_met"] is True
+    assert evidence["acceptance"]["connected_call_count_met"] is False
 
 
 def test_voipmonitor_evidence_flags_missing_cdr_or_media_output():
@@ -39,7 +58,9 @@ def test_voipmonitor_evidence_flags_missing_cdr_or_media_output():
     )
     assert evidence["status"] == "DIFFERENCE_FOUND"
     assert evidence["acceptance"]["cdr_count_met"] is False
+    assert evidence["acceptance"]["connected_call_count_met"] is False
     assert evidence["acceptance"]["rtp_stream_count_met"] is False
+    assert evidence["acceptance"]["rtcp_nonzero_count_met"] is False
 
 
 def test_parse_single_count_rejects_non_integer_output():
