@@ -1646,6 +1646,12 @@ def test_100rel_require_comma_list_and_invalid_rseq_are_explicit():
     diagnostics = {item["code"] for item in communication["diagnostics"]}
     assert "IMS_CALL_100REL_RSEQ_INVALID" in diagnostics
     assert "IMS_CALL_PRACK_NOT_OBSERVED" not in diagnostics
+    invalid_rseq_finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_CALL_100REL_RSEQ_INVALID"
+    )
+    assert invalid_rseq_finding["knowledge"]["rule_id"] == "SIP-PRACK-001"
+    assert invalid_rseq_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
 
 
 def test_ims_knowledge_catalog_has_fifteen_unique_versioned_rules_and_clear_active_scope():
@@ -1792,3 +1798,9 @@ def test_media_only_rtp_candidates_are_visible_without_fabricating_sdp_associati
     assert flow["sequence_gap_candidates"] == 2
     assert flow["evidence_frames"] == [1, 2, 3]
     assert any("not confirmed as call media" in item for item in media["quality_limitations"])
+    unlinked_finding = next(
+        item for item in report["communication_analysis"]["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
+    )
+    assert unlinked_finding["knowledge"]["rule_id"] == "RTP-FLOW-001"
+    assert unlinked_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
