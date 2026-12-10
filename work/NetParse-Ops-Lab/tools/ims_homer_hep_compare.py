@@ -198,6 +198,7 @@ def _query_counts(
     config_path: Path,
     *,
     timeout: int,
+    env: dict[str, str] | None = None,
 ) -> tuple[list[int], str]:
     call_id = CONNECTED_CALL_ID.replace("'", "''")
     register_id = REGISTER_CALL_ID.replace("'", "''")
@@ -339,7 +340,9 @@ def compare(
             if homer_process.poll() is not None:
                 raise RuntimeError("HOMER exited during HEP replay")
             try:
-                counts, query_text = _query_counts(homer, config_path, timeout=30)
+                counts, query_text = _query_counts(
+                    homer, config_path, timeout=30, env=env
+                )
                 if counts[0] > 0 and counts[3] > 0 and counts[4] > 0:
                     break
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
