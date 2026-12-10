@@ -42,6 +42,10 @@ def _dialog_state(messages: list[dict[str, Any]]) -> str:
         (m.get("cseq") or {}).get("number")
         for m in requests if m.get("method") == "INVITE"
     }
+    invite_transaction_keys = {
+        ((m.get("cseq") or {}).get("number"), m.get("via_branch"), m.get("via_sent_by"))
+        for m in requests if m.get("method") == "INVITE"
+    }
     invite_successes = [
         m for m in responses
         if (m.get("cseq") or {}).get("method") == "INVITE"
@@ -56,33 +60,43 @@ def _dialog_state(messages: list[dict[str, Any]]) -> str:
         for m in requests if m.get("method") == "ACK"
     }
 
-    bye_requests = {
-        (m.get("cseq") or {}).get("number")
+    bye_request_keys = {
+        ((m.get("cseq") or {}).get("number"), m.get("via_branch"), m.get("via_sent_by"))
         for m in requests if m.get("method") == "BYE"
     }
     bye_success = any(
         m.get("message_type") == "response"
         and (m.get("cseq") or {}).get("method") == "BYE"
-        and (m.get("cseq") or {}).get("number") in bye_requests
+        and (
+            (m.get("cseq") or {}).get("number"),
+            m.get("via_branch"), m.get("via_sent_by"),
+        ) in bye_request_keys
         and m.get("status_code") is not None and 200 <= m["status_code"] < 300
         for m in responses
     )
     if "BYE" in methods:
         return "released_observed" if bye_success else "release_pending"
 
-    cancel_numbers = {
-        (m.get("cseq") or {}).get("number")
+    cancel_request_keys = {
+        ((m.get("cseq") or {}).get("number"), m.get("via_branch"), m.get("via_sent_by"))
         for m in requests if m.get("method") == "CANCEL"
     }
-    cancel_accepted = any(
-        (m.get("cseq") or {}).get("method") == "CANCEL"
-        and (m.get("cseq") or {}).get("number") in cancel_numbers
-        and m.get("status_code") is not None and 200 <= m["status_code"] < 300
+    accepted_cancel_keys = {
+        (
+            (m.get("cseq") or {}).get("number"),
+            m.get("via_branch"), m.get("via_sent_by"),
+        )
         for m in responses
-    )
+        if (m.get("cseq") or {}).get("method") == "CANCEL"
+        and m.get("status_code") is not None and 200 <= m["status_code"] < 300
+    }.intersection(cancel_request_keys)
+    cancel_accepted = bool(accepted_cancel_keys)
     invite_487 = any(
         (m.get("cseq") or {}).get("method") == "INVITE"
-        and (m.get("cseq") or {}).get("number") in cancel_numbers
+        and (
+            (m.get("cseq") or {}).get("number"),
+            m.get("via_branch"), m.get("via_sent_by"),
+        ) in accepted_cancel_keys
         and m.get("status_code") == 487
         for m in responses
     )
@@ -1845,17 +1859,59 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "evidence": dialog.get("unmatched_prack_frames", []),
                     "caveats": ["The matching reliable 1xx may be outside the capture window or absent from the observation point."],
                 })
+        call_messages = [item for item in sip_messages if item.get("call_id") == call["call_id"]]
         invite_responses = [
-            m.get("status_code") for m in sip_messages
-            if m.get("call_id") == call["call_id"]
-            and (m.get("cseq") or {}).get("method") == "INVITE"
-            and m.get("message_type") == "response"
+            item for item in call_messages
+            if (item.get("cseq") or {}).get("method") == "INVITE"
+            and item.get("message_type") == "response"
         ]
-        successful_invite = any(code is not None and 200 <= code < 300 for code in invite_responses)
-        failed_invite = any(code is not None and code >= 300 for code in invite_responses)
+        successful_invite = any(
+            item.get("status_code") is not None and 200 <= item["status_code"] < 300
+            for item in invite_responses
+        )
+        accepted_cancel_keys = {
+            (
+                (request.get("cseq") or {}).get("number"),
+                request.get("via_branch"), request.get("via_sent_by"),
+            )
+            for request in call_messages
+            if request.get("message_type") == "request" and request.get("method") == "CANCEL"
+            and any(
+                response.get("message_type") == "response"
+                and (response.get("cseq") or {}).get("method") == "CANCEL"
+                and (response.get("cseq") or {}).get("number") == (request.get("cseq") or {}).get("number")
+                and response.get("via_branch") == request.get("via_branch")
+                and response.get("via_sent_by") == request.get("via_sent_by")
+                and response.get("status_code") is not None and 200 <= response["status_code"] < 300
+                for response in call_messages
+            )
+        }
+        cancelled_invite_keys = {
+            (
+                (response.get("cseq") or {}).get("number"),
+                response.get("via_branch"), response.get("via_sent_by"),
+            )
+            for response in invite_responses
+            if response.get("status_code") == 487
+            and (
+                (response.get("cseq") or {}).get("number"),
+                response.get("via_branch"), response.get("via_sent_by"),
+            ) in accepted_cancel_keys
+        }
+        failed_invite = any(
+            item.get("status_code") is not None and item["status_code"] >= 300
+            and not (
+                item.get("status_code") == 487
+                and (
+                    (item.get("cseq") or {}).get("number"),
+                    item.get("via_branch"), item.get("via_sent_by"),
+                ) in cancelled_invite_keys
+            )
+            for item in invite_responses
+        )
         invite_frames = [
-            item["frame"] for item in sip_messages
-            if item.get("call_id") == call["call_id"] and item.get("method") == "INVITE"
+            item["frame"] for item in call_messages
+            if item.get("message_type") == "request" and item.get("method") == "INVITE"
         ]
         if call["state"] == "partially_released":
             dialog_frames = sorted({
@@ -1874,7 +1930,22 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "evidence": dialog_frames[:64],
                 "caveats": ["Call-ID grouping is not proof of one business call or one dispatch task; proxy forking may create multiple SIP Dialogs."],
             })
-        if failed_invite and not successful_invite:
+        if call["state"] == "cancelled_observed":
+            communication_diagnostics.append({
+                "severity": "info", "code": "IMS_CALL_CANCELLED_OBSERVED",
+                "confidence": "high",
+                "title": "INVITE cancellation completed in the observed signaling flow",
+                "detail": "A matching 2xx response to CANCEL and 487 final response to the original INVITE were observed for the same CSeq and Via transaction identity.",
+                "recommendation": "Treat this as an observed cancelled setup rather than a successful call or an unexplained INVITE failure; investigate who initiated the cancel only with endpoint/application context.",
+                "standard": "RFC 3261 §§9, 15",
+                "evidence": [
+                    item["frame"] for item in call_messages
+                    if (item.get("method") == "CANCEL"
+                        or (item.get("cseq") or {}).get("method") in {"CANCEL", "INVITE"})
+                ],
+                "caveats": ["The signaling outcome does not identify the human or application reason for the cancellation."],
+            })
+        elif failed_invite and not successful_invite:
             communication_diagnostics.append({
                 "severity": "warning", "code": "IMS_CALL_SETUP_REJECTED",
                 "confidence": "high",
