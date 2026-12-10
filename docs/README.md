@@ -27,7 +27,7 @@
 - [故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：规则 schema、Severity/Confidence/Completeness、协议证据边界、候选规则和验证状态机。
 - [协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场已观察/未观察/条件性协议、SIP 阶段、SDP/RTP/RTCP 字段、D1–D5 验收门禁。
 
-PR #23 是 decoder foundation POC，仍未合并；不可将它描述为 v0.3.1 Preview 的生产功能。2026-12-10 exact HEAD 为 `1261359c02bea4802cd593ad6fb6aba398395815`，Parser CI、Python 3.10–3.13、TShark 5.0.0 合成 IMS oracle 和 Project Integrity 均已通过；100 MiB TCP A/B 也已通过，但这只验证该 exact HEAD 的基线回归，不代表现场 PCAP parity 或完整 IMS 产品验收。新会话必须重新读取最新 PR HEAD 和 checks。
+PR #23 是 decoder foundation POC，仍未合并；PR #26 已于 2026-12-10 合并到 main（merge `d5447346db3efbcc7171faef2687624492549158`）。PR #23 的旧 base 仍落后，且 docs/26/docs/27 与主分支架构/知识库文档路径冲突，GitHub 当前标记为 `dirty`，不得强行合并。必须从 main 重建干净代码 PR，保留解析代码/测试并把 POC 文档放到 docs/29–31。PR #23 exact HEAD `1261359c02bea4802cd593ad6fb6aba398395815` 历史 Parser CI、Python 3.10–3.13、TShark 5.0.0 合成 IMS oracle、Project Integrity 和 TCP benchmark 已通过；该结果只对该旧 exact HEAD 有效，不代表新分支、现场 PCAP parity 或完整 IMS 产品验收。
 
 知识库 POC v1.4.0 当前 16 条规则（12 active / 4 planned），12 条 active 均为 synthetic-only。不得把规则 active 等同于 field-confirmed 或 production-verified。
 
@@ -164,3 +164,9 @@ PR #23 是 decoder foundation POC，仍未合并；不可将它描述为 v0.3.1 
 - [通信运维故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：逐协议故障目录、规则 schema、风险/置信度/抓包完整度及验证状态。
 - [有线调度协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场协议矩阵、SIP/SDP/RTP/RTCP 精细化要求及 D1–D5 退出条件。
 - [2026-12-10 架构、知识库与协议矩阵会话纪要](conversations/2026-12-10_通信运维架构知识库与协议矩阵推进.md)：PR #23 exact-head 结果、D1 剩余事项和新会话接续入口。
+- [IMS 解码 POC 与数据合同](29_有线调度IMS解码POC与数据合同.md)：PR #23 解码器模块、报告字段、数据合同、隐私/性能边界与代码验收记录。
+- [有线调度协议精细分析与故障知识库执行计划](30_有线调度协议精细分析与故障知识库执行计划.md)：SIP 阶段、SDP revision、RTP/RTCP、SCTP/Diameter 的细化事项、故障规则与实施门禁。
+- [有线调度运维分析工作流与首批故障规则](31_有线调度运维分析工作流与首批故障规则.md)：普通运维人员的分析入口、症状流程和首批可回归故障规则。
+- [IMS 开源工具与真实问题市场更新](research/ims_dispatch_open_source_market_update_2026-12-10.md)：Asterisk/SIP/媒体问题、sngrep/HOMER/VoIPmonitor 的近期能力与证据边界。
+- [SIP 生命周期状态机与界面证据推进纪要](conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md)：PR #23 中 SIP fork/RSeq/PRACK、Session Timer、491 glare、SDP/RTP/RTCP 规则实现记录。
+- [主架构合并与 PR #23 分支收敛交接](conversations/2026-12-10_主架构合并与PR23分支收敛交接.md)：PR #26 merge SHA、PR #23 dirty 原因、POC 文档重命名及干净代码 PR 重建步骤。
