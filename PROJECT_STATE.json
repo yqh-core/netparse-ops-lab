@@ -194,7 +194,7 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-01 · 有线调度端到端通信流程确认与业务架构规划",
     "current_work_package": "DISPATCH-IMS-01",
-    "current_work_package_status": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP — requirements, protocol inventory, target architecture, source audit and capture handoff template are committed to the planning branch; no SIP/SDP/RTP/RTCP parser code has been implemented.",
+    "current_work_package_status": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP — PR #21 merged to main at 848b7743766ddbbf3009df185c5198ce7431c673; requirements, protocol inventory, target architecture, source audit and capture handoff template are in main. No SIP/SDP/RTP/RTCP parser code has been implemented.",
     "next_action": "Obtain the user's authorized complete wired dispatch call PCAP/PCAPNG (preferably registration start through BYE/release, with dynamic RTP/RTCP traffic and capture-point/timezone context). Perform frame-by-frame protocol inventory, REGISTER/authentication/INVITE/183/PRACK/200/ACK/BYE timeline, every SDP offer/answer revision and m-line, RTP/RTCP flow mapping, transport discovery and capture blind-spot analysis. Then freeze the first minimal integration POC against mature decoder/tool capabilities. Do not start protocol parser implementation or select a production engine before this D0 analysis.",
     "active_work_packages": [
       {
@@ -312,7 +312,7 @@
           "No complete HOMER/VoIPmonitor clone",
           "No audio payload playback or decryption absent explicit authorization and separate privacy design"
         ],
-        "current_session_result": "2026-12-10: protocol inventory, business workflow candidate, target architecture, user-issue/competitor audit and complete-PCAP handoff template written in branch research/wired-ims-dispatch-architecture-2026-12-10. Awaiting full authorized field PCAP/PCAPNG. No product code changed."
+        "current_session_result": "2026-12-10: PR #21 merged to main at 848b7743766ddbbf3009df185c5198ce7431c673. Protocol inventory, target architecture, market/source audit, multicast conditional branch, standards references and complete authorized PCAP handoff template are now in main. Awaiting user field capture; no product parser or runtime dependency added."
       }
     ],
     "milestone_status": {
@@ -330,7 +330,7 @@
       "DISPATCH-IMS-01": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP — confirm actual protocols/transports and complete REGISTER→INVITE→SDP→RTP/RTCP→BYE flow before implementation."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度IMS通信运维架构规划与市场调研.md",
-    "latest_sync_commit": "PR #21 open; final architecture/requirements branch: research/wired-ims-dispatch-architecture-2026-12-10-final; update 2026-12-10.",
+    "latest_sync_commit": "848b7743766ddbbf3009df185c5198ce7431c673",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
