@@ -69,7 +69,7 @@ def parse_sctp_packet(payload: bytes) -> dict[str, Any] | None:
                     "data_offset": data_start,
                     "user_data": user_data,
                 })
-                if ppid == 46 or src_port == 3868 or dst_port == 3868:
+                if ppid == 46:
                     if chunk["status"] == "complete_chunk":
                         diameter = parse_diameter_message(user_data)
                         if diameter is not None:
@@ -78,6 +78,10 @@ def parse_sctp_packet(payload: bytes) -> dict[str, Any] | None:
                             chunk["diameter_status"] = "not-recognized"
                     else:
                         chunk["diameter_status"] = "reassembly-required"
+                elif src_port == 3868 or dst_port == 3868:
+                    # Port 3868 alone is not proof of Diameter. PPID 46 is the
+                    # SCTP user-message protocol discriminator used here.
+                    chunk["diameter_status"] = "ppid-not-diameter"
         elif chunk_type in {1, 2}:
             if chunk_length < 20:
                 diagnostics.append(f"SCTP {name} chunk is shorter than its fixed fields")
