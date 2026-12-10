@@ -170,9 +170,15 @@ def analyze_capture(
         batch_resource_ledger=batch_resource_ledger,
         capture_index=capture_index, capture_point=capture_point,
     )
+    # Build communication-layer conclusions before on-demand mode releases
+    # packet payloads. The SIP-over-TCP extractor consumes only bounded,
+    # contiguous reassembled byte runs and never returns those bytes to the API.
+    communication_analysis = build_communication_report(
+        parsed, sessions=sessions, tcp_mode=tcp_mode,
+    )
     if packet_detail_mode == "on_demand":
-        # Stream/session analysis is complete. Release retained payload bytes before
-        # packet-summary projection; facts have no field tree or frame preview attrs.
+        # Stream/session/application analysis is complete. Release retained payload
+        # bytes before packet-summary projection; facts have no field tree or previews.
         for packet in parsed:
             fields = getattr(packet, "fields", None)
             if fields is not None:
@@ -182,7 +188,6 @@ def analyze_capture(
         session["capture_point"] = capture_point
         session["capture_role"] = capture_role
         session["capture_file"] = filename
-    communication_analysis = build_communication_report(parsed)
     counts={}
     for p in parsed:
         for layer in p.protocol_stack:
@@ -205,15 +210,15 @@ def analyze_capture(
         "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
         "packets":[] if packet_summary_sink is not None else ([_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed]),
         "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
-                        "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP","SCTP","SIP (UDP)","SDP","RTP header candidates","RTCP compound candidates","Diameter (complete SCTP DATA chunk)"],
+                        "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP","SCTP","SIP (UDP/TCP)","SDP","RTP header candidates","RTCP compound candidates","Diameter (complete SCTP DATA chunk)"],
                         "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
                         "tcp_stream_reassembly":{"status":"phase_1","scope":"TCP sequence-space byte reconstruction per direction and connection generation",
                                                 "features":["sequence-number wraparound","SYN-relative or explicitly unknown base","first-captured overlap preservation","gap separation","duplicate/conflicting overlap accounting","out-of-order detection"]},
-                        "not_implemented":["SIP over TCP stream integration","SCTP DATA TSN/stream reassembly","Diameter messages spanning multiple DATA chunks and full grouped/vendor AVP semantics","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
+                        "not_implemented":["SCTP DATA TSN/stream reassembly and I-DATA interleaving","Diameter messages spanning multiple SCTP DATA chunks and full grouped AVP expansion","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
         "scenarios":scenario_catalog(),
         "capture_limitations":[
-            "TCP byte-stream reassembly is available at sequence-space phase 1; application-layer framing (HTTP messages, chunked transfer coding, SIP over TCP and TLS records) is not implemented.",
-            "SCTP/Diameter currently decodes SCTP chunk boundaries and complete single-DATA-chunk Diameter metadata only; DATA fragmentation, association-wide reassembly and vendor-specific AVP interpretation are not implemented.",
+            "TCP byte-stream reassembly is available at sequence-space phase 1. SIP/TCP framing is integrated for bounded, contiguous runs with Content-Length; HTTP messages, chunked transfer coding and TLS records are not implemented.",
+            "SCTP/Diameter currently decodes SCTP chunk boundaries and complete single-DATA-chunk Diameter metadata only; DATA fragmentation, association-wide reassembly and grouped AVP expansion are not implemented. I-DATA interleaving is not decoded.",
             "Retransmission, sequence-gap and persist-probe findings are heuristics and must be checked against both directions and capture-point metadata.",
             "A checksum mismatch in a host-side capture may be caused by checksum offload; verify at a receiving-side TAP/SPAN before concluding corruption.",
             "MSS is a TCP option and is not the same as interface MTU or path MTU; this build does not infer a numeric PMTU from MSS alone."
