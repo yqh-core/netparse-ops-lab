@@ -169,7 +169,13 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
                     "raw_length": record["raw_length"],
                 })
 
-    content_length_text = _header_value(headers, "content-length")
+    content_length_values = headers.get("content-length", [])
+    content_length_text = content_length_values[0] if content_length_values else None
+    if len(content_length_values) > 1:
+        if len(set(content_length_values)) > 1:
+            status, error = "malformed", "Conflicting SIP Content-Length headers"
+        else:
+            status, error = "malformed", "Duplicate SIP Content-Length headers"
     content_type = (_header_value(headers, "content-type") or "").split(";", 1)[0].strip().lower()
     body_start = separator + separator_size
     available_body = payload[body_start:]
@@ -221,13 +227,13 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
 
     safe_headers = {
         name: values[0] if len(values) == 1 else values
-        for name, values in headers.items()
+        for name, values in headers.items() if name in _SAFE_HEADERS
     }
     return {
         "protocol": "SIP",
         "status": status,
         "error": error,
-        "message_type": "response" if status_code is not None else "request",
+        "message_type": "response" if start_line.upper().startswith("SIP/2.0 ") else "request",
         "start_line": start_line,
         "method": request_method,
         "request_uri": request_uri,
