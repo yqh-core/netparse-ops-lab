@@ -180,7 +180,9 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 ## 2026-12-10 有线调度 IMS 当前执行入口
 
 - 当前代码分支：feat/ims-protocol-decoder-foundation-2026-12-10，PR #23 open/unmerged。
-- 最新代码 head：cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf；Parser CI 48488646247 在运行，Project Integrity 48488646255 已通过。Python 3.10–3.13 matrix 已通过，TShark 5.0.0 oracle 和 A/B 仍待最新 head 结果。
-- 当前最关键的基准事项：旧 profiler 将 baseline 已存在的 capabilities/limitations 对象误算作新增内容。修复后统一用一份计量脚本对比两版源码；不放宽 RSS/parity 门槛。
-- 完整协议状态、故障库、分阶段实施及当前缺口见 docs/27_有线调度协议精细分析与故障知识库实施计划.md；第一批运维流程/12–15 条候选故障规则见 docs/29_有线调度运维分析工作流与首批故障规则.md。
-- 本轮交接纪要：docs/conversations/2026-12-10_有线调度架构深化与PR23最新A-B门禁复核.md。
+- 最新代码 head：3c2ff756cdc9366ef1e8fe61ac9924e888bc489e。当前 Parser CI 48502048706 排队，Project Integrity 48502048780 执行中；以该 head 的最终结果为准，不复用前序提交的绿灯。
+- 代表性性能门禁：same-run 100 MiB benchmark 48489306548 在历史 head 605b34b 成功，TCP core parity 全部一致；RSS 改善 2.2173%，耗时改善 0.4597%，报告净增 676 B、未解释差额 0；100 MiB on-demand 分页中位延迟 9.694 ms，约 98 MB 流式 JSON 导出 2.949 s。此结果不是最新 SIP/UI head 的复测。
+- SIP 首轮状态机已加入 REGISTER challenge/retry/refresh/unregister、100/180/183、100rel/RSeq/RAck/PRACK、Dialog fork/tag 方向、INVITE ACK、CANCEL/487、BYE/2xx；时间线和中英文 UI 可展示 RSeq/RAck 与方向证据。最新实现和已知缺口见 docs/27 §16。
+- 仍未完成：最新 head 完整 Parser/A-B 门禁、真实现场脱敏 PCAP 与 TShark 逐字段/offset 对拍、sngrep/HOMER/VoIPmonitor 语义对照、SDP 生效版本区间、RTCP reporter/source 对应、版本化数据知识规则目录。
+- 第一批运维流程/12–15 条候选故障规则见 docs/29_有线调度运维分析工作流与首批故障规则.md；原始现场 PCAP 包含认证/社区串敏感信息，不得上传公开仓库或 CI。
+- 新会话首先核对 PR #23 当前 HEAD 与 Actions；不得把历史 run 的结果冒充最新 HEAD 验收。
