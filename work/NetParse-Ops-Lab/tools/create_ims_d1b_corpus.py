@@ -279,10 +279,18 @@ def _forked_dialogs() -> list[tuple[str, str, int, int, bytes]]:
     ]
 
 
-def _rtp(sequence: int, timestamp: int, ssrc: int, payload_type: int) -> bytes:
+def _rtp(
+    sequence: int,
+    timestamp: int,
+    ssrc: int,
+    payload_type: int,
+    payload_size: int = 160,
+) -> bytes:
+    if payload_size < 0:
+        raise ValueError("RTP payload size must be non-negative")
     return bytes([0x80, payload_type & 0x7F]) + struct.pack(
         "!HII", sequence, timestamp, ssrc
-    ) + (b"\x00" * 160)
+    ) + (b"\x00" * payload_size)
 
 
 def _rtcp_sender_report(ssrc: int) -> bytes:
@@ -404,11 +412,11 @@ def _connected_call_media_duration() -> list[tuple[str, str, int, int, bytes]]:
     for index in range(40):
         frames.append((
             CLIENT_IP, SERVER_IP, 40000, 50000,
-            _rtp(100 + index, 1000 + 320 * index, 0x55555555, 0),
+            _rtp(100 + index, 1000 + 320 * index, 0x55555555, 0, payload_size=320),
         ))
         frames.append((
             SERVER_IP, CLIENT_IP, 50000, 40000,
-            _rtp(200 + index, 2000 + 320 * index, 0x66666666, 0),
+            _rtp(200 + index, 2000 + 320 * index, 0x66666666, 0, payload_size=320),
         ))
     frames.extend([
         (CLIENT_IP, SERVER_IP, 40001, 50001,
