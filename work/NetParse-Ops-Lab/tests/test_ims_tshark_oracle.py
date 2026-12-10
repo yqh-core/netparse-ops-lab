@@ -81,7 +81,6 @@ def test_oracle_sdp_projection_uses_first_media_section_and_payload_type():
                             "port": 40000,
                             "protocol": "RTP/AVP",
                             "payload_types": [0, 101],
-                            "rtpmap": {0: {"encoding": "PCMU"}},
                             "connection": {"address_type": "IP4"},
                         },
                         {
