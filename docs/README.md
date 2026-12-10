@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线：基于真实通信运维问题，整合成熟数通与 IMS 解析能力。** 当前产品基线为 v0.3.1 Preview；当前唯一主工作包为 DISPATCH-IMS-D1。全局历史复核见 [docs/35](35_有线调度通信运维全局复核与项目执行基线.md)，本轮产品化执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，工具与运维证据增量见 [2026-12-11 研究更新](research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)，D1-B 输入/对照边界见 [docs/38](38_D1-B同语料工具对照执行计划与覆盖边界.md)，机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前实施主线为 **DISPATCH-IMS-D2.1 抓包链路/LinkType 回归**；D1-B 工具运行对照已合入 main，D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；当前产品化基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，最新 D2 路线见 [docs/43](43_D2抓包链路与承载层扩展计划.md)。
 
 ## 新接手者建议阅读顺序
 
@@ -16,17 +16,25 @@
 10. [需求讨论与决策追溯](10_需求讨论与决策追溯.md)：用户原始目标如何演进为当前需求和决策。
 11. [长期研发总控台](11_长期研发总控台.md)：当前基线、工作包、退出标准和下一项可执行任务。
 
+
 ## 当前执行顺序（2026-12-11）
 
-**唯一主工作包仍为 DISPATCH-IMS-D1。** 最新 main HEAD 为 `5cef7c60c2ee52d789930d603f41810cdd4a217a`。产品化执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，HOMER 实测计划和状态见 [docs/41](41_D1B_HOMER_HEP_ingest_query对照计划与验收.md)、[docs/42](42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)。
+**唯一当前实施工作包：DISPATCH-IMS-D2.1。** main HEAD：`105c95f8d801c61d766e8c5ef0379dba5fac605e`。
 
-- PR #43、#46、#47 已合入 main；sngrep / VoIPmonitor / TShark / Python 矩阵 / TCP 10 MiB / Project Integrity 的主线代码门禁已通过。
-- VoIPmonitor synthetic runtime：5 CDR、1 connected CDR（4.0 秒）、3 RTP stream rows、2 RTCP nonzero rows。
-- HOMER 11.0.367 + heplify 2.1.2 在 PR #48 代码 HEAD 的 HEP runtime 已通过：SIP 7、INVITE 200 1、BYE 2、REGISTER 4、RTCP 6。首轮 Parquet flush 未完成，第二次 SQL poll 成功。
-- PR #48 后续状态同步与 main 冲突；HOMER workflow/comparator/tests 已重建到最新 main clean-base 分支，新的精确 HEAD 正在重新执行完整 CI。不能把旧 SHA PASS 迁移给新 SHA。
-- D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED；知识库 12 active 仍 synthetic-only。
+- PR #50 合并 HOMER HEP runtime（commit `06b8898fc152796b3673de1ce33819c329b2c84e`）；main HOMER run #11、Parser CI #616、Project Integrity #792 全部 SUCCESS。
+- PR #49 合并 D2 抓包链路与承载层路线（commit `105c95f8d801c61d766e8c5ef0379dba5fac605e`）。
+- PR #53 为 clean-base D2.1 代码 PR，当前只修改 decoder.py 与新增 test_capture_link_types.py；Parser CI #618、Project Integrity #796 在最后回读仍运行中。
+- D1-A 授权现场 PCAP parity 继续 BLOCKED；D1-C 生产 decoder 继续 NOT_SELECTED。
+- 知识库 v1.5.0：20 条（12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
 
-下一步：完成 clean-base HOMER 分支的 Python、TShark、HOMER runtime、TCP benchmark 和 Project Integrity 门禁；合并后回读 main post-merge。之后补 VLAN/SLL2、IPv6/fragment、SCTP/Diameter、多观察点/时钟差/截断语料，再验证 12 条 KB 规则的反例与误报边界。现场 parity 只使用授权脱敏 PCAP。
+执行顺序：
+1. 完成 PR #53 的精确 HEAD 门禁；未全部成功不得合并。
+2. D2.1 后续补 Raw IP / PCAPNG multi-interface 回归。
+3. D2.2 只建立 IPv4/IPv6 fragment facts 与不完整证据；不立即实现 fragment reassembly。
+4. 只有真实问题证据与资源预算明确后，分别评估有界 IP fragment reassembly 和 SCTP I-DATA。
+5. D1-A 与 D1-C 保持独立验收，不把 synthetic 结果升级成现场/生产结论。
+
+最新会话接续：[架构复核与 D2 接续纪要](conversations/2026-12-11_通信运维工具架构与D2接续纪要.md)。
 
 ## 目录职责
 
