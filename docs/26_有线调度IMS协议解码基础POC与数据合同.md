@@ -231,3 +231,10 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 - SIP: RFC 3261 https://www.rfc-editor.org/rfc/rfc3261
 - SDP: RFC 8866 https://www.rfc-editor.org/rfc/rfc8866
 - RTP/RTCP: RFC 3550 https://www.rfc-editor.org/rfc/rfc3550
+
+
+## 7. Exact-head CI 复核与下一步（2026-12-10）
+
+复核 PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1：Parser CI run 48472636487 失败，Python 3.10/3.11/3.12/3.13 矩阵均未通过；Python 3.10 汇总 249 passed / 7 failed / 2 skipped。Project Integrity run 48472636439 成功；TShark 5.0.0 synthetic oracle job 成功。七个失败的测试名、错误与修复顺序见 docs/27 第 9 节。
+
+本次判断：SIP/TCP bounded integration 和 SCTP/Diameter 首个重组切片已经在活动分支，不能再按“完全未实现”描述；但仍属 POC，不能因 synthetic tests/oracle success 宣称生产可用。优先修复 diagnostics-only 结果合同、SCTP/Diameter 帧归属、Diameter 截断尾段和 SIP/TCP 连接代次输出，再做 exact-head 复验。

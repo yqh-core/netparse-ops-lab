@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "D1_POC_WITH_BOUNDED_SIP_TCP_SLICE_AWAITING_EXACT_HEAD_CI_AND_FIELD_PARITY",
+        "status": "D1_POC_IMPLEMENTED_BLOCKED_BY_7_EXACT_HEAD_PARSER_CI_FAILURES",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "D0 field-capture review is accepted and merged. PR #23 now includes SIP/UDP, bounded SIP/TCP extraction through the existing TCP sequence-space reassembler (complete Content-Length messages only), SDP, RTP/RTCP candidates, SCTP chunks, Diameter base/Cx/Sh metadata, bilingual operator panel and synthetic tests. This remains a POC. Do not call D1/production accepted until exact-head Python 3.10-3.13 Parser CI, JS syntax, TCP Golden/benchmark, fixed-version TShark 5.0.0 oracle, Project Integrity, sngrep/VoIPmonitor workflow review and authorized sanitized field-capture comparisons pass. SCTP DATA TSN/stream reassembly, Diameter multi-DATA framing/grouped AVPs, RTCP-XR and media-quality parity remain open.",
+        "implementation_gate": "PR #23 head 8caef26dce3e99990baa01ff854bb243cb2a3be1 includes SIP/UDP, bounded SIP/TCP extraction over contiguous existing TCP reassembly runs, SDP, RTP/RTCP candidates, SCTP DATA TSN reassembly and Diameter framing/transaction work. Exact-head Parser CI run 48472636487 failed on all Python 3.10-3.13 matrix jobs (Python 3.10: 249 passed, 7 failed, 2 skipped); Project Integrity run 48472636439 passed; TShark 5.0.0 synthetic oracle job passed. Do not merge or claim D1 acceptance. Fix seven failures, rerun exact-head gates and independently compare authorized sanitized field capture. Original PCAP remains local-only.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -256,8 +256,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 与成熟工具对照",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "SIP/TCP bounded integration committed; PR #23 head c457e3430f5af4d76c9134a3ab1551341c407d68; current exact-head Parser CI and Project Integrity must pass before acceptance. The integration parses complete Content-Length messages only from contiguous TCP reassembly runs, maps message byte spans to contributing frames, caps each direction at 4 MiB and each connection at 8 MiB, rejects a direction with conflicting overlap, and does not cross sequence gaps. TLS/SIP-TLS and diagnostics_only payload analysis are not supported. No production/D1 acceptance claim.",
-    "next_action": "Validate PR #23 exact latest head after the SIP/TCP integration: Python 3.10-3.13 suites, inline JavaScript, TCP Golden, fixed-version TShark 5.0.0 synthetic IMS oracle, Project Integrity and existing 10 MiB TCP benchmark. Fix failures before any merge. Then continue D2: implement bounded SCTP Association/TSN/Stream DATA reassembly (including out-of-order, duplicate, conflict, gaps, mid-capture and TSN wrap), extract one or multiple Diameter messages per reassembled user message, and verify grouped/vendor AVP dictionaries. Follow with RTCP-XR/media quality, sngrep/VoIPmonitor parity, authorized field-capture comparison and Windows/UI acceptance.",
+    "current_work_package_status": "PR #23 is an implemented POC but BLOCKED: exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1 has 7 Parser CI failures across Python 3.10-3.13. TShark 5.0.0 synthetic oracle and Project Integrity passed, but this is not field-PCAP parity. Keep PR open/unmerged; fix the failures and preserve source frame evidence before expanding scope.",
+    "next_action": "P0: repair the seven exact-head failures documented in docs/27 §9: diagnostics_only stable communication_analysis/tcp_sip status; SCTP/Diameter original-frame index attribution; truncated Diameter message tail framing; missing _checksum in I-DATA test fixture; SIP/TCP retransmission and tuple-generation output contract. Then rerun Python 3.10-3.13, TShark 5.0.0 oracle, Project Integrity, TCP Golden/benchmark and UI JS. After green gates, complete D1 field-parity and tool workflow comparison; then follow docs/27 phases: SIP lifecycle -> SDP revisions/m-lines -> RTP/RTCP -> SCTP/Diameter -> evidence-based knowledge base -> simple operator UI. Do not select production engine or merge before gates.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -379,10 +379,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "POC_IMPLEMENTED_WITH_SIP_TCP_FIRST_SLICE_AWAITING_EXACT_HEAD_CI_AND_PARITY",
+        "status": "POC_IMPLEMENTED_BLOCKED_BY_EXACT_HEAD_CI",
         "priority": "P0",
-        "acceptance_reference": "docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md §§8–11; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; docs/24_有线调度通信运维工具目标架构.md",
-        "current_session_result": "PR #23 current head c457e3430f5af4d76c9134a3ab1551341c407d68. Adds bounded SIP/TCP stream integration and split-message/gap/on-demand synthetic tests. Exact-head Actions currently: Project integrity#48471116277=in_progress; Parser CI#48471116239=queued; Project integrity#48470950195=completed/success; Parser CI#48470950446=queued; Project integrity#48470900536=completed/success; Parser CI#48470900411=queued. Authorized field-capture parity still open; no production acceptance."
+        "acceptance_reference": "docs/27_有线调度协议精细分析与故障知识库实施计划.md; docs/26_有线调度IMS协议解码基础POC与数据合同.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; PR #23 exact-head Actions",
+        "current_session_result": "2026-12-10 review: PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1; Parser CI run 48472636487 failed (Python 3.10: 249 passed, 7 failed, 2 skipped; Python 3.10-3.13 matrix all failed). Project Integrity 48472636439 passed. TShark 5.0.0 synthetic oracle job passed. Seven failures and next repair order recorded in docs/27 §9 and latest conversation memo. No merge; no field-PCAP parity claim."
       }
     ],
     "milestone_status": {
@@ -400,7 +400,7 @@
       "DISPATCH-IMS-01": "D0 ACCEPTED — user-provided capture reviewed; registration, SIP call/Dialog, SDP, RTP/RTCP, Diameter Cx/Sh, capture-interface provenance, limitations and sensitive-data boundaries documented. No production parser code claimed.",
       "DISPATCH-IMS-02": "READY — D1 mature decoder/workflow comparison POC; TShark structured-output parity, sngrep SIP ladder, HOMER/VoIPmonitor media-QoS workflow, license/deployment review and normalized data-contract freeze."
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_有线调度IMS协议解码POC实施与接续.md",
+    "latest_session_memo": "docs/conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md",
     "latest_sync_commit": "53bfef5096db038674989d836e7ba67f4ba11575",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -1286,7 +1286,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "ims-tshark-oracle (Wireshark 5.0.0):queued/pending; parser-tests (Python 3.13):queued/pending; parser-tests (Python 3.12):queued/pending; parser-tests (Python 3.10):queued/pending; parser-tests (Python 3.11):queued/pending; project-state:queued/pending",
+    "ci_status": "PR #23 head 8caef26dce3e99990baa01ff854bb243cb2a3be1: Parser CI run 48472636487 FAILURE (Python 3.10-3.13 matrix; Python 3.10 249 passed/7 failed/2 skipped); TShark 5.0.0 synthetic oracle job SUCCESS; Project Integrity run 48472636439 SUCCESS. Do not merge. The TShark synthetic oracle does not constitute authorized field-PCAP parity.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -1311,7 +1311,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: PR #20/#22 merged. PR #23 exact head 53bfef5096db038674989d836e7ba67f4ba11575 includes the first communication POC and fixed-version TShark oracle. Checks: ims-tshark-oracle (Wireshark 5.0.0):queued/pending; parser-tests (Python 3.13):queued/pending; parser-tests (Python 3.12):queued/pending; parser-tests (Python 3.10):queued/pending; parser-tests (Python 3.11):queued/pending; project-state:queued/pending. Next: finish exact-head CI then D2 SIP/TCP and SCTP/Diameter reassembly.",
+    "last_session_scope": "2026-12-10: Deepened wired-dispatch lifecycle/protocol requirements, fault knowledge schema, risk/confidence model, UI workflow and staged roadmap in docs/27. Rechecked PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1: Parser CI 48472636487 failed with 7 test failures on Python 3.10-3.13; TShark 5.0.0 synthetic oracle job and Project Integrity 48472636439 passed. PR remains unmerged. Next action is fix all seven failures and preserve frame evidence, then repeat full gates; no raw field PCAP upload.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1494,53 +1494,24 @@
       "docs_state_integrity_run_id": 47078188404,
       "docs_state_integrity_status": "queued"
     },
-    "current_branch_status": "PR #23 open; current PR head 53bfef5096db038674989d836e7ba67f4ba11575; main 58c0f3e7b77def2c53c4e2959660d3302d87cf56. Exact-head check results recorded above. TShark oracle synthetic test is not equivalent to field-PCAP full parity.",
+    "current_branch_status": "PR #23 remains open/unmerged. Exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1; Parser CI 48472636487 failed with 7 test failures in the Python 3.10-3.13 matrix; TShark 5.0.0 synthetic oracle job passed; Project Integrity 48472636439 passed. Repair and rerun all exact-head gates before merge.",
     "current_pr23": {
-      "exact_head": "53bfef5096db038674989d836e7ba67f4ba11575",
-      "checks": [
-        {
-          "name": "ims-tshark-oracle (Wireshark 5.0.0)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "parser-tests (Python 3.13)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "parser-tests (Python 3.12)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "parser-tests (Python 3.10)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "parser-tests (Python 3.11)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "project-state",
-          "status": "queued",
-          "conclusion": null
-        }
-      ],
-      "parser_run_id": 48470557375,
-      "parser_conclusion": null,
-      "project_integrity_run_id": 48470557509,
-      "project_integrity_conclusion": null
+      "exact_head": "8caef26dce3e99990baa01ff854bb243cb2a3be1",
+      "parser_run_id": 48472636487,
+      "parser_conclusion": "failure",
+      "project_integrity_run_id": 48472636439,
+      "project_integrity_conclusion": "success",
+      "tshark_oracle_job": "ims-tshark-oracle (Wireshark 5.0.0): success",
+      "parser_matrix": "Python 3.10, 3.11, 3.12, 3.13 all failed; Python 3.10 summary 249 passed / 7 failed / 2 skipped",
+      "merge_status": "OPEN_UNMERGED"
     }
   },
   "open_items": [
     {
       "id": "DISPATCH-D1-CI",
       "title": "PR #23 exact-head validation",
-      "status": "OPEN",
-      "detail": "Current PR head 53bfef5096db038674989d836e7ba67f4ba11575; checks: ims-tshark-oracle (Wireshark 5.0.0):queued/pending; parser-tests (Python 3.13):queued/pending; parser-tests (Python 3.12):queued/pending; parser-tests (Python 3.10):queued/pending; parser-tests (Python 3.11):queued/pending; project-state:queued/pending. Do not merge until the latest exact head passes required workflows."
+      "status": "OPEN_BLOCKED",
+      "detail": "PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1; Parser CI 48472636487 failed on Python 3.10-3.13 (Python 3.10: 249 passed/7 failed/2 skipped); TShark 5.0.0 synthetic oracle job passed; Project Integrity 48472636439 passed. Fix all seven failures in docs/27 §9 and rerun exact-head gates. Do not merge."
     },
     {
       "id": "DISPATCH-D1-FIELD-ORACLE",
@@ -1558,7 +1529,7 @@
       "id": "DISPATCH-D2-SIP-TCP-SCTP",
       "title": "SIP over TCP and SCTP/Diameter reassembly",
       "status": "OPEN",
-      "detail": "SIP TCP Content-Length helper is standalone, not integrated with TCP stream reassembly. SCTP TSN/stream reassembly and Diameter messages spanning DATA chunks remain unimplemented."
+      "detail": "PR #23 now contains a bounded SIP/TCP integration slice over contiguous TCP reassembly and classic SCTP DATA/TSN reassembly work. It remains POC: diagnostics-only/retransmission/tuple-generation report contracts, frame evidence offsets, truncated Diameter tail framing and I-DATA edge cases have failing tests. Stabilize the current PR before additional expansion; TLS/SIPS remains opaque."
     },
     {
       "id": "DISPATCH-D3-MEDIA",
@@ -1583,6 +1554,12 @@
       "title": "Create a sanitized local regression corpus",
       "status": "OPEN",
       "detail": "Original PCAP contains SIP Digest and plaintext SNMP community; no original or unredacted identifiers enter public GitHub/CI artifacts."
+    },
+    {
+      "id": "DISPATCH-KB-ARCH",
+      "title": "Wired-dispatch per-protocol fault knowledge base and risk model",
+      "status": "DESIGN_RECORDED_NOT_IMPLEMENTED",
+      "detail": "Design in docs/27: rule schema, OBSERVED/DERIVED/HYPOTHESIS, severity/confidence separation and first 12 evidence-backed themes. Implement only after PR #23 POC gates and protocol fact contracts stabilize."
     }
   ]
 }
