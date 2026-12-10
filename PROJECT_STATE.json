@@ -57,10 +57,10 @@
     ],
     "integration_rule": "Candidate list only. Audit current code, tests, maintenance, license, privacy, performance and deployment before adoption. Prefer decoder adapters and evidence-linked workflow integration. Do not copy or bundle GPL/AGPL/commercial components without explicit license and distribution review.",
     "scope_rule": "Use the existing TCP/PCAP implementation as shared foundation and the wired-dispatch workflow as a business Profile. Keep UDP datagrams, TCP sequence-space stream reassembly and SCTP association/chunk semantics distinct. Confirm additional protocols from real captures and operator problems; do not blanket-implement the candidate list.",
-    "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
+    "engine_selection_status": "NOT_SELECTED — no production Decoder Adapter is approved. sngrep/VoIPmonitor are role-specific external comparison tools only; HOMER HEP integration remains pending. License/distribution, Windows/Linux, isolation, privacy, resource, timeout/cancellation/cleanup and fallback gates remain open.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "PR41_MERGED_D1B_SNGREP_RUNTIME_SLICE_IN_PROGRESS_D1A_FIELD_PARITY_BLOCKED",
+        "status": "PR42_SNGREP_RUNTIME_PASS_PR43_VOIPMONITOR_RUNTIME_PASS_HOMER_PENDING_D1A_FIELD_PARITY_BLOCKED",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -121,7 +121,8 @@
           "docs/conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md",
           "docs/38_D1-B同语料工具对照执行计划与覆盖边界.md",
           "docs/conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md",
-          "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md"
+          "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md",
+          "docs/conversations/2026-12-10_D1B-VoIPmonitor离线对照设计.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -209,7 +210,8 @@
           "sipp": "v3.8.0 (2026-10-13)",
           "production_engine": "NOT_SELECTED",
           "runtime_status": "NOT_RUN_IN_CURRENT_EXECUTION_ENVIRONMENT",
-          "sngrep_runtime_status": "IMPLEMENTED_IN_CI_PENDING_EXACT_HEAD_RUN"
+          "sngrep_runtime_status": "SUCCESS_ON_SYNTHETIC_CORPUS_2026-12-10",
+          "voipmonitor_runtime_status": "SUCCESS_ON_SYNTHETIC_CORPUS_2026-12-10"
         },
         "merge_status": {
           "pr_number": 30,
@@ -237,9 +239,34 @@
           "project_integrity": "SUCCESS",
           "tcp_mode_benchmark": "10 MiB SUCCESS",
           "scope": "PR #39 synthetic corpus/code CI only; PR #40 docs-only Project Integrity run 48574715556; no multi-tool runtime comparison or field-PCAP parity.",
-          "docs_sync_project_integrity": "PR #41 merged at 657f899; main Project Integrity run 48582135499 SUCCESS. PR #42 runtime code slice awaiting exact-head CI."
+          "docs_sync_project_integrity": "PR #41 merged at 657f899; main Project Integrity run 48582135499 SUCCESS. PR #42 runtime code slice awaiting exact-head CI.",
+          "voipmonitor": {
+            "status": "SUCCESS",
+            "workflow_run": 48588882962,
+            "head": "2d51fd451a40c3fb0b82d3d48f43b3585ee9c930",
+            "tool_version": "2026.11.0(b771)",
+            "input_sha256": "91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25",
+            "cdr_rows": 4,
+            "connected_calls": 0,
+            "rtp_stream_rows": 1,
+            "rtcp_nonzero_cdr_rows": 1,
+            "scope": "Synthetic 37-frame corpus only; connected-call quality semantics not proven."
+          },
+          "parser_ci": {
+            "status": "PYTHON_MATRIX_AND_TSHARK_ORACLE_SUCCESS; TCP BENCHMARK IN_PROGRESS",
+            "workflow_run": 48588882988,
+            "head": "2d51fd451a40c3fb0b82d3d48f43b3585ee9c930",
+            "python_matrix": [
+              "3.10",
+              "3.11",
+              "3.12",
+              "3.13"
+            ],
+            "tshark_oracle": "Wireshark/TShark 5.0.0 SUCCESS",
+            "tcp_mode_benchmark": "IN_PROGRESS at last read"
+          }
         },
-        "next_gate": "A pinned sngrep v1.10.0 offline-runtime comparison has been implemented as a GitHub Actions workflow and is pending exact-head execution. Do not mark D1-B passed until the workflow demonstrates all five synthetic Call-IDs and required SIP transaction markers from the sngrep -T export. Remaining VoIPmonitor/HOMER and authorized D1-A field-PCAP parity are still open.",
+        "next_gate": "D1-B sngrep and VoIPmonitor offline same-corpus slices are green on PR #43. HOMER HEP ingest/query is still open; D1-A authorized field-PCAP parity remains blocked; D1-C production Decoder Adapter decision is not approved. Extend corpus with an established INVITE 200/ACK + bidirectional RTP + BYE scenario because VoIPmonitor reports 0 connected calls in the current corpus.",
         "reviewed_base_main_sha": "4191a64e60080a24ce91f3b46ff528733b4ea7a5"
       }
     }
@@ -333,8 +360,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · authorized field evidence parity, mature-tool same-corpus runtime comparison and Decoder Adapter decision",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #41 and PR #42 merged to main. sngrep 1.10.0 same-corpus offline runtime passed on PR #42 exact head and main post-merge; main post-merge Parser CI passed. VoIPmonitor Sniffer 2026.11.0 runtime comparison passed on PR #43 head 213484f (run 48587978823): official --update-schema created core schema; 37-frame synthetic PCAP read; 4 CDR rows; 0 connected calls; 1 RTP stream row; 1 CDR row with non-zero RTCP loss; offline -r exit 0 (~2.22s). Privacy config savesip=no/savertp=header/saveaudio=no/savegraph=no; temp DB/spool/config not uploaded. The Parser CI on 213484f failed during collection due a malformed literal-\\n import line in newly added tests; corrected on current branch head 81882ee. Exact-head Parser CI + Project Integrity rerun pending. D1-A authorized field parity blocked; HOMER HEP runtime open; D1-C production adapter decision open; production decoder NOT_SELECTED.",
-    "next_action": "P0: verify latest PR #43 head 81882ee exact-head Parser CI and Project Integrity after correcting malformed multiline import test. If all gates pass, merge PR #43; post-merge main must rerun Parser CI, Project Integrity and both D1-B runtime workflows. After merge, next D1-B item is HOMER HEP ingest/query on isolated local container using identical SIP events; do not feed raw PCAP directly to HOMER. Do not claim connected call based on current VoIPmonitor corpus: it reported 4 CDR but connected_calls=0. Add a deterministic established-call media scenario (INVITE 200/ACK, bidirectional RTP, BYE) before using connected-duration metrics as a positive oracle. D1-A still requires authorized sanitized IMS field PCAP. Keep production decoder NOT_SELECTED until license/platform/privacy/resource/cancel/fallback gates pass.",
+    "current_work_package_status": "PR #41 and PR #42 merged to main. sngrep 1.10.0 D1-B comparison passed on PR #42 and main post-merge. PR #43 latest head 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930 now has Project Integrity run 48588883009 SUCCESS; VoIPmonitor Sniffer 2026.11.0 D1-B runtime run 48588882962 SUCCESS; Parser CI run 48588882988 has Python 3.10/3.11/3.12/3.13 test suites SUCCESS and TShark 5.0.0 oracle SUCCESS, while the final TCP 10 MiB benchmark remained in progress at last read. VoIPmonitor evidence on 37-frame synthetic corpus: schema init 0.325s; offline -k -r exit 0 in 2.203s; 4 CDR rows; connected_calls=0; 1 RTP stream row; 1 CDR row with non-zero RTCP loss. This validates offline CDR/media metadata ingestion only; not connected-call media quality, field-PCAP parity or production. D1-A authorized field parity blocked; HOMER HEP runtime open; D1-C proposed; production decoder NOT_SELECTED.",
+    "next_action": "P0: verify Parser CI run 48588882988 completes with the TCP 10 MiB benchmark green on exact head 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930. If Parser CI, Project Integrity and VoIPmonitor runtime remain green, merge PR #43 with expected head SHA. Then verify post-merge main Parser CI, Project Integrity and VoIPmonitor runtime. Next implement HOMER HEP ingest/query on an isolated local stack using the same SIP event corpus via HEP replay; do not send the raw PCAP directly to HOMER. In parallel add a deterministic established-call scenario (INVITE 200/ACK, bidirectional RTP, BYE) because current VoIPmonitor evidence reports four CDR but zero connected calls. Do not infer connected media health from the current sample. D1-A requires an authorized sanitized IMS field PCAP; production decoder remains NOT_SELECTED pending D1-C license/distribution/platform/privacy/resource/cancel/fallback review.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -500,10 +527,10 @@
       "DISPATCH-IMS-01": "D0 ACCEPTED — authorized field capture review and protocol inventory documented. Field evidence is scoped to the analyzed sample; capture omissions are not negative network facts.",
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
-      "DISPATCH-IMS-D1": "IN_PROGRESS — PR #41 plan merged; sngrep v1.10.0 offline runtime comparator added as an automated CI slice and pending exact-head checks. This does not complete D1-B; VoIPmonitor/HOMER runtime comparison remains open. D1-A authorized field parity remains blocked; D1-C proposed and production decoder NOT_SELECTED."
+      "DISPATCH-IMS-D1": "IN_PROGRESS — D1-B sngrep 1.10.0 and VoIPmonitor Sniffer 2026.11.0 same-corpus offline runtime slices GREEN on synthetic corpus; HOMER HEP ingest/query still OPEN. D1-A authorized field-PCAP parity BLOCKED pending sanitized authorized sample. D1-C Decoder Adapter ADR proposed; production decoder NOT_SELECTED. Current VoIPmonitor corpus had 0 connected calls, so establish separate connected-call media fixture before validating connected-duration quality semantics."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_D1B-VoIPmonitor离线对照设计.md",
-    "latest_sync_commit": "81882ee493d66dc6488fe521d5d868b30a7c61a8",
+    "latest_sync_commit": "2d51fd451a40c3fb0b82d3d48f43b3585ee9c930",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1077,7 +1104,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: sngrep 1.10.0 D1-B same-corpus runtime pass: PR #42 exact-head and main post-merge; 5 Call-ID scenarios matched. VoIPmonitor Sniffer 2026.11.0 D1-B runtime passed on PR #43 prior head 213484f in run 48587978823 after invoking official --update-schema then offline -r. Evidence: source version 2026.11.0(b771), 37-frame synthetic PCAP input SHA 91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25, archive SHA bb637f0f030939b59380f65b8023175f0995d23f1db8e740c92a0af52d3dada9, binary SHA 7655ab13be76784ba8aeae43bf4d23e2f3a35bd6d6ec810ec69071ec84b76f0d, 4 CDR rows, 0 connected calls, 1 RTP stream row, 1 CDR row with nonzero RTCP loss, offline exit 0 in ~2.22s. Does not prove a connected media call; synthetic regression only. Parser CI run 48587978838 failed at test collection due literal \\n in added test import; fixed on current branch head 81882ee; re-run pending. D1-A authorized field parity blocked; HOMER runtime open; D1-C proposed; decoder NOT_SELECTED.",
+    "latest_session_result": "2026-12-10: PR #43 D1-B VoIPmonitor runtime verified on exact head 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930; Project Integrity 48588883009 SUCCESS, VoIPmonitor workflow 48588882962 SUCCESS; Parser CI 48588882988 Python 3.10–3.13 suites and TShark 5.0.0 oracle SUCCESS; TCP 10 MiB benchmark still in progress at last read. VoIPmonitor official Sniffer 2026.11.0(b771) used --update-schema followed by -k -r; input 37-frame synthetic PCAP SHA 91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25; 4 CDR rows, 0 connected calls, 1 RTP stream row, 1 CDR with non-zero RTCP loss. Exact output and artifact hashes are in the workflow log; no PCAP/database/audio artifact uploaded. This validates CDR and RTP metadata ingestion only. D1-A field parity blocked; HOMER HEP pending; D1-C proposed; decoder NOT_SELECTED.",
     "last_merged_pr": {
       "number": 30,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
@@ -1509,7 +1536,7 @@
       "branch": "feat/d1b-voipmonitor-runtime-evidence-2026-12-10",
       "base_main": "0bc1495e3231c937ce4a949bf676bbc5b62350b0",
       "latest_merged_pr": 42,
-      "outcome": "sngrep and VoIPmonitor same-corpus runtime evidence obtained. VoIPmonitor official schema update sequence verified; 4 CDR/0 connected/1 RTP/1 nonzero RTCP record; corrected Python test import syntax; latest Parser CI rerun pending.",
+      "outcome": "sngrep 1.10.0 and VoIPmonitor Sniffer 2026.11.0 both executed against the same deterministic synthetic D1-B corpus. VoIPmonitor schema-init/offline runtime produced 4 CDR rows, 1 RTP stream and one RTCP-loss row; it produced 0 connected calls, so connected-media scoring is not yet validated. Parser matrix and TShark oracle passed; TCP benchmark pending.",
       "docs": [
         "docs/38_D1-B同语料工具对照执行计划与覆盖边界.md",
         "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md",
@@ -1522,13 +1549,37 @@
       "current_sync_pr": {
         "number": 43,
         "url": "https://github.com/yqh-core/netparse-ops-lab/pull/43",
-        "status": "OPEN / VoIPmonitor runtime PASS on prior head 213484f (run 48587978823); parser test syntax fixed on latest head 81882ee; exact-head Parser CI and Project Integrity rerun pending",
+        "status": "OPEN / Project Integrity SUCCESS; VoIPmonitor exact-head runtime SUCCESS; Parser CI Python 3.10–3.13 and TShark 5.0.0 oracle SUCCESS; TCP 10 MiB benchmark still running at last read",
         "branch": "feat/d1b-voipmonitor-runtime-evidence-2026-12-10",
         "base_main": "0bc1495e3231c937ce4a949bf676bbc5b62350b0",
-        "latest_head": "81882ee493d66dc6488fe521d5d868b30a7c61a8",
-        "verified_voipmonitor_run": 48587978823,
-        "previous_parser_failure_head": "213484f9141ebbc0f6204735cc65bb6487be124d",
-        "purpose": "VoIPmonitor 2026.11.0 schema initialization and offline CDR/RTP/RTCP runtime evidence."
+        "latest_head": "2d51fd451a40c3fb0b82d3d48f43b3585ee9c930",
+        "project_integrity_run": 48588883009,
+        "voipmonitor_runtime_run": 48588882962,
+        "parser_ci_run": 48588882988,
+        "parser_matrix": [
+          "3.10 SUCCESS",
+          "3.11 SUCCESS",
+          "3.12 SUCCESS",
+          "3.13 SUCCESS"
+        ],
+        "tshark_oracle": "SUCCESS — Wireshark/TShark 5.0.0",
+        "tcp_mode_benchmark": "IN_PROGRESS at last check",
+        "voipmonitor_evidence": {
+          "tool_version": "2026.11.0(b771)",
+          "archive_sha256": "bb637f0f030939b59380f65b8023175f0995d23f1db8e740c92a0af52d3dada9",
+          "binary_sha256": "7655ab13be76784ba8aeae43bf4d23e2f3a35bd6d6ec810ec69071ec84b76f0d",
+          "input_sha256": "91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25",
+          "manifest_sha256": "de1f274af06d4a7df7b8afa745adbcd84d5699fd39087c4b7d9e76cae6fc80d3",
+          "frames": 37,
+          "cdr_rows": 4,
+          "connected_calls": 0,
+          "rtp_stream_rows": 1,
+          "rtcp_nonzero_cdr_rows": 1,
+          "schema_init_seconds": 0.324785,
+          "offline_seconds": 2.202507,
+          "workflow_run": 48588882962
+        },
+        "purpose": "Pinned/official VoIPmonitor Sniffer 2026.11.0 schema initialization and offline CDR/RTP/RTCP comparison with isolated temporary MariaDB."
       }
     },
     "superseded_pull_requests": [
@@ -1544,18 +1595,42 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: sngrep 1.10.0 D1-B same-corpus runtime pass: PR #42 exact-head and main post-merge; 5 Call-ID scenarios matched. VoIPmonitor Sniffer 2026.11.0 D1-B runtime passed on PR #43 prior head 213484f in run 48587978823 after invoking official --update-schema then offline -r. Evidence: source version 2026.11.0(b771), 37-frame synthetic PCAP input SHA 91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25, archive SHA bb637f0f030939b59380f65b8023175f0995d23f1db8e740c92a0af52d3dada9, binary SHA 7655ab13be76784ba8aeae43bf4d23e2f3a35bd6d6ec810ec69071ec84b76f0d, 4 CDR rows, 0 connected calls, 1 RTP stream row, 1 CDR row with nonzero RTCP loss, offline exit 0 in ~2.22s. Does not prove a connected media call; synthetic regression only. Parser CI run 48587978838 failed at test collection due literal \\n in added test import; fixed on current branch head 81882ee; re-run pending. D1-A authorized field parity blocked; HOMER runtime open; D1-C proposed; decoder NOT_SELECTED.",
+    "current_session_result": "2026-12-10: PR #43 D1-B VoIPmonitor runtime verified on exact head 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930; Project Integrity 48588883009 SUCCESS, VoIPmonitor workflow 48588882962 SUCCESS; Parser CI 48588882988 Python 3.10–3.13 suites and TShark 5.0.0 oracle SUCCESS; TCP 10 MiB benchmark still in progress at last read. VoIPmonitor official Sniffer 2026.11.0(b771) used --update-schema followed by -k -r; input 37-frame synthetic PCAP SHA 91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25; 4 CDR rows, 0 connected calls, 1 RTP stream row, 1 CDR with non-zero RTCP loss. Exact output and artifact hashes are in the workflow log; no PCAP/database/audio artifact uploaded. This validates CDR and RTP metadata ingestion only. D1-A field parity blocked; HOMER HEP pending; D1-C proposed; decoder NOT_SELECTED.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 43,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/43",
-      "status": "OPEN / VoIPmonitor runtime PASS on prior head 213484f (run 48587978823); parser test syntax fixed on latest head 81882ee; exact-head Parser CI and Project Integrity rerun pending",
+      "status": "OPEN / Project Integrity SUCCESS; VoIPmonitor exact-head runtime SUCCESS; Parser CI Python 3.10–3.13 and TShark 5.0.0 oracle SUCCESS; TCP 10 MiB benchmark still running at last read",
       "branch": "feat/d1b-voipmonitor-runtime-evidence-2026-12-10",
       "base_main": "0bc1495e3231c937ce4a949bf676bbc5b62350b0",
-      "latest_head": "81882ee493d66dc6488fe521d5d868b30a7c61a8",
-      "verified_voipmonitor_run": 48587978823,
-      "previous_parser_failure_head": "213484f9141ebbc0f6204735cc65bb6487be124d",
-      "purpose": "VoIPmonitor 2026.11.0 schema initialization and offline CDR/RTP/RTCP runtime evidence."
+      "latest_head": "2d51fd451a40c3fb0b82d3d48f43b3585ee9c930",
+      "project_integrity_run": 48588883009,
+      "voipmonitor_runtime_run": 48588882962,
+      "parser_ci_run": 48588882988,
+      "parser_matrix": [
+        "3.10 SUCCESS",
+        "3.11 SUCCESS",
+        "3.12 SUCCESS",
+        "3.13 SUCCESS"
+      ],
+      "tshark_oracle": "SUCCESS — Wireshark/TShark 5.0.0",
+      "tcp_mode_benchmark": "IN_PROGRESS at last check",
+      "voipmonitor_evidence": {
+        "tool_version": "2026.11.0(b771)",
+        "archive_sha256": "bb637f0f030939b59380f65b8023175f0995d23f1db8e740c92a0af52d3dada9",
+        "binary_sha256": "7655ab13be76784ba8aeae43bf4d23e2f3a35bd6d6ec810ec69071ec84b76f0d",
+        "input_sha256": "91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25",
+        "manifest_sha256": "de1f274af06d4a7df7b8afa745adbcd84d5699fd39087c4b7d9e76cae6fc80d3",
+        "frames": 37,
+        "cdr_rows": 4,
+        "connected_calls": 0,
+        "rtp_stream_rows": 1,
+        "rtcp_nonzero_cdr_rows": 1,
+        "schema_init_seconds": 0.324785,
+        "offline_seconds": 2.202507,
+        "workflow_run": 48588882962
+      },
+      "purpose": "Pinned/official VoIPmonitor Sniffer 2026.11.0 schema initialization and offline CDR/RTP/RTCP comparison with isolated temporary MariaDB."
     },
     "operator_workflow_research": {
       "path": "docs/research/ims_dispatch_operator_workflow_research_2026-12-10.md",
@@ -1656,7 +1731,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: PR #42 merged; sngrep runtime exact-head and main post-merge PASS. PR #43 VoIPmonitor run 48587978823 PASS on code head 213484f after official --update-schema; actual results 4 CDR, 0 connected, 1 RTP stream row, 1 nonzero RTCP CDR row; 37-frame synthetic corpus, tool version 2026.11.0(b771), no SIP/audio persistence. Parser CI on 213484f failed only because newly added test import line contained literal backslash-n; fixed at current head 81882ee; exact-head Parser CI/Integrity pending. D1-A field parity blocked; HOMER and D1-C remain open; production decoder NOT_SELECTED.",
+    "last_session_scope": "2026-12-10: PR #41/#42 merged; PR #43 latest head 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930. Exact-head Project Integrity run 48588883009 SUCCESS; VoIPmonitor runtime 48588882962 SUCCESS; Parser CI 48588882988 Python matrix and TShark oracle SUCCESS, TCP 10 MiB benchmark pending. VoIPmonitor observed 4 CDR, 0 connected, 1 RTP stream, 1 RTCP nonzero CDR on synthetic 37-frame corpus. Next HOMER HEP ingest/query and deterministic established-call fixture. D1-A field parity remains blocked; D1-C and production decoder remain unselected.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1900,15 +1975,15 @@
       "id": "DISPATCH-IMS-D1",
       "title": "Authorized field-PCAP / mature-tool parity and decoder adapter ADR",
       "priority": "P0",
-      "status": "OPEN — D1-A field parity BLOCKED / D1-B sngrep slice implemented pending CI, VoIPmonitor/HOMER runtime still open / D1-C ADR proposed",
+      "status": "OPEN — D1-B sngrep and VoIPmonitor runtime slices GREEN; HOMER HEP comparison open / D1-A field parity BLOCKED / D1-C adapter ADR proposed",
       "acceptance": "docs/35_有线调度通信运维全局复核与项目执行基线.md; docs/33_有线调度IMS合并后基线与D1执行计划.md",
-      "detail": "PR #41 plan merged at 657f899. First D1-B runtime slice pins sngrep v1.10.0 at commit 3b5a62b27b1851784a9bd8d358828164f46d1793 and builds it ephemerally in GitHub Actions against the PR #39 corpus. Exact-head result pending. D1-A still requires authorized sanitized IMS field PCAP; other tool roles and adapter ADR remain open."
+      "detail": "PR #42 sngrep runtime succeeded. PR #43 VoIPmonitor Sniffer 2026.11.0 runtime succeeded on synthetic 37-frame D1-B corpus: 4 CDR rows, 0 connected calls, 1 RTP stream, 1 CDR with RTCP loss. Latest PR #43 head 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930 Project Integrity SUCCESS; Python matrix/TShark oracle passed, TCP benchmark pending. D1-A requires authorized sanitized field PCAP; HOMER HEP runtime and D1-C adapter decision remain open. See docs/38 and the dated VoIPmonitor handoff."
     },
     {
       "id": "DISPATCH-D1-TOOL-SEMANTICS",
       "title": "Compare mature SIP/media troubleshooting workflows and define decoder adapter ADR",
-      "status": "OPEN — sngrep 1.10.0 offline comparison automated; exact-head run pending; VoIPmonitor/HOMER runtime comparisons remain open",
-      "detail": "sngrep role is SIP call/Dialog and message-flow comparison, not a frame/offset or media-quality oracle. The workflow pins upstream commit 3b5a62b27b1851784a9bd8d358828164f46d1793, builds ephemerally and checks five Call-IDs and key SIP markers from -T export. Do not mark runtime passed until the exact-head Actions run is green. VoIPmonitor needs isolated offline DB/recording disabled; HOMER needs HEP ingest/query."
+      "status": "OPEN — sngrep 1.10.0 and VoIPmonitor 2026.11.0 role-correct runtime comparisons GREEN on synthetic corpus; HOMER HEP ingest/query remains open",
+      "detail": "sngrep comparison validates SIP Call-ID/Dialog/ladder; VoIPmonitor comparison validates CDR and RTP/RTCP metadata. Current VoIPmonitor output has 4 CDR, 0 connected calls, 1 RTP stream, 1 RTCP-nonzero CDR. It does not validate connected-media quality. HOMER must be compared by HEP ingest/query, not raw PCAP decoding."
     }
   ]
 }

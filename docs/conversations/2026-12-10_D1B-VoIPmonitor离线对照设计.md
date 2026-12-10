@@ -92,3 +92,16 @@ PR #43 head `213484f` 的 runtime run `48587978823` 已 SUCCESS：
 
 ### Parser CI
 head `213484f` Parser CI `48587978838` 因新增测试文件的 import 行把换行写成字面 `\\n` 而失败。已修复多行 import，当前 head `81882ee493d66dc6488fe521d5d868b30a7c61a8`，等待新的精确 head 检查。
+
+
+## 7. PR #43 当前最新 head 精确状态（2026-12-10）
+
+最新 PR #43 head：`2d51fd451a40c3fb0b82d3d48f43b3585ee9c930`。
+
+- Project Integrity：run `48588883009` SUCCESS。
+- VoIPmonitor Sniffer 2026.11.0 runtime：run `48588882962` SUCCESS。
+- Parser CI：run `48588882988`；Python 3.10/3.11/3.12/3.13 测试套件均 SUCCESS，TShark 5.0.0 oracle SUCCESS；TCP 10 MiB benchmark 在本次交接时仍处于运行状态，必须等最终 conclusion。
+- VoIPmonitor 专项再次复现：`--update-schema` exit 0（约 0.325s），表结构包含 `cdr` 和 `cdr_rtp`；随后 `-k -r` exit 0（约 2.203s）。同一 37 帧 synthetic PCAP 得到 4 CDR、0 connected calls、1 RTP stream、1 条有非零 RTCP loss 的 CDR。
+- 固定工具与输入 hash 与上一节一致；不上传 PCAP、数据库、spool、配置或音频。
+
+**验收边界：** D1-B 的 VoIPmonitor CDR/RTP 元数据离线链路通过；不能说已验证接通媒体质量，因为 connected_calls=0。下一项先补一个独立的 INVITE 200/ACK + 双向 RTP + BYE 场景。PR #43 仍 OPEN，尚未合并。
