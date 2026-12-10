@@ -15,34 +15,27 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** PR #43 和 PR #46 已合并；当前 main SHA 与 post-merge Actions 以 GitHub 实时状态为准。产品化基线见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，下一项 HOMER 实测计划见 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)。
+**产品基线：v0.3.1 本地 Preview；当前唯一实施工作包：DISPATCH-IMS-D2.1。** 最新机器状态以 [PROJECT_STATE.json](PROJECT_STATE.json) 为准；完整产品架构与需求见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，D2 计划见 [docs/43](docs/43_D2抓包链路与承载层扩展计划.md)。
 
-- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码 POC；DispatchCall 分析基础；分阶段知识库与风险模型；双语 UI。
-- **已合并的工具对照：** sngrep 1.10.0 SIP ladder/Dialog；VoIPmonitor 2026.11.0 CDR/RTP/RTCP；TShark 5.0.0 synthetic oracle。
-- **PR #43：** 已合并，merge commit b7fb5934d2c9380baca40799889a632eee9365ed。Python 3.10–3.13、TShark、VoIPmonitor、Project Integrity 和 TCP/资源基准均通过。
-- **PR #46：** 已合并，merge commit 0e59c7e71525062e1a651f5d1c43682e7bb2481f。新增持续双向 PCMU connected-audio 场景及 min-connected-calls=1 强制门槛；VoIPmonitor 输出 5 CDR、1 connected CDR、4.0 秒 connected duration、3 RTP stream rows、2 RTCP nonzero rows；sngrep 对照通过。
-- **TCP 基准：** 两项 PR 的 100 MiB 按需详情、server-side paging、同机 A/B 与高基数区间测试均完成；parity 为 true。合并后 main Parser Python 3.10–3.13、TShark、sngrep、VoIPmonitor 和 Project Integrity 均已通过；main TCP mode benchmark run 48593152143 在最后回读时仍在运行。
-- **HOMER：** HEP ingest/query 仍未实际执行；按 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md) 通过 heplify PCAP replay 生成 HEP，再验证 HOMER REGISTER / Call-ID 查询。HOMER 不作为 raw PCAP parser。
-- **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset parity 仍 BLOCKED。
-- **D1-C：** Decoder Adapter 仍 PROPOSED，生产 decoder NOT_SELECTED。
-- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic_regression_only，field-confirmed=0、production-verified=0。
-- **隐私：** 原始现场抓包含 SIP Digest、SNMP community 等材料，不得进入公开仓库、CI artifact、普通日志或外部 SaaS。
-
-## 有线调度端到端执行入口
-
-- [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
-- [HOMER HEP 摄取与查询实测计划](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
-- [2026-12-11 市场/工具/运维证据更新](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
-- [D1-B 同语料工具对照计划](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
-- [会话交接纪要](docs/conversations/2026-12-11_D1B连接媒体场景与HOMER_HEP计划推进纪要.md)
+- **主线基础：** TCP/PCAP 共享解析底座、SIP/SDP/RTP/RTCP/SCTP/Diameter IMS POC、通话生命周期、分阶段知识库和风险模型。
+- **D1-B 成熟工具对照已合入：** PR #50 已合并（main commit `06b8898fc152796b3673de1ce33819c329b2c84e`）；Python 3.10–3.13、TShark 5.0.0、Project Integrity、HOMER HEP runtime、TCP 规模/分页/A-B/对抗区间门禁均通过。HOMER/HEP 实测记录见 [docs/41](docs/41_D1B_HOMER_HEP_ingest_query对照计划与验收.md) 与 [docs/42](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)。
+- **Connected media：** 合成语料 248 帧；新通话场景 211 帧，包含 INVITE/100/180/200/ACK、双向 200 个 PCMU RTP 包、4 个 RTCP 数据报和 BYE 释放。VoIPmonitor 输出 1 条 connected CDR，connected duration=4.0s；这是合成工具对照，不证明实际终端扬声器播放。
+- **HOMER/HEP：** 同一 PCAP 经 heplify 2.1.2 转 HEPv3，再由 HOMER 11.0.367 入库和 DuckLake SQL 查询。五项查询门槛全部通过：7 SIP call rows、1 INVITE 200、2 BYE、4 REGISTER、6 RTCP。HOMER 是观察平台，不是 raw-PCAP parser 或 NetParse 默认运行依赖。
+- **D2 路线：** PR #49 已合并；当前先锁定 Ethernet/VLAN/QinQ、Linux SLL/SLL2、Raw IP 的 LinkType/字段偏移和截断回归，再分别处理 IP 分片事实、有限重组和 SCTP I-DATA。
+- **当前代码 PR：** [PR #53](https://github.com/yqh-core/netparse-ops-lab/pull/53)，head `6dd791cb200ea379c2accdb267794b52f31f399d`。SLL v1 元数据和 QinQ/SLL/SLL2 回归已实现；Python 3.10–3.13 每版 342 passed / 2 skipped，TShark 5.0.0、Project Integrity 已通过；TCP benchmark 仍在执行，尚未合并。
+- **D1-A：** 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED。
+- **D1-C：** 生产 Decoder 仍 NOT_SELECTED；许可、平台、隐私、资源、timeout/cancel/cleanup 和 fallback 门禁尚未完成。
+- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 仍为 synthetic-only，field-confirmed=0、production-verified=0。
+- **隐私：** 原始现场抓包中的 SIP Digest、明文 SNMP community、真实身份、敏感 AVP、媒体密钥和音频不得进入公开仓库、CI artifact、普通日志或外部 SaaS。
 
 ## 有线调度端到端执行入口
 
-- [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
-- [HOMER HEP 摄取与查询实测计划](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
-- [2026-12-11 市场/工具/运维证据更新](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
-- [D1-B 同语料工具对照计划](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
-- [会话交接纪要](docs/conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md)
+- [产品化需求、整体架构与研发路线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
+- [HOMER HEP ingest/query 验收与运行证据](docs/41_D1B_HOMER_HEP_ingest_query对照计划与验收.md)
+- [Connected Media 与 D1-B 当前状态](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)
+- [D2 抓包链路与承载层扩展路线](docs/43_D2抓包链路与承载层扩展计划.md)
+- [D2 LinkType/VLAN/SLL/SLL2 研究证据](docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md)
+- [当前项目机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
 
 ## 历史研究与架构资料
 
