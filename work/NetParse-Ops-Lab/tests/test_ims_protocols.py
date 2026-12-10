@@ -280,7 +280,12 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
     assert "BYE" in observed_call["request_methods"], observed_call
     assert observed_call["message_count"] >= 5, observed_call
     assert observed_call["state"] == "released_observed", observed_call
-    assert communication["calls"]["groups"][0]["dialogs"][0]["state"] == "released_observed"
+    released_dialogs = [
+        dialog for dialog in observed_call["dialogs"]
+        if dialog["state"] == "released_observed"
+    ]
+    assert released_dialogs
+    assert any("to-b" in dialog["local_or_remote_tags"] for dialog in released_dialogs)
     assert report["protocol_counts"]["SIP"] == 9
     assert report["protocol_counts"]["SDP"] == 2
     assert report["protocol_counts"]["RTP"] == 2
