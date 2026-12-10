@@ -18,7 +18,6 @@ def _message_label(message: dict[str, Any]) -> str:
 
 def _dialog_state(messages: list[dict[str, Any]]) -> str:
     methods = {m.get("method") for m in messages if m.get("message_type") == "request"}
-    statuses = [m.get("status_code") for m in messages if m.get("message_type") == "response"]
     bye_requests = {
         (m.get("cseq") or {}).get("number")
         for m in messages if m.get("message_type") == "request" and m.get("method") == "BYE"
@@ -447,6 +446,30 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
     ))
 
     communication_diagnostics = []
+    for transaction in diameter_transactions:
+        if transaction["state"] == "request_without_answer_in_capture":
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_DIAMETER_NO_ANSWER",
+                "confidence": "medium",
+                "title": "Diameter request has no matching answer in this capture",
+                "detail": "A complete Diameter request was decoded, but no answer with the same application, command, Hop-by-Hop id and reversed transport endpoints was observed.",
+                "recommendation": "Check the SCTP association in both directions, peer reachability, HSS/AS processing and whether the capture ends before the answer.",
+                "standard": "RFC 6733 §3; 3GPP TS 29.228 / TS 29.329",
+                "evidence": transaction["request_frames"],
+                "caveats": ["A missing answer in a bounded capture is not proof that the peer failed to respond."],
+            })
+        failed_codes = [code for code in transaction["result_codes"] if code < 2000 or code >= 3000]
+        if failed_codes:
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_DIAMETER_RESULT_FAILURE",
+                "confidence": "high",
+                "title": "Diameter answer returned a non-success result code",
+                "detail": "The matched Diameter answer contains Result-Code value(s): " + ", ".join(str(code) for code in failed_codes) + ".",
+                "recommendation": "Inspect the full sanitized AVP context and the HSS/AS application log for the matching command.",
+                "standard": "RFC 6733 §7.1; 3GPP TS 29.228 / TS 29.329",
+                "evidence": transaction["answer_frames"],
+                "caveats": ["Vendor-specific and Experimental-Result AVPs are not fully decoded by this POC."],
+            })
     for registration in registrations:
         if registration["state"] == "success_observed" and registration["challenge_observed"]:
             communication_diagnostics.append({
