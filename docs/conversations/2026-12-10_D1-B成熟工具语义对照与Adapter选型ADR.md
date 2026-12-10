@@ -1,0 +1,50 @@
+# 2026-12-10 D1-B 成熟工具语义对照与 Decoder Adapter ADR
+
+**仓库：** yqh-core/netparse-ops-lab  
+**分支基线：** main e9f7a7ea2083ce34fce0d66f36e4f33357e00d02  
+**唯一工作包：** DISPATCH-IMS-D1  
+**接续触发语：** 按 GitHub 的项目计划和工作方法进行推进。
+
+## 1. 已执行工作
+
+- 合并 PR #36：扩充 SDP 多 m-line 保序和 SIP/SDP 选定字段值/offset 对照；精确 HEAD 的 Python 3.10–3.13、TShark 5.0.0 strict synthetic oracle、TCP 10 MiB benchmark、Project Integrity 全部通过。
+- PR #37 因基于旧 main，随 PR #36 合并变成 non-mergeable；未强行合并，已在当前 main 基础上重建文档分支。
+- 新增 D1-B 工具语义审计：docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md。
+- 新增 D1-C 候选评估 ADR：docs/36_Decoder_Adapter候选评估与集成决策ADR.md，状态 PROPOSED；生产 decoder 仍 NOT_SELECTED。
+- 继续带入 docs/35、capture-quality-first 研究、README、研发总控台、PROJECT_STATE 与会话交接。
+
+## 2. 工具核验结论
+
+| 工具 | 已核实版本 | 许可/范围 | 项目定位 |
+|---|---|---|---|
+| TShark/Wireshark | 5.0.0 固定 oracle | Wireshark 主体 GPLv2，部分组件许可不同 | 测试 oracle；外部 CLI 可选候选 |
+| sngrep | 1.10.0 | GPLv3 | SIP ladder、Dialog、轻量媒体交互参考 |
+| HOMER | 11.0.367 | AGPLv3；HEP、多节点、DuckLake/Parquet | 仅借鉴多观察点与查询模型 |
+| VoIPmonitor Sniffer | 2026.11.0 | GPL-2-or-later；WEB GUI 商业许可 | RTP/RTCP/RTCP-XR 语义和排障参考 |
+| SIPp | 3.8.0 | GPLv2-or-later | 可复现场景发生器，不是生产解析依赖 |
+
+HOMER 11.0.390 未核实，不作为已发布版本引用。SIPp GitHub SPDX 元数据为 NOASSERTION，但 LICENSE.txt 明确写明整体 GPLv2-or-later。
+
+## 3. 重要决策边界
+
+- 不直接链接 libwireshark；不复制 sngrep/HOMER/VoIPmonitor 代码；不捆绑第三方二进制。
+- TShark 保持固定 oracle；外部 CLI Adapter 只是条件候选，需完成许可、分发、Windows/Linux、超时/取消、内存/吞吐、隐私和回退审查。
+- 不选择生产 decoder。NetParse 自身 LICENSE 文件缺失（K5），由仓库 owner 决定，不能擅自代选。
+- 不把 vendor 专属端口、阈值或超时写成通用 IMS 规则。
+
+## 4. 尚未完成
+
+- D1-A：授权脱敏现场 PCAP vs 固定 TShark 5.0.0 的 protocol/frame/field/value/offset parity；本轮没有现场原件访问权，未执行。
+- D1-B：已完成来源/版本/许可/工作流审计；同一 synthetic corpus 的运行对照仍 OPEN。
+- D1-C：ADR 已提交为 PROPOSED；最终适配器决定、许可与部署审批未完成。
+- 知识规则仍 12 active synthetic-only；field-confirmed=0、production-verified=0。
+
+## 5. 下一会话执行顺序
+
+1. 核验 main commit e9f7a7e 的 Parser CI / TShark post-merge checks。
+2. 在授权受控环境完成 D1-A 现场对拍；原始 PCAP 和认证材料不得提交公开仓库。
+3. 完成 D1-B 同语料工具运行对照和差异归因。
+4. 评审 ADR-36，完成 D1-C 许可、部署、性能、隐私、timeout/cancel 与 fallback 门禁。
+5. 再冻结 D2 CaptureObservation/ProtocolFact/CorrelationEdge 数据合同，进入 D3 最小整合，不重写 communications.py。
+
+不使用 WSL；不上传原始 PCAP/凭据/真实身份/音频；不把 synthetic 验证升级为 field-confirmed。
