@@ -28,11 +28,11 @@ HOMER 11 官方文档将产品定义为 HEP ingest、DuckLake storage、Node 和
 - 不把 HOMER 搜索结果当作逐帧/字段/offset oracle；
 - 不复制 AGPL-3.0 代码或捆绑其二进制/容器进 NetParse 发布包。
 
-### heplify 2.0.28
+### heplify 2.1.2
 
-本次首选把它作为**临时 HEP exporter / PCAP replay agent**，不自行重造 HEP 编码器：
+本次使用固定正式版 2.1.2，把它作为**临时 HEP exporter / PCAP replay agent**，不自行重造 HEP 编码器：
 - 官方项目支持从 PCAP replay（-rf）、HEP destination（-hs）、最大速度 replay（-rs）和 EOF exit；
-- 公开 release 页面显示 v2.0.28（2026-09-04）；该版本包含 PCAP replay EOF flushing、TCP reassembly timestamp 等修复；
+- 公开 release 页面显示 v2.1.2（2026-11-25）；该版本包含 PCAP replay EOF flushing、TCP reassembly timestamp 等修复；
 - 项目 License 为 AGPL-3.0；CI 从固定 tag/commit 构建、只在临时 runner 使用，不分发产物、不保留数据库、PCAP 或 spool artifact。
 - 开始实施前仍须精确固定 tag 对应的 commit、检查 source license 与构建环境，并回读 tool --version / binary SHA。
 
@@ -117,7 +117,7 @@ HOMER 官方 Storage Layout 把 SIP 事务分到 call / registration / default �
 - HOMER Search CLI（Call-ID、REGISTER、format、filters）：https://sipcapture.github.io/homer/SEARCH/
 - HOMER Storage Layout（SIP method 分表、RTP/RTCP data domains）：https://github.com/sipcapture/homer/blob/homer11/docs/STORAGE_LAYOUT.md
 - heplify source/replay options、PCAP replay flags、AGPL-3.0：https://github.com/sipcapture/heplify
-- heplify v2.0.28 changelog（2026-09-04）：https://github.com/sipcapture/heplify/blob/master/CHANGELOG.md
+- heplify v2.1.2 changelog（2026-11-25）：https://github.com/sipcapture/heplify/blob/master/CHANGELOG.md
 
 ## 9. 下一步执行顺序
 
@@ -141,9 +141,44 @@ HOMER 官方 Storage Layout 把 SIP 事务分到 call / registration / default �
 ### 10.1 新的执行顺序
 
 1. 完成 main TCP benchmark run 48593152143 并确认 main check-runs 全部成功。
-2. 固定 Homer image tag/digest、Homer version、heplify v2.0.28 tag/commit 和 binary SHA。
+2. 固定 Homer image tag/digest、Homer version、heplify v2.1.2 tag/commit 和 binary SHA。
 3. 在隔离 workflow 内生成 all-in-one config，启动 Homer，检查 /health。
 4. 使用 heplify PCAP replay 将 combined synthetic corpus 发送至 HEP ingest；只记录脱敏统计，不保存 PCAP、HEP payload、DB、DuckLake volume 或认证材料。
 5. 通过 Homer Search/Coordinator 查 REGISTER 和 connected Call-ID；验证 CSeq method、时间、sensor/node identity，并记录实际 RTP/RTCP schema/table/field mapping。
 6. 若 heplify 未实际发送某数据域，则标记 sender coverage gap，不把空查询误判为 Homer 丢包或数据丢失。
 7. H1–H4 全部过后，才标记 D1-B HOMER runtime synthetic PASS；这不会关闭 D1-A，也不会选定生产 decoder。
+
+
+## 10. 2026-12-11 首轮 HOMER HEP runtime 实测结果
+
+### 10.1 固定版本和执行路径
+
+- HOMER Core 11.0.367，官方 amd64 deb SHA-256：`ed77dc2c8b52afb1024c9bd1b51d9afeaa5c91afa687a0b13fb81130dedfd594`。
+- heplify 2.1.2，官方 Linux amd64 SHA-256：`bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564`。
+- 版本和上游 commit：HOMER commit `834810f`；heplify commit `3c4ad7c`。
+- 运行方式：248 帧 synthetic PCAP → heplify `-rf` / `-m SIPRTCP` → HEPv3/UDP localhost:9060 → HOMER writer-only ingest → local DuckLake SQL CLI。Node/Coordinator/Prometheus 均关闭，本轮验证的是 HEP 收包、存储和 SQL 数据查询，不是 HOMER UI/API 或多节点完整部署。
+- Combined PCAP SHA-256：`9ea86ceff8576b16097a1627ec827bcc897f22f2e0c501e6b28810f9a64f6d1c`；manifest SHA-256：`91a3cf0e5380514735154bbd6173d5857d10742067fa84627164c83b679ae89a`。
+
+### 10.2 五项查询计数
+
+| HOMER 数据项 | 实测结果 | 最低要求 | 结果 |
+|---|---:|---:|---|
+| connected Call-ID SIP call rows | 7 | 6 | PASS |
+| CSeq method=INVITE / response=200 | 1 | 1 | PASS |
+| CSeq method=BYE | 2 | 1 | PASS |
+| REGISTER rows | 4 | 4 | PASS |
+| RTCP rows（`hep_proto_5_default`） | 6 | 1 | PASS |
+
+<badge color="success">HOMER HEP runtime PASS</badge>
+
+Actions run `48595245768`，job `149325940177`。实际执行中，第一轮 SQL 查询早于首次 Parquet flush，出现一次“表尚不存在”的可恢复 transient query error；第二轮查询成功，最终 `status=PASS`、`attempts=2`、`transient_failure_count=1`、`last_error=null`。这不是解析失败，也没有通过降低门槛通过。
+
+### 10.3 产品吸收范围和限制
+
+- 本轮通过的是 SIP call / REGISTER / RTCP JSON 数据域的 HEP ingest/index/query；HOMER 并未替代 NetParse 的 PCAP frame、byte offset、RTP sequence、SSRC、每方向媒体腿或 SDP m-line 解析。
+- heplify 使用 `SIPRTCP` 模式，因此本轮 RTCP rows=6；不把这个数字称为 RTP stream count 或 RTP packet parity。
+- 这次使用 HOMER writer-only + SQL CLI。尚未验证 Coordinator API、Web Search UI、多个 node/sensor 或跨观察点时钟校准。
+- 所有输入均为 TEST-NET / example.invalid synthetic corpus。仅在 Actions Summary 输出版本、hash 和聚合计数；不上传 PCAP、HEP payload、DuckLake catalog、Parquet、临时配置、数据库、spool 或音频。
+- D1-A 授权现场 PCAP parity 保持 BLOCKED；D1-C production decoder 保持 NOT_SELECTED。
+
+最新 PR #48 exact HEAD 仍需等待 Python/TShark/Project Integrity/TCP benchmark 所有 required checks 完成；本节的 HOMER runtime 结果是当前 HEAD `1fb6f8a2716b822f5df588fdd8c99a3f6ce93a02` 对应的成功运行，但不等于 PR 全部质量门禁已关闭。
