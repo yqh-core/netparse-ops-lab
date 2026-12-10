@@ -14,7 +14,7 @@ def test_d1b_corpus_is_deterministic_and_has_hash_manifest(tmp_path: Path):
 
     assert first_manifest == second_manifest
     assert first_captures == second_captures
-    assert len(first_manifest["scenarios"]) == 5
+    assert len(first_manifest["scenarios"]) == 6
     assert first_manifest["classification"] == "synthetic_regression_only"
     assert first_manifest["sensitive_data"] is False
     assert first_manifest["link_type"] == "Ethernet"
