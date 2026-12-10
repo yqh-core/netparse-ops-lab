@@ -215,6 +215,42 @@ save_sip_history = no
         except OSError:
             pass
 
+        schema_command = [
+            str(binary),
+            "--config-file", str(config_path),
+            "--update-schema",
+        ]
+        schema_started = time.monotonic()
+        schema_result = _run(schema_command, timeout=timeout, env=os.environ.copy())
+        schema_elapsed = time.monotonic() - schema_started
+        schema_output = schema_result.stdout + "\\n" + schema_result.stderr
+        if db_password:
+            schema_output = schema_output.replace(db_password, "[REDACTED]")
+        report["schema_initialization"] = {
+            "command": [str(binary), "--config-file", "[TEMPORARY_CONFIG_REDACTED]", "--update-schema"],
+            "exit_code": schema_result.returncode,
+            "elapsed_seconds": round(schema_elapsed, 6),
+            "stdout_tail": schema_result.stdout[-4000:],
+            "stderr_tail": schema_output[-4000:],
+        }
+        if schema_result.returncode != 0:
+            raise RuntimeError(
+                "VoIPmonitor --update-schema failed: " + schema_output[-5000:]
+            )
+
+        tables_output = _query(
+            mysql, host=db_host, port=db_port, user=db_user,
+            database=db_name, password=db_password,
+            sql="SHOW TABLES", timeout=timeout,
+        )
+        tables = [line.strip() for line in tables_output.splitlines() if line.strip()]
+        report["schema_initialization"]["tables"] = tables
+        if "cdr" not in tables:
+            raise RuntimeError(
+                "VoIPmonitor --update-schema returned success but did not create cdr; "
+                f"tables observed: {tables}"
+            )
+
         command = [
             str(binary),
             "--config-file", str(config_path),
