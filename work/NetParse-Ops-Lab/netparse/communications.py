@@ -60,7 +60,11 @@ def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, An
     active = any(state == "established_observed" for state in states)
     pending = any(state == "release_pending" for state in states)
     released = any(state == "released_observed" for state in states)
-    if active and released:
+    non_terminal = any(
+        state in {"established_observed", "release_pending", "setup_observed_incomplete", "signaling_observed"}
+        for state in states
+    )
+    if released and non_terminal:
         return "partially_released"
     if active:
         return "established_observed"
@@ -583,6 +587,23 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             item["frame"] for item in sip_messages
             if item.get("call_id") == call["call_id"] and item.get("method") == "INVITE"
         ]
+        if call["state"] == "partially_released":
+            dialog_frames = sorted({
+                frame
+                for dialog in call["dialogs"]
+                for frame in (dialog.get("first_frame"), dialog.get("last_frame"))
+                if frame is not None
+            })
+            communication_diagnostics.append({
+                "severity": "info", "code": "IMS_CALL_FORK_PARTIALLY_RELEASED",
+                "confidence": "high",
+                "title": "One or more SIP fork Dialogs released while another branch remains active or incomplete",
+                "detail": "This Call-ID has multiple To-tag Dialogs. At least one branch has a matching successful BYE response, while another branch is still established, awaiting release, or has an incomplete setup.",
+                "recommendation": "Review each To-tag Dialog independently. Do not mark the whole Call-ID group released until every active branch is either released or otherwise conclusively terminated.",
+                "standard": "RFC 3261 §§12, 13, 15",
+                "evidence": dialog_frames[:64],
+                "caveats": ["Call-ID grouping is not proof of one business call or one dispatch task; proxy forking may create multiple SIP Dialogs."],
+            })
         if failed_invite and not successful_invite:
             communication_diagnostics.append({
                 "severity": "warning", "code": "IMS_CALL_SETUP_REJECTED",
