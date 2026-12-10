@@ -139,6 +139,59 @@ def _dialog_state(messages: list[dict[str, Any]]) -> str:
     return "signaling_observed"
 
 
+def _non_2xx_ack_facts(messages: list[dict[str, Any]]) -> dict[str, Any]:
+    """Correlate ACKs for non-2xx INVITE finals by the original INVITE transaction."""
+    responses = [
+        item for item in messages
+        if item.get("message_type") == "response"
+        and (item.get("cseq") or {}).get("method") == "INVITE"
+        and item.get("status_code") is not None
+        and 300 <= item["status_code"] <= 699
+    ]
+    if not responses:
+        return {
+            "status": "not_required",
+            "final_response_frames": [],
+            "ack_frames": [],
+            "missing_response_frames": [],
+        }
+
+    requests = [
+        item for item in messages
+        if item.get("message_type") == "request" and item.get("method") == "ACK"
+    ]
+    ack_frames: set[int] = set()
+    missing_frames: list[int] = []
+    for response in responses:
+        response_key = (
+            (response.get("cseq") or {}).get("number"),
+            response.get("via_branch"),
+            response.get("via_sent_by"),
+            response.get("from_tag"),
+            response.get("to_tag"),
+        )
+        matching = [
+            request for request in requests
+            if (
+                (request.get("cseq") or {}).get("number"),
+                request.get("via_branch"),
+                request.get("via_sent_by"),
+                request.get("from_tag"),
+                request.get("to_tag"),
+            ) == response_key
+        ]
+        if matching:
+            ack_frames.update(item["frame"] for item in matching)
+        else:
+            missing_frames.append(response["frame"])
+    return {
+        "status": "ack_observed" if not missing_frames else "ack_not_observed",
+        "final_response_frames": [item["frame"] for item in responses],
+        "ack_frames": sorted(ack_frames),
+        "missing_response_frames": missing_frames,
+    }
+
+
 def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, Any]]) -> str:
     """Summarize forked To-tag dialogs without letting one released fork close the group."""
     if not dialogs:
@@ -1643,6 +1696,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 request["frame"] for request in prack_requests
                 if request["frame"] not in matched_prack_frames
             ]
+            non_2xx_ack = _non_2xx_ack_facts(dialog_messages)
             timeline = []
             for message in dialog_messages[:2000]:
                 # A SIP response retains the request's From/To tag roles but
@@ -1694,6 +1748,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 ],
                 "reliable_provisional_responses": prack_results,
                 "unmatched_prack_frames": unmatched_prack_frames,
+                "non_2xx_ack": non_2xx_ack,
                 "timeline": timeline,
             })
         timeline_direction_by_frame = {
@@ -2331,6 +2386,21 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         if "INVITE" not in methods:
             continue
         for dialog in call["dialogs"]:
+            non_2xx_ack = dialog.get("non_2xx_ack") or {}
+            if non_2xx_ack.get("status") == "ack_not_observed":
+                communication_diagnostics.append({
+                    "severity": "warning", "code": "IMS_CALL_NON_2XX_ACK_NOT_OBSERVED",
+                    "confidence": "medium",
+                    "title": "Non-2xx INVITE final response observed without its transaction ACK",
+                    "detail": "A 3xx–6xx final INVITE response was captured, but no ACK request with matching CSeq, Via branch, sent-by and Dialog tags was observed for one or more final responses.",
+                    "recommendation": "Inspect the ACK for the same INVITE CSeq and original Via branch; verify the return path, proxy transaction handling and capture coverage after the final response.",
+                    "standard": "RFC 3261 §§17.1.1.3, 21",
+                    "evidence": non_2xx_ack.get("final_response_frames", []),
+                    "caveats": [
+                        "The ACK may be outside the capture window or on an unobserved path.",
+                        "This finding is distinct from the 2xx ACK used to confirm a successful Dialog.",
+                    ],
+                })
             for prack_result in dialog.get("reliable_provisional_responses", []):
                 state = prack_result.get("state")
                 if state == "prack_2xx_observed":
