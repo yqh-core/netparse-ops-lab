@@ -1451,12 +1451,18 @@ def test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated():
         _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, invite_ok),
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
     ]))
-    call = report["communication_analysis"]["calls"]["groups"][0]
+    communication = report["communication_analysis"]
+    call = communication["calls"]["groups"][0]
     assert call["provisional_responses"] == [
         {"frame": 2, "timestamp": 1.02, "status_code": 100, "reason": "Trying", "reliable": False, "rseq": None, "sdp_observed": False},
         {"frame": 3, "timestamp": 1.04, "status_code": 180, "reason": "Ringing", "reliable": False, "rseq": None, "sdp_observed": False},
         {"frame": 4, "timestamp": 1.06, "status_code": 183, "reason": "Session Progress", "reliable": True, "rseq": 3456, "sdp_observed": False},
     ]
+    sip_messages = {message["frame"]: message for message in communication["sip"]["messages"]}
+    assert sip_messages[4]["require_100rel"] is True
+    assert sip_messages[4]["rseq"] == 3456
+    assert sip_messages[4]["via_branch"] == "z9hG4bK-invite-183"
+    assert sip_messages[5]["rack"] == {"rseq": 3456, "cseq": 1, "method": "INVITE"}
     dialog = call["dialogs"][0]
     assert dialog["initiating_tag"] == "caller-tag"
     assert dialog["responding_tag"] == "callee-tag"
@@ -1464,6 +1470,10 @@ def test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated():
     assert dialog["tag_role_confidence"] == "high"
     assert dialog["state"] == "established_observed"
     assert dialog["reliable_provisional_responses"][0]["state"] == "prack_2xx_observed"
+    dialog_timeline = {event["frame"]: event for event in dialog["timeline"]}
+    assert dialog_timeline[4]["reliable_100rel"] is True
+    assert dialog_timeline[4]["rseq"] == 3456
+    assert dialog_timeline[5]["rack"] == {"rseq": 3456, "cseq": 1, "method": "INVITE"}
     assert [event["dialog_direction"] for event in dialog["timeline"] if event["message"] in {"INVITE", "SIP/180 Ringing", "SIP/183 Session Progress", "PRACK", "ACK"}] == [
         "initiator_to_responder", "responder_to_initiator", "responder_to_initiator",
         "initiator_to_responder", "initiator_to_responder",
