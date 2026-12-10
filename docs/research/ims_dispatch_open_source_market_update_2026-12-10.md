@@ -226,3 +226,40 @@ Issue 创建于 2026-06-03，更新于 2026-07-16，当前 Open。一个 audio m
 - RTP-EPOCH-001：媒体 tuple/SSRC epoch 变化，只提示继续核验 NAT/relay/ICE 与相邻观察点；Asterisk #1955/#1847。
 
 这些规则作为 catalog v1.5.0 的 planned/draft，均没有诊断码，不会产出自动 findings。现有 12 active 仍为 synthetic_regression_only。完整案例和验证边界保留在 GitHub issue 及本节链接中。
+
+
+## 11. Asterisk Community 论坛案例补充：媒体路径、编解码与日志相关性
+
+本节来自 Asterisk Community 公开讨论，主要为较早的支持案例（2017、2023 年）。它们可以证明现场排障中经常需要把信令、SDP、RTP 方向、媒体桥接方式和应用日志放在一起解释，但不能代表当前市场故障发生率，也不能直接成为调度设备根因规则。
+
+### 11.1 One-way audio, codecs, and native_rtp?（2017-01-27）
+
+用户描述通过 trunk 外呼时单向音频，而反向呼入正常；固定两端 codec 后现象改变。后续日志显示 SRTP 设置与 MixMonitor 是否启用改变了 RTP 发送/接收及 peer-to-peer bridge 行为。Asterisk 维护者要求同时提供配置与 SIP debug，不能只看 codec 或 NAT。
+产品启示：
+- Call 级媒体摘要需显示最终协商 codec/PT，而不是只列 offer。
+- RTP 方向统计要注明媒体是经本机 relay 观察还是 peer-to-peer 路径；抓包点可能看不到被旁路的媒体。
+- 对用户的下一步检查应同时包含双向 RTP、SDP codec/PT、媒体桥接/中继模式和应用侧 channel counter。
+- 不应把“RTP 包在某一接口没出现”直接解释为网络丢包；它也可能绕过该观察点。
+来源：https://community.asterisk.org/t/one-way-audio-codecs-and-native-rtp/69551
+
+### 11.2 One way audio problem in trunk（2017-11-06）
+
+用户提供多跳拓扑（Asterisk、运营商路由器、SBC、远端 peer），并提供 INVITE SDP 的 c= connection address 和 m= audio port/codec；外呼正常而呼入时音频单向。讨论强调故障方向和 SDP 细节是诊断前提。
+产品启示：
+- 通话详情需要把每个 SDP revision 的 c=/m= endpoint 与抓包中实际 RTP tuple 并列；
+- 需要区分终端到 SBC、SBC 到终端等不同路径和方向；
+- 网络拓扑不完整时，只提示“SDP endpoint 与当前观察点 RTP 不一致/证据不完整”，不直接归责运营商路由器。
+来源：https://community.asterisk.org/t/one-way-audio-problem-in-trunk/72567
+
+### 11.3 One way audio inbound (occasionally)（2023-04-28）
+
+用户报告偶发单向音频并同时粘贴多个日志告警；回复指出其中部分行来自 FreePBX、部分是 channel driver/未注册提示，不一定与单向音频的根因相关；在没有 RTP 方向和失败呼叫 SDP 的情况下不能给出确定结论。
+产品启示：
+- 日志/报文提示需标注来源层级与相关性：SIP 事实、RTP 观察、PBX 应用日志、GUI/dialplan 告警分开呈现。
+- “同一时刻出现”不等于“导致此次故障”；诊断应将无关日志作为旁证或噪声，不应抬高风险等级。
+- 当缺少失败呼叫 SDP 或方向信息时，输出“需要补充证据”而不是猜测 NAT/防火墙根因。
+来源：https://community.asterisk.org/t/one-way-audio-inbound-occasionally/96740
+
+### 11.4 对产品的统一要求
+
+这三条论坛讨论强化了一个必要的业务结论：SIP 180/200、SDP 里的 codec、RTP 网络可见性和 PBX 应用媒体状态是不同层的事实。最终 UI 应按“信令阶段 → 每个 media section → 每方向 RTP → RTCP 报告 → 应用/设备计数器（若用户另行提供）”逐层展开。没有应用侧日志时不能断言 RTP engine 已接收/播放；没有对应 RR/XR 时不推断接收端 loss/jitter/MOS。
