@@ -29,8 +29,8 @@
 |---|---|---|---|
 | TShark CLI / Wireshark dissectors | 多协议解析成熟；字段/值/offset；fields、PDML、JSON/EK 输出 | Wireshark 主体 GPLv2，部分组件许可不同；二进制分发/依赖需审查；完整解析输出可能较大 | 固定 oracle；可选外部进程 Adapter 候选；生产未选 |
 | libwireshark 直接嵌入 | 进程内 API，免外部进程启动 | GPLv2 组合/分发问题；跨平台构建、ABI、内存所有权和依赖复杂 | 当前不采用 |
-| sngrep | 轻量 SIP ladder、Dialog/呼叫浏览、媒体检查 | GPLv3；功能侧重 SIP；不是跨协议业务关联引擎 | 交互参考，不作为依赖 |
-| HOMER 11 | HEP 多点 ingest、查询、存储和 sensor data domains | AGPLv3；Writer/Storage/Node/Coordinator 与 DuckLake 形成较重平台 | 只借鉴模型，不复制平台 |
+| sngrep | 轻量 SIP ladder、Dialog/呼叫浏览、媒体检查 | GPL-3.0-or-later WITH cryptsetup-OpenSSL-exception（package metadata）；上游版本/tag 与 GitHub Release 状态需分别固定 | 交互参考，不作为依赖 |
+| HOMER 11.0.369 | HEP 多点 ingest、查询、存储和 sensor data domains | AGPLv3；Writer/Storage/Node/Coordinator 与 DuckLake 形成较重平台 | 只借鉴模型，不复制平台 |
 | VoIPmonitor Sniffer | SIP/RTP/RTCP/RTCP-XR、媒体腿和质量统计语义 | Sniffer GPL-2.0-or-later；WEB GUI 商业授权；部署涉及传感器/数据库 | 语义参照，不捆绑 GUI |
 | SIPp | 确定性 SIP 场景和负例生成 | GPLv2-or-later；是发生器，不是解析器 | 测试工具候选，不进入生产运行链 |
 | 纯 NetParse 协议实现 | 可控、易集成本项目统一事实和业务模型 | 不应重造成熟 dissector；需独立维护大量边界和安全适配 | 只补成熟工具未解决的关联、解释和工作流缺口 |
@@ -39,8 +39,8 @@
 
 本轮公开来源核验：
 - Wireshark README/COPYING：主体 GPLv2；大部分代码 GPLv2-or-later，但部分工具与组件使用其他许可。Wireshark 项目说明，若把 Wireshark 的全部或部分集成进并发布组合应用，组合应用需遵守 GPLv2；其说明也指出 dissector 输出本身不被视为 Wireshark 的衍生作品。不能由此推导所有集成方式都无许可风险。
-- sngrep 仓库 SPDX 为 GPL-3.0，LICENSE 为 GPLv3。
-- HOMER 仓库 LICENSE 为 AGPL-3.0。
+- sngrep 1.10.0 upstream/package version 有 Homebrew formula 和 Yocto recipe 更新证据；Homebrew formula 标注 GPL-3.0-or-later WITH cryptsetup-OpenSSL-exception。GitHub Releases 页面显示的最近正式 Release 仍为 1.9.0，故固定源码 tag/commit 和包版本时必须分别记录；不把 package version 当作 GitHub Release asset。
+- HOMER 仓库 LICENSE 为 AGPL-3.0；官方 Build-n-Release workflow #137 的 11.0.369 发布成功（2026-10-25），用它替换旧的 11.0.367 基线。11.0.371 的第三方 pre-release 线索不作为稳定版本。
 - VoIPmonitor Sniffer 官方项目说明与 debian/copyright 标注 GPL-2 / GPL-2.0-or-later；其 WEB GUI 为商业软件。
 - SIPp LICENSE.txt 声明主体 GPLv2-or-later；send_packets.c/h 存在独立许可条款，需保留逐文件 notices。
 - 本项目仓库尚无 LICENSE 文件；这属于项目所有者决策，不由本 ADR 代选。
@@ -115,8 +115,19 @@ ProtocolFact 不应依赖 FastAPI/UI；业务状态和关联器消费事实，�
 ## 9. 参考来源
 - Wireshark README / license: https://github.com/wireshark/wireshark
 - TShark manual: https://www.wireshark.org/docs/man-pages/tshark.html
-- sngrep v1.10.0 / GPLv3: https://github.com/irontec/sngrep/releases/tag/v1.10.0 ; https://github.com/irontec/sngrep/blob/master/LICENSE
-- HOMER 11.0.367 / AGPLv3: https://github.com/sipcapture/homer/releases/tag/11.0.367 ; https://github.com/sipcapture/homer/blob/homer11/LICENSE
+- sngrep v1.10.0 / GPLv3: https://formulae.brew.sh/formula/sngrep ; https://patchwork.yoctoproject.org/project/oe/patch/20261127070038.2221538-1-khem.raj%40oss.qualcomm.com/ ; https://github.com/irontec/sngrep/releases
+- HOMER 11.0.367 / AGPLv3: https://github.com/sipcapture/homer/actions/workflows/release.yml ; https://github.com/sipcapture/homer/blob/homer11/LICENSE
 - VoIPmonitor Sniffer 2026.11.0: https://www.voipmonitor.org/download ; https://github.com/voipmonitor/sniffer
 - SIPp v3.8.0 / LICENSE.txt: https://github.com/SIPp/sipp/releases/tag/v3.8.0 ; https://github.com/SIPp/sipp/blob/master/LICENSE.txt
 - 项目本身状态和隐私约束：docs/16、docs/26、docs/33、docs/35。
+
+
+## 10. D1-B 工具输入路径与可比较边界补充
+
+- sngrep 可用 `-I <pcap>` 离线读取抓包；`-H` 可将 SIP capture 事件发送至 HEP endpoint。其比较范围是 SIP 消息/呼叫/ladder，而非所有协议字段与 offset。
+- VoIPmonitor Sniffer 官方文档提供 `-r <file.pcap>` 离线处理入口；需要隔离配置及后端存储进行结果核对，录音必须关闭。Sniffer 和商业 Web GUI 分开评估/授权。
+- HOMER 11 是 HEP ingest + DuckLake storage + Node/Coordinator 查询平台，不能当成直接读取原始 PCAP 的解码器；通过 HEP 送入事件后验证 sensor/time/search 数据域。
+- SIPp 3.8.0 正式发布说明包含多 Dialog/server transaction、WebSocket、PCAP RTP media play、多项 RTP/DTMF 统计能力；它生成测试流量，不负责解码。
+- 因此 D1-B 以同一组 deterministic synthetic scenarios 为共同业务真值，但每个工具按其实际输入路径比较：TShark/NetParse 原始 PCAP frame-field；sngrep SIP Dialog/ladder；VoIPmonitor 离线 CDR/RTCP 统计；HOMER HEP/sensor ingest；SIPp scenario→PCAP 生成。禁止跨职责直接比较“协议覆盖率”。
+
+D1-B 的测试场景集合、每个工具实际输入路径、运行门禁、被比较和不被比较的内容见 `docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md §7`。没有合法工具包/隔离 DB/本地 HEP 运行条件时，该项必须标记 BLOCKED，不能以文档审计冒充实际运行。
