@@ -27,13 +27,14 @@
 
 ### 当前开发主线：有线调度 IMS 通信分析
 
-- D0 现场 PCAP 复盘与协议清单已通过 PR #22 合入 main。
-- Windows 本机启动指南已通过 PR #20 合入 main；无需 WSL。
-- PR #23 已提交第一组通信解码和业务 UI：SIP/UDP、SDP、RTP/RTCP candidate、SCTP/Diameter complete-DATA、REGISTER/呼叫/Dialog/媒体汇总。
-- **PR #23 目前仍在等待 exact-head Parser CI / Project Integrity；TShark 字段级 parity 尚未完成。** 此代码尚不是 main 已合并能力，也不是生产级完整 IMS 解析器。
-- 现有 TCP 分析仍保留为共享基础；SIP/TCP 流整合、SCTP TSN 重组、Diameter 跨 chunk、RTCP-XR 完整指标和现场故障知识库仍未完成。
+- D0 现场 PCAP 复盘、协议清单和目标架构已通过 PR #22 合入 main；Windows 本机启动指南已通过 PR #20 合入 main，无需 WSL。
+- PR #23 独立分支已实现第一组跨协议 POC：SIP/UDP、基于现有 TCP 重组的有界 SIP/TCP、SDP、SDP-linked RTP/RTCP candidate、经典 SCTP DATA TSN 重组、Diameter Message-Length framing、通信报告和双语流程 UI。
+- 最新代码修订 `6a8f4246` 将对外 evidence frame 统一为 PCAP/Wireshark 1-based；UI 定位 packet array 使用 frame-1。初始七类 Parser CI 失败已修复。
+- PR #23 文档 head `5acb77f2` 的 Python 3.10–3.13、TShark 5.0.0 synthetic oracle 和 Project Integrity 均通过；10 MiB/100 MiB/on-demand/paging benchmark 仍在执行。PR #23 仍 open/unmerged；README/计划文档同步后会触发新的 exact-head CI。
+- **POC 不是生产级完整 IMS 分析器**：真实现场字段/offset parity、sngrep/HOMER/VoIPmonitor 工作流对照、I-DATA、完整 SIP 状态机、Grouped/Vendor AVP、RTCP-XR 和知识库规则回归仍待完成。
+- 原始现场 PCAP 含 SIP Digest 和明文 SNMP community，不进入公开仓库或 CI；无 RR/XR 不输出接收端 loss/jitter/MOS，不按时间/IP 自动合并不同 Call-ID。
 
-详情从 [D0/D1 POC 与数据合同](docs/26_有线调度IMS协议解码基础POC与数据合同.md)、[当前项目状态](PROJECT_STATE.json) 和 [接续纪要](docs/conversations/2026-12-10_有线调度IMS协议解码POC实施与接续.md) 开始。PR #23：[打开 GitHub PR](https://github.com/yqh-core/netparse-ops-lab/pull/23)。
+接续入口：[协议解码 POC 与数据合同](docs/26_有线调度IMS协议解码基础POC与数据合同.md)、[协议精细分析和知识库计划](docs/27_有线调度协议精细分析与故障知识库实施计划.md)、[当前项目状态](PROJECT_STATE.json) 和 [最新会话纪要](docs/conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md)。PR #23：[打开 GitHub PR](https://github.com/yqh-core/netparse-ops-lab/pull/23)。
 
 ## 历史研究与架构资料
 
@@ -167,3 +168,4 @@ PR #19 merged at `15bf2d5`. Offline PCAP EOF is distinct from observed FIN/RST, 
 
 
 Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project Integrity 47077318681 both passed. The accepted offline EOF slice does not close the remaining TCP lifecycle cleanup/soak work.
+
