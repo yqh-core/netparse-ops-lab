@@ -81,6 +81,7 @@ def test_oracle_sdp_projection_uses_first_media_section_and_payload_type():
                             "port": 40000,
                             "protocol": "RTP/AVP",
                             "payload_types": [0, 101],
+                            "rtpmap": {0: {"encoding": "PCMU"}},
                             "connection": {"address_type": "IP4"},
                         },
                         {
@@ -97,7 +98,7 @@ def test_oracle_sdp_projection_uses_first_media_section_and_payload_type():
     assert _packet_value(packet, "sdp.media.media") == "audio"
     assert _packet_value(packet, "sdp.media.port") == 40000
     assert _packet_value(packet, "sdp.media.proto") == "RTP/AVP"
-    assert _packet_value(packet, "sdp.media.format") == 0
+    assert _packet_value(packet, "sdp.media.format") == "itu-t g.711 pcmu"
     assert _packet_value(packet, "sdp.connection_info.address_type") == "IP4"
 
 
@@ -168,3 +169,23 @@ def test_synthetic_ims_oracle_capture_has_confirmed_protocol_frame_sets():
     assert frames["sctp"] == {6}
     assert frames["diameter"] == {6}
     assert local_media_candidate_counts(report) == {"rtp": 3, "rtcp": 1}  # RTCP SR also satisfies the bare RTP header candidate
+
+
+
+def test_oracle_does_not_promote_unconfirmed_media_candidates_or_non_sctp_ports():
+    packet = {
+        "transport": {"src_port": 40000, "dst_port": 50000},
+        "application": {
+            "protocol": "RTP/RTCP candidate",
+            "rtp": {"ssrc": 0x11111111, "sequence_number": 10, "payload_type": 72},
+            "rtcp": {"packets": [{"type": 200}]},
+            "rtp_confirmed_by_sdp": False,
+            "rtcp_confirmed_by_sdp": False,
+        },
+    }
+    assert _packet_value(packet, "rtp.ssrc") is None
+    assert _packet_value(packet, "rtp.seq") is None
+    assert _packet_value(packet, "rtp.p_type") is None
+    assert _packet_value(packet, "rtcp.pt") is None
+    assert _packet_value(packet, "sctp.srcport") is None
+    assert _packet_value(packet, "sctp.dstport") is None
