@@ -59,7 +59,7 @@ HOMER 11.0.390 未核实，不作为已发布版本引用。SIPp GitHub SPDX 元
 
 本轮进一步核对官方和包管理器来源：
 - HOMER 的官方 Build-n-Release workflow #137 将 11.0.369 标记为 published/success（2026-10-25）；因此旧 11.0.367 已过时。11.0.371 是第三方显示的 pre-release channel，不作为稳定版本。
-- sngrep 1.10.0 有 Homebrew stable formula 和 Yocto recipe 更新到上游 1.10.0 的证据，但 GitHub Releases 页面仍显示 1.9.0 为最近正式 Release。文档现区分 source/package version 与 GitHub Release。Homebrew package metadata 的许可为 GPL-3.0-or-later WITH cryptsetup-OpenSSL-exception。
+- sngrep v1.10.0 is confirmed as an official GitHub Release, published 2026-11-25 at tag commit `3b5a62b27b1851784a9bd8d358828164f46d1793`; upstream tag LICENSE is GPLv3. Homebrew package metadata separately records the cryptsetup-OpenSSL exception.
 - SIPp v3.8.0 官方 GitHub release page：multi-Dialog/server transaction、WebSocket、Lua、NAPTR/SRV、PCAP media play、RTP stats/DTMF。
 - VoIPmonitor Sniffer 2026.11.0 官方 changelog：REGISTER 2xx response text、RTP pre-connect filtering、RTCP report fields 和 CANCEL 200 progress-time 纠偏。
 - D1-B 不把工具输出混为一类：NetParse/TShark 同 PCAP 比 frame/fields/offset；sngrep 看 SIP Dialog/ladder；VoIPmonitor -r 离线 PCAP 看 CDR/RTCP；HOMER 通过 HEP ingest 比 sensor/query；SIPp 生成场景和 PCAP。详细最小语料和退出条件已加入 docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md §7。
