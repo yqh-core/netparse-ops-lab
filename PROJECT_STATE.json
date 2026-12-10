@@ -288,10 +288,10 @@
     "product_strategy_status": "Market/user evidence and mature open-source integration control product direction. Product scope now includes an evidence-gated wired dispatch/IMS business-flow profile. Current DISPATCH-IMS-01 is planning and field-protocol discovery only; SIP/SDP/RTP/RTCP are not yet implemented. Existing TCP capture/session/resource/lifecycle capabilities remain shared foundation; unfinished TCP lifecycle work is paused, not accepted."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-02 · Clean code branch reconstructed from post-architecture main; exact-head CI and D1 field/tool parity pending",
+    "current_milestone": "DISPATCH-IMS-02 · PR30 clean integration; fix SLL2 test fixture and complete exact-head CI",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "A clean integration branch feat/ims-decoder-clean-integration-2026-12-10 was created from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517. First-pass port of 26 runtime/test/tool/UI paths from PR #23 source HEAD 118f7b0 was completed, then four additional source commits through 562cfa3 covering SLL2 link/interface/direction evidence were identified and ported (decoder, models, service compact summaries, regression tests). New branch exact-head CI is pending after the latest port; do not use earlier branch checks. PR #23 remains open/source-only and dirty against the post-merge main.",
-    "next_action": "Refresh clean PR #30 current exact HEAD and run statuses. Complete Project Integrity, Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, TCP scale/benchmark and UI/report tests on that exact head. The latest source PR #23 HEAD at migration refresh was 562cfa3e71ade224a02fdd1d95a8cbf71b6f64a3, including four SLL2 metadata commits now ported; compare source branch again before merge for newer deltas. If new commits arrive, selectively port and rerun exact-head gates. Then review changes and supersede PR #23 only after PR #30 (or later replacement) validates. D1 field-PCAP parity and mature decoder workflow/license/privacy/deployment ADR still remain open.",
+    "current_work_package_status": "Clean integration code PR #30 is based on main 7be91ebda1833229ccf03a1fe5cb71d56fdea517. It includes 26 runtime/test/tool/UI paths from PR #23 source HEAD 118f7b0 plus 4 additional SLL2 commits through source HEAD 562cfa3. First PR30 Parser CI run on HEAD 9089afb had 1 failure in Python 3.12 and 1 in 3.13 due an incorrectly escaped SLL2 truncation test fixture (76 bytes instead of intended 19); fixed to bytes((0x08, 0x00)) + bytes(17). Updated memo/README and current Project State commits have triggered a fresh exact-head run. Do not claim pass until latest PR30 run completes.",
+    "next_action": "Refresh PR #30 current HEAD and Parser CI/Project Integrity runs. Investigate any failures with workflow job logs. First known failure was a test-fixture bug (literal backslash bytes) fixed in commit 5487e2e374f7af1a6798955fbf3ba97dcc53f36b; the final branch includes subsequent handoff, README and Project State updates, so only its exact-head run counts. When all required checks pass, compare PR #23 source branch again for newer commits and port any remaining code/test delta. Then merge PR #30 only after file-level review, update/close PR #23 as superseded, and continue D1 authorized field-PCAP parity plus sngrep/HOMER/VoIPmonitor and adapter ADR.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -413,10 +413,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "IN_PROGRESS — CLEAN PR #30 OPEN; LATEST SLL2 SOURCE DELTAS PORTED; EXACT-HEAD CI PENDING",
+        "status": "IN_PROGRESS — PR #30 OPEN; SLL2 FIX PORTED; FINAL EXACT-HEAD CI PENDING",
         "priority": "P0",
         "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md",
-        "current_session_result": "Clean branch is open as PR #30. 26 runtime/test/tool/UI paths from PR23 source HEAD 118f7b0 plus four later SLL2 commits through source HEAD 562cfa3 were ported. SLL2 interface/direction provenance, sparse packet metadata and regression tests are included. CI must be checked on latest PR30 exact HEAD; prior source/head checks are not transferable."
+        "current_session_result": "Clean PR #30 replaces dirty PR #23. 26 runtime/test/tool/UI paths plus four SLL2 metadata source commits were ported. First run found a single fixture-construction defect across Python 3.12/3.13 (304 passed, 2 skipped); fixed with bytes((0x08,0x00))+bytes(17). Latest CI must be rechecked after memo/README/Project State updates."
       },
       {
         "id": "DISPATCH-IMS-03",
@@ -440,11 +440,11 @@
       "TCP-LIFECYCLE-01": "PAUSED_BY_USER_SCOPE_EXPANSION — first offline EOF/FIN/RST slice is accepted; cleanup/closed-flow ownership, late data/tuple reuse, slow-consumer/export cleanup and soak remain unfinished and are preserved as shared TCP foundation work.",
       "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks.",
       "DISPATCH-IMS-01": "D0 ACCEPTED — user-provided capture reviewed; registration, SIP call/Dialog, SDP, RTP/RTCP, Diameter Cx/Sh, capture-interface provenance, limitations and sensitive-data boundaries documented. No production parser code claimed.",
-      "DISPATCH-IMS-02": "IN PROGRESS — clean code integration branch created and 26 runtime/test/tool/UI paths ported; exact-head CI pending; field parity and mature-tool ADR remain open.",
+      "DISPATCH-IMS-02": "IN PROGRESS — PR #30 clean code integration with SLL2 metadata; exact-head CI pending after a corrected truncated-header fixture; D1 field parity and adapter ADR remain open.",
       "DISPATCH-IMS-03": "COMPLETED / MERGED — PR #26 merged as d5447346db3efbcc7171faef2687624492549158."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md",
-    "latest_sync_commit": "bc565263d681412420b2306574d64e89ac5064a6",
+    "latest_sync_commit": "981c84d168771a50368c264fe53f90dd5e4d6293",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1342,7 +1342,8 @@
         "tshark_100_mib_tcp_comparator": "unavailable; no large capture parity claim"
       },
       "replacement_branch": "feat/ims-decoder-clean-integration-2026-12-10",
-      "reconstruction_status": "First-pass runtime/test/tool port complete from source HEAD 118f7b0; exact checks pending; PR23 remains open until replacement PR validates."
+      "reconstruction_status": "Clean replacement PR #30 open; code/test/UI port first pass and latest four SLL2 metadata commits through source 562cfa3 are included. First CI identified and fixed a malformed 19-byte SLL2 fixture; latest exact-head CI pending.",
+      "replacement_pr": 30
     },
     "experimental_alternative_branch": {
       "branch": "feat/ims-forked-rseq-isolation-v2-2026-12-10",
@@ -1361,7 +1362,7 @@
       "branch": "feat/ims-decoder-clean-integration-2026-12-10",
       "status": "CODE_AND_TEST_PORT_FIRST_PASS_COMPLETE / EXACT_HEAD_CI_PENDING / NO PR CREATED YET",
       "base_main": "7be91ebda1833229ccf03a1fe5cb71d56fdea517",
-      "latest_known_head": "bc565263d681412420b2306574d64e89ac5064a6",
+      "latest_known_head": "981c84d168771a50368c264fe53f90dd5e4d6293",
       "source_pr": 23,
       "source_branch": "feat/ims-protocol-decoder-foundation-2026-12-10",
       "source_head": "562cfa3e71ade224a02fdd1d95a8cbf71b6f64a3",
@@ -1401,7 +1402,16 @@
         "docs/research/ims_dispatch_open_source_market_update_2026-12-10.md",
         "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md"
       ],
-      "exact_head_checks": "NOT_RUN_ON_CLEAN_BRANCH",
+      "exact_head_checks": {
+        "initial_head": "9089afb0fdb84a5125bb48e083227bb82cf0fc44",
+        "initial_project_integrity": "success",
+        "initial_parser_ci": "failed — Python 3.12/3.13 each reported the same malformed SLL2 truncation test fixture; 304 passed / 2 skipped",
+        "root_cause": "test fixture used literal backslash sequences and constructed 76 bytes, not 19 bytes",
+        "fix_commit": "5487e2e374f7af1a6798955fbf3ba97dcc53f36b",
+        "fixed_expression": "bytes((0x08, 0x00)) + bytes(17)",
+        "latest_known_pre_state_head": "981c84d168771a50368c264fe53f90dd5e4d6293",
+        "latest_exact_head_result": "PENDING — wait for Parser CI and Project Integrity on final state-updated head"
+      },
       "next_gate": "Project Integrity + Python 3.10–3.13 + TShark 5.0.0 selected-field oracle + TCP scale/performance + UI tests",
       "source_extra_commits": [
         "12bd1fe991f595e6d5ce5f7b1eed902cec182881",
@@ -1415,7 +1425,10 @@
         "work/NetParse-Ops-Lab/netparse/service.py",
         "work/NetParse-Ops-Lab/tests/test_ims_protocols.py"
       ],
-      "sll2_scope": "Preserve Linux cooked capture v2 protocol/reserved/kernel interface index/hardware type/packet type/address length/address, truncation diagnostics, field offsets/bit lengths and sparse compact summary metadata. Keep kernel SLL2 ifindex separate from PCAPNG interface_id."
+      "sll2_scope": "SLL2 v2 protocol/reserved/kernel interface index/hardware type/packet type/address length/address, truncated-header diagnostics, explicit field offsets/bit lengths and sparse summary metadata; PCAPNG interface_id is a separate namespace.",
+      "pr_number": 30,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
+      "pr_status": "OPEN / EXACT-HEAD CI PENDING"
     }
   },
   "project_controls": {
@@ -1457,7 +1470,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: post-merge reconciliation merged via PR #28 (7be91eb). Created clean decoder branch and PR #30 from current main; ported 26 runtime/test/tool/UI paths from PR23 source 118f7b0, then synced 4 further source commits through 562cfa3 adding SLL2 interface/direction metadata and regression tests. PR #30 exact-head CI pending after latest changes. PR #23 remains open/dirty as source. No WSL; no raw field PCAP in public repo.",
+    "last_session_scope": "2026-12-10: PR #26 architecture docs and PR #28 state reconciliation merged. PR #30 clean code replacement open from main; 26 runtime/test/tool/UI paths from PR23 source 118f7b0 plus 4 further SLL2 changes through 562cfa3 ported. First PR30 CI found malformed test fixture (76 vs 19 bytes); fixed with bytes((0x08,0x00))+bytes(17). Final exact-head CI pending after README/memo/state update. PR23 remains open/dirty as source. No WSL; no raw PCAP.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1693,8 +1706,8 @@
     {
       "id": "DISPATCH-PR23-REBASE",
       "title": "Reconstruct IMS decoder POC code PR from current main after architecture merge",
-      "status": "IN_PROGRESS — REPLACEMENT PR #30 OPEN; EXACT-HEAD CI PENDING",
-      "detail": "Replacement PR #30 is open on feat/ims-decoder-clean-integration-2026-12-10. It ports 26 runtime/test/tool/UI paths from PR23 source 118f7b0 plus 4 later SLL2 metadata commits through source HEAD 562cfa3. Validate newest exact-head CI; compare source PR23 again before merge; keep PR23 open until the replacement passes all gates."
+      "status": "IN PROGRESS — PR #30 OPEN; EXACT-HEAD CI PENDING",
+      "detail": "Clean replacement PR #30 is open. 26 runtime/test/tool/UI paths from source 118f7b0 and four additional SLL2 link-evidence commits through source 562cfa3 are ported. First CI caught malformed truncated-SLL2 test fixture; fixed in 5487e2e. New exact-head CI and integrity must pass. Recheck source PR23 for additional commits and port any remaining delta before merge."
     }
   ]
 }
