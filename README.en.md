@@ -11,7 +11,7 @@ The product combines a proven TCP/PCAP foundation with mature SIP, media and tel
 - PR #50 merged HOMER 11.0.367 + heplify 2.1.2 HEP ingest/query runtime. HOMER run #11, main Parser CI #616 and Project Integrity #792 passed.
 - PR #49 merged the D2 capture/link/transport roadmap.
 - PR #53 merged SLL v1 packet/hardware/address metadata and truncation diagnostics, plus QinQ/VLAN/SLL/SLL2 regressions. Exact-head Parser CI #618 and Integrity #796 passed.
-- Post-merge Project Integrity #806 passed. Main Parser CI #622 was still running at last check: Python 3.10–3.13 passed; the TShark IMS oracle and TCP benchmark were still running.
+- Post-merge Project Integrity #806 passed. Main Parser CI #622 was still running at last check: Python 3.10–3.13 passed; the TShark IMS oracle passed; TCP benchmark was still running.
 - The existing TShark CI job validates the IMS corpus, not the new L2 fields. A dedicated D2.1.1 LinkType/VLAN/SLL/SLL2/Raw-IP/PCAPNG field/value/PDML-offset oracle is the next task; full D2.1 is not yet complete.
 - D1-A authorized sanitized field-PCAP parity remains BLOCKED. D1-C production decoder remains NOT_SELECTED.
 - Knowledge catalog v1.5.0 has 20 rules (12 active / 8 planned); all active rules are synthetic-only, field-confirmed=0 and production-verified=0.
