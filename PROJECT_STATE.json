@@ -265,7 +265,7 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 与成熟工具对照",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 open/unmerged. Current code HEAD 3c2ff756cdc9366ef1e8fe61ac9924e888bc489e; latest branch HEAD before this state sync f824f6b06c3b1d0ba847919895d5799ce90e2ac4. Parser CI 48502349915 and Project Integrity 48502349913 are queued for that branch HEAD. Earlier code HEAD 10d2904 passed Python 3.10–3.13 and TShark 5.0.0 synthetic oracle; later SIP timeline/UI/test and documentation updates require exact latest-head rerun. Same-run 100 MiB A/B and paging/export pass exists on historical head 605b34b (RSS improved 2.2173%, elapsed improved 0.4597%, report delta +676 B, unexplained delta 0); this is not a latest-head retest. SIP lifecycle first slice and bilingual timeline evidence are implemented; no merge or production acceptance.",
+    "current_work_package_status": "PR #23 open/unmerged. Current code HEAD 3c2ff756cdc9366ef1e8fe61ac9924e888bc489e; latest branch HEAD before this state refresh 2f6f967aa32ca6deba7871875d05c3e847d35a9a. Parser CI 48502452223 and Project Integrity 48502452217 are queued for that branch HEAD. Earlier code HEAD 10d2904 passed Python 3.10–3.13 and TShark 5.0.0 synthetic oracle; later SIP timeline/UI/test and documentation updates require exact latest-head rerun. Same-run 100 MiB A/B and paging/export pass exists on historical head 605b34b (RSS improved 2.2173%, elapsed improved 0.4597%, report delta +676 B, unexplained delta 0); this is not a latest-head retest. SIP lifecycle first slice and bilingual timeline evidence are implemented; no merge or production acceptance.",
     "next_action": "Re-read PR #23 current head and Actions after every sync. First complete latest-head Parser CI 48502349915, Project Integrity 48502349913, and the 10/100 MiB, paging/export, same-run A/B plus high-cardinality benchmarks on the current code tree. Keep strict TCP core parity, strict median RSS improvement, elapsed regression cap and exact report-byte attribution. Then extend SIP retransmission/fork/CANCEL/non-2xx ACK edge tests; implement effective SDP offer-answer revision intervals and per-m-line/MID media association; validate RTP/RTCP per-direction SSRC and reporter/source semantics; finish observed SCTP/Diameter association boundaries; implement the versioned data-driven knowledge-rule catalog from docs/29. Complete authorized local-only sanitized field PCAP TShark 5.0.0 field/frame/PDML offset parity and sngrep/HOMER/VoIPmonitor semantic checks. Do not upload original capture; do not merge PR #23 until its full gate set is accepted.",
     "active_work_packages": [
       {
@@ -410,7 +410,7 @@
       "DISPATCH-IMS-02": "POC IMPLEMENTED ON PR #23; synthetic oracle/Python matrix green on the latest prior head; current exact-head benchmark-accounting repair in CI; not accepted/merged until exact-head A/B, authorized field-PCAP parity and mature-tool semantic review pass."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md",
-    "latest_sync_commit": "docs/conversations memo docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md; latest branch head before PROJECT_STATE update f824f6b06c3b1d0ba847919895d5799ce90e2ac4",
+    "latest_sync_commit": "state refresh records branch head 2f6f967aa32ca6deba7871875d05c3e847d35a9a; latest memo docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1041,7 +1041,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: repaired PR #23 benchmark harness and verified same-run 100 MiB A/B/paging/export on historical code head 605b34b: all TCP parity true, median RSS improved 2.2173%, elapsed improved 0.4597%, report bytes +676 with zero unexplained difference; 100 MiB analysis 82,578 packets/66 sessions, paging median 9.694 ms, 98,009,682 B export in 2.949 s. Implemented first SIP lifecycle slice: Via transaction identity, ordered REGISTER challenge/retry/refresh/unregister, distinct 100/180/183, Require 100rel/RSeq/RAck/PRACK including invalid/missing/failed states, Dialog fork tags/direction, INVITE ACK, CANCEL/487, BYE transaction matching, and concise bilingual UI evidence. Python 3.10–3.13 and TShark 5.0.0 passed on head 10d2904; latest code/UI and state/docs branch HEAD f824 still requires exact-head CI/A-B. PR #23 remains open/unmerged.",
+    "latest_session_result": "2026-12-10: repaired PR #23 benchmark harness and verified same-run 100 MiB A/B/paging/export on historical code head 605b34b: all TCP parity true, median RSS improved 2.2173%, elapsed improved 0.4597%, report bytes +676 with zero unexplained difference; 100 MiB analysis 82,578 packets/66 sessions, paging median 9.694 ms, 98,009,682 B export in 2.949 s. Implemented first SIP lifecycle slice: Via transaction identity, ordered REGISTER challenge/retry/refresh/unregister, distinct 100/180/183, Require 100rel/RSeq/RAck/PRACK including invalid/missing/failed states, Dialog fork tags/direction, INVITE ACK, CANCEL/487, BYE transaction matching, and concise bilingual UI evidence. Python 3.10–3.13 and TShark 5.0.0 passed on head 10d2904; latest code/UI and state/docs branch HEAD f824 still requires exact-head CI/A-B. PR #23 remains open/unmerged. State refresh: branch head 2f6f967aa32ca6deba7871875d05c3e847d35a9a; Parser CI 48502452223 and Project Integrity 48502452217 queued.",
     "last_merged_pr": {
       "number": 20,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/20",
@@ -1271,7 +1271,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "Latest PR #23 branch head before this state sync f824f6b06c3b1d0ba847919895d5799ce90e2ac4; code head 3c2ff756cdc9366ef1e8fe61ac9924e888bc489e. Parser CI 48502349915 and Project Integrity 48502349913 queued. Prior head 10d2904 had Python 3.10–3.13 and TShark 5.0.0 green; historical A/B run 48489306548 on head 605b34b passed with 2.2173% RSS improvement and zero unexplained report bytes. Latest head still needs exact-head gates.",
+    "ci_status": "Current PR #23 branch head before this state refresh 2f6f967aa32ca6deba7871875d05c3e847d35a9a; Parser CI 48502452223 and Project Integrity 48502452217 queued. Prior head 10d2904 Python matrix/TShark green. Historical same-run 100 MiB A/B head 605b34b passed; latest code head 3c2ff remains exact-head benchmark pending.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -1296,7 +1296,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: implemented first SIP lifecycle state/correlation slice and bilingual evidence UI; REGISTER challenge/retry/refresh/unregister, 100/180/183, 100rel/RSeq/RAck/PRACK, Dialog fork/tag direction, INVITE ACK, CANCEL/487, BYE/2xx. Historical 100 MiB same-run benchmark on 605b34b passed. Latest code head 3c2ff and branch head f824 require exact-head Parser CI/A-B; PR #23 remains open/unmerged. See docs/27 §16 and latest memo.",
+    "last_session_scope": "2026-12-10: implemented first SIP lifecycle state/correlation slice and bilingual evidence UI; REGISTER challenge/retry/refresh/unregister, 100/180/183, 100rel/RSeq/RAck/PRACK, Dialog fork/tag direction, INVITE ACK, CANCEL/487, BYE/2xx. Historical 100 MiB same-run benchmark on 605b34b passed. Latest code head 3c2ff and branch head f824 require exact-head Parser CI/A-B; PR #23 remains open/unmerged. See docs/27 §16 and latest memo. Current branch head before this final state refresh: 2f6f967aa32ca6deba7871875d05c3e847d35a9a",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1479,7 +1479,7 @@
       "docs_state_integrity_run_id": 47078188404,
       "docs_state_integrity_status": "queued"
     },
-    "current_branch_status": "PR #23 open/unmerged. Code head 3c2ff756cdc9366ef1e8fe61ac9924e888bc489e; docs/state branch head before this state sync f824f6b06c3b1d0ba847919895d5799ce90e2ac4. Parser CI 48502349915 and Project Integrity 48502349913 queued. Prior head 10d2904 had Python 3.10–3.13 and TShark 5.0.0 synthetic oracle green. Historical 100 MiB same-run A/B/paging/export passed on head 605b34b; latest UI/SIP head not yet benchmarked. No merge or production acceptance.",
+    "current_branch_status": "PR #23 open/unmerged. Code head 3c2ff756cdc9366ef1e8fe61ac9924e888bc489e; docs/state branch head before this state refresh 2f6f967aa32ca6deba7871875d05c3e847d35a9a. Parser CI 48502452223 and Project Integrity 48502452217 queued. Prior head 10d2904 had Python 3.10–3.13 and TShark 5.0.0 synthetic oracle green. Historical 100 MiB same-run A/B/paging/export passed on head 605b34b; latest UI/SIP head not yet benchmarked. No merge or production acceptance.",
     "current_pr23": {
       "latest_code_head": "3c2ff756cdc9366ef1e8fe61ac9924e888bc489e",
       "parser_run_id": 48475113744,
@@ -1495,12 +1495,12 @@
       "benchmark_status": "in_progress",
       "merge_status": "OPEN_UNMERGED",
       "latest_docs_head": "ea5152a87f6b17e964f2435b7973f673999a5e74",
-      "latest_parser_run_id": 48502349915,
-      "latest_parser_status": "queued_for_branch_head_f824f6b",
+      "latest_parser_run_id": 48502452223,
+      "latest_parser_status": "queued_for_branch_head_2f6f967",
       "latest_python_matrix": "Python 3.10/3.11/3.12/3.13 all passed on prior code head 10d2904; latest code/UI head 3c2ff requires rerun.",
       "latest_tshark_5_0_0_oracle": "success on prior code head 10d2904; latest code/UI head rerun queued.",
-      "latest_project_integrity_run_id": 48502349913,
-      "latest_project_integrity_status": "queued_for_branch_head_f824f6b",
+      "latest_project_integrity_run_id": 48502452217,
+      "latest_project_integrity_status": "queued_for_branch_head_2f6f967",
       "latest_benchmark_job_id": null,
       "latest_benchmark_status": "historical 100 MiB same-run A/B pass on head 605b34b; latest code/UI head benchmark pending.",
       "repair_commit_status": "SIP/SCTP no-candidate fast paths, explicit communication-surface report byte accounting and regression tests staged for exact-head rerun",
@@ -1533,7 +1533,7 @@
         },
         "reason": "Measurement bug: the 2,037 B profile included entire capabilities/capture_limitations, which existed in baseline; actual report delta was 676 B. RSS was also slightly worse (+0.1037%)."
       },
-      "latest_branch_head_before_state_sync": "f824f6b06c3b1d0ba847919895d5799ce90e2ac4",
+      "latest_branch_head_before_state_sync": "2f6f967aa32ca6deba7871875d05c3e847d35a9a",
       "historical_successful_benchmark": {
         "run_id": 48489306548,
         "head": "605b34b84aac4bdac9fe9f38c0d82f765e0f0321",
