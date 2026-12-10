@@ -1,0 +1,295 @@
+from __future__ import annotations
+
+import ipaddress
+import struct
+
+from netparse.communications import build_communication_report
+from netparse.decoder import decode_packet
+from netparse.models import CapturePacket
+from netparse.pcap import read_capture
+from netparse.protocols.rtcp import parse_rtcp_compound
+from netparse.protocols.rtp import parse_rtp_packet
+from netparse.protocols.sdp import parse_sdp
+from netparse.protocols.sip import extract_sip_stream_messages, parse_sip_datagram
+from netparse.service import analyze_capture
+
+
+def _sip(start_line: str, headers: list[str], body: str = "") -> bytes:
+    body_bytes = body.encode("ascii")
+    all_headers = list(headers)
+    if not any(line.lower().startswith("content-length:") for line in all_headers):
+        all_headers.append(f"Content-Length: {len(body_bytes)}")
+    return (start_line + "\r\n" + "\r\n".join(all_headers) + "\r\n\r\n").encode("ascii") + body_bytes
+
+
+def _sdp(address: str, port: int) -> str:
+    return (
+        "v=0\r\n"
+        f"o=- 1 1 IN IP4 {address}\r\n"
+        "s=dispatch-call\r\n"
+        f"c=IN IP4 {address}\r\n"
+        "t=0 0\r\n"
+        f"m=audio {port} RTP/AVP 0 101\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=rtpmap:101 telephone-event/8000\r\n"
+        "a=fmtp:101 0-15\r\n"
+        "a=ptime:20\r\n"
+    )
+
+
+def _udp_frame(src_ip: str, dst_ip: str, src_port: int, dst_port: int, payload: bytes) -> bytes:
+    src = ipaddress.ip_address(src_ip).packed
+    dst = ipaddress.ip_address(dst_ip).packed
+    udp_length = 8 + len(payload)
+    udp = struct.pack("!HHHH", src_port, dst_port, udp_length, 0) + payload
+    total_length = 20 + len(udp)
+    ip = struct.pack("!BBHHHBBH4s4s", 0x45, 0, total_length, 1, 0x4000, 64, 17, 0, src, dst) + udp
+    # Linux cooked capture v2: protocol, reserved, ifindex, ARPHRD, packet type, halen, address.
+    sll2 = struct.pack("!HHIHBB8s", 0x0800, 0, 4, 1, 0, 6, bytes.fromhex("0011223344550000"))
+    return sll2 + ip
+
+
+def _pcap(frames: list[bytes]) -> bytes:
+    output = bytearray(struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 262144, 276))
+    for index, frame in enumerate(frames):
+        output.extend(struct.pack("<IIII", 1, index * 20000, len(frame), len(frame)))
+        output.extend(frame)
+    return bytes(output)
+
+
+def test_sip_udp_request_response_and_authentication_values_are_not_retained():
+    secret = "do-not-return-this-digest-value"
+    payload = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-one",
+        "From: <sip:1001@ims.example>;tag=from-one",
+        "To: <sip:1001@ims.example>",
+        "Call-ID: registration-1",
+        "CSeq: 2 REGISTER",
+        f'Authorization: Digest username="1001", response="{secret}"',
+        "Event: reg",
+    ])
+    parsed = parse_sip_datagram(payload)
+    assert parsed is not None
+    assert parsed["status"] == "ok"
+    assert parsed["method"] == "REGISTER"
+    assert parsed["call_id"] == "registration-1"
+    assert parsed["cseq"] == {"number": 2, "method": "REGISTER"}
+    assert parsed["from_tag"] == "from-one"
+    assert parsed["authorization_present"] is True
+    assert "authorization" not in parsed["headers"]
+    assert secret not in repr(parsed)
+    assert parsed["event"] == "reg"
+
+
+def test_sip_sdp_body_parses_and_content_length_truncation_is_explicit():
+    sdp = _sdp("10.0.0.1", 40000)
+    payload = _sip("INVITE sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:1002@ims.example>",
+        "Call-ID: call-1",
+        "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], sdp)
+    parsed = parse_sip_datagram(payload)
+    assert parsed and parsed["sdp"]["status"] == "ok"
+    assert parsed["sdp"]["media_count"] == 1
+    media = parsed["sdp"]["media"][0]
+    assert media["port"] == 40000
+    assert media["rtcp_port"] == 40001
+    assert media["rtcp_port_source"] == "sdp-default-port-plus-one"
+    assert media["rtpmap"][0] == {"encoding": "PCMU", "clock_rate": 8000, "channels": 1}
+    assert media["ptime_ms"] == 20.0
+
+    truncated = payload[:-8]
+    parsed_truncated = parse_sip_datagram(truncated)
+    assert parsed_truncated and parsed_truncated["status"] == "truncated"
+    assert parsed_truncated["sdp"] is None
+
+
+def test_sdp_multiple_media_sections_keep_direction_and_zero_port():
+    sdp = (
+        "v=0\r\n"
+        "o=- 1 9 IN IP6 2001:db8::1\r\n"
+        "s=-\r\n"
+        "c=IN IP6 2001:db8::1\r\n"
+        "t=0 0\r\n"
+        "m=audio 40000 RTP/AVP 0\r\n"
+        "a=sendonly\r\n"
+        "m=video 0 RTP/AVP 96\r\n"
+        "a=rtpmap:96 H264/90000\r\n"
+    )
+    parsed = parse_sdp(sdp)
+    assert parsed["media_count"] == 2
+    assert parsed["media"][0]["direction"] == "sendonly"
+    assert parsed["media"][0]["connection"]["ip_version"] == 6
+    assert parsed["media"][1]["active"] is False
+    assert parsed["media"][1]["rtcp_port"] is None
+
+
+def test_sip_stream_framing_waits_for_complete_content_length():
+    first = _sip("OPTIONS sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1;branch=z9hG4bK-stream",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:ims.example>",
+        "Call-ID: stream-1",
+        "CSeq: 1 OPTIONS",
+    ])
+    second = _sip("BYE sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1;branch=z9hG4bK-stream-2",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:ims.example>;tag=b",
+        "Call-ID: stream-1",
+        "CSeq: 2 BYE",
+    ])
+    joined = first + second
+    partial = extract_sip_stream_messages(joined[:-3])
+    assert partial["messages"] == []
+    assert partial["remainder"] == joined[:-3]
+    complete = extract_sip_stream_messages(joined)
+    assert complete["error"] is None
+    assert len(complete["messages"]) == 2
+    assert complete["remainder"] == b""
+
+
+def test_rtp_header_csrc_extension_and_padding_boundaries():
+    # V=2, P=1, X=1, CC=1; marker=1, PT=0.
+    header = bytes([0xB1, 0x80]) + struct.pack("!HII", 65535, 123456, 0x01020304)
+    csrc = struct.pack("!I", 0x05060708)
+    extension = struct.pack("!HHI", 0xBEDE, 1, 0x11223344)
+    payload = b"voice" + b"\x02"
+    parsed = parse_rtp_packet(header + csrc + extension + payload)
+    assert parsed is not None
+    assert parsed["status"] == "candidate"
+    assert parsed["sequence_number"] == 65535
+    assert parsed["marker"] is True
+    assert parsed["csrcs"] == [0x05060708]
+    assert parsed["extension_profile"] == 0xBEDE
+    assert parsed["padding_length"] == 2
+    assert parsed["payload_length"] == 5
+
+    malformed = parse_rtp_packet(bytes([0x90, 0x00]) + b"\x00" * 10)
+    assert malformed and malformed["status"] == "malformed"
+
+
+def test_rtcp_compound_sr_rr_sdes_and_length_validation():
+    sr = bytes([0x80, 200, 0, 6]) + struct.pack(
+        "!IIIIII", 0x01020304, 1, 2, 3, 4, 5
+    )
+    # One SDES CNAME item: SSRC + item type/length/value + END + alignment.
+    sdes_body = struct.pack("!I", 0x01020304) + bytes([1, 3]) + b"abc" + b"\x00\x00"
+    sdes = bytes([0x81, 202, 0, 3]) + sdes_body
+    rr = bytes([0x80, 201, 0, 1]) + struct.pack("!I", 0x05060708)
+    parsed = parse_rtcp_compound(sr + sdes + rr)
+    assert parsed and parsed["status"] == "candidate"
+    assert parsed["type_counts"] == {"SR": 1, "SDES": 1, "RR": 1}
+    assert parsed["packets"][0]["sender_packet_count"] == 4
+    assert parsed["packets"][1]["chunks"][0]["items"][0]["type"] == 1
+
+    broken = parse_rtcp_compound(bytes([0x80, 200, 0, 20]) + b"\x00" * 8)
+    assert broken and broken["status"] == "malformed"
+
+
+def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
+    call_id = "dispatch-test-call"
+    from_header = "From: <sip:1001@ims.example>;tag=from-a"
+    to_header = "To: <sip:1002@ims.example>;tag=to-b"
+    base_headers = [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-test",
+        from_header, "To: <sip:1001@ims.example>",
+        "Call-ID: reg-test", "CSeq: 1 REGISTER",
+    ]
+    register = _sip("REGISTER sip:ims.example SIP/2.0", base_headers)
+    challenge = _sip("SIP/2.0 401 Unauthorized", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-test",
+        from_header, "To: <sip:1001@ims.example>;tag=reg",
+        "Call-ID: reg-test", "CSeq: 1 REGISTER",
+    ])
+    register_retry = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-test-2",
+        from_header, "To: <sip:1001@ims.example>;tag=reg",
+        "Call-ID: reg-test", "CSeq: 2 REGISTER",
+        'Authorization: Digest username="1001", response="secret"',
+    ])
+    register_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-test-2",
+        from_header, "To: <sip:1001@ims.example>;tag=reg",
+        "Call-ID: reg-test", "CSeq: 2 REGISTER",
+    ])
+
+    offer = _sip("INVITE sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite",
+        from_header, "To: <sip:1002@ims.example>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite",
+        from_header, to_header, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.2", 50000))
+    ack = _sip("ACK sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-ack",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    bye = _sip("BYE sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-bye",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 2 BYE",
+    ])
+    bye_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-bye",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 2 BYE",
+    ])
+
+    rtp_a = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\x00" * 160
+    rtp_b = bytes([0x80, 0x00]) + struct.pack("!HII", 200, 320, 0x22222222) + b"\x00" * 160
+    sr = bytes([0x80, 200, 0, 6]) + struct.pack("!IIIIII", 0x22222222, 1, 2, 3, 4, 5)
+    sdes_body = struct.pack("!I", 0x22222222) + bytes([1, 3]) + b"abc" + b"\x00\x00"
+    sdes = bytes([0x81, 202, 0, 3]) + sdes_body
+
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, register),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, challenge),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, register_retry),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, register_ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp_a),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp_b),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, sr + sdes),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, bye),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, bye_ok),
+    ]
+    report = analyze_capture(_pcap(frames), filename="dispatch-synthetic.pcap")
+    communication = report["communication_analysis"]
+    assert report["packet_count"] == len(frames)
+    assert communication["registration"]["successful_groups"] == 1
+    registration = communication["registration"]["groups"][0]
+    assert registration["challenge_observed"] is True
+    assert registration["authenticated_retry_observed"] is True
+    assert communication["sip"]["message_count"] == 8
+    assert communication["sdp"]["revision_count"] == 2
+    assert communication["sdp"]["media_section_count"] == 2
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
+    assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 1
+    assert communication["media"]["rtcp_packet_type_counts"] == {"SR": 1, "SDES": 1}
+    assert communication["calls"]["groups"][0]["state"] == "released_observed"
+    assert report["protocol_counts"]["SIP"] == 8
+    assert report["protocol_counts"]["SDP"] == 2
+    assert report["protocol_counts"]["RTP"] == 2
+    assert "secret" not in repr(communication)
+
+
+def test_sip_application_facts_survive_on_demand_packet_compaction():
+    payload = _sip("OPTIONS sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-opt",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:ims.example>",
+        "Call-ID: options-1",
+        "CSeq: 1 OPTIONS",
+    ])
+    frame = _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, payload)
+    capture = _pcap([frame])
+    report = analyze_capture(capture, packet_detail_mode="on_demand")
+    assert report["communication_analysis"]["sip"]["message_count"] == 1
+    assert report["packets"][0]["application"]["protocol"] == "SIP"
