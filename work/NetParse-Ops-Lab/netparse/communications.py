@@ -94,7 +94,7 @@ _SIP_METHOD_PREFIXES = (
 
 
 def _looks_like_sip_start(data: bytes) -> bool:
-    line = data.split(b"\\n", 1)[0].strip(b"\\r")
+    line = data.split(b"\n", 1)[0].strip(b"\r")
     if line.startswith(b"SIP/2.0 "):
         return True
     parts = line.split()
@@ -337,7 +337,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "diameter": entry.get("message", {}),
                 })
 
-    if not sip_messages and not rtp_candidates and not rtcp_candidates and not diameter_messages and not sctp_packet_count:
+    if (
+        not sip_messages and not rtp_candidates and not rtcp_candidates
+        and not diameter_messages and not sctp_packet_count
+        and not tcp_sip.get("candidate_connection_count", 0)
+    ):
         return None
 
     sip_messages.sort(key=lambda item: (item["timestamp"], item["frame"]))
