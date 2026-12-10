@@ -19,22 +19,23 @@
 
 ## 当前执行顺序（2026-12-11）
 
-**唯一当前实施工作包：DISPATCH-IMS-D2.1。** main HEAD：`105c95f8d801c61d766e8c5ef0379dba5fac605e`。
+**唯一当前工作包：DISPATCH-IMS-D2.1。** main HEAD：e5a65e371d299f7bec2de2662d90bb3eb9eef997。
 
-- PR #50 合并 HOMER HEP runtime（commit `06b8898fc152796b3673de1ce33819c329b2c84e`）；main HOMER run #11、Parser CI #616、Project Integrity #792 全部 SUCCESS。
-- PR #49 合并 D2 抓包链路与承载层路线（commit `105c95f8d801c61d766e8c5ef0379dba5fac605e`）。
-- PR #53 为 clean-base D2.1 代码 PR，当前只修改 decoder.py 与新增 test_capture_link_types.py；Parser CI #618、Project Integrity #796 在最后回读仍运行中。
-- D1-A 授权现场 PCAP parity 继续 BLOCKED；D1-C 生产 decoder 继续 NOT_SELECTED。
-- 知识库 v1.5.0：20 条（12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
+- PR #50 HOMER runtime merged; run #11, Parser CI #616 and Integrity #792 passed.
+- PR #49 D2 capture/link/transport roadmap merged.
+- PR #53 merged; exact-head Parser CI #618 and Integrity #796 passed. Scope: SLL v1 metadata/diagnostics and deterministic QinQ/VLAN/SLL/SLL2 unit regression.
+- Main post-merge Integrity #806 passed; Parser CI #622: Python 3.10–3.13 passed, TShark IMS oracle and TCP benchmark were still running at last read.
+- The existing TShark workflow is not a direct L2 oracle. D2.1.1 must implement field/value/PDML-offset comparison for Ethernet/VLAN/QinQ/SLL/SLL2/Raw IP and PCAPNG multi-interface.
+- D1-A field parity remains BLOCKED; D1-C production decoder remains NOT_SELECTED. KB active rules remain synthetic-only.
 
 执行顺序：
-1. 完成 PR #53 的精确 HEAD 门禁；未全部成功不得合并。
-2. D2.1 后续补 Raw IP / PCAPNG multi-interface 回归。
-3. D2.2 只建立 IPv4/IPv6 fragment facts 与不完整证据；不立即实现 fragment reassembly。
-4. 只有真实问题证据与资源预算明确后，分别评估有界 IP fragment reassembly 和 SCTP I-DATA。
-5. D1-A 与 D1-C 保持独立验收，不把 synthetic 结果升级成现场/生产结论。
+1. D2.1.1 direct TShark 5.0.0 LinkType oracle + PCAPNG multi-interface corpus.
+2. D2.2 IPv4/IPv6 fragment facts only; no reassembly.
+3. Only with real demand and explicit resource contracts consider IP fragment reassembly or SCTP I-DATA.
+4. Keep field-PCAP parity and production decoder approval as separate gates.
 
-最新会话接续：[架构复核与 D2 接续纪要](conversations/2026-12-11_通信运维工具架构与D2接续纪要.md)。
+详细计划：[D2.1.1 验收计划](44_D2.1.1_LinkType_TShark对拍与PCAPNG多接口验收计划.md)。
+最新交接：[D2.1 链路层对拍与状态同步纪要](conversations/2026-12-11_D2.1链路层对拍与项目状态同步纪要.md)。
 
 ## 目录职责
 
