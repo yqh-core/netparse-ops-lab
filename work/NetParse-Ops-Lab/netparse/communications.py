@@ -375,6 +375,22 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                     "reason": "SCTP I-DATA (RFC 8260) interleaving is not implemented in this slice.",
                     "frame_indices": [int(packet.index)],
                 })
+                if chunk.get("tsn") is not None:
+                    association["data_chunks"].append({
+                        "tsn": int(chunk["tsn"]) & 0xFFFFFFFF,
+                        "stream_id": int(chunk.get("stream_id", 0)),
+                        "stream_sequence": int(chunk.get("message_id", 0)),
+                        "ppid": 0,
+                        "beginning": bool(chunk.get("beginning")),
+                        "ending": bool(chunk.get("ending")),
+                        "unordered": bool(chunk.get("unordered")),
+                        "data": b"",
+                        "frame": int(packet.index),
+                        "timestamp": float(packet.timestamp),
+                        "src": src, "dst": dst,
+                        "verification_tag": int(sctp.get("verification_tag", 0)),
+                        "is_idata": True,
+                    })
                 continue
             if ctype != 0 or chunk.get("status") == "malformed":
                 continue
@@ -402,6 +418,7 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                 "timestamp": float(packet.timestamp),
                 "src": src, "dst": dst,
                 "verification_tag": int(sctp.get("verification_tag", 0)),
+                "is_idata": False,
             })
 
     diameter_messages: list[dict[str, Any]] = []
@@ -435,6 +452,7 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                     and existing["beginning"] == item["beginning"]
                     and existing["ending"] == item["ending"]
                     and existing["unordered"] == item["unordered"]
+                    and existing.get("is_idata", False) == item.get("is_idata", False)
                 )
                 if same:
                     association["duplicate_tsn_count"] += 1
@@ -446,7 +464,7 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
             if direction_conflict:
                 association["incomplete"].append({
                     "status": "conflicting_tsn",
-                    "reason": "The same SCTP TSN was observed with different DATA metadata or bytes; this direction was not decoded.",
+                    "reason": "The same SCTP TSN was observed with different DATA/I-DATA metadata or bytes; this direction was not decoded.",
                     "frame_indices": sorted({
                         int(item["frame"]) for item in direction_chunks
                     })[:64],
@@ -479,12 +497,24 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                     flush_active("A TSN gap was observed while a DATA user message was open; the missing chunk was not synthesized.")
                 previous_offset = offset
 
+                if item.get("is_idata"):
+                    flush_active(
+                        "An I-DATA chunk interrupted an open classic DATA message. I-DATA interleaving is not decoded in this build."
+                    )
+                    continue
+
                 message_key = (
                     item["stream_id"],
                     item["unordered"],
                     0 if item["unordered"] else item["stream_sequence"],
                     item["ppid"],
                 )
+                if active:
+                    active_key = next(iter(active))
+                    if message_key != active_key or item["beginning"]:
+                        flush_active(
+                            "Classic SCTP DATA fragments require consecutive TSNs. A different user message interrupted this fragmented message; use of I-DATA cannot be assumed."
+                        )
                 if item["beginning"]:
                     if message_key in active:
                         prior = active.pop(message_key)
