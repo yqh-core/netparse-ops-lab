@@ -18,8 +18,8 @@
 **基础版本：v0.3.1 Preview；当前主线：有线调度 IMS 多协议分析 POC。** v0.3.1 是现有 TCP 工具基线，不代表当前多协议能力已全部发布。Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL。
 
 - TCP/PCAP 基础：保留现有 TCP 字段、会话/重组、资源限制、文件流式读取、服务端分页和证据跳转能力。
-- 有线调度方向：已完成现场 PCAP 复盘、协议清单、总体架构、协议矩阵和首批故障知识库规范；当前处于 D1 成熟解码器对照与统一数据契约阶段。
-- PR #23 是多协议 POC，不是生产解析器完成证明；SIP 生命周期、SDP 多版本、RTP/RTCP 质量模型、Diameter 业务关联、现场独立对拍和知识规则测试仍须逐项验收。
+- 有线调度方向：PR #30 已将 SIP/SDP/RTP/RTCP/SCTP/Diameter 多协议 POC 合并到 main（merge e94898f）。main post-merge Parser CI 与 Project Integrity 均通过。
+- 当前进入 D1：授权现场字段/帧/偏移 parity、成熟工具语义对照、Decoder Adapter 许可/部署 ADR；知识规则现场验证和生产验收仍未完成。
 - 原始现场 PCAP 含认证材料和 SNMP community，不提交公开仓库或公共 CI。不得把无 RR/XR 的 RTP 统计解释为接收端丢包、jitter 或 MOS。
 - 当前没有正式安装包或公网托管服务；本地 Preview 不应暴露到公网。
 
@@ -181,3 +181,7 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 - [架构复核与下一阶段执行基线](docs/32_有线调度通信运维架构复核与下一阶段执行基线.md)
 
 当前 IMS decoder 代码在 PR #30 验收；SLL2 来源元数据修复、逐 m-line 的 RTP/RTCP 和“网络可见不等于应用已消费/播放”的证据边界已写入 POC/排障计划。SIP/SDP/RTP/RTCP 与 SCTP/Diameter 仍是开发中的 POC，不应视为 v0.3.1 已发布功能。原始现场 PCAP 不上传公共仓库；没有 RR/XR 不输出接收端质量结论。
+
+## 当前主线更新（2026-12-10）
+
+PR #30 已合并到 main：`e94898f087950bc507730e3f1e73ec4db68daf53`。旧 PR #23/#29 已关闭未合并。当前唯一工作包为 DISPATCH-IMS-04 / D1：现场/合成 frame-value-offset parity、SIP/SDP offsets、sngrep/HOMER/VoIPmonitor/SIPp 语义对照、Decoder Adapter ADR。POC 不等于生产验收。

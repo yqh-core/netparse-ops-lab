@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "PR30_PREVIOUS_EXACT_HEAD_ALL_CI_AND_BENCH_GATES_PASS_FINAL_STATE_SYNC_RECHECK_PENDING",
+        "status": "PR30_MERGED_GATE0_POC_ACCEPTED_D1_FIELD_TOOL_VALIDATION_OPEN",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "PR #30 exact head 9432c764f6c12823fcd62404e840b4c3cc14606d passed Parser CI 48546092671 and Project Integrity 48546092682: Python 3.10–3.13, TShark 5.0.0 selected-field synthetic IMS oracle, TCP 10/100 MiB, server paging/export, same-run A/B and interval/high-cardinality benchmarks. This final state/handoff sync creates a new head; rerun exact-head checks before merge. This remains POC acceptance, not real field PCAP parity or production IMS acceptance.",
+        "implementation_gate": "PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53 on 2026-12-10 12:45:01 UTC. Merge-commit Parser CI 48548833393 and Project Integrity 48548833267 passed, including Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle and 10 MiB TCP benchmark. This is POC integration acceptance only. Authorized field-PCAP full frame/value/offset parity, mature-tool semantic comparison, decoder adapter license/deployment ADR, field-confirmed KB and production acceptance remain open.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -113,7 +113,8 @@
           "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md",
           "docs/32_有线调度通信运维架构复核与下一阶段执行基线.md",
           "docs/conversations/2026-12-10_有线调度通信运维架构复核与计划同步.md",
-          "docs/conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md"
+          "docs/conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md",
+          "docs/conversations/2026-12-10_有线调度通信运维完整架构与PR30验收交接.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -175,30 +176,29 @@
           }
         },
         "code_modularity": {
-          "status": "REFACTOR_DECISION_DOCUMENTED",
+          "status": "REFACTOR_REQUIRED_AFTER_D1",
           "file": "work/NetParse-Ops-Lab/netparse/communications.py",
-          "approximate_lines": 3980,
-          "approximate_bytes": 223000,
-          "decision": "Keep the current entry as a compatibility facade. Freeze JSON/golden/frame contracts and gradually extract SIP transactions, Dialogs, RegistrationBinding, SDP timeline, media mapping, SCTP/Diameter correlation, DispatchCall lifecycle and diagnostics one responsibility per PR. Do not rewrite wholesale."
+          "approximate_lines": 3979,
+          "approximate_bytes": 223237,
+          "decision": "Retain as compatibility facade. After field/tool semantic comparison and output contract freeze, extract SIP transactions/Dialog/registration, SDP timeline, media mapping, SCTP/Diameter, DispatchCall lifecycle and diagnostics in separate PRs with shadow output parity. No wholesale rewrite."
         },
         "knowledge_catalog_status": {
-          "version": "1.4.0",
-          "total_rules": 16,
+          "version": "1.5.0",
+          "total_rules": 20,
           "active": 12,
-          "planned": 4,
+          "planned": 8,
           "active_validation_status": "synthetic_regression_only",
           "field_confirmed_rules": 0,
           "production_verified_rules": 0,
-          "note": "Active means enabled in the POC catalog; it does not imply field or production verification."
+          "note": "Active means the diagnostic code exists in the POC and has synthetic regression coverage; it is not field-confirmed or production-verified."
         },
         "mature_tool_snapshot": {
           "as_of": "2026-12-10",
-          "tshark": "5.0.0 fixed synthetic oracle",
+          "tshark": "5.0.0 fixed synthetic IMS selected-field oracle",
           "sngrep": "1.10.0 (2026-11-25)",
-          "homer": "11",
+          "homer": "11.0.390 (2026-12-09)",
           "voipmonitor_sniffer": "2026.11.0 (2026-11-06)",
-          "pcapplusplus": "v26.07 (2026-07-23)",
-          "sipp": "v3.8.0 (2026-10-13)",
+          "sipp": "3.8.0 (2026-10-13)",
           "production_engine": "NOT_SELECTED"
         }
       }
@@ -288,13 +288,13 @@
       "kind_count": 256,
       "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
     },
-    "product_strategy_status": "TCP/PCAP capture, transport, reassembly, resource and evidence contracts remain the shared foundation. Wired-dispatch D0 field review and architecture/KB/protocol matrix are accepted/merged; IMS decoder/UI POC is on PR #30 and not merged. At latest read of exact PR30 HEAD 6bcea43f2a961d47ae05ef9dc5633d37c2c7bb85, Project Integrity, Python 3.10–3.13 and TShark 5.0.0 synthetic oracle passed; TCP scale/paging/A-B benchmark remained in progress. Production engine is NOT_SELECTED; field parity and production acceptance remain open."
+    "product_strategy_status": "TCP/PCAP remains the shared foundation. Wired-dispatch IMS multi-protocol POC was merged by PR #30 to main at e94898f; main Parser CI and Project Integrity passed. POC acceptance is not field/production acceptance. D1 field-PCAP and mature-tool semantic parity, adapter ADR, KB field validation and simple operator workflow remain open."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-02 · PR #30 IMS POC exact-head acceptance and D1 field/tool validation",
-    "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #30 is the single candidate integration branch based on main 7be91ebda1833229ccf03a1fe5cb71d56fdea517. Exact head 9432c764f6c12823fcd62404e840b4c3cc14606d passed Parser CI 48546092671 and Project Integrity 48546092682. Python 3.10/3.11/3.12/3.13 each 309 passed / 2 skipped / 2 warnings; TShark 5.0.0 synthetic IMS selected-field oracle strict_match=true; 100 MiB A/B all_parity=true, RSS -2.0286%, elapsed +1.8961%; 100 MiB server paging median 6.171ms and export 1.978615s; all TCP benchmark/interval jobs passed. This final state/handoff sync creates a new PR head which must rerun exact-head checks. PR #23/#29 remain open duplicates and are not to be merged; close only after PR #30 merged.",
-    "next_action": "Refresh PR #30 head after this final state/handoff commit and confirm Parser CI + Project Integrity both SUCCESS on the same latest SHA. If so, merge PR #30 with expected_head_sha, then verify main merge SHA and post-merge CI. Add closure comments and close duplicate PR #23 and #29 only after successful PR #30 merge. D1 remains open: authorized sanitized field-PCAP value/frame/offset parity; sngrep 1.10.0 SIP ladder/Dialog/fork/Media Inspector; HOMER 11 and VoIPmonitor 2026.11.0 media/RTCP/reporter-target/multi-point semantics; decoder adapter license/distribution/privacy/Windows-Linux deployment/performance ADR. Do not select production decoder or claim field-confirmed KB rules until D1/D4 acceptance.",
+    "current_milestone": "DISPATCH-IMS-04 · D1 mature-tool semantic comparison and authorized field evidence parity",
+    "current_work_package": "DISPATCH-IMS-04",
+    "current_work_package_status": "PR #30 merged at e94898f087950bc507730e3f1e73ec4db68daf53. Main Parser CI 48548833393 and Project Integrity 48548833267 passed. PR #23 and #29 are closed unmerged as superseded. D1 remains open: authorized sanitized field capture frame/value/offset parity (especially SIP/SDP spans), mature-tool workflow semantics (sngrep/HOMER/VoIPmonitor/SIPp), and Decoder Adapter license/privacy/Windows-Linux deployment/performance ADR. POC is integrated but production engine remains NOT_SELECTED.",
+    "next_action": "D1 only: (1) authorized sanitized field-PCAP or equivalent synthetic corpus with frame/value/offset parity, especially SIP/SDP field spans; (2) compare sngrep 1.10.0 call ladder/Dialog/fork/Media Inspector, HOMER 11.0.390 multi-sensor/QoS, VoIPmonitor Sniffer 2026.11.0 RTCP reporter/target/metric units, SIPp 3.8.0 deterministic scenarios; (3) produce Decoder Adapter ADR covering license/distribution, privacy, Windows/Linux deployment, version pinning, performance, cancellation and fallback. Then plan D2 only for validated gaps, D3 knowledge rule field validation, and D4 simple UI and gradual module extraction.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -416,10 +416,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "IN_PROGRESS — PR #30 EXACT HEAD ALL GATES PASS; FINAL STATE SYNC / RECHECK BEFORE MERGE",
+        "status": "COMPLETED — PR #30 merged to main at e94898f; Gate 0 POC integration accepted",
         "priority": "P0",
         "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md; docs/29_有线调度IMS解码POC与数据合同.md; docs/30_有线调度协议精细分析与故障知识库执行计划.md; docs/31_有线调度运维分析工作流与首批故障规则.md; docs/32_有线调度通信运维架构复核与下一阶段执行基线.md",
-        "current_session_result": "PR #30 is the single candidate integration branch based on main 7be91ebda1833229ccf03a1fe5cb71d56fdea517. Exact head 9432c764f6c12823fcd62404e840b4c3cc14606d passed Parser CI 48546092671 and Project Integrity 48546092682. Python 3.10/3.11/3.12/3.13 each 309 passed / 2 skipped / 2 warnings; TShark 5.0.0 synthetic IMS selected-field oracle strict_match=true; 100 MiB A/B all_parity=true, RSS -2.0286%, elapsed +1.8961%; 100 MiB server paging median 6.171ms and export 1.978615s; all TCP benchmark/interval jobs passed. This final state/handoff sync creates a new PR head which must rerun exact-head checks. PR #23/#29 remain open duplicates and are not to be merged; close only after PR #30 merged."
+        "current_session_result": "PR #30 merged; main Parser CI and Project Integrity passed. D1 now active."
       },
       {
         "id": "DISPATCH-IMS-03",
@@ -428,6 +428,14 @@
         "priority": "P0",
         "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md",
         "current_session_result": "Canonical architecture, fault knowledge/risk and protocol analysis/acceptance documents merged via PR #26 at d5447346db3efbcc7171faef2687624492549158; exact final-head Project Integrity run 48539992518 succeeded."
+      },
+      {
+        "id": "DISPATCH-IMS-04",
+        "title": "Mature-tool semantic comparison, authorized field parity and Decoder Adapter ADR",
+        "status": "IN_PROGRESS",
+        "priority": "P0",
+        "acceptance_reference": "docs/32_有线调度通信运维架构复核与下一阶段执行基线.md",
+        "current_session_result": "PR #30 integrated. Field frame/value/offset parity, mature-tool workflow comparison and license/privacy/deployment ADR remain open."
       }
     ],
     "milestone_status": {
@@ -1498,7 +1506,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: PR30 clean code replacement open. 26 initial runtime/test/tool/UI paths from PR23 source plus 7 follow-up SLL2 commits through source HEAD df8c2f1 ported. This includes sparse interface provenance, field offsets, compact summary, Loopback/outgoing semantics, Chinese field localization. First CI exposed malformed SLL2 truncated header fixture; fixed to bytes((0x08,0x00))+bytes(17) and preserved while syncing subsequent tests. Latest Project Integrity/Parser CI is pending on final head. PR23 remains open/dirty as source. No WSL; no raw PCAP.",
+    "last_session_scope": "2026-12-10: PR #30 merged at e94898f; main post-merge Parser CI 48548833393 and Project Integrity 48548833267 passed. PR #23/#29 closed unmerged as superseded. Documentation/status synchronization is being submitted in a separate docs PR. Next active work package DISPATCH-IMS-04 / D1 field/tool semantic parity and Decoder Adapter ADR. No WSL; no raw PCAP.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1537,7 +1545,23 @@
       "merge_commit": "15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d",
       "final_head": "ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9",
       "status": "FIRST_SLICE_ACCEPTED_MERGED / TCP_LIFECYCLE_01_REMAINS_IN_PROGRESS"
-    }
+    },
+    "current_pr30": {
+      "number": 30,
+      "status": "MERGED",
+      "merge_commit_sha": "e94898f087950bc507730e3f1e73ec4db68daf53",
+      "code_head": "968d8525cd980ff1ec6bfaf9143aabb9e981ae31",
+      "parser_ci_run": 48547575016,
+      "parser_ci_conclusion": "success",
+      "project_integrity_run": 48547575059,
+      "project_integrity_conclusion": "success",
+      "main_parser_ci_run": 48548833393,
+      "main_parser_ci_conclusion": "success",
+      "main_project_integrity_run": 48548833267,
+      "main_project_integrity_conclusion": "success",
+      "scope": "POC integration accepted; field/production acceptance remains open."
+    },
+    "latest_session_memo": "docs/conversations/2026-12-10_有线调度通信运维完整架构与PR30验收交接.md"
   },
   "known_risks": [
     {
@@ -1704,7 +1728,7 @@
     {
       "id": "DISPATCH-D1-ORACLE",
       "title": "Run fixed-version TShark parity on sanitized or synthetic dispatch corpus",
-      "status": "OPEN",
+      "status": "OPEN — synthetic selected-field oracle passed; authorized sanitized field-PCAP full frame/value/offset parity and SIP/SDP spans remain pending",
       "detail": "TShark 5.0.0 synthetic IMS oracle selected-field strict match passed on PR #23 exact HEAD (job 149121599062). Still required: broader authorized/sanitized field-capture parity and protocol/field coverage beyond the selected synthetic set."
     },
     {
@@ -1716,13 +1740,13 @@
     {
       "id": "DISPATCH-PR23-EXACT-HEAD",
       "title": "Complete exact-head PR #23 CI, performance and semantic acceptance",
-      "status": "OPEN — EXACT-HEAD CI PASSED; FULL IMS POC ACCEPTANCE PENDING",
-      "detail": "PR #23 exact HEAD 1261359c02bea4802cd593ad6fb6aba398395815 passed Parser CI 48537781263 (Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, TCP 10 MiB benchmark) and Project Integrity 48537781201. 100 MiB A/B and paging evidence are in the dated handoff memo; 100 MiB TShark TCP comparator unavailable. Still required: field parity, mature-tool workflow/ADR, full SIP/SDP/RTP/RTCP/SCTP lifecycle and KB/UI product acceptance."
+      "status": "CLOSED UNMERGED — SUPERSEDED_BY_PR30",
+      "detail": "PR #23 closed unmerged on 2026-12-10 after PR #30 successfully integrated the clean POC."
     },
     {
       "id": "DISPATCH-KB-SEED-VALIDATION",
       "title": "Turn candidate troubleshooting catalogue into tested, versioned KB rules",
-      "status": "OPEN",
+      "status": "OPEN — catalog v1.5.0 has 20 rules; 12 active are synthetic-only and not field-confirmed",
       "detail": "docs/27 and docs/28 define the schema and candidate issues. Rules are not enabled until each has evidence prerequisites, positive and important negative tests, source references, misdiagnosis limits and field-readable next steps."
     },
     {
@@ -1734,20 +1758,38 @@
     {
       "id": "DISPATCH-PR23-REBASE",
       "title": "Reconstruct IMS decoder POC code PR from current main after architecture merge",
-      "status": "PR #30 SELECTED — PARENT HEAD ALL GATES PASS; FINAL SYNC RECHECK BEFORE MERGE",
+      "status": "CLOSED / COMPLETED — PR #30 merged, old source replaced",
       "detail": "PR #30 exact head 9432c764 passed Parser CI 48546092671 and Project Integrity 48546092682; Python 3.10–3.13 each 309 passed/2 skipped/2 warnings; TShark 5.0.0 synthetic selected-field oracle pass; 100 MiB benchmark/paging/export/A-B and interval jobs pass. This final state/handoff commit requires a final exact-head rerun. PR #23/#29 remain open duplicates; close after PR #30 merges."
     },
     {
       "id": "DISPATCH-PR30-EXACT-HEAD",
       "title": "Complete latest PR #30 exact-head Parser CI and Project Integrity",
-      "status": "PARENT HEAD PASS — FINAL STATE SYNC RECHECK PENDING",
+      "status": "CLOSED — PR #30 merged; exact-head Gate 0 passed",
       "detail": "Parent head 9432c764 passed Parser CI 48546092671 + Project Integrity 48546092682 with 4 Python versions (309 passed/2 skipped/2 warnings), TShark 5.0.0 synthetic IMS selected-field oracle, 10/100 MiB paging/export/A-B and interval/high-cardinality benchmark. Final state/handoff commit changes HEAD; check latest exact SHA before merge."
     },
     {
       "id": "DISPATCH-PR30-MERGE",
       "title": "Merge PR #30 clean IMS decoder integration after final exact-head recheck",
-      "status": "READY AFTER FINAL SYNC CHECKS",
+      "status": "COMPLETED — merged as e94898f087950bc507730e3f1e73ec4db68daf53",
       "detail": "PR #30 is the single selected code integration line. Exact parent head 9432c764 passed full Parser CI and Project Integrity; rerun checks on final state/memo sync head, then merge with expected_head_sha. Close duplicate PR #23 and PR #29 only afterward."
+    },
+    {
+      "id": "DISPATCH-D1-TOOL-SEMANTICS",
+      "title": "Compare mature SIP/media troubleshooting workflows and define decoder adapter ADR",
+      "status": "OPEN",
+      "detail": "Compare sngrep 1.10.0, HOMER 11.0.390, VoIPmonitor Sniffer 2026.11.0 and SIPp 3.8.0; complete license/privacy/deployment/performance review."
+    },
+    {
+      "id": "DISPATCH-RTCP-XR-SEMANTICS",
+      "title": "Implement and validate required RTCP-XR report block semantics",
+      "status": "PLANNED",
+      "detail": "Current RTCP POC validates XR block lengths but does not fully interpret VoIP Metrics."
+    },
+    {
+      "id": "DISPATCH-MODULE-EXTRACTION",
+      "title": "Split communication lifecycle facade into bounded protocol/correlation modules",
+      "status": "PLANNED_AFTER_D1",
+      "detail": "communications.py is about 3,979 lines; keep facade, extract one responsibility per PR with shadow parity."
     }
   ]
 }
