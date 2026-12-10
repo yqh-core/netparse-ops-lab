@@ -186,7 +186,7 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 
 ### 当前状态与验收边界
 
-- **最新 main：** 4191a64e60080a24ce91f3b46ff528733b4ea7a5；PR #39 已合并。
+- **本轮复核的 main 基线（PR #39 合并后、PR #40 文档同步前）：** 4191a64e60080a24ce91f3b46ff528733b4ea7a5。
 - **最新已核验门禁：** Python 3.10–3.13、TShark 5.0.0 IMS synthetic oracle、Project Integrity、TCP 10 MiB benchmark 均 SUCCESS。
 - **D1-A：** 授权脱敏现场 IMS 报文 frame/field/value/offset 对拍仍未完成；没有可用授权输入时保持 BLOCKED。
 - **D1-B：** 已完成版本/源码/职责审计；基于 PR #39 合成语料的成熟工具同语料实际运行对照仍 OPEN。
