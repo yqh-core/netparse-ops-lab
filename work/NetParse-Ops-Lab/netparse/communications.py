@@ -30,8 +30,8 @@ def _dialog_state(messages: list[dict[str, Any]]) -> str:
         and m.get("status_code") is not None and 200 <= m["status_code"] < 300
         for m in messages
     )
-    if "BYE" in methods and bye_success:
-        return "released_observed"
+    if "BYE" in methods:
+        return "released_observed" if bye_success else "release_pending"
     invite_success = any(
         m.get("message_type") == "response"
         and (m.get("cseq") or {}).get("method") == "INVITE"
@@ -203,6 +203,9 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             "to_uri": key[2],
             "request_count": len(requests),
             "request_frames": [m["frame"] for m in requests],
+            "response_frames": [m["frame"] for m in responses],
+            "challenge_frames": [m["frame"] for m in responses if m.get("status_code") in {401, 407}],
+            "authenticated_retry_frames": [m["frame"] for m in requests if m.get("authorization_present") or m.get("proxy_authorization_present")],
             "response_codes": response_codes,
             "challenge_observed": challenge,
             "authenticated_retry_observed": auth_retry,
@@ -346,8 +349,11 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             item["application"]["classification"] = "RTP candidate"
 
     rtcp_type_counts: Counter[str] = Counter()
+    confirmed_rtcp_type_counts: Counter[str] = Counter()
     rtcp_receiver_reports = 0
+    confirmed_rtcp_receiver_reports = 0
     rtcp_report_blocks = []
+    confirmed_rtcp_report_blocks = []
     confirmed_rtcp = 0
     for item in rtcp_candidates:
         rtcp = item.get("rtcp") or {}
@@ -382,6 +388,11 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             if name == "RR":
                 rtcp_receiver_reports += 1
                 rtcp_report_blocks.extend(rtcp_packet.get("report_blocks", []))
+            if item["application"].get("confirmed_by_sdp"):
+                confirmed_rtcp_type_counts[name] += 1
+                if name == "RR":
+                    confirmed_rtcp_receiver_reports += 1
+                    confirmed_rtcp_report_blocks.extend(rtcp_packet.get("report_blocks", []))
 
     rtp_flows = []
     for key, group in rtp_groups.items():
@@ -511,6 +522,19 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 "evidence": invite_frames,
                 "caveats": ["The ACK may be outside the capture or belong to a different capture segment."],
             })
+        elif "BYE" in methods and call["state"] == "release_pending":
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_CALL_RELEASE_INCOMPLETE",
+                "confidence": "medium",
+                "title": "BYE request observed without a successful matching response",
+                "detail": "A BYE request is present, but no corresponding 2xx BYE response was captured for the same CSeq number.",
+                "recommendation": "Check the reverse signaling path, matching CSeq/Call-ID, proxy/AS response and whether the capture ends before the response.",
+                "standard": "RFC 3261 §15",
+                "evidence": [item["frame"] for item in sip_messages
+                    if item.get("call_id") == call["call_id"]
+                    and (item.get("method") == "BYE" or (item.get("cseq") or {}).get("method") == "BYE")],
+                "caveats": ["A missing response in the capture does not prove the remote endpoint failed to release the call."],
+            })
         elif "BYE" not in methods:
             communication_diagnostics.append({
                 "severity": "info", "code": "IMS_CALL_RELEASE_NOT_OBSERVED",
@@ -620,11 +644,14 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             "rtcp_candidate_datagrams": len(rtcp_candidates),
             "rtcp_confirmed_by_sdp_datagrams": confirmed_rtcp,
             "rtcp_packet_type_counts": dict(rtcp_type_counts),
+            "rtcp_confirmed_packet_type_counts": dict(confirmed_rtcp_type_counts),
             "receiver_report_packet_count": rtcp_receiver_reports,
+            "confirmed_receiver_report_packet_count": confirmed_rtcp_receiver_reports,
             "receiver_report_blocks": rtcp_report_blocks[:2000],
+            "confirmed_receiver_report_blocks": confirmed_rtcp_report_blocks[:2000],
             "quality_limitations": (
                 ["No RTCP Receiver Report was observed; receiver-reported loss/jitter is unavailable."]
-                if rtcp_receiver_reports == 0 else []
+                if confirmed_rtcp_receiver_reports == 0 else []
             ) + [
                 "RTP sequence gaps are capture-point observations, not proof of network loss.",
                 "No MOS is calculated from RTP headers alone.",
