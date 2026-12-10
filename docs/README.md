@@ -18,19 +18,19 @@
 
 ## 当前执行顺序（2026-12-11）
 
-**唯一主工作包仍为 DISPATCH-IMS-D1。** 当前 main 基线已合并 PR #43（VoIPmonitor offline runtime）和 PR #46（connected-call media）。HOMER 11 HEP runtime 计划见 [docs/41](41_D1B_HOMER_HEP摄取与查询实测计划.md)，产品化执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)。
+**唯一主工作包仍为 DISPATCH-IMS-D1。** 当前 main 已合并 PR #43（VoIPmonitor runtime）、PR #46（connected-call media）和 PR #47（HOMER 计划/项目记忆）。PR #48 正在提交独立 HOMER HEP 运行对照切片；最新实测结果见 [docs/41](41_D1B_HOMER_HEP摄取与查询实测计划.md) 和 [HOMER 研究记录](research/ims_dispatch_hep_tool_chain_and_homer_data_model_2026-12-11.md)。
 
-- PR #44 产品化/项目记忆基线已合并。
-- PR #43 已于 2026-12-11 合并（merge commit b7fb5934d2c9380baca40799889a632eee9365ed）。其 Python 3.10–3.13、TShark 5.0.0 synthetic oracle、VoIPmonitor 2026.11.0 runtime、Project Integrity 和 TCP 基准均通过。
-- PR #46 已于 2026-12-11 合并（merge commit 0e59c7e71525062e1a651f5d1c43682e7bb2481f）。它新增 connected-audio-media 场景。VoIPmonitor 识别 5 CDR、1 connected CDR（4.0 秒）、3 RTP stream rows、2 RTCP nonzero rows；sngrep 对照亦通过。其证据为 synthetic runtime，不是现场音频或终端播放验证。
-- 两个 PR 的 100 MiB 测试均覆盖完整解析/按需报文详情、server-side paging、同 SHA A/B、TCP interval complexity 和高基数反向/乱序输入。parity 均为 true；报告与内存实测数据记录在 GitHub Actions logs。
-- 合并后 main Parser CI、TShark、sngrep、VoIPmonitor 和 Project Integrity 正在复验；以当前 main SHA 的 Actions 为准，不沿用旧 PR HEAD 检查冒充 post-merge。
-- HOMER HEP ingest/query 尚未实际运行。下一步按 docs/41 使用 heplify PCAP replay → HEP → HOMER health/REGISTER/Call-ID search；HOMER 不作为 raw PCAP parser。
+- PR #43 已合并：VoIPmonitor Sniffer 2026.11.0 离线 CDR/RTP/RTCP 对照通过。
+- PR #46 已合并：connected-audio-media synthetic scenario 由 VoIPmonitor 识别 1 条 connected CDR（4.0 秒），并有 RTP/RTCP 统计；不是终端播放验证。
+- PR #47 已合并：产品化架构和 HOMER HEP 运行计划进入主线。
+- PR #48 当前 HEAD 1fb6f8a2716b822f5df588fdd8c99a3f6ce93a02 的 HOMER 11.0.367 + heplify 2.1.2 runtime 已实际 PASS：SIP call rows=7、INVITE/200=1、BYE=2、REGISTER=4、RTCP=6；首次 Parquet flush 前 query transient failure=1，重试后成功。
+- PR #48 Python 3.10–3.13、TShark 5.0.0 oracle 和 Project Integrity 已通过；TCP 10 MiB benchmark 在最后回读时仍 IN_PROGRESS，未满足全部合并门禁。
+- Homer 本轮为 writer-only + DuckLake SQL CLI，未验证 Coordinator/Web UI、多 sensor 时钟校准或 RTP packet-level sequence；Homer 仅作 HEP ingest/数据域对照，不作为 NetParse raw-PCAP parser 或生产运行依赖。
 - D1-A 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED；原始认证材料不得进入仓库/CI。
-- D1-C 生产 Decoder 仍 NOT_SELECTED；许可、分发、平台、隐私、资源、timeout/cancel/cleanup 和 fallback 门禁未通过。
-- IMS 知识目录仍为 v1.5.0（20 条：12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
+- D1-C 生产 Decoder 仍 NOT_SELECTED；许可、分发、平台、隐私、资源、timeout/cancel/cleanup 和 fallback 门禁尚未全部完成。
+- IMS KB v1.5.0 仍为 20 条（12 active / 8 planned）；12 active 都是 synthetic-only，field-confirmed=0、production-verified=0。
 
-下一步：完成当前 main 的 post-merge CI；随后实现 docs/41 的 HOMER 11 HEP ingest/query 独立 runtime slice。D1-A 等待授权现场样本；D1-C 保持 NOT_SELECTED。不要以协议数量代替业务闭环。
+下一步：完成 PR #48 剩余 exact-head 门禁并合并；随后按现场证据推进 CaptureObservation、SLL2/VLAN、IPv6/fragment、多观察点/时间差及 D1-A 准备。D1-C 保持 NOT_SELECTED。不要以协议数量代替业务闭环。
 
 ## 目录职责
 
