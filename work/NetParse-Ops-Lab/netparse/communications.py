@@ -1887,9 +1887,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     for key, group in rtp_groups.items():
         media_match = (group[0].get("application") or {}).get("media_match") or {}
         flow = {
-            "call_id": key[0], "media_index": key[1], "mid": key[2],
-            "src_ip": key[3], "src_port": key[4], "dst_ip": key[5], "dst_port": key[6],
-            "ssrc": key[7], "payload_type": key[8],
+            "call_id": key[0], "negotiation_id": key[1],
+            "media_index": key[2], "mid": key[3],
+            "src_ip": key[4], "src_port": key[5], "dst_ip": key[6], "dst_port": key[7],
+            "ssrc": key[8], "payload_type": key[9],
             "codec": media_match.get("codec"),
             "clock_rate": media_match.get("clock_rate"),
             "media_match": media_match,
