@@ -107,82 +107,6 @@ def _crc32c(data: bytes) -> int:
     return crc ^ 0xFFFFFFFF
 
 
-def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_provenance():
-    frame = _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, b"SIP test")
-    parsed_capture = read_capture(_pcap([frame]))[0]
-    parsed = decode_packet(parsed_capture)
-
-    sll2 = parsed.link_metadata["sll2"]
-    assert sll2 == {
-        "protocol": 0x0800,
-        "reserved": 0,
-        "interface_index": 4,
-        "hardware_type": 1,
-        "hardware_type_name": "ARPHRD_ETHER",
-        "packet_type": 0,
-        "packet_type_name": "host",
-        "address_length": 6,
-        "address_hex": "00 11 22 33 44 55",
-        "link_address": "00:11:22:33:44:55",
-    }
-
-    fields = {field.name: field for field in parsed.fields}
-    expected_offsets = {
-        "SLL2 Protocol": (0, 16),
-        "SLL2 Reserved": (2, 16),
-        "SLL2 Interface Index": (4, 32),
-        "SLL2 Hardware Type": (8, 16),
-        "SLL2 Packet Type": (10, 8),
-        "SLL2 Address Length": (11, 8),
-        "SLL2 Address": (12, 64),
-    }
-    for name, (offset, bit_length) in expected_offsets.items():
-        assert fields[name].byte_offset == offset
-        assert fields[name].bit_length == bit_length
-    assert fields["SLL2 Interface Index"].value == 4
-    assert fields["SLL2 Packet Type"].description == "host"
-
-    # PCAPNG interface IDs and the SLL2 kernel ifindex are different namespaces.
-    pcapng_capture_packet = CapturePacket(
-        1, 1.0, len(frame), len(frame), 276, frame, interface_id=7
-    )
-    pcapng_parsed = decode_packet(pcapng_capture_packet)
-    assert pcapng_parsed.interface_id == 7
-    assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
-
-    # Loopback is a separate hardware type; do not render its empty address as a MAC.
-    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
-    loopback_frame = loopback_header + frame[20:]
-    loopback = decode_packet(CapturePacket(
-        1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
-    ))
-    loopback_meta = loopback.link_metadata["sll2"]
-    assert loopback_meta["interface_index"] == 1
-    assert loopback_meta["hardware_type_name"] == "ARPHRD_LOOPBACK"
-    assert loopback_meta["packet_type_name"] == "outgoing"
-    assert loopback_meta["link_address"] is None
-    loopback_fields = {field.name: field for field in loopback.fields}
-    assert loopback_fields["SLL2 Interface Index"].value == 1
-    assert loopback_fields["SLL2 Interface Index"].to_dict()["name_zh"] == "SLL2 接口索引"
-
-    # Compact server-side packet summaries must preserve the same provenance.
-    report = analyze_capture(_pcap([frame]), packet_detail_mode="on_demand")
-    packet_summary = report["packets"][0]
-    assert packet_summary["link_metadata"]["sll2"]["interface_index"] == 4
-    assert packet_summary["link_metadata"]["sll2"]["packet_type_name"] == "host"
-    assert packet_summary["interface_id"] is None
-
-
-def test_truncated_sll2_header_is_reported_without_guessing_link_metadata():
-    raw = bytes((0x08, 0x00)) + bytes(17)
-    packet = CapturePacket(1, 1.0, len(raw), len(raw), 276, raw)
-    parsed = decode_packet(packet)
-
-    assert parsed.link_metadata is None
-    assert "SLL2_HEADER_TRUNCATED" in {item.code for item in parsed.diagnostics}
-    assert not any(field.name == "SLL2 Interface Index" for field in parsed.fields)
-
-
 def test_on_demand_packet_summary_omits_empty_application_facts_for_tcp_only_capture():
     # Ordinary TCP packets have no application decoder fact. Keep the compact
     # TCP report contract instead of serializing application:null for every row.
@@ -263,6 +187,7 @@ def test_sdp_multiple_media_sections_keep_direction_and_zero_port():
     assert parsed["media_count"] == 2
     assert parsed["media"][0]["direction"] == "sendonly"
     assert parsed["media"][0]["connection"]["ip_version"] == 6
+    assert parsed["media"][0]["active"] is True
     assert parsed["media"][1]["active"] is False
     assert parsed["media"][1]["rtcp_port"] is None
 
@@ -1551,7 +1476,7 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
         if item["code"] == "IMS_REGISTER_NOT_CONFIRMED"
     )
     assert registration_finding["rule_id"] == "SIP-REG-001"
-    assert registration_finding["knowledge"]["catalog_version"] == "1.4.0"
+    assert registration_finding["knowledge"]["catalog_version"] == "1.5.0"
     assert registration_finding["knowledge"]["status"] == "active"
     assert registration_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
@@ -1765,15 +1690,15 @@ def test_100rel_require_comma_list_and_invalid_rseq_are_explicit():
     assert invalid_rseq_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
 
 
-def test_ims_knowledge_catalog_has_sixteen_unique_versioned_rules_and_clear_active_scope():
+def test_ims_knowledge_catalog_has_twenty_unique_versioned_rules_and_clear_active_scope():
     from netparse.knowledge import get_ims_rule_catalog
 
     catalog = get_ims_rule_catalog()
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.4.0"
-    assert len(rules) == 16
+    assert catalog["catalog_version"] == "1.5.0"
+    assert len(rules) == 20
     assert len(set(identifiers)) == len(identifiers)
     assert all(rule["version"] == 1 for rule in rules)
     active = {rule["id"] for rule in rules if rule["status"] == "active"}
@@ -1787,6 +1712,13 @@ def test_ims_knowledge_catalog_has_sixteen_unique_versioned_rules_and_clear_acti
         "RTP-FLOW-001",
         "SCTP-DIA-001",
     } <= active
+    planned = {rule["id"]: rule for rule in rules if rule["status"] == "planned"}
+    assert len(active) == 12
+    assert len(planned) == 8
+    assert {"SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"} <= set(planned)
+    assert all(planned[rid]["validation_status"] == "draft" for rid in (
+        "SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"
+    ))
     assert catalog["impact_model"]["default_business_severity"] == "unknown"
     assert catalog["impact_model"]["default_evidence_completeness"] == "unknown"
 
@@ -3118,7 +3050,7 @@ def test_reinvite_491_glare_does_not_replace_the_last_accepted_sdp_contract():
     assert finding["severity"] == "info"
     assert finding["evidence"] == [4, 5]
     assert finding["knowledge"]["rule_id"] == "SDP-OA-001"
-    assert finding["knowledge"]["catalog_version"] == "1.4.0"
+    assert finding["knowledge"]["catalog_version"] == "1.5.0"
 
 
 def test_update_491_glare_is_correlated_to_its_own_cseq_and_dialog_without_creating_media():
@@ -3249,7 +3181,7 @@ def test_sip_session_timer_422_min_se_retry_is_linked_by_call_id_method_cseq_and
     assert record_finding["severity"] == "info"
     assert record_finding["evidence"] == [1, 2, 3, 4]
     assert record_finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
-    assert record_finding["knowledge"]["catalog_version"] == "1.4.0"
+    assert record_finding["knowledge"]["catalog_version"] == "1.5.0"
     assert "Session-Expires" in record_finding["detail"]
     assert communication["sip"]["transactions"][0]["final_response_code"] == 422
 
@@ -3411,7 +3343,7 @@ def test_sip_session_timer_retry_uses_largest_prior_422_min_se_for_initial_call_
     assert finding["metrics"]["required_min_se_seconds"] == 180
     assert finding["metrics"]["retry_min_se_seconds"] == 150
     assert finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
-    assert finding["knowledge"]["catalog_version"] == "1.4.0"
+    assert finding["knowledge"]["catalog_version"] == "1.5.0"
 
 
 def test_sip_session_timer_retry_after_422_must_include_min_se_header():
@@ -3642,3 +3574,120 @@ def test_forked_early_dialogs_reuse_same_rseq_without_cross_associating_prack_or
     assert {item["offer_frame"] for item in contracts} == {2, 3}
     assert {item["answer_frame"] for item in contracts} == {4, 5}
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
+
+
+def test_diameter_zero_length_3gpp_grouped_avp_is_kept_as_safe_structural_metadata():
+    # Kamailio IMS issue #5027 reported a zero-length 3GPP Server-Capabilities AVP.
+    message = _diameter(16777216, 300, True, 0x10203040, [_avp(603, b"", vendor_id=10415)])
+    parsed = parse_diameter_message(message)
+    assert parsed is not None and parsed["status"] == "ok"
+    avp = parsed["avps"][0]
+    assert avp["name"] == "Server-Capabilities"
+    assert avp["vendor_id"] == 10415
+    assert avp["length"] == 12
+    assert avp["value_length"] == 0
+    assert "value" not in avp
+    assert "payload" not in avp
+
+
+def test_rtcp_xr_block_length_cannot_exceed_enclosing_packet_boundary():
+    malformed_xr = (
+        bytes([0x80, 207, 0, 3])
+        + struct.pack("!I", 0x01020304)
+        + bytes([1, 0, 0, 3])
+        + bytes(4)
+    )
+    parsed = parse_rtcp_compound(malformed_xr)
+    assert parsed is not None
+    assert parsed["status"] == "malformed"
+    assert parsed["error"] == "RTCP XR block length exceeds packet boundary"
+
+
+def test_sip_invite_2xx_contact_header_is_preserved_as_structural_evidence():
+    response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.2:5060;branch=z9hG4bK-contact",
+        "From: <sip:1001@ims.example>;tag=caller",
+        "To: <sip:1002@ims.example>;tag=callee",
+        "Call-ID: contact-target",
+        "CSeq: 1 INVITE",
+        "Contact: <sip:1002@10.0.0.2:5060>",
+    ])
+    parsed = parse_sip_datagram(response)
+    assert parsed is not None and parsed["status"] == "ok"
+    assert parsed["message_type"] == "response"
+    assert parsed["cseq"] == {"number": 1, "method": "INVITE"}
+    assert parsed["headers"]["contact"] == "<sip:1002@10.0.0.2:5060>"
+
+def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_provenance():
+    frame = _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, b"SIP test")
+    parsed_capture = read_capture(_pcap([frame]))[0]
+    parsed = decode_packet(parsed_capture)
+
+    sll2 = parsed.link_metadata["sll2"]
+    assert sll2 == {
+        "protocol": 0x0800,
+        "reserved": 0,
+        "interface_index": 4,
+        "hardware_type": 1,
+        "hardware_type_name": "ARPHRD_ETHER",
+        "packet_type": 0,
+        "packet_type_name": "host",
+        "address_length": 6,
+        "address_hex": "00 11 22 33 44 55",
+        "link_address": "00:11:22:33:44:55",
+    }
+
+    fields = {field.name: field for field in parsed.fields}
+    expected_offsets = {
+        "SLL2 Protocol": (0, 16),
+        "SLL2 Reserved": (2, 16),
+        "SLL2 Interface Index": (4, 32),
+        "SLL2 Hardware Type": (8, 16),
+        "SLL2 Packet Type": (10, 8),
+        "SLL2 Address Length": (11, 8),
+        "SLL2 Address": (12, 64),
+    }
+    for name, (offset, bit_length) in expected_offsets.items():
+        assert fields[name].byte_offset == offset
+        assert fields[name].bit_length == bit_length
+    assert fields["SLL2 Interface Index"].value == 4
+    assert fields["SLL2 Packet Type"].description == "host"
+
+    # PCAPNG interface IDs and the SLL2 kernel ifindex are different namespaces.
+    pcapng_capture_packet = CapturePacket(
+        1, 1.0, len(frame), len(frame), 276, frame, interface_id=7
+    )
+    pcapng_parsed = decode_packet(pcapng_capture_packet)
+    assert pcapng_parsed.interface_id == 7
+    assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
+
+    # Loopback is a separate hardware type; do not render its empty address as a MAC.
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_frame = loopback_header + frame[20:]
+    loopback = decode_packet(CapturePacket(
+        1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
+    ))
+    loopback_meta = loopback.link_metadata["sll2"]
+    assert loopback_meta["interface_index"] == 1
+    assert loopback_meta["hardware_type_name"] == "ARPHRD_LOOPBACK"
+    assert loopback_meta["packet_type_name"] == "outgoing"
+    assert loopback_meta["link_address"] is None
+    loopback_fields = {field.name: field for field in loopback.fields}
+    assert loopback_fields["SLL2 Interface Index"].value == 1
+    assert loopback_fields["SLL2 Interface Index"].to_dict()["name_zh"] == "SLL2 接口索引"
+
+    # Compact server-side packet summaries must preserve the same provenance.
+    report = analyze_capture(_pcap([frame]), packet_detail_mode="on_demand")
+    packet_summary = report["packets"][0]
+    assert packet_summary["link_metadata"]["sll2"]["interface_index"] == 4
+    assert packet_summary["link_metadata"]["sll2"]["packet_type_name"] == "host"
+    assert packet_summary["interface_id"] is None
+
+def test_truncated_sll2_header_is_reported_without_guessing_link_metadata():
+    raw = bytes((0x08, 0x00)) + bytes(17)
+    packet = CapturePacket(1, 1.0, len(raw), len(raw), 276, raw)
+    parsed = decode_packet(packet)
+
+    assert parsed.link_metadata is None
+    assert "SLL2_HEADER_TRUNCATED" in {item.code for item in parsed.diagnostics}
+    assert not any(field.name == "SLL2 Interface Index" for field in parsed.fields)
