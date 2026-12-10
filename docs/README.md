@@ -18,11 +18,11 @@
 
 ## 当前执行顺序
 
-**MARKET-01：用户问题证据 → 成熟工具能力核验 → 整合缺口 → 最小集成实现。**
+**MARKET-01：用户问题证据 → 成熟工具能力核验 → 整合缺口 → 最小集成实现。** 当前产品主线已扩展为 TCP 共享底座 + 有线调度 IMS 业务配置文件；当前优先工作包为 DISPATCH-IMS-02 / D1。
 
 M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规模真实语料验证未完成；剩余正确性要求贯穿 M3/M4/M6，不得标为全部完成。
 
-当前工作包：**MARKET-01 · 市场问题核验与开源工具整合**。旧的八个 TCP 场景仅是未经验证的假设；已有 TCP 技术保留为内部基础。详见 docs/20 和 docs/11。
+当前工作包：**DISPATCH-IMS-02 · 成熟解码器对照与通信业务数据合同**。D0 现场分析已完成；D1 的 Python 协议解码 POC 已在功能分支，等待 CI/TShark parity。旧的八个 TCP 场景仅是未经验证的假设；已有 TCP 技术保留为共享底座。详见 docs/20、docs/24、docs/26 和 docs/11。
 
 ## 目录职责
 
@@ -84,7 +84,7 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP 规模 POC 与资源数据](../work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md)：10/100 MiB 计数 parity、500 MiB Python MemoryError 与本机 RSS 结果。
 - [TCP 发现级对照](../work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md)：1,667 条连接的 hard/soft/blind 比较、重复 ACK 规则纠偏和逐帧证据要求。
 - [TCP 市场与竞品生命周期审计](research/tcp_tool_competitor_audit_2026-11-30.md)：PcapPlusPlus FIN 后延迟清理、乱序缓存上限与 GoPacket 长时内存案例。
-- 新会话从 PROJECT_STATE.json 和 docs/11 开始；当前只做 TCP，不启动其他协议。
+- 新会话从 PROJECT_STATE.json 和 docs/11 开始；TCP 作为共享底座持续维护，当前有线调度 IMS 是已授权的跨协议业务主线。
 
 - [TCP 语义对照纠偏与证据工具增强会话纪要](conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md)：记录本轮 RFC 规则修正、现场差异归因要求、测试边界和新会话接续顺序。
 
@@ -151,3 +151,9 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [有线调度真实现场 PCAP 复盘报告](research/ims_dispatch_field_capture_analysis_2026-12-10.md)：SLL2 双接口、REGISTER/SIP Dialog/SDP/RTP/RTCP、Diameter Cx/Sh 的现场证据与 D1–D5 工作包。
 - [2026-12-10 有线调度 PCAP 复盘纪要](conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md)：本轮结果、纠偏、隐私边界与下一会话入口。
+
+## 有线调度 IMS 当前实现与接续（2026-12-10 更新）
+
+- [协议解码基础 POC 与数据合同](26_有线调度IMS协议解码基础POC与数据合同.md)：代码模块、输出结构、隐私、未实现边界和 D1 验收门禁。
+- [IMS 市场工具版本与集成复核](research/ims_dispatch_open_source_market_audit_2026-12-10.md)：补充 TShark/sngrep/HOMER/VoIPmonitor 的官方版本、接口和 license 事实。
+- [当前 D1 会话纪要](conversations/2026-12-10_有线调度IMS协议解码POC实施与接续.md)：功能分支、已写文件、待 CI/对拍和接续顺序。
