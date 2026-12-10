@@ -14,13 +14,13 @@ from tools.ims_voipmonitor_compare import (
 
 def test_voipmonitor_cdr_and_rtp_evidence_passes_for_expected_output():
     evidence = summarize_database(
-        aggregate_output="4\\t0\\t1\\n",
-        rtp_count_output="1\\n",
+        aggregate_output="4\t0\t1\n",
+        rtp_count_output="1\n",
         cdr_rows_output=(
-            "1\\td1b-cancel_example_invalid\\t1001\\t1002\\t0\\t0\\t0\\t0\\t0\\n"
-            "2\\td1b-early-media_example_invalid\\t1001\\t1002\\t0\\t0\\t3\\t0\\t0\\n"
-            "3\\td1b-fork_example_invalid\\t1001\\t1002\\t0\\t0\\t3\\t0\\t0\\n"
-            "4\\td1b-media_example_invalid\\t1001\\t1002\\t0\\t0\\t3\\t2\\t0\\n"
+            "1\td1b-cancel_example_invalid\t1001\t1002\t0\t0\t0\t0\t0\n"
+            "2\td1b-early-media_example_invalid\t1001\t1002\t0\t0\t3\t0\t0\n"
+            "3\td1b-fork_example_invalid\t1001\t1002\t0\t0\t3\t0\t0\n"
+            "4\td1b-media_example_invalid\t1001\t1002\t0\t0\t3\t2\t0\n"
         ),
     )
     assert evidence["status"] == "PASS"
@@ -33,9 +33,9 @@ def test_voipmonitor_cdr_and_rtp_evidence_passes_for_expected_output():
 
 def test_voipmonitor_evidence_flags_missing_cdr_or_media_output():
     evidence = summarize_database(
-        aggregate_output="1\\t0\\t0\\n",
-        rtp_count_output="0\\n",
-        cdr_rows_output="1\\tcall\\t1001\\t1002\\t1\\t0\\t0\\t0\\t0\\n",
+        aggregate_output="1\t0\t0\n",
+        rtp_count_output="0\n",
+        cdr_rows_output="1\tcall\t1001\t1002\t1\t0\t0\t0\t0\n",
     )
     assert evidence["status"] == "DIFFERENCE_FOUND"
     assert evidence["acceptance"]["cdr_count_met"] is False
@@ -44,7 +44,7 @@ def test_voipmonitor_evidence_flags_missing_cdr_or_media_output():
 
 def test_parse_single_count_rejects_non_integer_output():
     with pytest.raises(ValueError):
-        parse_single_count("count\\n")
+        parse_single_count("count\n")
 
 
 def test_voipmonitor_schema_is_initialized_before_read_pcap_mode():
