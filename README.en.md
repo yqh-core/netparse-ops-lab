@@ -6,7 +6,7 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 
 ## Current status — 2026-12-10
 
-- **Latest main:** 4191a64e60080a24ce91f3b46ff528733b4ea7a5; PR #39 is merged.
+- **Reviewed base main (after PR #39 and before this docs sync):** 4191a64e60080a24ce91f3b46ff528733b4ea7a5.
 - **Latest verified gates:** Parser tests on Python 3.10–3.13, the TShark 5.0.0 synthetic IMS oracle, Project Integrity and the TCP 10 MiB benchmark all passed on the latest commit.
 - **Current work package:** DISPATCH-IMS-D1 — authorized field-capture parity, same-corpus mature-tool runtime comparison, and the Decoder Adapter decision.
 - **POC boundary:** The merged IMS code and deterministic corpus are a development baseline, not field-PCAP parity or production acceptance.
