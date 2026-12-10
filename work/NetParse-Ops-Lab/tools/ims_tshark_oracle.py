@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import shutil
@@ -62,16 +61,37 @@ def tshark_version(executable: str, timeout: int) -> str:
     return match.group(1)
 
 
-def available_fields(executable: str, timeout: int) -> set[str]:
-    output = _run([executable, "-G", "fields"], timeout=timeout, max_output=64 * 1024 * 1024)
+def parse_field_catalog(output: str) -> set[str]:
+    """Extract field abbreviations from TShark -G fields TSV output."""
     fields: set[str] = set()
     for line in output.splitlines():
         if not line.startswith("F\t"):
             continue
-        columns = line.split(",")
-        if len(columns) > 2:
-            fields.add(columns[2])
+        columns = line.split("\t")
+        if len(columns) > 2 and columns[2].strip():
+            fields.add(columns[2].strip())
     return fields
+
+
+def parse_field_rows(output: str, fields: list[str]) -> dict[int, dict[str, str]]:
+    """Parse TShark -T fields output using its default TAB delimiter."""
+    result: dict[int, dict[str, str]] = {}
+    for line in output.splitlines():
+        columns = line.split("\t")
+        if not columns or not columns[0].strip().isdigit():
+            continue
+        frame = int(columns[0].strip())
+        row: dict[str, str] = {}
+        for index, field_name in enumerate(fields, start=1):
+            if index < len(columns) and columns[index] != "":
+                row[field_name] = columns[index]
+        result[frame] = row
+    return result
+
+
+def available_fields(executable: str, timeout: int) -> set[str]:
+    output = _run([executable, "-G", "fields"], timeout=timeout, max_output=64 * 1024 * 1024)
+    return parse_field_catalog(output)
 
 
 def protocol_frame_numbers(
@@ -96,24 +116,13 @@ def field_rows(
         return {}
     command = [
         executable, "-n", "-r", str(capture), "-T", "fields",
-        "-E", "separator=,", "-E", "quote=n", "-E", "occurrence=f",
+        "-E", "quote=n", "-E", "occurrence=f",
         "-e", "frame.number",
     ]
     for field_name in fields:
         command.extend(["-e", field_name])
     output = _run(command, timeout=timeout)
-    result: dict[int, dict[str, str]] = {}
-    for line in output.splitlines():
-        columns = line.split("\t")
-        if not columns or not columns[0].isdigit():
-            continue
-        frame = int(columns[0])
-        row = {}
-        for index, field_name in enumerate(fields, start=1):
-            if index < len(columns) and columns[index] != "":
-                row[field_name] = columns[index]
-        result[frame] = row
-    return result
+    return parse_field_rows(output, fields)
 
 
 def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
@@ -213,13 +222,21 @@ def build_comparison(
     selected_fields = [name for name in FIELD_CANDIDATES if name in registered_fields]
     tshark_rows = field_rows(executable, capture, selected_fields, timeout)
     field_comparison: dict[str, dict[str, Any]] = {}
+    candidate_frames = sorted(set(local_packets) | set(tshark_rows))
     for field_name in selected_fields:
         compared = 0
         differences = []
-        for frame, tshark_row in tshark_rows.items():
+        local_present_frames = []
+        tshark_present_frames = []
+        for frame in candidate_frames:
+            tshark_row = tshark_rows.get(frame) or {}
             remote = _normalize(tshark_row.get(field_name))
             packet = local_packets.get(frame)
             local = _normalize(_packet_value(packet, field_name)) if packet else None
+            if local is not None:
+                local_present_frames.append(frame)
+            if remote is not None:
+                tshark_present_frames.append(frame)
             if remote is None and local is None:
                 continue
             compared += 1
@@ -228,9 +245,16 @@ def build_comparison(
                     "frame": frame,
                     "netparse": local,
                     "tshark": remote,
+                    "difference_kind": (
+                        "netparse_only" if remote is None else
+                        "tshark_only" if local is None else
+                        "value_mismatch"
+                    ),
                 })
         field_comparison[field_name] = {
             "compared_frames": compared,
+            "netparse_value_frames": len(local_present_frames),
+            "tshark_value_frames": len(tshark_present_frames),
             "difference_count": len(differences),
             "differences": differences[:200],
             "differences_truncated": len(differences) > 200,
@@ -239,14 +263,14 @@ def build_comparison(
     return {
         "schema": "netparse-ims-tshark-oracle-v1",
         "capture": {
-            "name": capture.name,
+            "name": "capture.pcap",
             "size_bytes": size,
-            "sha256": hashlib.sha256(data).hexdigest(),
+            "sha256_included": False,
             "raw_capture_persisted": False,
         },
         "tshark": {
             "version": version,
-            "executable": executable,
+            "executable": Path(executable).name or "tshark",
             "protocol_filters": list(PROTOCOL_FILTERS),
             "field_names_checked": selected_fields,
             "candidate_field_names_unavailable": [
@@ -257,7 +281,8 @@ def build_comparison(
         "field_value_comparison": field_comparison,
         "scope_notes": [
             "Count differences can reflect heuristic dissection, capture truncation, dissector preferences or distinct protocol-candidate rules.",
-            "Field-value comparison is limited to the listed non-identity fields and frames that both sides expose.",
+            "Field-value comparison is limited to the listed selected fields; NetParse-only and TShark-only frame values are counted as differences.",
+            "The capture filename, full executable path and capture SHA-256 are omitted from the output to reduce local environment and capture fingerprint disclosure.",
             "This script does not establish full semantic parity, SIP transaction/dialog parity, or media-quality correctness.",
             "Never upload the original PCAP or an unredacted TShark JSON/PDML export to a public repository.",
         ],
