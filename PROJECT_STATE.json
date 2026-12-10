@@ -309,8 +309,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · field evidence parity, mature-tool semantic comparison and decoder adapter ADR",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #36 merged to main at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02 after exact-head Python 3.10–3.13, TShark 5.0.0 strict selected-field oracle, TCP 10 MiB benchmark and Project Integrity all passed. Post-merge main Project Integrity passed; main Parser CI and selected-field TShark check were still running at this sync. PR #37 used the pre-merge main base and became non-mergeable after PR #36; its documentation was reconstructed on a new branch based on current main. The IMS parser remains a POC; D1-A field parity, same-corpus D1-B run, final adapter/legal/deployment decision, field-confirmed KB and production acceptance remain open.",
-    "next_action": "Verify main post-merge Parser CI and TShark 5.0.0 check for e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Then complete D1-A in an authorized controlled environment using a sanitized field-PCAP vs fixed TShark 5.0.0 for protocol/frame/field/value/offset parity; never commit original PCAP or secrets. D1-B source/version/license/workflow audit is recorded in docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md; same-corpus comparison against sngrep 1.10.0, HOMER 11.0.367, VoIPmonitor Sniffer 2026.11.0 and SIPp 3.8.0 remains open. D1-C review the proposed docs/36_Decoder_Adapter候选评估与集成决策ADR.md; production engine remains NOT_SELECTED, no binaries bundled, K5 project LICENSE is owner decision. Then D2 CaptureObservation, D3 capture quality and cross-protocol lifecycle integration, D4 KB validation, D5 simple operator UI. Do not widen protocol scope or promote synthetic rules to field-confirmed.",
+    "current_work_package_status": "PR #36 merged to main at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact-head Python 3.10–3.13, TShark 5.0.0 strict selected-field oracle, TCP 10 MiB benchmark and Project Integrity all passed. Post-merge main Parser CI and Project Integrity now also both pass. The multi-protocol IMS parser remains a POC. Authorized field-PCAP parity, same-corpus mature-tool semantic run, final adapter/legal/deployment decision, field-confirmed KB and production acceptance remain open. PR #37 old-base documentation was superseded by current-main PR #38.",
+    "next_action": "Proceed with D1-A in an authorized controlled environment: compare a sanitized field-PCAP against fixed TShark 5.0.0 for protocol/frame/field/value/offset parity and classify differences; never commit original PCAP or secrets. D1-B: source/version/license/workflow audit is recorded; same-corpus semantics comparison against sngrep 1.10.0, HOMER 11.0.367, VoIPmonitor Sniffer 2026.11.0 and SIPp 3.8.0 remains open. D1-C: review proposed Decoder Adapter ADR; production engine remains NOT_SELECTED, no binaries bundled, K5 NetParse LICENSE is owner decision. Then D2 CaptureObservation contract, D3 capture quality and cross-protocol lifecycle integration, D4 KB positive/negative/boundary validation, D5 three-screen operator UI. Do not widen protocol scope, upload raw capture, or promote synthetic rules to field-confirmed.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -476,10 +476,10 @@
       "DISPATCH-IMS-01": "D0 ACCEPTED — authorized field capture review and protocol inventory documented. Field evidence is scoped to the analyzed sample; capture omissions are not negative network facts.",
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
-      "DISPATCH-IMS-D1": "IN_PROGRESS — PR #36 merged; exact-head code gates passed. Post-merge main Parser CI/TShark checks were in progress at sync time. D1-A authorized field parity remains OPEN; D1-B source audit recorded but same-corpus run remains OPEN; D1-C ADR is PROPOSED and production engine NOT_SELECTED."
+      "DISPATCH-IMS-D1": "IN_PROGRESS — PR #36 exact-head and post-merge main Parser CI/Project Integrity all passed. D1-A authorized field parity remains OPEN; D1-B source audit recorded but same-corpus run remains OPEN; D1-C ADR is PROPOSED and production engine NOT_SELECTED."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_D1-B成熟工具语义对照与Adapter选型ADR.md",
-    "latest_sync_commit": "3b9efc21c7efe82e27db2d59f5fa6099b6305185",
+    "latest_sync_commit": "e9f7a7ea2083ce34fce0d66f36e4f33357e00d02",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1503,12 +1503,12 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: PR #36 merged at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact PR HEAD 050237670444ac7705f52e221598e25621ee1daa passed Python 3.10–3.13, strict TShark 5.0.0 selected-field oracle (protocol/frame/value/offset mismatch arrays empty; coverage complete; strict_match=true), TCP 10 MiB benchmark and Project Integrity. Post-merge Project Integrity passed; main Parser CI/TShark job were still in progress at sync time. PR #37 base became stale/non-mergeable after PR #36; documentation reconstructed on a new branch based on current main. Added D1-B version/semantics/license/workflow audit and proposed D1-C adapter ADR; production engine not selected and no field-PCAP test executed.",
+    "current_session_result": "2026-12-10: PR #36 merged at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact PR HEAD 050237670444ac7705f52e221598e25621ee1daa passed Python 3.10–3.13, strict TShark 5.0.0 selected-field oracle (protocol/frame/value/offset mismatch arrays empty; coverage complete; strict_match=true), TCP 10 MiB benchmark and Project Integrity. Post-merge main Parser CI and Project Integrity also passed. PR #37 old-base docs sync superseded and rebuilt as current-main PR #38. Added D1-B version/semantics/license/workflow audit and proposed D1-C adapter ADR; no production engine selected and no field-PCAP test executed.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 38,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/38",
-      "status": "OPEN / rebuilt on post-PR36 main; exact-head checks pending",
+      "status": "OPEN / current main base; exact-head checks pending",
       "branch": "docs/dispatch-d1-adapter-adr-2026-12-10",
       "purpose": "Carry forward global dispatch baseline and field workflow research; add D1-B mature-tool semantic comparison and proposed D1-C Decoder Adapter ADR on current main"
     },
@@ -1803,7 +1803,7 @@
       "id": "DISPATCH-D1-ORACLE",
       "title": "Run fixed-version TShark parity on sanitized or synthetic dispatch corpus",
       "status": "OPEN — PR #36 expanded synthetic selected-field oracle MERGED; authorized field-PCAP parity still pending",
-      "detail": "PR #36 merged at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact HEAD passed Python 3.10–3.13, TShark 5.0.0 strict selected-field oracle, TCP 10 MiB benchmark and Project Integrity. This is synthetic selected-field evidence, not D1-A field-PCAP parity."
+      "detail": "PR #36 merged at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact HEAD passed Python 3.10–3.13, TShark 5.0.0 strict selected-field oracle, TCP 10 MiB benchmark and Project Integrity; post-merge main Parser CI and Project Integrity also passed. This is synthetic selected-field evidence, not D1-A authorized field-PCAP parity."
     },
     {
       "id": "DISPATCH-CAPTURE-REDACTION",
