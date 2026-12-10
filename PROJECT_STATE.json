@@ -89,7 +89,11 @@
           "MGCP",
           "ISUP/SIGTRAN",
           "SIPREC",
-          "MCPTT"
+          "MCPTT",
+          "IGMPv2/v3",
+          "MLDv1/v2",
+          "PIM",
+          "VLAN IGMP Snooping"
         ],
         "implementation_gate": "Do not implement SIP/SDP/RTP/RTCP or select a production decoder until the user's authorized complete call PCAP/PCAPNG has been reviewed and the actual protocol inventory, message sequence, SDP revisions, media flows and capture-point constraints are confirmed.",
         "reference_documents": [
@@ -326,7 +330,7 @@
       "DISPATCH-IMS-01": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP — confirm actual protocols/transports and complete REGISTER→INVITE→SDP→RTP/RTCP→BYE flow before implementation."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度IMS通信运维架构规划与市场调研.md",
-    "latest_sync_commit": "PENDING_PR",
+    "latest_sync_commit": "PR #21 open; final architecture/requirements branch: research/wired-ims-dispatch-architecture-2026-12-10-final; update 2026-12-10.",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
