@@ -131,3 +131,16 @@ def test_local_protocol_frame_projection_counts_unique_packets():
         "sip": {1}, "sdp": {1}, "rtp": {2}, "rtcp": {2},
         "sctp": {3}, "diameter": {3},
     }
+
+
+
+def test_synthetic_ims_oracle_capture_has_confirmed_protocol_frame_sets():
+    report = analyze_capture(build_sample_capture(), filename="synthetic-ims-oracle.pcap")
+    frames = local_protocol_frames(report)
+    assert frames["sip"] == {1, 2}
+    assert frames["sdp"] == {1, 2}
+    assert frames["rtp"] == {3, 4}
+    assert frames["rtcp"] == {5}
+    assert frames["sctp"] == {6}
+    assert frames["diameter"] == {6}
+    assert local_media_candidate_counts(report) == {"rtp": 2, "rtcp": 1}
