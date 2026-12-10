@@ -189,19 +189,19 @@ def test_sip_over_tcp_reassembles_split_messages_and_survives_on_demand_mode():
         from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 ACK",
     ])
 
-    request_cut = 83
+    request_cut = 4  # split the INVITE start-line itself; SIP is not on a default port
     response_cut = 97
     client_seq = 101
     server_seq = 901
     frames = [
-        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 100, 0, flags=0x02),
-        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, 900, 101, flags=0x12),
-        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, 901, flags=0x10),
-        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, 901, request[:request_cut]),
-        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq + request_cut, 901, request[request_cut:]),
-        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, server_seq, client_seq + len(request), response[:response_cut]),
-        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, server_seq + response_cut, client_seq + len(request), response[response_cut:]),
-        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq + len(request), server_seq + len(response), ack),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5069, 5069, 100, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5069, 5069, 900, 101, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5069, 5069, client_seq, 901, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5069, 5069, client_seq, 901, request[:request_cut]),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5069, 5069, client_seq + request_cut, 901, request[request_cut:]),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5069, 5069, server_seq, client_seq + len(request), response[:response_cut]),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5069, 5069, server_seq + response_cut, client_seq + len(request), response[response_cut:]),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5069, 5069, client_seq + len(request), server_seq + len(response), ack),
     ]
     report = analyze_capture(_pcap(frames), filename="sip-tcp-synthetic.pcap")
     communication = report["communication_analysis"]
@@ -211,6 +211,8 @@ def test_sip_over_tcp_reassembles_split_messages_and_survives_on_demand_mode():
     assert [item["message"] for item in messages] == ["INVITE", "SIP/200 OK", "ACK"]
     assert {item["transport"] for item in messages} == {"TCP"}
     assert all(item["frame_indices"] for item in messages)
+    assert any(direction["isn_known"] and direction["base_method"] == "isn_plus_one"
+               for direction in communication["tcp_sip"]["directions"])
     assert communication["calls"]["groups"][0]["state"] == "established_observed"
 
     on_demand = analyze_capture(
@@ -786,3 +788,62 @@ def test_initial_invite_without_remote_to_tag_is_not_counted_as_dialog():
     call = report["communication_analysis"]["calls"]["groups"][0]
     assert call["dialog_count"] == 0
     assert call["state"] == "setup_observed_incomplete"
+
+
+
+def test_sip_over_tcp_identical_retransmission_is_not_parsed_twice():
+    request = _sip("OPTIONS sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-retrans",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:ims.example>",
+        "Call-ID: tcp-identical-retransmission",
+        "CSeq: 1 OPTIONS",
+    ])
+    client_seq, server_seq = 101, 901
+    cut = 64
+    first = request[:cut]
+    tail = request[cut:]
+    frames = [
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 100, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, 900, 101, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, server_seq, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, server_seq, first),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, server_seq, first),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq + cut, server_seq, tail),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sip-tcp-identical-retransmission.pcap")
+    tcp_sip = report["communication_analysis"]["tcp_sip"]
+    assert tcp_sip["message_count"] == 1
+    client_direction = next(item for item in tcp_sip["directions"] if item["direction"] == "10.0.0.1:5060")
+    assert client_direction["isn_known"] is True
+    assert client_direction["base_method"] == "isn_plus_one"
+    assert client_direction["identical_overlap_bytes"] == len(first)
+    assert tcp_sip["messages"][0]["frame_indices"]
+
+
+def test_sip_over_tcp_conflicting_retransmission_is_not_trusted():
+    request = _sip("OPTIONS sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-conflict",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:ims.example>",
+        "Call-ID: tcp-conflicting-retransmission",
+        "CSeq: 1 OPTIONS",
+    ])
+    client_seq, server_seq = 101, 901
+    cut = len(request) // 2
+    first = request[:cut]
+    conflicting = bytearray(first)
+    # Change a header byte while preserving the initial SIP method signature.
+    conflicting[-1] ^= 0x01
+    frames = [
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 100, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, 900, 101, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, server_seq, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, server_seq, first),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, server_seq, bytes(conflicting)),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq + cut, server_seq, request[cut:]),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sip-tcp-conflicting-retransmission.pcap")
+    tcp_sip = report["communication_analysis"]["tcp_sip"]
+    assert tcp_sip["message_count"] == 0
+    assert any(item["status"] == "overlap_conflict" for item in tcp_sip["incomplete_streams"])
