@@ -1140,8 +1140,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 signature = (
                     tuple(dialog_tags),
                     tx_key[3], tx_key[4],
-                    offer_sdp.get("origin_version"),
-                    answer_sdp.get("origin_version"),
+                    offer_sdp.get("origin_session_id"), offer_sdp.get("origin_version"),
+                    answer_sdp.get("origin_session_id"), answer_sdp.get("origin_version"),
                     answer_sdp.get("media", []),
                 )
                 duplicate = next(
@@ -1150,7 +1150,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         if (
                             tuple(existing.get("dialog_tags", [])),
                             existing.get("cseq_number"), existing.get("method"),
-                            existing.get("offer_origin_version"), existing.get("answer_origin_version"),
+                            existing.get("offer_origin_session_id"), existing.get("offer_origin_version"),
+                            existing.get("answer_origin_session_id"), existing.get("answer_origin_version"),
                             existing.get("_answer_media_signature", []),
                         ) == signature
                     ),
