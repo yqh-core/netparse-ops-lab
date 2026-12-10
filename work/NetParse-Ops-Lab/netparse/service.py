@@ -8,6 +8,7 @@ from . import __version__
 from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .models import CapturePacket, FieldNode, PacketSessionFact
 from .resource_budget import ReassemblyBudgetLedger, DEFAULT_BATCH_LIMITS
+from .communications import build_communication_report
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -116,6 +117,7 @@ def _packet_summary_dict(packet) -> dict:
         "tcp": tcp_summary,
         "ip": retain_in_place(packet.ip, ip_keys) if is_fact else pick(packet.ip, ip_keys),
         "transport": transport_summary,
+        "application": packet.application,
         "payload_hex": "", "frame_hex": "", "frame_hex_truncated": True,
         "error": packet.error, "capture_warnings": capture_warnings,
         "detail_available": True, "details_loaded": False,
@@ -180,6 +182,7 @@ def analyze_capture(
         session["capture_point"] = capture_point
         session["capture_role"] = capture_role
         session["capture_file"] = filename
+    communication_analysis = build_communication_report(parsed)
     counts={}
     for p in parsed:
         for layer in p.protocol_stack:
@@ -197,15 +200,16 @@ def analyze_capture(
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "sessions":sessions,
+        "communication_analysis": communication_analysis,
         "packet_detail_mode":packet_detail_mode,
         "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
         "packets":[] if packet_summary_sink is not None else ([_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed]),
         "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
-                        "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP"],
-                        "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
+                        "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP","SIP (UDP)","SDP","RTP header candidates","RTCP compound candidates"],
+                        "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP","SCTP","Diameter"],
                         "tcp_stream_reassembly":{"status":"phase_1","scope":"TCP sequence-space byte reconstruction per direction and connection generation",
                                                 "features":["sequence-number wraparound","SYN-relative or explicitly unknown base","first-captured overlap preservation","gap separation","duplicate/conflicting overlap accounting","out-of-order detection"]},
-                        "not_implemented":["IPv4/IPv6 fragment reassembly","application-layer framing and protocol decoders","ICMP PMTU message decoding","IPsec decryption"]},
+                        "not_implemented":["SIP over TCP stream integration","SCTP/Diameter decoding","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
         "scenarios":scenario_catalog(),
         "capture_limitations":[
             "TCP byte-stream reassembly is available at sequence-space phase 1; application-layer framing (HTTP messages, chunked transfer coding, TLS records) is not implemented.",
