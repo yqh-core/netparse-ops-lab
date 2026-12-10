@@ -48,3 +48,8 @@ HOMER 11.0.390 未核实，不作为已发布版本引用。SIPp GitHub SPDX 元
 5. 再冻结 D2 CaptureObservation/ProtocolFact/CorrelationEdge 数据合同，进入 D3 最小整合，不重写 communications.py。
 
 不使用 WSL；不上传原始 PCAP/凭据/真实身份/音频；不把 synthetic 验证升级为 field-confirmed。
+
+
+## 6. D1-A 抓包输入可用性核查
+
+已检索当前会话附件与用户 Library。当前会话没有附件；Library 中唯一检索到的 PCAP 为 `tcp_ops_lab.pcap`，929 字节、10 帧、Ethernet LinkType，模型生成的通用 TCP/443 + UDP/DNS 测试样本，不含 IMS 现场通话流程证据，因此明确标记 NOT_SUITABLE_FOR_DISPATCH_IMS_D1_A。未使用该样本冒充现场抓包，未执行 D1-A。待授权受控环境拿到覆盖 REGISTER、SIP 呼叫、SDP、RTP/RTCP 和释放的脱敏 IMS PCAP 后，再进行固定 TShark 5.0.0 逐协议/帧/字段/值/offset 对拍；原始凭据和 PCAP 不入库。
