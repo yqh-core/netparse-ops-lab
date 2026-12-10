@@ -224,3 +224,14 @@
 - RFC 7866 SIPREC: https://www.rfc-editor.org/rfc/rfc7866
 
 3GPP release/version和相关 RFC errata 要在拿到现场设备/IMS 版本后再冻结；不要用新版本条文直接判定旧设备不合规。
+
+
+## 10.1 本次用户 PCAP 的实际协议证据（2026-12-10）
+
+详细帧级时序与限制见 [现场 PCAP 复盘报告](research/ims_dispatch_field_capture_analysis_2026-12-10.md)。样本确认 SLL2 双接口、SIP/UDP、REGISTER challenge/retry/200、reg SUBSCRIBE/NOTIFY、GroupAS 多 Dialog、SDP 两条 RTP/RTCP 媒体腿，以及 SCTP 上的 Diameter Cx/Sh。
+
+本次 RTP 2,019 包，RTCP 6 个 SR/SDES compound；没有 RR/XR，因此不能推断接收端丢包、jitter 或 MOS。SCTP 80 包中识别 62 个 Diameter DATA chunk，确认 Base DWR/DWA、Cx UAR/SAR/LIR/MAR 和 Sh UDR/SNR。
+
+辅助观察 DNS、NTP、SNMPv1/v2c、mDNS、NBNS、SSDP、TIPC、LLC；本样本未看到 DHCP、SIP/TCP、TLS/SIPS、IPsec、SRTP、RTCP-XR、IGMP/MLD 或 MCPTT。TCP 9999/8503 尚未鉴别应用协议，不按端口猜测。
+
+本文件混合 Loopback ifindex 1（28,252 帧）与 Ethernet ifindex 4（17,573 帧）。CaptureObservation 必须保留 SLL2 interface、packet type、ARPHRD 与 direction。原始抓包含 SIP Digest 与明文 SNMP community，不得上传公共仓库。D1 独立 TShark parity 尚未完成。
