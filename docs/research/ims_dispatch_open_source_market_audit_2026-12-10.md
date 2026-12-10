@@ -150,7 +150,7 @@
 
 | 工具 | 截至 2026-12-10 可核验事实 | D1 决策 |
 |---|---|---|
-| Wireshark/TShark | 官方新闻页列出稳定版 Wireshark 4.6.9 / 4.4.19（2026-09-23），并列出 5.0.0rc1 开发版（2026-11-11）。TShark 手册支持 -T ek/fields/json/jsonraw/pdml；-j 控制输出协议父节点/子节点，-J 包含完整子树。 | 固定稳定版本做 oracle；PDML用于偏移/原始字段核对，JSON/EK用于结构化汇总。开发版不作为初期验收基准。 |
+| Wireshark/TShark | 当时官方新闻页列出 4.6.9 / 4.4.19（2026-09-23）及 5.0.0rc1 开发版（2026-11-11）；见第 11 节，随后 5.0.0 已于 2026-12-02 正式发布，4.6.10 / 4.4.20 于 2026-11-18 发布。TShark 手册支持 -T ek/fields/json/jsonraw/pdml；-j 控制输出协议父节点/子节点，-J 包含完整子树。 | 固定稳定版本做 oracle；PDML用于偏移/原始字段核对，JSON/EK用于结构化汇总。开发版不作为初期验收基准。 |
 | sngrep | Releases 页面当前最新 tag 为 1.9.0（2026-10-05）；release notes 包含 RTP call matching、IPv6 fragment state guard、非标准 SIP method 和 SIP call state filter。README说明可离线打开 PCAP，按 Call-ID 显示 SIP message flow。CMake 文案描述 UDP/TCP/TLS，且受消息单包到达的限制。 | 借鉴 Call List / Ladder 导航和独立 Dialog 视图；不要把其消息 packetization 限制误当成 NetParse 已有 TCP stream reassembly。 |
 | HOMER | HOMER 11 文档展示 HEP ingest、Ingest/Storage/Node/Coordinator 分层；DuckLake 为存储方案；VQRTCP collector 与 SIPREC support 可选开启。仓库声明 AGPL-3.0。 | 只借鉴 capture point/HEP、多来源关联和长期存储数据模型；其服务器、数据库和部署运维不是轻量本地 PCAP 工具的首期依赖。 |
 | VoIPmonitor | 官网列出的 GNU/GPL Sniffer stable 为 2026.11.0（2026-11-06）；GUI 版本 2026.9.2（2026-09-24）。Sniffer 仓库声明 GPL-2.0，官网把 Web GUI 作为商业软件。支持 SIP/RTP/RTCP/RTCP-XR、Diameter、SCTP 与质量指标。 | 用作 RTCP/质量公式和 Diameter/SCTP 能力对照；不复制商业 GUI、不直接引入 GPL 源码/二进制。 |
@@ -196,3 +196,8 @@
 | Capture-point / QoS / RTCP-XR | HOMER 11 / VoIPmonitor Sniffer 2026.11.0 | 统计口径、reporter/target SSRC、RR/XR、媒体状态和跨点证据 |
 
 **实现决策没有变化**：不把 Wireshark/sngrep/HOMER/VoIPmonitor 变成强制运行依赖；TShark 先作为独立 oracle 和可选本机适配器。生产引擎选择仍未冻结。版本事实引用：Wireshark官方 News https://www.wireshark.org/news/ ，TShark manual https://www.wireshark.org/docs/man-pages/tshark.html ，sngrep releases https://github.com/irontec/sngrep/releases ，VoIPmonitor changelog https://www.voipmonitor.org/changelog-sniffer ，HOMER 11 docs https://sipcapture.github.io/homer/ 。
+
+
+### 本仓库新增对拍脚本
+
+work/NetParse-Ops-Lab/tools/ims_tshark_oracle.py 可在已授权的 Windows/Linux 分析机上，对固定版本 TShark 进行协议计数与选定非身份字段比较。默认版本 5.0.0；4.6.10 通过 --expected-version 参数兼容抽测。该脚本不替代完整 Wireshark dissector parity，也不把原始 capture、Call-ID、号码或认证头写入差异 summary。
