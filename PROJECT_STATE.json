@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "POC_STABILIZATION_FAST_PATH_AND_BENCHMARK_REPAIR_IN_PROGRESS",
+        "status": "POC_IMPLEMENTED_SYNTHETIC_ORACLE_AND_PYTHON_MATRIX_GREEN_EXACT_HEAD_BENCHMARK_RETEST_IN_PROGRESS",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "PR #23 head b7c5fc0b60ac2b66a6cf966f875532afac39b9aa: Parser CI 48480173378 Python 3.10-3.13, TShark 5.0.0 synthetic oracle, UI JS and TCP Golden succeeded; workflow failed only in same-run A/B benchmark job 148925737812. Project Integrity 48480173334 succeeded. On the 100 MiB synthetic TCP-only input SHA f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0 (82,578 packets / 66 sessions), core parity was true; report bytes +676 B were not attributed because the comparator did not separately account for additive communication/capability/limitation metadata. Median RSS regressed 1.6552% (835,823,616 B to 849,657,856 B); elapsed regressed 1.363%, within 15%. New fast paths and separate communication-surface byte accounting are committed in the next exact-head repair; benchmark must rerun. No production-ready or authorized field-PCAP parity claim.",
+        "implementation_gate": "PR #23 latest code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf: Parser CI 48488646247 is in progress after the benchmark-accounting repair; Python 3.10/3.11/3.12/3.13 matrix has passed, TShark 5.0.0 synthetic IMS oracle is still running, and same-run benchmark is queued. Project Integrity 48488646255 passed. Previous exact head 66ffd29 benchmark failed because the profiler counted the complete capabilities/capture_limitations objects as additive even though both existed in baseline; this double-counted 1,361 B. That head's actual report delta was +676 B, the incorrect measured surface was 2,037 B, and RSS was +866,304 B (+0.1037%) with elapsed +3.0311%. The new common-harness repair measures communication_analysis top-level property bytes and separate baseline/head value deltas for capabilities and capture limitations. Latest exact-head benchmark and all gates are pending. No authorized sanitized field-PCAP parity or production parser acceptance is claimed.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -165,7 +165,14 @@
             "correlated_sip_dialog_groups": 3,
             "media_legs": 2
           }
-        }
+        },
+        "field_capture_observed_optional_protocols": [
+          "SCTP",
+          "Diameter Base",
+          "Diameter Cx (Application-ID 16777216)",
+          "Diameter Sh (Application-ID 16777217)"
+        ],
+        "analysis_boundary": "SCTP and Diameter Base/Cx/Sh were observed in the supplied deployment capture and are in the first-round decoder validation scope, but they are conditional core-network branches rather than mandatory stages for every endpoint call. SIP/UDP, SDP and RTP/RTCP remain the primary endpoint call path."
       }
     }
   },
@@ -258,8 +265,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 与成熟工具对照",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 remains open/unmerged. Latest checked head b7c5fc0b60ac2b66a6cf966f875532afac39b9aa: Parser CI 48480173378 Python 3.10–3.13 matrix, TShark 5.0.0 synthetic oracle, UI JS and TCP Golden passed; benchmark job 148925737812 failed its same-run A/B gate. Project Integrity 48480173334 passed. Core TCP parity was true, but additive IMS/capability metadata (+676 B) was not separately accounted and median RSS increased 1.6552%; elapsed +1.363%. Fast-path and A/B attribution repair now committed in the upcoming branch update; verify the new exact head before proceeding. Do not merge or mark D1 accepted until exact-head tests, RSS gate, authorized sanitized field-PCAP parity and mature-tool semantics review pass.",
-    "next_action": "Run exact-head Actions for the new TCP-only SIP/SCTP fast paths and communication-surface byte accounting. Require Python 3.10-3.13, UI JS, TCP Golden, TShark 5.0.0 synthetic oracle, Integrity, unchanged TCP core parity, zero unexplained report-byte delta, median RSS improvement and elapsed regression <=15%. If RSS still regresses, capture allocation profile and optimize without relaxing the gate. After pass, run authorized sanitized field PCAP TShark field/frame/PDML-offset parity and sngrep/HOMER/VoIPmonitor workflow/metric review; then accept D1 and begin DISPATCH-IMS-03 SIP lifecycle. Subsequent order: time-scoped SDP/m-line mapping, directional RTP/RTCP, observed SCTP/Diameter, versioned KB, concise operator UI. Keep PR #23 open until all gates complete.",
+    "current_work_package_status": "PR #23 remains OPEN / UNMERGED. Latest code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf: Parser CI 48488646247 is in progress; Python 3.10–3.13 matrix passed; TShark 5.0.0 synthetic IMS oracle and TCP benchmark are still running/queued. Project Integrity 48488646255 passed. The prior 66ffd29 A/B failed due incorrect additive report accounting (2,037 B surface included pre-existing capabilities/limitations; actual total report delta +676 B, overcount 1,361 B) and a tiny RSS increase of 866,304 B (+0.1037%); elapsed +3.0311%, within the 15% ceiling. The current head uses one shared benchmark harness on baseline and PR source trees, separately measuring communication_analysis property bytes and changes to pre-existing capability/limitation values. Exact-head A/B retest pending. Do not relax RSS/parity gates or merge before new results, authorized sanitized field-PCAP parity and mature-tool semantic review.",
+    "next_action": "Wait for exact-head Parser CI 48488646247. Verify Python 3.10–3.13, TShark 5.0.0 synthetic oracle, TCP Golden, UI JS and shared-harness 100 MiB A/B. Inspect whether report bytes are fully explained by deltas in sessions, communication_analysis property, capabilities and capture_limitations; require all TCP core parity and strict median RSS improvement with <=15% elapsed regression. If RSS still regresses, profile allocation and optimize without changing thresholds. After synthetic D1 gates pass, run authorized local-only sanitized field PCAP TShark 5.0.0 fields/frame/PDML offsets and sngrep 1.9.0 ladder comparison; validate HOMER 11 and VoIPmonitor 2026.11.0 RTP/RTCP semantics/units. Then complete SIP lifecycle (REGISTER ordered challenge/retry, 100/180/183/100rel/PRACK, 2xx/non-2xx ACK, CANCEL/487, BYE/200, fork tag roles), time-valid SDP revisions/m-lines, directional RTP/RTCP reporter/target correlation, and only then versioned KB rules/UI. Keep PR #23 open.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -381,10 +388,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "POC_IMPLEMENTED_SYNTHETIC_ORACLE_GREEN_TCP_AB_GATE_FAIL_REPAIR_COMMITTED",
+        "status": "POC_IMPLEMENTED_SHARED_BENCHMARK_HARNESS_REPAIR_EXACT_HEAD_VALIDATION_IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/27_有线调度协议精细分析与故障知识库实施计划.md; docs/26_有线调度IMS协议解码基础POC与数据合同.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; PR #23 exact-head Actions",
-        "current_session_result": "2026-12-10 latest exact head b7c5fc0b60ac2b66a6cf966f875532afac39b9aa: Parser CI 48480173378 Python 3.10–3.13, TShark 5.0.0 synthetic oracle, UI JS and TCP Golden succeeded; Project Integrity 48480173334 succeeded. Same-run 100 MiB A/B: 82,578 packets / 66 sessions, SHA f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0; all core packet/session/finding/stream/correlation parity true; report +676 B vs session_json delta 0 B because additive communication/capabilities/limitations were not separately measured; RSS regressed 1.6552%, elapsed +1.363%. 100 MiB paging/export passed (page median 7.083 ms; 98,009,682 B / 1,481 chunks / 2.136270 s). Fast-path and communication-surface accounting repair are committed in the new branch update; rerun all gates. Not accepted, not merged, no field-PCAP parity claim."
+        "current_session_result": "2026-12-10: reviewed PR #23 source, real field PCAP evidence, current implementation, mature-tool market references and 100 MiB A/B logs. Implemented benchmark instrumentation repair in commits e76cd7da7863ac0f49a25735935b2fcd1bdf0244 and cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf: run the same current benchmark harness against baseline and PR source trees, measure the communication_analysis top-level property separately, and measure capability/limitation value deltas rather than treating whole objects as additive. Parser CI 48488646247 currently has Python 3.10–3.13 green, synthetic TShark 5.0.0 oracle pending, benchmark queued; Project Integrity 48488646255 success. No exact-head benchmark pass or merge yet. Existing POC includes bounded SIP/TCP Content-Length extraction and classic SCTP DATA TSN reassembly; gaps include proper SIP transaction/Dialog directional roles, PRACK, effective SDP timelines, RTCP reporter/target direction, I-DATA/association lifecycle, versioned KB catalog."
       }
     ],
     "milestone_status": {
@@ -400,10 +407,10 @@
       "TCP-LIFECYCLE-01": "PAUSED_BY_USER_SCOPE_EXPANSION — first offline EOF/FIN/RST slice is accepted; cleanup/closed-flow ownership, late data/tuple reuse, slow-consumer/export cleanup and soak remain unfinished and are preserved as shared TCP foundation work.",
       "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks.",
       "DISPATCH-IMS-01": "D0 ACCEPTED — user-provided capture reviewed; registration, SIP call/Dialog, SDP, RTP/RTCP, Diameter Cx/Sh, capture-interface provenance, limitations and sensitive-data boundaries documented. No production parser code claimed.",
-      "DISPATCH-IMS-02": "POC_IMPLEMENTED — synthetic oracle and Python matrix green on previous head; same-run 100 MiB A/B gate failed due report metadata accounting and ~1.66% RSS regression. Fast-path + metadata attribution repair committed; exact-head retest pending."
+      "DISPATCH-IMS-02": "POC IMPLEMENTED ON PR #23; synthetic oracle/Python matrix green on the latest prior head; current exact-head benchmark-accounting repair in CI; not accepted/merged until exact-head A/B, authorized field-PCAP parity and mature-tool semantic review pass."
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_有线调度市场复核_媒体验证与P0修复.md",
-    "latest_sync_commit": "7e9206b88d1889b7d175c6e34fd7206a90d94e63",
+    "latest_session_memo": "docs/conversations/2026-12-10_有线调度架构深化与PR23最新A-B门禁复核.md",
+    "latest_sync_commit": "cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1034,7 +1041,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: committed 7e9206b sparse application-fact packet summary fix after diagnosing 1.57 MB TCP-only report inflation in 100 MiB same-run A/B. Added regression test. Latest exact-head CI: Python 3.10-3.13 success, TShark 5.0.0 synthetic oracle success, Project Integrity success. Benchmark job 148922948293 still running. Market review: HOMER 11 CSeq-method response routing and separate REGISTER/call/RTP/RTCP storage; VoIPmonitor 2026.11 nuanced registration and RTCP reporter fields; Asterisk issues 1940 multi-m-line activity, 1847 NAT RTP tuple rewriting, 2065 host capture does not prove application read; sngrep TODO TCP framing/memory/direction/RTCP caveats. See docs/29 and docs/research/ims_dispatch_open_source_market_update_2026-12-10.md. PR #23 remains open/unmerged.",
+    "latest_session_result": "2026-12-10: reviewed PR #23 source, real field PCAP evidence, current implementation, mature-tool market references and 100 MiB A/B logs. Implemented benchmark instrumentation repair in commits e76cd7da7863ac0f49a25735935b2fcd1bdf0244 and cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf: run the same current benchmark harness against baseline and PR source trees, measure the communication_analysis top-level property separately, and measure capability/limitation value deltas rather than treating whole objects as additive. Parser CI 48488646247 currently has Python 3.10–3.13 green, synthetic TShark 5.0.0 oracle pending, benchmark queued; Project Integrity 48488646255 success. No exact-head benchmark pass or merge yet. Existing POC includes bounded SIP/TCP Content-Length extraction and classic SCTP DATA TSN reassembly; gaps include proper SIP transaction/Dialog directional roles, PRACK, effective SDP timelines, RTCP reporter/target direction, I-DATA/association lifecycle, versioned KB catalog.",
     "last_merged_pr": {
       "number": 20,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/20",
@@ -1043,42 +1050,18 @@
       "status": "MERGED / Python 3.10–3.13, Project Integrity and TCP benchmark passed"
     },
     "open_items": [
-      {
-        "id": "DISPATCH-D1-CI",
-        "title": "PR #23 exact-head Parser CI",
-        "status": "OPEN",
-        "detail": "Exact latest PR #23 head must pass Python 3.10-3.13, browser JavaScript syntax, TShark Golden, IMS oracle and existing TCP benchmark. Re-run after each code change; inspect every failure."
-      },
-      {
-        "id": "DISPATCH-D1-ORACLE",
-        "title": "Fixed-version TShark parity",
-        "status": "OPEN",
-        "detail": "A fixed-version TShark 5.0.0 synthetic IMS oracle passed on a preceding head; current SIP/TCP changes need exact-head rerun. Full PDML/JSON raw-value/offset parity and authorized sanitized field-PCAP parity remain open."
-      },
-      {
-        "id": "DISPATCH-D1-TOOLS",
-        "title": "sngrep/HOMER/VoIPmonitor workflow parity",
-        "status": "OPEN",
-        "detail": "Verify Dialog/ladder, RTP/RTCP metrics, units, direction and capture-point interpretation before D1 acceptance."
-      },
-      {
-        "id": "DISPATCH-D2-SIP-TCP-SCTP",
-        "title": "SIP-over-TCP and SCTP reassembly",
-        "status": "OPEN",
-        "detail": "SIP/TCP first bounded integration now exists on PR #23: complete Content-Length framing over contiguous TCP runs, message-to-frame provenance, 4 MiB/direction + 8 MiB/connection limits, gap/overlap safety, split-message and on-demand tests. Exact-head CI pending. SCTP Association/TSN/Stream DATA reassembly and multi-message Diameter framing remain unimplemented."
-      },
-      {
-        "id": "DISPATCH-D3-MEDIA",
-        "title": "Complete RTCP-XR and media quality model",
-        "status": "OPEN",
-        "detail": "RTCP XR block types currently receive boundary-only validation; full loss/jitter/clock-rate and quality metrics need formula parity and tests."
-      },
-      {
-        "id": "K5",
-        "title": "Public repository license decision",
-        "status": "OPEN / OWNER DECISION",
-        "detail": "Repository is public without LICENSE. Do not copy or bundle third-party GPL/AGPL/Commercial code until owner decides a license and integration boundaries."
-      }
+      "DISPATCH-D1-CI",
+      "DISPATCH-D1-FIELD-ORACLE",
+      "DISPATCH-D1-TOOLS",
+      "DISPATCH-D2-SIP-TCP-SCTP",
+      "DISPATCH-D3-MEDIA",
+      "K5",
+      "DISPATCH-CAPTURE-TOPOLOGY",
+      "DISPATCH-CAPTURE-REDACTION",
+      "DISPATCH-KB-ARCH",
+      "DISPATCH-SIP-LIFECYCLE",
+      "DISPATCH-D1-TCP-REGRESSION",
+      "DISPATCH-D1-REPORT-BYTE-ACCOUNTING"
     ],
     "tcp_interval_benchmark_2026_12_03": {
       "head": "fdfde6239e56ece37aac35716291c7aa884e8470",
@@ -1496,9 +1479,9 @@
       "docs_state_integrity_run_id": 47078188404,
       "docs_state_integrity_status": "queued"
     },
-    "current_branch_status": "PR #23 remains open/unmerged. Latest code head 6a8f4246aeeb3d24dbde6a791e4b9cc8636a2801 has Python 3.10-3.13 matrix green (256 passed/2 skipped/2 warnings each), TShark 5.0.0 synthetic oracle success and Project Integrity success; benchmark 148908953143 in progress at last check. Do not merge until performance gates and any remaining field evidence acceptance.",
+    "current_branch_status": "PR #23 remains open/unmerged. Latest code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf: Parser CI 48488646247 is in progress (Python matrix green; TShark 5.0.0 oracle and same-run A/B pending); Project Integrity 48488646255 passed. Benchmark instrumentation now runs one common script against baseline and PR source trees and measures only new communication_analysis property bytes plus exact value deltas for existing capabilities/limitations. Do not merge until exact-head benchmark, field-PCAP parity and semantic review pass.",
     "current_pr23": {
-      "latest_code_head": "b7c5fc0b60ac2b66a6cf966f875532afac39b9aa",
+      "latest_code_head": "cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf",
       "parser_run_id": 48475113744,
       "parser_conclusion": "in_progress_benchmark_only",
       "python_3_10": "success: 256 passed / 2 skipped / 2 warnings",
@@ -1511,28 +1494,59 @@
       "benchmark_job_id": 148908953143,
       "benchmark_status": "in_progress",
       "merge_status": "OPEN_UNMERGED",
-      "latest_docs_head": "b8f35800fbbfc1e66004f593f381cd5056625ac4",
-      "latest_parser_run_id": 48480173378,
-      "latest_parser_status": "failure_benchmark_only",
-      "latest_python_matrix": "Python 3.10-3.13 all success",
-      "latest_tshark_5_0_0_oracle": "success",
-      "latest_project_integrity_run_id": 48480173334,
+      "latest_docs_head": "cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf",
+      "latest_parser_run_id": 48488646247,
+      "latest_parser_status": "in_progress_python_matrix_green_oracle_benchmark_pending",
+      "latest_python_matrix": "Python 3.10/3.11/3.12/3.13 all success on latest exact head",
+      "latest_tshark_5_0_0_oracle": "in_progress",
+      "latest_project_integrity_run_id": 48488646255,
       "latest_project_integrity_status": "success",
-      "latest_benchmark_job_id": 148925737812,
-      "latest_benchmark_status": "failed_same_run_ab_rss_and_metadata_accounting",
-      "repair_commit_status": "SIP/SCTP no-candidate fast paths, explicit communication-surface report byte accounting and regression tests staged for exact-head rerun"
+      "latest_benchmark_job_id": null,
+      "latest_benchmark_status": "queued_not_started_at_last_poll",
+      "repair_commit_status": "SIP/SCTP no-candidate fast paths, explicit communication-surface report byte accounting and regression tests staged for exact-head rerun",
+      "benchmark_fix_commits": [
+        "e76cd7da7863ac0f49a25735935b2fcd1bdf0244",
+        "cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf"
+      ],
+      "previous_head_66ffd29_benchmark": {
+        "parser_run_id": 48486645991,
+        "project_integrity_run_id": 48486645938,
+        "benchmark_job_id": 148947338135,
+        "baseline_median": {
+          "peak_rss_bytes": 835645440,
+          "elapsed_seconds": 30.119714,
+          "report_bytes": 98008562
+        },
+        "pr_median": {
+          "peak_rss_bytes": 836511744,
+          "elapsed_seconds": 31.032669,
+          "report_bytes": 98009238
+        },
+        "delta": {
+          "peak_rss_bytes": 866304,
+          "peak_rss_ratio": 0.001037,
+          "elapsed_seconds": 0.912955,
+          "elapsed_ratio": 0.030311,
+          "report_bytes": 676,
+          "profiled_communication_surface_bytes": 2037,
+          "overcount_bytes": 1361
+        },
+        "reason": "Measurement bug: the 2,037 B profile included entire capabilities/capture_limitations, which existed in baseline; actual report delta was 676 B. RSS was also slightly worse (+0.1037%)."
+      }
     },
     "recent_repair_commits": [
       "41247306183ac06c20d906c5ee872f3ab2688e7c",
-      "6a8f4246aeeb3d24dbde6a791e4b9cc8636a2801"
+      "6a8f4246aeeb3d24dbde6a791e4b9cc8636a2801",
+      "e76cd7da7863ac0f49a25735935b2fcd1bdf0244",
+      "cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf"
     ]
   },
   "open_items": [
     {
       "id": "DISPATCH-D1-CI",
       "title": "PR #23 exact-head validation",
-      "status": "OPEN_PENDING_FAST_PATH_EXACT_HEAD_BENCHMARK_AND_FIELD_PARITY",
-      "detail": "Latest checked head b7c5fc0: Python 3.10-3.13 matrix, TShark 5.0.0 synthetic oracle, JS, TCP Golden and Integrity passed. Parser workflow failed only the same-run 100MiB A/B gate: additive communication surface +676 B was not separately attributed and peak RSS regressed 1.6552%; elapsed +1.363%. Fast-path and explicit metadata-accounting repair staged in the new branch update; exact-head rerun pending. Authorized field PCAP/PDML parity remains open."
+      "status": "OPEN_EXACT_HEAD_CC08_PARSER_CI_IN_PROGRESS",
+      "detail": "Latest code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf; Parser CI 48488646247 in progress, Python 3.10–3.13 passed, TShark 5.0.0 synthetic oracle and benchmark pending; Project Integrity 48488646255 passed. Previous head 66ffd29 failed A/B only: actual report delta +676 B, old profiled surface +2,037 B included pre-existing capabilities/limitations (overcount 1,361 B); RSS +0.1037%, elapsed +3.0311%. Shared-harness accounting repair committed; exact-head retest required."
     },
     {
       "id": "DISPATCH-D1-FIELD-ORACLE",
@@ -1550,7 +1564,7 @@
       "id": "DISPATCH-D2-SIP-TCP-SCTP",
       "title": "SIP over TCP and SCTP/Diameter reassembly",
       "status": "OPEN",
-      "detail": "POC code has bounded SIP/TCP extraction, basic transaction grouping, classic SCTP DATA/TSN reassembly and Diameter framing. Code review found the next detailed implementation gaps: ordered REGISTER challenge/retry/refresh; RSeq/RAck/PRACK; directional Dialog tag roles/forks; time-scoped SDP revision→RTP mapping; RTCP reporter/source SSRC direction correlation; I-DATA and full Association lifecycle. See docs/27 §13."
+      "detail": "POC has bounded SIP/TCP extraction over TCP reassembled contiguous runs with Content-Length framing and incomplete-gap/overlap/resource states; classic SCTP DATA TSN reassembly and Diameter framing across reassembled user messages exist. Remaining gaps: full SIP lifecycle/transaction matching, directional local/remote tag roles and forks, 100rel/RSeq/RAck/PRACK; full SCTP Association lifecycle/I-DATA and deeper Diameter vendor/grouped AVP semantics."
     },
     {
       "id": "DISPATCH-D3-MEDIA",
@@ -1591,8 +1605,14 @@
     {
       "id": "DISPATCH-D1-TCP-REGRESSION",
       "title": "Preserve TCP-only performance while adding dispatch protocol analysis",
-      "status": "OPEN_FAST_PATH_REPAIR_EXACT_HEAD_RETEST_PENDING",
-      "detail": "TCP-only 100MiB same-run A/B showed 1.6552% RSS regression. New code skips SIP packet-index creation without a SIP/TLS candidate and skips full-capture sorting without SCTP. Recheck median RSS and strict core parity on exact head; do not relax gate."
+      "status": "OPEN_EXACT_HEAD_RETEST_AFTER_COMMON_HARNESS_REPAIR",
+      "detail": "Previous measured head 66ffd29 had median RSS 835,645,440 B → 836,511,744 B (+866,304 B / +0.1037%) and elapsed +3.0311% (within 15%). Current head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf uses a common benchmark script for baseline and feature source trees; next A/B result pending. Keep strict RSS-improved and core parity gates; do not relax."
+    },
+    {
+      "id": "DISPATCH-D1-REPORT-BYTE-ACCOUNTING",
+      "title": "Exact report byte attribution for IMS metadata",
+      "status": "IN_PROGRESS_COMMON_HARNESS_REPAIR_EXACT_HEAD_CI_PENDING",
+      "detail": "Old profiler counted complete capabilities and capture_limitations objects as additive although both were already present in baseline, so 2,037 B measured surface exceeded the actual +676 B report delta by 1,361 B. Commits e76cd7d and cc08ba8 use one common profiler harness and separate new communication_analysis property bytes from existing capability/limitation value deltas. Exact-head Parser CI 48488646247 is running; inspect its A/B results before accepting."
     }
   ],
   "latest_session_memo": "docs/conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md",

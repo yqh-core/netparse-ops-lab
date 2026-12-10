@@ -23,9 +23,9 @@ NetParse Ops Lab 面向网络与通信运维现场排障：工程师导入一份
 
 第一组实现包括 SIP/UDP、SDP、RTP/RTCP candidate、SCTP chunk、完整单 DATA chunk Diameter metadata，并在通信业务面板中汇总注册、呼叫时间线、SDP m-line、媒体流和 Diameter 事务。面板提供通信场景筛选和证据帧跳转。
 
-当前边界必须保留：
-- SIP over TCP 尚未接入已有 TCP stream reassembly；TLS/SIPS、SRTP、IPsec 不解密。
-- SCTP DATA 分片/TSN/stream 重组、跨 DATA chunk 的 Diameter message、全部 grouped/vendor AVP 语义尚未实现。
+当前实现仍属于 POC，且 PR #23 尚未通过最新 exact-head 性能门禁和独立现场对拍，不能作为生产交付。当前边界必须保留：
+- SIP over TCP 已有有界提取：复用 TCP 重组后的连续数据段，按 Content-Length 做消息 framing；遇到 gap、冲突或资源上限会明确标记 incomplete。完整 SIP 生命周期/事务状态机仍未完成；TLS/SIPS、SRTP、IPsec 不解密。
+- 经典 SCTP DATA 的 TSN 分片重组和基于完整 user message 的 Diameter framing 已实现；I-DATA 交错、完整 Association 生命周期及所有 grouped/vendor AVP 语义仍未实现。
 - RTP/RTCP 先作为候选，只有 SDP 端点/PT/RTCP mux 证据匹配才确认；RTP 序列缺口和单向可见只是采集点观察。
 - RTCP RR/XR 不完整时，不推断接收端丢包、抖动或 MOS。
 - 不同 Call-ID 不自动合并为一次调度业务通话；GroupAS parent/child 关联必须有证据。

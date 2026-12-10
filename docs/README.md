@@ -175,3 +175,12 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [PR #23 最新性能门禁复核与实施记录](conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md)
 - [IMS 开源工具与真实问题市场更新](research/ims_dispatch_open_source_market_update_2026-12-10.md)
+
+
+## 2026-12-10 有线调度 IMS 当前执行入口
+
+- 当前代码分支：feat/ims-protocol-decoder-foundation-2026-12-10，PR #23 open/unmerged。
+- 最新代码 head：cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf；Parser CI 48488646247 在运行，Project Integrity 48488646255 已通过。Python 3.10–3.13 matrix 已通过，TShark 5.0.0 oracle 和 A/B 仍待最新 head 结果。
+- 当前最关键的基准事项：旧 profiler 将 baseline 已存在的 capabilities/limitations 对象误算作新增内容。修复后统一用一份计量脚本对比两版源码；不放宽 RSS/parity 门槛。
+- 完整协议状态、故障库、分阶段实施及当前缺口见 docs/27_有线调度协议精细分析与故障知识库实施计划.md；第一批运维流程/12–15 条候选故障规则见 docs/29_有线调度运维分析工作流与首批故障规则.md。
+- 本轮交接纪要：docs/conversations/2026-12-10_有线调度架构深化与PR23最新A-B门禁复核.md。
