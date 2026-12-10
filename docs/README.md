@@ -18,11 +18,20 @@
 
 ## 当前执行顺序
 
-**MARKET-01：用户问题证据 → 成熟工具能力核验 → 整合缺口 → 最小集成实现。**
+**当前唯一主工作包：DISPATCH-IMS-02 / D1 成熟解码器与工作流对照。**
 
-M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规模真实语料验证未完成；剩余正确性要求贯穿 M3/M4/M6，不得标为全部完成。
+执行顺序：真实现场证据 → 成熟工具/开源问题核验 → 固定版本解码器对拍 → 统一协议事实与关联数据合同 → SIP 注册/事务/Dialog 生命周期 → SDP revision/媒体合同 → RTP/RTCP 方向与质量 → 条件性 SCTP/Diameter → 版本化故障知识库 → 简洁运维界面。
 
-当前工作包：**MARKET-01 · 市场问题核验与开源工具整合**。旧的八个 TCP 场景仅是未经验证的假设；已有 TCP 技术保留为内部基础。详见 docs/20 和 docs/11。
+当前文档基线已拆为三份，避免把架构、规则和协议清单混在一份过长文档里：
+- [总体架构与端到端流程](26_有线调度通信运维总体架构与端到端流程.md)：L0–L7、Capture/Fact/Correlation/DispatchCall、跨协议流程、工具适配器、模块拆分。
+- [故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：规则 schema、Severity/Confidence/Completeness、协议证据边界、候选规则和验证状态机。
+- [协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场已观察/未观察/条件性协议、SIP 阶段、SDP/RTP/RTCP 字段、D1–D5 验收门禁。
+
+PR #23 是 decoder foundation POC，仍未合并；不可将它描述为 v0.3.1 Preview 的生产功能。2026-12-10 exact HEAD 为 `1261359c02bea4802cd593ad6fb6aba398395815`，Parser CI、Python 3.10–3.13、TShark 5.0.0 合成 IMS oracle 和 Project Integrity 均已通过；100 MiB TCP A/B 也已通过，但这只验证该 exact HEAD 的基线回归，不代表现场 PCAP parity 或完整 IMS 产品验收。新会话必须重新读取最新 PR HEAD 和 checks。
+
+知识库 POC v1.4.0 当前 16 条规则（12 active / 4 planned），12 条 active 均为 synthetic-only。不得把规则 active 等同于 field-confirmed 或 production-verified。
+
+已有 TCP/PCAP 底座和未完成的 TCP lifecycle 技术债保留；IMS 新功能不得把未验收 TCP 事项改成完成。所有协议扩展继续遵守 MARKET-01：先确认用户问题，再检查成熟工具能力和真实整合缺口，不为协议覆盖率而堆功能。
 
 ## 目录职责
 
@@ -151,3 +160,7 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [有线调度真实现场 PCAP 复盘报告](research/ims_dispatch_field_capture_analysis_2026-12-10.md)：SLL2 双接口、REGISTER/SIP Dialog/SDP/RTP/RTCP、Diameter Cx/Sh 的现场证据与 D1–D5 工作包。
 - [2026-12-10 有线调度 PCAP 复盘纪要](conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md)：本轮结果、纠偏、隐私边界与下一会话入口。
+- [有线调度通信运维总体架构与端到端流程](26_有线调度通信运维总体架构与端到端流程.md)：L0–L7 结构、DispatchCall 证据对象、协议关联和代码渐进拆分。
+- [通信运维故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：逐协议故障目录、规则 schema、风险/置信度/抓包完整度及验证状态。
+- [有线调度协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场协议矩阵、SIP/SDP/RTP/RTCP 精细化要求及 D1–D5 退出条件。
+- [2026-12-10 架构、知识库与协议矩阵会话纪要](conversations/2026-12-10_通信运维架构知识库与协议矩阵推进.md)：PR #23 exact-head 结果、D1 剩余事项和新会话接续入口。
