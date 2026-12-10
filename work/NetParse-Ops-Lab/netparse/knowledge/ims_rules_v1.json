@@ -248,7 +248,8 @@
         "IMS_CALL_SETUP_REJECTED",
         "IMS_CALL_SETUP_INCOMPLETE",
         "IMS_CALL_ACK_NOT_OBSERVED",
-        "IMS_CALL_FORK_PARTIALLY_RELEASED"
+        "IMS_CALL_FORK_PARTIALLY_RELEASED",
+        "IMS_CALL_NON_2XX_ACK_NOT_OBSERVED"
       ],
       "code_prefixes": [],
       "symptom": "INVITE progression ends at a provisional response, receives a final failure, lacks a matching 2xx ACK or has forked Dialogs in different states.",
@@ -257,13 +258,15 @@
         "INVITE transaction key and CSeq",
         "100/180/183/final response frames",
         "Dialog tags and ACK CSeq",
-        "Forked To-tag state"
+        "Forked To-tag state",
+        "Non-2xx final response and corresponding ACK frame, if observed, with CSeq/Via/Dialog-tag identity."
       ],
       "next_checks": [
         "Locate the last observed SIP response and matching transaction",
         "Check each To-tag Dialog independently",
         "For 2xx, verify a matching ACK with the INVITE CSeq",
-        "Compare proxy/AS and endpoint logs"
+        "Compare proxy/AS and endpoint logs",
+        "For a 3xx–6xx INVITE final, verify ACK with the same CSeq, original Via branch/sent-by and matching Dialog tags; do not confuse this with a 2xx Dialog ACK."
       ],
       "false_positive_limits": [
         "100 does not prove the callee rang; 180 does not prove physical ringing; 183 does not prove early media; 2xx does not prove RTP is working."
