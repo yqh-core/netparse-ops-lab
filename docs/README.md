@@ -18,18 +18,20 @@
 
 ## 当前执行顺序（2026-12-11）
 
-**唯一主工作包仍为 DISPATCH-IMS-D1。** 最新执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，本轮研究和会话交接见 [研究更新](research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) 与 [会话纪要](conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md)。
+**唯一主工作包仍为 DISPATCH-IMS-D1。** 最新执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，HOMER HEP 实测计划见 [docs/41](41_D1B_HOMER_HEP摄取与查询实测计划.md)，本轮研究/接续记录见 [研究更新](research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) 与最新会话纪要。
 
 - PR #41 的 sngrep 1.10.0 离线 SIP ladder/Dialog 对照已完成并进入主线。
-- PR #43 的最新修正 head 为 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894；Python 3.10–3.13、TShark 5.0.0 synthetic oracle、VoIPmonitor 2026.11.0 runtime 和 Project Integrity 已通过。10 MiB TCP benchmark run 48589677432 在最后一次回读时仍运行，PR #43 保持 OPEN，不能提前合并。
-- VoIPmonitor 当前 37-frame synthetic corpus 产出 4 CDR、0 connected calls、1 RTP stream、1 RTCP nonzero row；不证明 connected-duration 语义。
-- HOMER HEP ingest/query 尚未实际运行；必须按 HEP 输入路径测试，不把它当 raw PCAP parser。
-- D1-A 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED；不使用含认证材料的原始 PCAP。
-- D1-C 生产 Decoder 仍 NOT_SELECTED；生产依赖须待许可、分发、平台、隐私、资源、timeout/cancel/cleanup 和 fallback 审查。
-- IMS 知识目录仍为 v1.5.0（20 条：12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
+- PR #44 已合并产品化和状态同步基线。
+- PR #43 最新 head 为 b36dca7829fda5d3bfed5e38338df24fa9eb4ebf；Python 3.10–3.13、TShark 5.0.0 synthetic oracle、VoIPmonitor 2026.11.0 runtime、Project Integrity 已通过；TCP 10 MiB 基准仍在运行。
+- PR #46 最新 head 为 2c466ed51d30668ff90786bddeed23a10ee8d7c8；Python 3.10–3.13、TShark oracle、sngrep 1.10.0、VoIPmonitor 2026.11.0（至少一条 connected CDR）和 Project Integrity 已通过；TCP 10 MiB 基准仍在运行。PR #46 堆叠于 PR #43，不能先于 PR #43 合并。
+- PR #46 的 connected-audio-media 合成场景由 VoIPmonitor 识别出 5 条 CDR、1 条 connected CDR、3 条 RTP stream、2 条 RTCP nonzero rows；connected duration 为 4.0 秒。该结果是 synthetic runtime evidence，不是现场验证或终端播放证明。
+- HOMER 11 HEP ingest/query runtime 尚未执行；必须按 HEP 输入流程验证，不得将 raw PCAP 直接交给 HOMER 并称为解析器对拍。下一步计划见 docs/41。
+- D1-A 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED；原始认证材料不得进入仓库或 CI。
+- D1-C 生产 Decoder 仍 NOT_SELECTED；许可证、分发、平台、隐私、资源、timeout/cancel/cleanup 与 fallback 门禁未完成。
+- 知识目录仍为 v1.5.0（20 条：12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
 
-下一步顺序：完成 PR #43 精确 HEAD 所有必需门禁并合并；补真正 connected-call synthetic scenario；完成 HOMER HEP 对照；在授权现场样本可用时做 D1-A；随后推进 D1-C、SIP/TCP、SCTP/Diameter、CaptureObservation 语料与 KB 验证。不要以协议数量代替业务闭环。
- 
+下一步顺序：完成 PR #43 exact-head TCP benchmark 并合并；再合并 PR #46；随后实现 docs/41 的 HOMER HEP ingest/query 独立 runtime slice。D1-A 仍等授权现场样本，D1-C 保持 NOT_SELECTED。不要以协议数量代替业务闭环。
+
 ## 目录职责
 
 | 路径 | 内容 |
