@@ -186,3 +186,43 @@ HOMER 11 当前 README 将 VQRTCP SIP QoS collector 作为可选模块；它监�
 | SIP 2xx response text | 部署可能定义的业务拒绝/注册失败提示 | 不能只凭 status class 或 response phrase 推断所有厂商语义 |
 
 **产品优先级不变：**先完成当前 exact-head Python/TShark/Project Integrity/TCP benchmark；之后完成授权脱敏现场 PCAP 的字段/帧/PDML offset parity；成熟工具差异对拍后再决定是否引入额外 HEP/VQRTCPXR/telemetry adapter。不要为了追求“协议全”把 HOMER 监控平台、VoIPmonitor 商业 CDR 或 RTPengine 控制接口整套搬进轻量离线排障工具。
+
+
+## 10. 2026-12-10 GitHub 用户问题增补：TCP framing、IP fragmentation 与 SCTP
+
+本节补充可公开复核的上游 issue。Issue 是具体用户/维护者讨论，不是故障频率统计；状态按本轮读取记录，不代表该 issue 已由 NetParse 复现。
+
+### 10.1 sngrep #466 — 一个 TCP stream 中出现多条 SIP message
+
+- 来源：https://github.com/irontec/sngrep/issues/466
+- 创建：2023-12-07；本轮读取时状态：OPEN（页面最后更新时间 2023-12-11）。
+- 用户报告同一 TCP stream/packet 中连续承载 SUBSCRIBE 与 REGISTER，sngrep 只把第一条记录进呼叫/注册视图；VPN 截断情况下也可能留下未完成 message。
+- 对 NetParse 的工程要求：SIP/TCP 必须基于 TCP sequence-space 重组后的连续字节流，按 SIP framing/Content-Length 逐条抽取 message；同一 stream 可有多条 SIP message；缺口、冲突、截断、长度越界时标记 incomplete，不假定一个 TCP segment 对应一条 SIP message，也不依赖 PSH 作为完整消息边界。
+- 验收：合成样例至少覆盖同一 segment 多消息、跨 segment 单消息、跨 segment 多消息、乱序补齐、重叠冲突、缺口和截断；每条消息回溯来源 frame 集合。
+
+### 10.2 sngrep #499 — IP fragments 导致传输层端口无法及时识别
+
+- 来源：https://github.com/irontec/sngrep/issues/499
+- 创建：2024-10-15；本轮读取时状态：OPEN（页面最后更新时间 2024-11-05）。
+- 用户报告 IPv4 分片的首片/后续片在没有完整重组时，后续片本身可能没有 UDP/TCP 端口字段，应用层工具因此无法正确归入目标流。
+- 对 NetParse 的工程要求：把 IP fragmentation 与传输层五元组识别分开；未完成重组的片段必须保留 fragment ID/offset/MF/来源帧与 incomplete 状态，不能因为当前 fragment 没端口就丢弃；完整重组后再进行 UDP/TCP 解码。当前现场样本是否需要此能力，以分片实际出现和可复现样本为准。
+
+### 10.3 sngrep #510 — SCTP support request
+
+- 来源：https://github.com/irontec/sngrep/issues/510
+- 创建：2025-06-19；本轮读取时状态：OPEN（页面最后更新时间 2025-08-06）。
+- 用户请求 sngrep 增加 SCTP 支持。它不是 SCTP 市场规模证据，但与本项目现场 PCAP 已观察到 SCTP/Diameter 的事实相互补充。
+- 对 NetParse 的工程要求：SCTP 独立维护 association/stream/TSN 与 DATA/I-DATA 完整性；只有完整的用户消息才交给 Diameter framing/transaction；不复用 TCP 重传或流状态语义。
+
+### 10.4 上游发行节奏补充
+
+- sngrep 官方 v1.10.0 于 2026-11-25 发布，增加 negotiated codec 列、Media Inspector、RTP-only inspection 和 HEP3 TCP listener，并修复特定 SIP payload 越界读取与 NFLOG TLV 无限循环。来源：https://github.com/irontec/sngrep/releases/tag/v1.10.0
+- HOMER 11 最新 Release 页面本轮读取显示 11.0.390，发布时间 2026-12-09T23:36:01Z；此前 11.0.389 / 11.0.388 于 2026-12-07 发布。来源：https://github.com/sipcapture/homer/releases
+- 发行活跃只能作为维护状态线索；不替代源码、测试、部署方式、许可证和本项目对拍。HOMER AGPL-3.0、sngrep GPL-3.0-or-later 等许可边界仍需单独审查。
+
+### 10.5 本轮整合决定
+
+1. 将 sngrep #466 的 framing 问题转为 SIP/TCP 回归样例，不把 sngrep 现有行为当成正确 oracle。
+2. 将 #499 转为 IP reassembly/capture-completeness 的候选工作包；若没有当前现场分片样本，不阻塞 SIP/SDP/RTP 主线。
+3. 将 #510 与本次已观察 SCTP 证据交叉验证，继续保留 SCTP/Diameter 辅助分支。
+4. 上述三个 issue 不直接产生生产依赖，也不意味着复制 sngrep 功能；只用于提取真实故障问题与回归边界。

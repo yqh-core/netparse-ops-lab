@@ -27,7 +27,7 @@
 - [故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：规则 schema、Severity/Confidence/Completeness、协议证据边界、候选规则和验证状态机。
 - [协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场已观察/未观察/条件性协议、SIP 阶段、SDP/RTP/RTCP 字段、D1–D5 验收门禁。
 
-PR #26 已于 2026-12-10 合并到 main（merge `d5447346db3efbcc7171faef2687624492549158`）。原代码 PR #23 仍 OPEN/UNMERGED，因旧 base 与 docs/26/docs/27 路径冲突而处于 `dirty` 状态，不可强行合并。干净替代代码 PR #30 已从当前 main 重建：<https://github.com/yqh-core/netparse-ops-lab/pull/30>，已迁入 SIP/SDP/RTP/RTCP/SCTP/Diameter 解析、报告/数据模型、知识目录、API、运维 UI、TShark oracle 和回归测试；首轮 CI 抓到一个 SLL2 截断测试夹具错误并已修正，最新 exact-head CI 正在复验。旧 PR #23 的通过结果不能替代新 PR #30 的检查；现场 PCAP parity 和完整 IMS 产品验收仍未完成。
+PR #26 已于 2026-12-10 合并到 main（merge `d5447346db3efbcc7171faef2687624492549158`）。原代码 PR #23 仍 OPEN/UNMERGED，因旧 base 与 docs/26/docs/27 路径冲突而处于 `dirty` 状态，不可强行合并。干净替代代码 PR #30 已从当前 main 重建：<https://github.com/yqh-core/netparse-ops-lab/pull/30>，已迁入 SIP/SDP/RTP/RTCP/SCTP/Diameter 解析、报告/数据模型、知识目录、API、运维 UI、TShark oracle 和回归测试；首轮 CI 抓到一个 SLL2 截断测试夹具错误并已修正。本轮读取 PR #30 parent HEAD `92612e2072334df9c146475c08cf8ff0de722fcd`：Project Integrity、Python 3.10–3.13 与 TShark 5.0.0 synthetic IMS oracle 已通过；10 MiB TCP mode benchmark 尚在运行。任何文档或代码新提交都必须在新 exact HEAD 重新验收。旧 PR #23 的通过结果不能替代新 PR #30 的检查；现场 PCAP parity 和完整 IMS 产品验收仍未完成。
 
 知识库 POC v1.4.0 当前 16 条规则（12 active / 4 planned），12 条 active 均为 synthetic-only。不得把规则 active 等同于 field-confirmed 或 production-verified。
 
