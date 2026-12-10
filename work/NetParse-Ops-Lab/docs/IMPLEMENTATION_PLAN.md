@@ -239,3 +239,18 @@ The next implementation task is not another CI-only change: benchmark full vs di
 ### Next P0 — full vs diagnostics-only benchmark
 
 The scale harness now has `--mode-comparison` and uses the actual `analyze_capture` service path for both modes, including JSON report serialization in the measured process. It records elapsed time, peak RSS, report bytes, packet/session/TCP packet counts, non-stream finding counts and stream finding counts. Mainline CI runs one 10 MiB comparison after the Python matrix; 100 MiB remains a deliberate follow-up after reviewing 10 MiB. No 500 MiB benchmark until the input/packet/report pipeline is bounded.
+
+
+## Wired dispatch communications workstream (2026-12-10)
+
+The user has explicitly expanded the product target to end-to-end wired dispatch communications operations: terminal access/registration, call setup, SDP negotiation, RTP/RTCP media, in-call controls and release. This is a protocol-composition and business-correlation problem; do not treat it as a TCP-only feature.
+
+Planning references:
+- Repository-level requirements/protocol inventory: `docs/23_有线调度IMS通信运维需求与协议清单.md`
+- Target architecture and correlation model: `docs/24_有线调度通信运维工具目标架构.md`
+- Market/source audit: `docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md`
+- User capture handoff template: `docs/25_有线调度完整通话抓包交接模板.md`
+
+**Gate before implementation:** obtain an authorized complete PCAP/PCAPNG covering the actual registration-to-call-to-release path, including negotiated dynamic media traffic. Confirm protocol inventory, UDP/TCP/TLS transports, SIP transaction/dialog relationships, every SDP offer/answer and m-line, RTP/RTCP mapping, capture points, time offsets and any core-network/private extensions. The candidate protocol list is not a statement that every candidate exists in the field.
+
+Existing TCP parsing, session correlation, resource budgeting, file-backed input and server-side paging remain shared foundation. TCP-LIFECYCLE-01 cleanup/late-data/tuple-reuse/slow-consumer/soak items remain unfinished and are paused by the scope expansion; they are not marked accepted. No SIP/SDP/RTP/RTCP implementation or production decoder selection is claimed in this planning change.
