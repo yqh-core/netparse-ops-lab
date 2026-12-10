@@ -311,6 +311,10 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
     endpoint_state: dict[tuple[Any, ...], dict[str, Any]] = {}
     associations: dict[tuple[Any, ...], dict[str, Any]] = {}
     idata_count = 0
+    capture_incomplete: list[dict[str, Any]] = []
+    capture_data_bytes = 0
+    capture_data_chunk_count = 0
+    global_budget_exhausted = False
 
     ordered_packets = sorted(packets, key=lambda packet: (float(packet.timestamp), int(packet.index)))
     for packet in ordered_packets:
@@ -352,6 +356,13 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                 state["init_ack_seen"] = True
 
         association_key = (pair, int(state["generation"]))
+        if association_key not in associations and len(associations) >= 256:
+            capture_incomplete.append({
+                "status": "resource_limit",
+                "reason": "SCTP association candidate count exceeds the capture-wide limit of 256.",
+                "frame_indices": [int(packet.index)],
+            })
+            continue
         association = associations.setdefault(association_key, {
             "association_id": f"sctp-association-{len(associations) + 1}",
             "handshake_observed": False,
@@ -370,6 +381,16 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
         for chunk in chunks:
             ctype = int(chunk.get("type", -1))
             if ctype == 64:
+                capture_data_chunk_count += 1
+                if capture_data_chunk_count > 100_000:
+                    if not global_budget_exhausted:
+                        capture_incomplete.append({
+                            "status": "resource_limit",
+                            "reason": "SCTP capture exceeded the global limit of 100,000 DATA/I-DATA chunks.",
+                            "frame_indices": [int(packet.index)],
+                        })
+                        global_budget_exhausted = True
+                    continue
                 association["incomplete"].append({
                     "status": "unsupported_idata",
                     "reason": "SCTP I-DATA (RFC 8260) interleaving is not implemented in this slice.",
@@ -398,6 +419,20 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
             if not isinstance(data, bytes):
                 continue
             state["seen_data"] = True
+            capture_data_chunk_count += 1
+            if (
+                capture_data_chunk_count > 100_000
+                or capture_data_bytes + len(data) > 64 * 1024 * 1024
+            ):
+                if not global_budget_exhausted:
+                    capture_incomplete.append({
+                        "status": "resource_limit",
+                        "reason": "SCTP capture exceeded the global limit of 100,000 DATA/I-DATA chunks or 64 MiB of DATA bytes.",
+                        "frame_indices": [int(packet.index)],
+                    })
+                    global_budget_exhausted = True
+                continue
+            capture_data_bytes += len(data)
             association["captured_data_bytes"] += len(data)
             if len(association["data_chunks"]) >= _MAX_SCTP_CHUNKS_PER_ASSOC:
                 association["resource_limited"] = True
@@ -601,8 +636,13 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
             "incomplete_count": len(association["incomplete"]),
         })
 
+    incomplete_messages.extend(capture_incomplete)
+
     return {
         "association_count": len(associations),
+        "capture_resource_limited": global_budget_exhausted or bool(capture_incomplete),
+        "capture_data_chunk_count": capture_data_chunk_count,
+        "capture_data_bytes": capture_data_bytes,
         "associations": association_summaries[:200],
         "complete_user_message_count": total_complete_user_messages,
         "diameter_user_message_count": total_diameter_user_messages,
