@@ -137,7 +137,7 @@ def test_oracle_projects_sip_start_lines_headers_and_sdp_line_values():
                     "cseq": "1 INVITE",
                 },
                 "sdp": {
-                    "offsets": [
+                    "field_spans": [
                         {
                             "name": "SDP Origin",
                             "raw_line": "o=- 1 1 IN IP4 10.0.0.1",
