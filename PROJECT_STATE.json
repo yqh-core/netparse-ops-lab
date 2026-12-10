@@ -308,8 +308,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · field evidence parity, mature-tool semantic comparison and decoder adapter ADR",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53; PR-head and post-merge Parser CI / Project Integrity checks passed. PR #35 architecture review docs merged. Latest project review and handoff synced in docs/35. IMS remains a POC: authorized field-PCAP parity, mature-tool semantic comparison, decoder-adapter ADR, field-confirmed KB rules and production acceptance remain open.",
-    "next_action": "D1-A remains the single next technical task: in an authorized controlled environment, compare an authorized sanitized copy of the analyzed field PCAP against fixed TShark 5.0.0 for protocol/frame/field/value/offset parity; classify all material differences. Do not commit raw PCAP or credentials. If the previously analyzed authorized capture remains available at the operator workstation, use that local copy; otherwise request a new sample using docs/25. Then D1-B compare sngrep 1.10.0, HOMER 11.0.390, VoIPmonitor Sniffer 2026.11.0 and SIPp 3.8.0 semantics; D1-C complete decoder-adapter license/distribution/Windows/Linux deployment/privacy/performance/timeout/cancellation/fallback ADR. Do not select a production engine or promote KB rules until gates pass.",
+    "current_work_package_status": "PR #30 IMS POC merged; PR #35 architecture docs merged. PR #36 multi-media/selected-field oracle extension remains OPEN because its exact-head TShark 5.0.0 strict value comparison failed on newly added SIP start/header and SDP owner/connection projections; Python 3.10–3.13, TCP scale/paging/A-B, offsets and Project Integrity passed. PR #37 global documentation sync is OPEN; its pre-correction exact-head checks all passed, but this update changes the head and requires fresh checks. Field-PCAP parity, field-confirmed KB and production acceptance remain open.",
+    "next_action": "Immediate branch blocker: fix PR #36 strict synthetic TShark oracle projection for SIP Request-Line/Status-Line/Via/From/To/Call-ID/CSeq and SDP owner/connection_info; preserve repeated-field order and strict null-vs-present failure, then rerun exact-head Python 3.10–3.13, TShark 5.0.0 oracle, TCP benchmarks and Project Integrity. After this, complete D1-A authorized sanitized field-PCAP vs TShark 5.0.0 protocol/frame/field/value/offset parity in a controlled environment; then D1-B compare sngrep 1.10.0, HOMER 11.x (latest verifiable public release 11.0.367; 11.0.390 not verified), VoIPmonitor Sniffer 2026.11.0 and SIPp 3.8.0; then D1-C decoder-adapter license/distribution/Windows/Linux deployment/privacy/performance/timeout/cancellation/fallback ADR. Do not upload raw PCAP or secrets, select a production engine or promote KB rules before gates pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -457,7 +457,7 @@
           "No field-confirmed knowledge claims from synthetic tests",
           "No raw sensitive PCAP, credentials, phone numbers, cleartext SNMP communities or audio in public repo/CI"
         ],
-        "current_session_result": "2026-12-10: PR #30 POC merged and post-merge CI confirmed. Architecture optimization review and source-backed D1–D6 route recorded in docs/34. Immediate task remains D1-A authorized sanitized field-PCAP vs TShark 5.0.0 parity; no field-confirmed KB rules or production engine selection."
+        "current_session_result": "2026-12-10 incremental review: inspected PR #36 exact-head Actions and failure logs. Python 3.10–3.13, TCP 10/100 MiB/paging/export/A-B/adversarial benchmarks and Project Integrity passed; strict TShark 5.0.0 oracle failed because the newly selected SIP start/header fields and SDP owner/connection fields projected as null in NetParse while populated in TShark. Multi-occurrence sdp.media values, selected field offsets, protocol/frame counts matched. Commented on PR #36 with field-level diagnosis and fix/test/merge gate. PR #37 pre-correction exact-head checks were all green; updating global docs to correct an unsupported HOMER 11.0.390 release claim and record exact-head findings, with revalidation required after the update. No authorized field-PCAP parity executed; KB field-confirmed=0, production-verified=0; production decoder NOT_SELECTED."
       }
     ],
     "milestone_status": {
@@ -475,9 +475,9 @@
       "DISPATCH-IMS-01": "D0 ACCEPTED — authorized field capture review and protocol inventory documented. Field evidence is scoped to the analyzed sample; capture omissions are not negative network facts.",
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
-      "DISPATCH-IMS-D1": "IN_PROGRESS — authorized field-PCAP frame/field/value/offset parity; sngrep/HOMER/VoIPmonitor/SIPp workflow semantics; decoder-adapter license/distribution/privacy/deployment/performance ADR. Do not grow parser scope until the smallest validated integration gap is selected."
+      "DISPATCH-IMS-D1": "IN_PROGRESS — first resolve PR #36 exact-head strict TShark synthetic oracle projection failure; then authorized field-PCAP parity, sngrep/HOMER/VoIPmonitor/SIPp semantics and decoder-adapter ADR. Field and production KB validation remain open."
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_有线调度通信运维全局复核与GitHub状态同步.md",
+    "latest_session_memo": "docs/conversations/2026-12-10_通信运维项目规划复核与PR精确验收.md",
     "latest_sync_commit": "3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -1502,15 +1502,16 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: Re-read current main, PR #30/#35, repository tree, active source files, KB v1.5.0, and selected Actions checks. Corrected stale README handoff states and documented evidence-led protocol flow, market/tool review, incremental module extraction, KB validation and D1-D6 gates. No raw field PCAP was available to execute D1-A in this session; no field-confirmed rules, production decoder or production readiness is claimed.",
+    "current_session_result": "2026-12-10 incremental review: inspected PR #36 exact-head Actions and failure logs. Python 3.10–3.13, TCP 10/100 MiB/paging/export/A-B/adversarial benchmarks and Project Integrity passed; strict TShark 5.0.0 oracle failed because the newly selected SIP start/header fields and SDP owner/connection fields projected as null in NetParse while populated in TShark. Multi-occurrence sdp.media values, selected field offsets, protocol/frame counts matched. Commented on PR #36 with field-level diagnosis and fix/test/merge gate. PR #37 pre-correction exact-head checks were all green; updating global docs to correct an unsupported HOMER 11.0.390 release claim and record exact-head findings, with revalidation required after the update. No authorized field-PCAP parity executed; KB field-confirmed=0, production-verified=0; production decoder NOT_SELECTED.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 37,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/37",
-      "status": "OPEN",
+      "status": "OPEN / updated by current session; exact-head checks must be rerun",
       "branch": "docs/dispatch-global-baseline-2026-12-10",
-      "purpose": "Global dispatch architecture/execution baseline and repository handoff synchronization",
-      "base_main_head": "3b9efc21c7efe82e27db2d59f5fa6099b6305185"
+      "purpose": "Global dispatch architecture/execution baseline, version-source correction and exact-head validation handoff",
+      "base_main_head": "3b9efc21c7efe82e27db2d59f5fa6099b6305185",
+      "previous_head": "24384fb6508d14ea88da39aae2dd886fa456e903"
     }
   },
   "project_controls": {
@@ -1769,8 +1770,8 @@
     {
       "id": "DISPATCH-D1-ORACLE",
       "title": "Run fixed-version TShark parity on sanitized or synthetic dispatch corpus",
-      "status": "OPEN — synthetic selected-field oracle passed; authorized field-PCAP protocol/frame/field/value/offset parity pending",
-      "detail": "PR #30 merged and PR-head/post-merge checks passed. Still required: compare the authorized sanitized field capture against fixed TShark 5.0.0; classify protocol/frame/field/value/offset differences by coverage, value, location, representation and capture-point effects. This session did not rerun field parity."
+      "status": "OPEN — PR #36 expanded strict synthetic oracle currently fails; authorized field-PCAP parity still pending",
+      "detail": "PR #30 baseline selected-field oracle passed, but the expanded PR #36 exact-head strict TShark 5.0.0 oracle failed for SIP Request-Line/Status-Line/Via/From/To/Call-ID/CSeq and SDP owner/connection_info because the NetParse oracle projection returned null. Multi-occurrence sdp.media values and selected PDML offsets matched; protocol/frame counts matched. Fix the oracle mapping and rerun exact-head CI first. This is separate from D1-A field-PCAP parity, which has not been run in this session."
     },
     {
       "id": "DISPATCH-CAPTURE-REDACTION",
@@ -1796,7 +1797,7 @@
       "id": "DISPATCH-D1-TOOL-SEMANTICS",
       "title": "Compare mature SIP/media troubleshooting workflows and define decoder adapter ADR",
       "status": "OPEN",
-      "detail": "Compare sngrep 1.10.0 ladder/Dialog/fork/Media Inspector, HOMER 11.0.390 multi-sensor and CSeq/registration facts, VoIPmonitor Sniffer 2026.11.0 RTCP reporter/target/quality units, and SIPp 3.8.0 deterministic scenarios. Then complete license/distribution, privacy, Windows/Linux deployment, performance, cancellation and fallback review."
+      "detail": "Compare sngrep 1.10.0 ladder/Dialog/fork/Media Inspector, HOMER 11.x data-domain and multi-sensor workflow (latest verifiable public release 11.0.367; 11.0.390 not substantiated), VoIPmonitor Sniffer 2026.11.0 RTCP reporter/target/quality units, and SIPp 3.8.0 deterministic scenarios. Then complete license/distribution, privacy, Windows/Linux deployment, performance, cancellation and fallback review."
     }
   ]
 }
