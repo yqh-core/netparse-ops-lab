@@ -18,22 +18,42 @@ _SH_COMMANDS = {
     306: "UDR/UDA", 307: "PUR/PUA", 308: "SNR/SNA", 309: "PNR/PNA",
 }
 _AVP_NAMES = {
+    # IETF/base Diameter namespace (Vendor-Id absent or zero), synchronized
+    # against the IANA AAA Parameters registry.
     1: "User-Name", 8: "Framed-IP-Address", 33: "Proxy-State",
-    257: "Host-IP-Address", 258: "Auth-Application-Id", 260: "Vendor-Specific-Application-Id",
-    263: "Session-Id", 264: "Origin-Host", 265: "Supported-Vendor-Id", 266: "Vendor-Id",
-    267: "Firmware-Revision", 268: "Result-Code", 269: "Product-Name",
-    270: "Session-Binding", 271: "Session-Server-Failover", 272: "Multi-Round-Time-Out",
+    257: "Host-IP-Address", 258: "Auth-Application-Id", 259: "Acct-Application-Id",
+    260: "Vendor-Specific-Application-Id", 261: "Redirect-Host-Usage",
+    262: "Redirect-Max-Cache-Time", 263: "Session-Id", 264: "Origin-Host",
+    265: "Supported-Vendor-Id", 266: "Vendor-Id", 267: "Firmware-Version",
+    268: "Result-Code", 269: "Product-Name", 270: "Session-Binding",
+    271: "Session-Server-Failover", 272: "Multi-Round-Time-Out",
     273: "Disconnect-Cause", 274: "Auth-Request-Type", 276: "Auth-Grace-Period",
     277: "Auth-Session-State", 278: "Origin-State-Id", 279: "Failed-AVP",
     280: "Proxy-Host", 281: "Error-Message", 282: "Route-Record",
     283: "Destination-Realm", 284: "Proxy-Info", 285: "Re-Auth-Request-Type",
-    287: "Accounting-Record-Type", 288: "Accounting-Realtime-Required",
-    291: "Authorization-Lifetime", 292: "Auth-Grace-Period",
-    293: "Destination-Host", 294: "Error-Reporting-Host", 295: "Termination-Cause",
-    296: "Origin-Realm", 297: "Experimental-Result", 298: "Experimental-Result-Code",
-    299: "Inband-Security-Id", 300: "E2E-Sequence", 301: "Accounting-Record-Number",
-    302: "Acct-Session-Id", 303: "Acct-Multi-Session-Id", 304: "Acct-Sub-Session-Id",
-
+    287: "Accounting-Sub-Session-Id", 291: "Authorization-Lifetime",
+    292: "Redirect-Host", 293: "Destination-Host", 294: "Error-Reporting-Host",
+    295: "Termination-Cause", 296: "Origin-Realm", 297: "Experimental-Result",
+    298: "Experimental-Result-Code", 299: "Inband-Security-Id",
+    300: "E2E-Sequence", 301: "DRMP",
+    363: "Accounting-Input-Octets", 364: "Accounting-Output-Octets",
+    365: "Accounting-Input-Packets", 366: "Accounting-Output-Packets",
+    367: "MIP-MSA-Lifetime",
+    368: "SIP-Accounting-Information", 369: "SIP-Accounting-Server-URI",
+    370: "SIP-Credit-Control-Server-URI", 371: "SIP-Server-URI",
+    372: "SIP-Server-Capabilities", 373: "SIP-Mandatory-Capability",
+    374: "SIP-Optional-Capability", 375: "SIP-Server-Assignment-Type",
+    376: "SIP-Auth-Data-Item", 377: "SIP-Authentication-Scheme",
+    378: "SIP-Item-Number", 379: "SIP-Authenticate", 380: "SIP-Authorization",
+    381: "SIP-Authentication-Info", 382: "SIP-Number-Auth-Items",
+    383: "SIP-Deregistration-Reason", 384: "SIP-Reason-Code",
+    385: "SIP-Reason-Info", 386: "SIP-Visited-Network-Id",
+    387: "SIP-User-Authorization-Type", 388: "SIP-Supported-User-Data-Type",
+    389: "SIP-User-Data", 390: "SIP-User-Data-Type",
+    391: "SIP-User-Data-Contents", 392: "SIP-User-Data-Already-Available",
+    393: "SIP-Method",
+    480: "Accounting-Record-Type", 483: "Accounting-Realtime-Required",
+    485: "Accounting-Record-Number",
 }
 
 
@@ -67,7 +87,7 @@ def _parse_avps(data: bytes, *, max_count: int = MAX_DIAMETER_AVPS) -> tuple[lis
         value_length = length - header_length
         avp: dict[str, Any] = {
             "code": code,
-            "name": _AVP_NAMES.get(code, f"AVP-{code}"),
+            "name": (_AVP_NAMES.get(code, f"AVP-{code}") if not has_vendor or vendor_id == 0 else f"AVP-{code}"),
             "flags": flags,
             "mandatory": bool(flags & 0x40),
             "protected": bool(flags & 0x20),
@@ -78,7 +98,7 @@ def _parse_avps(data: bytes, *, max_count: int = MAX_DIAMETER_AVPS) -> tuple[lis
         }
         # Do not return arbitrary AVP values: they may carry identities, session
         # identifiers, authentication material, or operator-specific subscriber data.
-        if code in {268, 258, 266, 265, 278} and value_length == 4:
+        if (not has_vendor or vendor_id == 0) and code in {268, 258, 266, 265, 278} and value_length == 4:
             avp["unsigned32"] = int.from_bytes(data[value_start:value_start + 4], "big")
         avps.append(avp)
         padded_length = (length + 3) & ~3
