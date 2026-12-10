@@ -94,6 +94,24 @@ def parse_sctp_packet(payload: bytes) -> dict[str, Any] | None:
                     "inbound_streams": int.from_bytes(payload[offset + 14:offset + 16], "big"),
                     "initial_tsn": int.from_bytes(payload[offset + 16:offset + 20], "big"),
                 })
+        elif chunk_type == 64:
+            # RFC 8260 I-DATA has a 20-byte fixed header. Parse only stable
+            # identifiers needed to report unsupported interleaving safely.
+            if chunk_length < 20:
+                diagnostics.append("SCTP I-DATA chunk is shorter than its fixed fields")
+                chunk["status"] = "malformed"
+            else:
+                chunk.update({
+                    "status": "unsupported_interleaving",
+                    "tsn": int.from_bytes(payload[offset + 4:offset + 8], "big"),
+                    "stream_id": int.from_bytes(payload[offset + 8:offset + 10], "big"),
+                    "message_id": int.from_bytes(payload[offset + 12:offset + 16], "big"),
+                    "ppid_or_fsn": int.from_bytes(payload[offset + 16:offset + 20], "big"),
+                    "beginning": bool(flags & 0x02),
+                    "ending": bool(flags & 0x01),
+                    "unordered": bool(flags & 0x04),
+                    "data_length": chunk_length - 20,
+                })
         elif chunk_type == 3:
             if chunk_length < 16:
                 diagnostics.append("SCTP SACK chunk is shorter than its fixed fields")
