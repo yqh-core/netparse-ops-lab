@@ -232,6 +232,22 @@ save_sip_history = no
                 f"{combined_output[-5000:]}"
             )
 
+        report["process_evidence"] = {
+            "exit_code": result.returncode,
+            "elapsed_seconds": round(elapsed, 6),
+            "stdout_tail": result.stdout[-5000:],
+            "stderr_tail": combined_output[-5000:],
+        }
+
+        tables_output = _query(
+            mysql, host=db_host, port=db_port, user=db_user,
+            database=db_name, password=db_password,
+            sql="SHOW TABLES", timeout=timeout,
+        )
+        report["database_tables_seen"] = [
+            line.strip() for line in tables_output.splitlines() if line.strip()
+        ]
+
         aggregate_sql = (
             "SELECT COUNT(*), COALESCE(SUM(connect_duration > 0), 0), "
             "COALESCE(SUM(COALESCE(a_rtcp_loss, 0) > 0 OR "
