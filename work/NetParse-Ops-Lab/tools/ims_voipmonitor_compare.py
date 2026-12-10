@@ -99,6 +99,30 @@ def _run(
     )
 
 
+
+def build_schema_command(binary: Path, config_path: Path) -> list[str]:
+    """Initialize VoIPmonitor's database schema before any offline PCAP read."""
+    return [
+        str(binary),
+        "--config-file", str(config_path),
+        "--update-schema",
+    ]
+
+
+def build_offline_command(
+    binary: Path,
+    config_path: Path,
+    input_pcap: Path,
+) -> list[str]:
+    """Run the documented foreground single-PCAP reprocess command."""
+    return [
+        str(binary),
+        "--config-file", str(config_path),
+        "-k",
+        "-r", str(input_pcap),
+    ]
+
+
 def _query(
     mysql: str,
     *,
@@ -251,28 +275,76 @@ save_sip_history = no
                 f"tables observed: {tables}"
             )
 
-        command = [
-            str(binary),
-            "--config-file", str(config_path),
-            "-r", str(input_pcap),
+        # The upstream single-PCAP path intentionally skips automatic schema
+        # creation (SqlInitSchema checks is_read_from_file_simple()). Bootstrap
+        # the disposable DB schema first, then read the PCAP in a separate run.
+        schema_command = build_schema_command(binary, config_path)
+        schema_started = time.monotonic()
+        schema_result = _run(schema_command, timeout=timeout, env=os.environ.copy())
+        schema_elapsed = time.monotonic() - schema_started
+        schema_stdout = schema_result.stdout
+        schema_stderr = schema_result.stderr
+        if db_password:
+            schema_stdout = schema_stdout.replace(db_password, "[REDACTED]")
+            schema_stderr = schema_stderr.replace(db_password, "[REDACTED]")
+        report["schema_initialization"] = {
+            "command": [
+                str(binary), "--config-file", "[TEMPORARY_CONFIG_REDACTED]",
+                "--update-schema",
+            ],
+            "exit_code": schema_result.returncode,
+            "elapsed_seconds": round(schema_elapsed, 6),
+            "stdout_tail": schema_stdout[-4000:],
+            "stderr_tail": schema_stderr[-4000:],
+        }
+        if schema_result.returncode != 0:
+            raise RuntimeError(
+                "VoIPmonitor --update-schema failed: "
+                f"{(schema_stdout + chr(10) + schema_stderr)[-5000:]}"
+            )
+
+        initialized_tables_output = _query(
+            mysql, host=db_host, port=db_port, user=db_user,
+            database=db_name, password=db_password,
+            sql="SHOW TABLES", timeout=timeout,
+        )
+        initialized_tables = [
+            line.strip() for line in initialized_tables_output.splitlines()
+            if line.strip()
         ]
+        report["schema_initialization"]["tables"] = initialized_tables
+        if "cdr" not in initialized_tables or "cdr_rtp" not in initialized_tables:
+            raise RuntimeError(
+                "VoIPmonitor --update-schema returned success without the required "
+                f"cdr/cdr_rtp tables; observed: {initialized_tables}"
+            )
+
+        command = build_offline_command(binary, config_path, input_pcap)
         started = time.monotonic()
         result = _run(command, timeout=timeout, env=os.environ.copy())
         elapsed = time.monotonic() - started
-        combined_output = result.stdout + "\n" + result.stderr
+        combined_output = result.stdout + "\\n" + result.stderr
+        sanitized_stdout = result.stdout
+        sanitized_stderr = result.stderr
         if db_password:
             combined_output = combined_output.replace(db_password, "[REDACTED]")
+            sanitized_stdout = sanitized_stdout.replace(db_password, "[REDACTED]")
+            sanitized_stderr = sanitized_stderr.replace(db_password, "[REDACTED]")
         if result.returncode != 0:
             raise RuntimeError(
-                f"VoIPmonitor offline -r exited {result.returncode}: "
+                f"VoIPmonitor offline -k -r exited {result.returncode}: "
                 f"{combined_output[-5000:]}"
             )
 
         report["process_evidence"] = {
+            "command": [
+                str(binary), "--config-file", "[TEMPORARY_CONFIG_REDACTED]",
+                "-k", "-r", input_pcap.name,
+            ],
             "exit_code": result.returncode,
             "elapsed_seconds": round(elapsed, 6),
-            "stdout_tail": result.stdout[-5000:],
-            "stderr_tail": combined_output[-5000:],
+            "stdout_tail": sanitized_stdout[-5000:],
+            "stderr_tail": sanitized_stderr[-5000:],
         }
 
         tables_output = _query(
@@ -342,7 +414,7 @@ save_sip_history = no
             },
             "command": [
                 str(binary), "--config-file", "[TEMPORARY_CONFIG_REDACTED]",
-                "-r", input_pcap.name,
+                "-k", "-r", input_pcap.name,
             ],
             "exit_code": result.returncode,
             "elapsed_seconds": round(elapsed, 6),
