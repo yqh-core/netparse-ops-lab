@@ -3238,7 +3238,8 @@ def test_sip_session_timer_retry_below_422_min_se_is_flagged_but_not_called_medi
                    if item["code"] == "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM")
     assert finding["severity"] == "warning"
     assert finding["evidence"] == [1, 2, 3]
-    assert "Min-SE 120 seconds" in finding["detail"]
+    assert "Min-SE 90 seconds" in finding["detail"]
+    assert "minimum known before this 422 retry was 120 seconds" in finding["detail"]
     assert "IMS_MEDIA_RTP_NOT_OBSERVED" not in {
         item["code"] for item in communication["diagnostics"]
     }
@@ -3325,7 +3326,9 @@ def test_sip_session_timer_retry_uses_largest_prior_422_min_se_for_initial_call_
     finding = next(item for item in communication["diagnostics"]
                    if item["code"] == "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM")
     assert finding["severity"] == "warning"
-    assert finding["evidence"] == [4, 5]
+    # Include the CSeq 2 request that established the 180-second threshold,
+    # the matching 422 response, and the below-minimum CSeq 3 retry.
+    assert finding["evidence"] == [3, 4, 5]
     assert finding["metrics"]["response_min_se_seconds"] == 180
     assert finding["metrics"]["required_min_se_seconds"] == 180
     assert finding["metrics"]["retry_min_se_seconds"] == 150
