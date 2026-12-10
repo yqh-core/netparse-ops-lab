@@ -18,7 +18,7 @@
 
 ## 当前执行顺序
 
-**当前唯一主工作包：DISPATCH-IMS-02 / D1 成熟解码器与工作流对照。**
+**当前唯一主工作包：DISPATCH-IMS-D1 / 现场字段对拍、成熟工具语义对照与 Decoder Adapter ADR。** PR #30 已合并至 main；详见 [合并后基线与 D1 执行计划](33_有线调度IMS合并后基线与D1执行计划.md)。
 
 执行顺序：真实现场证据 → 成熟工具/开源问题核验 → 固定版本解码器对拍 → 统一协议事实与关联数据合同 → SIP 注册/事务/Dialog 生命周期 → SDP revision/媒体合同 → RTP/RTCP 方向与质量 → 条件性 SCTP/Diameter → 版本化故障知识库 → 简洁运维界面。
 
@@ -27,11 +27,9 @@
 - [故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：规则 schema、Severity/Confidence/Completeness、协议证据边界、候选规则和验证状态机。
 - [协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场已观察/未观察/条件性协议、SIP 阶段、SDP/RTP/RTCP 字段、D1–D5 验收门禁。
 
-PR #26 已于 2026-12-10 合并到 main（merge `d5447346db3efbcc7171faef2687624492549158`）。原代码 PR #23 仍 OPEN/UNMERGED，因旧 base 与 docs/26/docs/27 路径冲突而处于 `dirty` 状态，不可强行合并。干净替代代码 PR #30 已从当前 main 重建：<https://github.com/yqh-core/netparse-ops-lab/pull/30>，已迁入 SIP/SDP/RTP/RTCP/SCTP/Diameter 解析、报告/数据模型、知识目录、API、运维 UI、TShark oracle 和回归测试；首轮 CI 抓到一个 SLL2 截断测试夹具错误并已修正。本轮读取 PR #30 parent HEAD `92612e2072334df9c146475c08cf8ff0de722fcd`：Project Integrity、Python 3.10–3.13 与 TShark 5.0.0 synthetic IMS oracle 已通过；10 MiB TCP mode benchmark 尚在运行。任何文档或代码新提交都必须在新 exact HEAD 重新验收。旧 PR #23 的通过结果不能替代新 PR #30 的检查；现场 PCAP parity 和完整 IMS 产品验收仍未完成。
-
-知识库 POC v1.4.0 当前 16 条规则（12 active / 4 planned），12 条 active 均为 synthetic-only。不得把规则 active 等同于 field-confirmed 或 production-verified。
-
-已有 TCP/PCAP 底座和未完成的 TCP lifecycle 技术债保留；IMS 新功能不得把未验收 TCP 事项改成完成。所有协议扩展继续遵守 MARKET-01：先确认用户问题，再检查成熟工具能力和真实整合缺口，不为协议覆盖率而堆功能。
+PR #26 的总体架构、协议矩阵和知识库规范已合并；PR #30 的 SIP/SDP/RTP/RTCP/SCTP/Diameter POC 已于 2026-12-10 合并到 main，合并提交为 `e94898f087950bc507730e3f1e73ec4db68daf53`。PR HEAD Parser CI `48547575016`、Project Integrity `48547575059` 和合并后 main Parser CI `48548833393`、Project Integrity `48548833267` 均 SUCCESS。PR #23/#29 已作为重复实现线关闭。  
+这些结果覆盖 Python 3.10–3.13、TShark 5.0.0 synthetic IMS oracle 和 TCP 规模/分页/导出/A-B/对抗测试；不代表真实现场 PCAP 字段/值/offset 对拍，也不代表生产 IMS 验收。  
+当前知识目录实际为 20 条规则（12 active / 8 planned）；12 条 active 仍是 synthetic regression only，field-confirmed=0、production-verified=0。生产 decoder 仍 NOT_SELECTED。当前唯一主工作包是 DISPATCH-IMS-D1：授权现场对拍、sngrep/HOMER/VoIPmonitor/SIPp 语义对照及 decoder adapter ADR。历史 docs/32 和旧会话纪要保留当时快照，当前状态以 PROJECT_STATE.json 与 docs/33 为准。
 
 ## 目录职责
 
