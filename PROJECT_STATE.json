@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "FIELD_CAPTURE_REVIEWED_ARCHITECTURE_REBASE_READY",
+        "status": "POC_ON_OPEN_PR_23; GLOBAL_ARCHITECTURE_PLAN_SYNCED_ON_DOCS_BRANCH; NOT_PRODUCTION_ACCEPTED",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,13 +95,15 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "D0 field-capture review complete. Do not select a production engine or start broad parser implementation until DISPATCH-IMS-02 / D1 compares fixed-version TShark output and sngrep/HOMER/VoIPmonitor workflows against an authorized sanitized or synthetic corpus, reviews license/deployment/privacy, and freezes the minimum schema plus decoder-adapter ADR.",
+        "implementation_gate": "D0 field capture review complete. Decoder foundation POC is implemented on PR #23 feature branch (not merged). Exact HEAD 1261359c02bea4802cd593ad6fb6aba398395815: Python 3.10-3.13 matrix, TShark 5.0.0 synthetic IMS oracle and Project State integrity passed; exact-head TCP benchmark was IN_PROGRESS at last readback. Complete exact-head gates, then authorized sanitized field-PCAP parity and mature-tool/license/deployment review before production engine selection or production acceptance.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
           "docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md",
           "docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md",
-          "docs/25_有线调度完整通话抓包交接模板.md"
+          "docs/25_有线调度完整通话抓包交接模板.md",
+          "docs/28_有线调度通信运维全局架构与实施总计划.md",
+          "docs/conversations/2026-12-10_有线调度通信运维全局架构复核与计划同步.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -161,7 +163,49 @@
             "correlated_sip_dialog_groups": 3,
             "media_legs": 2
           }
-        }
+        },
+        "architecture_baseline": {
+          "status": "DOCUMENTED_ON_DOCS_BRANCH",
+          "document": "docs/28_有线调度通信运维全局架构与实施总计划.md",
+          "primary_object": "DispatchCall with independent registration, SIP transaction/dialog, SDP revision/media-section, RTP/RTCP, SCTP association and Diameter transaction facts",
+          "architecture_layers": [
+            "capture_manifest",
+            "link_network_transport",
+            "decoder_adapters",
+            "protocol_facts",
+            "correlation",
+            "dispatch_lifecycle",
+            "diagnostics_knowledge",
+            "operator_ui"
+          ],
+          "communications_facade_lines": 3980,
+          "decision": "Keep communications.py as a compatibility facade and extract one responsibility at a time after output-contract/golden tests; no rewrite."
+        },
+        "current_poc": {
+          "pull_request": 23,
+          "branch": "feat/ims-protocol-decoder-foundation-2026-12-10",
+          "head": "1261359c02bea4802cd593ad6fb6aba398395815",
+          "state": "OPEN / UNMERGED",
+          "modules": [
+            "SIP",
+            "SDP",
+            "RTP",
+            "RTCP",
+            "SCTP",
+            "Diameter",
+            "communication report",
+            "bilingual operator panel",
+            "versioned IMS knowledge catalog"
+          ],
+          "knowledge_catalog": {
+            "version": "1.4.0",
+            "total_rules": 16,
+            "active": 12,
+            "planned": 4,
+            "active_validation_status": "synthetic_regression_only"
+          }
+        },
+        "production_engine_status": "NOT_SELECTED — TShark is currently an oracle/candidate adapter; PcapPlusPlus remains a candidate; sngrep/HOMER/VoIPmonitor are UX/metrics comparison references."
       }
     }
   },
@@ -252,10 +296,10 @@
     "product_strategy_status": "Market/user evidence and mature open-source integration control product direction. Product scope now includes an evidence-gated wired dispatch/IMS business-flow profile. Current DISPATCH-IMS-01 is planning and field-protocol discovery only; SIP/SDP/RTP/RTCP are not yet implemented. Existing TCP capture/session/resource/lifecycle capabilities remain shared foundation; unfinished TCP lifecycle work is paused, not accepted."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-02 · 成熟解码器对照 POC 与统一业务数据契约",
+    "current_milestone": "DISPATCH-IMS-02 · POC exact-head acceptance + DISPATCH-IMS-03 · global architecture baseline",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "READY — D0 field-capture review and target architecture are documented. D1 decoder parity/workflow POC is the next gate; no SIP/SDP/RTP/RTCP/Diameter production parser code is claimed.",
-    "next_action": "Create a short-lived DISPATCH-IMS-02 branch. Compare a sanitized/authorized capture using fixed-version TShark JSON/EK/PDML for SIP/SDP/RTP/RTCP/SCTP/Diameter; compare SIP ladder/Dialog handling with sngrep; compare media QoS workflow with HOMER/VoIPmonitor; document versions, licenses, deployment, privacy and performance. Freeze the Decoder Adapter ADR and normalized business schema only after parity is classified. Then implement SIP/UDP registration/Dialog correlation, SDP revisions/m-lines, SDP-linked RTP/RTCP, and Diameter Cx/Sh summaries in that order.",
+    "current_work_package_status": "POC_IMPLEMENTED_ON_PR23_OPEN_BRANCH; Python 3.10–3.13, TShark 5.0.0 synthetic oracle and Project State integrity passed on HEAD 1261359c02bea4802cd593ad6fb6aba398395815; exact-head TCP benchmark was still IN_PROGRESS at last readback. No authorized field-PCAP parity; not merged; not production accepted.",
+    "next_action": "Re-read PR #23 latest HEAD and all exact-head checks. Complete the outstanding performance benchmark and fix any failures. Keep PR open until all required checks, output/golden parity and privacy gates pass. Then perform authorized sanitized field-PCAP TShark frame/field/offset parity and document decoder/license/deployment choice. Freeze the report contract, then incrementally extract SIP transaction/Dialog/registration responsibilities from communications.py without changing outputs; continue SIP lifecycle → SDP effective media contract → RTP/RTCP → conditional SCTP/Diameter → versioned knowledge base → operator UI.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -361,7 +405,7 @@
       {
         "id": "DISPATCH-IMS-01",
         "title": "Confirm wired dispatch end-to-end registration/call/media/release workflow and establish cross-protocol business architecture",
-        "status": "ACCEPTED_D0_CAPTURE_REVIEW",
+        "status": "ACCEPTED_D0_FIELD_CAPTURE_REVIEW",
         "priority": "P0",
         "acceptance_reference": "docs/23_有线调度IMS通信运维需求与协议清单.md; docs/24_有线调度通信运维工具目标架构.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; docs/25_有线调度完整通话抓包交接模板.md",
         "scope": "Confirm the actual field protocol/transport inventory and call lifecycle from user-authorized PCAP/PCAPNG; correlate SIP transactions/dialogs, registration, SDP revisions/media sections, RTP/RTCP flows, capture points and time; then select one minimal mature-tool integration POC.",
@@ -372,15 +416,24 @@
           "No complete HOMER/VoIPmonitor clone",
           "No audio payload playback or decryption absent explicit authorization and separate privacy design"
         ],
-        "current_session_result": "2026-12-10: D0 user-PCAP review completed. Evidence report records SLL2 dual-interface capture, REGISTER challenge/retry/200, SIP multi-Dialog GroupAS call, SDP two media legs, RTP/RTCP, Diameter Cx/Sh over SCTP and privacy limits. Independent TShark parity remains pending in D1."
+        "current_session_result": "2026-12-10 global architecture review reconfirmed D0 field evidence and privacy boundary; no raw capture committed."
       },
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "READY",
+        "status": "POC_IMPLEMENTED_ON_OPEN_PR23; EXACT_HEAD_PERFORMANCE_GATE_PENDING; FIELD_PARITY_OPEN",
         "priority": "P0",
-        "acceptance_reference": "docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md §§8–11; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; docs/24_有线调度通信运维工具目标架构.md",
-        "current_session_result": "D0 capture review complete. D1 requires fixed-version TShark structured-output comparison, sngrep SIP ladder, HOMER/VoIPmonitor media QoS workflow, license/deployment/privacy review and decoder-adapter ADR. No production parser before D1 acceptance."
+        "acceptance_reference": "PR #23; docs/26_有线调度IMS协议解码基础POC与数据合同.md (PR branch); docs/27_有线调度协议精细分析与故障知识库实施计划.md (PR branch); docs/28_有线调度通信运维全局架构与实施总计划.md",
+        "current_session_result": "PR #23 HEAD 1261359c02bea4802cd593ad6fb6aba398395815: Python 3.10–3.13, TShark 5.0.0 synthetic oracle and Project State integrity passed; TCP benchmark was in progress at last check. Knowledge catalog v1.4.0: 16 rules, 12 active/4 planned; all active synthetic-only."
+      },
+      {
+        "id": "DISPATCH-IMS-03",
+        "title": "Freeze global dispatch architecture, cross-protocol contracts and incremental module boundaries",
+        "status": "DOCUMENTED_ON_DOCS_BRANCH / PR_PENDING",
+        "priority": "P0",
+        "acceptance_reference": "docs/28_有线调度通信运维全局架构与实施总计划.md",
+        "scope": "Establish DispatchCall-centered object relationships, eight-layer architecture, protocol-specific issue taxonomy, evidence and risk contract, mature-tool integration choices, staged delivery and session synchronization.",
+        "current_session_result": "2026-12-10: global architecture and full implementation plan committed on docs/dispatch-ims-global-plan-2026-12-10; pending docs PR merge and alignment with PR #23."
       }
     ],
     "milestone_status": {
@@ -398,8 +451,8 @@
       "DISPATCH-IMS-01": "D0 ACCEPTED — user-provided capture reviewed; registration, SIP call/Dialog, SDP, RTP/RTCP, Diameter Cx/Sh, capture-interface provenance, limitations and sensitive-data boundaries documented. No production parser code claimed.",
       "DISPATCH-IMS-02": "READY — D1 mature decoder/workflow comparison POC; TShark structured-output parity, sngrep SIP ladder, HOMER/VoIPmonitor media-QoS workflow, license/deployment review and normalized data-contract freeze."
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md",
-    "latest_sync_commit": "8923d14377446f42c456d0d0f63291c2c791da80",
+    "latest_session_memo": "docs/conversations/2026-12-10_有线调度通信运维全局架构复核与计划同步.md",
+    "latest_sync_commit": "79b0a75e3bac300bd1d50045e40b96b05cbe23d9",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1183,6 +1236,25 @@
       "project_integrity_check_run_id": 48461967580,
       "last_observed_check_status": "queued",
       "ci_pass_claimed": false
+    },
+    "dispatch_ims_pr23": {
+      "number": 23,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/23",
+      "state": "OPEN / UNMERGED",
+      "branch": "feat/ims-protocol-decoder-foundation-2026-12-10",
+      "exact_head": "1261359c02bea4802cd593ad6fb6aba398395815",
+      "parser_ci_run": "48537781263",
+      "checks": {
+        "parser-tests-python-3.10": "success",
+        "parser-tests-python-3.11": "success",
+        "parser-tests-python-3.12": "success",
+        "parser-tests-python-3.13": "success",
+        "tshark-5.0.0-synthetic-ims-oracle": "success",
+        "project-state-integrity": "success",
+        "tcp-mode-benchmark-10-MiB": "in_progress_at_last_readback"
+      },
+      "field_capture_oracle": "PENDING — synthetic oracle does not replace authorized sanitized field-PCAP parity.",
+      "production_acceptance": "NOT_ACCEPTED"
     }
   },
   "project_controls": {
@@ -1224,7 +1296,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: wired dispatch IMS D0 field-capture review; PR #22 open and awaiting Project Integrity; next work package DISPATCH-IMS-02 / D1 mature decoder comparison. No raw capture committed; no SIP/SDP/RTP/RTCP/Diameter parser implementation claimed.",
+    "last_session_scope": "2026-12-10: global wired-dispatch IMS architecture review and execution plan synced on a docs branch. PR #23 POC is open/unmerged; exact HEAD 1261359c has Python 3.10–3.13, TShark 5.0.0 synthetic oracle and Project State integrity green, while performance benchmark was in progress at last read. No production acceptance or authorized field-PCAP parity claim. No WSL.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1293,6 +1365,20 @@
       "status": "REPAIRED_AND_READBACK_VERIFIED",
       "summary": "Active-worktree README, TCP_FIELD_COVERAGE, IMPLEMENTATION_PLAN and requirements had opaque/non-UTF-8 blobs; reviewed UTF-8 active copies were committed and each was successfully read back from GitHub.",
       "rule": "Keep historical src snapshots and published packages immutable; investigate original archive/source discrepancy separately."
+    },
+    {
+      "id": "IMS-COMMUNICATIONS-MONOLITH",
+      "severity": "P1",
+      "status": "OPEN / MITIGATION_DECIDED",
+      "summary": "Cross-protocol orchestration currently concentrates in communications.py (~3,980 lines).",
+      "rule": "Keep compatibility facade; freeze contracts and goldens; extract one responsibility at a time with old/new output comparison."
+    },
+    {
+      "id": "IMS-KB-SYNTHETIC-ONLY",
+      "severity": "P1",
+      "status": "OPEN",
+      "summary": "All 12 active rules in wired_dispatch_ims v1.4.0 have synthetic_regression_only validation status.",
+      "rule": "Do not call rules field-confirmed or production-verified until authorized field samples and production acceptance gates pass."
     }
   ],
   "archive_gaps": [
@@ -1406,6 +1492,17 @@
       "main_push_parser_conclusion": "success",
       "docs_state_integrity_run_id": 47078188404,
       "docs_state_integrity_status": "queued"
+    },
+    "dispatch_pr23_exact_head": {
+      "as_of": "2026-12-10",
+      "head": "1261359c02bea4802cd593ad6fb6aba398395815",
+      "run_id": 48537781263,
+      "python_matrix": "Python 3.10, 3.11, 3.12, 3.13 success",
+      "tshark_5_0_0_synthetic_ims_oracle": "success",
+      "project_state_integrity": "success",
+      "tcp_mode_benchmark": "in_progress_at_last_readback",
+      "field_pcap_parity": "pending",
+      "pr_status": "OPEN / UNMERGED"
     }
   },
   "open_items": [
@@ -1418,8 +1515,8 @@
     {
       "id": "README-IMS-POSITION",
       "title": "Align top-level README/README.en product positioning after PR #20 merges",
-      "status": "DEFERRED_UNTIL_PR20",
-      "detail": "The root README currently still summarizes the TCP-focused line. PR #20 independently updates the Windows local-preview quickstart and README files. After PR #20 merges, refresh Chinese/English root positioning to describe the evidence-driven multi-protocol platform and wired-dispatch profile without claiming SIP/SDP/RTP/RTCP implementation."
+      "status": "DEFERRED_UNTIL_PR23_MERGES",
+      "detail": "Root README and v0.3.1 Preview must not claim SIP/SDP/RTP/RTCP code as shipped while PR #23 remains open. Refresh top-level product positioning after the code PR is merged and exact-main checks pass."
     },
     {
       "id": "DISPATCH-CAPTURE-TOPOLOGY",
@@ -1430,14 +1527,32 @@
     {
       "id": "DISPATCH-D1-ORACLE",
       "title": "Run fixed-version TShark parity on sanitized or synthetic dispatch corpus",
-      "status": "OPEN",
-      "detail": "No TShark executable was available in D0; manual protocol/message counts require independent structured-output comparison during D1."
+      "status": "OPEN / synthetic TShark 5.0.0 oracle passed; authorized field-PCAP parity pending",
+      "detail": "PR #23 has a fixed-version TShark 5.0.0 synthetic IMS oracle job that passed. This does not equal real field capture parity. Run selected field/frame/field/offset comparisons only on an authorized sanitized local corpus; keep raw capture and secrets out of public CI."
     },
     {
       "id": "DISPATCH-CAPTURE-REDACTION",
       "title": "Create a redacted/synthetic regression corpus from the authorized field capture",
       "status": "OPEN",
       "detail": "Original capture contains SIP Digest material and cleartext SNMP community; do not commit raw PCAP. Remove credentials, identities, private addresses, Call-IDs and sensitive payloads or create synthetic equivalent fixtures."
+    },
+    {
+      "id": "DISPATCH-PR23-EXACT-HEAD-CI",
+      "title": "Complete PR #23 exact-head checks before merge",
+      "status": "OPEN",
+      "detail": "HEAD 1261359c02bea4802cd593ad6fb6aba398395815 had Python 3.10–3.13, TShark synthetic oracle and Project State integrity green; tcp-mode-benchmark was still in progress. Re-read current HEAD and checks before taking action."
+    },
+    {
+      "id": "DISPATCH-COMMUNICATIONS-MODULARITY",
+      "title": "Gradually split the large cross-protocol communication orchestrator",
+      "status": "OPEN / ARCHITECTURE DECIDED",
+      "detail": "communications.py is approximately 3,980 lines / 223 KB. Preserve its facade and schema; add golden output tests, then extract SIP transactions, Dialogs, registration, SDP timeline, media mapping and lifecycle one responsibility per PR."
+    },
+    {
+      "id": "DISPATCH-KB-FIELD-VALIDATION",
+      "title": "Advance IMS knowledge rules from synthetic-only to field-confirmed with evidence",
+      "status": "OPEN",
+      "detail": "wired_dispatch_ims catalog v1.4.0 contains 16 rules: 12 active and 4 planned. All 12 active are synthetic_regression_only; do not label field-confirmed until authorized sanitized field capture or equipment logs validate them."
     }
   ]
 }
