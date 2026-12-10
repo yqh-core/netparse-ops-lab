@@ -32,7 +32,9 @@ def summarize_database(
     rtp_count_output: str,
     cdr_rows_output: str,
     min_cdr_count: int = 2,
+    min_connected_calls: int = 1,
     min_rtp_stream_rows: int = 1,
+    min_rtcp_nonzero_rows: int = 1,
 ) -> dict[str, Any]:
     aggregate_rows = list(csv.reader(aggregate_output.splitlines(), delimiter="\t"))
     if not aggregate_rows or len(aggregate_rows[-1]) != 3:
@@ -64,9 +66,15 @@ def summarize_database(
         })
 
     cdr_met = cdr_count >= min_cdr_count
+    connected_met = connected_calls >= min_connected_calls
     rtp_met = rtp_stream_rows >= min_rtp_stream_rows
+    rtcp_met = rtcp_nonzero_rows >= min_rtcp_nonzero_rows
     return {
-        "status": "PASS" if cdr_met and rtp_met else "DIFFERENCE_FOUND",
+        "status": (
+            "PASS"
+            if cdr_met and connected_met and rtp_met and rtcp_met
+            else "DIFFERENCE_FOUND"
+        ),
         "cdr_count": cdr_count,
         "connected_calls": connected_calls,
         "rtcp_nonzero_rows": rtcp_nonzero_rows,
@@ -74,9 +82,13 @@ def summarize_database(
         "cdr_rows": cdr_rows,
         "acceptance": {
             "minimum_cdr_count": min_cdr_count,
+            "minimum_connected_calls": min_connected_calls,
             "minimum_rtp_stream_rows": min_rtp_stream_rows,
+            "minimum_rtcp_nonzero_rows": min_rtcp_nonzero_rows,
             "cdr_count_met": cdr_met,
+            "connected_call_count_met": connected_met,
             "rtp_stream_count_met": rtp_met,
+            "rtcp_nonzero_count_met": rtcp_met,
         },
     }
 
@@ -186,6 +198,7 @@ def compare(
             "CDR and RTP/RTCP metrics only; not a frame/field/value/offset oracle.",
             "CDR cardinality is not equated with sngrep Dialog count because fork and leg aggregation may differ.",
             "Synthetic regression only; not authorized field-PCAP parity or production acceptance.",
+            "At least one CDR must have a non-zero connected duration; this does not validate audio quality or endpoint playback.",
         ],
     }
     try:
