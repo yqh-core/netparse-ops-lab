@@ -58,20 +58,20 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
     current: dict[str, Any] | None = None
     diagnostics: list[str] = []
     offsets: list[dict[str, Any]] = []
-    char_offset = 0
+    byte_offset = 0
 
     for line_number, line in enumerate(raw_lines, start=1):
         encoded = line.encode("utf-8", errors="replace")
         if len(encoded) > MAX_SDP_LINE_BYTES:
             diagnostics.append(f"line {line_number} exceeds the 4096-byte line limit")
-            char_offset += len(line) + 1
+            byte_offset += len(encoded) + 1
             continue
         if not line:
-            char_offset += 1
+            byte_offset += len(encoded) + 1
             continue
         if len(line) < 2 or line[1] != "=":
             diagnostics.append(f"line {line_number} does not use the SDP type=value form")
-            char_offset += len(line) + 1
+            byte_offset += len(encoded) + 1
             continue
 
         kind, value = line[0], line[2:]
@@ -88,7 +88,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             else:
                 current["connection"] = conn
             offsets.append({"name": "SDP Connection", "value": conn["address"] if conn else value,
-                            "line": line_number, "byte_offset": len(text[:char_offset].encode("utf-8"))})
+                            "line": line_number, "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded)})
         elif kind == "m":
             parts = value.split()
             if len(parts) < 4:
@@ -138,7 +138,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             attr_value = attr_value.strip() if sep else ""
             if name in _SENSITIVE_ATTRIBUTES:
                 # These attributes may contain encryption keys or credentials. Never echo them.
-                char_offset += len(line) + 1
+                byte_offset += len(encoded) + 1
                 continue
             target = current if current is not None else session
             if name in _DIRECTIONS:
