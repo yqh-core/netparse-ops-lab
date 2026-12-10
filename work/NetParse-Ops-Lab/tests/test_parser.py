@@ -3,6 +3,7 @@ import pytest
 import struct
 from netparse.pcap import read_capture, read_capture_file, iter_capture, CaptureError
 from netparse.decoder import decode_packet
+from netparse.models import CapturePacket
 from netparse.sessions import analyze_sessions
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -718,3 +719,142 @@ def test_all_semantically_decoded_tcp_option_subfields_are_schema_registered():
         ("warning", "TCP_ACCECN_ON_SYN"),
         ("info", "TCP_OPTION_PADDING_NONZERO"),
     ]
+
+
+def _d2_ipv4_header(protocol=253):
+    return (
+        bytes([0x45, 0]) + struct.pack("!H", 20)
+        + struct.pack("!HH", 1, 0)
+        + bytes([64, protocol]) + b"\x00\x00"
+        + bytes.fromhex("c0000201c0000202")
+    )
+
+
+def _d2_ipv6_header(next_header=59):
+    return (
+        struct.pack("!IHBB", 6 << 28, 0, next_header, 64)
+        + bytes.fromhex("20010db8000000000000000000000001")
+        + bytes.fromhex("20010db8000000000000000000000002")
+    )
+
+
+def _d2_decode_link(data, link_type, *, interface_id=None):
+    return decode_packet(
+        CapturePacket(
+            index=1,
+            timestamp=1.25,
+            captured_len=len(data),
+            original_len=len(data),
+            link_type=link_type,
+            data=data,
+            interface_id=interface_id,
+        )
+    )
+
+
+def test_d2_vlan_qinq_fields_offsets_and_stack_are_preserved():
+    ipv4 = _d2_ipv4_header()
+    frame = (
+        bytes.fromhex("00112233445566778899aabb")
+        + struct.pack("!H", 0x88A8)
+        + struct.pack("!HH", (5 << 13) | (1 << 12) | 100, 0x8100)
+        + struct.pack("!HH", (3 << 13) | 200, 0x0800)
+        + ipv4
+    )
+    packet = _d2_decode_link(frame, 1)
+    fields = {item.name: item for item in packet.fields}
+
+    assert packet.protocol_stack[:3] == ["Ethernet II", "VLAN", "VLAN"]
+    assert packet.protocol_stack[3] == "IPv4"
+    assert fields["VLAN 1 PCP"].value == 5
+    assert fields["VLAN 1 DEI"].value == 1
+    assert fields["VLAN 1 VID"].value == 100
+    assert fields["VLAN 1 Tag Control Information"].byte_offset == 14
+    assert fields["VLAN 2 PCP"].value == 3
+    assert fields["VLAN 2 DEI"].value == 0
+    assert fields["VLAN 2 VID"].value == 200
+    assert fields["VLAN 2 Tag Control Information"].byte_offset == 18
+    assert fields["VLAN 2 Inner EtherType"].value == "0x0800"
+    assert fields["Version"].byte_offset == 22
+
+
+def test_d2_truncated_vlan_tag_is_a_link_warning_not_an_application_finding():
+    frame = bytes.fromhex("00112233445566778899aabb8100") + b"\x00\x64"
+    packet = _d2_decode_link(frame, 1)
+    codes = {item.code for item in packet.diagnostics}
+    assert "VLAN_HEADER_TRUNCATED" in codes
+    assert packet.ip is None
+    assert packet.tcp is None
+    assert packet.udp is None
+
+
+def test_d2_linux_sll_v1_exposes_packet_type_hardware_address_and_offsets():
+    address = bytes.fromhex("0011223344550000")
+    sll = struct.pack("!HHH8sH", 4, 1, 6, address, 0x0800)
+    packet = _d2_decode_link(sll + _d2_ipv4_header(), 113)
+    fields = {item.name: item for item in packet.fields}
+
+    assert packet.protocol_stack[0] == "Linux cooked capture (SLL)"
+    assert packet.link_metadata["sll"]["packet_type_name"] == "outgoing"
+    assert packet.link_metadata["sll"]["hardware_type_name"] == "ARPHRD_ETHER"
+    assert packet.link_metadata["sll"]["link_address"] == "00:11:22:33:44:55"
+    assert fields["SLL Packet Type"].value == 4
+    assert fields["SLL Packet Type"].byte_offset == 0
+    assert fields["SLL Hardware Type"].value == 1
+    assert fields["SLL Hardware Type"].byte_offset == 2
+    assert fields["SLL Address Length"].value == 6
+    assert fields["SLL Address Length"].byte_offset == 4
+    assert fields["SLL Address"].byte_offset == 6
+    assert fields["SLL Protocol"].value == "0x0800"
+    assert fields["SLL Protocol"].byte_offset == 14
+
+
+def test_d2_truncated_sll_v1_header_has_explicit_diagnostic():
+    packet = _d2_decode_link(bytes.fromhex("000400010006"), 113)
+    assert "SLL_HEADER_TRUNCATED" in {item.code for item in packet.diagnostics}
+    assert packet.ip is None
+
+
+def test_d2_sll2_interface_index_is_not_pcapng_interface_id():
+    # PCAPNG interface 0 carries an SLL2 frame whose Linux kernel ifindex is 17.
+    sll2 = struct.pack("!HHIHBB8s", 0x0800, 0, 17, 772, 5, 0, b"\x00" * 8)
+    frame = sll2 + _d2_ipv4_header()
+    padded = frame + b"\x00" * ((-len(frame)) % 4)
+
+    def block(block_type, body):
+        size = 12 + len(body)
+        return struct.pack("<II", block_type, size) + body + struct.pack("<I", size)
+
+    shb_body = struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1)
+    idb_body = struct.pack("<HHI", 276, 0, 65535)
+    epb_body = struct.pack("<IIIII", 0, 0, 1250000, len(frame), len(frame)) + padded
+    capture = block(0x0A0D0D0A, shb_body) + block(1, idb_body) + block(6, epb_body)
+
+    raw_packet = read_capture(capture)[0]
+    packet = decode_packet(raw_packet)
+    fields = {item.name: item for item in packet.fields}
+
+    assert packet.interface_id == 0
+    assert packet.link_metadata["sll2"]["interface_index"] == 17
+    assert packet.link_metadata["sll2"]["hardware_type_name"] == "ARPHRD_LOOPBACK"
+    assert packet.link_metadata["sll2"]["packet_type_name"] == "loopback"
+    assert fields["SLL2 Interface Index"].value == 17
+    assert fields["SLL2 Interface Index"].byte_offset == 4
+
+
+@pytest.mark.parametrize(
+    ("link_type", "payload", "expected_protocol"),
+    [
+        (12, _d2_ipv4_header(), "IPv4"),
+        (12, _d2_ipv6_header(), "IPv6"),
+        (101, _d2_ipv4_header(), "IPv4"),
+        (101, _d2_ipv6_header(), "IPv6"),
+        (228, _d2_ipv4_header(), "IPv4"),
+        (229, _d2_ipv6_header(), "IPv6"),
+    ],
+)
+def test_d2_raw_ip_linktype_family_is_recognized_by_linktype_or_version(
+    link_type, payload, expected_protocol
+):
+    packet = _d2_decode_link(payload, link_type)
+    assert packet.protocol_stack[0] == expected_protocol
