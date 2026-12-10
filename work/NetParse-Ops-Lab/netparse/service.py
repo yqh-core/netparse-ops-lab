@@ -121,6 +121,12 @@ def _packet_summary_dict(packet) -> dict:
         "error": packet.error, "capture_warnings": capture_warnings,
         "detail_available": True, "details_loaded": False,
     }
+    # Link metadata is sparse (SLL/SLL2 only); avoid adding null metadata to
+    # every Ethernet/TCP row in large PCAP reports.
+    link_metadata = getattr(packet, "link_metadata", None)
+    if link_metadata:
+        summary["link_metadata"] = link_metadata
+
     # Application facts are sparse. Do not serialize an explicit null for every
     # non-application packet: on large TCP-only captures that adds avoidable
     # report bytes and memory. Keep the field when a decoder produced real facts.
