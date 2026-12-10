@@ -138,3 +138,12 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP-LIFECYCLE-01 offline EOF and TShark timeout implementation](conversations/2026-12-03_TCP_lifecycle_offline_eof_and_tshark_timeout.md)：离线 EOF 与 FIN/RST 的证据状态、竞品 lifecycle 语义、TShark timeout、A/B additive metadata 合同及验收门禁。
 
 - [TCP-LIFECYCLE-01 first accepted slice and remaining cleanup/soak](conversations/2026-12-03_TCP_lifecycle_offline_eof_and_tshark_timeout.md)：PR #19 merge SHA、四版本 CI、100 MiB A/B 和服务端分页/导出结果，明确区分已交付与仍未完成的生命周期工作。
+
+
+## 有线调度通信运维方向（2026-12-10）
+
+- [有线调度 IMS 通信运维需求与协议清单](23_有线调度IMS通信运维需求与协议清单.md)：注册、呼叫、媒体、挂断候选流程和协议承载。
+- [有线调度通信运维工具目标架构](24_有线调度通信运维工具目标架构.md)：协议适配器、业务关联、通话生命周期、证据模型和简洁 UI 的目标结构。
+- [有线调度 IMS 市场与开源项目审计](research/ims_dispatch_open_source_market_audit_2026-12-10.md)：sngrep、HOMER、Asterisk、Kamailio 等公开用户问题和成熟能力边界。
+- [有线调度完整通话抓包交接模板](25_有线调度完整通话抓包交接模板.md)：完整 PCAP/PCAPNG 的采集范围、观察点、脱敏和交付说明。
+- [2026-12-10 有线调度 IMS 架构规划纪要](conversations/2026-12-10_有线调度IMS通信运维架构规划与市场调研.md)：当前范围调整、GitHub 基线、未完成 TCP 事项和下一步接续指令。
