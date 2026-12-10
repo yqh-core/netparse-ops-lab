@@ -70,7 +70,7 @@ def test_empty_tshark_field_list_returns_empty_field_comparison():
 
 
 
-def test_oracle_sdp_projection_uses_first_media_section_and_payload_type():
+def test_oracle_sdp_projection_preserves_all_media_sections_in_order():
     packet = {
         "application": {
             "protocol": "SIP",
@@ -97,6 +97,12 @@ def test_oracle_sdp_projection_uses_first_media_section_and_payload_type():
             },
         },
     }
+    assert _packet_value(packet, "sdp.media") == [
+        "audio 40000 RTP/AVP 0 101",
+        "video 41000 RTP/AVP 96",
+    ]
+    # Scalar aliases remain for the first media line only; the full m= list is
+    # the parity contract and prevents later media sections from being hidden.
     assert _packet_value(packet, "sdp.media.media") == "audio"
     assert _packet_value(packet, "sdp.media.port") == 40000
     assert _packet_value(packet, "sdp.media.proto") == "RTP/AVP"
@@ -213,10 +219,10 @@ def test_pdml_parser_extracts_only_selected_absolute_frame_offsets():
     rows = parse_pdml_field_offsets(pdml, ["rtp.ssrc", "rtp.seq", "sctp.srcport"])
     assert rows == {
         3: {
-            "rtp.ssrc": {"byte_offset": 46, "byte_length": 4},
-            "rtp.seq": {"byte_offset": 38, "byte_length": 2},
+            "rtp.ssrc": [{"byte_offset": 46, "byte_length": 4}],
+            "rtp.seq": [{"byte_offset": 38, "byte_length": 2}],
         },
-        4: {"sctp.srcport": {"byte_offset": 34, "byte_length": 2}},
+        4: {"sctp.srcport": [{"byte_offset": 34, "byte_length": 2}]},
     }
 
 
@@ -245,35 +251,107 @@ def test_local_field_offsets_require_confirmed_media_and_protocol_context():
     rows = local_field_offsets(local)
     assert rows == {
         3: {
-            "rtp.ssrc": {"byte_offset": 46, "byte_length": 4},
-            "rtp.seq": {"byte_offset": 38, "byte_length": 2},
+            "rtp.ssrc": [{"byte_offset": 46, "byte_length": 4}],
+            "rtp.seq": [{"byte_offset": 38, "byte_length": 2}],
         }
     }
 
 
+
+def test_pdml_parser_preserves_repeated_fields_in_occurrence_order():
+    pdml = """<pdml><packet>
+      <proto name="frame"><field name="frame.number" show="7"/></proto>
+      <proto name="sdp">
+        <field name="sdp.media" show="audio 40000 RTP/AVP 0" pos="90" size="22"/>
+        <field name="sdp.media" show="video 41000 RTP/AVP 96" pos="150" size="24"/>
+      </proto>
+    </packet></pdml>"""
+    rows = parse_pdml_field_offsets(pdml, ["sdp.media"])
+    assert rows == {
+        7: {"sdp.media": [
+            {"byte_offset": 90, "byte_length": 22},
+            {"byte_offset": 150, "byte_length": 24},
+        ]}
+    }
+
+
+def test_local_sip_sdp_offsets_keep_repeated_headers_and_message_context():
+    local = {
+        8: {
+            "application": {
+                "protocol": "SIP",
+                "message": {
+                    "message_type": "request",
+                    "sdp": {"media": [{}, {}]},
+                },
+            },
+            "fields": [
+                {"name": "SIP Start Line", "byte_offset": 42, "bit_offset": 336, "bit_length": 144},
+                {"name": "SIP via", "byte_offset": 80, "bit_offset": 640, "bit_length": 144},
+                {"name": "SIP via", "byte_offset": 96, "bit_offset": 768, "bit_length": 144},
+                {"name": "SIP from", "byte_offset": 112, "bit_offset": 896, "bit_length": 160},
+                {"name": "SDP Origin", "byte_offset": 240, "bit_offset": 1920, "bit_length": 160},
+                {"name": "SDP Media", "byte_offset": 300, "bit_offset": 2400, "bit_length": 160},
+                {"name": "SDP Media", "byte_offset": 350, "bit_offset": 2800, "bit_length": 160},
+            ],
+        },
+        9: {
+            "application": {
+                "protocol": "SIP",
+                "message": {"message_type": "response", "sdp": None},
+            },
+            "fields": [
+                {"name": "SIP Start Line", "byte_offset": 50, "bit_offset": 400, "bit_length": 96},
+            ],
+        },
+    }
+    rows = local_field_offsets(local)
+    assert rows[8]["sip.Request-Line"] == [{"byte_offset": 42, "byte_length": 18}]
+    assert rows[8]["sip.Via"] == [
+        {"byte_offset": 80, "byte_length": 18},
+        {"byte_offset": 96, "byte_length": 18},
+    ]
+    assert rows[8]["sip.From"] == [{"byte_offset": 112, "byte_length": 20}]
+    assert rows[8]["sdp.owner"] == [{"byte_offset": 240, "byte_length": 20}]
+    assert rows[8]["sdp.media"] == [
+        {"byte_offset": 300, "byte_length": 20},
+        {"byte_offset": 350, "byte_length": 20},
+    ]
+    assert rows[9]["sip.Status-Line"] == [{"byte_offset": 50, "byte_length": 12}]
+
 def test_field_offset_comparison_detects_missing_and_different_positions():
     local = {
-        1: {"rtp.ssrc": {"byte_offset": 46, "byte_length": 4}},
-        2: {"rtp.ssrc": {"byte_offset": 50, "byte_length": 4}},
+        1: {"rtp.ssrc": [{"byte_offset": 46, "byte_length": 4}]},
+        2: {"rtp.ssrc": [
+            {"byte_offset": 50, "byte_length": 4},
+            {"byte_offset": 54, "byte_length": 4},
+        ]},
     }
     tshark = {
-        1: {"rtp.ssrc": {"byte_offset": 46, "byte_length": 4}},
-        2: {"rtp.ssrc": {"byte_offset": 49, "byte_length": 4}},
-        3: {"rtp.ssrc": {"byte_offset": 52, "byte_length": 4}},
+        1: {"rtp.ssrc": [{"byte_offset": 46, "byte_length": 4}]},
+        2: {"rtp.ssrc": [
+            {"byte_offset": 49, "byte_length": 4},
+            {"byte_offset": 54, "byte_length": 4},
+        ]},
+        3: {"rtp.ssrc": [{"byte_offset": 52, "byte_length": 4}]},
     }
     result = compare_field_offsets(local, tshark, ["rtp.ssrc"])["rtp.ssrc"]
     assert result["netparse_field_frames"] == 2
     assert result["tshark_field_frames"] == 3
     assert result["difference_count"] == 2
+    assert result["netparse_field_occurrences"] == 3
+    assert result["tshark_field_occurrences"] == 3
     assert result["differences"] == [
         {
             "frame": 2,
+            "occurrence": 1,
             "netparse": {"byte_offset": 50, "byte_length": 4},
             "tshark": {"byte_offset": 49, "byte_length": 4},
             "difference_kind": "offset_or_width_mismatch",
         },
         {
             "frame": 3,
+            "occurrence": 1,
             "netparse": None,
             "tshark": {"byte_offset": 52, "byte_length": 4},
             "difference_kind": "tshark_only",
