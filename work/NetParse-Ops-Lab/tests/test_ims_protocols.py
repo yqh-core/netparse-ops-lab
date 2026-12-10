@@ -3397,3 +3397,79 @@ def test_sip_422_min_se_below_rfc_4028_floor_is_reported():
     assert finding["metrics"]["response_min_se_seconds"] == 60
     assert finding["metrics"]["required_min_se_seconds"] == 90
 
+
+
+def test_sip_session_timer_pre_dialog_422_to_tag_does_not_leak_min_se_into_established_dialog():
+    call_id = "sip-session-timer-pre-dialog-min-se-reset"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+
+    initial = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-pre-dialog-422",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Supported: timer", "Session-Expires: 60",
+    ])
+    initial_422_with_tag = _sip("SIP/2.0 422 Session Interval Too Small", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-pre-dialog-422",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE", "Min-SE: 200",
+    ])
+    retry_initial = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-pre-dialog-retry",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 2 INVITE",
+        "Supported: timer", "Min-SE: 200", "Session-Expires: 240",
+    ])
+    accepted_initial = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-pre-dialog-retry",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 INVITE",
+        "Session-Expires: 240;refresher=uac",
+    ])
+    ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-pre-dialog-ack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 ACK",
+    ])
+    update = _sip("UPDATE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-dialog-update-422",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 3 UPDATE",
+        "Session-Expires: 240;refresher=uac",
+    ])
+    update_422 = _sip("SIP/2.0 422 Session Interval Too Small", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-dialog-update-422",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 3 UPDATE",
+        "Min-SE: 120",
+    ])
+    retry_update = _sip("UPDATE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-dialog-update-retry",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 4 UPDATE",
+        "Min-SE: 120", "Session-Expires: 240;refresher=uac",
+    ])
+    accepted_update = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-dialog-update-retry",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 4 UPDATE",
+        "Session-Expires: 240;refresher=uac",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, initial),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, initial_422_with_tag),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, retry_initial),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, accepted_initial),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, update),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, update_422),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, retry_update),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, accepted_update),
+    ]))["communication_analysis"]
+
+    warnings = [
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM"
+    ]
+    assert not warnings
+    observed = [
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_SIP_SESSION_TIMER_422_OBSERVED"
+    ]
+    assert any(item["evidence"] == [6, 7, 8, 9] for item in observed)
+
+

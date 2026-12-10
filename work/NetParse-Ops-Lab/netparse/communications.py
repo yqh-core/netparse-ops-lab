@@ -2884,6 +2884,18 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     continue
                 method = ((message.get("cseq") or {}).get("method") or message.get("method"))
                 if message.get("message_type") == "response" and message.get("status_code") == 422:
+                    # A response To-tag alone does not prove that the request
+                    # established a Dialog. Initial INVITE 422 responses may
+                    # carry a To-tag but remain in the pre-Dialog Call-ID scope.
+                    response_transaction = transactions_by_key.get(transaction_key(message), [])
+                    established_dialog_request = any(
+                        item.get("message_type") == "request"
+                        and item.get("from_tag") and item.get("to_tag")
+                        and tuple(sorted((str(item.get("from_tag")), str(item.get("to_tag"))))) == context[2]
+                        for item in response_transaction
+                    )
+                    if not established_dialog_request:
+                        continue
                     value = message.get("min_se_seconds")
                     if value is not None:
                         minimums.append(int(value))
