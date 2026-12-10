@@ -1687,6 +1687,20 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         })
     registrations.sort(key=lambda item: (item["request_frames"][0] if item["request_frames"] else 10**18))
 
+    sdp_evidence_by_frame: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for negotiation in sdp_negotiations:
+        common_evidence = {
+            "negotiation_id": negotiation["negotiation_id"],
+            "exchange_type": negotiation.get("exchange_type"),
+            "early_media": bool(negotiation.get("early_media")),
+        }
+        sdp_evidence_by_frame[negotiation["offer_frame"]].append({
+            **common_evidence, "role": "offer",
+        })
+        sdp_evidence_by_frame[negotiation["answer_frame"]].append({
+            **common_evidence, "role": "answer",
+        })
+
     calls = []
     for call_id, group in calls_by_id.items():
         group.sort(key=lambda item: (item["timestamp"], item["frame"]))
@@ -1773,6 +1787,28 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 key=lambda item: (item["timestamp"], item["frame"]),
             )
 
+            dialog_media_contracts = [
+                contract for contract in effective_media_contracts
+                if contract.get("call_id") == call_id
+                and tuple(contract.get("dialog_tags", [])) == (tag_a, tag_b)
+            ]
+            early_media_contracts = [
+                contract for contract in dialog_media_contracts
+                if contract.get("early_media")
+            ]
+            early_media_summary = {
+                "state": (
+                    "early_media_active" if any(item.get("active") for item in early_media_contracts)
+                    else ("early_media_negotiated_inactive" if early_media_contracts else "not_observed")
+                ),
+                "offer_frames": sorted({item["offer_frame"] for item in early_media_contracts}),
+                "answer_frames": sorted({item["answer_frame"] for item in early_media_contracts}),
+                "media_contract_count": len(early_media_contracts),
+                "active_media_contract_count": sum(1 for item in early_media_contracts if item.get("active")),
+                "effective_from": min(
+                    (item["effective_from"] for item in early_media_contracts), default=None
+                ),
+            }
             reliable_provisionals = [
                 m for m in dialog_messages
                 if m.get("message_type") == "response"
@@ -1823,6 +1859,17 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     prack_state = "prack_2xx_observed"
                 else:
                     prack_state = "prack_failure_observed"
+                sdp_prack_negotiation = next(
+                    (
+                        item for item in sdp_negotiations
+                        if item.get("exchange_type") == "delayed_offer_reliable_provisional_prack"
+                        and item.get("offer_frame") == provisional["frame"]
+                        and prack is not None
+                        and item.get("answer_frame") == prack["frame"]
+                    ),
+                    None,
+                )
+                provisional_has_sdp_offer = isinstance(provisional.get("sdp"), dict)
                 prack_results.append({
                     "reliable_response_frame": provisional["frame"],
                     "rseq": provisional.get("rseq"),
@@ -1830,6 +1877,14 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "matching_prack_frame": prack.get("frame") if prack else None,
                     "prack_response_frame": prack_final.get("frame") if prack_final else None,
                     "prack_response_code": prack_final.get("status_code") if prack_final else None,
+                    "sdp_offer_observed": provisional_has_sdp_offer,
+                    "sdp_offer_frame": provisional["frame"] if provisional_has_sdp_offer else None,
+                    "sdp_answer_frame": sdp_prack_negotiation.get("answer_frame") if sdp_prack_negotiation else None,
+                    "sdp_negotiation_id": sdp_prack_negotiation.get("negotiation_id") if sdp_prack_negotiation else None,
+                    "sdp_answer_state": (
+                        "answer_in_prack_observed" if sdp_prack_negotiation
+                        else ("offer_answer_pending" if provisional_has_sdp_offer else "no_sdp_offer")
+                    ),
                     "state": prack_state,
                 })
             unmatched_prack_frames = [
@@ -1852,10 +1907,14 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     direction = "responder_to_initiator"
                 else:
                     direction = "unknown"
+                frame_sdp_evidence = sdp_evidence_by_frame.get(message["frame"], [])
                 timeline.append({
                     "frame": message["frame"],
                     "timestamp": message["timestamp"],
                     "message": _message_label(message),
+                    "sdp_roles": sorted({item["role"] for item in frame_sdp_evidence}),
+                    "sdp_negotiation_ids": sorted({item["negotiation_id"] for item in frame_sdp_evidence}),
+                    "early_media_negotiated": any(item["early_media"] for item in frame_sdp_evidence),
                     "cseq": message.get("cseq"),
                     "from_tag": message.get("from_tag"),
                     "to_tag": message.get("to_tag"),
@@ -1879,6 +1938,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "initial_invite_frame": root.get("frame") if root else None,
                 "message_count": len(dialog_messages),
                 "state": _dialog_state(dialog_messages),
+                "early_media": early_media_summary,
                 "first_frame": min((m["frame"] for m in dialog_messages), default=None),
                 "last_frame": max((m["frame"] for m in dialog_messages), default=None),
                 "provisional_response_codes": [
@@ -1917,6 +1977,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "reliable": "100rel" in str(((m.get("headers") or {}).get("require") or "")).lower(),
                     "rseq": m.get("rseq"),
                     "sdp_observed": isinstance(m.get("sdp"), dict),
+                    "sdp_roles": sorted({
+                        item["role"] for item in sdp_evidence_by_frame.get(m["frame"], [])
+                    }),
+                    "early_media_negotiated": any(
+                        item["early_media"] for item in sdp_evidence_by_frame.get(m["frame"], [])
+                    ),
                 }
                 for m in group
                 if m.get("message_type") == "response"
@@ -1926,6 +1992,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 {"frame": m["frame"], "timestamp": m["timestamp"], "message": _message_label(m),
                  "cseq": m.get("cseq"), "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag"),
                  "via_branch": m.get("via_branch"), "rseq": m.get("rseq"), "rack": m.get("rack"),
+                 "sdp_roles": sorted({
+                     item["role"] for item in sdp_evidence_by_frame.get(m["frame"], [])
+                 }),
+                 "early_media_negotiated": any(
+                     item["early_media"] for item in sdp_evidence_by_frame.get(m["frame"], [])
+                 ),
                  "reliable_100rel": (
                      m.get("message_type") == "response"
                      and _header_has_token(m, "require", "100rel")
