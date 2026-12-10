@@ -9,6 +9,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+# Direct execution sets sys.path[0] to the tools directory, not its parent.
+# Add the application root so this CLI works from a clean Windows checkout.
+APP_ROOT = Path(__file__).resolve().parents[1]
+if str(APP_ROOT) not in sys.path:
+    sys.path.insert(0, str(APP_ROOT))
+
 from netparse.service import analyze_capture
 
 
