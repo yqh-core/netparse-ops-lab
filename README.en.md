@@ -6,15 +6,15 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 
 ## Current status — 2026-12-11
 
-- **Product baseline:** v0.3.1 local Preview; no production release is claimed.
-- **Current work package:** DISPATCH-IMS-D1. See [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and the [2026-12-11 evidence refresh](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md).
-- **Mature-tool evidence:** sngrep 1.10.0 offline SIP ladder/Dialog comparison is merged. PR #43 has a successful VoIPmonitor Sniffer 2026.11.0 offline runtime comparison and TShark 5.0.0 synthetic oracle.
-- **PR #43:** latest corrected head is 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894. Python 3.10–3.13, Project Integrity, TShark oracle and VoIPmonitor runtime checks passed; the 10 MiB TCP benchmark run 48589677432 was still running at the last readback. The PR remains OPEN and is not merged.
-- **VoIPmonitor result boundary:** the 37-frame synthetic corpus produced 4 CDR rows, 0 connected calls, 1 RTP stream and 1 RTCP nonzero row. It does not validate connected-duration semantics or field-PCAP parity.
-- **HOMER:** HEP ingest/query runtime comparison is still open; HOMER is an observation platform, not a raw-PCAP dissector.
+- **Product baseline:** v0.3.1 local Preview; no production release is claimed. The product and execution baseline is [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md); latest D1-B handoff is [docs/42](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md).
+- **Merged foundation:** TCP/PCAP shared pipeline, IMS multi-protocol POC, sngrep offline SIP ladder comparison and PR #46 connected-audio-media synthetic scenario.
+- **Connected media evidence:** D1-B combined corpus is 248 frames; the new answered-call scenario is 211 frames with 200 bidirectional PCMU RTP packets and 4 RTCP datagrams. VoIPmonitor reported 1 connected CDR with 4.0 seconds. Synthetic evidence only; it does not prove endpoint playback.
+- **HOMER HEP comparison:** PR #48's previous exact head b33173e9 passed the real HOMER 11.0.367 + heplify 2.1.2 path: 7 SIP call rows, 1 INVITE 200 row, 2 BYE-related rows, 4 REGISTER rows and 6 RTCP rows. A later change only improves transient SQL retry telemetry; all checks must be read again on current exact head b01a3f7a.
+- **Current PR:** [PR #48](https://github.com/yqh-core/netparse-ops-lab/pull/48), latest recorded head b01a3f7a027f64bf9051e5cdcd6304249f2dcfb4.
+- **Tool roles:** TShark for selected field/offset oracle; sngrep for SIP call flow; VoIPmonitor for CDR/RTP/RTCP quality semantics; HOMER for HEP multi-observation ingest/query; heplify for PCAP-to-HEP replay. HOMER/heplify are not default NetParse runtime dependencies.
 - **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked.
-- **D1-C:** production decoder is NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancellation/cleanup and fallback gates.
-- **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
+- **D1-C:** production decoder remains NOT_SELECTED pending license, platform, privacy, performance, cancellation and fallback gates.
+- **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-only; field-confirmed = 0 and production-verified = 0.
 - **Capture safety:** do not commit original captures containing SIP authentication material, cleartext SNMP communities, real identities, sensitive AVPs or audio to public GitHub, CI artifacts or ordinary logs.
 
 ## Wired-dispatch architecture and handoff
