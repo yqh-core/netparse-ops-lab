@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "catalog_id": "wired_dispatch_ims",
-  "catalog_version": "1.3.0",
+  "catalog_version": "1.4.0",
   "updated_at": "2026-12-10",
-  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation.",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation.",
   "impact_model": {
     "business_severity": [
       "critical",
@@ -367,11 +367,15 @@
       "diagnostic_codes": [
         "IMS_SIP_SESSION_TIMER_422_OBSERVED",
         "IMS_SIP_SESSION_TIMER_422_MIN_SE_MISSING",
-        "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM"
+        "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM",
+        "IMS_SIP_SESSION_TIMER_MIN_SE_BELOW_90",
+        "IMS_SIP_SESSION_TIMER_422_MIN_SE_INVALID",
+        "IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_MISSING",
+        "IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_INVALID"
       ],
       "code_prefixes": [],
-      "symptom": "An INVITE or UPDATE session refresh request receives 422 Session Interval Too Small; the response Min-SE and any next-CSeq retry may be inspected.",
-      "applicability": "Only matched INVITE/UPDATE transactions with a captured Session-Expires request value and a matching 422 response are considered. Min-SE is read from the 422 response; a retry is linked only when Call-ID, From/To identity, method and next CSeq match. This rule does not infer call failure from 422.",
+      "symptom": "An INVITE or UPDATE session refresh request receives 422 Session Interval Too Small; the required Min-SE, any next-CSeq retry and the largest known minimum for the applicable Call-ID/Dialog may be inspected.",
+      "applicability": "Only matched INVITE/UPDATE transactions with a captured Session-Expires request value and a matching 422 response are considered. A 422 must carry Min-SE >=90 seconds. If a retry is captured, it must carry Min-SE; before a Dialog exists the required value is the largest prior 422 Min-SE for that Call-ID, and after establishment it is the largest prior 422 Min-SE or session-refresh-request Min-SE for that Dialog. A 422 is not treated as call failure by itself.",
       "evidence_requirements": [
         "Original request frame, Call-ID, method, CSeq, directional Dialog tags and Session-Expires",
         "Matching 422 response frame and Min-SE header",
@@ -379,16 +383,18 @@
         "Retry transaction final response frame/code when observed"
       ],
       "next_checks": [
-        "Verify that the matching 422 response contains Min-SE and compare it with the original Session-Expires value",
-        "Inspect the next same-Call-ID/From/To request with incremented CSeq and confirm its Min-SE and Session-Expires are at least the advertised minimum",
-        "Check the retry transaction's final response and accepted Session-Expires/refresher values",
-        "Consider larger Min-SE constraints from other proxies or the established Dialog; do not infer a fixed retry delay"
+        "Verify the matching 422 response contains Min-SE and that the value is at least 90 seconds.",
+        "Inspect the next same-Call-ID/From/To request with CSeq incremented by one; when a retry is present, verify it carries Min-SE.",
+        "Compare the retry Min-SE with the largest prior 422 Min-SE for the pre-Dialog Call-ID, or the largest prior 422/session-refresh Min-SE for the established Dialog.",
+        "Check the retry Session-Expires and final response; verify the 2xx Session-Expires/refresher when observed.",
+        "Do not infer a fixed retry delay or session expiry time without endpoint/dialog evidence."
       ],
       "false_positive_limits": [
-        "A 422 is a valid session-timer negotiation response, not proof of call failure or media interruption",
-        "A retry may be outside the capture window or visible only at another signaling observation point",
-        "Other proxies or an established Dialog may impose a larger Min-SE than the one response being inspected",
-        "The current POC does not certify session expiration timers or prove that periodic refresh requests arrive before expiration"
+        "A 422 is a valid session-timer negotiation response, not proof of call failure or media interruption.",
+        "The UAC MAY retry after 422; no retry in this capture window is not by itself a protocol violation.",
+        "A retry may be outside the capture window or visible only at another signaling observation point.",
+        "Only earlier Min-SE values visible in this capture are available; other proxies may impose an unseen larger value.",
+        "The current POC does not certify session expiration timers or prove periodic refresh arrival before expiration."
       ],
       "standards": [
         "RFC 4028 §§5–7.4",

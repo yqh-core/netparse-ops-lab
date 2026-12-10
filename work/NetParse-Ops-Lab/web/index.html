@@ -137,16 +137,72 @@ function communicationFindingText(finding){
     caveats:['This conclusion requires a complete visible SIP response header; capture truncation should lower confidence.']
    }
   },
+  IMS_SIP_SESSION_TIMER_422_MIN_SE_INVALID:{
+   zh:{
+    title:'SIP 422 响应的 Min-SE 无法解析',
+    detail:'匹配的 422 响应包含 Min-SE 头，但其 delta-seconds 值无法解析。',
+    recommendation:'检查原始 Min-SE 字段、重复头及 SIP 头部完整性。',
+    caveats:['报文截断或重复/冲突头可能影响解析；需要回到证据帧确认。']
+   },
+   en:{
+    title:'Min-SE in the SIP 422 response could not be parsed',
+    detail:'The matching 422 response contains a Min-SE header, but its delta-seconds value could not be parsed.',
+    recommendation:'Inspect the raw Min-SE field, duplicate headers and SIP header completeness.',
+    caveats:['Truncation or duplicate/conflicting headers may affect parsing; inspect the source frame.']
+   }
+  },
+  IMS_SIP_SESSION_TIMER_MIN_SE_BELOW_90:{
+   zh:{
+    title:'SIP Min-SE 低于 RFC 4028 的 90 秒下限',
+    detail:'匹配的 422 响应携带的 Min-SE 小于 90 秒。RFC 4028 规定请求和响应中的 Min-SE 均不得低于 90 秒。',
+    recommendation:'核对完整 422 响应与 Min-SE 原始字段，并检查重复头、异常编码或报文截断。',
+    caveats:['结论仅针对当前可见的 422 响应字段；不要据此推断实际会话已建立或已经中断。']
+   },
+   en:{
+    title:'SIP Min-SE is below the RFC 4028 90-second floor',
+    detail:'The matching 422 response carried a Min-SE value below 90 seconds. RFC 4028 does not permit Min-SE values below 90 seconds in requests or responses.',
+    recommendation:'Inspect the complete 422 response and raw Min-SE field; check duplicate headers, malformed encoding and truncation.',
+    caveats:['This finding describes the captured 422 field only; it does not establish whether the session was accepted or interrupted.']
+   }
+  },
+  IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_MISSING:{
+   zh:{
+    title:'422 后的重试请求缺少 Min-SE',
+    detail:'抓包中观察到 422 之后的下一 CSeq 重试，但重试请求未包含 Min-SE。RFC 4028 要求这种重试携带 Min-SE。',
+    recommendation:'检查重试请求的完整 SIP 头、Call-ID、From/To 和 CSeq；确认报文未被截断，并核对 Min-SE 是否按此前适用的最大值设置。',
+    caveats:['若当前观察点只看到请求片段或方向不完整，应先核对重组结果，避免把未捕获字段判成缺失。']
+   },
+   en:{
+    title:'Retry after 422 is missing Min-SE',
+    detail:'A next-CSeq retry was observed after 422, but the retry request did not contain Min-SE. RFC 4028 requires Min-SE on this retry.',
+    recommendation:'Inspect the complete retry headers, Call-ID, From/To and CSeq; confirm the message is not truncated and compare Min-SE with the largest previously applicable value.',
+    caveats:['If only a partial request or one direction is visible, verify reassembly and capture completeness before calling the header missing.']
+   }
+  },
+  IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_INVALID:{
+   zh:{
+    title:'422 后重试请求的 Min-SE 无法解析',
+    detail:'重试请求带有 Min-SE 头，但其 delta-seconds 值无法按协议解析。',
+    recommendation:'检查 Min-SE 原始字段、重复头、参数格式与 SIP 头部完整性。',
+    caveats:['报文截断或重复/冲突头可能影响解析；需要回到证据帧确认。']
+   },
+   en:{
+    title:'Min-SE in the 422 retry could not be parsed',
+    detail:'The retry contains a Min-SE header, but its delta-seconds value could not be parsed.',
+    recommendation:'Inspect the raw Min-SE field, duplicate headers, parameter syntax and SIP header completeness.',
+    caveats:['Truncation or duplicate/conflicting headers may affect parsing; inspect the source frame.']
+   }
+  },
   IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM:{
    zh:{
     title:'SIP 会话定时器重试值仍低于对端下限',
-    detail:'422 给出的 Min-SE 高于后续新 CSeq 重试中的 Session-Expires 或 Min-SE。',
+    detail:'当前 Call-ID 或 Dialog 已观察到的最大 Min-SE 高于后续新 CSeq 重试中的 Min-SE 或 Session-Expires。',
     recommendation:'核对该 Dialog / Call-ID 已收到的最大 Min-SE，确认重试中的两个定时器字段均满足要求，再检查重试最终响应。',
     caveats:['其他代理可能要求更大的 Min-SE；当前诊断只比较本次抓包中对应 422 的值。']
    },
    en:{
     title:'SIP session timer retry remains below the advertised minimum',
-    detail:'The Min-SE advertised by 422 is greater than the Session-Expires or Min-SE in the next-CSeq retry.',
+    detail:'The largest applicable Min-SE known before the retry is greater than the retry's Min-SE or Session-Expires value.',
     recommendation:'Check the largest Min-SE observed for this Dialog / Call-ID, verify both timer fields in the retry, then inspect its final response.',
     caveats:['Another proxy may require a larger Min-SE; this diagnostic compares only the matching 422 observed in this capture.']
    }

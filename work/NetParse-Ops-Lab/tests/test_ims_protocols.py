@@ -1475,7 +1475,7 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
         if item["code"] == "IMS_REGISTER_NOT_CONFIRMED"
     )
     assert registration_finding["rule_id"] == "SIP-REG-001"
-    assert registration_finding["knowledge"]["catalog_version"] == "1.3.0"
+    assert registration_finding["knowledge"]["catalog_version"] == "1.4.0"
     assert registration_finding["knowledge"]["status"] == "active"
     assert registration_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
@@ -1696,7 +1696,7 @@ def test_ims_knowledge_catalog_has_sixteen_unique_versioned_rules_and_clear_acti
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.3.0"
+    assert catalog["catalog_version"] == "1.4.0"
     assert len(rules) == 16
     assert len(set(identifiers)) == len(identifiers)
     assert all(rule["version"] == 1 for rule in rules)
@@ -3042,7 +3042,7 @@ def test_reinvite_491_glare_does_not_replace_the_last_accepted_sdp_contract():
     assert finding["severity"] == "info"
     assert finding["evidence"] == [4, 5]
     assert finding["knowledge"]["rule_id"] == "SDP-OA-001"
-    assert finding["knowledge"]["catalog_version"] == "1.3.0"
+    assert finding["knowledge"]["catalog_version"] == "1.4.0"
 
 
 def test_update_491_glare_is_correlated_to_its_own_cseq_and_dialog_without_creating_media():
@@ -3173,7 +3173,7 @@ def test_sip_session_timer_422_min_se_retry_is_linked_by_call_id_method_cseq_and
     assert record_finding["severity"] == "info"
     assert record_finding["evidence"] == [1, 2, 3, 4]
     assert record_finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
-    assert record_finding["knowledge"]["catalog_version"] == "1.3.0"
+    assert record_finding["knowledge"]["catalog_version"] == "1.4.0"
     assert "Session-Expires" in record_finding["detail"]
     assert communication["sip"]["transactions"][0]["final_response_code"] == 422
 
@@ -3283,3 +3283,117 @@ def test_491_glare_response_with_reversed_dialog_tags_is_not_correlated():
         item["code"] for item in communication["diagnostics"]
     }
     assert communication["sdp"]["effective_media_contract_count"] == 0
+
+
+def test_sip_session_timer_retry_uses_largest_prior_422_min_se_for_initial_call_id():
+    call_id = "sip-session-timer-multiple-422"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_header = "To: <sip:callee@example.invalid>"
+
+    invite_1 = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-multi-422-1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Supported: timer", "Session-Expires: 60",
+    ])
+    response_422_120 = _sip("SIP/2.0 422 Session Interval Too Small", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-multi-422-1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 INVITE", "Min-SE: 120",
+    ])
+    invite_2 = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-multi-422-2",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 2 INVITE",
+        "Supported: timer", "Min-SE: 120", "Session-Expires: 180",
+    ])
+    response_422_180 = _sip("SIP/2.0 422 Session Interval Too Small", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-multi-422-2",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 2 INVITE", "Min-SE: 180",
+    ])
+    invite_3_too_low = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-multi-422-3",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 3 INVITE",
+        "Supported: timer", "Min-SE: 150", "Session-Expires: 180",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_1),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response_422_120),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_2),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response_422_180),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_3_too_low),
+    ]))["communication_analysis"]
+
+    finding = next(item for item in communication["diagnostics"]
+                   if item["code"] == "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM")
+    assert finding["severity"] == "warning"
+    assert finding["evidence"] == [4, 5]
+    assert finding["metrics"]["response_min_se_seconds"] == 180
+    assert finding["metrics"]["required_min_se_seconds"] == 180
+    assert finding["metrics"]["retry_min_se_seconds"] == 150
+    assert finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
+    assert finding["knowledge"]["catalog_version"] == "1.4.0"
+
+
+def test_sip_session_timer_retry_after_422_must_include_min_se_header():
+    call_id = "sip-session-timer-retry-missing-min-se"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_header = "To: <sip:callee@example.invalid>;tag=callee"
+    first_branch = "z9hG4bK-retry-missing-min-se-1"
+    retry_branch = "z9hG4bK-retry-missing-min-se-2"
+
+    request = _sip("UPDATE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={first_branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 UPDATE",
+        "Session-Expires: 300;refresher=uac",
+    ])
+    rejected = _sip("SIP/2.0 422 Session Interval Too Small", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={first_branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 UPDATE", "Min-SE: 120",
+    ])
+    retry_without_min_se = _sip("UPDATE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={retry_branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 2 UPDATE",
+        "Session-Expires: 300;refresher=uac",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, rejected),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, retry_without_min_se),
+    ]))["communication_analysis"]
+
+    finding = next(item for item in communication["diagnostics"]
+                   if item["code"] == "IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_MISSING")
+    assert finding["severity"] == "warning"
+    assert finding["evidence"] == [1, 2, 3]
+    assert finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
+
+
+def test_sip_422_min_se_below_rfc_4028_floor_is_reported():
+    call_id = "sip-session-timer-min-se-below-90"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_header = "To: <sip:callee@example.invalid>"
+    branch = "z9hG4bK-min-se-below-90"
+
+    request = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Session-Expires: 60",
+    ])
+    rejected = _sip("SIP/2.0 422 Session Interval Too Small", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Min-SE: 60",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, rejected),
+    ]))["communication_analysis"]
+
+    finding = next(item for item in communication["diagnostics"]
+                   if item["code"] == "IMS_SIP_SESSION_TIMER_MIN_SE_BELOW_90")
+    assert finding["severity"] == "warning"
+    assert finding["evidence"] == [1, 2]
+    assert finding["metrics"]["response_min_se_seconds"] == 60
+    assert finding["metrics"]["required_min_se_seconds"] == 90
+

@@ -2859,6 +2859,64 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
 
     communication_diagnostics = []
     session_timer_422_records: list[dict[str, Any]] = []
+
+    def session_timer_context(message: dict[str, Any]) -> tuple[Any, ...]:
+        call_id = message.get("call_id")
+        from_tag, to_tag = message.get("from_tag"), message.get("to_tag")
+        if from_tag and to_tag:
+            return ("dialog", call_id, tuple(sorted((str(from_tag), str(to_tag)))))
+        return ("initial_invite", call_id)
+
+    def required_min_se_before_422(
+        request: dict[str, Any], response: dict[str, Any], request_method: str
+    ) -> int:
+        """Return RFC 4028's largest applicable minimum known before this retry."""
+        minimums = [90]
+        response_time = (response["timestamp"], response["frame"])
+        context = session_timer_context(request)
+        if context[0] == "dialog":
+            for message in sip_messages:
+                if message.get("call_id") != request.get("call_id"):
+                    continue
+                if session_timer_context(message) != context:
+                    continue
+                if (message["timestamp"], message["frame"]) > response_time:
+                    continue
+                method = ((message.get("cseq") or {}).get("method") or message.get("method"))
+                if message.get("message_type") == "response" and message.get("status_code") == 422:
+                    value = message.get("min_se_seconds")
+                    if value is not None:
+                        minimums.append(int(value))
+                elif message.get("message_type") == "request" and method in {"INVITE", "UPDATE"}:
+                    value = message.get("min_se_seconds")
+                    if value is not None:
+                        minimums.append(int(value))
+        elif request_method == "INVITE":
+            # Before a Dialog exists, RFC 4028 §7.4 uses all 422 Min-SE values
+            # returned for INVITEs with the same Call-ID.
+            for candidate_key, candidate_group in transactions_by_key.items():
+                if candidate_key[0] != request.get("call_id") or candidate_key[4] != "INVITE":
+                    continue
+                candidate_requests = [
+                    item for item in candidate_group
+                    if item.get("message_type") == "request"
+                    and item.get("method") == "INVITE"
+                    and not item.get("to_tag")
+                    and item.get("from_tag") == request.get("from_tag")
+                ]
+                if not candidate_requests:
+                    continue
+                for message in candidate_group:
+                    if (
+                        message.get("message_type") == "response"
+                        and message.get("status_code") == 422
+                        and (message["timestamp"], message["frame"]) <= response_time
+                    ):
+                        value = message.get("min_se_seconds")
+                        if value is not None:
+                            minimums.append(int(value))
+        return max(minimums)
+
     for tx_key, tx_group in transactions_by_key.items():
         tx_group.sort(key=lambda item: (item["timestamp"], item["frame"]))
         requests = [
@@ -2883,6 +2941,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 if request.get("to_tag") and response.get("to_tag") != request.get("to_tag"):
                     continue
                 response_min_se = response.get("min_se_seconds")
+                response_headers = response.get("headers") or {}
+                response_min_values = response_headers.get("min-se")
+                response_min_present = response_min_values is not None
+                response_min_duplicate = isinstance(response_min_values, list) and len(response_min_values) != 1
+                required_min_se = required_min_se_before_422(request, response, request_method)
                 record: dict[str, Any] = {
                     "call_id": tx_key[0],
                     "method": request_method,
@@ -2894,15 +2957,25 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "request_session_expires_seconds": request.get("session_expires_seconds"),
                     "request_session_expires_refresher": request.get("session_expires_refresher"),
                     "response_min_se_seconds": response_min_se,
+                    "required_min_se_seconds": required_min_se,
                     "retry_frame": None,
                     "retry_cseq_number": None,
                     "retry_session_expires_seconds": None,
                     "retry_min_se_seconds": None,
+                    "retry_min_se_present": None,
                     "retry_response_frame": None,
                     "retry_response_code": None,
                 }
-                if response_min_se is None:
+                if not response_min_present:
                     record["state"] = "422_missing_min_se"
+                    session_timer_422_records.append(record)
+                    continue
+                if response_min_duplicate or response_min_se is None:
+                    record["state"] = "422_invalid_min_se"
+                    session_timer_422_records.append(record)
+                    continue
+                if response_min_se < 90:
+                    record["state"] = "422_min_se_below_90"
                     session_timer_422_records.append(record)
                     continue
 
@@ -2926,6 +2999,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     record["retry_cseq_number"] = (retry.get("cseq") or {}).get("number")
                     record["retry_session_expires_seconds"] = retry.get("session_expires_seconds")
                     record["retry_min_se_seconds"] = retry.get("min_se_seconds")
+                    retry_headers = retry.get("headers") or {}
+                    retry_min_values = retry_headers.get("min-se")
+                    record["retry_min_se_present"] = retry_min_values is not None
+                    retry_min_duplicate = isinstance(retry_min_values, list) and len(retry_min_values) != 1
                     retry_tx = transactions_by_key.get(transaction_key(retry), [])
                     retry_responses = [
                         item for item in retry_tx
@@ -2940,11 +3017,18 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         )
                         record["retry_response_frame"] = retry_final["frame"]
                         record["retry_response_code"] = retry_final.get("status_code")
+
                     retry_session_expires = retry.get("session_expires_seconds")
                     retry_min_se = retry.get("min_se_seconds")
-                    if retry_session_expires is None or retry_min_se is None:
+                    if not record["retry_min_se_present"]:
+                        record["state"] = "retry_min_se_missing"
+                    elif retry_min_duplicate or retry_min_se is None:
+                        record["state"] = "retry_min_se_invalid"
+                    elif retry_min_se < required_min_se:
+                        record["state"] = "retry_below_required_minimum"
+                    elif retry_session_expires is None:
                         record["state"] = "retry_timer_fields_not_observed"
-                    elif retry_session_expires < response_min_se or retry_min_se < response_min_se:
+                    elif retry_session_expires < required_min_se:
                         record["state"] = "retry_below_required_minimum"
                     else:
                         record["state"] = "retry_meets_observed_minimum"
@@ -2957,23 +3041,51 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             severity = "warning"
             detail = (
                 "A matching SIP 422 Session Interval Too Small response was observed, but the required Min-SE "
-                "header was not parsed from that response."
+                "header was not present in the parsed response headers."
             )
             recommendation = "Inspect the complete 422 response bytes and verify that Min-SE is present as required by RFC 4028; check SIP framing, header truncation and duplicate/conflicting headers before attributing a peer defect."
+        elif state == "422_invalid_min_se":
+            code = "IMS_SIP_SESSION_TIMER_422_MIN_SE_INVALID"
+            severity = "warning"
+            detail = "The matching 422 response contained a Min-SE header, but its delta-seconds value could not be parsed or the header was duplicated."
+            recommendation = "Inspect the raw Min-SE field, duplicate headers and SIP framing before attributing the invalid value to the peer."
+        elif state == "422_min_se_below_90":
+            code = "IMS_SIP_SESSION_TIMER_MIN_SE_BELOW_90"
+            severity = "warning"
+            detail = (
+                f"The matching 422 response carried Min-SE {timer_record.get('response_min_se_seconds')} seconds. "
+                "RFC 4028 requires Min-SE values in requests and responses to be at least 90 seconds."
+            )
+            recommendation = "Verify the complete 422 response and Min-SE value; check for malformed or duplicate Min-SE headers before attributing the value to the peer."
+        elif state == "retry_min_se_missing":
+            code = "IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_MISSING"
+            severity = "warning"
+            detail = (
+                "A next-CSeq retry was observed after the 422 response, but the retry request did not contain "
+                "the Min-SE header required by RFC 4028 §7.4."
+            )
+            recommendation = "Verify the retry is the same Call-ID/From/To and method with the next CSeq, then inspect the complete header block. A truncated or partial request may hide Min-SE."
+        elif state == "retry_min_se_invalid":
+            code = "IMS_SIP_SESSION_TIMER_RETRY_MIN_SE_INVALID"
+            severity = "warning"
+            detail = (
+                "A Min-SE header was present in the next-CSeq retry, but its delta-seconds value could not be parsed or the header was duplicated."
+            )
+            recommendation = "Inspect the Min-SE raw field, duplicate headers and framing before attributing the invalid value to the peer."
         elif state == "retry_below_required_minimum":
             code = "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM"
             severity = "warning"
             detail = (
-                f"The 422 advertised Min-SE {timer_record.get('response_min_se_seconds')} seconds, but the next "
-                f"same-Call-ID/CSeq retry used Session-Expires {timer_record.get('retry_session_expires_seconds')} "
-                f"seconds and Min-SE {timer_record.get('retry_min_se_seconds')} seconds."
+                f"The next-CSeq retry used Min-SE {timer_record.get('retry_min_se_seconds')} seconds and "
+                f"Session-Expires {timer_record.get('retry_session_expires_seconds')} seconds; the minimum "
+                f"known before this 422 retry was {timer_record.get('required_min_se_seconds')} seconds."
             )
-            recommendation = "Compare the retry against the largest Min-SE received for this Call-ID/Dialog and verify both the retry Min-SE and Session-Expires values before checking its final response."
+            recommendation = "Compare the retry against the largest Min-SE observed so far for this Call-ID (before a Dialog exists) or for this Dialog (after establishment), and verify the retry Session-Expires and final response."
         elif state == "retry_timer_fields_not_observed":
             code = "IMS_SIP_SESSION_TIMER_422_OBSERVED"
             severity = "info"
-            detail = "A new same-dialog request with the next CSeq was observed after 422, but its Session-Expires or Min-SE value was not available to verify the retry interval."
-            recommendation = "Inspect the complete retry request and its final response. Do not infer that the session timer was accepted from the request alone."
+            detail = "A new same-dialog request with the next CSeq was observed after 422 with a valid Min-SE, but its Session-Expires value was not available to verify the session interval."
+            recommendation = "Inspect the complete retry request and its final response. Session-Expires on an in-dialog refresh is recommended; do not infer session-timer acceptance from the request alone."
         elif state == "retry_meets_observed_minimum":
             code = "IMS_SIP_SESSION_TIMER_422_OBSERVED"
             severity = "info"
@@ -2981,7 +3093,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 f"The request's Session-Expires was {timer_record.get('request_session_expires_seconds')} seconds; "
                 f"the matching 422 advertised Min-SE {timer_record.get('response_min_se_seconds')} seconds. "
                 f"A new CSeq retry used Session-Expires {timer_record.get('retry_session_expires_seconds')} "
-                f"seconds and Min-SE {timer_record.get('retry_min_se_seconds')} seconds."
+                f"seconds and Min-SE {timer_record.get('retry_min_se_seconds')} seconds; the largest "
+                f"minimum observed before the retry was {timer_record.get('required_min_se_seconds')} seconds."
             )
             recommendation = "Verify the retry's matching final response and, when accepted, the Session-Expires value and refresher role in the 2xx response. A 422 followed by a compliant retry is session-timer negotiation, not by itself a media-path fault."
         else:
@@ -3005,7 +3118,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         communication_diagnostics.append({
             "severity": severity,
             "code": code,
-            "confidence": "high" if state in {"422_missing_min_se", "retry_below_required_minimum"} else "medium",
+            "confidence": "high" if state in {
+                "422_missing_min_se", "422_invalid_min_se", "422_min_se_below_90",
+                "retry_min_se_missing", "retry_min_se_invalid", "retry_below_required_minimum",
+            } else "medium",
             "title": "SIP session timer minimum interval negotiation (422)",
             "detail": detail,
             "recommendation": recommendation,
@@ -3014,11 +3130,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "caveats": [
                 "A 422 is a valid SIP session-timer response, not by itself proof that a call failed or media was interrupted.",
                 "A single capture point cannot prove that no retry occurred on another path or outside the capture window.",
-                "The diagnostic compares the captured retry with this 422 Min-SE only; other proxies or the established Dialog may impose a larger minimum."
+                "The required minimum uses 90 seconds plus all earlier applicable Min-SE values observed on this Call-ID or Dialog; later, unseen proxy requirements cannot be inferred."
             ],
             "metrics": {
                 "request_session_expires_seconds": timer_record.get("request_session_expires_seconds"),
                 "response_min_se_seconds": timer_record.get("response_min_se_seconds"),
+                "required_min_se_seconds": timer_record.get("required_min_se_seconds"),
                 "retry_session_expires_seconds": timer_record.get("retry_session_expires_seconds"),
                 "retry_min_se_seconds": timer_record.get("retry_min_se_seconds"),
                 "retry_response_code": timer_record.get("retry_response_code"),
