@@ -1,4 +1,4 @@
-# NetParse Ops Lab — Active Development
+# NetParse Ops Lab — Network & Communications Operations Analysis
 
 Current product baseline: v0.3.1 Preview. Historical release snapshots under src/ remain immutable.
 
@@ -6,13 +6,21 @@ Current product baseline: v0.3.1 Preview. Historical release snapshots under src
 
 Build an integrated network-protocol and PCAP troubleshooting platform from real operator problems and mature open-source capabilities. Research comes first; integration comes before rewriting parsers.
 
-## Current work package: TCP-LIFECYCLE-01 (remaining cleanup and soak)
+## Current work package: DISPATCH-IMS-02 / D1 (IMS decoder POC and oracle parity)
 
-PR #19's offline EOF/FIN/RST evidence slice is merged. The next required work is bounded cleanup, late-packet/tuple-reuse fault injection, safe report/export lifecycle, slow-consumer and soak validation. Latest state: [PROJECT_STATE.json](../../../PROJECT_STATE.json).
+PR #22's field-PCAP evidence and PR #20's Windows local quickstart are merged. PR #23 adds the first SIP/UDP, SDP, RTP/RTCP candidate, SCTP/Diameter complete-DATA decoder and bilingual communication workflow panel. PR #23 is still awaiting exact-head CI and TShark parity; it is not yet a production parser or a merged main capability. Latest state: [PROJECT_STATE.json](../../../PROJECT_STATE.json).
 
 For Windows local preview startup, follow [QUICKSTART_LOCAL_PREVIEW_2026-12-09.md](docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md).
 
-### Historical research baseline: TCP-SCALE-POC-01
+
+
+### Wired dispatch IMS communication POC (PR #23, validation pending)
+
+The feature branch adds a communication_analysis summary for REGISTER challenges/retries, SIP transactions and Dialogs, SDP revisions and media sections, SDP-confirmed RTP/RTCP flows, and Diameter request/answer metadata. The UI keeps the existing TCP workflow and adds a compact communication panel with evidence-frame navigation.
+
+Limitations: SIP over TCP is not integrated with TCP stream reassembly; SCTP DATA fragmentation and Diameter messages spanning chunks are not implemented; RTCP-XR quality blocks are not fully decoded; no TLS/SRTP/IPsec decryption or MOS inference is performed. Raw field PCAPs are excluded from GitHub and CI artifacts. See the root docs/26 contract for the full acceptance boundary.
+
+### Shared TCP foundation and historical research: TCP-SCALE-POC-01
 
 The current evidence-backed slice is a deterministic scale/reassembly POC. The market-research gate remains active: user cases and mature-tool evidence control the scope; do not expand the TCP feature list independently.
 
