@@ -131,3 +131,14 @@
 - SIP/RTP/SDP/3GPP/RFC 标准清单见 docs/23_有线调度IMS通信运维需求与协议清单.md
 
 以上研究用于发现具体用户工作流和工程风险；不把单个 issue 当作市场规模统计，也不把标准覆盖当作已验证需求。
+
+
+## 9. 补充边界：IPv6 SDP、传输配置与组播
+
+| ID | 来源 | 用户/工程问题 | 对工具的意义 | 证据边界 |
+|---|---|---|---|---|
+| IMS-MS-015 | [Asterisk #541](https://github.com/asterisk/asterisk/issues/541)，2024-01-17 | SDP 的 IPv6 o=/c= connection address 被输出成带方括号的地址，部分终端无法解析为 RTP 目的地址，导致媒体无法发送 | SDP IPv4/IPv6 地址必须按语法解析、格式和地址族核验；不能从 SIP signaling 成功推断 media address 可用 | 具体 Asterisk 版本回归报告 |
+| IMS-MS-016 | [Asterisk #293](https://github.com/asterisk/asterisk/issues/293)，2023-09-02 | PJSIP 某个 TLS transport 配置加载失败后，其他 UDP/TCP transport 的 NAT/local_net 行为也受影响，媒体地址错误并出现无音频 | 比较 signaling transport、external signaling address、external media address 和实际 SDP c=；结合配置/日志核验 | 特定 transport 配置/版本报告 |
+| TECH-MS-017 | [Cisco multicast troubleshooting guide](https://www.cisco.com/c/en/us/support/docs/ip/ip-multicast/13726-57.html)，2026-09-23 更新 | 官方网络运维流程将 IGMP、PIM、RPF 和组播路由状态作为组播故障排查要素 | 对组呼/广播场景，建立条件性 IGMP/MLD、VLAN IGMP Snooping、PIM/RPF 证据分支 | 厂商技术指南是技术参考，不是本项目用户需求样本 |
+
+因此，调度业务中“组呼/广播”需先区分单播媒体和 IP 组播媒体；若组播，进一步核验 IGMP/MLD membership、VLAN snooping 和三层组播路由。没有现场 SDP/目的地址/网络证据前，不默认启用此功能，也不把组播协议列入每次点对点通话的必需协议。
