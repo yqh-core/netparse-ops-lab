@@ -88,6 +88,9 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
     sip_messages: list[dict[str, Any]] = []
     rtp_candidates: list[dict[str, Any]] = []
     rtcp_candidates: list[dict[str, Any]] = []
+    diameter_messages: list[dict[str, Any]] = []
+    sctp_packet_count = 0
+    sctp_chunk_counts: Counter[str] = Counter()
 
     for packet in packets:
         app = _packet_application(packet)
@@ -109,8 +112,18 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             rtp_candidates.append({**item, "rtp": app.get("rtp", {})})
         elif protocol == "RTCP":
             rtcp_candidates.append({**item, "rtcp": app.get("rtcp", {})})
+        elif protocol == "SCTP":
+            sctp_packet_count += 1
+            sctp = app.get("sctp", {})
+            for chunk in sctp.get("chunks", []):
+                sctp_chunk_counts[chunk.get("name", "unknown")] += 1
+            for entry in app.get("diameter_messages", []):
+                diameter_messages.append({
+                    **item,
+                    "diameter": entry.get("message", {}),
+                })
 
-    if not sip_messages and not rtp_candidates and not rtcp_candidates:
+    if not sip_messages and not rtp_candidates and not rtcp_candidates and not diameter_messages and not sctp_packet_count:
         return None
 
     sip_messages.sort(key=lambda item: (item["timestamp"], item["frame"]))
@@ -281,6 +294,7 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             })
 
     rtp_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    media_direction_counts: dict[tuple[Any, ...], Counter[tuple[Any, ...]]] = defaultdict(Counter)
     confirmed_rtp = 0
     for item in rtp_candidates:
         rtp = item.get("rtp") or {}
@@ -323,6 +337,10 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 rtp.get("ssrc"), payload_type,
             )
             rtp_groups[key].append(item)
+            matched_key = (matched_section["call_id"], matched_section["media_index"], matched_section["mid"])
+            media_direction_counts[matched_key][(
+                item.get("src_ip"), item.get("src_port"), item.get("dst_ip"), item.get("dst_port")
+            )] += 1
         else:
             item["application"]["confirmed_by_sdp"] = False
             item["application"]["classification"] = "RTP candidate"
@@ -370,11 +388,167 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
         flow = {
             "src_ip": key[0], "src_port": key[1], "dst_ip": key[2], "dst_port": key[3],
             "ssrc": key[4], "payload_type": key[5],
+            "codec": ((group[0].get("application") or {}).get("media_match") or {}).get("codec"),
+            "clock_rate": ((group[0].get("application") or {}).get("media_match") or {}).get("clock_rate"),
+            "media_match": (group[0].get("application") or {}).get("media_match"),
             **_sequence_stats(group),
             "evidence_frames": [item["frame"] for item in group[:32]],
         }
         rtp_flows.append(flow)
     rtp_flows.sort(key=lambda item: (-item["packet_count"], item["src_ip"] or ""))
+
+    # Diameter request/answer correlation uses the hop-by-hop id, command,
+    # application and bidirectional transport endpoints. It does not infer an
+    # IMS subscriber or merge independent SCTP associations.
+    diameter_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for item in diameter_messages:
+        dia = item.get("diameter", {})
+        key = (
+            dia.get("application_id"), dia.get("command_code"), dia.get("hop_by_hop"),
+            tuple(sorted(((item.get("src_ip"), item.get("src_port")),
+                          (item.get("dst_ip"), item.get("dst_port"))))),
+        )
+        diameter_groups[key].append(item)
+    diameter_transactions = []
+    for key, group in diameter_groups.items():
+        requests = [item for item in group if item["diameter"].get("request")]
+        answers = [item for item in group if not item["diameter"].get("request")]
+        sample = group[0]["diameter"]
+        diameter_transactions.append({
+            "application_id": key[0],
+            "command_code": key[1],
+            "command_name": sample.get("command_name"),
+            "hop_by_hop": key[2],
+            "request_frames": [item["frame"] for item in requests],
+            "answer_frames": [item["frame"] for item in answers],
+            "result_codes": [
+                code for item in answers for code in item["diameter"].get("result_codes", [])
+            ],
+            "state": "answered_observed" if answers else (
+                "request_without_answer_in_capture" if requests else "answer_only_in_capture"
+            ),
+            "avp_names": sorted({
+                avp.get("name") for item in group for avp in item["diameter"].get("avps", [])
+            }),
+        })
+    diameter_transactions.sort(key=lambda item: (
+        item["request_frames"][0] if item["request_frames"] else item["answer_frames"][0]
+    ))
+
+    communication_diagnostics = []
+    for registration in registrations:
+        if registration["state"] == "success_observed" and registration["challenge_observed"]:
+            communication_diagnostics.append({
+                "severity": "info", "code": "IMS_REGISTER_AUTH_CHALLENGE_HANDLED",
+                "confidence": "high",
+                "title": "Registration challenge and successful retry observed",
+                "detail": "A 401/407 challenge followed by a later successful REGISTER response was observed. This sequence is not, by itself, a registration failure.",
+                "recommendation": "Check the final REGISTER response and expiry value; avoid raising an alarm solely on the initial challenge.",
+                "standard": "RFC 3261 §§10, 22; 3GPP TS 24.229",
+                "evidence": registration["request_frames"],
+                "caveats": ["Digest values are intentionally not retained or displayed."],
+            })
+        elif registration["state"] != "success_observed":
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_REGISTER_NOT_CONFIRMED",
+                "confidence": "medium",
+                "title": "Successful IMS registration not confirmed in this capture",
+                "detail": "No successful 2xx REGISTER response was correlated with the observed REGISTER request group.",
+                "recommendation": "Check the matching CSeq/Call-ID response, P-CSCF reachability, authentication exchange, expiry and capture point in both directions.",
+                "standard": "RFC 3261 §10; 3GPP TS 24.229",
+                "evidence": registration["request_frames"],
+                "caveats": ["The capture may start late, end early, or omit the response path."],
+            })
+    for call in calls:
+        methods = set(call["request_methods"])
+        if "INVITE" not in methods:
+            continue
+        invite_responses = [
+            m.get("status_code") for m in sip_messages
+            if m.get("call_id") == call["call_id"]
+            and (m.get("cseq") or {}).get("method") == "INVITE"
+            and m.get("message_type") == "response"
+        ]
+        successful_invite = any(code is not None and 200 <= code < 300 for code in invite_responses)
+        failed_invite = any(code is not None and code >= 300 for code in invite_responses)
+        invite_frames = [
+            item["frame"] for item in sip_messages
+            if item.get("call_id") == call["call_id"] and item.get("method") == "INVITE"
+        ]
+        if failed_invite and not successful_invite:
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_CALL_SETUP_REJECTED",
+                "confidence": "high",
+                "title": "INVITE received a final failure response",
+                "detail": "A final response with status code 300 or higher was observed for an INVITE in this Call-ID group.",
+                "recommendation": "Inspect the final SIP response, Reason/Warning headers and the immediately preceding proxy/AS hop.",
+                "standard": "RFC 3261 §21; 3GPP TS 24.229",
+                "evidence": invite_frames + [item["frame"] for item in sip_messages
+                    if item.get("call_id") == call["call_id"]
+                    and (item.get("cseq") or {}).get("method") == "INVITE"
+                    and item.get("status_code", 0) >= 300],
+                "caveats": ["A different forked Dialog may still succeed; Call-ID-level aggregation is not a single-dialog outcome."],
+            })
+        elif not successful_invite:
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_CALL_SETUP_INCOMPLETE",
+                "confidence": "medium",
+                "title": "INVITE success was not observed",
+                "detail": "The capture contains an INVITE but no correlated 2xx INVITE response.",
+                "recommendation": "Check provisional/final responses, routing and application-server processing; capture both signaling directions.",
+                "standard": "RFC 3261 §§13, 21; 3GPP TS 24.229",
+                "evidence": invite_frames,
+                "caveats": ["This can also be caused by an early capture stop or missing network observation point."],
+            })
+        elif "ACK" not in methods:
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_CALL_ACK_NOT_OBSERVED",
+                "confidence": "medium",
+                "title": "ACK after successful INVITE response was not observed",
+                "detail": "A 2xx INVITE response was observed, but no ACK request was present in this Call-ID group.",
+                "recommendation": "Check the UAS/UAC dialog route set, Contact target and return-path visibility.",
+                "standard": "RFC 3261 §13.2.2.4",
+                "evidence": invite_frames,
+                "caveats": ["The ACK may be outside the capture or belong to a different capture segment."],
+            })
+        elif "BYE" not in methods:
+            communication_diagnostics.append({
+                "severity": "info", "code": "IMS_CALL_RELEASE_NOT_OBSERVED",
+                "confidence": "low",
+                "title": "Call release was not observed in this capture",
+                "detail": "No BYE request was captured for this Call-ID group.",
+                "recommendation": "Extend the capture through call release before concluding the call remained active.",
+                "standard": "RFC 3261 §15",
+                "evidence": invite_frames,
+                "caveats": ["Absence of BYE in a bounded capture does not prove that the live call was not released."],
+            })
+
+    active_media = [section for section in media_sections if section.get("rtp_endpoint")]
+    if active_media and confirmed_rtp == 0:
+        communication_diagnostics.append({
+            "severity": "warning", "code": "IMS_MEDIA_RTP_NOT_OBSERVED",
+            "confidence": "medium",
+            "title": "No RTP packet matched the active SDP media endpoints",
+            "detail": "The capture contains active SDP media sections, but no UDP payload was confirmed as RTP by endpoint and payload-type matching.",
+            "recommendation": "Check negotiated c=/m= addresses and ports, media routing/ACL/NAT, capture interfaces, RTP/SRTP profile and whether media was present during the capture.",
+            "standard": "RFC 3264; RFC 3550; 3GPP TS 24.229",
+            "evidence": sorted({section["sdp_frame"] for section in active_media}),
+            "caveats": ["This reports capture visibility only; it does not prove that the media network dropped packets."],
+        })
+    for media_key, directions in media_direction_counts.items():
+        if len(directions) == 1 and sum(directions.values()) >= 3:
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_MEDIA_ONE_DIRECTION_VISIBLE",
+                "confidence": "low",
+                "title": "Only one RTP direction is visible for a media section",
+                "detail": "RTP matched SDP, but the observed packets for this media section travel in only one direction at this capture point.",
+                "recommendation": "Capture both directions at a symmetric TAP/SPAN point and compare endpoint routing/ACL/NAT for the reverse media path.",
+                "standard": "RFC 3550; RFC 3264",
+                "evidence": [item["frame"] for item in rtp_candidates
+                    if (item.get("application") or {}).get("media_match", {}).get("call_id") == media_key[0]
+                    and (item.get("application") or {}).get("media_match", {}).get("media_index") == media_key[1]][:64],
+                "caveats": ["This is a capture-direction observation, not proof of one-way audio at the endpoints."],
+            })
 
     sip_responses = [m for m in sip_messages if m.get("message_type") == "response"]
     sip_requests = [m for m in sip_messages if m.get("message_type") == "request"]
@@ -423,6 +597,21 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 for section in media_sections[:2000]
             ],
         },
+        "sctp": {
+            "packet_count": sctp_packet_count,
+            "chunk_counts": dict(sctp_chunk_counts),
+            "diameter_message_count": len(diameter_messages),
+        },
+        "diameter": {
+            "message_count": len(diameter_messages),
+            "application_counts": dict(Counter(str(item["diameter"].get("application_id")) for item in diameter_messages)),
+            "command_counts": dict(Counter(
+                item["diameter"].get("command_name") or str(item["diameter"].get("command_code"))
+                for item in diameter_messages
+            )),
+            "transactions": diameter_transactions[:2000],
+            "unanswered_request_count": sum(1 for item in diameter_transactions if item["state"] == "request_without_answer_in_capture"),
+        },
         "media": {
             "rtp_candidate_packets": len(rtp_candidates),
             "rtp_confirmed_by_sdp_packets": confirmed_rtp,
@@ -442,8 +631,10 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 "Audio payload is not decoded, retained or played.",
             ],
         },
+        "diagnostics": communication_diagnostics[:1000],
         "capture_caveats": [
             "SIP/UDP messages are parsed per datagram. SIP over TCP is not yet integrated; the stream-framing helper is a separate primitive.",
+            "SCTP DATA is not reassembled across TSNs; only complete single-chunk Diameter messages are decoded.",
             "SIP Dialogs with different Call-IDs remain separate until an evidence-backed business association is available.",
             "Only media endpoints explicitly present in SDP are used to confirm RTP/RTCP candidates.",
             "Encrypted SIP/SRTP/IPsec content is not decrypted.",
