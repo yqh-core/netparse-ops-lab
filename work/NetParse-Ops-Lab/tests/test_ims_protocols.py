@@ -2381,3 +2381,66 @@ def test_sdp_delayed_offer_retransmitted_reliable_183_reuses_one_prack_negotiati
     assert {item["sdp_negotiation_id"] for item in reliable} == {negotiation["negotiation_id"]}
     assert {item["sdp_offer_frame"] for item in reliable} == {2}
     assert {item["sdp_answer_frame"] for item in reliable} == {4}
+
+
+def test_sdp_delayed_offer_rejects_ack_and_prack_with_reversed_dialog_tag_roles():
+    # 2xx INVITE response is From=caller / To=callee, so the 2xx ACK must
+    # preserve those roles. A reversed pair is not the same Dialog direction.
+    ack_call = "delayed-offer-reversed-ack-tags"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    invite_ack = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reversed-ack",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {ack_call}",
+        "CSeq: 1 INVITE",
+    ])
+    offer_200 = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reversed-ack",
+        caller, callee, f"Call-ID: {ack_call}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    reversed_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.2:5060;branch=z9hG4bK-reversed-ack-ack",
+        "From: <sip:callee@example.invalid>;tag=callee",
+        "To: <sip:caller@example.invalid>;tag=caller",
+        f"Call-ID: {ack_call}", "CSeq: 1 ACK", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    ack_report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_ack),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, offer_200),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reversed_ack),
+    ]))["communication_analysis"]
+    assert ack_report["sdp"]["effective_media_contract_count"] == 0
+    assert ack_report["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert any(item["status"] == "late_offer_answer_pending_ack"
+               for item in ack_report["sdp"]["pending_negotiations"])
+
+    # A reliable provisional response and its PRACK must preserve the same
+    # From/To tag roles, even when RAck itself is otherwise valid.
+    prack_call = "delayed-offer-reversed-prack-tags"
+    invite_prack = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reversed-prack",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {prack_call}",
+        "CSeq: 1 INVITE",
+    ])
+    offer_183 = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reversed-prack",
+        caller, callee, f"Call-ID: {prack_call}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 91", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    reversed_prack = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.2:5060;branch=z9hG4bK-reversed-prack-prack",
+        "From: <sip:callee@example.invalid>;tag=callee",
+        "To: <sip:caller@example.invalid>;tag=caller",
+        f"Call-ID: {prack_call}", "CSeq: 2 PRACK", "RAck: 91 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    prack_report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_prack),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, offer_183),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reversed_prack),
+    ]))["communication_analysis"]
+    assert prack_report["sdp"]["effective_media_contract_count"] == 0
+    assert prack_report["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert any(item["status"] == "late_offer_answer_pending_prack"
+               for item in prack_report["sdp"]["pending_negotiations"])
