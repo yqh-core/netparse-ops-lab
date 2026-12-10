@@ -209,7 +209,7 @@ def analyze_capture(
                         "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
                         "tcp_stream_reassembly":{"status":"phase_1","scope":"TCP sequence-space byte reconstruction per direction and connection generation",
                                                 "features":["sequence-number wraparound","SYN-relative or explicitly unknown base","first-captured overlap preservation","gap separation","duplicate/conflicting overlap accounting","out-of-order detection"]},
-                        "not_implemented":["SIP over TCP stream integration","SCTP/Diameter decoding","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
+                        "not_implemented":["SIP over TCP stream integration","SCTP DATA TSN/stream reassembly","Diameter messages spanning multiple DATA chunks and full grouped/vendor AVP semantics","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
         "scenarios":scenario_catalog(),
         "capture_limitations":[
             "TCP byte-stream reassembly is available at sequence-space phase 1; application-layer framing (HTTP messages, chunked transfer coding, SIP over TCP and TLS records) is not implemented.",
