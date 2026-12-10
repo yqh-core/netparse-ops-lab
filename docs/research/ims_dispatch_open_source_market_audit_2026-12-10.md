@@ -142,3 +142,77 @@
 | TECH-MS-017 | [Cisco multicast troubleshooting guide](https://www.cisco.com/c/en/us/support/docs/ip/ip-multicast/13726-57.html)，2026-09-23 更新 | 官方网络运维流程将 IGMP、PIM、RPF 和组播路由状态作为组播故障排查要素 | 对组呼/广播场景，建立条件性 IGMP/MLD、VLAN IGMP Snooping、PIM/RPF 证据分支 | 厂商技术指南是技术参考，不是本项目用户需求样本 |
 
 因此，调度业务中“组呼/广播”需先区分单播媒体和 IP 组播媒体；若组播，进一步核验 IGMP/MLD membership、VLAN snooping 和三层组播路由。没有现场 SDP/目的地址/网络证据前，不默认启用此功能，也不把组播协议列入每次点对点通话的必需协议。
+
+
+## 10. 2026-12-10 成熟工具版本与接口再核验
+
+本节用于校准 D1 adapter 选择；版本信息来自项目/官方发布与文档页，不代表已经在本项目环境中安装或做过性能测试。
+
+| 工具 | 截至 2026-12-10 可核验事实 | D1 决策 |
+|---|---|---|
+| Wireshark/TShark | 当时官方新闻页列出 4.6.9 / 4.4.19（2026-09-23）及 5.0.0rc1 开发版（2026-11-11）；见第 11 节，随后 5.0.0 已于 2026-12-02 正式发布，4.6.10 / 4.4.20 于 2026-11-18 发布。TShark 手册支持 -T ek/fields/json/jsonraw/pdml；-j 控制输出协议父节点/子节点，-J 包含完整子树。 | 固定稳定版本做 oracle；PDML用于偏移/原始字段核对，JSON/EK用于结构化汇总。开发版不作为初期验收基准。 |
+| sngrep | GitHub 官方 latest release 为 v1.10.0（2026-11-25）；在 1.9.0 的 SIP/Call-State/RTP matching 能力上，新增 negotiated audio codec 列、F6 Media Inspector、--media-only RTP inspection、RTPengine NG control session 展示、HEP3 TCP listener 和 CSV 导出；同时修复 full-size SIP payload OOB read 与 crafted NFLOG TLV infinite loop。 | 对标 Call List / Ladder、codec 快览、Media Inspector 和独立 RTP 流检查；将上游安全修复纳入 malformed SIP/TLV 边界测试；自身仍保留 TCP sequence-space reassembly 和 Content-Length framing。 |
+| HOMER | HOMER 11 文档展示 HEP ingest、Ingest/Storage/Node/Coordinator 分层；DuckLake 为存储方案；VQRTCP collector 与 SIPREC support 可选开启。仓库声明 AGPL-3.0。 | 只借鉴 capture point/HEP、多来源关联和长期存储数据模型；其服务器、数据库和部署运维不是轻量本地 PCAP 工具的首期依赖。 |
+| VoIPmonitor | 官网列出的 GNU/GPL Sniffer stable 为 2026.11.0（2026-11-06）；GUI 版本 2026.9.2（2026-09-24）。Sniffer 仓库声明 GPL-2.0，官网把 Web GUI 作为商业软件。支持 SIP/RTP/RTCP/RTCP-XR、Diameter、SCTP 与质量指标。 | 用作 RTCP/质量公式和 Diameter/SCTP 能力对照；不复制商业 GUI、不直接引入 GPL 源码/二进制。 |
+| SIPp | 仍适合作为 SIP 事务/呼叫场景流量发生器。 | 用于以后生成确定性回归报文，不替代真实现场抓包。 |
+
+### D1 oracle 命令合同
+
+建议固定 TShark build / version 并保存命令与字段版本：
+
+- 逐帧原始字段与 offset：tshark -n -r capture.pcap -T pdml（PDML XML）。
+- JSON：tshark -n -r capture.pcap -T json -J "ip udp sctp sip sdp rtp rtcp diameter"（按实际启用 dissector 调整）。
+- bulk NDJSON：tshark -n -r capture.pcap -T ek -J "ip udp sctp sip sdp rtp rtcp diameter"。
+- 定向字段：-T fields -e frame.number -e frame.time_epoch -e sip.Call-ID -e sip.CSeq.seq -e rtp.ssrc -e rtp.seq 等；每个字段先通过 tshark -G fields 检查当前版本是否存在。
+
+不同版本的字段名、解码偏好和 heuristic 可能变化；每次对拍必须保存 TShark 完整版本、命令、stdout 结构和 stderr。不得仅比较协议计数就声称 parity。
+
+### 更新后的集成取舍
+
+1. 当前代码分支新增 Python 标准库解码 POC，但没有引入外部运行依赖；当前没有声明 TShark parity，也没有把 POC 标成 production。
+2. 继续把 TShark 作为 oracle / 可选本机 adapter 候选；sngrep 用于 SIP ladder 行为参照；VoIPmonitor/HOMER 用于媒体质量和多观察点模型参照。
+3. 不复制 dissector 源码，不捆绑未审查二进制。根仓库尚无 LICENSE（K5），所有第三方组件再分发/链接决策必须先完成 owner license decision。
+4. 在 D1 parity 结束前，保留当前 Python 解码器为 POC/参考字段提取；生产解码器选型仍未冻结。
+
+
+
+## 11. 2026-12-10 晚间复核：稳定版本基线更新
+
+此前第 10 节把 Wireshark 4.6.9/4.4.19 列为当时可见的稳定分支。2026-12-10 再次核验官方 News/Download 页面后，必须更新为：
+
+- **Wireshark 5.0.0** 于 2026-12-02 正式发布，当前为最新主线稳定版；4.6.10 与 4.4.20 于 2026-11-18 发布，属于仍维护的稳定分支；5.0.0rc1 已不再是最新可用版本。
+- TShark 手册仍明确支持 -T ek/fields/json/jsonraw/pdml。D1 选择 5.0.0 作为主 Oracle 版本；4.6.10 作为兼容分支抽测，Golden 文件必须显式记录版本、命令、dissector preference 和样本哈希。
+- sngrep v1.10.0 于 2026-11-25 发布，GitHub official latest release API 在 2026-12-10 复核仍返回 v1.10.0。主要增量为 negotiated audio codec 列、F6 Media Inspector、--media-only RTP inspection、RTPengine NG control session 展示、HEP3 TCP listener、CSV 导出，以及 full-size SIP payload OOB / crafted NFLOG TLV infinite-loop 修复。来源：https://api.github.com/repos/irontec/sngrep/releases/latest 、https://github.com/irontec/sngrep/releases/tag/v1.10.0。
+- VoIPmonitor Sniffer 2026.11.0（2026-11-06）更新了 HEP RTCP MOS-LQ 计算选项、REGISTER failure text、ignore RTP before connect，以及 RTCP 统计/分析输出字段；这些 release notes 是重要提醒：不要用“只要看到 SIP 2xx 就注册成功”或“只要抓到 RTP 就证明通话媒体工作正常”的简单规则代替状态机。
+- HOMER 11 文档继续列示 HEP ingest、Ingest/Storage/Node/Coordinator、DuckLake、VQRTCP collector 和 SIPREC 支持；项目声明 AGPL-3.0，部署规模和许可证与轻量本地工具不同。
+
+### 修订后的 D1 对照组合
+
+| 用途 | 对照基线 | 结果用途 |
+|---|---|---|
+| Protocol dissector / field offset oracle | TShark 5.0.0 | SIP、SDP、RTP、RTCP、SCTP、Diameter 的逐帧字段/offset 对拍 |
+| Backward branch sampling | TShark 4.6.10 | 判断 5.x 的版本差异是否影响字段/启发式 |
+| SIP dialog list / ladder / media UX | sngrep 1.10.0 | Call-ID、fork/early Dialog、消息顺序、codec 摘要、Media Inspector 和 RTP-only 检查 |
+| Capture-point / QoS / RTCP-XR | HOMER 11 / VoIPmonitor Sniffer 2026.11.0 | 统计口径、reporter/target SSRC、RR/XR、媒体状态和跨点证据 |
+
+**实现决策没有变化**：不把 Wireshark/sngrep/HOMER/VoIPmonitor 变成强制运行依赖；TShark 先作为独立 oracle 和可选本机适配器。生产引擎选择仍未冻结。版本事实引用：Wireshark官方 News https://www.wireshark.org/news/ ，TShark manual https://www.wireshark.org/docs/man-pages/tshark.html ，sngrep releases https://github.com/irontec/sngrep/releases ，VoIPmonitor changelog https://www.voipmonitor.org/changelog-sniffer ，HOMER 11 docs https://sipcapture.github.io/homer/ 。
+
+
+### 本仓库新增对拍脚本
+
+work/NetParse-Ops-Lab/tools/ims_tshark_oracle.py 可在已授权的 Windows/Linux 分析机上，对固定版本 TShark 进行协议计数与选定非身份字段比较。默认版本 5.0.0；4.6.10 通过 --expected-version 参数兼容抽测。该脚本不替代完整 Wireshark dissector parity，也不把原始 capture、Call-ID、号码或认证头写入差异 summary。
+
+
+## 12. 2026-12-10 最终工具/标准语义交叉核验
+
+本次将开源项目能力对照从“功能清单”进一步落到其数据/状态模型：
+
+- Wireshark 5.0.0 正式发布于 2026-12-02；VoIP Calls 窗口通过 signaling 检测通话，并列出关联 RTP streams。它适合作为 SIP 呼叫发现、RTP 关联及逐帧解码对照，不是根因判断器。官方新闻与用户手册：<https://www.wireshark.org/news/20261202.html>、<https://www.wireshark.org/docs/wsug_html_chunked/ChTelVoipCalls>。
+- sngrep 1.9.0 于 2026-10-05 发布；更新含 recently finished calls 的 RTP matching、Call-ID filter、IPv6 fragment reassembly state guard、非标准 SIP method、Call State filter。借鉴 Call List/Ladder/过滤交互，不应把它当作 RTP 质量分析器。<https://github.com/irontec/sngrep/releases>。
+- HOMER 11 Storage Layout 将 SIP 消息按 call / registration / default 分类，且 SIP response（例如 200 OK、180 Ringing）按 CSeq 中 method 路由；RTP、RTCP JSON、RTCP binary、DNS 和日志分开存储。这是一个重要架构证据：响应类别必须结合 CSeq method；业务记录与媒体流分别建模，再用可验证关联键关联。<https://github.com/sipcapture/homer/blob/homer11/docs/STORAGE_LAYOUT.md>。
+- VoIPmonitor Sniffer 2026.11.0（2026-11-06）更新包括 RTCP JSON 质量统计、cumulative lost、extended highest sequence 与 reporter SSRC 输出，并提供基于 RTCP-JSON loss 的可选 MOS-LQ 计算配置。借鉴其指标口径但不默认生成 MOS；本产品仍须将 severity/confidence 和 capture-point limitation 一并展示。<https://www.voipmonitor.org/changelog-sniffer>。
+- RFC 3262 指明可靠 provisional response 使用 RSeq，PRACK 使用 RAck；PRACK 自身是具有独立响应的正常 SIP request。不能把每个 180/183 都当成必须 PRACK。<https://www.rfc-editor.org/rfc/rfc3262>。
+- RFC 3264 定义 SDP offer/answer 及 m-line；port 0 用于拒绝/移除 media stream，不能简单解释为 UDP 端口不可达。<https://www.rfc-editor.org/rfc/rfc3264>。
+- RFC 9260 定义 SCTP DATA TSN、B/E fragment flags；接收端必须按这些标志重组 user message。I-DATA interleaving 需按相应扩展独立处理，不能误用 classic DATA parser。<https://www.rfc-editor.org/rfc/rfc9260>。
+
+参考入口：Wireshark <https://www.wireshark.org/news/20261202.html>；sngrep <https://github.com/irontec/sngrep/releases>；HOMER <https://sipcapture.github.io/homer/>；VoIPmonitor <https://www.voipmonitor.org/changelog-sniffer>；RFCs 3262/3264/9260。
