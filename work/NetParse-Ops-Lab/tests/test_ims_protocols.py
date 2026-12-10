@@ -2136,3 +2136,192 @@ def test_ims_rule_catalog_diagnostic_codes_have_one_owner():
             else:
                 owners[code] = rule["id"]
     assert not duplicates, f"diagnostic codes must have exactly one owning rule: {duplicates}"
+
+
+def test_sdp_delayed_offer_in_invite_2xx_is_answered_in_ack_and_activates_at_ack():
+    call_id = "delayed-offer-200-ack"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-200",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    late_offer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-200",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    ack_answer = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-200-ack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + (b"\x00" * 40)
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, late_offer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack_answer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp),
+    ]))
+    communication = report["communication_analysis"]
+    sdp = communication["sdp"]
+
+    assert sdp["revision_count"] == 2
+    assert sdp["negotiation_count"] == 1
+    assert sdp["pending_negotiation_count"] == 0
+    assert sdp["effective_media_contract_count"] == 1
+    negotiation = sdp["negotiations"][0]
+    contract = sdp["effective_media_contracts"][0]
+    assert negotiation["exchange_type"] == "delayed_offer_2xx_ack"
+    assert negotiation["offer_message_type"] == "response"
+    assert negotiation["answer_message_type"] == "request"
+    assert negotiation["offer_frame"] == 2
+    assert negotiation["answer_frame"] == 3
+    assert negotiation["offerer_tag"] == "callee"
+    assert negotiation["answerer_tag"] == "caller"
+    assert negotiation["early_media"] is False
+    assert contract["effective_from"] == 1.04
+    assert contract["active"] is True
+    assert contract["offerer_tag"] == "callee"
+    assert contract["answerer_tag"] == "caller"
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 1
+    dialog = communication["calls"]["groups"][0]["dialogs"][0]
+    assert dialog["early_media"]["state"] == "not_observed"
+
+
+def test_sdp_delayed_offer_in_reliable_183_is_answered_in_prack_and_marks_early_media():
+    call_id = "delayed-offer-183-prack"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-183",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    early_offer = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-183",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 77", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    prack_answer = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-183-prack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 77 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    prack_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-183-prack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+    ])
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x22222222) + (b"\x00" * 40)
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, early_offer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack_answer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_ok),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp),
+    ]))
+    communication = report["communication_analysis"]
+    sdp = communication["sdp"]
+
+    assert sdp["revision_count"] == 2
+    assert sdp["negotiation_count"] == 1
+    assert sdp["pending_negotiation_count"] == 0
+    assert sdp["effective_media_contract_count"] == 1
+    negotiation = sdp["negotiations"][0]
+    contract = sdp["effective_media_contracts"][0]
+    assert negotiation["exchange_type"] == "delayed_offer_reliable_provisional_prack"
+    assert negotiation["offer_frame"] == 2
+    assert negotiation["answer_frame"] == 3
+    assert negotiation["offerer_tag"] == "callee"
+    assert negotiation["answerer_tag"] == "caller"
+    assert negotiation["early_media"] is True
+    assert contract["effective_from"] == 1.04
+    assert contract["active"] is True
+    assert contract["early_media"] is True
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 1
+
+    dialog = communication["calls"]["groups"][0]["dialogs"][0]
+    assert dialog["early_media"]["state"] == "early_media_active"
+    assert dialog["early_media"]["offer_frames"] == [2]
+    assert dialog["early_media"]["answer_frames"] == [3]
+    reliable = dialog["reliable_provisional_responses"][0]
+    assert reliable["state"] == "prack_2xx_observed"
+    assert reliable["sdp_offer_frame"] == 2
+    assert reliable["sdp_answer_frame"] == 3
+    assert reliable["sdp_answer_state"] == "answer_in_prack_observed"
+
+
+def test_sdp_delayed_offer_in_reliable_183_rejects_wrong_rack_without_media_activation():
+    call_id = "delayed-offer-wrong-rack"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_tagged = "To: <sip:callee@example.invalid>;tag=callee"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wrong-rack",
+        from_header, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE",
+    ])
+    early_offer = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wrong-rack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 77", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    wrong_prack = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wrong-rack-prack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 78 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, early_offer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, wrong_prack),
+    ]))
+    communication = report["communication_analysis"]
+
+    assert communication["sdp"]["effective_media_contract_count"] == 0
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert any(item["status"] == "late_offer_answer_pending_prack"
+               for item in communication["sdp"]["pending_negotiations"])
+    diagnostic_codes = {item["code"] for item in communication["diagnostics"]}
+    assert "IMS_CALL_PRACK_RACK_UNMATCHED" in diagnostic_codes
+    assert "IMS_SDP_OFFER_ANSWER_NOT_OBSERVED" in diagnostic_codes
+
+
+def test_sdp_delayed_offer_2xx_ack_requires_exact_dialog_tags():
+    call_id = "delayed-offer-wrong-ack-dialog"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_offer = "To: <sip:callee@example.invalid>;tag=callee-a"
+    to_wrong_ack = "To: <sip:callee@example.invalid>;tag=callee-b"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wrong-ack-dialog",
+        from_header, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE",
+    ])
+    late_offer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wrong-ack-dialog",
+        from_header, to_offer, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    wrong_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wrong-ack-dialog-ack",
+        from_header, to_wrong_ack, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, late_offer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, wrong_ack),
+    ]))
+    communication = report["communication_analysis"]
+
+    assert communication["sdp"]["effective_media_contract_count"] == 0
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    pending = communication["sdp"]["pending_negotiations"]
+    assert any(item["status"] == "late_offer_answer_pending_ack" for item in pending)
+    assert any(item["status"] == "answer_without_matching_delayed_offer" for item in pending)
