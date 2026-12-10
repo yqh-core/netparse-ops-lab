@@ -477,7 +477,7 @@
       "DISPATCH-IMS-D1": "IN_PROGRESS — authorized field-PCAP frame/field/value/offset parity; sngrep/HOMER/VoIPmonitor/SIPp workflow semantics; decoder-adapter license/distribution/privacy/deployment/performance ADR. Do not grow parser scope until the smallest validated integration gap is selected."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度IMS合并后基线与D1执行计划.md",
-    "latest_sync_commit": "ef3735e69bbddd52ad1d63286b57b2bae78a0bde",
+    "latest_sync_commit": "98d914fbdf7e7a41a726f2b44745375d2f3b209e",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1482,8 +1482,9 @@
       "base_main": "e94898f087950bc507730e3f1e73ec4db68daf53",
       "pr": 30,
       "head": "968d8525cd980ff1ec6bfaf9143aabb9e981ae31",
-      "outcome": "Verified PR #30 merge and post-merge CI, closed superseded PR #23/#29, reconciled actual 20-rule catalog and prepared D1 field/tool parity plan. No field/production acceptance claim.",
-      "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。"
+      "outcome": "Verified PR #30 merge and post-merge CI; closed superseded PR #23/#29; corrected KB catalog count to 20 (12 active / 8 planned); published post-merge D1 execution baseline and synchronized README, docs index, control tower and machine-readable project state.",
+      "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
+      "docs_sync_commit": "98d914fbdf7e7a41a726f2b44745375d2f3b209e"
     },
     "superseded_pull_requests": [
       {
