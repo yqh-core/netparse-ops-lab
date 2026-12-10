@@ -1893,3 +1893,39 @@ def test_rtcp_reporter_and_target_ssrc_are_separate_and_unobserved_target_is_not
     assert finding["knowledge"]["rule_id"] == "RTCP-RPT-001"
     assert finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert "not proof" in " ".join(finding["caveats"]).lower()
+
+
+def test_sdp_answer_without_common_payload_type_does_not_activate_media():
+    offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1)
+    answer_sdp = _sdp_revision("10.0.0.2", 50000, 20, 1).replace(
+        "RTP/AVP 0", "RTP/AVP 8"
+    ).replace("a=rtpmap:0 PCMU/8000", "a=rtpmap:8 PCMA/8000")
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-no-codec",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:callee@example.invalid>",
+        "Call-ID: no-common-codec", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-no-codec",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:callee@example.invalid>;tag=callee",
+        "Call-ID: no-common-codec", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], answer_sdp)
+    rtp = bytes([0x80, 0x08]) + struct.pack("!HII", 10, 160, 0x01020304) + b"\x00" * 32
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+    ]))
+    communication = report["communication_analysis"]
+    contracts = communication["sdp"]["effective_media_contracts"]
+    assert len(contracts) == 1
+    assert contracts[0]["state"] == "no_common_payload_type"
+    assert contracts[0]["active"] is False
+    assert contracts[0]["payload_types"] == []
+    assert communication["media"]["rtp_candidate_packets"] == 1
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert communication["media"]["rtp_flow_count"] == 0
