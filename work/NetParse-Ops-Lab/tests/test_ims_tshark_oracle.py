@@ -41,6 +41,14 @@ def test_tshark_field_rows_use_tab_delimiter_and_preserve_empty_columns():
     }
 
 
+def test_tshark_field_rows_preserve_all_selected_occurrences():
+    output = "7\taudio 40000 RTP/AVP 0|video 41000 RTP/AVP 96"
+    rows = parse_field_rows(output, ["sdp.media"], multi_fields={"sdp.media"})
+    assert rows == {
+        7: {"sdp.media": ["audio 40000 RTP/AVP 0", "video 41000 RTP/AVP 96"]}
+    }
+
+
 def test_field_comparison_includes_netparse_only_and_tshark_only_frames():
     local_packets = {
         1: {"application": {"message": {"method": "INVITE"}}},
