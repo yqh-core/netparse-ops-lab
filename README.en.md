@@ -6,23 +6,21 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 
 ## Current status — 2026-12-11
 
-- **Product baseline:** v0.3.1 local Preview; no production release is claimed. Current main state is authoritative.
-- **Current work package:** DISPATCH-IMS-D1. See the [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and [HOMER HEP runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md).
-- **Merged mature-tool comparisons:** sngrep 1.10.0 SIP ladder/Dialog; VoIPmonitor Sniffer 2026.11.0 CDR/RTP/RTCP; TShark 5.0.0 synthetic field oracle.
-- **PR #43:** merged at b7fb5934d2c9380baca40799889a632eee9365ed. Python 3.10–3.13, TShark, VoIPmonitor, Project Integrity and TCP/scale gates passed.
-- **PR #46:** merged at 0e59c7e71525062e1a651f5d1c43682e7bb2481f. Added the sustained connected-audio synthetic scenario and a mandatory connected CDR count. VoIPmonitor found 5 CDRs, 1 connected CDR with 4.0 s duration, 3 RTP stream rows and 2 RTCP nonzero rows; sngrep and TShark checks also passed.
-- **TCP/scale evidence:** both PRs completed 100 MiB on-demand details, server-side paging, same-SHA A/B and high-cardinality interval tests with parity true. Post-merge main Parser Python 3.10–3.13, TShark, sngrep, VoIPmonitor and Project Integrity have passed; the main TCP mode benchmark run 48593152143 was still running at the latest readback.
-- **HOMER:** HEP ingest/query runtime comparison has not yet run. The next task is to replay synthetic PCAP through heplify into HOMER HEP ingest and verify REGISTER / Call-ID queries; HOMER is not a raw-PCAP parser.
+- **Product baseline:** v0.3.1 local Preview; no production release is claimed. Current work package: DISPATCH-IMS-D1.
+- **Merged comparisons:** sngrep 1.10.0 SIP ladder/Dialog; VoIPmonitor Sniffer 2026.11.0 CDR/RTP/RTCP; TShark 5.0.0 synthetic oracle. PR #43 and #46 are merged.
+- **HOMER HEP runtime:** PR #48 head 1fb6f8a2716b822f5df588fdd8c99a3f6ce93a02 has a successful HOMER 11.0.367 + heplify 2.1.2 synthetic runtime. HOMER SQL returned 7 SIP call rows, 1 INVITE/200, 2 BYE, 4 REGISTER and 6 RTCP rows; the first query happened before the first Parquet flush and was retried once successfully.
+- **HOMER evidence boundary:** This used writer-only HEP ingest and DuckLake SQL CLI. Coordinator/Web UI, multi-sensor clock correlation and RTP packet-level sequence analysis were not tested. HOMER is not treated as a raw-PCAP parser or a NetParse runtime dependency.
+- **PR #48 remaining gate:** Python 3.10–3.13, TShark 5.0.0 and Project Integrity passed; the TCP 10 MiB benchmark was still running at the latest exact-head readback. The PR is not yet merged.
 - **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked.
-- **D1-C:** production decoder is NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancellation/cleanup and fallback gates.
+- **D1-C:** production decoder remains NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancellation/cleanup and fallback gates.
 - **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
-- **Capture safety:** do not commit original captures containing SIP authentication material, cleartext SNMP communities, real identities, sensitive AVPs or audio to public GitHub, CI artifacts or ordinary logs.
+- **Capture safety:** never commit original captures containing SIP authentication material, cleartext SNMP communities, real identities, sensitive AVPs or audio to public GitHub, CI artifacts or ordinary logs.
 
 ## Wired-dispatch architecture and handoff
 
 - [Productization and execution baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
-- [HOMER 11 HEP ingest/query runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
-- [2026-12-11 research update](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
+- [HOMER HEP runtime result and limits](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
+- [HOMER/HEP tool-chain research](docs/research/ims_dispatch_hep_tool_chain_and_homer_data_model_2026-12-11.md)
 - [D1-B tool comparison plan](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
 - [Troubleshooting knowledge base and risk model](docs/27_通信运维故障知识库与风险诊断规范.md)
 - [Protocol matrix and staged acceptance](docs/28_有线调度协议分析矩阵与验收计划.md)
