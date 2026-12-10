@@ -111,6 +111,11 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             rtp_candidates.append({**item, "rtp": app.get("rtp", {})})
         elif protocol == "RTCP":
             rtcp_candidates.append({**item, "rtcp": app.get("rtcp", {})})
+        elif protocol == "RTP/RTCP candidate":
+            if isinstance(app.get("rtp"), dict):
+                rtp_candidates.append({**item, "rtp": app.get("rtp", {})})
+            if isinstance(app.get("rtcp"), dict):
+                rtcp_candidates.append({**item, "rtcp": app.get("rtcp", {})})
         elif protocol == "SCTP":
             sctp_packet_count += 1
             sctp = app.get("sctp", {})
@@ -332,8 +337,10 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             confirmed_rtp += 1
             item["application"]["classification"] = "RTP"
             packet = next((p for p in packets if p.index == item["frame"]), None)
-            if packet is not None and "RTP candidate" in packet.protocol_stack:
-                packet.protocol_stack[packet.protocol_stack.index("RTP candidate")] = "RTP"
+            if packet is not None:
+                for label in ("RTP candidate", "RTP/RTCP candidate"):
+                    if label in packet.protocol_stack:
+                        packet.protocol_stack[packet.protocol_stack.index(label)] = "RTP"
             key = (
                 item.get("src_ip"), item.get("src_port"), item.get("dst_ip"), item.get("dst_port"),
                 rtp.get("ssrc"), payload_type,
@@ -376,8 +383,10 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             item["application"]["classification"] = "RTCP"
             confirmed_rtcp += 1
             packet = next((p for p in packets if p.index == item["frame"]), None)
-            if packet is not None and "RTCP candidate" in packet.protocol_stack:
-                packet.protocol_stack[packet.protocol_stack.index("RTCP candidate")] = "RTCP"
+            if packet is not None:
+                for label in ("RTCP candidate", "RTP/RTCP candidate"):
+                    if label in packet.protocol_stack:
+                        packet.protocol_stack[packet.protocol_stack.index(label)] = "RTCP"
         else:
             item["application"]["confirmed_by_sdp"] = False
             item["application"]["classification"] = "RTCP candidate"
