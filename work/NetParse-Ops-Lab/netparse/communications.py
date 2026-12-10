@@ -295,12 +295,17 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             if section["rtp_endpoint"] in endpoints
             and (not section["payload_types"] or payload_type in section["payload_types"])
         ]
-        if len(matched) == 1:
+        logical_matches = {
+            (section["call_id"], section["media_index"], section["mid"], section["media"]): section
+            for section in matched
+        }
+        if len(logical_matches) == 1:
+            matched_section = max(logical_matches.values(), key=lambda section: section["revision_index"])
             item["application"]["confirmed_by_sdp"] = True
             item["application"]["media_match"] = {
-                "sdp_frame": matched[0]["sdp_frame"],
-                "media_index": matched[0]["media_index"],
-                "mid": matched[0]["mid"],
+                "sdp_frame": matched_section["sdp_frame"],
+                "media_index": matched_section["media_index"],
+                "mid": matched_section["mid"],
             }
             confirmed_rtp += 1
             item["application"]["classification"] = "RTP"
@@ -333,7 +338,11 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             if section["rtcp_endpoint"] in endpoints
             or (section["rtcp_mux"] and section["rtp_endpoint"] in endpoints)
         ]
-        if len(matched) == 1:
+        logical_matches = {
+            (section["call_id"], section["media_index"], section["mid"], section["media"]): section
+            for section in matched
+        }
+        if len(logical_matches) == 1:
             item["application"]["confirmed_by_sdp"] = True
             item["application"]["classification"] = "RTCP"
             confirmed_rtcp += 1
