@@ -182,3 +182,38 @@ Actions run `48595245768`，job `149325940177`。实际执行中，第一轮 SQL
 - D1-A 授权现场 PCAP parity 保持 BLOCKED；D1-C production decoder 保持 NOT_SELECTED。
 
 最新 PR #48 exact HEAD 仍需等待 Python/TShark/Project Integrity/TCP benchmark 所有 required checks 完成；本节的 HOMER runtime 结果是当前 HEAD `1fb6f8a2716b822f5df588fdd8c99a3f6ce93a02` 对应的成功运行，但不等于 PR 全部质量门禁已关闭。
+
+
+## 10. 2026-12-11 首轮 HOMER HEP runtime 实测结果
+
+### 10.1 固定版本和执行路径
+
+- HOMER Core 11.0.367，官方 amd64 deb SHA-256：ed77dc2c8b52afb1024c9bd1b51d9afeaa5c91afa687a0b13fb81130dedfd594。
+- heplify 2.1.2，官方 Linux amd64 SHA-256：bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564。
+- 运行时版本/commit：HOMER commit 834810f；heplify commit 3c4ad7c。
+- 运行方式：248 帧 synthetic PCAP → heplify -rf / -m SIPRTCP → HEPv3/UDP localhost:9060 → HOMER writer-only ingest → local DuckLake SQL CLI。Node/Coordinator/Prometheus 均关闭，本轮验证的是 HEP 收包、存储和 SQL 数据查询，不是 HOMER UI/API 或多节点完整部署。
+- Combined PCAP SHA-256：9ea86ceff8576b16097a1627ec827bcc897f22f2e0c501e6b28810f9a64f6d1c；manifest SHA-256：91a3cf0e5380514735154bbd6173d5857d10742067fa84627164c83b679ae89a。
+
+### 10.2 五项查询计数
+
+| HOMER 数据项 | 实测结果 | 最低要求 | 结果 |
+|---|---:|---:|---|
+| connected Call-ID SIP call rows | 7 | 6 | PASS |
+| CSeq method=INVITE / response=200 | 1 | 1 | PASS |
+| CSeq method=BYE | 2 | 1 | PASS |
+| REGISTER rows | 4 | 4 | PASS |
+| RTCP rows（hep_proto_5_default） | 6 | 1 | PASS |
+
+**HOMER HEP runtime 结果：PASS**
+
+Actions run 48595245768，job 149325940177。实际执行中，第一轮 SQL 查询早于首次 Parquet flush，出现一次“表尚不存在”的可恢复 transient query error；第二轮查询成功，最终 status=PASS、attempts=2、transient_failure_count=1、last_error=null。这不是解析失败，也没有通过降低门槛通过。
+
+### 10.3 产品吸收范围和限制
+
+- 本轮通过的是 SIP call / REGISTER / RTCP JSON 数据域的 HEP ingest/index/query；HOMER 并未替代 NetParse 的 PCAP frame、byte offset、RTP sequence、SSRC、每方向媒体腿或 SDP m-line 解析。
+- heplify 使用 SIPRTCP 模式，因此本轮 RTCP rows=6；不把这个数字称为 RTP stream count 或 RTP packet parity。
+- 这次使用 HOMER writer-only + SQL CLI。尚未验证 Coordinator API、Web Search UI、多个 node/sensor 或跨观察点时钟校准。
+- 所有输入均为 TEST-NET / example.invalid synthetic corpus。仅在 Actions Summary 输出版本、hash 和聚合计数；不上传 PCAP、HEP payload、DuckLake catalog、Parquet、临时配置、数据库、spool 或音频。
+- D1-A 授权现场 PCAP parity 保持 BLOCKED；D1-C production decoder 保持 NOT_SELECTED。
+
+最新 PR #48 exact HEAD 仍需等待 Python/TShark/Project Integrity/TCP benchmark 所有 required checks 完成；本节的 HOMER runtime 结果对应当前 HEAD 1fb6f8a2716b822f5df588fdd8c99a3f6ce93a02，但不等于 PR 全部质量门禁已关闭。
