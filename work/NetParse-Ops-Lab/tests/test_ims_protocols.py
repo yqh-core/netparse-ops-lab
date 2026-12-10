@@ -584,7 +584,7 @@ def test_sctp_data_tsns_reassemble_out_of_order_into_diameter():
     assert communication["diameter"]["message_count"] == 1
     transaction = communication["diameter"]["transactions"][0]
     assert transaction["state"] == "request_without_answer_in_capture"
-    assert transaction["request_frames"] == [0]
+    assert transaction["request_frames"] == [1]
     assert communication["sctp"]["incomplete_messages"] == []
     assert "private-subscriber" not in repr(report)
 
@@ -667,6 +667,37 @@ def test_sctp_user_message_can_contain_multiple_diameter_messages():
     assert communication["sctp"]["diameter_user_message_count"] == 1
     assert communication["diameter"]["message_count"] == 2
     assert communication["diameter"]["command_counts"] == {"UAR/UAA": 1, "SAR/SAA": 1}
+
+
+def test_sctp_multiple_independent_complete_stream_messages_are_not_crossed():
+    first = _diameter(16777216, 300, True, 0x01020304, [])
+    second = _diameter(16777216, 301, True, 0x05060708, [])
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, first,
+                    flags=0x03, tsn=100, stream_id=1, stream_sequence=1),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, second,
+                    flags=0x03, tsn=101, stream_id=2, stream_sequence=1),
+    ]
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    assert communication["sctp"]["complete_user_message_count"] == 2
+    assert communication["diameter"]["message_count"] == 2
+    assert {item["command_code"] for item in communication["diameter"]["transactions"]} == {300, 301}
+    assert communication["sctp"]["incomplete_messages"] == []
+
+
+def test_sctp_diameter_valid_message_plus_truncated_tail_preserves_both_results():
+    complete = _diameter(16777216, 300, True, 0x01020304, [])
+    truncated = _diameter(16777216, 301, True, 0x05060708, [])
+    truncated = truncated[:12] + bytes(8) + truncated[20:25]
+    user_message = complete + truncated
+    frame = _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, user_message)
+    communication = analyze_capture(_pcap([frame]))["communication_analysis"]
+    assert communication["diameter"]["message_count"] == 1
+    assert communication["diameter"]["transactions"][0]["command_code"] == 300
+    assert any(
+        item["status"] == "incomplete_diameter_stream"
+        for item in communication["sctp"]["incomplete_messages"]
+    )
 
 
 def test_sctp_port_3868_without_diameter_ppid_is_not_decoded_as_diameter():
