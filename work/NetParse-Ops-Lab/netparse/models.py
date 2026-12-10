@@ -85,6 +85,7 @@ class ParsedPacket:
     tcp: dict[str, Any] | None = None
     ip: dict[str, Any] | None = None
     transport: dict[str, Any] | None = None
+    application: dict[str, Any] | None = None
     payload_hex: str = ""
     payload_bytes: bytes = b""
     frame_hex: str = ""
@@ -102,7 +103,7 @@ class ParsedPacket:
             "summary": self.summary,
             "fields": [f.to_dict() for f in self.fields],
             "diagnostics": [d.to_dict() for d in self.diagnostics],
-            "tcp": self.tcp, "ip": ({k: (v.hex() if isinstance(v, bytes) else v) for k, v in self.ip.items()} if self.ip else None), "transport": self.transport,
+            "tcp": self.tcp, "ip": ({k: (v.hex() if isinstance(v, bytes) else v) for k, v in self.ip.items()} if self.ip else None), "transport": self.transport, "application": self.application,
             "payload_hex": self.payload_hex, "frame_hex": self.frame_hex, "frame_hex_truncated": self.frame_hex_truncated, "error": self.error,
         }
 
@@ -127,6 +128,7 @@ class PacketSessionFact:
     tcp: dict[str, Any] | None
     ip: dict[str, Any] | None
     transport: dict[str, Any] | None
+    application: dict[str, Any] | None
     payload_bytes: bytes
     error: str | None
     interface_id: int | None
@@ -140,6 +142,6 @@ class PacketSessionFact:
             link_type=packet.link_type, protocol_stack=packet.protocol_stack,
             summary=packet.summary, diagnostics=packet.diagnostics,
             tcp=packet.tcp, ip=packet.ip, transport=packet.transport,
-            payload_bytes=packet.payload_bytes, error=packet.error,
+            application=packet.application, payload_bytes=packet.payload_bytes, error=packet.error,
             interface_id=packet.interface_id, data_offset=packet.data_offset,
         )
