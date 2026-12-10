@@ -991,8 +991,15 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "frame": message["frame"],
                 "timestamp": message["timestamp"],
                 "call_id": call_id,
+                "message_type": message.get("message_type"),
+                "status_code": message.get("status_code"),
+                "from_tag": message.get("from_tag"),
+                "to_tag": message.get("to_tag"),
                 "cseq": message.get("cseq"),
                 "method": message.get("method") or cseq_method,
+                "via_branch": message.get("via_branch"),
+                "via_sent_by": message.get("via_sent_by"),
+                "transaction_key": transaction_key(message),
                 "origin_version": sdp.get("origin_version"),
                 "status": sdp.get("status"),
                 "media": sdp.get("media", []),
@@ -1045,6 +1052,228 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         item["cseq_number"] if item["cseq_number"] is not None else -1,
         item["method"] or "",
     ))
+
+    # A media contract is effective only after an SDP offer and its answer are
+    # observed in the same SIP transaction. Raw SDP messages remain available
+    # separately for evidence; unpaired SDP does not create an active endpoint.
+    sdp_negotiations: list[dict[str, Any]] = []
+    pending_sdp_negotiations: list[dict[str, Any]] = []
+    effective_media_contracts: list[dict[str, Any]] = []
+    for tx_key, tx_group in transactions_by_key.items():
+        tx_group.sort(key=lambda item: (item["timestamp"], item["frame"]))
+        request_sdp_messages = [
+            message for message in tx_group
+            if message.get("message_type") == "request"
+            and isinstance(message.get("sdp"), dict)
+        ]
+        response_sdp_messages = [
+            message for message in tx_group
+            if message.get("message_type") == "response"
+            and isinstance(message.get("sdp"), dict)
+            and message.get("status_code") is not None
+            and 101 <= message["status_code"] <= 699
+        ]
+        if not request_sdp_messages and response_sdp_messages:
+            for response in response_sdp_messages:
+                pending_sdp_negotiations.append({
+                    "call_id": tx_key[0],
+                    "cseq_number": tx_key[3],
+                    "method": tx_key[4],
+                    "frame": response["frame"],
+                    "status": "late_offer_or_unmatched_answer",
+                    "reason": "SDP was observed in a SIP response but no offer-bearing request exists in the same transaction.",
+                })
+            continue
+        for offer_message in request_sdp_messages:
+            later_answers = [
+                response for response in response_sdp_messages
+                if (response["timestamp"], response["frame"]) >
+                   (offer_message["timestamp"], offer_message["frame"])
+            ]
+            if not later_answers:
+                pending_sdp_negotiations.append({
+                    "call_id": tx_key[0],
+                    "cseq_number": tx_key[3],
+                    "method": tx_key[4],
+                    "frame": offer_message["frame"],
+                    "status": "offer_answer_pending",
+                    "reason": "No later SDP-bearing final or provisional response was observed in this transaction.",
+                })
+                continue
+            offer_sdp = offer_message.get("sdp") or {}
+            for answer_message in later_answers:
+                answer_sdp = answer_message.get("sdp") or {}
+                dialog_tags = sorted({
+                    tag for tag in (
+                        offer_message.get("from_tag"), offer_message.get("to_tag"),
+                        answer_message.get("from_tag"), answer_message.get("to_tag"),
+                    ) if tag
+                })
+                negotiation_id = (
+                    f"{tx_key[0] or 'unknown'}::{','.join(dialog_tags) or 'untagged'}::"
+                    f"{tx_key[3]}::{tx_key[4]}::{answer_message['frame']}"
+                )
+                negotiation = {
+                    "negotiation_id": negotiation_id,
+                    "call_id": tx_key[0],
+                    "dialog_tags": dialog_tags,
+                    "cseq_number": tx_key[3],
+                    "method": tx_key[4],
+                    "offer_frame": offer_message["frame"],
+                    "answer_frame": answer_message["frame"],
+                    "offer_timestamp": offer_message["timestamp"],
+                    "effective_from": answer_message["timestamp"],
+                    "answer_status_code": answer_message.get("status_code"),
+                    "offer_origin_version": offer_sdp.get("origin_version"),
+                    "answer_origin_version": answer_sdp.get("origin_version"),
+                    "status": "complete" if offer_sdp.get("status") == "ok" and answer_sdp.get("status") == "ok" else "partial",
+                    "media_contract_count": 0,
+                    "duplicate_of": None,
+                }
+                signature = (
+                    tuple(dialog_tags),
+                    tx_key[3], tx_key[4],
+                    offer_sdp.get("origin_version"),
+                    answer_sdp.get("origin_version"),
+                    answer_sdp.get("media", []),
+                )
+                duplicate = next(
+                    (
+                        existing for existing in reversed(sdp_negotiations)
+                        if (
+                            tuple(existing.get("dialog_tags", [])),
+                            existing.get("cseq_number"), existing.get("method"),
+                            existing.get("offer_origin_version"), existing.get("answer_origin_version"),
+                            existing.get("_answer_media_signature", []),
+                        ) == signature
+                    ),
+                    None,
+                )
+                if duplicate is not None:
+                    negotiation["duplicate_of"] = duplicate["negotiation_id"]
+                    negotiation["status"] = "repeated_answer_same_sdp_version"
+                    sdp_negotiations.append(negotiation)
+                    continue
+                sdp_negotiations.append(negotiation)
+                offer_media = offer_sdp.get("media", [])
+                answer_media = answer_sdp.get("media", [])
+                negotiation["_answer_media_signature"] = answer_media
+                for media_index, offer_section in enumerate(offer_media):
+                    if media_index >= len(answer_media):
+                        pending_sdp_negotiations.append({
+                            "call_id": tx_key[0],
+                            "cseq_number": tx_key[3],
+                            "method": tx_key[4],
+                            "frame": answer_message["frame"],
+                            "status": "answer_media_section_missing",
+                            "media_index": media_index,
+                            "negotiation_id": negotiation_id,
+                        })
+                        continue
+                    answer_section = answer_media[media_index]
+                    offer_mid, answer_mid = offer_section.get("mid"), answer_section.get("mid")
+                    if offer_section.get("media") != answer_section.get("media") or (
+                        offer_mid and answer_mid and offer_mid != answer_mid
+                    ):
+                        pending_sdp_negotiations.append({
+                            "call_id": tx_key[0],
+                            "cseq_number": tx_key[3],
+                            "method": tx_key[4],
+                            "frame": answer_message["frame"],
+                            "status": "offer_answer_media_identity_mismatch",
+                            "media_index": media_index,
+                            "offer_mid": offer_mid,
+                            "answer_mid": answer_mid,
+                            "negotiation_id": negotiation_id,
+                        })
+                        continue
+                    offer_connection = offer_section.get("connection") or {}
+                    answer_connection = answer_section.get("connection") or {}
+                    offer_port, answer_port = offer_section.get("port"), answer_section.get("port")
+                    offer_rtp = (
+                        (offer_connection.get("address"), int(offer_port))
+                        if offer_connection.get("address") and offer_port not in (None, 0)
+                        and offer_section.get("rtp_media") else None
+                    )
+                    answer_rtp = (
+                        (answer_connection.get("address"), int(answer_port))
+                        if answer_connection.get("address") and answer_port not in (None, 0)
+                        and answer_section.get("rtp_media") else None
+                    )
+                    offer_rtcp_connection = offer_section.get("rtcp_connection") or offer_connection
+                    answer_rtcp_connection = answer_section.get("rtcp_connection") or answer_connection
+                    offer_rtcp_port = offer_section.get("rtcp_port")
+                    answer_rtcp_port = answer_section.get("rtcp_port")
+                    offer_rtcp = (
+                        (offer_rtcp_connection.get("address"), int(offer_rtcp_port))
+                        if offer_rtcp_connection.get("address") and offer_rtcp_port is not None
+                        else None
+                    )
+                    answer_rtcp = (
+                        (answer_rtcp_connection.get("address"), int(answer_rtcp_port))
+                        if answer_rtcp_connection.get("address") and answer_rtcp_port is not None
+                        else None
+                    )
+                    offer_pts = set(offer_section.get("payload_types", []))
+                    answer_pts = set(answer_section.get("payload_types", []))
+                    accepted_pts = sorted(offer_pts.intersection(answer_pts), key=lambda value: (str(type(value)), str(value)))
+                    if not offer_pts or not answer_pts:
+                        accepted_pts = sorted(offer_pts or answer_pts, key=lambda value: (str(type(value)), str(value)))
+                    media_contract = {
+                        "negotiation_id": negotiation_id,
+                        "call_id": tx_key[0],
+                        "dialog_tags": dialog_tags,
+                        "cseq_number": tx_key[3],
+                        "method": tx_key[4],
+                        "offer_frame": offer_message["frame"],
+                        "answer_frame": answer_message["frame"],
+                        "effective_from": answer_message["timestamp"],
+                        "effective_until": None,
+                        "media_index": media_index,
+                        "mid": answer_mid or offer_mid,
+                        "media": answer_section.get("media") or offer_section.get("media"),
+                        "protocol": answer_section.get("protocol") or offer_section.get("protocol"),
+                        "active": bool(answer_section.get("active", answer_port not in (None, 0))),
+                        "offer_direction": offer_section.get("direction"),
+                        "answer_direction": answer_section.get("direction"),
+                        "offer_rtp_endpoint": offer_rtp,
+                        "answer_rtp_endpoint": answer_rtp,
+                        "rtp_endpoints": sorted(
+                            {endpoint for endpoint in (offer_rtp, answer_rtp) if endpoint is not None}
+                        ),
+                        "offer_rtcp_endpoint": offer_rtcp,
+                        "answer_rtcp_endpoint": answer_rtcp,
+                        "rtcp_endpoints": sorted(
+                            {endpoint for endpoint in (offer_rtcp, answer_rtcp) if endpoint is not None}
+                        ),
+                        "rtcp_mux": bool(offer_section.get("rtcp_mux") or answer_section.get("rtcp_mux")),
+                        "payload_types": accepted_pts,
+                        "offer_rtpmap": offer_section.get("rtpmap", {}),
+                        "answer_rtpmap": answer_section.get("rtpmap", {}),
+                        "ptime_ms": answer_section.get("ptime_ms") or offer_section.get("ptime_ms"),
+                    }
+                    effective_media_contracts.append(media_contract)
+                    negotiation["media_contract_count"] += 1
+
+    # Derive non-overlapping effective intervals per Dialog and m-line. A newer
+    # accepted/rejected offer-answer changes the contract only from its answer time.
+    contracts_by_logical_media: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for contract in effective_media_contracts:
+        logical_key = (
+            contract.get("call_id"), tuple(contract.get("dialog_tags", [])),
+            contract.get("media_index"), contract.get("mid"), contract.get("media"),
+        )
+        contracts_by_logical_media[logical_key].append(contract)
+    for contracts in contracts_by_logical_media.values():
+        contracts.sort(key=lambda item: (item["effective_from"], item["answer_frame"]))
+        for index, contract in enumerate(contracts):
+            contract["effective_until"] = (
+                contracts[index + 1]["effective_from"] if index + 1 < len(contracts) else None
+            )
+
+    # Remove internal comparison-only payload signatures from the public report.
+    for negotiation in sdp_negotiations:
+        negotiation.pop("_answer_media_signature", None)
 
     registrations = []
     for key, group in registrations_by_key.items():
