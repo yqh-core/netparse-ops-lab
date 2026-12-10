@@ -288,10 +288,10 @@
     "product_strategy_status": "Market/user evidence and mature open-source integration control product direction. Product scope now includes an evidence-gated wired dispatch/IMS business-flow profile. Current DISPATCH-IMS-01 is planning and field-protocol discovery only; SIP/SDP/RTP/RTCP are not yet implemented. Existing TCP capture/session/resource/lifecycle capabilities remain shared foundation; unfinished TCP lifecycle work is paused, not accepted."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-02 · Clean code-branch reconstruction after architecture merge; D1 field/tool parity remains open",
+    "current_milestone": "DISPATCH-IMS-02 · Clean code branch reconstructed from post-architecture main; exact-head CI and D1 field/tool parity pending",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "Architecture/KB/protocol matrix v1 is merged to main (PR #26, merge d5447346db3efbcc7171faef2687624492549158). PR #23 exact code HEAD 1261359c02bea4802cd593ad6fb6aba398395815 passed Python 3.10–3.13, fixed TShark 5.0.0 synthetic selected-field oracle, Project Integrity and TCP 10 MiB benchmark; 100 MiB A/B and paging success are recorded in the handoff memo, but no 100 MiB TShark comparator was available. PR #23 is now dirty against new main due old base and same-path docs/26/docs/27 plus shared PROJECT_STATE/README/roadmap/engineering-console/doc-index changes. It must be reconstructed/rebased from main before any merge; IMS POC remains unmerged and not production accepted.",
-    "next_action": "Create a clean code branch from current main d5447346db3efbcc7171faef2687624492549158. Port PR #23 parser/UI/tests and supporting tooling without overwriting canonical docs/26–28. Keep POC docs under docs/29 (decoder/data contract), docs/30 (detailed protocol/KB execution plan), docs/31 (operator workflow/fault rules); port the market update research and SIP lifecycle memo. Reconcile PROJECT_STATE/README/roadmap/engineering-console with main rather than copying stale PR23 snapshots. First make the clean branch pass Project Integrity and Python 3.10–3.13/TShark oracle/benchmark exact-head checks; then compare/review PR23 code delta and close PR23 only after replacement PR is validated. Separately complete authorized sanitized field-PCAP parity, sngrep 1.10.0 transaction/Dialog/ladder comparison, HOMER 11/VoIPmonitor 2026.11.0 media/RTCP semantics and decoder license/privacy/deployment ADR. Keep production engine unselected until D1 is complete.",
+    "current_work_package_status": "A new clean integration branch feat/ims-decoder-clean-integration-2026-12-10 was created from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517 and the first 26 runtime/test/tool/UI paths were ported from PR #23 source HEAD 118f7b0eb6e78d3527a520e1915398c467465bb5. POC docs 29–31, research update and SIP lifecycle memo are preserved separately on main. The clean branch has not yet passed exact-head CI; do not merge until Project Integrity, Python matrix, TShark oracle, TCP scale and UI checks are green. PR #23 remains open as source history and must not be force-merged.",
+    "next_action": "Re-read branch feat/ims-decoder-clean-integration-2026-12-10 latest HEAD and Actions. Current migrated branch was created from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517; migrated PR #23 source HEAD 118f7b0eb6e78d3527a520e1915398c467465bb5. Run exact-head Project Integrity, Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, TCP scale/benchmark and UI regression; fix any failures on the clean branch. Then inspect PR #23 for code/test changes after source HEAD and migrate any missing deltas. Create a new code PR only after full file diff/readback and exact checks; close PR #23 only after replacement is validated. Then complete authorized field-PCAP parity, sngrep/HOMER/VoIPmonitor semantic comparison and adapter license/privacy/deployment ADR.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -413,10 +413,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "IN_PROGRESS — ARCHITECTURE MERGED; PR23 DIRTY; CLEAN BRANCH RECONSTRUCTION REQUIRED",
+        "status": "IN_PROGRESS — CLEAN CODE BRANCH PORTED; EXACT-HEAD CI PENDING; D1 FIELD PARITY OPEN",
         "priority": "P0",
         "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md",
-        "current_session_result": "PR #26 architecture/KB/protocol matrix v1 merged to main at d5447346db3efbcc7171faef2687624492549158. PR #23 HEAD 1261359 passed exact-head Parser CI and Project Integrity but is now dirty against main due path collisions/shared docs. POC docs were preserved and renamed on the post-merge docs branch as docs/29-31 plus market update and SIP lifecycle memo. Do not merge PR #23 as-is; reconstruct a clean code PR from current main."
+        "current_session_result": "After PR #26 architecture merge and PR #28 state reconciliation, created feat/ims-decoder-clean-integration-2026-12-10 from main 7be91eb. Ported 26 runtime/test/tool/UI paths from PR #23 source HEAD 118f7b0. The exact-head CI of the clean branch has not yet run; PR #23 remains open/source-only and is dirty against the post-merge main."
       },
       {
         "id": "DISPATCH-IMS-03",
@@ -440,11 +440,11 @@
       "TCP-LIFECYCLE-01": "PAUSED_BY_USER_SCOPE_EXPANSION — first offline EOF/FIN/RST slice is accepted; cleanup/closed-flow ownership, late data/tuple reuse, slow-consumer/export cleanup and soak remain unfinished and are preserved as shared TCP foundation work.",
       "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks.",
       "DISPATCH-IMS-01": "D0 ACCEPTED — user-provided capture reviewed; registration, SIP call/Dialog, SDP, RTP/RTCP, Diameter Cx/Sh, capture-interface provenance, limitations and sensitive-data boundaries documented. No production parser code claimed.",
-      "DISPATCH-IMS-02": "IN_PROGRESS — PR #23 synthetic/exact-head gates passed but branch is dirty after architecture merge; reconstruct clean code PR from current main, then complete field parity and mature-tool adapter ADR.",
-      "DISPATCH-IMS-03": "ACCEPTED / MERGED — PR #26 merge d5447346db3efbcc7171faef2687624492549158 delivered architecture L0–L7, end-to-end workflow, fault KB/risk schema and protocol matrix."
+      "DISPATCH-IMS-02": "IN PROGRESS — clean code integration branch created and 26 runtime/test/tool/UI paths ported; exact-head CI pending; field parity and mature-tool ADR remain open.",
+      "DISPATCH-IMS-03": "COMPLETED / MERGED — PR #26 merged as d5447346db3efbcc7171faef2687624492549158."
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_主架构合并与PR23分支收敛交接.md",
-    "latest_sync_commit": "1322796b2846406f99744f55a61223870427b865",
+    "latest_session_memo": "docs/conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md",
+    "latest_sync_commit": "58396c0e415fbc7c9ad560796de1dd1268ae462b",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1315,7 +1315,7 @@
     "pr23_merge_blocker": {
       "number": 23,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/23",
-      "status": "OPEN / DIRTY / OLD BASE",
+      "status": "OPEN / DIRTY / SOURCE_ONLY",
       "branch": "feat/ims-protocol-decoder-foundation-2026-12-10",
       "head": "1261359c02bea4802cd593ad6fb6aba398395815",
       "previous_base": "58c0f3e7b77def2c53c4e2959660d3302d87cf56",
@@ -1340,7 +1340,9 @@
         "recorded_100_mib_ab": "parity true; RSS -2.1632%; elapsed +1.5682% (within 15% gate)",
         "recorded_paging": "median 8.218 ms; full export 2.714861 s",
         "tshark_100_mib_tcp_comparator": "unavailable; no large capture parity claim"
-      }
+      },
+      "replacement_branch": "feat/ims-decoder-clean-integration-2026-12-10",
+      "reconstruction_status": "First-pass runtime/test/tool port complete from source HEAD 118f7b0; exact checks pending; PR23 remains open until replacement PR validates."
     },
     "experimental_alternative_branch": {
       "branch": "feat/ims-forked-rseq-isolation-v2-2026-12-10",
@@ -1354,7 +1356,54 @@
       "docs/31_有线调度运维分析工作流与首批故障规则.md",
       "docs/research/ims_dispatch_open_source_market_update_2026-12-10.md",
       "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md"
-    ]
+    ],
+    "clean_code_rebuild": {
+      "branch": "feat/ims-decoder-clean-integration-2026-12-10",
+      "status": "CODE_AND_TEST_PORT_FIRST_PASS_COMPLETE / EXACT_HEAD_CI_PENDING / NO PR CREATED YET",
+      "base_main": "7be91ebda1833229ccf03a1fe5cb71d56fdea517",
+      "latest_known_head": "58396c0e415fbc7c9ad560796de1dd1268ae462b",
+      "source_pr": 23,
+      "source_branch": "feat/ims-protocol-decoder-foundation-2026-12-10",
+      "source_head": "118f7b0eb6e78d3527a520e1915398c467465bb5",
+      "migrated_paths": [
+        ".github/workflows/ci.yml",
+        "work/NetParse-Ops-Lab/README.md",
+        "work/NetParse-Ops-Lab/README.zh-CN.md",
+        "work/NetParse-Ops-Lab/netparse/api.py",
+        "work/NetParse-Ops-Lab/netparse/communications.py",
+        "work/NetParse-Ops-Lab/netparse/decoder.py",
+        "work/NetParse-Ops-Lab/netparse/knowledge/__init__.py",
+        "work/NetParse-Ops-Lab/netparse/knowledge/ims_rules_v1.json",
+        "work/NetParse-Ops-Lab/netparse/models.py",
+        "work/NetParse-Ops-Lab/netparse/protocols/diameter.py",
+        "work/NetParse-Ops-Lab/netparse/protocols/rtcp.py",
+        "work/NetParse-Ops-Lab/netparse/protocols/rtp.py",
+        "work/NetParse-Ops-Lab/netparse/protocols/sctp.py",
+        "work/NetParse-Ops-Lab/netparse/protocols/sdp.py",
+        "work/NetParse-Ops-Lab/netparse/protocols/sip.py",
+        "work/NetParse-Ops-Lab/netparse/service.py",
+        "work/NetParse-Ops-Lab/netparse/stream.py",
+        "work/NetParse-Ops-Lab/pyproject.toml",
+        "work/NetParse-Ops-Lab/tests/test_api.py",
+        "work/NetParse-Ops-Lab/tests/test_ims_protocols.py",
+        "work/NetParse-Ops-Lab/tests/test_ims_tshark_oracle.py",
+        "work/NetParse-Ops-Lab/tools/compare_tcp_session_facts.py",
+        "work/NetParse-Ops-Lab/tools/create_ims_oracle_sample.py",
+        "work/NetParse-Ops-Lab/tools/ims_tshark_oracle.py",
+        "work/NetParse-Ops-Lab/tools/tcp_scale_poc.py",
+        "work/NetParse-Ops-Lab/web/index.html"
+      ],
+      "total_paths": 26,
+      "docs_preserved_on_main": [
+        "docs/29_有线调度IMS解码POC与数据合同.md",
+        "docs/30_有线调度协议精细分析与故障知识库执行计划.md",
+        "docs/31_有线调度运维分析工作流与首批故障规则.md",
+        "docs/research/ims_dispatch_open_source_market_update_2026-12-10.md",
+        "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md"
+      ],
+      "exact_head_checks": "NOT_RUN_ON_CLEAN_BRANCH",
+      "next_gate": "Project Integrity + Python 3.10–3.13 + TShark 5.0.0 selected-field oracle + TCP scale/performance + UI tests"
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -1395,7 +1444,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: PR #26 canonical architecture/KB/protocol matrix merged to main as d5447346db3efbcc7171faef2687624492549158; final exact-head Project Integrity 48539992518 succeeded. PR #27 duplicate closed unmerged. PR #23 exact head 1261359 passed Python 3.10–3.13, TShark 5.0.0 synthetic oracle, Project Integrity and TCP benchmark but is now dirty after main moved forward and docs/26/docs/27 filename conflicts. No force merge; build clean replacement branch from main and port parser/UI/tests plus docs under docs/29–31. Unique market update and SIP lifecycle memo preserved. Experimental v2 RSeq branch has no CI and is not selected. No raw PCAP committed; no WSL. New session trigger: 按 GitHub 的项目计划和工作方法进行推进。",
+    "last_session_scope": "2026-12-10: PR #26 and PR #28 merged architecture, protocol matrix, KB/risk and post-merge reconciliation to main. PR #23 is dirty and retained as source; clean branch feat/ims-decoder-clean-integration-2026-12-10 created from main 7be91eb and first-pass 26 runtime/test/tool/UI paths ported from source HEAD 118f7b0. Exact-head CI on new branch pending. POC docs preserved under docs/29–31 and research/session memo in main. No WSL; no raw field PCAP in public repo.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1631,8 +1680,8 @@
     {
       "id": "DISPATCH-PR23-REBASE",
       "title": "Reconstruct IMS decoder POC code PR from current main after architecture merge",
-      "status": "OPEN / P0 BLOCKER",
-      "detail": "PR #23 is dirty after PR #26 merged. Colliding files: PROJECT_STATE.json, README.md, docs/07 roadmap, docs/11 engineering console, docs/README.md and docs/26/docs/27 POC docs conflicting with canonical architecture/KB docs. Rebuild a branch from main d5447346db3efbcc7171faef2687624492549158, port parser/UI/tests and tooling, rename docs to docs/29-31, port research/session memo and reconcile shared files. Run exact-head CI before closing PR #23."
+      "status": "OPEN — CLEAN BRANCH PORTED; EXACT-HEAD CI PENDING",
+      "detail": "Created feat/ims-decoder-clean-integration-2026-12-10 from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517 and ported 26 runtime/test/tool/UI paths from PR #23 source HEAD 118f7b0eb6e78d3527a520e1915398c467465bb5. Exact-head Project Integrity, Python matrix, TShark oracle, scale and UI tests remain pending. Compare source PR23 for newer deltas before creating replacement PR; keep PR23 open until replacement validates."
     }
   ]
 }
