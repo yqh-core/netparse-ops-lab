@@ -131,3 +131,17 @@ ProtocolFact 不应依赖 FastAPI/UI；业务状态和关联器消费事实，�
 - 因此 D1-B 以同一组 deterministic synthetic scenarios 为共同业务真值，但每个工具按其实际输入路径比较：TShark/NetParse 原始 PCAP frame-field；sngrep SIP Dialog/ladder；VoIPmonitor 离线 CDR/RTCP 统计；HOMER HEP/sensor ingest；SIPp scenario→PCAP 生成。禁止跨职责直接比较“协议覆盖率”。
 
 D1-B 的测试场景集合、每个工具实际输入路径、运行门禁、被比较和不被比较的内容见 `docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md §7`。没有合法工具包/隔离 DB/本地 HEP 运行条件时，该项必须标记 BLOCKED，不能以文档审计冒充实际运行。
+
+
+## 11. 2026-12-11 版本与运行证据增量复核
+
+### HOMER 版本标注纠偏
+本轮调用 HOMER 官方仓库的 GitHub Releases latest endpoint，返回 tag 11.0.367，published_at 为 2026-10-20。此前文档中“11.0.369 workflow published”与 PROJECT_STATE 中“11.0.390 (2026-12-09)”尚未由本次 latest official GitHub Release endpoint 复核；在取得对应正式 tag/release/workflow artifact 之前，不将 11.0.390 标记为已确认稳定版本。HOMER 的产品角色仍是 HEP ingest/query 与多 sensor 观测，不是 raw PCAP parser。
+
+### D1-B 运行证据增量
+- sngrep 1.10.0 离线 SIP ladder/Dialog 对照已完成并合入主线；它只验证对应的 SIP call-flow 语义。
+- PR #43 的 VoIPmonitor Sniffer 2026.11.0 离线运行已成功：37-frame synthetic corpus 产生 4 CDR rows、0 connected calls、1 RTP stream、1 RTCP nonzero row。此证据证明 CDR/RTP/RTCP metadata ingestion 路径运行，不验证 connected-duration 或接通媒体质量语义。
+- PR #43 的 TShark 5.0.0 synthetic selected-field oracle 与 Python 3.10–3.13 测试矩阵、Project Integrity 已通过；TCP benchmark 和 PR 合并状态以 GitHub 精确 HEAD 实时检查为准。
+- HOMER HEP runtime comparison 仍未完成；需要单独 HEP ingress/query harness，不能把 raw PCAP 直接传给 HOMER 当作 parser 输入。
+
+**决策保持不变：** 生产 decoder NOT_SELECTED。任何 future adapter 的许可/分发、Windows/Linux、进程隔离、隐私、资源、timeout/cancel/cleanup、fallback 与 field parity 门禁不因某次 synthetic tool comparison 成功而豁免。
