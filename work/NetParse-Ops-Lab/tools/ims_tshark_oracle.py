@@ -215,6 +215,7 @@ _STATIC_RTP_CODEC_DISPLAY = {
 def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     app = packet.get("application") or {}
     message = app.get("message") or {}
+    headers = message.get("headers") or {}
     rtp = app.get("rtp") or {}
     rtcp = app.get("rtcp") or {}
     sctp = app.get("sctp") or {}
@@ -254,11 +255,38 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     diameter = (diameter_entries[0].get("message") or {}) if diameter_entries else {}
     is_sctp = app.get("protocol") == "SCTP"
 
+    def first_header(name: str) -> Any:
+        value = headers.get(name)
+        if isinstance(value, (list, tuple)):
+            return value[0] if value else None
+        return value
+
+    def first_sdp_line(name: str, prefix: str) -> str | None:
+        # The SDP parser retains original line text and occurrence order in offsets.
+        # TShark's selected whole-line fields omit the leading "o=" / "c=" marker.
+        for item in sdp.get("offsets") or []:
+            if item.get("name") != name:
+                continue
+            raw_line = item.get("raw_line")
+            if isinstance(raw_line, str) and raw_line[:2].lower() == f"{prefix}=":
+                return raw_line[2:]
+        return None
+
+    message_type = message.get("message_type")
     lookup = {
         "sip.Method": message.get("method"),
         "sip.Status-Code": message.get("status_code"),
+        "sip.Request-Line": message.get("start_line") if message_type == "request" else None,
+        "sip.Status-Line": message.get("start_line") if message_type == "response" else None,
+        "sip.Via": first_header("via"),
+        "sip.From": first_header("from"),
+        "sip.To": first_header("to"),
+        "sip.Call-ID": first_header("call-id"),
+        "sip.CSeq": first_header("cseq"),
         "sip.CSeq.seq": (message.get("cseq") or {}).get("number"),
         "sip.CSeq.method": (message.get("cseq") or {}).get("method"),
+        "sdp.owner": first_sdp_line("SDP Origin", "o"),
+        "sdp.connection_info": first_sdp_line("SDP Connection", "c"),
         "sdp.media": media_lines if media_lines else None,
         "sdp.media.media": media.get("media"),
         "sdp.media.port": media.get("port"),
