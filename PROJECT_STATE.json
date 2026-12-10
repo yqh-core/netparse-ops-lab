@@ -1,24 +1,28 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-03",
+  "last_updated": "2026-12-10",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
     "default_branch": "main",
     "visibility": "public",
-    "purpose": "An integrated network-protocol and PCAP troubleshooting platform that combines mature open-source capabilities around real problems reported by network operators."
+    "purpose": "An evidence-driven network and communications protocol analysis platform that integrates mature open-source capabilities around complete operator workflows, including wired dispatch/IMS registration-to-call-to-media-to-release analysis."
   },
   "product_strategy": {
-    "primary_goal": "Build a practical network-protocol analysis and troubleshooting tool by researching real operator problems in open-source communities, technical forums and GitHub, then integrating mature open-source tools and filling only proven gaps.",
-    "primary_audience": "Network operators, NOC/support teams, network engineers and technical staff who need to analyze PCAPs and troubleshoot service/network problems.",
-    "product_shape": "A unified, easy-to-use PCAP and protocol troubleshooting workflow built from proven open-source components, with a simple evidence-linked interface and concise operational guidance.",
+    "primary_goal": "Build simple, evidence-linked network and communications operations analysis workflows by researching real operator problems, integrating mature open-source decoders/analyzers, and correlating protocols into complete service/business timelines.",
+    "primary_audience": "Network and communications operations teams, NOC/support staff, voice/dispatch operations, network engineers and technical staff troubleshooting PCAPs and service communication failures.",
+    "product_shape": "A lightweight local-first PCAP/PCAPNG analyzer with mature decoder adapters, normalized protocol facts, cross-protocol business/session correlation, evidence-first diagnostics, and plain-language next checks.",
     "research_sources": [
       "Reddit and specialist networking communities",
       "Wireshark and packet-analysis forums",
       "Server Fault and technical Q&A forums",
       "GitHub Issues, Discussions, source code, tests, pull requests and project activity",
       "Existing 2026-11-27 nine-sheet / 389-record research register",
-      "Public PCAP samples and user-authorized field captures"
+      "Public PCAP samples and user-authorized field captures",
+      "VoIP/SIP specialist communities and operator forums",
+      "GitHub issues/discussions/source/tests for sngrep, HOMER/SIPCAPTURE, Asterisk, Kamailio, VoIPmonitor and SIPp",
+      "3GPP IMS specifications and IETF SIP/SDP/RTP/RTCP RFCs (technical validation, not standalone market demand)",
+      "User-authorized complete wired dispatch registration/call/media/release PCAP or PCAPNG traces"
     ],
     "engineering_principles": [
       "Market/user problem evidence precedes feature design and implementation.",
@@ -42,11 +46,60 @@
       "Malcolm",
       "PcapPlusPlus",
       "GoPacket",
-      "PcapAnalyzer"
+      "PcapAnalyzer",
+      "sngrep",
+      "HOMER / SIPCAPTURE",
+      "VoIPmonitor sniffer",
+      "SIPp",
+      "Kamailio (reference/test system)",
+      "Asterisk (reference/test system)"
     ],
-    "integration_rule": "Candidate list only. Audit current code, tests, maintenance, dependency licenses, privacy, performance and deployment boundaries before integration. No dependency is approved. PR #16 does not select SortedContainers as a runtime dependency.",
-    "scope_rule": "Do not lock a TCP scenario list or protocol order before evidence review. Existing TCP implementation/schema/registry remain available assets, but do not define the market roadmap by themselves.",
-    "engine_selection_status": "NOT_SELECTED — TCP scale/reassembly benchmark POC and license/deployment review required."
+    "integration_rule": "Candidate list only. Audit current code, tests, maintenance, license, privacy, performance and deployment before adoption. Prefer decoder adapters and evidence-linked workflow integration. Do not copy or bundle GPL/AGPL/commercial components without explicit license and distribution review.",
+    "scope_rule": "Product scope is business-workflow driven and may span multiple protocols and transports. Preserve existing TCP foundation and unfinished acceptance; confirm each new protocol and business extension from real user reports and authorized field captures before implementation.",
+    "engine_selection_status": "NOT_SELECTED — TCP scale/reassembly benchmark POC and license/deployment review required.",
+    "product_profiles": {
+      "wired_dispatch_ims": {
+        "status": "PLANNING_DRAFT_WAITING_FOR_FIELD_CAPTURE",
+        "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
+        "initial_protocol_candidates": [
+          "Ethernet",
+          "802.1Q VLAN",
+          "ARP",
+          "IPv4",
+          "IPv6",
+          "ICMP",
+          "DHCP",
+          "DNS",
+          "UDP",
+          "TCP",
+          "SIP",
+          "SDP",
+          "RTP",
+          "RTCP",
+          "RTP telephone-event"
+        ],
+        "conditional_protocol_candidates": [
+          "TLS",
+          "IPsec ESP",
+          "SRTP",
+          "RTCP-XR",
+          "Diameter Cx/Rx/Sh",
+          "SCTP",
+          "H.248/Megaco",
+          "MGCP",
+          "ISUP/SIGTRAN",
+          "SIPREC",
+          "MCPTT"
+        ],
+        "implementation_gate": "Do not implement SIP/SDP/RTP/RTCP or select a production decoder until the user's authorized complete call PCAP/PCAPNG has been reviewed and the actual protocol inventory, message sequence, SDP revisions, media flows and capture-point constraints are confirmed.",
+        "reference_documents": [
+          "docs/23_有线调度IMS通信运维需求与协议清单.md",
+          "docs/24_有线调度通信运维工具目标架构.md",
+          "docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md",
+          "docs/25_有线调度完整通话抓包交接模板.md"
+        ]
+      }
+    }
   },
   "baseline": {
     "product_version": "0.3.1",
@@ -132,13 +185,13 @@
       "kind_count": 256,
       "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
     },
-    "product_strategy_status": "Market research and mature open-source tool integration control product direction; the fixed eight-scenario TCP backlog remains superseded. Current execution stays TCP-only because TCP scale/reassembly and UI/data-contract work is active; no other protocol starts before TCP P0 acceptance."
+    "product_strategy_status": "Market/user evidence and mature open-source integration control product direction. Product scope now includes an evidence-gated wired dispatch/IMS business-flow profile. Current DISPATCH-IMS-01 is planning and field-protocol discovery only; SIP/SDP/RTP/RTCP are not yet implemented. Existing TCP capture/session/resource/lifecycle capabilities remain shared foundation; unfinished TCP lifecycle work is paused, not accepted."
   },
   "execution": {
-    "current_milestone": "TCP P0-D · offline/live capture lifecycle and subprocess reliability",
-    "current_work_package": "TCP-LIFECYCLE-01",
-    "current_work_package_status": "TCP-LIFECYCLE-01 first slice accepted and merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. Exact PR #19 head ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9 passed Parser CI 47076242607 and Project Integrity 47076243527. Main post-merge Parser CI 47077318535 and Project Integrity 47077318681 both passed. Remaining lifecycle work: cleanup/closed-flow ownership, FIN/RST late-data and tuple-reuse fault injection, slow-consumer/export cleanup and soak. No live capture API exists; do not add wall-clock idle timers or process-tree cancellation speculatively.",
-    "next_action": "Continue TCP-LIFECYCLE-01 within TCP only: (1) audit per-generation and per-flow close/cleanup ownership without changing offline EOF semantics; (2) add deterministic fault injection for late payload after FIN/RST, tuple reuse, parser exceptions, failed report export, close/TTL/LRU while export active, TShark non-zero exit/timeout and resource release; (3) add slow-consumer/concurrent export and repeated analyze/export/close/TTL soak, ensuring no leaked report DB/temp handles and preserved incomplete-resource/capture_lifecycle evidence; (4) only design process-tree cancellation if a concrete async owner is introduced—current synchronous TShark subprocess timeout covers direct child only; no speculative live idle timer because there is no live capture API; (5) after full TCP lifecycle acceptance, begin PRODUCT-WORKFLOW-01: safe compressed bundles, protocol-stack selector/coverage status, severity/affected layer/observation point/evidence/confidence/caveat/mitigation schema. Single-point PCAP produces candidate causes, not a named network-device root cause; multi-point attribution needs NAT/proxy/LB mapping and clock offset. TCP only; no WSL; no 500 MiB.",
+    "current_milestone": "DISPATCH-IMS-01 · 有线调度端到端通信流程确认与业务架构规划",
+    "current_work_package": "DISPATCH-IMS-01",
+    "current_work_package_status": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP — requirements, protocol inventory, target architecture, source audit and capture handoff template are committed to the planning branch; no SIP/SDP/RTP/RTCP parser code has been implemented.",
+    "next_action": "Obtain the user's authorized complete wired dispatch call PCAP/PCAPNG (preferably registration start through BYE/release, with dynamic RTP/RTCP traffic and capture-point/timezone context). Perform frame-by-frame protocol inventory, REGISTER/authentication/INVITE/183/PRACK/200/ACK/BYE timeline, every SDP offer/answer revision and m-line, RTP/RTCP flow mapping, transport discovery and capture blind-spot analysis. Then freeze the first minimal integration POC against mature decoder/tool capabilities. Do not start protocol parser implementation or select a production engine before this D0 analysis.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -235,11 +288,27 @@
       {
         "id": "TCP-LIFECYCLE-01",
         "title": "Harden offline TCP stream finalization, FIN/RST late data, tuple reuse and subprocess cleanup",
-        "status": "IN_PROGRESS — offline EOF/FIN/RST evidence slice accepted and merged; cleanup/fault-injection/slow-consumer/soak remains",
-        "priority": "P0",
+        "status": "PAUSED_BY_USER_SCOPE_EXPANSION — unfinished shared TCP foundation work retained",
+        "priority": "SHARED_FOUNDATION",
         "acceptance_reference": "docs/research/tcp_resource_and_lifecycle_competitor_review_2026-12-02.md §§2, 3.3, 3.4; docs/21_数通协议工具市场驱动整合方法论.md G14; docs/11_长期研发总控台.md §9.38",
         "scope": "Separate offline EOF from future live idle expiry; preserve late payload after FIN/RST; validate connection generations/tuple reuse; make TShark cancel/timeout/terminate/reap and cleanup deterministic; fault-injection and long soak.",
-        "current_session_result": "PR #19 merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. Exact PR head ee48fa0 Parser CI 47076242607 + Integrity 47076243527 passed; Python 3.10–3.13 each 204 passed/2 skipped. 100MiB A/B report delta +30,175B equals session_json delta; old semantic/report parity true; RSS -2.3267%; elapsed -0.2141%. Lifecycle counts: 64 no-close, 1 half-close, 1 RST. Remaining: cleanup ownership, FIN/RST late data/tuple reuse fault injection, report close/TTL/LRU cleanup, slow-consumer and long-soak. Do not add live idle timers without a live capture mode."
+        "current_session_result": "PR #19 merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. Exact PR head ee48fa0 Parser CI 47076242607 + Integrity 47076243527 passed; Python 3.10–3.13 each 204 passed/2 skipped. 100MiB A/B report delta +30,175B equals session_json delta; old semantic/report parity true; RSS -2.3267%; elapsed -0.2141%. Lifecycle counts: 64 no-close, 1 half-close, 1 RST. Remaining: cleanup ownership, FIN/RST late data/tuple reuse fault injection, report close/TTL/LRU cleanup, slow-consumer and long-soak. Do not add live idle timers without a live capture mode. Scope note 2026-12-10: user expanded product direction to full wired dispatch communication analysis. Remaining cleanup/closed-flow/late FIN-RST/tuple-reuse/slow-consumer/soak acceptance is preserved and paused; not marked complete. Reprioritize when dispatch workflow depends on these TCP lifecycle semantics."
+      },
+      {
+        "id": "DISPATCH-IMS-01",
+        "title": "Confirm wired dispatch end-to-end registration/call/media/release workflow and establish cross-protocol business architecture",
+        "status": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP",
+        "priority": "P0",
+        "acceptance_reference": "docs/23_有线调度IMS通信运维需求与协议清单.md; docs/24_有线调度通信运维工具目标架构.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; docs/25_有线调度完整通话抓包交接模板.md",
+        "scope": "Confirm the actual field protocol/transport inventory and call lifecycle from user-authorized PCAP/PCAPNG; correlate SIP transactions/dialogs, registration, SDP revisions/media sections, RTP/RTCP flows, capture points and time; then select one minimal mature-tool integration POC.",
+        "non_goals": [
+          "No SIP/SDP/RTP/RTCP parser implementation before field PCAP analysis",
+          "No assumption that all IMS/Diameter/SCTP/IPsec/MCPTT/H.248 protocols appear in this deployment",
+          "No production decoder/dependency selected",
+          "No complete HOMER/VoIPmonitor clone",
+          "No audio payload playback or decryption absent explicit authorization and separate privacy design"
+        ],
+        "current_session_result": "2026-12-10: protocol inventory, business workflow candidate, target architecture, user-issue/competitor audit and complete-PCAP handoff template written in branch research/wired-ims-dispatch-architecture-2026-12-10. Awaiting full authorized field PCAP/PCAPNG. No product code changed."
       }
     ],
     "milestone_status": {
@@ -247,16 +316,17 @@
       "TCP-OPS-01": "SUPERSEDED_MARKET_REBASE — Existing eight-scenario catalog is legacy implementation/reference only, not an evidence-ranked backlog.",
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
       "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
-      "Other protocols": "EVIDENCE_DRIVEN — No fixed protocol order; choose by observed user pain and mature component availability.",
+      "Other protocols": "Evidence-driven, but wired dispatch/IMS is now an explicitly authorized product profile; actual protocol inclusion and implementation order are determined from complete field PCAP and mature-tool integration gaps.",
       "TCP-SCALE-POC-01": "PR #11/#12/#13/#14 merged; PR #15 TCP-PAGE-01 remains open pending latest-head final A/B check. TCP only.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
       "TCP-PAGE-01": "ACCEPTED / MERGED — PR #15 merge 083e33c; exact-head CI, 100 MiB export and same-run A/B passed.",
       "TCP-RESOURCE-01": "ACCEPTED — PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5. 64k reverse-disjoint: list 1.022590/0.937397 s vs SortedContainers 0.538433/0.471597 s (Full/Diagnostics); random: list 0.978977/0.801037 s vs candidate 0.905060/0.774289 s. Keep list; no runtime dependency.",
-      "TCP-LIFECYCLE-01": "IN_PROGRESS — PR #19 first slice accepted/merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. Exact PR head ee48fa0 Parser CI 47076242607 + Integrity 47076243527 passed; four Python versions each 204 passed/2 skipped; UI JS and Golden pass. Main post-merge Parser CI 47077318535 and Integrity 47077318681 both passed. Offline EOF no longer conflated with FIN/RST; TShark PDML timeout is explicit. 100 MiB A/B old semantic parity true, report bytes +30,175 exactly equal session JSON delta; RSS -2.3267%, elapsed -0.2141%. Continue cleanup ownership, late-packet/tuple reuse and exception fault injection, slow-consumer/soak. No speculative live timers.",
-      "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks."
+      "TCP-LIFECYCLE-01": "PAUSED_BY_USER_SCOPE_EXPANSION — first offline EOF/FIN/RST slice is accepted; cleanup/closed-flow ownership, late data/tuple reuse, slow-consumer/export cleanup and soak remain unfinished and are preserved as shared TCP foundation work.",
+      "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks.",
+      "DISPATCH-IMS-01": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP — confirm actual protocols/transports and complete REGISTER→INVITE→SDP→RTP/RTCP→BYE flow before implementation."
     },
-    "latest_session_memo": "docs/conversations/2026-12-03_TCP_lifecycle_offline_eof_and_tshark_timeout.md",
-    "latest_sync_commit": "852edb6eaa59055eb73bcf2e4e4b3b4ff1c02d5c",
+    "latest_session_memo": "docs/conversations/2026-12-10_有线调度IMS通信运维架构规划与市场调研.md",
+    "latest_sync_commit": "PENDING_PR",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
