@@ -1535,5 +1535,7 @@ def test_required_100rel_without_matching_prack_is_reported_not_treated_as_media
     assert call["dialogs"][0]["reliable_provisional_responses"][0]["state"] == "prack_not_observed_in_capture"
     diagnostics = {item["code"] for item in communication["diagnostics"]}
     assert "IMS_CALL_PRACK_NOT_OBSERVED" in diagnostics
-    assert "IMS_MEDIA_RTP_NOT_OBSERVED" in diagnostics
+    assert "IMS_MEDIA_RTP_NOT_OBSERVED" not in diagnostics
+    assert communication["sdp"]["revision_count"] == 0
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert "IMS_CALL_SETUP_REJECTED" not in diagnostics
