@@ -187,6 +187,7 @@ def test_sdp_multiple_media_sections_keep_direction_and_zero_port():
     assert parsed["media_count"] == 2
     assert parsed["media"][0]["direction"] == "sendonly"
     assert parsed["media"][0]["connection"]["ip_version"] == 6
+    assert parsed["media"][0]["active"] is True
     assert parsed["media"][1]["active"] is False
     assert parsed["media"][1]["rtcp_port"] is None
 
@@ -1689,15 +1690,15 @@ def test_100rel_require_comma_list_and_invalid_rseq_are_explicit():
     assert invalid_rseq_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
 
 
-def test_ims_knowledge_catalog_has_sixteen_unique_versioned_rules_and_clear_active_scope():
+def test_ims_knowledge_catalog_has_twenty_unique_versioned_rules_and_clear_active_scope():
     from netparse.knowledge import get_ims_rule_catalog
 
     catalog = get_ims_rule_catalog()
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.4.0"
-    assert len(rules) == 16
+    assert catalog["catalog_version"] == "1.5.0"
+    assert len(rules) == 20
     assert len(set(identifiers)) == len(identifiers)
     assert all(rule["version"] == 1 for rule in rules)
     active = {rule["id"] for rule in rules if rule["status"] == "active"}
@@ -1711,6 +1712,13 @@ def test_ims_knowledge_catalog_has_sixteen_unique_versioned_rules_and_clear_acti
         "RTP-FLOW-001",
         "SCTP-DIA-001",
     } <= active
+    planned = {rule["id"]: rule for rule in rules if rule["status"] == "planned"}
+    assert len(active) == 12
+    assert len(planned) == 8
+    assert {"SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"} <= set(planned)
+    assert all(planned[rid]["validation_status"] == "draft" for rid in (
+        "SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"
+    ))
     assert catalog["impact_model"]["default_business_severity"] == "unknown"
     assert catalog["impact_model"]["default_evidence_completeness"] == "unknown"
 
@@ -3566,3 +3574,46 @@ def test_forked_early_dialogs_reuse_same_rseq_without_cross_associating_prack_or
     assert {item["offer_frame"] for item in contracts} == {2, 3}
     assert {item["answer_frame"] for item in contracts} == {4, 5}
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
+
+
+def test_diameter_zero_length_3gpp_grouped_avp_is_kept_as_safe_structural_metadata():
+    # Kamailio IMS issue #5027 reported a zero-length 3GPP Server-Capabilities AVP.
+    message = _diameter(16777216, 300, True, 0x10203040, [_avp(603, b"", vendor_id=10415)])
+    parsed = parse_diameter_message(message)
+    assert parsed is not None and parsed["status"] == "ok"
+    avp = parsed["avps"][0]
+    assert avp["name"] == "Server-Capabilities"
+    assert avp["vendor_id"] == 10415
+    assert avp["length"] == 12
+    assert avp["value_length"] == 0
+    assert "value" not in avp
+    assert "payload" not in avp
+
+
+def test_rtcp_xr_block_length_cannot_exceed_enclosing_packet_boundary():
+    malformed_xr = (
+        bytes([0x80, 207, 0, 3])
+        + struct.pack("!I", 0x01020304)
+        + bytes([1, 0, 0, 3])
+        + bytes(4)
+    )
+    parsed = parse_rtcp_compound(malformed_xr)
+    assert parsed is not None
+    assert parsed["status"] == "malformed"
+    assert parsed["error"] == "RTCP XR block length exceeds packet boundary"
+
+
+def test_sip_invite_2xx_contact_header_is_preserved_as_structural_evidence():
+    response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.2:5060;branch=z9hG4bK-contact",
+        "From: <sip:1001@ims.example>;tag=caller",
+        "To: <sip:1002@ims.example>;tag=callee",
+        "Call-ID: contact-target",
+        "CSeq: 1 INVITE",
+        "Contact: <sip:1002@10.0.0.2:5060>",
+    ])
+    parsed = parse_sip_datagram(response)
+    assert parsed is not None and parsed["status"] == "ok"
+    assert parsed["message_type"] == "response"
+    assert parsed["cseq"] == {"number": 1, "method": "INVITE"}
+    assert parsed["headers"]["contact"] == "<sip:1002@10.0.0.2:5060>"
