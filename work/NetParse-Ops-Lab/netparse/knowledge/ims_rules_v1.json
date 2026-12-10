@@ -3,7 +3,7 @@
   "catalog_id": "wired_dispatch_ims",
   "catalog_version": "1.0.0",
   "updated_at": "2026-12-10",
-  "description": "Evidence-first, operator-facing fault rules for wired dispatch / IMS packet captures. Active rules are linked to current diagnostics; planned rules are cataloged but do not emit findings yet.",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings.",
   "impact_model": {
     "business_severity": [
       "critical",
@@ -59,7 +59,8 @@
       ],
       "standards": [
         "RFC 826"
-      ]
+      ],
+      "validation_status": "not_implemented"
     },
     {
       "id": "NET-IP-001",
@@ -93,7 +94,8 @@
       "standards": [
         "RFC 792",
         "RFC 4443"
-      ]
+      ],
+      "validation_status": "not_implemented"
     },
     {
       "id": "UDP-TXN-001",
@@ -123,7 +125,8 @@
       ],
       "standards": [
         "RFC 768"
-      ]
+      ],
+      "validation_status": "not_implemented"
     },
     {
       "id": "TCP-OPEN-001",
@@ -153,7 +156,8 @@
       ],
       "standards": [
         "RFC 9293"
-      ]
+      ],
+      "validation_status": "not_implemented"
     },
     {
       "id": "TCP-STREAM-001",
@@ -187,7 +191,8 @@
       "standards": [
         "RFC 9293",
         "RFC 3261"
-      ]
+      ],
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "SIP-REG-001",
@@ -227,7 +232,8 @@
       "standards": [
         "RFC 3261 §§10, 22",
         "3GPP TS 24.229"
-      ]
+      ],
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "SIP-CALL-001",
@@ -265,7 +271,8 @@
       "standards": [
         "RFC 3261 §§12, 13, 21",
         "3GPP TS 24.229"
-      ]
+      ],
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "SIP-PRACK-001",
@@ -302,7 +309,8 @@
       "standards": [
         "RFC 3262 §§3–5",
         "RFC 3261"
-      ]
+      ],
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "SIP-REL-001",
@@ -338,7 +346,8 @@
       ],
       "standards": [
         "RFC 3261 §§9, 15"
-      ]
+      ],
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "SDP-OA-001",
@@ -372,7 +381,8 @@
       "standards": [
         "RFC 3264",
         "RFC 8866"
-      ]
+      ],
+      "validation_status": "not_implemented"
     },
     {
       "id": "SDP-MEDIA-001",
@@ -407,7 +417,8 @@
       "standards": [
         "RFC 3264",
         "RFC 3550"
-      ]
+      ],
+      "validation_status": "not_implemented"
     },
     {
       "id": "RTP-FLOW-001",
@@ -445,7 +456,8 @@
       "standards": [
         "RFC 3264",
         "RFC 3550"
-      ]
+      ],
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "RTP-SEQ-001",
@@ -476,7 +488,8 @@
       ],
       "standards": [
         "RFC 3550"
-      ]
+      ],
+      "validation_status": "not_implemented"
     },
     {
       "id": "RTCP-RPT-001",
@@ -509,7 +522,8 @@
       "standards": [
         "RFC 3550",
         "RFC 3611"
-      ]
+      ],
+      "validation_status": "not_implemented"
     },
     {
       "id": "SCTP-DIA-001",
@@ -554,7 +568,9 @@
         "RFC 8260",
         "3GPP TS 29.228",
         "3GPP TS 29.329"
-      ]
+      ],
+      "validation_status": "synthetic_regression_only"
     }
-  ]
+  ],
+  "validation_scope": "No authorized sanitized field-PCAP rule validation is claimed yet. Field evidence and production acceptance are separate gates."
 }
