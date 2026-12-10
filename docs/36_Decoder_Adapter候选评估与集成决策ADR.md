@@ -39,7 +39,7 @@
 
 本轮公开来源核验：
 - Wireshark README/COPYING：主体 GPLv2；大部分代码 GPLv2-or-later，但部分工具与组件使用其他许可。Wireshark 项目说明，若把 Wireshark 的全部或部分集成进并发布组合应用，组合应用需遵守 GPLv2；其说明也指出 dissector 输出本身不被视为 Wireshark 的衍生作品。不能由此推导所有集成方式都无许可风险。
-- sngrep 1.10.0 upstream/package version 有 Homebrew formula 和 Yocto recipe 更新证据；Homebrew formula 标注 GPL-3.0-or-later WITH cryptsetup-OpenSSL-exception。GitHub Releases 页面显示的最近正式 Release 仍为 1.9.0，故固定源码 tag/commit 和包版本时必须分别记录；不把 package version 当作 GitHub Release asset。
+- sngrep v1.10.0 is an official GitHub Release, published 2026-11-25 at tag commit `3b5a62b27b1851784a9bd8d358828164f46d1793`; upstream tag LICENSE is GPLv3. Homebrew formula metadata separately records the cryptsetup-OpenSSL exception for its packaged build.
 - HOMER 仓库 LICENSE 为 AGPL-3.0；官方 Build-n-Release workflow #137 的 11.0.369 发布成功（2026-10-25），用它替换旧的 11.0.367 基线。11.0.371 的第三方 pre-release 线索不作为稳定版本。
 - VoIPmonitor Sniffer 官方项目说明与 debian/copyright 标注 GPL-2 / GPL-2.0-or-later；其 WEB GUI 为商业软件。
 - SIPp LICENSE.txt 声明主体 GPLv2-or-later；send_packets.c/h 存在独立许可条款，需保留逐文件 notices。
