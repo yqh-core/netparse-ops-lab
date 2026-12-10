@@ -67,3 +67,41 @@ RTPengine 是 media proxy，支持 SDP rewriting、NAT、IPv4/IPv6 bridging、RT
 2. 用授权脱敏现场样本做字段/offset/frame parity，完成 sngrep/HOMER/VoIPmonitor workflow/metric 差距归因。
 3. SIP lifecycle → time-scoped SDP/m-line mapping → RTP/RTCP directional quality → 现场已观察 SCTP/Diameter → versioned KB → 简洁双语运维工作台。
 4. 不以协议数量代替业务闭环，不上传原始现场 PCAP 或认证信息。
+
+
+## 6. 2026-12-10 最新上游活动复核（第二轮）
+
+本节是对当天可公开看到的版本记录、仓库活动和工具文档的增量核验，不代表市场份额或故障频率统计。
+
+### sngrep 1.9.0 与 2026 年 trunk 活动
+
+- 公开 Releases 页面列出 1.9.0；该版本包括 SIP non-standard method、RTP matching/Call State filtering 等变更。来源：https://github.com/irontec/sngrep/releases
+- 2026-10-16 前后的 master 活动新增 media inspector dashboard、RTP stream media inspection、协商 audio codec 展示；2026-11-04 活动继续加入 RTPengine NG control sessions 的媒体会话展示。来源：https://github.com/irontec/sngrep/commits
+- 上游 TODO 仍公开标注其 TCP 分段只在有序片段条件下处理、PSH framing 假设、长时间运行内存占用、RTP 方向匹配和 RTCP interpretation 的改进空间。来源：https://github.com/irontec/sngrep/blob/master/TODO
+
+**取舍：** UI 可以借鉴 Call List、SIP ladder、媒体 inspector 和 codec 速览；不可把 master 最新提交当作 1.9.0 已发布能力，也不能照搬其 TODO 所列的 TCP framing 假设。本项目必须保留 sequence-space reassembly、Content-Length framing、incomplete evidence 和有界资源预算。
+
+### VoIPmonitor Sniffer 2026.11.0 / 2026.09 / 2026.04
+
+截至 2026-11-06 的 2026.11.0 changelog 明确记录：
+- 根据 2xx response text 识别 REGISTER failure；
+- 可忽略通话接通前的 RTP；
+- RTCP 准备数据包含 cumulative lost、extended highest sequence number 和 reporter SSRC；
+- 特定 HEP RTCP-JSON 条件下，在缺少 MOS chunk 时以 RTCP-JSON packet loss 计算 RTCP-XR MOS-LQ。
+
+2026.09 增加 RTP media legs / leg views 和扩展 per-stream statistics；2026.04 记录 reordered-packet 统计和按 SSRC 分离的 RTCP 统计队列。来源：https://www.voipmonitor.org/changelog-sniffer
+
+**取舍：** REGISTER 状态不能只按 status class，需检查 response text/部署语义；接通前媒体与接通后媒体应独立标注；RTCP 指标必须保存 reporter SSRC、统计窗口、单位和来源。MOS 只在报告输入、方向关联及公式经过验证后才展示，不能从 RTP header 猜测。
+
+### HOMER 11 当前存储/解码职责
+
+HOMER 11 文档确认 SIP call、REGISTER、other SIP 分开，响应按 CSeq method 归类；RTP、RTCP binary、RTCP JSON、DNS、logs 分开存储，并提供 TShark decoder integration 导航。来源：https://github.com/sipcapture/homer/blob/homer11/docs/STORAGE_LAYOUT.md 、https://sipcapture.github.io/homer/
+
+**取舍：** NetParse 采用逻辑分层而非复制其长期数据湖：注册、SIP transaction/Dialog、SDP revision、RTP flow、RTCP report、Diameter transaction 是独立对象；界面再以一通业务把它们串起来。保留本地优先和轻部署目标。
+
+## 7. 本轮新增的工程决策
+
+1. TCP-only PCAP 不应为 IMS 解码分配全量 packet-index 字典，也不应对全部 packet 做 SCTP 排序；只有观测到 SIP/TLS candidate 或 SCTP packet 时才进入相应昂贵路径。
+2. A/B 基准应将既有 TCP 核心报告、生命周期 session metadata、IMS/capabilities/limitations additive surface 分别归账；不能把合理新增能力误报为 TCP 语义差异，也不能把未解释字节隐藏掉。
+3. 每次提交仍以同一 PCAP SHA、同一 runner、至少两次交替顺序的 baseline/head 测量；报告 median RSS/elapsed、报告字节增量及每项增量的归因。
+4. 未通过的 RSS 门禁保持失败，不因解释 metadata 而放宽；快路径修改需有 TCP-only 和 non-standard SIP TCP port 回归，确保没有为了性能丢失有效协议发现。

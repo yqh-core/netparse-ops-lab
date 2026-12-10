@@ -1233,6 +1233,47 @@ def test_sip_tcp_direction_resource_budget_is_explicit_and_never_parses_partial_
 
 
 
+def test_tcp_only_capture_skips_sip_index_and_sctp_reassembly_fast_paths(monkeypatch):
+    import netparse.communications as communications_module
+
+    tcp_frame = _tcp_frame(
+        "192.0.2.10", "198.51.100.20", 45000, 443,
+        seq=1000, ack=0, payload=b"x" * 1200,
+    )
+    packet = decode_packet(read_capture(_pcap([tcp_frame]))[0])
+
+    def unexpected_stream_reassembly(*args, **kwargs):
+        raise AssertionError("TCP-only capture must not enter SIP stream reassembly")
+
+    monkeypatch.setattr(communications_module, "analyze_direction", unexpected_stream_reassembly)
+    tcp_sip = communications_module._extract_tcp_sip_messages([packet], [], "full")
+    sctp = communications_module._extract_sctp_diameter_messages([packet])
+
+    assert tcp_sip["candidate_connection_count"] == 0
+    assert tcp_sip["message_count"] == 0
+    assert sctp["association_count"] == 0
+    assert sctp["messages"] == []
+
+
+def test_sip_over_tcp_non_standard_port_is_still_detected_after_fast_path():
+    request = _sip("OPTIONS sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5099;branch=z9hG4bK-nonstandard",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:ims.example>",
+        "Call-ID: tcp-nonstandard-port",
+        "CSeq: 1 OPTIONS",
+    ])
+    frames = [
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5099, 5081, 100, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5081, 5099, 900, 101, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5099, 5081, 101, 901, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5099, 5081, 101, 901, request),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sip-tcp-nonstandard-port.pcap")
+    assert report["communication_analysis"]["tcp_sip"]["message_count"] == 1
+    assert report["communication_analysis"]["tcp_sip"]["messages"][0]["call_id"] == "tcp-nonstandard-port"
+
+
 def test_sip_stream_framing_rejects_duplicate_and_conflicting_content_length():
     message = _sip("OPTIONS sip:ims.example SIP/2.0", [
         "Via: SIP/2.0/TCP 10.0.0.1;branch=z9hG4bK-cl-duplicate",

@@ -124,9 +124,12 @@ def main() -> int:
         # are reported as a delta, while all pre-existing report components
         # must remain unchanged.
         components.pop("session_json_bytes", None)
-        # This ratio uses total report bytes as its denominator, so the
-        # additive lifecycle metadata changes it even when the field tree
-        # itself is byte-for-byte identical.
+        # IMS adds an explicit communication-analysis slot and updates advertised
+        # decoder capabilities/limitations. Keep that additive product surface
+        # separate from unchanged TCP core packet/session components.
+        components.pop("communication_surface_json_bytes", None)
+        # This ratio uses total report bytes as its denominator, so additive
+        # metadata changes it even when the field tree itself is unchanged.
         components.pop("field_tree_share_of_report_ratio", None)
         return components
 
@@ -156,8 +159,15 @@ def main() -> int:
         - baseline[0]["report_components"].get("session_json_bytes", 0)
     )
     report_bytes_delta = int(head[0]["report_bytes"] - baseline[0]["report_bytes"])
-    parity["lifecycle_metadata_size_is_accounted_for"] = (
-        report_bytes_delta == lifecycle_session_bytes_delta
+    communication_surface_bytes_delta = int(
+        head[0]["report_components"].get("communication_surface_json_bytes", 0)
+        - baseline[0]["report_components"].get("communication_surface_json_bytes", 0)
+    )
+    expected_additive_report_bytes_delta = (
+        lifecycle_session_bytes_delta + communication_surface_bytes_delta
+    )
+    parity["report_metadata_size_is_accounted_for"] = (
+        report_bytes_delta == expected_additive_report_bytes_delta
     )
     summary = {
         "capture": generated,
@@ -180,6 +190,7 @@ def main() -> int:
             "packets_per_second": round(metric(head, "packets_per_second"), 2),
             "report_bytes": head[0]["report_bytes"],
             "session_json_bytes": head[0]["report_components"].get("session_json_bytes"),
+            "communication_surface_json_bytes": head[0]["report_components"].get("communication_surface_json_bytes"),
         },
         "delta": {
             "peak_rss_reduction_bytes": int(baseline_rss - head_rss),
@@ -188,6 +199,9 @@ def main() -> int:
             "elapsed_increase_ratio": round((head_elapsed - baseline_elapsed) / baseline_elapsed, 6),
             "report_bytes_delta": report_bytes_delta,
             "session_json_bytes_delta": lifecycle_session_bytes_delta,
+            "communication_surface_json_bytes_delta": communication_surface_bytes_delta,
+            "expected_additive_report_bytes_delta": expected_additive_report_bytes_delta,
+            "unexplained_report_bytes_delta": report_bytes_delta - expected_additive_report_bytes_delta,
         },
         "raw_runs": runs,
         "acceptance": {

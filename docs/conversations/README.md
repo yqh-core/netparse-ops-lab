@@ -43,3 +43,5 @@
 - [2026-12-03 TCP resource benchmark and product workflow handoff](2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head benchmark evidence, competitor resource contracts, next TCP budget implementation and user-facing troubleshooting workflow requirements.
 - [2026-12-03 TCP resource benchmark and product workflow handoff](2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head benchmark evidence, competitor resource contracts, next TCP budget implementation and user-facing troubleshooting workflow requirements.
 - [2026-12-10 有线调度 IMS 协议解码 POC 实施与接续](2026-12-10_有线调度IMS协议解码POC实施与接续.md)：记录 PR #23 的 SIP/SDP/RTP/RTCP/SCTP/Diameter 初版、通信业务 UI、隐私边界、CI 状态和 D1–D5 接续顺序。
+
+- [2026-12-10 有线调度需求深化、知识库架构与 PR #23 最新性能门禁复核](2026-12-10_有线调度需求深化与知识库架构及PR23复核.md)

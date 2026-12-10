@@ -271,3 +271,28 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 未完成：I-DATA interleaving、完整 SCTP Association lifecycle、Diameter Grouped/Vendor AVP 全语义、完整 SIP 状态机和 GroupAS 通用关联、RTCP-XR 全指标、真实现场字段/byte offset parity、成熟工具 workflow 差异归类、生产 decoder ADR、可回归知识规则模块。
 
 证据帧对外使用 PCAP/Wireshark 1-based frame number；UI 访问 packet array 使用 frame-1。D1 仍需完成 benchmark、获准现场 PCAP 与 PDML offset 对拍、sngrep/HOMER/VoIPmonitor 工作流核验及许可证/资源边界审查。当前只可称 POC。
+
+
+## 10. 最新 exact-head 复核与性能边界（2026-12-10）
+
+PR #23 当前分支 head：`b7c5fc0b60ac2b66a6cf966f875532afac39b9aa`；PR 保持 open/unmerged。
+
+- Parser CI run `48480173378`：Python 3.10/3.11/3.12/3.13 全部成功；TShark 5.0.0 synthetic IMS oracle、UI JavaScript、TCP Golden 均成功；workflow 因 benchmark job 失败而整体失败。
+- Project Integrity run `48480173334`：成功。
+- TCP-only 100 MiB same-run A/B 输入为 82,578 packets，SHA-256 `f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0`。核心 packet/session/finding/stream/correlation parity 均 true。
+- 报告字节增加 676 B，session_json_bytes 增量为 0 B；当时的 comparator 将新增通信分析/能力说明元数据混入生命周期元数据对账，导致归因失败。
+- 100 MiB median RSS：baseline 835,823,616 B；branch 849,657,856 B（增加 13,834,240 B / 1.6552%）。Elapsed 增加 1.363%，在原有 15% 上限内。**RSS 门禁仍未通过，不得接受 D1。**
+- 同次 workflow 中 100 MiB server-side paging/export 完成：page query median 7.083 ms；完整 JSON 98,009,682 B、1,481 chunks、2.136270 s，JSON close 验证正确。该结果只验证本次合成语料与 runner，不推导现场极限。
+- TCP scale job 中没有安装 TShark，因此不存在 100 MiB Python/TShark parity；它与单独成功的 TShark 5.0.0 synthetic IMS oracle 是两项不同检查。
+
+### 10.1 本轮性能修正
+
+新增两项保守快路径：
+- 无常见 SIP TCP 端口、无 SIP start-line prefix 的纯 TCP 抓包，提前返回空 SIP extraction result，不构建 O(packet_count) 的全包索引；非标准端口仍通过 start-line 证据识别。
+- SCTP/Diameter extraction 只筛出 SCTP packets 后排序，不再对纯 TCP/UDP 的全部报文排序。
+
+基准现在把 `communication_analysis`、`capabilities` 和 `capture_limitations` 作为独立 `communication_surface_json_bytes` 统计；与 sessions 生命周期 metadata 一起解释新增报告大小。既有 TCP 核心组件仍要求严格 parity，RSS 仍必须通过原先改进门槛。
+
+### 10.2 下一门禁
+
+先让上述快路径通过 TCP-only 和 non-standard SIP TCP port 回归、Python 3.10–3.13、TShark 5.0.0 synthetic oracle、Project Integrity；再重跑 10/100 MiB、on-demand、分页/完整导出、same-run A/B 和 adversarial interval checks。只有 exact-head 所有门禁通过，才继续授权脱敏现场 PCAP field/frame/PDML-offset parity；synthetic oracle 不能替代 field parity。

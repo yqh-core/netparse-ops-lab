@@ -119,6 +119,36 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
             "encrypted_connection_count": 0, "messages": [],
         }
 
+    # Most TCP captures are not SIP. Check the same evidence the full path uses
+    # before building an O(packet_count) lookup table for SIP stream extraction.
+    # Standard SIP ports preserve split-start-line detection; non-standard ports
+    # remain supported when an observed segment begins with a SIP start-line prefix.
+    candidate_ports = _SIP_TCP_PORTS | {5061}
+    has_tcp_sip_candidate = False
+    for packet in packets:
+        tcp = getattr(packet, "tcp", None) or {}
+        if not tcp:
+            continue
+        ports = {int(tcp.get("src_port", 0)), int(tcp.get("dst_port", 0))}
+        if ports & candidate_ports:
+            has_tcp_sip_candidate = True
+            break
+        payload = bytes(getattr(packet, "payload_bytes", b"") or b"")
+        if _looks_like_sip_start(payload) or _looks_like_sip_prefix(payload):
+            has_tcp_sip_candidate = True
+            break
+    if not has_tcp_sip_candidate:
+        return {
+            "status": "analyzed", "candidate_connection_count": 0,
+            "message_count": 0, "incomplete_streams": [], "directions": [],
+            "encrypted_connection_count": 0, "messages": [],
+            "limits": {
+                "per_direction_bytes": _MAX_SIP_TCP_DIRECTION_BYTES,
+                "per_connection_bytes": _MAX_SIP_TCP_DIRECTION_BYTES * 2,
+                "framing": "SIP Content-Length; only complete contiguous TCP runs are parsed",
+            },
+        }
+
     packet_by_index = {int(packet.index): packet for packet in packets}
     messages: list[dict[str, Any]] = []
     incomplete_streams: list[dict[str, Any]] = []
@@ -308,6 +338,27 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
     endpoint pair and an observed INIT generation. The result deliberately
     reports incomplete association context when the handshake is not captured.
     """
+    sctp_packets = [
+        packet for packet in packets
+        if (_packet_application(packet) or {}).get("protocol") == "SCTP"
+    ]
+    if not sctp_packets:
+        return {
+            "association_count": 0,
+            "capture_resource_limited": False,
+            "capture_data_chunk_count": 0,
+            "capture_data_bytes": 0,
+            "associations": [],
+            "complete_user_message_count": 0,
+            "diameter_user_message_count": 0,
+            "decoded_diameter_message_count": 0,
+            "duplicate_tsn_count": 0,
+            "conflicting_tsn_count": 0,
+            "unsupported_idata_chunk_count": 0,
+            "incomplete_messages": [],
+            "messages": [],
+        }
+
     endpoint_state: dict[tuple[Any, ...], dict[str, Any]] = {}
     associations: dict[tuple[Any, ...], dict[str, Any]] = {}
     idata_count = 0
@@ -316,7 +367,8 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
     capture_data_chunk_count = 0
     global_budget_exhausted = False
 
-    ordered_packets = sorted(packets, key=lambda packet: (float(packet.timestamp), int(packet.index)))
+    # Only order SCTP traffic; ordinary TCP/UDP captures need no full-list sort.
+    ordered_packets = sorted(sctp_packets, key=lambda packet: (float(packet.timestamp), int(packet.index)))
     for packet in ordered_packets:
         app = _packet_application(packet)
         if not app or app.get("protocol") != "SCTP":

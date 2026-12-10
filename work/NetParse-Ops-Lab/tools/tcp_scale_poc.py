@@ -243,6 +243,12 @@ def profile_report_components(report: dict) -> dict:
             field_raw_hex_chars += len(node.get("raw_hex", "") or "")
             stack.extend(node.get("children", []) or [])
 
+    communication_surface = {
+        key: report[key]
+        for key in ("communication_analysis", "capabilities", "capture_limitations")
+        if key in report
+    }
+
     return {
         "packet_count": len(packets),
         "session_count": len(sessions),
@@ -253,6 +259,10 @@ def profile_report_components(report: dict) -> dict:
         "packet_metadata_without_fields_json_bytes": packet_metadata_bytes,
         "field_tree_json_bytes": field_tree_bytes,
         "session_json_bytes": json_size_bytes(sessions),
+        # Cross-protocol work adds a communication result slot and extends the
+        # decoder capability/limitation metadata. Measure that surface explicitly
+        # so it is not misclassified as a TCP packet/session semantic regression.
+        "communication_surface_json_bytes": json_size_bytes(communication_surface),
         "diagnostic_json_bytes": json_size_bytes(report.get("diagnostic_counts", {})),
         "protocol_count_json_bytes": json_size_bytes(report.get("protocol_counts", {})),
         "frame_preview_bytes": frame_preview_bytes,

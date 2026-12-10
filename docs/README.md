@@ -172,3 +172,6 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [本轮市场复核、媒体规则和 P0 修复纪要](conversations/2026-12-10_有线调度市场复核_媒体验证与P0修复.md)
 
 新会话在检查 PROJECT_STATE 和 PR #23 exact-head Actions 后，应阅读 docs/29、市场更新研究、docs/27 和 docs/26；不复用旧 head 的基准状态。
+
+- [PR #23 最新性能门禁复核与实施记录](conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md)
+- [IMS 开源工具与真实问题市场更新](research/ims_dispatch_open_source_market_update_2026-12-10.md)
