@@ -2853,20 +2853,27 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
 
     for pending in pending_sdp_negotiations:
         pending_status = pending.get("status")
-        if pending_status == "offer_answer_pending":
+        if pending_status in {
+            "offer_answer_pending", "late_offer_answer_pending_ack", "late_offer_answer_pending_prack",
+        }:
             code = "IMS_SDP_OFFER_ANSWER_NOT_OBSERVED"
             severity = "warning"
             title = "SDP offer has no matching answer in this capture"
-            detail = "An SDP offer was observed in a SIP transaction, but no later SDP-bearing response in the same transaction was captured."
-            recommendation = "Check the matching SIP transaction and the next provisional/final response; verify both signaling directions and extend the capture through offer/answer completion."
-            caveats = ["The answer may be outside the capture window or carried on an unobserved signaling path."]
-        elif pending_status == "late_offer_or_unmatched_answer":
+            detail_by_status = {
+                "offer_answer_pending": "An SDP offer was observed in a SIP request, but no later SDP-bearing response in that transaction was captured.",
+                "late_offer_answer_pending_ack": "A 2xx INVITE response carried a delayed SDP offer, but no SDP answer in a matching 2xx ACK was observed for the same CSeq and exact Dialog tags.",
+                "late_offer_answer_pending_prack": "A reliable provisional response carried a delayed SDP offer, but no SDP answer in a PRACK with the matching RAck RSeq/CSeq/method and exact Dialog tags was observed.",
+            }
+            detail = detail_by_status[pending_status]
+            recommendation = "Inspect the complete INVITE/183/PRACK/200/ACK ladder; verify Call-ID, CSeq, To-tag Dialog branch, RAck and both signaling directions. Do not activate media endpoints until the answer frame is proven."
+            caveats = ["The answer may be outside the capture window or on an unobserved signaling path."]
+        elif pending_status in {"late_offer_or_unmatched_answer", "answer_without_matching_delayed_offer"}:
             code = "IMS_SDP_ANSWER_WITHOUT_CAPTURED_OFFER"
             severity = "info"
-            title = "SDP answer or late offer observed without its request-side offer in this capture"
-            detail = "An SDP-bearing SIP response was captured, but no matching SDP-bearing request was found in the same transaction. Delayed-offer exchanges may require a later ACK/PRACK body that this POC does not yet pair."
-            recommendation = "Inspect the full INVITE/183/PRACK/200/ACK exchange and capture both directions; do not create an active media contract until the offer/answer pair is proven."
-            caveats = ["Late-offer SDP in PRACK or ACK is not yet fully paired by this POC."]
+            title = "SDP answer or delayed-offer message has no uniquely captured offer"
+            detail = str(pending.get("reason") or "The SDP-bearing response/request could not be paired to one unique offer in this Dialog.")
+            recommendation = "Inspect the full INVITE/183/PRACK/200/ACK exchange; verify exact Call-ID, CSeq, Dialog tags and RAck correlation before assigning a media contract."
+            caveats = ["A one-sided or partial capture may omit the matching offer or answer; no media identity is inferred."]
         elif pending_status in {"answer_media_section_missing", "offer_answer_media_identity_mismatch"}:
             code = "IMS_SDP_MEDIA_SECTION_MISMATCH"
             severity = "warning"
