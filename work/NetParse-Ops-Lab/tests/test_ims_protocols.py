@@ -567,6 +567,29 @@ def test_diameter_base_avp_names_follow_iana_and_vendor_codes_do_not_alias():
     assert "aaa://vendor-host.example" not in repr(vendor_parsed)
 
 
+def test_diameter_3gpp_cx_sh_avps_are_scoped_to_vendor_id_10415():
+    message = _diameter(16777216, 300, True, 0x66778899, [
+        _avp(600, b"private-visited-network", vendor_id=10415),
+        _avp(601, b"private-public-identity", vendor_id=10415),
+        _avp(607, (2).to_bytes(4, "big"), vendor_id=10415),
+        _avp(700, b"private-sh-identity", vendor_id=10415),
+        _avp(703, (0).to_bytes(4, "big"), vendor_id=10415),
+        _avp(600, b"private-other-vendor", vendor_id=424242),
+    ])
+    parsed = parse_diameter_message(message)
+    assert parsed is not None
+    assert [item["name"] for item in parsed["avps"]] == [
+        "Visited-Network-Identifier", "Public-Identity",
+        "SIP-Number-Auth-Items", "User-Identity", "Data-Reference", "AVP-600",
+    ]
+    rendered = repr(parsed)
+    for private_value in (
+        "private-visited-network", "private-public-identity",
+        "private-sh-identity", "private-other-vendor",
+    ):
+        assert private_value not in rendered
+
+
 def test_rtp_marker_and_dynamic_payload_type_overlap_is_resolved_by_sdp():
     sdp = _sdp("10.0.0.1", 40000).replace(
         "m=audio 40000 RTP/AVP 0 101",
