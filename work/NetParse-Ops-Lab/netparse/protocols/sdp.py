@@ -139,7 +139,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             attr_value = attr_value.strip() if sep else ""
             if name in _SENSITIVE_ATTRIBUTES:
                 # These attributes may contain encryption keys or credentials. Never echo them.
-                byte_offset += len(encoded) + 1
+                byte_offset += len(encoded) + newline_width
                 continue
             target = current if current is not None else session
             if name in _DIRECTIONS:
