@@ -94,6 +94,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                     "name": "SDP Origin",
                     "line": line_number,
                     "byte_offset": byte_offset,
+                    "raw_line": line,
                     # Wireshark's sdp.owner field covers the o= line content,
                     # excluding its CRLF/LF delimiter.
                     "raw_length": len(encoded),
