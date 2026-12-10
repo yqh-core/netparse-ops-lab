@@ -290,8 +290,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · Clean code branch reconstructed from post-architecture main; exact-head CI and D1 field/tool parity pending",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "A new clean integration branch feat/ims-decoder-clean-integration-2026-12-10 was created from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517 and the first 26 runtime/test/tool/UI paths were ported from PR #23 source HEAD 118f7b0eb6e78d3527a520e1915398c467465bb5. POC docs 29–31, research update and SIP lifecycle memo are preserved separately on main. The clean branch has not yet passed exact-head CI; do not merge until Project Integrity, Python matrix, TShark oracle, TCP scale and UI checks are green. PR #23 remains open as source history and must not be force-merged.",
-    "next_action": "Re-read branch feat/ims-decoder-clean-integration-2026-12-10 latest HEAD and Actions. Current migrated branch was created from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517; migrated PR #23 source HEAD 118f7b0eb6e78d3527a520e1915398c467465bb5. Run exact-head Project Integrity, Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, TCP scale/benchmark and UI regression; fix any failures on the clean branch. Then inspect PR #23 for code/test changes after source HEAD and migrate any missing deltas. Create a new code PR only after full file diff/readback and exact checks; close PR #23 only after replacement is validated. Then complete authorized field-PCAP parity, sngrep/HOMER/VoIPmonitor semantic comparison and adapter license/privacy/deployment ADR.",
+    "current_work_package_status": "A clean integration branch feat/ims-decoder-clean-integration-2026-12-10 was created from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517. First-pass port of 26 runtime/test/tool/UI paths from PR #23 source HEAD 118f7b0 was completed, then four additional source commits through 562cfa3 covering SLL2 link/interface/direction evidence were identified and ported (decoder, models, service compact summaries, regression tests). New branch exact-head CI is pending after the latest port; do not use earlier branch checks. PR #23 remains open/source-only and dirty against the post-merge main.",
+    "next_action": "Refresh clean PR #30 current exact HEAD and run statuses. Complete Project Integrity, Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, TCP scale/benchmark and UI/report tests on that exact head. The latest source PR #23 HEAD at migration refresh was 562cfa3e71ade224a02fdd1d95a8cbf71b6f64a3, including four SLL2 metadata commits now ported; compare source branch again before merge for newer deltas. If new commits arrive, selectively port and rerun exact-head gates. Then review changes and supersede PR #23 only after PR #30 (or later replacement) validates. D1 field-PCAP parity and mature decoder workflow/license/privacy/deployment ADR still remain open.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -413,10 +413,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "IN_PROGRESS — CLEAN CODE BRANCH PORTED; EXACT-HEAD CI PENDING; D1 FIELD PARITY OPEN",
+        "status": "IN_PROGRESS — CLEAN PR #30 OPEN; LATEST SLL2 SOURCE DELTAS PORTED; EXACT-HEAD CI PENDING",
         "priority": "P0",
         "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md",
-        "current_session_result": "After PR #26 architecture merge and PR #28 state reconciliation, created feat/ims-decoder-clean-integration-2026-12-10 from main 7be91eb. Ported 26 runtime/test/tool/UI paths from PR #23 source HEAD 118f7b0. The exact-head CI of the clean branch has not yet run; PR #23 remains open/source-only and is dirty against the post-merge main."
+        "current_session_result": "Clean branch is open as PR #30. 26 runtime/test/tool/UI paths from PR23 source HEAD 118f7b0 plus four later SLL2 commits through source HEAD 562cfa3 were ported. SLL2 interface/direction provenance, sparse packet metadata and regression tests are included. CI must be checked on latest PR30 exact HEAD; prior source/head checks are not transferable."
       },
       {
         "id": "DISPATCH-IMS-03",
@@ -444,7 +444,7 @@
       "DISPATCH-IMS-03": "COMPLETED / MERGED — PR #26 merged as d5447346db3efbcc7171faef2687624492549158."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md",
-    "latest_sync_commit": "58396c0e415fbc7c9ad560796de1dd1268ae462b",
+    "latest_sync_commit": "bc565263d681412420b2306574d64e89ac5064a6",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1361,10 +1361,10 @@
       "branch": "feat/ims-decoder-clean-integration-2026-12-10",
       "status": "CODE_AND_TEST_PORT_FIRST_PASS_COMPLETE / EXACT_HEAD_CI_PENDING / NO PR CREATED YET",
       "base_main": "7be91ebda1833229ccf03a1fe5cb71d56fdea517",
-      "latest_known_head": "58396c0e415fbc7c9ad560796de1dd1268ae462b",
+      "latest_known_head": "bc565263d681412420b2306574d64e89ac5064a6",
       "source_pr": 23,
       "source_branch": "feat/ims-protocol-decoder-foundation-2026-12-10",
-      "source_head": "118f7b0eb6e78d3527a520e1915398c467465bb5",
+      "source_head": "562cfa3e71ade224a02fdd1d95a8cbf71b6f64a3",
       "migrated_paths": [
         ".github/workflows/ci.yml",
         "work/NetParse-Ops-Lab/README.md",
@@ -1402,7 +1402,20 @@
         "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md"
       ],
       "exact_head_checks": "NOT_RUN_ON_CLEAN_BRANCH",
-      "next_gate": "Project Integrity + Python 3.10–3.13 + TShark 5.0.0 selected-field oracle + TCP scale/performance + UI tests"
+      "next_gate": "Project Integrity + Python 3.10–3.13 + TShark 5.0.0 selected-field oracle + TCP scale/performance + UI tests",
+      "source_extra_commits": [
+        "12bd1fe991f595e6d5ce5f7b1eed902cec182881",
+        "ab4a456e7e61d7c7d9c58c50979b1f4e04be87b4",
+        "44fad7a3f85a23fbe48b388cdb921120b8e78d6d",
+        "562cfa3e71ade224a02fdd1d95a8cbf71b6f64a3"
+      ],
+      "sll2_incremental_files": [
+        "work/NetParse-Ops-Lab/netparse/decoder.py",
+        "work/NetParse-Ops-Lab/netparse/models.py",
+        "work/NetParse-Ops-Lab/netparse/service.py",
+        "work/NetParse-Ops-Lab/tests/test_ims_protocols.py"
+      ],
+      "sll2_scope": "Preserve Linux cooked capture v2 protocol/reserved/kernel interface index/hardware type/packet type/address length/address, truncation diagnostics, field offsets/bit lengths and sparse compact summary metadata. Keep kernel SLL2 ifindex separate from PCAPNG interface_id."
     }
   },
   "project_controls": {
@@ -1444,7 +1457,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: PR #26 and PR #28 merged architecture, protocol matrix, KB/risk and post-merge reconciliation to main. PR #23 is dirty and retained as source; clean branch feat/ims-decoder-clean-integration-2026-12-10 created from main 7be91eb and first-pass 26 runtime/test/tool/UI paths ported from source HEAD 118f7b0. Exact-head CI on new branch pending. POC docs preserved under docs/29–31 and research/session memo in main. No WSL; no raw field PCAP in public repo.",
+    "last_session_scope": "2026-12-10: post-merge reconciliation merged via PR #28 (7be91eb). Created clean decoder branch and PR #30 from current main; ported 26 runtime/test/tool/UI paths from PR23 source 118f7b0, then synced 4 further source commits through 562cfa3 adding SLL2 interface/direction metadata and regression tests. PR #30 exact-head CI pending after latest changes. PR #23 remains open/dirty as source. No WSL; no raw field PCAP in public repo.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1680,8 +1693,8 @@
     {
       "id": "DISPATCH-PR23-REBASE",
       "title": "Reconstruct IMS decoder POC code PR from current main after architecture merge",
-      "status": "OPEN — CLEAN BRANCH PORTED; EXACT-HEAD CI PENDING",
-      "detail": "Created feat/ims-decoder-clean-integration-2026-12-10 from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517 and ported 26 runtime/test/tool/UI paths from PR #23 source HEAD 118f7b0eb6e78d3527a520e1915398c467465bb5. Exact-head Project Integrity, Python matrix, TShark oracle, scale and UI tests remain pending. Compare source PR23 for newer deltas before creating replacement PR; keep PR23 open until replacement validates."
+      "status": "IN_PROGRESS — REPLACEMENT PR #30 OPEN; EXACT-HEAD CI PENDING",
+      "detail": "Replacement PR #30 is open on feat/ims-decoder-clean-integration-2026-12-10. It ports 26 runtime/test/tool/UI paths from PR23 source 118f7b0 plus 4 later SLL2 metadata commits through source HEAD 562cfa3. Validate newest exact-head CI; compare source PR23 again before merge; keep PR23 open until the replacement passes all gates."
     }
   ]
 }
