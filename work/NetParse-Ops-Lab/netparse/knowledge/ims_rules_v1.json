@@ -479,34 +479,43 @@
     {
       "id": "RTP-SEQ-001",
       "version": 1,
-      "status": "planned",
+      "status": "active",
       "title": "RTP sequence or arrival-time anomaly candidate",
       "stage": "media",
       "protocols": [
         "RTP"
       ],
-      "diagnostic_codes": [],
+      "diagnostic_codes": [
+        "IMS_MEDIA_RTP_SEQUENCE_ANOMALY_CANDIDATE"
+      ],
       "code_prefixes": [],
       "symptom": "RTP sequence gaps, duplicates, reordering or irregular arrival intervals exceed a documented sample threshold.",
-      "applicability": "Must be scoped by SSRC, payload type, clock rate, direction, capture point and sample duration.",
+      "applicability": "Only applies to a uniquely SDP-confirmed RTP flow grouped by negotiation ID, media section, direction endpoints, SSRC and payload type. Minimum 10 observed packets; trigger when at least 3 sequence-gap candidates or at least 2 duplicate or out-of-order candidates are observed in that flow.",
       "evidence_requirements": [
-        "Per-direction SSRC and sequence window",
-        "Capture timestamps and interval units",
-        "Capture drop counters where available"
+        "Effective SDP negotiation and media section/m-line/MID",
+        "Capture point and direction endpoint tuple",
+        "SSRC, PT, negotiated codec/clock rate if available",
+        "At least 10 packet frames with timestamps and 16-bit RTP sequence numbers",
+        "Per-flow sequence gap, duplicate and reordering counts",
+        "Capture drop counters or second observation point, when available"
       ],
       "next_checks": [
-        "Compare a second observation point",
-        "Check NIC/SPAN capture drops",
-        "Separate reordering/duplicates from sequence gaps",
-        "Use RTCP RR/XR before making receiver-quality claims"
+        "Compare the same SSRC and time window at a second observation point.",
+        "Check NIC, SPAN/TAP and capture-tool drop counters.",
+        "Separate sequence gaps, duplicates and out-of-order packets; inspect whether the RTP source or relay restarted.",
+        "Compare matching RTCP Receiver Report / Extended Report evidence before making receiver-quality claims.",
+        "Verify the active SDP revision, m-line/MID, payload type and clock rate for the flow."
       ],
       "false_positive_limits": [
-        "A sequence gap at one observation point is not proof of network loss; RTP-only does not provide receiver-reported loss or MOS."
+        "A sequence gap at one capture point is not proof of network packet loss; SPAN oversubscription, NIC drops, capture filters and asymmetric observation are alternatives.",
+        "Reordering and duplicates are not equivalent to lost packets.",
+        "The rule only triggers after a minimum sample size and conservative per-flow threshold; it is a candidate, not a root-cause verdict.",
+        "No MOS or receiver-reported loss is inferred from RTP sequence numbers alone."
       ],
       "standards": [
-        "RFC 3550"
+        "RFC 3550 §§5.1, 6.4.1, 6.4.2"
       ],
-      "validation_status": "not_implemented"
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "RTCP-RPT-001",
