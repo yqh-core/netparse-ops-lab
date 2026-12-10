@@ -72,7 +72,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             continue
         if len(line) < 2 or line[1] != "=":
             diagnostics.append(f"line {line_number} does not use the SDP type=value form")
-            byte_offset += len(encoded) + 1
+            byte_offset += len(encoded) + newline_width
             continue
 
         kind, value = line[0], line[2:]
