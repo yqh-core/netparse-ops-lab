@@ -203,21 +203,22 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
         group.sort(key=lambda item: (item["timestamp"], item["frame"]))
         methods = [m.get("method") for m in group if m.get("message_type") == "request" and m.get("method")]
         codes = [m.get("status_code") for m in group if m.get("message_type") == "response"]
-        tag_pairs = sorted({
-            (m.get("from_tag"), m.get("to_tag"))
+        canonical_pairs = sorted({
+            tuple(sorted((m.get("from_tag") or "", m.get("to_tag") or "")))
             for m in group if m.get("from_tag") or m.get("to_tag")
         })
         dialogs = []
-        for from_tag, to_tag in tag_pairs:
+        for tag_a, tag_b in canonical_pairs:
             dialog_messages = [
                 m for m in group
-                if m.get("from_tag") == from_tag and (
-                    m.get("to_tag") == to_tag or m.get("to_tag") is None
+                if tuple(sorted((m.get("from_tag") or "", m.get("to_tag") or ""))) == (tag_a, tag_b)
+                or (
+                    (not m.get("to_tag") or not m.get("from_tag"))
+                    and (m.get("from_tag") in {tag_a, tag_b} or m.get("to_tag") in {tag_a, tag_b})
                 )
             ]
             dialogs.append({
-                "from_tag": from_tag,
-                "to_tag": to_tag,
+                "local_or_remote_tags": [tag for tag in (tag_a, tag_b) if tag],
                 "message_count": len(dialog_messages),
                 "state": _dialog_state(dialog_messages),
                 "first_frame": min((m["frame"] for m in dialog_messages), default=None),
@@ -301,11 +302,16 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
         }
         if len(logical_matches) == 1:
             matched_section = max(logical_matches.values(), key=lambda section: section["revision_index"])
+            mapped_codec = matched_section["rtpmap"].get(payload_type)
+            static_codec = {0: "PCMU", 3: "GSM", 4: "G723", 5: "DVI4-8000", 8: "PCMA", 9: "G722", 18: "G729"}.get(payload_type)
             item["application"]["confirmed_by_sdp"] = True
             item["application"]["media_match"] = {
                 "sdp_frame": matched_section["sdp_frame"],
                 "media_index": matched_section["media_index"],
                 "mid": matched_section["mid"],
+                "call_id": matched_section["call_id"],
+                "codec": (mapped_codec or {}).get("encoding") or static_codec,
+                "clock_rate": (mapped_codec or {}).get("clock_rate") or (8000 if static_codec else None),
             }
             confirmed_rtp += 1
             item["application"]["classification"] = "RTP"
