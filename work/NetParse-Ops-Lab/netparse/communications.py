@@ -649,7 +649,9 @@ def _complete_sctp_user_message(
         })
     for entry in extracted["messages"]:
         diameter_messages.append({
-            "frame": min(message["frames"]),
+            # The B(beginning) DATA chunk is the primary frame for this message;
+            # sorted/min frame order can point at an E fragment captured earlier.
+            "frame": first["frame"],
             "timestamp": message["first_timestamp"],
             "src_ip": message["src"][0],
             "dst_ip": message["dst"][0],
