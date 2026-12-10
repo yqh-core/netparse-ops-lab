@@ -42,3 +42,6 @@
 
 - [2026-12-03 TCP resource benchmark and product workflow handoff](2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head benchmark evidence, competitor resource contracts, next TCP budget implementation and user-facing troubleshooting workflow requirements.
 - [2026-12-03 TCP resource benchmark and product workflow handoff](2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head benchmark evidence, competitor resource contracts, next TCP budget implementation and user-facing troubleshooting workflow requirements.
+
+## 整理过的会话纪要（非原始逐字稿）
+- [2026-12-10 通信运维项目规划复核与 PR 精确验收](2026-12-10_通信运维项目规划复核与PR精确验收.md)：记录 PR #36 strict TShark oracle 失败字段、PR #37 文档同步、新版工具版本来源纠偏及下一会话执行顺序。
