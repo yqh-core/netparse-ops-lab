@@ -21,6 +21,17 @@ def _message_label(message: dict[str, Any]) -> str:
     return str(message.get("method") or "SIP request")
 
 
+def _header_has_token(message: dict[str, Any], name: str, token: str) -> bool:
+    value = (message.get("headers") or {}).get(name.lower())
+    values = value if isinstance(value, list) else ([value] if value else [])
+    tokens = {
+        item.strip().lower()
+        for value_item in values
+        for item in str(value_item).replace(",", " ").split()
+    }
+    return token.lower() in tokens
+
+
 def _dialog_state(messages: list[dict[str, Any]]) -> str:
     """Return the furthest state supported by this Dialog's own transaction evidence."""
     requests = [m for m in messages if m.get("message_type") == "request"]
@@ -1249,7 +1260,90 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     m for m in initial_invites
                     if transaction_key(m) == root_key and m.get("from_tag") == initiating_tag
                 )
-            dialog_messages.sort(key=lambda item: (item["timestamp"], item["frame"]))
+                # CANCEL belongs to the pending INVITE transaction but has its own
+                # CSeq method and receives a separate response. Keep it attached
+                # to the originating fork without treating CANCEL/200 as INVITE success.
+                root_cseq_number = (root.get("cseq") or {}).get("number")
+                root_branch = root.get("via_branch")
+                root_sent_by = root.get("via_sent_by")
+                related_cancel = [
+                    m for m in group
+                    if (
+                        (m.get("method") == "CANCEL"
+                         or (m.get("cseq") or {}).get("method") == "CANCEL")
+                        and (m.get("cseq") or {}).get("number") == root_cseq_number
+                        and m.get("via_branch") == root_branch
+                        and m.get("via_sent_by") == root_sent_by
+                        and m.get("from_tag") == initiating_tag
+                    )
+                ]
+                dialog_messages.extend(related_cancel)
+            dialog_messages = sorted(
+                {item["frame"]: item for item in dialog_messages}.values(),
+                key=lambda item: (item["timestamp"], item["frame"]),
+            )
+
+            reliable_provisionals = [
+                m for m in dialog_messages
+                if m.get("message_type") == "response"
+                and m.get("status_code") is not None
+                and 101 <= m["status_code"] < 200
+                and _header_has_token(m, "require", "100rel")
+                and m.get("rseq") is not None
+                and (m.get("cseq") or {}).get("method") == "INVITE"
+            ]
+            prack_requests = [
+                m for m in dialog_messages
+                if m.get("message_type") == "request" and m.get("method") == "PRACK"
+            ]
+            prack_results = []
+            matched_prack_frames = set()
+            for provisional in reliable_provisionals:
+                invite_cseq = (provisional.get("cseq") or {}).get("number")
+                matching_pracks = [
+                    request for request in prack_requests
+                    if (request.get("rack") or {}).get("rseq") == provisional.get("rseq")
+                    and (request.get("rack") or {}).get("cseq") == invite_cseq
+                    and (request.get("rack") or {}).get("method") == "INVITE"
+                    and request.get("from_tag") and request.get("to_tag")
+                    and tuple(sorted((request.get("from_tag"), request.get("to_tag")))) == (tag_a, tag_b)
+                ]
+                prack = matching_pracks[0] if matching_pracks else None
+                prack_final = None
+                if prack:
+                    matched_prack_frames.update(item["frame"] for item in matching_pracks)
+                    prack_tx = sorted(
+                        transactions_by_key.get(transaction_key(prack), []),
+                        key=lambda item: (item["timestamp"], item["frame"]),
+                    )
+                    prack_final = next(
+                        (item for item in reversed(prack_tx)
+                         if item.get("message_type") == "response"
+                         and item.get("status_code") is not None
+                         and 200 <= item["status_code"] <= 699),
+                        None,
+                    )
+                if not prack:
+                    prack_state = "prack_not_observed_in_capture"
+                elif prack_final is None:
+                    prack_state = "prack_response_not_observed"
+                elif 200 <= prack_final["status_code"] < 300:
+                    prack_state = "prack_2xx_observed"
+                else:
+                    prack_state = "prack_failure_observed"
+                prack_results.append({
+                    "reliable_response_frame": provisional["frame"],
+                    "rseq": provisional.get("rseq"),
+                    "invite_cseq": invite_cseq,
+                    "matching_prack_frame": prack.get("frame") if prack else None,
+                    "prack_response_frame": prack_final.get("frame") if prack_final else None,
+                    "prack_response_code": prack_final.get("status_code") if prack_final else None,
+                    "state": prack_state,
+                })
+            unmatched_prack_frames = [
+                request["frame"] for request in prack_requests
+                if request["frame"] not in matched_prack_frames
+            ]
             timeline = []
             for message in dialog_messages[:2000]:
                 if initiating_tag and message.get("from_tag") == initiating_tag:
@@ -1284,6 +1378,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     if m.get("message_type") == "response"
                     and m.get("status_code") is not None and 100 <= m["status_code"] < 200
                 ],
+                "reliable_provisional_responses": prack_results,
+                "unmatched_prack_frames": unmatched_prack_frames,
                 "timeline": timeline,
             })
         calls.append({
