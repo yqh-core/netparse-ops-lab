@@ -87,3 +87,12 @@
 - Added field-calibrated protocol matrix with observed / not-observed / conditional protocol distinctions and staged D1–D5 acceptance gates.
 - Recorded D22 architecture decisions; updated project state, roadmap, engineering console and session continuity index.
 - Documentation only. Does not claim the PR #23 POC is production-ready, does not declare field-PCAP parity, and does not upload the sensitive original capture.
+
+
+## 2026-12-10 · IMS POC clean branch and SLL2 capture provenance
+
+- Ported the multi-protocol IMS decoder POC onto a clean branch based on the latest main, preserving canonical architecture docs 26–28 and POC docs 29–31.
+- Added Linux SLL2 protocol/reserved/ifindex/ARPHRD/packet-type/address metadata and field offsets; preserved link metadata through compact on-demand packet summaries.
+- Kept PCAPNG interface IDs distinct from kernel SLL2 interface indices; added host/loopback/outgoing/truncated-header and bilingual field regression coverage.
+- Clarified the evidence boundary between RTP visible at the host capture point and RTP consumed/decoded/played by the application; added the no-audio troubleshooting path.
+- This is an in-progress POC branch update. Exact-head CI, oracle, privacy and performance gates are pending; no production release is claimed.
