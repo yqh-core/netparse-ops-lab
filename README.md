@@ -13,15 +13,26 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-09）
+## 当前阶段（2026-12-10）
 
-**当前可试用版本：v0.3.1 Preview。** Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL，也不要求安装 TShark 才能使用内置解析器。
+**基础版本：v0.3.1 Preview；当前主线：有线调度 IMS 多协议分析 POC。** v0.3.1 是现有 TCP 工具基线，不代表当前多协议能力已全部发布。Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL。
 
-- TCP-RESOURCE-02 已合并：每流/单次分析/多抓包批次资源预算与不完整证据标记。
-- TCP-LIFECYCLE-01 首个切片已合并：离线 PCAP EOF 与 FIN/RST 观察事实分离，TShark PDML 超时可读化。
-- 当前仍在推进 TCP 生命周期剩余部分：清理所有权、FIN/RST 迟到数据与四元组复用故障注入、导出资源清理、慢消费者和长时 soak。
-- 100 MiB 固定抓包的自动化分析、服务端分页/完整导出和同机 A/B 已通过；500 MiB 不支持。
-- GitHub Releases 当前没有正式安装包；请从 main 克隆代码后本机运行。不要把本机 Preview 暴露到公网。
+- TCP/PCAP 基础：保留现有 TCP 字段、会话/重组、资源限制、文件流式读取、服务端分页和证据跳转能力。
+- 有线调度方向：已完成现场 PCAP 复盘、协议清单、总体架构、协议矩阵和首批故障知识库规范；当前处于 D1 成熟解码器对照与统一数据契约阶段。
+- PR #23 是多协议 POC，不是生产解析器完成证明；SIP 生命周期、SDP 多版本、RTP/RTCP 质量模型、Diameter 业务关联、现场独立对拍和知识规则测试仍须逐项验收。
+- 原始现场 PCAP 含认证材料和 SNMP community，不提交公开仓库或公共 CI。不得把无 RR/XR 的 RTP 统计解释为接收端丢包、jitter 或 MOS。
+- 当前没有正式安装包或公网托管服务；本地 Preview 不应暴露到公网。
+
+### 有线调度通信运维架构入口
+
+- [总体架构与端到端流程（L0–L7）](docs/26_有线调度通信运维总体架构与端到端流程.md)
+- [通信运维故障知识库与风险诊断规范](docs/27_通信运维故障知识库与风险诊断规范.md)
+- [协议分析矩阵与分阶段验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
+- [IMS 需求与协议清单](docs/23_有线调度IMS通信运维需求与协议清单.md)
+- [目标架构草案与现场修订](docs/24_有线调度通信运维工具目标架构.md)
+- [市场与开源项目审计](docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md)
+- [真实现场 PCAP 复盘](docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md)
+- [项目状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
 
 ## 历史研究与架构资料
 
