@@ -125,3 +125,25 @@ HOMER 官方 Storage Layout 把 SIP 事务分到 call / registration / default �
 2. 用本计划新建独立 HOMER runtime workflow，先验证固定镜像、health 和 HEP SIP REGISTER/Call-ID search；不要一次实现所有数据域。
 3. 按 runtime 输出修正协议/字段映射，补 RTP/RTCP 和多 node 视图；任何差异都要保留 tool output 证据。
 4. HOMER runtime 通过后修订 D1-B 研究状态；D1-A 授权现场 parity 继续独立等待；D1-C production decoder 继续 NOT_SELECTED。
+
+
+## 10. 2026-12-11 合并后状态增量
+
+本节覆盖本文最初编写时 PR #43/#46 尚未合并的历史状态；后续冲突以本节和 GitHub 实时 main/Actions 为准。
+
+- PR #43 已合并到 main，merge commit：`b7fb5934d2c9380baca40799889a632eee9365ed`。
+- PR #46 已合并到 main，merge commit：`0e59c7e71525062e1a651f5d1c43682e7bb2481f`。
+- PR #46 connected-audio-media synthetic run 中，VoIPmonitor Sniffer 2026.11.0 产出 5 条 CDR、1 条 connected CDR、4.0 秒 connected duration、3 条 RTP stream rows、2 条 RTCP nonzero rows；NetParse Parser、TShark 5.0.0、sngrep 1.10.0、VoIPmonitor、Project Integrity 与 TCP/scale PR checks 已通过。
+- 合并后 main HEAD 是 `0e59c7e71525062e1a651f5d1c43682e7bb2481f`。当前 main Parser Python 3.10–3.13、TShark 5.0.0、sngrep 1.10.0、VoIPmonitor 2026.11.0 和 Project Integrity 已 SUCCESS；main TCP mode benchmark run `48593152143` 在本次最后回读时仍 IN_PROGRESS。不得将旧 PR HEAD 结果当作 main 全部检查完成。
+- 下一项实际开发为 HOMER HEP ingest/query runtime slice。保持本文 H1–H4 门禁，先做最小 REGISTER/Call-ID 搜索；不一次扩展所有数据域。
+- D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED。
+
+### 10.1 新的执行顺序
+
+1. 完成 main TCP benchmark run 48593152143 并确认 main check-runs 全部成功。
+2. 固定 Homer image tag/digest、Homer version、heplify v2.0.28 tag/commit 和 binary SHA。
+3. 在隔离 workflow 内生成 all-in-one config，启动 Homer，检查 /health。
+4. 使用 heplify PCAP replay 将 combined synthetic corpus 发送至 HEP ingest；只记录脱敏统计，不保存 PCAP、HEP payload、DB、DuckLake volume 或认证材料。
+5. 通过 Homer Search/Coordinator 查 REGISTER 和 connected Call-ID；验证 CSeq method、时间、sensor/node identity，并记录实际 RTP/RTCP schema/table/field mapping。
+6. 若 heplify 未实际发送某数据域，则标记 sender coverage gap，不把空查询误判为 Homer 丢包或数据丢失。
+7. H1–H4 全部过后，才标记 D1-B HOMER runtime synthetic PASS；这不会关闭 D1-A，也不会选定生产 decoder。
