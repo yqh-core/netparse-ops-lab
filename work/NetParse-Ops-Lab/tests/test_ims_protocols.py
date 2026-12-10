@@ -413,12 +413,15 @@ def test_sip_application_facts_survive_on_demand_packet_compaction():
 
 
 
-def _diameter(app_id: int, command: int, request: bool, hop: int, avps: list[bytes]) -> bytes:
+def _diameter(
+    app_id: int, command: int, request: bool, hop: int, avps: list[bytes],
+    end_to_end: int = 0xABCDEF01,
+) -> bytes:
     body = b"".join(avps)
     length = 20 + len(body)
     flags = 0x80 if request else 0
     return bytes([1]) + length.to_bytes(3, "big") + bytes([flags]) + command.to_bytes(3, "big") + (
-        app_id.to_bytes(4, "big") + hop.to_bytes(4, "big") + (0xABCDEF01).to_bytes(4, "big") + body
+        app_id.to_bytes(4, "big") + hop.to_bytes(4, "big") + end_to_end.to_bytes(4, "big") + body
     )
 
 
@@ -676,6 +679,28 @@ def test_sctp_port_3868_without_diameter_ppid_is_not_decoded_as_diameter():
     assert communication["diameter"]["message_count"] == 0
     assert communication["sctp"]["complete_user_message_count"] == 1
     assert communication["sctp"]["diameter_user_message_count"] == 0
+
+
+def test_diameter_answer_end_to_end_mismatch_is_not_confirmed_as_answer():
+    request = _diameter(
+        16777216, 300, True, 0x11223344, [], end_to_end=0x11111111,
+    )
+    answer = _diameter(
+        16777216, 300, False, 0x11223344, [
+            _avp(268, (2001).to_bytes(4, "big")),
+        ], end_to_end=0x22222222,
+    )
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, request, tsn=100),
+        _sctp_frame("10.0.0.2", "10.0.0.1", 3868, 3868, answer, tsn=100),
+    ]
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    transaction = communication["diameter"]["transactions"][0]
+    assert transaction["state"] == "answer_identifier_mismatch"
+    assert transaction["end_to_end"]["consistent"] is False
+    assert "IMS_DIAMETER_END_TO_END_MISMATCH" in {
+        item["code"] for item in communication["diagnostics"]
+    }
 
 
 def test_sctp_classic_data_does_not_allow_interleaved_fragmented_messages():
