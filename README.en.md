@@ -7,11 +7,10 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 ## Current status — 2026-12-11
 
 - **Product baseline:** v0.3.1 local Preview; no production release is claimed.
-- **Current work package:** DISPATCH-IMS-D1. See [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and the [2026-12-11 evidence refresh](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md).
-- **Mature-tool evidence:** sngrep 1.10.0 offline SIP ladder/Dialog comparison is merged. PR #43 has a successful VoIPmonitor Sniffer 2026.11.0 offline runtime comparison and TShark 5.0.0 synthetic oracle.
-- **PR #43:** latest corrected head is 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894. Python 3.10–3.13, Project Integrity, TShark oracle and VoIPmonitor runtime checks passed; the 10 MiB TCP benchmark run 48589677432 was still running at the last readback. The PR remains OPEN and is not merged.
-- **VoIPmonitor result boundary:** the 37-frame synthetic corpus produced 4 CDR rows, 0 connected calls, 1 RTP stream and 1 RTCP nonzero row. It does not validate connected-duration semantics or field-PCAP parity.
-- **HOMER:** HEP ingest/query runtime comparison is still open; HOMER is an observation platform, not a raw-PCAP dissector.
+- **Current work package:** DISPATCH-IMS-D1. See the [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and the [HOMER HEP runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md).
+- **Mature-tool evidence:** sngrep 1.10.0 offline SIP ladder/Dialog comparison is merged. PR #43 has Python 3.10–3.13, TShark 5.0.0 synthetic oracle and VoIPmonitor 2026.11.0 runtime checks green; its TCP 10 MiB benchmark remains in progress.
+- **PR #46 connected-call scenario:** Python 3.10–3.13, TShark oracle, sngrep, VoIPmonitor runtime and Project Integrity checks passed. VoIPmonitor found 5 CDR rows, 1 connected CDR with 4.0 seconds connected duration, 3 RTP stream rows and 2 RTCP nonzero rows. Its TCP 10 MiB benchmark remains in progress. PR #46 is stacked on PR #43 and must merge after it.
+- **HOMER:** HEP ingest/query runtime comparison has not yet run. The planned path replays synthetic PCAP through heplify into HOMER HEP ingest and validates REGISTER/Call-ID searches; HOMER is not treated as a raw-PCAP parser.
 - **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked.
 - **D1-C:** production decoder is NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancellation/cleanup and fallback gates.
 - **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
@@ -19,15 +18,12 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 
 ## Wired-dispatch architecture and handoff
 
-- [End-to-end analysis architecture and next implementation plan](docs/37_有线调度IMS端到端分析实施计划与架构更新.md)
+- [Productization and implementation baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
+- [HOMER HEP ingest/query runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
+- [2026-12-11 market/tool/operator evidence refresh](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
 - [D1-B tool comparison plan and protocol coverage gaps](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
-- [Global review baseline](docs/35_有线调度通信运维全局复核与项目执行基线.md)
-- [End-to-end architecture and workflow (L0–L7)](docs/26_有线调度通信运维总体架构与端到端流程.md)
 - [Troubleshooting knowledge base and risk model](docs/27_通信运维故障知识库与风险诊断规范.md)
 - [Protocol matrix and staged acceptance](docs/28_有线调度协议分析矩阵与验收计划.md)
-- [Mature-tool semantics review](docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md)
-- [Decoder Adapter ADR-36](docs/36_Decoder_Adapter候选评估与集成决策ADR.md)
-- [Latest session handoff](docs/conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md)
 - [Project state](PROJECT_STATE.json) · [Engineering console](docs/11_长期研发总控台.md)
 
 ## Analysis principles
