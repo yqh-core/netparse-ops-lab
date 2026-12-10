@@ -1195,20 +1195,20 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         continue
                     seen_delayed_offer_keys.add(delayed_offer_key)
                     ack_candidates = [
-                            message for message in call_messages
-                            if message.get("message_type") == "request"
-                            and message.get("method") == "ACK"
-                            and (message.get("cseq") or {}).get("method") == "ACK"
-                            and (message.get("cseq") or {}).get("number") == cseq_number
-                            and dialog_tag_pair(message) == tags
-                            and isinstance(message.get("sdp"), dict)
-                            and (message["timestamp"], message["frame"]) >
-                                (offer_message["timestamp"], offer_message["frame"])
-                            and message["frame"] not in paired_delayed_answer_frames
-                        ]
-                        if ack_candidates:
-                            answer_message = min(ack_candidates, key=lambda item: (item["timestamp"], item["frame"]))
-                            exchange_type = "delayed_offer_2xx_ack"
+                        message for message in call_messages
+                        if message.get("message_type") == "request"
+                        and message.get("method") == "ACK"
+                        and (message.get("cseq") or {}).get("method") == "ACK"
+                        and (message.get("cseq") or {}).get("number") == cseq_number
+                        and dialog_tag_pair(message) == tags
+                        and isinstance(message.get("sdp"), dict)
+                        and (message["timestamp"], message["frame"]) >
+                            (offer_message["timestamp"], offer_message["frame"])
+                        and message["frame"] not in paired_delayed_answer_frames
+                    ]
+                    if ack_candidates:
+                        answer_message = min(ack_candidates, key=lambda item: (item["timestamp"], item["frame"]))
+                        exchange_type = "delayed_offer_2xx_ack"
                 elif (
                     tags and cseq_method == "INVITE"
                     and status_code is not None and 101 <= status_code < 200
@@ -1221,21 +1221,21 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     seen_delayed_offer_keys.add(delayed_offer_key)
                     if rseq is not None:
                         prack_candidates = [
-                                message for message in call_messages
-                                if message.get("message_type") == "request"
-                                and message.get("method") == "PRACK"
-                                and (message.get("rack") or {}).get("rseq") == rseq
-                                and (message.get("rack") or {}).get("cseq") == cseq_number
-                                and (message.get("rack") or {}).get("method") == "INVITE"
-                                and dialog_tag_pair(message) == tags
-                                and isinstance(message.get("sdp"), dict)
-                                and (message["timestamp"], message["frame"]) >
-                                    (offer_message["timestamp"], offer_message["frame"])
-                                and message["frame"] not in paired_delayed_answer_frames
-                            ]
-                            if prack_candidates:
-                                answer_message = min(prack_candidates, key=lambda item: (item["timestamp"], item["frame"]))
-                                exchange_type = "delayed_offer_reliable_provisional_prack"
+                            message for message in call_messages
+                            if message.get("message_type") == "request"
+                            and message.get("method") == "PRACK"
+                            and (message.get("rack") or {}).get("rseq") == rseq
+                            and (message.get("rack") or {}).get("cseq") == cseq_number
+                            and (message.get("rack") or {}).get("method") == "INVITE"
+                            and dialog_tag_pair(message) == tags
+                            and isinstance(message.get("sdp"), dict)
+                            and (message["timestamp"], message["frame"]) >
+                                (offer_message["timestamp"], offer_message["frame"])
+                            and message["frame"] not in paired_delayed_answer_frames
+                        ]
+                        if prack_candidates:
+                            answer_message = min(prack_candidates, key=lambda item: (item["timestamp"], item["frame"]))
+                            exchange_type = "delayed_offer_reliable_provisional_prack"
 
                 if answer_message is not None and exchange_type is not None:
                     paired_delayed_answer_frames.add(answer_message["frame"])
