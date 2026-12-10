@@ -162,3 +162,7 @@ jobs:
         run: python tools/create_ims_oracle_sample.py --output "$env:RUNNER_TEMP\synthetic-ims-oracle.pcap"
       - name: Compare NetParse with the fixed TShark 5.0.0 dissector
         run: python tools/ims_tshark_oracle.py "$env:RUNNER_TEMP\synthetic-ims-oracle.pcap" --tshark "$env:TSHARK_PATH" --expected-version 5.0.0 --strict --output "$env:RUNNER_TEMP\ims-tshark-5.0.0-summary.json"
+      - name: Generate deterministic D1-B wired-dispatch scenario corpus
+        run: python tools/create_ims_d1b_corpus.py --output-dir "$env:RUNNER_TEMP\ims-d1b-corpus"
+      - name: Compare complete D1-B corpus with the fixed TShark 5.0.0 dissector
+        run: python tools/ims_tshark_oracle.py "$env:RUNNER_TEMP\ims-d1b-corpus\all-scenarios.pcap" --tshark "$env:TSHARK_PATH" --expected-version 5.0.0 --strict --output "$env:RUNNER_TEMP\ims-d1b-tshark-5.0.0-summary.json"
