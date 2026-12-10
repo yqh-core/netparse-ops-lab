@@ -73,13 +73,22 @@ RTPengine 是 media proxy，支持 SDP rewriting、NAT、IPv4/IPv6 bridging、RT
 
 本节是对当天可公开看到的版本记录、仓库活动和工具文档的增量核验，不代表市场份额或故障频率统计。
 
-### sngrep 1.9.0 与 2026 年 trunk 活动
+### sngrep 1.10.0（官方最新正式 release，2026-11-25）
 
-- 公开 Releases 页面列出 1.9.0；该版本包括 SIP non-standard method、RTP matching/Call State filtering 等变更。来源：https://github.com/irontec/sngrep/releases
-- 2026-10-16 前后的 master 活动新增 media inspector dashboard、RTP stream media inspection、协商 audio codec 展示；2026-11-04 活动继续加入 RTPengine NG control sessions 的媒体会话展示。来源：https://github.com/irontec/sngrep/commits
-- 上游 TODO 仍公开标注其 TCP 分段只在有序片段条件下处理、PSH framing 假设、长时间运行内存占用、RTP 方向匹配和 RTCP interpretation 的改进空间。来源：https://github.com/irontec/sngrep/blob/master/TODO
+本次通过 GitHub 官方 Releases API 的 latest endpoint 复核：irontec/sngrep 最新正式 tag 为 v1.10.0，published_at 为 2026-11-25T08:04:13Z；此前 1.9.0 已被替代。官方 release notes 明确列出：
+- SIP call list 增加 negotiated audio codec 列；
+- F6 Media Inspector screen；
+- --media-only：无需 SIP 关联即可检查 RTP stream；
+- RTPengine NG control protocol sessions 展示；
+- HEP3 TCP listener；
+- Call List CSV export、鼠标交互与主题设置；
+- 修复 full-size SIP payload 的 off-by-one 越界读取，以及 crafted NFLOG TLV 引发的无限循环。
 
-**取舍：** UI 可以借鉴 Call List、SIP ladder、媒体 inspector 和 codec 速览；不可把 master 最新提交当作 1.9.0 已发布能力，也不能照搬其 TODO 所列的 TCP framing 假设。本项目必须保留 sequence-space reassembly、Content-Length framing、incomplete evidence 和有界资源预算。
+来源：GitHub Releases API（latest，2026-12-10 复核）https://api.github.com/repos/irontec/sngrep/releases/latest；发布说明 https://github.com/irontec/sngrep/releases/tag/v1.10.0。
+
+上游 TODO 仍列有有序 TCP segmentation、PSH framing 假设、长时间运行内存占用、RTP direction matching 与 RTCP interpretation 等改进项；这些 TODO 不等于全部 1.10.0 已发布行为，需与 release notes 分开阅读。来源：https://github.com/irontec/sngrep/blob/master/TODO。
+
+**取舍：** 对标基线升级为 sngrep 1.10.0。UI 优先借鉴其 Call List、SIP ladder、Media Inspector、协商 codec 摘要、RTP-only 检查与 RTPengine session 视图；同时将其安全修复转化为我们 parser 的畸形 SIP payload / NFLOG-like TLV 长度与循环边界回归要求。不得照搬其上游已知 TCP framing 限制；NetParse 继续保留 sequence-space reassembly、SIP Content-Length framing、incomplete evidence 和有界资源预算。
 
 ### VoIPmonitor Sniffer 2026.11.0 / 2026.09 / 2026.04
 
@@ -99,7 +108,18 @@ HOMER 11 文档确认 SIP call、REGISTER、other SIP 分开，响应按 CSeq me
 
 **取舍：** NetParse 采用逻辑分层而非复制其长期数据湖：注册、SIP transaction/Dialog、SDP revision、RTP flow、RTCP report、Diameter transaction 是独立对象；界面再以一通业务把它们串起来。保留本地优先和轻部署目标。
 
-## 7. 本轮新增的工程决策
+## 7. sngrep v1.10.0 对当前产品的增量要求
+
+| 上游已发布能力 | 对标后的本地要求 | 不应误解 |
+|---|---|---|
+| Negotiated audio codec column | Call/Media 摘要显示最终协商 codec、PT、clock rate，并关联 SDP revision 与 m-line/MID | 首个 INVITE offer 不等于最终协商结果 |
+| F6 Media Inspector | 每个方向/SSRC 提供媒体流速览，可跳转原始帧 | UI inspector 不等于完整 RTCP-XR QoS |
+| --media-only RTP inspection | 对未关联 SIP 的 RTP 候选流提供独立检查，并明确未能关联到 Call-ID/SDP | 未关联不代表无业务关系，也不能凭端口认定 RTP |
+| RTPengine NG control sessions | 可选拓扑证据源，为 SDP endpoint 与实测 RTP tuple 映射提供辅助线索 | 不假设所有 IMS 环境都有 RTPengine，也不把控制会话视为媒体转发证据 |
+| HEP3 TCP listener | 后续考虑 HEP 导入作为独立 capture adapter，需保留来源、采集点和去重事实 | 不把 HEP 当作原始 PCAP，不默认引入采集服务器 |
+| SIP payload OOB / NFLOG TLV loop fixes | 增加最大报文长度、header count、TLV length、递归深度、循环进展和 fuzz/timeout 测试 | 上游修复不代表本项目已自动安全 |
+
+## 8. 本轮新增的工程决策
 
 1. TCP-only PCAP 不应为 IMS 解码分配全量 packet-index 字典，也不应对全部 packet 做 SCTP 排序；只有观测到 SIP/TLS candidate 或 SCTP packet 时才进入相应昂贵路径。
 2. A/B 基准应将既有 TCP 核心报告、生命周期 session metadata、IMS/capabilities/limitations additive surface 分别归账；不能把合理新增能力误报为 TCP 语义差异，也不能把未解释字节隐藏掉。
