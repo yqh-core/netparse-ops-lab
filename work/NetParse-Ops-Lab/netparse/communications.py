@@ -1385,6 +1385,14 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "cseq": message.get("cseq"),
                     "from_tag": message.get("from_tag"),
                     "to_tag": message.get("to_tag"),
+                    "via_branch": message.get("via_branch"),
+                    "via_sent_by": message.get("via_sent_by"),
+                    "rseq": message.get("rseq"),
+                    "rack": message.get("rack"),
+                    "reliable_100rel": (
+                        message.get("message_type") == "response"
+                        and _header_has_token(message, "require", "100rel")
+                    ),
                     "dialog_direction": direction,
                 })
             dialogs.append({
@@ -1437,7 +1445,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             ],
             "timeline": [
                 {"frame": m["frame"], "timestamp": m["timestamp"], "message": _message_label(m),
-                 "cseq": m.get("cseq"), "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag")}
+                 "cseq": m.get("cseq"), "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag"),
+                 "via_branch": m.get("via_branch"), "rseq": m.get("rseq"), "rack": m.get("rack")}
                 for m in group[:2000]
             ],
         })
@@ -2073,6 +2082,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "message": _message_label(m), "call_id": m.get("call_id"),
                     "cseq": m.get("cseq"), "from_uri": m.get("from_uri"), "to_uri": m.get("to_uri"),
                     "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag"),
+                    "via_branch": m.get("via_branch"), "via_sent_by": m.get("via_sent_by"),
+                    "rseq": m.get("rseq"), "rack": m.get("rack"),
+                    "require_100rel": _header_has_token(m, "require", "100rel"),
                     "authorization_present": bool(m.get("authorization_present")),
                     "proxy_authorization_present": bool(m.get("proxy_authorization_present")),
                     "content_type": m.get("content_type"), "sdp_media_count": len((m.get("sdp") or {}).get("media", [])),
@@ -2121,6 +2133,13 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "reason": message.get("reason"),
                     "call_id": message.get("call_id"),
                     "cseq": message.get("cseq"),
+                    "from_tag": message.get("from_tag"),
+                    "to_tag": message.get("to_tag"),
+                    "via_branch": message.get("via_branch"),
+                    "via_sent_by": message.get("via_sent_by"),
+                    "rseq": message.get("rseq"),
+                    "rack": message.get("rack"),
+                    "require_100rel": _header_has_token(message, "require", "100rel"),
                     "parse_status": message.get("status"),
                 }
                 for message in tcp_sip.get("messages", [])[:5000]
