@@ -9,7 +9,7 @@ from .report_store import packet_report_store, ReportStoreError
 from . import __version__
 
 BASE=Path(__file__).resolve().parent.parent
-app=FastAPI(title="NetParse Ops Lab",version=__version__,description="Operations-focused PCAP/PCAPNG analysis with TCP field decoding, session triage and multi-point capture comparison.")
+app=FastAPI(title="NetParse Ops Lab",version=__version__,description="Operations-focused PCAP/PCAPNG analysis with TCP diagnostics and wired dispatch IMS communication evidence (SIP/SDP/RTP/RTCP/SCTP/Diameter POC).")
 app.mount("/static",StaticFiles(directory=BASE/"web"),name="static")
 
 @app.get("/",response_class=HTMLResponse)
@@ -18,7 +18,7 @@ def index(): return (BASE/"web"/"index.html").read_text(encoding="utf-8")
 @app.get("/api/health")
 def health():
     packet_report_store.cleanup()
-    return {"status":"ok","version":__version__,"engine":"built-in reference decoder (stdlib)","tshark_available":_has_tshark(),"multi_capture":True,"server_side_packet_paging":True,"packet_page_size":200,"report_ttl_seconds":900,"ui_languages":["zh-CN","en"]}
+    return {"status":"ok","version":__version__,"engine":"built-in reference decoder (stdlib)","tshark_available":_has_tshark(),"multi_capture":True,"server_side_packet_paging":True,"packet_page_size":200,"report_ttl_seconds":900,"ui_languages":["zh-CN","en"],"communication_analysis":True,"communication_protocols":["SIP/UDP","SDP","RTP candidate","RTCP candidate","SCTP chunk","Diameter complete DATA chunk"]}
 
 def _has_tshark():
     # Use the same resolver as the adapter so standard Windows installs outside
