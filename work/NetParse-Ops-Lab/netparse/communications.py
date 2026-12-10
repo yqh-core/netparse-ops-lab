@@ -1360,9 +1360,16 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             ]
             timeline = []
             for message in dialog_messages[:2000]:
-                if initiating_tag and message.get("from_tag") == initiating_tag:
+                # A SIP response retains the request's From/To tag roles but
+                # travels in the reverse packet direction.
+                is_response = message.get("message_type") == "response"
+                if is_response and initiating_tag and message.get("from_tag") == initiating_tag:
+                    direction = "responder_to_initiator"
+                elif is_response and initiating_tag and message.get("to_tag") == initiating_tag:
                     direction = "initiator_to_responder"
-                elif initiating_tag and message.get("to_tag") == initiating_tag:
+                elif not is_response and initiating_tag and message.get("from_tag") == initiating_tag:
+                    direction = "initiator_to_responder"
+                elif not is_response and initiating_tag and message.get("to_tag") == initiating_tag:
                     direction = "responder_to_initiator"
                 else:
                     direction = "unknown"
@@ -1956,7 +1963,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "evidence": invite_frames + [item["frame"] for item in sip_messages
                     if item.get("call_id") == call["call_id"]
                     and (item.get("cseq") or {}).get("method") == "INVITE"
-                    and item.get("status_code", 0) >= 300],
+                    and item.get("status_code") is not None and item.get("status_code") >= 300],
                 "caveats": ["A different forked Dialog may still succeed; Call-ID-level aggregation is not a single-dialog outcome."],
             })
         elif not successful_invite:
