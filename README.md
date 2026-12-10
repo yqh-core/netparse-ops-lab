@@ -13,7 +13,7 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-09）
+## 当前阶段（2026-12-10）
 
 **当前可试用版本：v0.3.1 Preview。** Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL，也不要求安装 TShark 才能使用内置解析器。
 
@@ -22,6 +22,18 @@
 - 当前仍在推进 TCP 生命周期剩余部分：清理所有权、FIN/RST 迟到数据与四元组复用故障注入、导出资源清理、慢消费者和长时 soak。
 - 100 MiB 固定抓包的自动化分析、服务端分页/完整导出和同机 A/B 已通过；500 MiB 不支持。
 - GitHub Releases 当前没有正式安装包；请从 main 克隆代码后本机运行。不要把本机 Preview 暴露到公网。
+
+
+
+### 当前开发主线：有线调度 IMS 通信分析
+
+- D0 现场 PCAP 复盘与协议清单已通过 PR #22 合入 main。
+- Windows 本机启动指南已通过 PR #20 合入 main；无需 WSL。
+- PR #23 已提交第一组通信解码和业务 UI：SIP/UDP、SDP、RTP/RTCP candidate、SCTP/Diameter complete-DATA、REGISTER/呼叫/Dialog/媒体汇总。
+- **PR #23 目前仍在等待 exact-head Parser CI / Project Integrity；TShark 字段级 parity 尚未完成。** 此代码尚不是 main 已合并能力，也不是生产级完整 IMS 解析器。
+- 现有 TCP 分析仍保留为共享基础；SIP/TCP 流整合、SCTP TSN 重组、Diameter 跨 chunk、RTCP-XR 完整指标和现场故障知识库仍未完成。
+
+详情从 [D0/D1 POC 与数据合同](docs/26_有线调度IMS协议解码基础POC与数据合同.md)、[当前项目状态](PROJECT_STATE.json) 和 [接续纪要](docs/conversations/2026-12-10_有线调度IMS协议解码POC实施与接续.md) 开始。PR #23：[打开 GitHub PR](https://github.com/yqh-core/netparse-ops-lab/pull/23)。
 
 ## 历史研究与架构资料
 
