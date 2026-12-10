@@ -142,3 +142,35 @@
 | TECH-MS-017 | [Cisco multicast troubleshooting guide](https://www.cisco.com/c/en/us/support/docs/ip/ip-multicast/13726-57.html)，2026-09-23 更新 | 官方网络运维流程将 IGMP、PIM、RPF 和组播路由状态作为组播故障排查要素 | 对组呼/广播场景，建立条件性 IGMP/MLD、VLAN IGMP Snooping、PIM/RPF 证据分支 | 厂商技术指南是技术参考，不是本项目用户需求样本 |
 
 因此，调度业务中“组呼/广播”需先区分单播媒体和 IP 组播媒体；若组播，进一步核验 IGMP/MLD membership、VLAN snooping 和三层组播路由。没有现场 SDP/目的地址/网络证据前，不默认启用此功能，也不把组播协议列入每次点对点通话的必需协议。
+
+
+## 10. 2026-12-10 成熟工具版本与接口再核验
+
+本节用于校准 D1 adapter 选择；版本信息来自项目/官方发布与文档页，不代表已经在本项目环境中安装或做过性能测试。
+
+| 工具 | 截至 2026-12-10 可核验事实 | D1 决策 |
+|---|---|---|
+| Wireshark/TShark | 官方新闻页列出稳定版 Wireshark 4.6.9 / 4.4.19（2026-09-23），并列出 5.0.0rc1 开发版（2026-11-11）。TShark 手册支持 -T ek/fields/json/jsonraw/pdml；-j 控制输出协议父节点/子节点，-J 包含完整子树。 | 固定稳定版本做 oracle；PDML用于偏移/原始字段核对，JSON/EK用于结构化汇总。开发版不作为初期验收基准。 |
+| sngrep | Releases 页面当前最新 tag 为 1.9.0（2026-10-05）；release notes 包含 RTP call matching、IPv6 fragment state guard、非标准 SIP method 和 SIP call state filter。README说明可离线打开 PCAP，按 Call-ID 显示 SIP message flow。CMake 文案描述 UDP/TCP/TLS，且受消息单包到达的限制。 | 借鉴 Call List / Ladder 导航和独立 Dialog 视图；不要把其消息 packetization 限制误当成 NetParse 已有 TCP stream reassembly。 |
+| HOMER | HOMER 11 文档展示 HEP ingest、Ingest/Storage/Node/Coordinator 分层；DuckLake 为存储方案；VQRTCP collector 与 SIPREC support 可选开启。仓库声明 AGPL-3.0。 | 只借鉴 capture point/HEP、多来源关联和长期存储数据模型；其服务器、数据库和部署运维不是轻量本地 PCAP 工具的首期依赖。 |
+| VoIPmonitor | 官网列出的 GNU/GPL Sniffer stable 为 2026.11.0（2026-11-06）；GUI 版本 2026.9.2（2026-09-24）。Sniffer 仓库声明 GPL-2.0，官网把 Web GUI 作为商业软件。支持 SIP/RTP/RTCP/RTCP-XR、Diameter、SCTP 与质量指标。 | 用作 RTCP/质量公式和 Diameter/SCTP 能力对照；不复制商业 GUI、不直接引入 GPL 源码/二进制。 |
+| SIPp | 仍适合作为 SIP 事务/呼叫场景流量发生器。 | 用于以后生成确定性回归报文，不替代真实现场抓包。 |
+
+### D1 oracle 命令合同
+
+建议固定 TShark build / version 并保存命令与字段版本：
+
+- 逐帧原始字段与 offset：tshark -n -r capture.pcap -T pdml（PDML XML）。
+- JSON：tshark -n -r capture.pcap -T json -J "ip udp sctp sip sdp rtp rtcp diameter"（按实际启用 dissector 调整）。
+- bulk NDJSON：tshark -n -r capture.pcap -T ek -J "ip udp sctp sip sdp rtp rtcp diameter"。
+- 定向字段：-T fields -e frame.number -e frame.time_epoch -e sip.Call-ID -e sip.CSeq.seq -e rtp.ssrc -e rtp.seq 等；每个字段先通过 tshark -G fields 检查当前版本是否存在。
+
+不同版本的字段名、解码偏好和 heuristic 可能变化；每次对拍必须保存 TShark 完整版本、命令、stdout 结构和 stderr。不得仅比较协议计数就声称 parity。
+
+### 更新后的集成取舍
+
+1. 当前代码分支新增 Python 标准库解码 POC，但没有引入外部运行依赖；当前没有声明 TShark parity，也没有把 POC 标成 production。
+2. 继续把 TShark 作为 oracle / 可选本机 adapter 候选；sngrep 用于 SIP ladder 行为参照；VoIPmonitor/HOMER 用于媒体质量和多观察点模型参照。
+3. 不复制 dissector 源码，不捆绑未审查二进制。根仓库尚无 LICENSE（K5），所有第三方组件再分发/链接决策必须先完成 owner license decision。
+4. 在 D1 parity 结束前，保留当前 Python 解码器为 POC/参考字段提取；生产解码器选型仍未冻结。
+
