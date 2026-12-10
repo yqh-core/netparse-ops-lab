@@ -129,19 +129,20 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
 
     unfolded: list[dict[str, Any]] = []
     raw_header_lines = header_block.splitlines()[1:]
-    header_cursor = len(lines[0]) + 1
+    newline_width = 2 if b"\r\n" in header_block else 1
+    header_cursor = len(lines[0]) + newline_width
     for raw_line in raw_header_lines:
         value = raw_line.decode("latin-1", errors="replace")
         if value[:1] in (" ", "\t") and unfolded:
             unfolded[-1]["value"] += " " + value.strip()
-            unfolded[-1]["raw_length"] += len(raw_line) + 1
+            unfolded[-1]["raw_length"] += len(raw_line) + newline_width
         else:
             unfolded.append({
                 "value": value,
                 "byte_offset": header_cursor,
-                "raw_length": len(raw_line),
+                "raw_length": len(raw_line) + newline_width,
             })
-        header_cursor += len(raw_line) + 1
+        header_cursor += len(raw_line) + newline_width
 
     headers: dict[str, list[str]] = {}
     field_spans: list[dict[str, Any]] = []
