@@ -1924,6 +1924,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "answer_rtp_endpoint": matched_contract.get("answer_rtp_endpoint"),
                 "offer_rtcp_endpoint": matched_contract.get("offer_rtcp_endpoint"),
                 "answer_rtcp_endpoint": matched_contract.get("answer_rtcp_endpoint"),
+                "payload_types": matched_contract.get("payload_types", []),
+                "offer_rtpmap": matched_contract.get("offer_rtpmap", {}),
+                "answer_rtpmap": matched_contract.get("answer_rtpmap", {}),
                 "rtcp_mux": matched_contract.get("rtcp_mux", False),
             }
             confirmed_rtcp += 1
@@ -2009,10 +2012,21 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             flow for flow in matched_streams
             if flow.get("dst_ip") == reporter_ip
         ]
-        clock_rates = {
+        observed_clock_rates = {
             flow.get("clock_rate") for flow in matched_streams
             if flow.get("clock_rate") is not None
         }
+        negotiated_clock_rates = set()
+        for payload_type in media_match.get("payload_types", []):
+            mapping = (
+                (media_match.get("answer_rtpmap") or {}).get(payload_type)
+                or (media_match.get("offer_rtpmap") or {}).get(payload_type)
+                or {}
+            )
+            clock_rate = mapping.get("clock_rate")
+            if clock_rate is not None:
+                negotiated_clock_rates.add(clock_rate)
+        clock_rates = observed_clock_rates or negotiated_clock_rates
         report["reported_stream_count"] = len(matched_streams)
         report["reported_stream_direction"] = (
             "inbound_to_reporter" if matching_destination_streams
