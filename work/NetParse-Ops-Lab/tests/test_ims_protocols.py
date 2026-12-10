@@ -51,6 +51,20 @@ def _udp_frame(src_ip: str, dst_ip: str, src_port: int, dst_port: int, payload: 
     return sll2 + ip
 
 
+def _tcp_frame(
+    src_ip: str, dst_ip: str, src_port: int, dst_port: int,
+    seq: int, ack: int, payload: bytes = b"", flags: int = 0x18,
+) -> bytes:
+    src = ipaddress.ip_address(src_ip).packed
+    dst = ipaddress.ip_address(dst_ip).packed
+    offset_flags = (5 << 12) | flags
+    tcp = struct.pack("!HHIIHHHH", src_port, dst_port, seq, ack, offset_flags, 65535, 0, 0) + payload
+    total_length = 20 + len(tcp)
+    ip = struct.pack("!BBHHHBBH4s4s", 0x45, 0, total_length, 7, 0x4000, 64, 6, 0, src, dst) + tcp
+    sll2 = struct.pack("!HHIHBB8s", 0x0800, 0, 4, 1, 0, 6, bytes.fromhex("0011223344550000"))
+    return sll2 + ip
+
+
 def _pcap(frames: list[bytes]) -> bytes:
     output = bytearray(struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 262144, 276))
     for index, frame in enumerate(frames):
