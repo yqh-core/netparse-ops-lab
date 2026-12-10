@@ -15,17 +15,17 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** 产品化收敛与下一步执行顺序见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，以 PROJECT_STATE.json 和 GitHub 实时 PR/Actions 为准。
+**产品基线：v0.3.1 本地 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** 项目需求/架构以 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) 为准，最新研发接续以 [docs/42](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md) 和 PROJECT_STATE.json 为准。
 
-- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码 POC；DispatchCall 分析基础；分阶段知识库与风险模型；双语 UI。
-- **成熟工具对照：** sngrep 1.10.0 离线 SIP ladder/Dialog 比较已完成并进入主线；PR #43 中 VoIPmonitor 2026.11.0 离线 CDR/RTP/RTCP workflow 成功；TShark 5.0.0 synthetic oracle 成功。
-- **PR #43 当前状态：** 最新修正 HEAD 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894；Python 3.10–3.13、Project Integrity、TShark oracle、VoIPmonitor runtime 已通过；10 MiB TCP benchmark run 48589677432 在最后回读时仍运行。PR 保持 OPEN，不能声称已合并。
-- **VoIPmonitor 证据边界：** 37-frame synthetic corpus 有 4 CDR、0 connected calls、1 RTP stream、1 RTCP nonzero row；未覆盖 connected-duration 语义，也不是现场 parity。
-- **HOMER：** 尚未完成 HEP ingest/query runtime 对照；HOMER 按 HEP 观测平台测试，不作为 raw PCAP parser。
-- **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset parity 仍 BLOCKED。
-- **D1-C：** Decoder Adapter 仍 PROPOSED，生产 decoder NOT_SELECTED。
-- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic_regression_only，field-confirmed=0、production-verified=0。
-- **隐私：** 含 SIP Digest、SNMP community 等材料的原始现场抓包不得进入公开仓库、CI artifact、普通日志或外部 SaaS。
+- **已合入主线：** TCP/PCAP 共享底座、IMS 多协议 POC、sngrep 离线 SIP ladder 对照、PR #46 connected-audio-media 场景。
+- **Connected media 验证：** D1-B 合成语料 248 帧；新增完整呼叫 211 帧，双向 200 个 PCMU RTP 包、4 个 RTCP datagram；VoIPmonitor 识别 1 条 connected CDR，connected_seconds=4.0。仅为 synthetic regression，不代表终端实际播放。
+- **HOMER 对照：** PR #48 的前一精确 HEAD b33173e9 已实际跑通 HOMER 11.0.367 + heplify 2.1.2：7 条 SIP call、1 条 INVITE 200、2 条 BYE 相关记录、4 条 REGISTER、6 条 RTCP 数据行。后来只改进查询重试报告字段，最新 HEAD b01a3f7a 的全部 Actions 仍需精确复核。
+- **当前 PR：** [PR #48](https://github.com/yqh-core/netparse-ops-lab/pull/48)，最新 HEAD b01a3f7a027f64bf9051e5cdcd6304249f2dcfb4，包含 HOMER 真实 HEP runtime workflow。
+- **成熟工具分工：** TShark 做选定字段/偏移对照；sngrep 做呼叫流程视图；VoIPmonitor 做 CDR/RTP/RTCP 质量语义；HOMER 做 HEP 多观察点摄取/查询；heplify 做 PCAP-to-HEP 适配。HOMER/heplify 都不作为 NetParse 默认运行依赖。
+- **D1-A：** 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED。
+- **D1-C：** 生产 Decoder 仍 NOT_SELECTED，许可/平台/隐私/性能/取消与 fallback 门禁未完成。
+- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
+- **隐私：** 原始现场包中的 SIP Digest、明文 SNMP community、真实身份、AVP 和音频不得进入公开 GitHub、CI artifact、普通日志或外部 SaaS。
 
 ## 有线调度端到端执行入口
 
