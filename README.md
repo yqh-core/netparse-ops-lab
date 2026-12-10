@@ -173,3 +173,8 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 The multi-protocol code is being ported on a clean branch based on the merged architecture: [PR #29](https://github.com/yqh-core/netparse-ops-lab/pull/29). It includes SIP/UDP, bounded SIP/TCP framing, SDP, RTP/RTCP, classic SCTP DATA and Diameter summaries, a versioned troubleshooting catalog and bilingual operator workflow.
 
 The architecture baseline is already in main: docs/26–28; POC data contract and operation plans are docs/29–31. PR #29 must pass its own exact-head CI/performance checks; old PR #23 checks are not inherited. The catalog has 12 active rules that remain synthetic-regression-only. No field-confirmed or production-verified rule is claimed.
+
+
+## Wired dispatch IMS troubleshooting knowledge catalog
+
+The current POC knowledge catalog is v1.5.0: 20 rules (12 active, 8 planned). Four source-backed candidates were added for INVITE 2xx Contact, SDP port-0 media-section handling, Diameter Grouped/Vendor-Specific AVP context and RTP tuple/SSRC epochs. They remain draft/planned and do not emit findings. All 12 active rules are still synthetic-regression-only; no field-confirmed or production-verified rule is claimed. See docs/30 and the market update for evidence and false-positive boundaries.
