@@ -18,7 +18,7 @@ For Windows local preview startup, follow [QUICKSTART_LOCAL_PREVIEW_2026-12-09.m
 
 The feature branch adds a communication_analysis summary for REGISTER challenges/retries, SIP transactions and Dialogs, SDP revisions and media sections, SDP-confirmed RTP/RTCP flows, and Diameter request/answer metadata. The UI keeps the existing TCP workflow and adds a compact communication panel with evidence-frame navigation.
 
-Limitations: SIP over TCP is not integrated with TCP stream reassembly; SCTP DATA fragmentation and Diameter messages spanning chunks are not implemented; RTCP-XR quality blocks are not fully decoded; no TLS/SRTP/IPsec decryption or MOS inference is performed. Raw field PCAPs are excluded from GitHub and CI artifacts. See the root docs/26 contract for the full acceptance boundary.
+Limitations: SIP/TCP has bounded extraction over TCP-reassembled contiguous runs using Content-Length framing; gaps, conflicts and resource limits remain explicitly incomplete, and the full SIP lifecycle/transaction model is not complete. Classic SCTP DATA TSN fragmentation is reassembled within bounds before Diameter framing; I-DATA interleaving and complete Association lifecycle are not implemented. RTCP-XR block boundaries are checked but full XR quality metrics are not decoded; no TLS/SRTP/IPsec decryption or MOS inference is performed. Raw field PCAPs are excluded from GitHub and CI artifacts. See root docs/26 and docs/27 for the full acceptance boundary.
 
 ### Shared TCP foundation and historical research: TCP-SCALE-POC-01
 

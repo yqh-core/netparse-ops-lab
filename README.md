@@ -28,13 +28,15 @@
 ### 当前开发主线：有线调度 IMS 通信分析
 
 - D0 现场 PCAP 复盘、协议清单和目标架构已通过 PR #22 合入 main；Windows 本机启动指南已通过 PR #20 合入 main，无需 WSL。
-- PR #23 独立分支已实现第一组跨协议 POC：SIP/UDP、基于现有 TCP 重组的有界 SIP/TCP、SDP、SDP-linked RTP/RTCP candidate、经典 SCTP DATA TSN 重组、Diameter Message-Length framing、通信报告和双语流程 UI。
-- 最新功能代码修订 `6a8f4246` 将对外 evidence frame 统一为 PCAP/Wireshark 1-based；UI 定位 packet array 使用 frame-1。初始七类 Parser CI 失败已修复。
-- 功能代码 head `6a8f4246` 的 Python 3.10–3.13、TShark 5.0.0 synthetic oracle 和 Project Integrity 均通过。最新文档同步 head `5445367a` 已触发新的 Parser CI（run `48475952780`，回读时进行中）和 Project Integrity（run `48475952716`，job 已通过）；旧 head 的性能结果不能替代新 head 的 benchmark。
-- **POC 不是生产级完整 IMS 分析器**：真实现场字段/offset parity、sngrep/HOMER/VoIPmonitor 工作流对照、I-DATA、完整 SIP 状态机、Grouped/Vendor AVP、RTCP-XR 和知识库规则回归仍待完成。
+- PR #23 独立分支已有第一组跨协议解码 POC：SIP/UDP、基于现有 TCP 重组的有界 SIP/TCP、SDP、RTP/RTCP candidate、经典 SCTP DATA TSN 重组、Diameter Message-Length framing、通信报告和双语流程 UI。
+- 功能代码 head：cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf；最新文档/状态同步 head：214a01d4ab7c69b8fb570655a6d2a16ab502fd8c。
+- 最新 Parser CI 48488987471：Python 3.10–3.13 和 TShark 5.0.0 synthetic IMS oracle 已通过；10 MiB benchmark 正在运行，100 MiB / paging / same-run A/B / adversarial benchmark 尚待结束。Project Integrity 48488987488 已通过。PR #23 仍未合并。
+- 上一 exact code head 66ffd29 的 100 MiB A/B 曾有 RSS +0.1037% 的真实轻微回退；报告字节差额计量又将 baseline 已有的 capabilities/capture_limitations 重复计算 1,361 B。e76cd7d 与 cc08ba8 已修复为两版共用同一计量脚本，单独核算通信分析新增字段和既有元数据的净变化。最新 A/B 尚未接受，不能把旧结果写成通过。
+- **POC 不是生产级完整 IMS 分析器**：完整 REGISTER/PRACK/ACK/CANCEL/BYE 状态机、fork Dialog tag 方向、SDP 有效时间版本、RTP/RTCP reporter/source 关联、I-DATA/Association lifecycle、版本化知识规则和授权现场 PCAP parity 仍待完成。
+- 首批运维故障规则限定为 12–15 项，见 docs/29；风险严重程度、诊断置信度、证据完整度分开显示。
 - 原始现场 PCAP 含 SIP Digest 和明文 SNMP community，不进入公开仓库或 CI；无 RR/XR 不输出接收端 loss/jitter/MOS，不按时间/IP 自动合并不同 Call-ID。
 
-接续入口：[协议解码 POC 与数据合同](docs/26_有线调度IMS协议解码基础POC与数据合同.md)、[协议精细分析和知识库计划](docs/27_有线调度协议精细分析与故障知识库实施计划.md)、[当前项目状态](PROJECT_STATE.json) 和 [最新会话纪要](docs/conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md)。PR #23：[打开 GitHub PR](https://github.com/yqh-core/netparse-ops-lab/pull/23)。
+接续入口：[协议解码 POC 与数据合同](docs/26_有线调度IMS协议解码基础POC与数据合同.md)、[协议精细分析和知识库计划](docs/27_有线调度协议精细分析与故障知识库实施计划.md)、[首批运维工作流和故障规则](docs/29_有线调度运维分析工作流与首批故障规则.md)、[当前项目状态](PROJECT_STATE.json) 和 [最新会话纪要](docs/conversations/2026-12-10_有线调度架构深化与PR23最新A-B门禁复核.md)。PR #23：[打开 GitHub PR](https://github.com/yqh-core/netparse-ops-lab/pull/23)。
 
 ## 历史研究与架构资料
 
