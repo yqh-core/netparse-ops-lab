@@ -403,7 +403,7 @@
     {
       "id": "SDP-MEDIA-001",
       "version": 1,
-      "status": "planned",
+      "status": "active",
       "title": "SDP media endpoint does not match the observed RTP tuple",
       "stage": "media_negotiation",
       "protocols": [
@@ -411,30 +411,37 @@
         "RTP",
         "UDP"
       ],
-      "diagnostic_codes": [],
+      "diagnostic_codes": [
+        "IMS_MEDIA_RTP_NOT_OBSERVED",
+        "IMS_MEDIA_ONE_DIRECTION_VISIBLE"
+      ],
       "code_prefixes": [],
       "symptom": "Observed media tuple does not match a media endpoint in the effective SDP revision.",
-      "applicability": "Requires an effective offer/answer revision, m-line identity and observation point mapping.",
+      "applicability": "Applies only when an effective, active SDP offer/answer media contract exists for the observed capture interval. Emits a no-RTP finding when no structurally valid RTP candidate matches the negotiated media endpoints/payload type, or a one-direction-visible finding when at least three matching packets are visible in only one direction.",
       "evidence_requirements": [
-        "SDP c=/m= and direction",
-        "Effective revision timestamp/frame",
-        "Observed RTP source/destination tuple",
-        "Capture point and NAT/relay context"
+        "Effective SDP negotiation ID and offer/answer frames",
+        "m-line index/MID, media type, accepted payload types and c=/m= RTP/RTCP endpoints",
+        "Capture point, packet time interval and both observed transport directions",
+        "Candidate/confirmed RTP counts and matching direction evidence"
       ],
       "next_checks": [
-        "Reconstruct the effective SDP revision timeline",
-        "Compare each direction with the expected RTP endpoint",
-        "Check SBC/media relay/NAT translation maps",
-        "Capture at adjacent points to locate path change"
+        "Compare each direction against the active SDP revision's c=/m= endpoint and accepted payload types.",
+        "Inspect whether an SBC, RTP relay, NAT or firewall rewrote the media tuple; compare authorized adjacent capture points.",
+        "Verify capture interface, direction, filter, snaplen and capture-drop counters.",
+        "Check whether media starts after answer/PRACK or the capture ends before the media interval.",
+        "Correlate RTCP and relay session evidence; do not infer codec without an accepted PT mapping."
       ],
       "false_positive_limits": [
-        "SBC/RTP relay/NAT can legitimately rewrite media tuples; a mismatch is not proof of a misconfigured node."
+        "No RTP at one observation point does not prove the sender did not transmit or that the network dropped packets.",
+        "SBC/RTP relay/NAT may rewrite endpoints; legitimate topology changes can make a tuple invisible at a given point.",
+        "Media may be delayed, outside the capture window, blocked by capture filter, or carried using encrypted SRTP not distinguishable by payload inspection.",
+        "One-direction visibility at one point is not proof of end-user one-way audio."
       ],
       "standards": [
         "RFC 3264",
         "RFC 3550"
       ],
-      "validation_status": "not_implemented"
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "RTP-FLOW-001",
