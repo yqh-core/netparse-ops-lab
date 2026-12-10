@@ -284,21 +284,29 @@ def extract_sip_stream_messages(data: bytes, *, max_message_bytes: int = 1024 * 
         if len(header_block) > max_message_bytes:
             error = "SIP stream header exceeds the message size limit"
             break
-        length = None
+        length_values: list[int] = []
         for line in header_block.replace(b"\r\n", b"\n").split(b"\n")[1:]:
             name, sep, value = line.partition(b":")
-            if sep and _COMPACT_HEADERS.get(name.strip().decode("ascii", "ignore").lower(),
-                                             name.strip().decode("ascii", "ignore").lower()) == "content-length":
+            normalized_name = name.strip().decode("ascii", "ignore").lower()
+            if sep and _COMPACT_HEADERS.get(normalized_name, normalized_name) == "content-length":
                 try:
-                    length = int(value.strip())
+                    length_values.append(int(value.strip()))
                 except ValueError:
                     error = "SIP stream Content-Length is invalid"
-                break
+                    break
         if error:
             break
-        if length is None:
+        if not length_values:
             error = "SIP over stream requires Content-Length framing"
             break
+        if len(length_values) > 1:
+            error = (
+                "SIP stream has conflicting Content-Length headers"
+                if len(set(length_values)) > 1
+                else "SIP stream has duplicate Content-Length headers"
+            )
+            break
+        length = length_values[0]
         if length < 0 or length > max_message_bytes:
             error = "SIP stream Content-Length exceeds the message size limit"
             break
