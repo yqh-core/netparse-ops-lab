@@ -182,3 +182,45 @@
 本轮已完成候选协议清单、端到端业务流程骨架、市场/竞品研究和目标架构草案。**尚未根据用户现场 PCAP 确认实际协议集合，也尚未开发 SIP/SDP/RTP 解析代码。**
 
 下一步：用户提供完整、获授权的注册—通话—挂断抓包及最少必要上下文；先做报文级流程复盘，输出实际协议清单、网元/观察点关系、SIP 呼叫时序、SDP offer/answer 对照、RTP/RTCP 流映射和待补证据，再冻结第一期实现范围。
+
+
+## 8. 组呼/广播可能涉及的组播网络协议（条件纳入）
+
+调度业务包含组呼/广播时，不能预设媒体一定是 SIP 单播会话或一条独立 RTP 流。实际系统可能采用单播媒体锚点，也可能采用 IP multicast RTP、多个组地址、多个媒体源或专用发言权控制。必须由现场 SDP、RTP 目的地址和拓扑确认。
+
+| 协议/机制 | 作用 | 纳入条件 |
+|---|---|---|
+| IPv4 multicast / IPv6 multicast | 媒体组地址和多接收者分发 | SDP c= 或实际媒体包显示组播地址 |
+| IGMPv2/v3 / MLDv1/v2 | IPv4/IPv6 组成员加入/离开 | 观察点覆盖终端网段和组播成员管理 |
+| IGMP Snooping / VLAN multicast state | 二层交换机按端口转发组播 | 需要交换机侧配置/查询/日志或对应镜像证据 |
+| PIM / multicast routing | 跨三层网络构建组播分发树 | 媒体需跨三层组播路由，且观察点覆盖相关路由设备 |
+| UDP / RTP | 组播媒体载荷 | RTP 目的地址/SSRC/媒体源与 SDP 对得上 |
+
+注意：
+- 未看到 IGMP 报文，不等于终端没有加入组播；成员状态可能由更早的 IGMP/MLD 报文建立，且抓包位置可能不经过成员报告。
+- 只在单个交换机端口抓包，无法直接证明上游组播树或其他接收端是否收到媒体。
+- 组播诊断要记录 group address、source（如 SSM）、入组/离组时间、VLAN、观察端口和媒体流；不要仅按 UDP 五元组判断。
+- 若实际是单播 RTP，不启用组播诊断路径。
+
+## 9. 标准和官方参考链接
+
+以下为协议/流程核验入口，版本应按现场设备和 IMS Release 选择：
+
+- 3GPP TS 23.228 — IMS architecture: https://www.3gpp.org/dynareport/23228.htm
+- 3GPP TS 24.228 — IMS SIP/SDP signalling flows: https://www.3gpp.org/dynareport/24228.htm
+- 3GPP TS 24.229 — IMS SIP/SDP call control: https://www.3gpp.org/dynareport/24229.htm
+- 3GPP TS 24.173 — IMS multimedia telephony service: https://www.3gpp.org/dynareport/24173.htm
+- 3GPP TS 24.379 / TS 24.380 — MCPTT call control / media plane control, only if MCPTT is confirmed: https://www.3gpp.org/dynareport/24379.htm and https://www.3gpp.org/dynareport/24380.htm
+- RFC 3261 SIP: https://www.rfc-editor.org/rfc/rfc3261
+- RFC 3262 100rel/PRACK: https://www.rfc-editor.org/rfc/rfc3262
+- RFC 3263 SIP DNS resolution: https://www.rfc-editor.org/rfc/rfc3263
+- RFC 8866 SDP: https://www.rfc-editor.org/rfc/rfc8866
+- RFC 3550 RTP/RTCP: https://www.rfc-editor.org/rfc/rfc3550
+- RFC 4733 telephone-event: https://www.rfc-editor.org/rfc/rfc4733
+- RFC 4028 SIP Session Timer: https://www.rfc-editor.org/rfc/rfc4028
+- RFC 5761 RTP/RTCP mux: https://www.rfc-editor.org/rfc/rfc5761
+- RFC 3711 SRTP: https://www.rfc-editor.org/rfc/rfc3711
+- RFC 3611 RTCP-XR: https://www.rfc-editor.org/rfc/rfc3611
+- RFC 7866 SIPREC: https://www.rfc-editor.org/rfc/rfc7866
+
+3GPP release/version和相关 RFC errata 要在拿到现场设备/IMS 版本后再冻结；不要用新版本条文直接判定旧设备不合规。
