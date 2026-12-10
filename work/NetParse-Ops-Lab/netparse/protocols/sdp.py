@@ -49,7 +49,12 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
     session: dict[str, Any] = {
         "connection": None,
         "direction": "sendrecv",
+        "origin_username": None,
+        "origin_session_id": None,
         "origin_version": None,
+        "origin_network_type": None,
+        "origin_address_type": None,
+        "origin_address": None,
         "name_present": False,
         "groups": [],
         "attributes": [],
@@ -78,8 +83,13 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
         kind, value = line[0], line[2:]
         if kind == "o":
             parts = value.split()
-            if len(parts) >= 3:
+            if len(parts) >= 6:
+                session["origin_username"] = parts[0]
+                session["origin_session_id"] = parts[1]
                 session["origin_version"] = parts[2]
+                session["origin_network_type"] = parts[3]
+                session["origin_address_type"] = parts[4]
+                session["origin_address"] = parts[5]
         elif kind == "s":
             session["name_present"] = True
         elif kind == "c":
@@ -215,7 +225,12 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
 
     return {
         "status": "ok" if not diagnostics else "partial",
+        "origin_username": session["origin_username"],
+        "origin_session_id": session["origin_session_id"],
         "origin_version": session["origin_version"],
+        "origin_network_type": session["origin_network_type"],
+        "origin_address_type": session["origin_address_type"],
+        "origin_address": session["origin_address"],
         "connection": session["connection"],
         "direction": session["direction"],
         "groups": session["groups"],
