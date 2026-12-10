@@ -4,17 +4,18 @@
 
 The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS profile. It correlates capture quality, network transport, SIP registration and transactions, SDP revisions, RTP/RTCP media, SCTP/Diameter evidence, and release into an evidence-backed operator workflow. It is not intended to duplicate Wireshark, sngrep, HOMER or VoIPmonitor.
 
-## Current status — 2026-12-10
+## Current status — 2026-12-11
 
 - **Product baseline:** v0.3.1 local Preview; no production release is claimed.
-- **Main documentation baseline:** PR #40 merged at `03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a`; PR #39 code and synthetic corpus baseline: `4191a64e60080a24ce91f3b46ff528733b4ea7a5`.
-- **Current work package:** DISPATCH-IMS-D1.
-- **PR #39 corpus boundary:** five deterministic SIP/SDP/media scenarios currently use Ethernet + IPv4 + UDP/5060. They do not validate SIP/TCP framing, SCTP/Diameter, VLAN/SLL2, IPv6/fragments or multi-sensor capture quality.
-- **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked until controlled authorized input is available.
-- **D1-B:** source/version/role research is recorded. The first sngrep 1.10.0 offline comparison is now automated in GitHub Actions against the PR #39 synthetic corpus, pinned to an upstream commit; exact-head runtime evidence is pending. VoIPmonitor/HOMER runtime comparisons remain open, and the local execution container still lacks the comparison binaries.
-- **D1-C:** Decoder Adapter ADR remains proposed; production decoder is NOT_SELECTED.
+- **Current work package:** DISPATCH-IMS-D1. See [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and the [2026-12-11 evidence refresh](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md).
+- **Mature-tool evidence:** sngrep 1.10.0 offline SIP ladder/Dialog comparison is merged. PR #43 has a successful VoIPmonitor Sniffer 2026.11.0 offline runtime comparison and TShark 5.0.0 synthetic oracle.
+- **PR #43:** latest corrected head is 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930. Python 3.10–3.13, Project Integrity, TShark oracle and VoIPmonitor runtime checks passed; the 10 MiB TCP benchmark was still running at the last readback. The PR remains OPEN and is not merged.
+- **VoIPmonitor result boundary:** the 37-frame synthetic corpus produced 4 CDR rows, 0 connected calls, 1 RTP stream and 1 RTCP nonzero row. It does not validate connected-duration semantics or field-PCAP parity.
+- **HOMER:** HEP ingest/query runtime comparison is still open; HOMER is an observation platform, not a raw-PCAP dissector.
+- **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked.
+- **D1-C:** production decoder is NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancellation/cleanup and fallback gates.
 - **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
-- **Capture safety:** the analyzed field capture contained SIP authentication material and a cleartext SNMP community. Never commit raw captures, credentials, real identities, sensitive AVPs or audio to the public repository, CI artifacts or ordinary logs.
+- **Capture safety:** do not commit original captures containing SIP authentication material, cleartext SNMP communities, real identities, sensitive AVPs or audio to public GitHub, CI artifacts or ordinary logs.
 
 ## Wired-dispatch architecture and handoff
 
