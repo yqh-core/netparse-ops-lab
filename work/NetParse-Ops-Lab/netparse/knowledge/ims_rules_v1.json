@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "catalog_id": "wired_dispatch_ims",
-  "catalog_version": "1.2.0",
+  "catalog_version": "1.3.0",
   "updated_at": "2026-12-10",
-  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation.",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation.",
   "impact_model": {
     "business_severity": [
       "critical",
@@ -352,6 +352,48 @@
       ],
       "standards": [
         "RFC 3261 §§9, 15"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SIP-SESSION-001",
+      "version": 1,
+      "status": "active",
+      "title": "SIP session timer minimum interval negotiation is incomplete or below Min-SE",
+      "stage": "call_control",
+      "protocols": [
+        "SIP"
+      ],
+      "diagnostic_codes": [
+        "IMS_SIP_SESSION_TIMER_422_OBSERVED",
+        "IMS_SIP_SESSION_TIMER_422_MIN_SE_MISSING",
+        "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM"
+      ],
+      "code_prefixes": [],
+      "symptom": "An INVITE or UPDATE session refresh request receives 422 Session Interval Too Small; the response Min-SE and any next-CSeq retry may be inspected.",
+      "applicability": "Only matched INVITE/UPDATE transactions with a captured Session-Expires request value and a matching 422 response are considered. Min-SE is read from the 422 response; a retry is linked only when Call-ID, From/To identity, method and next CSeq match. This rule does not infer call failure from 422.",
+      "evidence_requirements": [
+        "Original request frame, Call-ID, method, CSeq, directional Dialog tags and Session-Expires",
+        "Matching 422 response frame and Min-SE header",
+        "Any retry request frame, incremented CSeq, Session-Expires and Min-SE",
+        "Retry transaction final response frame/code when observed"
+      ],
+      "next_checks": [
+        "Verify that the matching 422 response contains Min-SE and compare it with the original Session-Expires value",
+        "Inspect the next same-Call-ID/From/To request with incremented CSeq and confirm its Min-SE and Session-Expires are at least the advertised minimum",
+        "Check the retry transaction's final response and accepted Session-Expires/refresher values",
+        "Consider larger Min-SE constraints from other proxies or the established Dialog; do not infer a fixed retry delay"
+      ],
+      "false_positive_limits": [
+        "A 422 is a valid session-timer negotiation response, not proof of call failure or media interruption",
+        "A retry may be outside the capture window or visible only at another signaling observation point",
+        "Other proxies or an established Dialog may impose a larger Min-SE than the one response being inspected",
+        "The current POC does not certify session expiration timers or prove that periodic refresh requests arrive before expiration"
+      ],
+      "standards": [
+        "RFC 4028 §§5–7.4",
+        "RFC 3261",
+        "RFC 3311"
       ],
       "validation_status": "synthetic_regression_only"
     },

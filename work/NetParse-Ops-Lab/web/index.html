@@ -109,6 +109,48 @@ function communicationFrameButtons(frames,captureIndex){
 function communicationState(state){return (TXT[lang].commState||{})[state]||state||'—'}
 function communicationFindingText(finding){
  const translations={
+  IMS_SIP_SESSION_TIMER_422_OBSERVED:{
+   zh:{
+    title:'会话定时器协商收到 422，需核对 Min-SE',
+    detail:'请求携带 Session-Expires 后收到 422 Session Interval Too Small。Min-SE 表示对端可接受的最小会话间隔；若抓包中出现下一 CSeq 重试，应同时核对重试的 Min-SE、Session-Expires 和最终响应。',
+    recommendation:'核对 422 响应的 Min-SE，再检查相同 Call-ID / From / To、递增 CSeq 的重试请求是否携带不低于该值的 Min-SE 与 Session-Expires。最后确认重试事务是否收到 2xx 及其 Session-Expires。',
+    caveats:['422 是 SIP 会话定时器协商响应，本身不证明通话失败或媒体中断。','单点抓包未看到重试不代表终端从未重试；其他代理或已建立 Dialog 也可能要求更大的 Min-SE。']
+   },
+   en:{
+    title:'Session timer negotiation received 422; inspect Min-SE',
+    detail:'A request carrying Session-Expires received 422 Session Interval Too Small. Min-SE states the minimum session interval accepted by the peer. When a next-CSeq retry is captured, inspect its Min-SE, Session-Expires and final response together.',
+    recommendation:'Read Min-SE from the 422 response, then inspect the next request with the same Call-ID / From / To and incremented CSeq. Its Min-SE and Session-Expires should meet the advertised minimum; verify the retry transaction final response and accepted Session-Expires.',
+    caveats:['A 422 is a valid session-timer response, not by itself proof that a call failed or media was interrupted.','Not seeing a retry at one capture point does not prove that no retry occurred; another proxy or established Dialog may impose a larger Min-SE.']
+   }
+  },
+  IMS_SIP_SESSION_TIMER_422_MIN_SE_MISSING:{
+   zh:{
+    title:'SIP 422 响应缺少必需的 Min-SE',
+    detail:'观察到匹配的 422 Session Interval Too Small，但响应中没有解析到 Min-SE。',
+    recommendation:'检查完整响应报文、SIP 头部长度、截断及重复头字段，确认 422 是否携带 Min-SE。',
+    caveats:['只有完整可见的 SIP 响应头才能支持此判断；若抓包截断，应先降低结论置信度。']
+   },
+   en:{
+    title:'SIP 422 response is missing required Min-SE',
+    detail:'A matching 422 Session Interval Too Small response was observed, but Min-SE was not parsed from the response.',
+    recommendation:'Inspect the complete response, SIP header length, truncation and duplicate headers to verify whether Min-SE was sent.',
+    caveats:['This conclusion requires a complete visible SIP response header; capture truncation should lower confidence.']
+   }
+  },
+  IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM:{
+   zh:{
+    title:'SIP 会话定时器重试值仍低于对端下限',
+    detail:'422 给出的 Min-SE 高于后续新 CSeq 重试中的 Session-Expires 或 Min-SE。',
+    recommendation:'核对该 Dialog / Call-ID 已收到的最大 Min-SE，确认重试中的两个定时器字段均满足要求，再检查重试最终响应。',
+    caveats:['其他代理可能要求更大的 Min-SE；当前诊断只比较本次抓包中对应 422 的值。']
+   },
+   en:{
+    title:'SIP session timer retry remains below the advertised minimum',
+    detail:'The Min-SE advertised by 422 is greater than the Session-Expires or Min-SE in the next-CSeq retry.',
+    recommendation:'Check the largest Min-SE observed for this Dialog / Call-ID, verify both timer fields in the retry, then inspect its final response.',
+    caveats:['Another proxy may require a larger Min-SE; this diagnostic compares only the matching 422 observed in this capture.']
+   }
+  },
   IMS_SDP_OFFER_REJECTED_491_GLARE:{
    zh:{
     title:'会话媒体更新遇到并发冲突（SIP 491）',
@@ -164,7 +206,7 @@ function renderCommunication(){
     const kbValidation=kb.validation_status==='synthetic_regression_only'?(lang==='zh'?'仅合成样例回归':'synthetic regression only'):(lang==='zh'?'尚未实现':'not implemented');
     const kbMeta=kb.rule_id?'<div class="field-meta">'+(lang==='zh'?'知识规则':'Knowledge rule')+': '+esc(kb.rule_id)+' v'+Number(kb.rule_version||1)+' · '+kbStatus+' · '+kbValidation+' · '+(lang==='zh'?'业务影响':'Business impact')+': '+(lang==='zh'?'未知':'unknown')+' · '+(lang==='zh'?'证据完整度':'Evidence completeness')+': '+(lang==='zh'?'未知':'unknown')+'</div>':'';
     const findingCopy=communicationFindingText(finding);
-    const kbChecks=finding.code==='IMS_SDP_OFFER_REJECTED_491_GLARE'?'':(kb.next_checks&&kb.next_checks.length?'<div class="field-meta">'+(lang==='zh'?'下一步核查':'Next checks')+': '+esc(kb.next_checks.slice(0,2).join('；'))+'</div>':'');
+    const kbChecks=(finding.code==='IMS_SDP_OFFER_REJECTED_491_GLARE'||String(finding.code||'').indexOf('IMS_SIP_SESSION_TIMER_422')===0||finding.code==='IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM')?'':(kb.next_checks&&kb.next_checks.length?'<div class="field-meta">'+(lang==='zh'?'下一步核查':'Next checks')+': '+esc(kb.next_checks.slice(0,2).join('；'))+'</div>':'');
     return '<div class="comm-finding '+esc(finding.severity||'info')+'"><div class="comm-call-head"><strong>'+esc(findingCopy.title||finding.title)+'</strong><span class="pill">'+esc(finding.code||'')+'</span><span class="pill">'+esc(t('commConfidence'))+': '+esc(finding.confidence||'—')+'</span></div>'+kbMeta+'<p>'+esc(findingCopy.detail||finding.detail||'')+'</p>'+(finding.recommendation?'<p><b>'+esc(t('commRecommendation'))+':</b> '+esc(findingCopy.recommendation||finding.recommendation)+'</p>':'')+kbChecks+(finding.standard?'<div class="field-meta">'+esc(t('commStandard'))+': '+esc(finding.standard)+'</div>':'')+'<div class="comm-evidence">'+communicationFrameButtons(finding.evidence,index)+'</div>'+(findingCopy.caveats&&findingCopy.caveats.length?'<p>'+esc(findingCopy.caveats.join(' · '))+'</p>':(finding.caveats&&finding.caveats.length?'<p>'+esc(finding.caveats.join(' · '))+'</p>':''))+'</div>';
   }).join('')+'</div>':'<div class="comm-empty">'+esc(t('commNoFindings'))+'</div>')+'</div>';
  }).join('');

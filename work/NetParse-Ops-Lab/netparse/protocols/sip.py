@@ -78,6 +78,23 @@ def _parse_rseq(value: str | None) -> int | None:
     return number if 1 <= number <= 0x7FFFFFFF else None
 
 
+def _parse_delta_seconds(value: str | None) -> int | None:
+    if not value:
+        return None
+    token = value.split(";", 1)[0].strip()
+    if not token.isdigit():
+        return None
+    number = int(token)
+    return number if 0 <= number <= 0x7FFFFFFF else None
+
+
+def _session_expires_refresher(value: str | None) -> str | None:
+    if not value:
+        return None
+    match = re.search(r"(?:^|;)\\s*refresher\\s*=\\s*(uac|uas)(?:\\s*;|\\s*$)", value, re.IGNORECASE)
+    return match.group(1).lower() if match else None
+
+
 def _parse_rack(value: str | None) -> dict[str, Any] | None:
     if not value:
         return None
@@ -262,6 +279,12 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
     except ValueError:
         expires_value = None
 
+    session_expires_raw = _header_value(headers, "session-expires")
+    min_se_raw = _header_value(headers, "min-se")
+    session_expires_seconds = _parse_delta_seconds(session_expires_raw)
+    min_se_seconds = _parse_delta_seconds(min_se_raw)
+    session_expires_refresher = _session_expires_refresher(session_expires_raw)
+
     safe_headers = {
         name: values[0] if len(values) == 1 else values
         for name, values in headers.items() if name in _SAFE_HEADERS
@@ -288,6 +311,9 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
         "from_tag": _tag(from_value),
         "to_tag": _tag(to_value),
         "expires": expires_value,
+        "session_expires_seconds": session_expires_seconds,
+        "session_expires_refresher": session_expires_refresher,
+        "min_se_seconds": min_se_seconds,
         "event": _header_value(headers, "event"),
         "content_type": content_type or None,
         "content_length": content_length,

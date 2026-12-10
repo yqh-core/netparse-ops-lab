@@ -1475,7 +1475,7 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
         if item["code"] == "IMS_REGISTER_NOT_CONFIRMED"
     )
     assert registration_finding["rule_id"] == "SIP-REG-001"
-    assert registration_finding["knowledge"]["catalog_version"] == "1.2.0"
+    assert registration_finding["knowledge"]["catalog_version"] == "1.3.0"
     assert registration_finding["knowledge"]["status"] == "active"
     assert registration_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
@@ -1689,15 +1689,15 @@ def test_100rel_require_comma_list_and_invalid_rseq_are_explicit():
     assert invalid_rseq_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
 
 
-def test_ims_knowledge_catalog_has_fifteen_unique_versioned_rules_and_clear_active_scope():
+def test_ims_knowledge_catalog_has_sixteen_unique_versioned_rules_and_clear_active_scope():
     from netparse.knowledge import get_ims_rule_catalog
 
     catalog = get_ims_rule_catalog()
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.2.0"
-    assert len(rules) == 15
+    assert catalog["catalog_version"] == "1.3.0"
+    assert len(rules) == 16
     assert len(set(identifiers)) == len(identifiers)
     assert all(rule["version"] == 1 for rule in rules)
     active = {rule["id"] for rule in rules if rule["status"] == "active"}
@@ -1707,6 +1707,7 @@ def test_ims_knowledge_catalog_has_fifteen_unique_versioned_rules_and_clear_acti
         "SIP-CALL-001",
         "SIP-PRACK-001",
         "SIP-REL-001",
+        "SIP-SESSION-001",
         "RTP-FLOW-001",
         "SCTP-DIA-001",
     } <= active
@@ -3041,7 +3042,7 @@ def test_reinvite_491_glare_does_not_replace_the_last_accepted_sdp_contract():
     assert finding["severity"] == "info"
     assert finding["evidence"] == [4, 5]
     assert finding["knowledge"]["rule_id"] == "SDP-OA-001"
-    assert finding["knowledge"]["catalog_version"] == "1.2.0"
+    assert finding["knowledge"]["catalog_version"] == "1.3.0"
 
 
 def test_update_491_glare_is_correlated_to_its_own_cseq_and_dialog_without_creating_media():
@@ -3110,3 +3111,143 @@ def test_491_glare_finding_has_chinese_and_english_operator_copy_in_the_ui():
     assert "Session media update encountered offer glare (SIP 491)" in html
     assert "The 491 is the final response to this update request, not an SDP Answer." in html
     assert "不要把 491 直接当作编解码或 RTP 路径故障。" in html
+
+
+def test_sip_session_timer_422_min_se_retry_is_linked_by_call_id_method_cseq_and_dialog():
+    call_id = "sip-session-timer-422-retry"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+    initial_branch = "z9hG4bK-session-422-initial"
+    retry_branch = "z9hG4bK-session-422-retry"
+
+    initial = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={initial_branch}",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 10 INVITE",
+        "Supported: timer", "Session-Expires: 60;refresher=uac",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    rejected = _sip("SIP/2.0 422 Session Interval Too Small", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={initial_branch}",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 10 INVITE",
+        "Min-SE: 120",
+    ])
+    retry = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={retry_branch}",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 11 INVITE",
+        "Supported: timer", "Min-SE: 120", "Session-Expires: 180;refresher=uac",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 10, 2))
+    accepted = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={retry_branch}",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 11 INVITE",
+        "Session-Expires: 180;refresher=uac", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 20, 2))
+    ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-session-422-ack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 11 ACK",
+    ])
+
+    parsed = parse_sip_datagram(_sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Session-Expires: 1800;refresher=uas", "Min-SE: 120",
+    ]))
+    assert parsed["session_expires_seconds"] == 1800
+    assert parsed["session_expires_refresher"] == "uas"
+    assert parsed["min_se_seconds"] == 120
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, initial),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, rejected),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, retry),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, accepted),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+    ]))["communication_analysis"]
+
+    assert communication["sdp"]["effective_media_contract_count"] == 1
+    assert communication["sdp"]["effective_media_contracts"][0]["offer_frame"] == 3
+    assert communication["sdp"]["effective_media_contracts"][0]["answer_frame"] == 4
+    record_finding = next(item for item in communication["diagnostics"]
+                          if item["code"] == "IMS_SIP_SESSION_TIMER_422_OBSERVED")
+    assert record_finding["severity"] == "info"
+    assert record_finding["evidence"] == [1, 2, 3, 4]
+    assert record_finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
+    assert record_finding["knowledge"]["catalog_version"] == "1.3.0"
+    assert "Session-Expires" in record_finding["detail"]
+    assert communication["sip"]["transactions"][0]["final_response_code"] == 422
+
+
+def test_sip_session_timer_422_without_required_min_se_is_reported_without_inventing_retry():
+    call_id = "sip-session-timer-422-missing-min-se"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_header = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-session-422-missing"
+
+    request = _sip("UPDATE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 8 UPDATE",
+        "Session-Expires: 300;refresher=uas",
+    ])
+    response = _sip("SIP/2.0 422 Session Interval Too Small", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 8 UPDATE",
+    ])
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response),
+    ]))["communication_analysis"]
+
+    finding = next(item for item in communication["diagnostics"]
+                   if item["code"] == "IMS_SIP_SESSION_TIMER_422_MIN_SE_MISSING")
+    assert finding["severity"] == "warning"
+    assert finding["evidence"] == [1, 2]
+    assert finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
+    assert "required Min-SE" in finding["detail"]
+
+
+def test_sip_session_timer_retry_below_422_min_se_is_flagged_but_not_called_media_failure():
+    call_id = "sip-session-timer-422-below-min-se"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_header = "To: <sip:callee@example.invalid>;tag=callee"
+    first_branch = "z9hG4bK-session-422-low-1"
+    retry_branch = "z9hG4bK-session-422-low-2"
+
+    initial = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={first_branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Session-Expires: 60",
+    ])
+    rejected = _sip("SIP/2.0 422 Session Interval Too Small", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={first_branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Min-SE: 120",
+    ])
+    retry = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={retry_branch}",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 2 INVITE",
+        "Min-SE: 90", "Session-Expires: 90",
+    ])
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, initial),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, rejected),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, retry),
+    ]))["communication_analysis"]
+
+    finding = next(item for item in communication["diagnostics"]
+                   if item["code"] == "IMS_SIP_SESSION_TIMER_RETRY_BELOW_MINIMUM")
+    assert finding["severity"] == "warning"
+    assert finding["evidence"] == [1, 2, 3]
+    assert "Min-SE 120 seconds" in finding["detail"]
+    assert "IMS_MEDIA_RTP_NOT_OBSERVED" not in {
+        item["code"] for item in communication["diagnostics"]
+    }
+
+
+def test_sip_422_session_timer_guidance_has_chinese_and_english_operator_copy():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parents[1] / "web" / "index.html").read_text(encoding="utf-8")
+    assert "IMS_SIP_SESSION_TIMER_422_OBSERVED" in html
+    assert "会话定时器协商收到 422，需核对 Min-SE" in html
+    assert "Session timer negotiation received 422; inspect Min-SE" in html
+    assert "A 422 is a valid session-timer response, not by itself proof that a call failed" in html
