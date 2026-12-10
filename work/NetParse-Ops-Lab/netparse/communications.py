@@ -2403,7 +2403,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "detail": "The capture contains active SDP media sections, but no UDP payload was confirmed as RTP by endpoint and payload-type matching.",
             "recommendation": "Check negotiated c=/m= addresses and ports, media routing/ACL/NAT, capture interfaces, RTP/SRTP profile and whether media was present during the capture.",
             "standard": "RFC 3264; RFC 3550; 3GPP TS 24.229",
-            "evidence": sorted({section["sdp_frame"] for section in active_media}),
+            "evidence": sorted({
+                frame
+                for contract in active_media
+                for frame in (contract.get("offer_frame"), contract.get("answer_frame"))
+                if frame is not None
+            }),
             "caveats": ["This reports capture visibility only; it does not prove that the media network dropped packets."],
         })
     for media_key, directions in media_direction_counts.items():
