@@ -205,14 +205,15 @@ def analyze_capture(
         "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
         "packets":[] if packet_summary_sink is not None else ([_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed]),
         "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
-                        "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP","SIP (UDP)","SDP","RTP header candidates","RTCP compound candidates"],
+                        "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP","SCTP","SIP (UDP)","SDP","RTP header candidates","RTCP compound candidates","Diameter (complete SCTP DATA chunk)"],
                         "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP","SCTP","Diameter"],
                         "tcp_stream_reassembly":{"status":"phase_1","scope":"TCP sequence-space byte reconstruction per direction and connection generation",
                                                 "features":["sequence-number wraparound","SYN-relative or explicitly unknown base","first-captured overlap preservation","gap separation","duplicate/conflicting overlap accounting","out-of-order detection"]},
                         "not_implemented":["SIP over TCP stream integration","SCTP/Diameter decoding","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
         "scenarios":scenario_catalog(),
         "capture_limitations":[
-            "TCP byte-stream reassembly is available at sequence-space phase 1; application-layer framing (HTTP messages, chunked transfer coding, TLS records) is not implemented.",
+            "TCP byte-stream reassembly is available at sequence-space phase 1; application-layer framing (HTTP messages, chunked transfer coding, SIP over TCP and TLS records) is not implemented.",
+            "SCTP/Diameter currently decodes SCTP chunk boundaries and complete single-DATA-chunk Diameter metadata only; DATA fragmentation, association-wide reassembly and vendor-specific AVP interpretation are not implemented.",
             "Retransmission, sequence-gap and persist-probe findings are heuristics and must be checked against both directions and capture-point metadata.",
             "A checksum mismatch in a host-side capture may be caused by checksum offload; verify at a receiving-side TAP/SPAN before concluding corruption.",
             "MSS is a TCP option and is not the same as interface MTU or path MTU; this build does not infer a numeric PMTU from MSS alone."
