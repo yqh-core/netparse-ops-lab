@@ -1,0 +1,86 @@
+name: D1-B HOMER HEP ingest and query comparison
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/d1b-homer-hep-runtime.yml"
+      - "work/NetParse-Ops-Lab/tools/ims_homer_hep_compare.py"
+      - "work/NetParse-Ops-Lab/tools/create_ims_d1b_corpus.py"
+      - "work/NetParse-Ops-Lab/tests/test_ims_homer_hep_compare.py"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/d1b-homer-hep-runtime.yml"
+      - "work/NetParse-Ops-Lab/tools/ims_homer_hep_compare.py"
+      - "work/NetParse-Ops-Lab/tools/create_ims_d1b_corpus.py"
+      - "work/NetParse-Ops-Lab/tests/test_ims_homer_hep_compare.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homer-hep-runtime:
+    name: HOMER 11.0.367 + heplify 2.1.2 HEP runtime comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: work/NetParse-Ops-Lab
+    steps:
+      - name: Checkout NetParse
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install runtime prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y             ca-certificates curl dpkg-dev iproute2 libpcap0.8
+
+      - name: Download and verify official HOMER 11.0.367 package
+        run: |
+          curl --fail --location --retry 3             https://github.com/sipcapture/homer/releases/download/11.0.367/homer-core_11.0.367_amd64.deb             -o "$RUNNER_TEMP/homer-core_11.0.367_amd64.deb"
+          echo "ed77dc2c8b52afb1024c9bd1b51d9afeaa5c91afa687a0b13fb81130dedfd594  $RUNNER_TEMP/homer-core_11.0.367_amd64.deb"             | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/homer-root"
+          dpkg-deb --extract "$RUNNER_TEMP/homer-core_11.0.367_amd64.deb" "$RUNNER_TEMP/homer-root"
+          homer="$RUNNER_TEMP/homer-root/usr/local/homer-core/bin/homer"
+          test -x "$homer"
+          "$homer" version
+          "$homer" version 2>&1 | grep -F "11.0.367"
+          echo "HOMER_BINARY=$homer" >> "$GITHUB_ENV"
+
+      - name: Download and verify official heplify 2.1.2 binary
+        run: |
+          curl --fail --location --retry 3             https://github.com/sipcapture/heplify/releases/download/2.1.2/heplify_linux_amd64             -o "$RUNNER_TEMP/heplify_linux_amd64"
+          echo "bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564  $RUNNER_TEMP/heplify_linux_amd64"             | sha256sum --check -
+          chmod 0755 "$RUNNER_TEMP/heplify_linux_amd64"
+          file "$RUNNER_TEMP/heplify_linux_amd64"
+          "$RUNNER_TEMP/heplify_linux_amd64" -version
+          "$RUNNER_TEMP/heplify_linux_amd64" -version 2>&1 | grep -F "2.1.2"
+          echo "HEPLIFY_BINARY=$RUNNER_TEMP/heplify_linux_amd64" >> "$GITHUB_ENV"
+
+      - name: Install NetParse test environment
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[web,test]"
+
+      - name: Test Homer HEP comparator contracts
+        run: python -m pytest -q tests/test_ims_homer_hep_compare.py
+
+      - name: Generate deterministic D1-B synthetic PCAP corpus
+        run: python tools/create_ims_d1b_corpus.py --output-dir "$RUNNER_TEMP/d1b-corpus"
+
+      - name: Replay the same PCAP as HEP and query local HOMER DuckLake
+        run: |
+          python tools/ims_homer_hep_compare.py             --homer "$HOMER_BINARY"             --heplify "$HEPLIFY_BINARY"             --input "$RUNNER_TEMP/d1b-corpus/all-scenarios.pcap"             --manifest "$RUNNER_TEMP/d1b-corpus/manifest.json"             --work-dir "$RUNNER_TEMP/homer-hep-d1b"             --report "$RUNNER_TEMP/homer-hep-d1b-evidence.json"             --timeout 240
+          cat "$RUNNER_TEMP/homer-hep-d1b-evidence.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify no capture/database artifact was created in the workspace
+        if: always()
+        run: |
+          test -z "$(find . -maxdepth 5 -type f \( -name '*.pcap' -o -name '*.pcapng' -o -name '*.db' -o -name '*.sqlite' -o -name '*.parquet' \) -print)"
