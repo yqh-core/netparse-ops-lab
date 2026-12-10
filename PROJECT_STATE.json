@@ -235,7 +235,7 @@
           "project_integrity": "SUCCESS",
           "tcp_mode_benchmark": "10 MiB SUCCESS",
           "scope": "PR #39 synthetic corpus/code CI only; PR #40 docs-only Project Integrity run 48574715556; no multi-tool runtime comparison or field-PCAP parity.",
-          "docs_sync_project_integrity": "PR #40 main baseline run 48574715556 SUCCESS; PR #41 exact-head Project Integrity queued at run 48580933093 on initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d."
+          "docs_sync_project_integrity": "PR #40 main docs run 48574715556 SUCCESS; PR #41 latest verified head bb2d771eb416e4d416b9e28b3cc6d0628bf63db1 Project Integrity run 48581058442 SUCCESS."
         },
         "next_gate": "D1-B requires controlled actual runs of TShark/sngrep/VoIPmonitor/HOMER/SIPp; current execution environment has none installed. PR #39 corpus is Ethernet/IPv4/UDP-only SIP/media cases and does not cover SIP/TCP, SCTP/Diameter, VLAN/SLL2, multi-sensor or capture-boundary scenarios. D1-A remains blocked pending authorized sanitized IMS field PCAP.",
         "reviewed_base_main_sha": "4191a64e60080a24ce91f3b46ff528733b4ea7a5"
@@ -331,7 +331,7 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · authorized field evidence parity, mature-tool same-corpus runtime comparison and Decoder Adapter decision",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #39 code/corpus merged at 4191a64e60080a24ce91f3b46ff528733b4ea7a5; PR #40 docs sync merged at 03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a. PR #39 checks passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and TCP 10 MiB benchmark. PR #40 docs-only main push Project Integrity run 48574715556 passed. D1-A remains BLOCKED pending authorized sanitized field PCAP. D1-B source/version/role research is recorded but same-corpus runtime comparison is BLOCKED_ENVIRONMENT: current execution container has no tshark/sngrep/voipmonitor/homer/sipp binaries. PR #39 corpus covers Ethernet/IPv4/UDP SIP/media scenarios only; not SIP/TCP, TCP framing, SCTP/Diameter, VLAN/SLL2, IPv6/fragments or multi-sensor/capture-boundary cases. D1-C remains proposed and production decoder NOT_SELECTED. Current documentation synchronization is PR #41 (head 7b699e67b26bb667762eeb9e0b73595a3faa087d), exact-head Project Integrity is queued; do not mark this PR complete until it passes.",
+    "current_work_package_status": "PR #39 code/corpus merged at 4191a64e60080a24ce91f3b46ff528733b4ea7a5; PR #40 docs sync merged at 03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a. PR #39 checks passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and TCP 10 MiB benchmark. PR #40 docs-only main push Project Integrity run 48574715556 passed. D1-A remains BLOCKED pending authorized sanitized field PCAP. D1-B source/version/role research is recorded but same-corpus runtime comparison is BLOCKED_ENVIRONMENT: current execution container has no tshark/sngrep/voipmonitor/homer/sipp binaries. PR #39 corpus covers Ethernet/IPv4/UDP SIP/media scenarios only; not SIP/TCP, TCP framing, SCTP/Diameter, VLAN/SLL2, IPv6/fragments or multi-sensor/capture-boundary cases. D1-C remains proposed and production decoder NOT_SELECTED. Current documentation synchronization is PR #41 (head 7b699e67b26bb667762eeb9e0b73595a3faa087d), exact-head Project Integrity is queued; do not mark this PR complete until it passes. PR #41 latest verified head bb2d771eb416e4d416b9e28b3cc6d0628bf63db1 Project Integrity run 48581058442 SUCCESS; PR remains OPEN pending merge.",
     "next_action": "P0: provision a controlled, legally usable Windows/Linux comparison environment and run PR #39 by tool role. TShark/NetParse: strict frame/field/value/offset; sngrep: offline SIP ladder/Dialog; VoIPmonitor Sniffer: offline CDR/RTCP in isolated DB with recording disabled; HOMER: HEP ingest/query with actual tag/commit/image digest; SIPp: optional scenario generator only. Record input SHA-256, actual version/build and binary/image digest, OS, command/config, output, warnings, blind spots and regression IDs. Do not mark unavailable runs as passed. In parallel keep D1-A blocked until an authorized sanitized IMS field PCAP is available. After D1-A/D1-B evidence, revise ADR-36; keep production decoder NOT_SELECTED until license/distribution, Windows/Linux, privacy, resource, timeout/cancellation/cleanup and fallback gates pass. Then add deterministic fixtures for SIP/TCP framing, SCTP/Diameter, VLAN/SLL2, multi-sensor/capture boundary and media edge cases; validate existing 12 active KB rules before adding more. Preserve communications.py compatibility facade and extract one lifecycle responsibility per PR; do not rewrite wholesale.",
     "active_work_packages": [
       {
@@ -501,7 +501,7 @@
       "DISPATCH-IMS-D1": "IN_PROGRESS — D1-A authorized field parity BLOCKED; D1-B runtime comparison BLOCKED_ENVIRONMENT (five comparison tools unavailable in current environment); D1-C ADR-36 proposed and production decoder NOT_SELECTED. PR #39 corpus is Ethernet/IPv4/UDP SIP/media only; see docs/38 for SIP/TCP, SCTP/Diameter and capture-boundary gaps."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md",
-    "latest_sync_commit": "7b699e67b26bb667762eeb9e0b73595a3faa087d",
+    "latest_sync_commit": "bb2d771eb416e4d416b9e28b3cc6d0628bf63db1",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1075,7 +1075,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: Re-read live main after PR #40 and audited PR #39 corpus generator/tests. Confirmed five deterministic SIP/media cases are classic Ethernet/IPv4/UDP only, not full transport/core-network/capture-quality coverage. Current execution container has none of tshark, sngrep, voipmonitor, homer or sipp, so D1-B runtime comparison was not run and is explicitly BLOCKED_ENVIRONMENT. Added detailed role-correct D1-B procedure, coverage gaps, fault matrix, evidence manifest and next sequence. D1-A blocked pending authorized sanitized IMS PCAP; D1-C proposed; decoder NOT_SELECTED. Main docs commit 03746f7 Project Integrity run 48574715556 passed. PR #41 opened: https://github.com/yqh-core/netparse-ops-lab/pull/41 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 was queued at the first check. This is a docs-only PR.",
+    "latest_session_result": "2026-12-10: Re-read live main after PR #40 and audited PR #39 corpus generator/tests. Confirmed five deterministic SIP/media cases are classic Ethernet/IPv4/UDP only, not full transport/core-network/capture-quality coverage. Current execution container has none of tshark, sngrep, voipmonitor, homer or sipp, so D1-B runtime comparison was not run and is explicitly BLOCKED_ENVIRONMENT. Added detailed role-correct D1-B procedure, coverage gaps, fault matrix, evidence manifest and next sequence. D1-A blocked pending authorized sanitized IMS PCAP; D1-C proposed; decoder NOT_SELECTED. Main docs commit 03746f7 Project Integrity run 48574715556 passed. PR #41 opened: https://github.com/yqh-core/netparse-ops-lab/pull/41 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 was queued at the first check. This is a docs-only PR. Exact-head Project Integrity for PR #41 initial docs head 7b699e67 was SUCCESS (run 48580933093); after state/PR-link sync, latest head bb2d771 was also SUCCESS (run 48581058442).",
     "last_merged_pr": {
       "number": 30,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
@@ -1520,13 +1520,17 @@
       "current_sync_pr": {
         "number": 41,
         "url": "https://github.com/yqh-core/netparse-ops-lab/pull/41",
-        "status": "OPEN / exact-head Project Integrity queued; docs-only synchronization",
+        "status": "OPEN / latest exact-head Project Integrity SUCCESS; docs-only synchronization",
         "branch": "docs/dispatch-d1b-runtime-compare-plan-2026-12-10",
         "base_main": "03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a",
-        "initial_head": "7b699e67b26bb667762eeb9e0b73595a3faa087d",
+        "initial_docs_head": "7b699e67b26bb667762eeb9e0b73595a3faa087d",
+        "latest_verified_head": "bb2d771eb416e4d416b9e28b3cc6d0628bf63db1",
+        "project_integrity_run": 48581058442,
         "purpose": "D1-B tool comparison execution plan, corpus coverage boundaries, handoff and current environment blockers."
       },
-      "initial_docs_commit": "7b699e67b26bb667762eeb9e0b73595a3faa087d"
+      "initial_docs_commit": "7b699e67b26bb667762eeb9e0b73595a3faa087d",
+      "latest_verified_head": "bb2d771eb416e4d416b9e28b3cc6d0628bf63db1",
+      "project_integrity_run": 48581058442
     },
     "superseded_pull_requests": [
       {
@@ -1541,15 +1545,17 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: Re-read live main after PR #40 and audited PR #39 corpus generator/tests. Confirmed five deterministic SIP/media cases are classic Ethernet/IPv4/UDP only, not full transport/core-network/capture-quality coverage. Current execution container has none of tshark, sngrep, voipmonitor, homer or sipp, so D1-B runtime comparison was not run and is explicitly BLOCKED_ENVIRONMENT. Added detailed role-correct D1-B procedure, coverage gaps, fault matrix, evidence manifest and next sequence. D1-A blocked pending authorized sanitized IMS PCAP; D1-C proposed; decoder NOT_SELECTED. Main docs commit 03746f7 Project Integrity run 48574715556 passed. PR #41 opened: https://github.com/yqh-core/netparse-ops-lab/pull/41 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 was queued at the first check. This is a docs-only PR.",
+    "current_session_result": "2026-12-10: Re-read live main after PR #40 and audited PR #39 corpus generator/tests. Confirmed five deterministic SIP/media cases are classic Ethernet/IPv4/UDP only, not full transport/core-network/capture-quality coverage. Current execution container has none of tshark, sngrep, voipmonitor, homer or sipp, so D1-B runtime comparison was not run and is explicitly BLOCKED_ENVIRONMENT. Added detailed role-correct D1-B procedure, coverage gaps, fault matrix, evidence manifest and next sequence. D1-A blocked pending authorized sanitized IMS PCAP; D1-C proposed; decoder NOT_SELECTED. Main docs commit 03746f7 Project Integrity run 48574715556 passed. PR #41 opened: https://github.com/yqh-core/netparse-ops-lab/pull/41 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 was queued at the first check. This is a docs-only PR. Exact-head Project Integrity for PR #41 initial docs head 7b699e67 was SUCCESS (run 48580933093); after state/PR-link sync, latest head bb2d771 was also SUCCESS (run 48581058442).",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 41,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/41",
-      "status": "OPEN / exact-head Project Integrity queued; docs-only synchronization",
+      "status": "OPEN / latest exact-head Project Integrity SUCCESS; docs-only synchronization",
       "branch": "docs/dispatch-d1b-runtime-compare-plan-2026-12-10",
       "base_main": "03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a",
-      "initial_head": "7b699e67b26bb667762eeb9e0b73595a3faa087d",
+      "initial_docs_head": "7b699e67b26bb667762eeb9e0b73595a3faa087d",
+      "latest_verified_head": "bb2d771eb416e4d416b9e28b3cc6d0628bf63db1",
+      "project_integrity_run": 48581058442,
       "purpose": "D1-B tool comparison execution plan, corpus coverage boundaries, handoff and current environment blockers."
     },
     "operator_workflow_research": {
@@ -1651,7 +1657,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: main base 03746f7 (PR #40 merged). Current branch docs/dispatch-d1b-runtime-compare-plan-2026-12-10 adds docs/38 D1-B role-correct runtime plan and corpus coverage gaps. PR #39 cases are Ethernet/IPv4/UDP-only; SIP/TCP, SCTP/Diameter, VLAN/SLL2 and multi-sensor/capture-quality fixtures remain uncovered. Current execution container lacks tshark/sngrep/voipmonitor/homer/sipp; D1-B runtime BLOCKED_ENVIRONMENT. D1-A needs authorized sanitized IMS capture; D1-C proposed; decoder NOT_SELECTED. PR #41 is open on docs/dispatch-d1b-runtime-compare-plan-2026-12-10 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 queued; exact latest head must be rechecked.",
+    "last_session_scope": "2026-12-10: main base 03746f7 (PR #40 merged). Current branch docs/dispatch-d1b-runtime-compare-plan-2026-12-10 adds docs/38 D1-B role-correct runtime plan and corpus coverage gaps. PR #39 cases are Ethernet/IPv4/UDP-only; SIP/TCP, SCTP/Diameter, VLAN/SLL2 and multi-sensor/capture-quality fixtures remain uncovered. Current execution container lacks tshark/sngrep/voipmonitor/homer/sipp; D1-B runtime BLOCKED_ENVIRONMENT. D1-A needs authorized sanitized IMS capture; D1-C proposed; decoder NOT_SELECTED. PR #41 is open on docs/dispatch-d1b-runtime-compare-plan-2026-12-10 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 queued; exact latest head must be rechecked. PR #41 latest verified head bb2d771 Project Integrity run 48581058442 SUCCESS; PR remains open.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
