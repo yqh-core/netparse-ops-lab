@@ -220,6 +220,33 @@ def test_sip_over_tcp_reassembles_split_messages_and_survives_on_demand_mode():
     assert all(packet["payload_hex"] == "" for packet in on_demand["packets"])
 
 
+def test_sip_over_tcp_gap_is_not_filled_or_crossed_during_framing():
+    request = _sip("INVITE sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-gap",
+        "From: <sip:1001@ims.example>;tag=a",
+        "To: <sip:1002@ims.example>",
+        "Call-ID: tcp-gap-call", "CSeq: 1 INVITE",
+    ])
+    cut = 72
+    client_seq = 101
+    frames = [
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 100, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, 900, 101, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, 901, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq, 901, request[:cut]),
+        # Ten unobserved sequence bytes separate the tail from the first run.
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, client_seq + cut + 10, 901, request[cut:]),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sip-tcp-gap.pcap")
+    communication = report["communication_analysis"]
+    assert communication["tcp_sip"]["message_count"] == 0
+    assert communication["tcp_sip"]["incomplete_streams"]
+    assert any(
+        item["status"] == "incomplete_message"
+        for item in communication["tcp_sip"]["incomplete_streams"]
+    )
+
+
 def test_rtp_header_csrc_extension_and_padding_boundaries():
     # V=2, P=1, X=1, CC=1; marker=1, PT=0.
     header = bytes([0xB1, 0x80]) + struct.pack("!HII", 65535, 123456, 0x01020304)
