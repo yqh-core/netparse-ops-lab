@@ -46,6 +46,16 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 5. RTP 序列间隙只叫 capture gap candidate；抓包点看见单向流量不等于终端真实单通；没有 RTCP RR 时不输出接收端丢包/抖动结论，更不估算 MOS。
 6. Diameter 请求/应答用 application、command、Hop-by-Hop 与双向传输端点关联；不提取 User-Name、Session-Id、Origin-Host 的原始值。
 
+### Diameter Result-Code 与 base AVP 注册表校正（D1 代码审查）
+
+- 按 RFC 6733 §7.1 将 1xxx 识别为 informational、2xxx 识别为 success；1001 Multi-Round-Auth 不得直接报成 terminal failure，必须继续核对后续认证轮次。
+- 对 3006 DIAMETER_REDIRECT_INDICATION 和 3011 DIAMETER_REALM_REDIRECT_INDICATION 单独输出 redirect 提示，检查 Redirect-Host / 后续重定向请求，不将其混同为普通终端失败。
+- 其余协议错误、临时失败、永久失败及无法识别的 Result-Code 仍触发失败提示；失败提示保留帧号、结果值与推断边界。
+- IETF/base AVP 名称与编号按 IANA AAA Parameters registry 校正，例如 267 Firmware-Version、287 Accounting-Sub-Session-Id、292 Redirect-Host、301 DRMP、480/483/485 accounting fields；未分配编号不再赋予臆测名称。
+- 有 Vendor-ID 的 AVP 不得仅凭相同数字套用 IANA base 名称或 Result-Code 数值解释；当前未核验的 vendor-specific AVP 显示为通用 AVP-code，丢弃任意 AVP 原始值。
+
+依据：IANA AAA Parameters / AVP Codes（最后更新 2026-11-10）https://www.iana.org/assignments/aaa-parameters；RFC 6733 §§6.12、7.1 https://www.rfc-editor.org/rfc/rfc6733；RFC 7075（Realm Redirect）https://www.rfc-editor.org/rfc/rfc7075。
+
 ## 4. 安全和输入边界
 
 - SIP Authorization、Proxy-Authorization、WWW-Authenticate 等头值不进入结构化结果；只保留认证字段是否出现的布尔标志。
