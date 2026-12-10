@@ -127,20 +127,28 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
     else:
         status, error = "malformed", "SIP start line is invalid"
 
-    unfolded: list[str] = []
-    for raw_line in lines[1:]:
+    unfolded: list[dict[str, Any]] = []
+    raw_header_lines = header_block.splitlines()[1:]
+    header_cursor = len(lines[0]) + 1
+    for raw_line in raw_header_lines:
         value = raw_line.decode("latin-1", errors="replace")
         if value[:1] in (" ", "\t") and unfolded:
-            unfolded[-1] += " " + value.strip()
+            unfolded[-1]["value"] += " " + value.strip()
+            unfolded[-1]["raw_length"] += len(raw_line) + 1
         else:
-            unfolded.append(value)
+            unfolded.append({
+                "value": value,
+                "byte_offset": header_cursor,
+                "raw_length": len(raw_line),
+            })
+        header_cursor += len(raw_line) + 1
 
     headers: dict[str, list[str]] = {}
     field_spans: list[dict[str, Any]] = []
     auth_present = False
     proxy_auth_present = False
-    header_cursor = len(lines[0]) + 1
-    for line in unfolded:
+    for record in unfolded:
+        line = record["value"]
         raw_name, sep, raw_value = line.partition(":")
         if not sep:
             status, error = "malformed", "SIP header line is missing a colon"
@@ -156,9 +164,9 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
             if name in _SAFE_HEADERS and len(field_spans) < 256:
                 field_spans.append({
                     "name": name, "value": value[:1024],
-                    "header_line": line[:2048],
+                    "byte_offset": record["byte_offset"],
+                    "raw_length": record["raw_length"],
                 })
-        header_cursor += len(line) + 1
 
     content_length_text = _header_value(headers, "content-length")
     content_type = (_header_value(headers, "content-type") or "").split(";", 1)[0].strip().lower()
@@ -166,6 +174,7 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
     available_body = payload[body_start:]
     content_length = None
     content_length_missing = content_length_text is None
+    trailing_length = 0
     if content_length_text is not None:
         try:
             content_length = int(content_length_text)
