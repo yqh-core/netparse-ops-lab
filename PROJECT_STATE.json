@@ -438,7 +438,7 @@
       "DISPATCH-IMS-02": "IN_PROGRESS — Architecture/KB/protocol matrix v1 documented; D1 fixed-version TShark and mature-tool workflow parity plus decoder-adapter/license/privacy review is the current gate. PR #23 is an initial POC only."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_通信运维架构知识库与协议矩阵推进.md",
-    "latest_sync_commit": "f6060597188f242aab8b63321d7469babca549af",
+    "latest_sync_commit": "31acb8f5e877f9ad45d9345eb7791a284f1ce4f8",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1281,6 +1281,28 @@
       "project_integrity_checkpoint_head": "b672d371173062b74cd313a2aba489df138c8d20",
       "project_integrity_run": "48539519258",
       "project_integrity_conclusion": "success"
+    },
+    "canonical_document_pr26": {
+      "number": 26,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/26",
+      "branch": "docs/dispatch-ims-architecture-kb-2026-12-10",
+      "status": "OPEN / DOCS-ONLY",
+      "purpose": "Single canonical documentation baseline for wired-dispatch architecture, protocol matrix, fault knowledge/risk policy, ADR/roadmap, bilingual README and session handoff.",
+      "current_files": [
+        "docs/26_有线调度通信运维总体架构与端到端流程.md",
+        "docs/27_通信运维故障知识库与风险诊断规范.md",
+        "docs/28_有线调度协议分析矩阵与验收计划.md",
+        "docs/README.md",
+        "PROJECT_STATE.json"
+      ],
+      "latest_project_integrity_checkpoint_before_final_handoff": "48539519258 SUCCESS on head b672d371173062b74cd313a2aba489df138c8d20; subsequent documentation commits must be checked on exact final head before merge.",
+      "merge_guard": "Only merge after latest exact-head Project Integrity succeeds and final branch/file readback matches this state."
+    },
+    "superseded_duplicate_docs_pr27": {
+      "number": 27,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/27",
+      "status": "CLOSED_UNMERGED",
+      "reason": "Duplicate documentation baseline discovered during cross-session review; unique content was consolidated into PR #26 to avoid competing docs/28 definitions and project-state conflicts."
     }
   },
   "project_controls": {
@@ -1322,7 +1344,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: canonical wired-dispatch architecture/KB/protocol matrix docs refined on PR #26; added communications.py gradual modularization plan and tool version/license snapshot; updated rule validation maturity and docs index. PR #23 exact HEAD 1261359 passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and 10 MiB benchmark; 100 MiB TCP A/B/paging evidence recorded, while 100 MiB TShark comparator unavailable. D1 field parity and mature-tool workflow/license ADR remain open. No raw PCAP committed; no WSL.",
+    "last_session_scope": "2026-12-10: consolidated wired dispatch IMS architecture, fault KB and protocol matrix into canonical docs PR #26; duplicate docs PR #27 closed unmerged. PR #23 exact HEAD 1261359 passed Parser CI (Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, 10 MiB benchmark), Project Integrity, plus recorded 100 MiB TCP A/B/paging baseline; 100 MiB TShark comparator unavailable. D1 field parity, sngrep/HOMER/VoIPmonitor workflow and adapter license/deployment ADR remain open. No raw capture committed; no WSL. New session start phrase: 按 GitHub 的项目计划和工作方法进行推进。",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1552,8 +1574,8 @@
     {
       "id": "DISPATCH-ARCHITECTURE-DOC-PR",
       "title": "Merge documentation baseline PR #26 after latest exact-head checks",
-      "status": "OPEN — exact-head Project Integrity success on checkpoint head; newer docs changes being validated",
-      "detail": "PR #26 is the single canonical docs PR with docs/26 architecture, docs/27 KB/risk schema, docs/28 protocol matrix and project controls. Check latest PR head and exact-head Project Integrity before merge."
+      "status": "OPEN — CANONICAL PR #26; FINAL EXACT-HEAD INTEGRITY GATE PENDING",
+      "detail": "PR #26 is the single docs PR; PR #27 duplicate was closed unmerged and consolidated. Re-read PR #26 current HEAD and Project Integrity run before merge; docs-only change."
     }
   ]
 }
