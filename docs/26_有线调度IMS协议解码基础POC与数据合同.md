@@ -238,3 +238,8 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 复核 PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1：Parser CI run 48472636487 失败，Python 3.10/3.11/3.12/3.13 矩阵均未通过；Python 3.10 汇总 249 passed / 7 failed / 2 skipped。Project Integrity run 48472636439 成功；TShark 5.0.0 synthetic oracle job 成功。七个失败的测试名、错误与修复顺序见 docs/27 第 9 节。
 
 本次判断：SIP/TCP bounded integration 和 SCTP/Diameter 首个重组切片已经在活动分支，不能再按“完全未实现”描述；但仍属 POC，不能因 synthetic tests/oracle success 宣称生产可用。优先修复 diagnostics-only 结果合同、SCTP/Diameter 帧归属、Diameter 截断尾段和 SIP/TCP 连接代次输出，再做 exact-head 复验。
+
+
+## 8. 帧号与前端定位合同（2026-12-10）
+
+通信分析输出的 frame / frame_indices / request_frames / answer_frames 使用 PCAP/Wireshark 的 1-based 帧号。前端显示的 #N 直接使用该值，定位 packet array 时以 N-1 作为数组下标。SIP/UDP、SIP/TCP、SDP、RTP/RTCP、SCTP/Diameter 的所有证据引用必须一致；不得把某一协议输出改为 zero-based，否则第 1 帧无法通过当前 UI 按钮跳转。回归测试应明确验证这个合同。

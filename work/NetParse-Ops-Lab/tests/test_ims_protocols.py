@@ -75,7 +75,7 @@ def _pcap(frames: list[bytes]) -> bytes:
 
 def _internet_checksum(data: bytes) -> int:
     """Return the IPv4 one's-complement checksum used by synthetic frame helpers."""
-    padded = data if len(data) % 2 == 0 else data + b"\\x00"
+    padded = data if len(data) % 2 == 0 else data + b"\x00"
     total = sum(int.from_bytes(padded[index:index + 2], "big") for index in range(0, len(padded), 2))
     while total >> 16:
         total = (total & 0xFFFF) + (total >> 16)
@@ -603,7 +603,7 @@ def test_sctp_data_tsns_reassemble_out_of_order_into_diameter():
     assert communication["diameter"]["message_count"] == 1
     transaction = communication["diameter"]["transactions"][0]
     assert transaction["state"] == "request_without_answer_in_capture"
-    assert transaction["request_frames"] == [1]
+    assert transaction["request_frames"] == [2]  # Wireshark frame numbers are 1-based.
     assert communication["sctp"]["incomplete_messages"] == []
     assert "private-subscriber" not in repr(report)
 
@@ -640,7 +640,7 @@ def test_sctp_duplicate_identical_tsn_is_deduplicated():
     assert communication["diameter"]["message_count"] == 1
     assert communication["sctp"]["duplicate_tsn_count"] == 1
     entry = communication["diameter"]["transactions"][0]
-    assert entry["request_frames"] == [0]
+    assert entry["request_frames"] == [1]  # Wireshark frame numbers are 1-based.
 
 
 def test_sctp_conflicting_duplicate_tsn_blocks_diameter_reassembly():
