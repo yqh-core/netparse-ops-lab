@@ -398,6 +398,16 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
     sr = bytes([0x80, 200, 0, 6]) + struct.pack("!IIIIII", 0x22222222, 1, 2, 3, 4, 5)
     sdes_body = struct.pack("!I", 0x22222222) + bytes([1, 3]) + b"abc" + b"\x00\x00\x00"
     sdes = bytes([0x81, 202, 0, 3]) + sdes_body
+    rr_block = (
+        (0x11111111).to_bytes(4, "big")
+        + bytes([128])
+        + bytes([0, 0, 2])
+        + (1234).to_bytes(4, "big")
+        + (80).to_bytes(4, "big")
+        + (10).to_bytes(4, "big")
+        + (20).to_bytes(4, "big")
+    )
+    rr = bytes([0x81, 201, 0, 7]) + (0x22222222).to_bytes(4, "big") + rr_block
 
     frames = [
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, register),
@@ -410,6 +420,7 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
         _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp_a),
         _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp_b),
         _udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, sr + sdes),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, rr),
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, bye),
         _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, bye_ok),
     ]
@@ -426,8 +437,20 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
     assert communication["media"]["rtp_flow_count"] == 2
     assert communication["media"]["rtp_flows"][0]["call_id"] == call_id
-    assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 1
-    assert communication["media"]["rtcp_packet_type_counts"] == {"SR": 1, "SDES": 1}
+    assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 2
+    assert communication["media"]["rtcp_packet_type_counts"] == {"SR": 1, "SDES": 1, "RR": 1}
+    rr_blocks = communication["media"]["confirmed_receiver_report_blocks"]
+    assert len(rr_blocks) == 1
+    rr_report = rr_blocks[0]
+    assert rr_report["report_type"] == "RR"
+    assert rr_report["reporter_ssrc"] == 0x22222222
+    assert rr_report["report_target_ssrc"] == 0x11111111
+    assert rr_report["reporter_side"] == "answerer"
+    assert rr_report["reported_stream_direction"] == "inbound_to_reporter"
+    assert rr_report["clock_rate"] == 8000
+    assert rr_report["interarrival_jitter_ticks"] == 80
+    assert rr_report["interarrival_jitter_ms"] == 10.0
+    assert rr_report["fraction_lost_percent"] == 50.0
     observed_call = communication["calls"]["groups"][0]
     assert "BYE" in observed_call["request_methods"], observed_call
     assert observed_call["message_count"] >= 5, observed_call
