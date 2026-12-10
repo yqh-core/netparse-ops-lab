@@ -22,7 +22,8 @@
       "VoIP/SIP specialist communities and operator forums",
       "GitHub issues/discussions/source/tests for sngrep, HOMER/SIPCAPTURE, Asterisk, Kamailio, VoIPmonitor and SIPp",
       "3GPP IMS specifications and IETF SIP/SDP/RTP/RTCP RFCs (technical validation, not standalone market demand)",
-      "User-authorized complete wired dispatch registration/call/media/release PCAP or PCAPNG traces"
+      "User-authorized complete wired dispatch registration/call/media/release PCAP or PCAPNG traces",
+      "docs/research/ims_dispatch_operator_workflow_research_2026-12-10.md"
     ],
     "engineering_principles": [
       "Market/user problem evidence precedes feature design and implementation.",
@@ -308,8 +309,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · field evidence parity, mature-tool semantic comparison and decoder adapter ADR",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #30 IMS POC and PR #35 architecture baseline merged. PR #36 latest HEAD 050237670444ac7705f52e221598e25621ee1daa fixes the expanded strict oracle projection; Python 3.10–3.13, TShark 5.0.0 strict oracle and Project Integrity pass. The exact-head TCP 10 MiB benchmark is the only PR #36 gate still running. PR #37 global docs/handoff sync is open; after this state/doc update its exact-head checks must be re-read. D1-A authorized field-PCAP parity, field-confirmed KB and production acceptance remain open.",
-    "next_action": "Complete PR #36 latest-head TCP 10 MiB mode benchmark. If SUCCESS, merge only with expected head 050237670444ac7705f52e221598e25621ee1daa and verify main post-merge Parser CI / Project Integrity. Then perform D1-A authorized sanitized field-PCAP vs fixed TShark 5.0.0 protocol/frame/field/value/offset parity in a controlled environment; classify every material difference. Next D1-B compare sngrep 1.10.0, HOMER 11.x (latest verifiable public release 11.0.367; 11.0.390 not verified), VoIPmonitor Sniffer 2026.11.0 and SIPp 3.8.0; then D1-C decoder-adapter license/distribution/Windows/Linux deployment/privacy/performance/timeout/cancellation/fallback ADR. Never upload raw PCAP or secrets; do not select a production engine or promote KB rules before gates pass.",
+    "current_work_package_status": "PR #30 IMS POC and PR #35 architecture baseline merged. PR #36 latest code HEAD 050237670444ac7705f52e221598e25621ee1daa passes Python 3.10–3.13, TShark 5.0.0 strict selected-field oracle and Project Integrity; the long TCP gate has passed 10 MiB full/diagnostics A-B, on-demand details and 100 MiB full analysis, with 100 MiB server-side paging/export still running and same-run A/B/adversarial interval tests pending. PR #37 global docs/handoff includes capture-quality-first workflow research and needs exact-head CI after latest docs/state changes. D1-A authorized field-PCAP parity, field-confirmed KB and production acceptance remain open.",
+    "next_action": "Complete PR #36 latest-head TCP benchmark including 100 MiB server-side paging/export, same-run base-vs-PR A/B and adversarial/high-cardinality interval benchmarks. If all SUCCESS, merge only with expected head 050237670444ac7705f52e221598e25621ee1daa and verify main post-merge Parser CI / Project Integrity. In parallel validate PR #37 current docs-only exact-head Parser CI / Project Integrity. Then perform D1-A authorized sanitized field-PCAP vs fixed TShark 5.0.0 protocol/frame/field/value/offset parity in a controlled environment. D1-B compare sngrep/HOMER/VoIPmonitor/SIPp semantics; D1-C decoder-adapter license/distribution/Windows/Linux deployment/privacy/performance/timeout/cancellation/fallback ADR. D2 CaptureObservation records interface/LinkType, capture point role, direction, VLAN, filter, snaplen/wirelen, RX drops, time interval and multi-sensor clock offset. D3 runs Capture Quality/Coverage before SIP/SDP/RTP. D4 adds missing/one-way/dropped/truncated capture and NAT/relay misassociation regression cases. D5 first screen explains evidence boundaries and gives 1–3 next checks. Never upload raw PCAP or secrets; do not select a production engine or promote KB rules before gates pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -1502,17 +1503,33 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10 incremental implementation and exact-head review: added explicit oracle projection for SIP Request-Line/Status-Line/Via/From/To/Call-ID/CSeq and SDP owner/connection_info using parser message.start_line, safe headers and SDP field_spans; added a regression test for request/response, first repeated Via and SDP raw-line value. Latest PR #36 HEAD 050237670444ac7705f52e221598e25621ee1daa: Python 3.10–3.13 SUCCESS, Project Integrity SUCCESS, TShark 5.0.0 strict oracle SUCCESS (protocol/frame/value/offset mismatch arrays empty, coverage complete, strict_match=true); TCP 10 MiB benchmark was still running at last read. An intermediate cb5b5bc CI failed only because its test fixture still used `offsets`; corrected test fixture to actual `field_spans` in latest HEAD. PR #36 has a top-level comment with the exact results and merge gate. D1-A field-PCAP parity not executed; KB field-confirmed=0, production-verified=0; production decoder NOT_SELECTED. HOMER 11.0.390 claim corrected as unverified.",
+    "current_session_result": "2026-12-10 incremental implementation and exact-head review: added explicit oracle projection for SIP Request-Line/Status-Line/Via/From/To/Call-ID/CSeq and SDP owner/connection_info using parser message.start_line, safe headers and SDP field_spans; added a regression test for request/response, first repeated Via and SDP raw-line value. Latest PR #36 HEAD 050237670444ac7705f52e221598e25621ee1daa: Python 3.10–3.13 SUCCESS, Project Integrity SUCCESS, TShark 5.0.0 strict oracle SUCCESS (protocol/frame/value/offset mismatch arrays empty, coverage complete, strict_match=true); TCP 10 MiB benchmark was still running at last read. An intermediate cb5b5bc CI failed only because its test fixture still used `offsets`; corrected test fixture to actual `field_spans` in latest HEAD. PR #36 has a top-level comment with the exact results and merge gate. D1-A field-PCAP parity not executed; KB field-confirmed=0, production-verified=0; production decoder NOT_SELECTED. HOMER 11.0.390 claim corrected as unverified. Added a public workflow evidence document: capture-quality-first preflight (interface/LinkType, capture point/direction, VLAN, filter, snaplen/wirelen, RX errors/drops, time interval and multi-sensor clock offset) before SIP/SDP/RTP interpretation; added symptoms such as no INVITE, one-way RTP, SDP/tuple mismatch, RTP visible but no audio and CANCEL 200 misclassified as answered. Indexed in docs/README, incorporated into docs/35 and control tower; product-specific vendor thresholds not copied.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 37,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/37",
-      "status": "OPEN / docs and machine-state handoff updated; exact-head CI must be rerun",
+      "status": "OPEN / expanded to include capture-quality-first operator workflow research; latest exact-head CI pending",
       "branch": "docs/dispatch-global-baseline-2026-12-10",
-      "purpose": "Global dispatch architecture/execution baseline, version-source correction and exact-head validation handoff",
+      "purpose": "Global dispatch architecture/execution baseline, evidence-backed operator workflow research, source correction and exact-head handoff",
       "base_main_head": "3b9efc21c7efe82e27db2d59f5fa6099b6305185",
       "current_related_code_pr": 36,
       "current_related_code_pr_head": "050237670444ac7705f52e221598e25621ee1daa"
+    },
+    "operator_workflow_research": {
+      "path": "docs/research/ims_dispatch_operator_workflow_research_2026-12-10.md",
+      "status": "reviewed / added to docs index and global baseline",
+      "key_decision": "CaptureObservation / capture quality and coverage must be evaluated before interpreting SIP/SDP/RTP; directional RTP visibility, VLAN/SPAN/RX drop/snaplen and multi-sensor timing are first-class evidence.",
+      "implementation_landing": [
+        "D2 CaptureObservation contract",
+        "D3 Capture Quality/Coverage before protocol diagnostics",
+        "D4 missing/one-way/dropped/truncated capture regression cases",
+        "D5 first screen: what this capture can and cannot prove"
+      ],
+      "sources": [
+        "https://www.voipmonitor.org/doc/Sniffer_troubleshooting",
+        "https://docs.livekit.io/reference/telephony/troubleshooting/"
+      ],
+      "caveat": "Vendor product-specific ports, timeouts and thresholds are not copied as generic IMS dispatch defaults."
     }
   },
   "project_controls": {
