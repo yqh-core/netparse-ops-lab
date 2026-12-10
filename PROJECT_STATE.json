@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "ARCHITECTURE_KB_PROTOCOL_MATRIX_V1_MERGED_TO_MAIN; IMS_DECODER_POC_OPEN_PR23_DIRTY_AFTER_DOCS_MERGE; CLEAN_REBASE_REQUIRED",
+        "status": "CLEAN_POC_PR29_OPEN_EXACT_HEAD_VALIDATION_PENDING",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "Architecture/KB/protocol matrix v1 is merged into main by PR #26 merge commit d5447346db3efbcc7171faef2687624492549158. PR #23 exact code HEAD 1261359c02bea4802cd593ad6fb6aba398395815 passed Python 3.10-3.13, TShark 5.0.0 synthetic selected-field strict oracle, Project Integrity and TCP 10 MiB benchmark; handoff memo records 100 MiB TCP A/B and paging pass, while 100 MiB TShark TCP comparator was unavailable. PR #23 is now dirty against new main because its base is old and it adds files at docs/26 and docs/27 that collide with canonical architecture/KB documents, while also modifying shared state/README/roadmap/engineering-console files. Do not merge as-is; rebuild a clean code branch from current main, port parser/UI/tests and tooling, rename POC docs to docs/29-31, reconcile shared state/README/roadmap and rerun exact-head CI.",
+        "implementation_gate": "Architecture/KB/protocol matrix v1 is on main. Clean IMS POC PR #29 is based on main 7be91eb and ports protocol code/tests/oracle/CI while preserving canonical docs/26–31. Prior PR #23 checks are historical only. Require exact-head PR #29 CI/performance and integrity before merge; field parity and mature-tool/adapter review still required before production selection.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -110,7 +110,8 @@
           "docs/30_有线调度协议精细分析与故障知识库执行计划.md",
           "docs/31_有线调度运维分析工作流与首批故障规则.md",
           "docs/research/ims_dispatch_open_source_market_update_2026-12-10.md",
-          "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md"
+          "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md",
+          "docs/conversations/2026-12-10_干净POC分支重建与PR29验收.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -288,10 +289,10 @@
     "product_strategy_status": "Market/user evidence and mature open-source integration control product direction. Product scope now includes an evidence-gated wired dispatch/IMS business-flow profile. Current DISPATCH-IMS-01 is planning and field-protocol discovery only; SIP/SDP/RTP/RTCP are not yet implemented. Existing TCP capture/session/resource/lifecycle capabilities remain shared foundation; unfinished TCP lifecycle work is paused, not accepted."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-02 · Clean code-branch reconstruction after architecture merge; D1 field/tool parity remains open",
+    "current_milestone": "DISPATCH-IMS-02 · clean multi-protocol IMS POC PR #29 and exact-head verification",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "Architecture/KB/protocol matrix v1 is merged to main (PR #26, merge d5447346db3efbcc7171faef2687624492549158). PR #23 exact code HEAD 1261359c02bea4802cd593ad6fb6aba398395815 passed Python 3.10–3.13, fixed TShark 5.0.0 synthetic selected-field oracle, Project Integrity and TCP 10 MiB benchmark; 100 MiB A/B and paging success are recorded in the handoff memo, but no 100 MiB TShark comparator was available. PR #23 is now dirty against new main due old base and same-path docs/26/docs/27 plus shared PROJECT_STATE/README/roadmap/engineering-console/doc-index changes. It must be reconstructed/rebased from main before any merge; IMS POC remains unmerged and not production accepted.",
-    "next_action": "Create a clean code branch from current main d5447346db3efbcc7171faef2687624492549158. Port PR #23 parser/UI/tests and supporting tooling without overwriting canonical docs/26–28. Keep POC docs under docs/29 (decoder/data contract), docs/30 (detailed protocol/KB execution plan), docs/31 (operator workflow/fault rules); port the market update research and SIP lifecycle memo. Reconcile PROJECT_STATE/README/roadmap/engineering-console with main rather than copying stale PR23 snapshots. First make the clean branch pass Project Integrity and Python 3.10–3.13/TShark oracle/benchmark exact-head checks; then compare/review PR23 code delta and close PR23 only after replacement PR is validated. Separately complete authorized sanitized field-PCAP parity, sngrep 1.10.0 transaction/Dialog/ladder comparison, HOMER 11/VoIPmonitor 2026.11.0 media/RTCP semantics and decoder license/privacy/deployment ADR. Keep production engine unselected until D1 is complete.",
+    "current_work_package_status": "Architecture/KB/protocol matrix baseline is merged to main (PR #26, merge d5447346; latest main state commit 7be91eb). PR #23 was not merged because it carried stale shared documents. A clean replacement branch was created from latest main and PR #29 opened (head 17e1c60f3047e13dd7291f6ff9f1b4aee7a49deb), porting 32 files of protocol code/tests/oracle/CI while preserving canonical docs/26–31 and current project state. PR #29 has no final validation claim yet; exact-head Parser CI and Project Integrity must pass. Previous PR #23 exact-head checks remain historical evidence only. Field PCAP parity and mature-tool semantic/adapter reviews remain open.",
+    "next_action": "Refresh PR #29 exact HEAD and Actions. Complete Python 3.10–3.13, browser JS, TShark 5.0.0 synthetic IMS oracle, Golden, TCP 10/100 MiB, paging/export, same-run A/B and adversarial interval gates on the final exact head. Do not close PR #23 until PR #29 exact-head checks are green and all required code/docs have been compared. Then continue D1: authorized sanitized field-PCAP parity; sngrep 1.10.0 transaction/Dialog/fork/ladder and media inspector semantic comparison; HOMER 11 / VoIPmonitor 2026.11.0 media legs, RTCP reporter/target, metric units/windows and multi-point duplicate handling; license/distribution/privacy/deployment/performance ADR. Afterwards, freeze JSON/golden contracts and incrementally split communications.py by one responsibility per PR, retaining facade and output parity. Build the tested field-oriented KB and simple operator UI only from validated evidence.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -413,10 +414,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "IN_PROGRESS — ARCHITECTURE MERGED; PR23 DIRTY; CLEAN BRANCH RECONSTRUCTION REQUIRED",
+        "status": "IN_PROGRESS — CLEAN PR #29 OPEN / EXACT-HEAD VALIDATION REQUIRED",
         "priority": "P0",
         "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md",
-        "current_session_result": "PR #26 architecture/KB/protocol matrix v1 merged to main at d5447346db3efbcc7171faef2687624492549158. PR #23 HEAD 1261359 passed exact-head Parser CI and Project Integrity but is now dirty against main due path collisions/shared docs. POC docs were preserved and renamed on the post-merge docs branch as docs/29-31 plus market update and SIP lifecycle memo. Do not merge PR #23 as-is; reconstruct a clean code PR from current main."
+        "current_session_result": "Architecture/KB/protocol matrix baseline is merged to main (PR #26, merge d5447346; latest main state commit 7be91eb). PR #23 was not merged because it carried stale shared documents. A clean replacement branch was created from latest main and PR #29 opened (head 17e1c60f3047e13dd7291f6ff9f1b4aee7a49deb), porting 32 files of protocol code/tests/oracle/CI while preserving canonical docs/26–31 and current project state. PR #29 has no final validation claim yet; exact-head Parser CI and Project Integrity must pass. Previous PR #23 exact-head checks remain historical evidence only. Field PCAP parity and mature-tool semantic/adapter reviews remain open."
       },
       {
         "id": "DISPATCH-IMS-03",
@@ -440,10 +441,10 @@
       "TCP-LIFECYCLE-01": "PAUSED_BY_USER_SCOPE_EXPANSION — first offline EOF/FIN/RST slice is accepted; cleanup/closed-flow ownership, late data/tuple reuse, slow-consumer/export cleanup and soak remain unfinished and are preserved as shared TCP foundation work.",
       "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks.",
       "DISPATCH-IMS-01": "D0 ACCEPTED — user-provided capture reviewed; registration, SIP call/Dialog, SDP, RTP/RTCP, Diameter Cx/Sh, capture-interface provenance, limitations and sensitive-data boundaries documented. No production parser code claimed.",
-      "DISPATCH-IMS-02": "IN_PROGRESS — PR #23 synthetic/exact-head gates passed but branch is dirty after architecture merge; reconstruct clean code PR from current main, then complete field parity and mature-tool adapter ADR.",
+      "DISPATCH-IMS-02": "IN_PROGRESS — clean replacement PR #29 opened from current main; exact-head Python/TShark/benchmark/Project Integrity checks pending or running. D1 field parity and mature-tool semantic/adapter reviews remain open.",
       "DISPATCH-IMS-03": "ACCEPTED / MERGED — PR #26 merge d5447346db3efbcc7171faef2687624492549158 delivered architecture L0–L7, end-to-end workflow, fault KB/risk schema and protocol matrix."
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_主架构合并与PR23分支收敛交接.md",
+    "latest_session_memo": "docs/conversations/2026-12-10_干净POC分支重建与PR29验收.md",
     "latest_sync_commit": "1322796b2846406f99744f55a61223870427b865",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -1019,7 +1020,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: Reviewed main at 58c0f3e7b77def2c53c4e2959660d3302d87cf56, confirmed PR #22 merged and PR #23 remains open on head 1261359c02bea4802cd593ad6fb6aba398395815. PR #23 Project Integrity 48537781201 passed; Parser CI 48537781263 was still in progress at readback. Created branch docs/dispatch-ims-architecture-kb-2026-12-10 and added docs/26 (L0–L7 architecture/end-to-end workflow), docs/27 (versioned fault KB, severity/confidence/completeness model), docs/28 (field-calibrated protocol matrix and D1–D5 acceptance), D22 ADR, roadmap/console/index/changelog/README updates and a full session handoff memo. This is a documentation/architecture milestone only: PR #23 remains POC; no production parser, field parity or release is claimed. Original field PCAP remains excluded due SIP Digest and SNMP community. Architecture/KB PR #26 is open on branch docs/dispatch-ims-architecture-kb-2026-12-10 at head fc8e872b61a30fe8bf5142941f31da5d75591398 (12 files; docs-only). Project Integrity run 48539114886 passed; no Parser CI run was present at readback. Session memo records this exact status. Subsequent refresh: PR #23 exact head 1261359c02bea4802cd593ad6fb6aba398395815 Parser CI 48537781263 completed SUCCESS and Project Integrity 48537781201 SUCCESS. Python 3.10–3.13 matrix all success (logs read: 3.11/3.12/3.13 each 303 passed, 2 skipped, 2 warnings). Fixed TShark 5.0.0 synthetic IMS oracle strict_match=true; protocol-count/frame/field-value/field-offset mismatch sets empty and field_coverage_complete=true for selected fields (not full decoder parity). 100 MiB same-run A/B all_parity=true, RSS -2.1632%, elapsed +1.5682% within 15%; paging median 8.218ms, export 2.714861s. The TShark 100MiB TCP comparator was unavailable; this is separate from the passing synthetic IMS oracle. PR #23 remains open/unmerged POC; field capture and sngrep/HOMER/VoIPmonitor review remain pending. See the updated session memo. Final D1 refinement: synthetic TShark 5.0.0 selected-field oracle is PASS (strict_match=true; field_coverage_complete=true; selected count/frame/value/offset mismatch sets empty). D1 remains PARTIAL: expanded field-PCAP parity, sngrep ladder/dialog review, HOMER/VoIPmonitor media workflow review and license/deployment/privacy ADR remain open. PR #26 current pre-final-sync snapshot head 73429d5a96abb0850c8d4b0fcfbc997082c6800f; Project Integrity 48539114886 passed only on initial PR head fc8e872b61a30fe8bf5142941f31da5d75591398; later branch commits have no exact-head run at readback, so recheck before merge. PR #26 exact-head Project Integrity checkpoint b672d371173062b74cd313a2aba489df138c8d20 passed run 48539519258; project-state, JSON syntax and transparent-encryption ciphertext guard steps all success. This was the branch head immediately before the latest memo/state sync commits; merge must use the PR's current exact-head checks.",
+    "latest_session_result": "2026-12-10: PR #26 canonical architecture baseline merged to main at d5447346db3efbcc7171faef2687624492549158; latest main head 7be91ebda1833229ccf03a1fe5cb71d56fdea517 includes reconciliation docs/29–31. Old PR #23 branch was not force-merged: its docs/shared-file collisions were resolved by creating new clean branch feat/ims-protocol-decoder-clean-2026-12-10 from the latest main. Ported 32 changed files: parser/communications modules, versioned KB catalog, tests, TShark oracle/fixture tools, CI, market audit addendum and 5 session memos. Canonical docs/26–31 and PROJECT_STATE/README were preserved. Created replacement PR #29 at head 17e1c60f3047e13dd7291f6ff9f1b4aee7a49deb; exact-head checks are not yet available at this readback. Prior PR #23 head 1261359 CI PASS is historical only; rerun required. No production acceptance or field parity claim.",
     "last_merged_pr": {
       "number": 19,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/19",
@@ -1613,8 +1614,8 @@
     {
       "id": "DISPATCH-PR23-EXACT-HEAD",
       "title": "Complete exact-head PR #23 CI, performance and semantic acceptance",
-      "status": "OPEN — EXACT-HEAD CI PASSED; FULL IMS POC ACCEPTANCE PENDING",
-      "detail": "PR #23 exact HEAD 1261359c02bea4802cd593ad6fb6aba398395815 passed Parser CI 48537781263 (Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, TCP 10 MiB benchmark) and Project Integrity 48537781201. 100 MiB A/B and paging evidence are in the dated handoff memo; 100 MiB TShark TCP comparator unavailable. Still required: field parity, mature-tool workflow/ADR, full SIP/SDP/RTP/RTCP/SCTP lifecycle and KB/UI product acceptance."
+      "status": "SUPERSEDED — HISTORICAL PASS ON OLD HEAD ONLY",
+      "detail": "Old PR #23 head 1261359c02bea4802cd593ad6fb6aba398395815 passed Parser CI 48537781263 and Project Integrity 48537781201. These results do not transfer to clean replacement PR #29. New exact-head CI and performance gates required."
     },
     {
       "id": "DISPATCH-KB-SEED-VALIDATION",
@@ -1631,8 +1632,14 @@
     {
       "id": "DISPATCH-PR23-REBASE",
       "title": "Reconstruct IMS decoder POC code PR from current main after architecture merge",
-      "status": "OPEN / P0 BLOCKER",
-      "detail": "PR #23 is dirty after PR #26 merged. Colliding files: PROJECT_STATE.json, README.md, docs/07 roadmap, docs/11 engineering console, docs/README.md and docs/26/docs/27 POC docs conflicting with canonical architecture/KB docs. Rebuild a branch from main d5447346db3efbcc7171faef2687624492549158, port parser/UI/tests and tooling, rename docs to docs/29-31, port research/session memo and reconcile shared files. Run exact-head CI before closing PR #23."
+      "status": "IN_PROGRESS — CLEAN REPLACEMENT PR #29 OPEN",
+      "detail": "PR #23 remains open/dirty and must not be merged. Clean branch feat/ims-protocol-decoder-clean-2026-12-10 was created from main 7be91ebda1833229ccf03a1fe5cb71d56fdea517; 32 code/test/oracle/CI/research files ported, canonical docs/26–31 and current state preserved. Replacement PR #29 is open; validate exact-head CI before closing old PR #23."
+    },
+    {
+      "id": "DISPATCH-PR29-EXACT-HEAD",
+      "title": "Complete exact-head validation of clean IMS decoder POC PR #29",
+      "status": "OPEN — VALIDATION PENDING",
+      "detail": "PR #29 https://github.com/yqh-core/netparse-ops-lab/pull/29, branch feat/ims-protocol-decoder-clean-2026-12-10, initial head 17e1c60f3047e13dd7291f6ff9f1b4aee7a49deb. Require Project Integrity, Parser CI Python 3.10–3.13, JS syntax, Golden, TShark 5.0.0 synthetic oracle, 10/100 MiB TCP, paging/export, same-run A/B and adversarial intervals on final exact head. Old PR #23 CI does not transfer."
     }
   ]
 }
