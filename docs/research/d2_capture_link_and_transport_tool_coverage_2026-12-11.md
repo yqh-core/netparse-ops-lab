@@ -47,3 +47,14 @@ D2.1 只补 LinkType/VLAN/SLL/SLL2/Raw IP regression corpus；D2.2 补 IP fragme
 - RFC 8200 IPv6: https://www.rfc-editor.org/rfc/rfc8200
 - RFC 8260 SCTP I-DATA extension: https://www.rfc-editor.org/rfc/rfc8260
 - RFC 9260 SCTP: https://www.rfc-editor.org/rfc/rfc9260
+
+
+## 6. 首个实施切片状态（PR #52，2026-12-11）
+
+源码复核后确认：NetParse 的 Ethernet VLAN/QinQ、SLL2、Raw IP 和 IPv4/IPv6 fragment detection 已经存在；更明显的缺口是 SLL v1 (LinkType 113) 只解析了 protocol 字段，没有呈现完整 cooked header 元数据。
+
+PR #52 的第一个小切片扩展 SLL v1 的 packet type / hardware type / address length / address / protocol 字段和 link_metadata，补充 header truncation/address-length diagnostics，并加入 VLAN QinQ、截断 VLAN、SLL v1/SLL2、PCAPNG interface_id 与 SLL2 interface_index 分离、Raw IP LinkType family 测试。
+
+SLL2 packet_type=5 继续映射为 loopback（Linux PACKET_LOOPBACK）；这是 Linux packet socket 的定义，不是需要修改的错误。SLL v1/SLL2 metadata 中的 outgoing/loopback 只描述 packet socket 观察类型，不能解释为物理链路发送成功或终端已接收。
+
+本切片提交 SHA：`a7313b377d290d3dc3fe69387424473d8eca2b6e`；初始 PR #52 CI 仍排队/执行。验收结果以最终 exact-head check runs 为准。尚未增加真实 PCAP corpus / manifest，也未通过 TShark 对拍前宣称字段 parity。
