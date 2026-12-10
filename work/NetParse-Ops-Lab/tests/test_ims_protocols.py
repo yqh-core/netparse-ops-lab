@@ -1297,3 +1297,212 @@ def test_sip_stream_framing_rejects_duplicate_and_conflicting_content_length():
     assert conflict_result["error"] == "SIP stream has conflicting Content-Length headers"
     assert conflict_result["remainder"] == conflicting
     assert parse_sip_datagram(conflicting)["status"] == "malformed"
+
+
+def test_sip_via_sent_by_transport_rseq_and_rack_are_structured():
+    response = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP [2001:db8::10]:5060;branch=z9hG4bK-reliable",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:callee@example.invalid>;tag=callee",
+        "Call-ID: reliable-fields",
+        "CSeq: 1 INVITE",
+        "Require: 100rel",
+        "RSeq: 3456",
+    ])
+    parsed_response = parse_sip_datagram(response)
+    assert parsed_response is not None
+    assert parsed_response["via_transport"] == "UDP"
+    assert parsed_response["via_sent_by"] == "[2001:db8::10]:5060"
+    assert parsed_response["rseq"] == 3456
+
+    prack = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/TCP proxy.example.invalid:5060;branch=z9hG4bK-prack",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:callee@example.invalid>;tag=callee",
+        "Call-ID: reliable-fields",
+        "CSeq: 2 PRACK",
+        "RAck: 3456 1 INVITE",
+    ])
+    parsed_prack = parse_sip_datagram(prack)
+    assert parsed_prack is not None
+    assert parsed_prack["via_transport"] == "TCP"
+    assert parsed_prack["rack"] == {"rseq": 3456, "cseq": 1, "method": "INVITE"}
+
+
+def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_success():
+    call_id = "register-refresh-lifecycle"
+    from_header = "From: <sip:1001@ims.example>;tag=ue"
+    to_header = "To: <sip:1001@ims.example>"
+
+    register_initial = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reg-1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 REGISTER",
+        "Expires: 3600",
+    ])
+    challenge = _sip("SIP/2.0 401 Unauthorized", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reg-1",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 1 REGISTER",
+        'WWW-Authenticate: Digest realm="ims.example", nonce="redacted-test-nonce"',
+    ])
+    register_authenticated = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reg-2",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 2 REGISTER", "Expires: 3600",
+        'Authorization: Digest username="1001", response="never-return-this"',
+    ])
+    register_success = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reg-2",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 2 REGISTER",
+    ])
+    register_refresh = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reg-3",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 3 REGISTER", "Expires: 60",
+    ])
+    refresh_failure = _sip("SIP/2.0 503 Service Unavailable", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-reg-3",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 3 REGISTER",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, register_initial),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, challenge),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, register_authenticated),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, register_success),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, register_refresh),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, refresh_failure),
+    ]))
+    communication = report["communication_analysis"]
+    registration = communication["registration"]["groups"][0]
+    assert registration["authenticated_retry_observed"] is True
+    assert registration["challenge_retry_pairs"][0]["matched"] is True
+    assert registration["challenge_retry_pairs"][0]["authenticated_retry_cseq"] == 2
+    assert registration["previous_success_observed"] is True
+    assert registration["state"] == "refresh_failure_observed"
+    assert [item["request_role"] for item in registration["transactions"]] == [
+        "initial_or_auth_retry", "initial_or_auth_retry", "refresh",
+    ]
+    assert registration["transactions"][-1]["final_response_code"] == 503
+    assert "IMS_REGISTER_NOT_CONFIRMED" in {
+        item["code"] for item in communication["diagnostics"]
+    }
+    assert "IMS_REGISTER_AUTH_CHALLENGE_HANDLED" not in {
+        item["code"] for item in communication["diagnostics"]
+    }
+    assert "never-return-this" not in repr(communication)
+
+
+def test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated():
+    call_id = "reliable-183-dialog"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller-tag"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee-tag"
+
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite-183",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    trying = _sip("SIP/2.0 100 Trying", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite-183",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ringing = _sip("SIP/2.0 180 Ringing", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite-183",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    progress = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite-183",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 3456",
+    ])
+    prack = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-prack-183",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 3456 1 INVITE",
+    ])
+    prack_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-prack-183",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+    ])
+    invite_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invite-183",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-ack-183",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, trying),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, ringing),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, progress),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_ok),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, invite_ok),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+    ]))
+    call = report["communication_analysis"]["calls"]["groups"][0]
+    assert call["provisional_responses"] == [
+        {"frame": 2, "timestamp": 1.04, "status_code": 100, "reason": "Trying", "reliable": False, "rseq": None, "sdp_observed": False},
+        {"frame": 3, "timestamp": 1.06, "status_code": 180, "reason": "Ringing", "reliable": False, "rseq": None, "sdp_observed": False},
+        {"frame": 4, "timestamp": 1.08, "status_code": 183, "reason": "Session Progress", "reliable": True, "rseq": 3456, "sdp_observed": False},
+    ]
+    dialog = call["dialogs"][0]
+    assert dialog["initiating_tag"] == "caller-tag"
+    assert dialog["responding_tag"] == "callee-tag"
+    assert dialog["tag_role_source"] == "initial_invite_from_to_tags"
+    assert dialog["tag_role_confidence"] == "high"
+    assert dialog["state"] == "established_observed"
+    assert dialog["reliable_provisional_responses"][0]["state"] == "prack_2xx_observed"
+    assert [event["dialog_direction"] for event in dialog["timeline"] if event["message"] in {"INVITE", "SIP/100 Trying", "SIP/180 Ringing", "SIP/183 Session Progress", "PRACK", "ACK"}] == [
+        "initiator_to_responder", "responder_to_initiator", "responder_to_initiator",
+        "responder_to_initiator", "initiator_to_responder", "initiator_to_responder",
+    ]
+
+
+def test_sip_cancel_200_and_invite_487_are_separate_transactions():
+    call_id = "cancel-invite-separation"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-cancelled-invite",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    cancel = _sip("CANCEL sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-cancelled-invite",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 CANCEL",
+    ])
+    cancel_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-cancelled-invite",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 CANCEL",
+    ])
+    invite_487 = _sip("SIP/2.0 487 Request Terminated", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-cancelled-invite",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    non_2xx_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-cancelled-invite",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, cancel),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, cancel_ok),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, invite_487),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, non_2xx_ack),
+    ]))
+    communication = report["communication_analysis"]
+    call = communication["calls"]["groups"][0]
+    assert call["state"] == "cancelled_observed"
+    assert call["dialogs"][0]["state"] == "cancelled_observed"
+    txs = {(item["method"], item["cseq_number"]): item for item in communication["sip"]["transactions"]}
+    assert txs[("CANCEL", 1)]["response_codes"] == [200]
+    assert txs[("INVITE", 1)]["response_codes"] == [487]
+    assert txs[("INVITE", 1)]["state"] == "final_response_observed"
+    assert "IMS_CALL_RELEASE_NOT_OBSERVED" not in {item["code"] for item in communication["diagnostics"]}
