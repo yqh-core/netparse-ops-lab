@@ -68,3 +68,13 @@
 - Benchmarks now measure the actual single-capture analyze_capture_batch API contract. At 10 MiB, full response JSON fell 273,180,133→10,634,143 B (-96.11%) and peak RSS 1,324,126,208→128,856,064 B (-90.27%); diagnostics_only response fell 247,674,713→9,852,448 B (-96.02%) and RSS 1,210,216,448→120,324,096 B (-90.06%).
 - 100 MiB batch API/on-demand completed: 82,578 packets / 66 sessions; response JSON 97,977,988 B; peak RSS 1,033,506,816 B. TShark unavailable on that runner.
 - PR #12 merged as d516a61c8c2172a77b1aa5335c52e84e8e836ac7. No version bump/tag created.
+
+
+## Unreleased — 2026-12-10 (planning only)
+
+- Added wired dispatch IMS end-to-end protocol inventory and candidate registration/call/media/release workflow.
+- Added target cross-protocol architecture, protocol fact/correlation data model and operator call-detail UX.
+- Added market/source audit covering sngrep, HOMER, Asterisk, Kamailio, VoIPmonitor and Wireshark/TShark user workflows, open issues and license boundaries.
+- Added complete authorized call-capture handoff template.
+- Expanded product scope via ADR D21; created DISPATCH-IMS-01 waiting for field PCAP/PCAPNG. Existing unfinished TCP lifecycle work is preserved and paused, not marked complete.
+- No SIP/SDP/RTP/RTCP parser code, runtime dependency, product version or release tag was added.
