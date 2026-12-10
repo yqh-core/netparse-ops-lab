@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "POC_SYNTHETIC_ORACLE_GREEN; TCP_SCALE_GATES_GREEN_ON_SOURCE_HEAD; FIELD_PARITY_AND_PRODUCT_GATES_OPEN",
+        "status": "POC_IMPLEMENTED; LATEST_EXACT_HEAD_CI_PENDING; FIELD_PARITY_AND_PRODUCT_GATES_OPEN",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "Source HEAD 60dace passed full TCP scale benchmark job, including 100 MiB, paging/export, same-run A/B and high-cardinality intervals. Current docs head revalidates exact-head CI. IMS synthetic oracle is not field PCAP parity; production remains open.",
+        "implementation_gate": "PR #23 HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28 contains the current POC and regression additions. Python matrix passed on predecessor eb8a23cf; a UI inline-JavaScript quoting defect found on that predecessor has been fixed in current HEAD. Current exact-head Parser CI and Project Integrity must pass before accepting this code snapshot. TShark 5.0.0 synthetic oracle is not authorized field-PCAP field/frame/offset parity. Production engine and third-party distribution choice remain open.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -203,53 +203,20 @@
       "iana_registry_notes": "Parsed Option records carry deployment notes for experimental Kinds 253/254, reserved known-unauthorized Kinds 31-33/70/76-78 and Kind 28 known incompatible deployment."
     },
     "latest_actions_diagnostic": {
-      "commit": "092c36c3c294cbf7902c5782cdae5264ff7cad45",
-      "parser_ci_run": 46341298953,
-      "parser_ci_jobs": [
-        {
-          "id": 141593354957,
-          "name": "parser-tests (Python 3.10)",
-          "conclusion": "failure",
-          "steps": [],
-          "annotations_count": 1
-        },
-        {
-          "id": 141593355301,
-          "name": "parser-tests (Python 3.12)",
-          "conclusion": "failure",
-          "steps": [],
-          "annotations_count": 1
-        },
-        {
-          "id": 141593355327,
-          "name": "parser-tests (Python 3.13)",
-          "conclusion": "failure",
-          "steps": [],
-          "annotations_count": 1
-        },
-        {
-          "id": 141593355557,
-          "name": "parser-tests (Python 3.11)",
-          "conclusion": "failure",
-          "steps": [],
-          "annotations_count": 1
-        }
-      ],
-      "project_integrity_run": 46341298605,
-      "project_integrity_job": {
-        "id": 141593353767,
-        "name": "project-state",
-        "conclusion": "failure",
-        "steps": [],
-        "annotations_count": 1
+      "commit": "0f5070535253d4e6dfb0670adf4512aec8c9bd28",
+      "parser_ci_run": 48536072604,
+      "parser_ci_status": "queued",
+      "project_integrity_run": 48536072855,
+      "project_integrity_status": "in_progress",
+      "previous_head": "eb8a23cf24a3101a384124c5f3f7abb33f4e4845",
+      "previous_head_results": {
+        "python_matrix": "All four Python versions completed the full test suite successfully; downstream inline JavaScript syntax step failed.",
+        "ui_js": "Failed because a single-quoted JavaScript string contained the apostrophe in retry's; fixed in current head 0f507053.",
+        "project_integrity": "success",
+        "tshark_5_0_0_synthetic_oracle": "in_progress at last readback; not transferred to current head",
+        "tcp_benchmark": "skipped because the UI syntax step failed"
       },
-      "started_at": "2026-11-30T02:30:28Z",
-      "completed_at": "2026-11-30T02:30:31Z",
-      "logs_url": null,
-      "step_endpoint": "empty arrays for all 5 jobs",
-      "job_logs_download": "404 BlobNotFound (verified for parser Python 3.10 and project-state jobs)",
-      "annotation_content": "One annotation exists per job; check-run annotations content is not exposed by the connected GitHub integration (summary/text null).",
-      "diagnosis": "Unknown pre-step failure; no evidence that pytest or project-state validator ran; root cause remains unknown."
+      "diagnosis": "Current exact-head Parser CI is queued and Project Integrity is in progress. Do not mark current head green until both current-SHA runs finish. The prior Python test failures were stale Session Timer assertions; these were updated to the Min-SE evidence contract. A separate same-RSeq multi-fork regression was added and included in the Python suite on the previous head."
     },
     "field_schema_version": "1.0.0",
     "iana_tcp_option_registry": {
@@ -260,13 +227,13 @@
       "kind_count": 256,
       "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
     },
-    "product_strategy_status": "D0 field-capture review accepted and merged. DISPATCH-IMS-02 first SIP/SDP/RTP/RTCP/SCTP/Diameter decoder POC and communication UI are implemented on PR #23; exact-head Parser CI and fixed-version TShark parity are still required before D1 acceptance. Production engine not selected; SIP/TCP and SCTP reassembly remain unimplemented."
+    "product_strategy_status": "D0 field-capture review accepted. PR #23 now contains a first-pass cross-protocol IMS POC: SIP/UDP and bounded SIP/TCP, registration/transaction/Dialog lifecycle, SDP offer-answer including delayed Offer and RFC 6337 Pattern 5, early media and time-scoped revisions, RTP/RTCP evidence, classic SCTP DATA/Diameter framing, 491 glare and RFC 4028 Session Timer diagnostics, a bilingual operator panel and a versioned 16-rule knowledge catalog. Current PR #23 HEAD is 0f5070535253d4e6dfb0670adf4512aec8c9bd28. Exact-head Actions are pending; production decoder selection, authorized sanitized field-PCAP parity, mature-tool semantic parity and product acceptance remain open."
   },
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 稳定化、现场对拍与协议生命周期深化",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 OPEN / UNMERGED. Source code HEAD 60dace9ba600b2b44981da0f3580fee23f5e27e7 passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and every step in the TCP benchmark job: 10 MiB, 100 MiB on-demand, 100 MiB paging/export, same-run 100 MiB base-vs-PR A/B, adversarial and high-cardinality intervals. The 100 MiB A/B showed RSS -2.2373%, elapsed +2.1448% (within 15%), report bytes +676 with unexplained delta 0 and core parity true. Documentation tip cc907fac58012c0f1d4e4bd48a5facffe84de3e7 is being revalidated: Python matrix passed, Project Integrity passed, TShark and benchmark jobs still running at readback. Authorized field-PCAP parity, market-tool semantic parity and production acceptance remain open.",
-    "next_action": "Poll current/new exact-head Parser CI and Project Integrity after the docs correction commit. The source code head 60dace has already passed the full TCP scale job including 100 MiB, paging/export, same-run A/B and high-cardinality intervals; do not repeat or mislabel that as missing. Remaining P0 evidence is authorized sanitized field-PCAP TShark field/frame/offset parity and independent sngrep v1.10.0/HOMER 11/VoIPmonitor 2026.11.0 semantic comparison. Then deepen SIP delayed-offer/PRACK Offer-Answer, UPDATE/re-INVITE/Hold/Resume/491/fork/timers, SDP effective revision, RTP/RTCP reporter-target/XR, and SCTP Association/I-DATA; modularize communications.py after behavior/schema tests freeze. Keep PR unmerged until field and product gates are satisfied.",
+    "current_work_package_status": "PR #23 OPEN / UNMERGED. Current feature HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28 includes the Session Timer assertion corrections, a pre-Dialog 422 Min-SE isolation fix, and a same-RSeq multi-fork PRACK/SDP regression. On predecessor head eb8a23cf, Python 3.10–3.13 full test suites passed; Parser CI then failed only at inline JavaScript syntax because an English diagnostic string contained an unescaped apostrophe. That string is corrected in 0f507053. Exact-head Parser CI run 48536072604 is queued and Project Integrity run 48536072855 is in progress. Historical 60dace full TCP scale evidence remains historical only and is not substituted for latest-head validation. Field-PCAP parity, mature-tool semantic parity and production acceptance remain open.",
+    "next_action": "Poll Parser CI run 48536072604 and Project Integrity run 48536072855 for exact HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28. If both pass, verify TShark 5.0.0 synthetic oracle and the same-head TCP benchmark, then complete D1 using an authorized sanitized field capture: selected-field/value/frame parity plus PDML raw-byte/offset comparison. Compare SIP ladder/transaction semantics with sngrep 1.10.0 and media/RTCP metrics with HOMER 11 and VoIPmonitor Sniffer 2026.11.0. Do not merge PR #23 until exact-head gates, field parity, license/deployment/privacy review and operator-workflow acceptance are complete.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -388,10 +355,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "SOURCE_HEAD_FULL_TCP_SCALE_GATES_GREEN; CURRENT_DOCS_HEAD_CI_REVALIDATION_IN_PROGRESS; FIELD_PARITY_OPEN",
+        "status": "POC_IMPLEMENTED; CURRENT_EXACT_HEAD_CI_PENDING; FIELD_PARITY_OPEN",
         "priority": "P0",
         "acceptance_reference": "docs/27_有线调度协议精细分析与故障知识库实施计划.md; docs/26_有线调度IMS协议解码基础POC与数据合同.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; PR #23 exact-head Actions",
-        "current_session_result": "Source code HEAD 60dace passed Python matrix, TShark 5.0.0 synthetic oracle, Project Integrity and all TCP benchmark steps including 100 MiB, paging/export, same-run A/B, adversarial and high-cardinality intervals. 100 MiB A/B RSS -2.2373%, elapsed +2.1448%, report +676 B exactly explained. Current docs head cc907 has Python matrix and Project Integrity passed; TShark/benchmark still running. Field PCAP parity, mature tool semantics and production gates remain open."
+        "current_session_result": "2026-12-10: PR #23 exact code HEAD 0f5070535253d4e6dfb0670adf4512aec8c9bd28. Implemented slices now include SIP lifecycle/fork/PRACK, SDP delayed Offer and RFC 6337 Pattern 5, UPDATE/re-INVITE and 491 glare, RFC 4028 Session Timer Min-SE logic, versioned 16-rule KB (12 active, 4 planned), RTCP reporter/target facts, classic SCTP DATA/Diameter, and a bilingual operator surface. Current changes also isolate pre-Dialog INVITE 422 Min-SE from established Dialog history and add a same-RSeq multi-fork regression. Python 3.10–3.13 suites passed on predecessor eb8a23cf; its UI JS syntax check failed on a quoted apostrophe and was fixed in 0f507053. Current exact-head Parser CI is queued (48536072604) and Project Integrity is in progress (48536072855). No current-head pass is claimed. All 12 active KB rules are synthetic_regression_only. Authorized field-PCAP parity and sngrep/HOMER/VoIPmonitor semantic parity remain open."
       }
     ],
     "milestone_status": {
