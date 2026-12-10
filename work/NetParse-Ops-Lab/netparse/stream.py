@@ -92,7 +92,7 @@ def _insert_interval(accepted, starts, piece: dict[str, Any]) -> None:
     accepted.insert(insert_at, piece)
 
 
-def analyze_direction(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list", resource_budget=None, flow_key: str = "", flow_generation: int = 1):
+def analyze_direction(direction_key: str, segments: list[dict], isn: int | None, *, interval_index: str = "list", resource_budget=None, flow_key: str = "", flow_generation: int = 1, include_reassembled_data: bool = False):
     """Reconstruct one direction of a TCP connection generation.
 
     ``segments`` entries contain ``seq``, ``data`` (bytes), ``index`` and an
@@ -311,6 +311,7 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
     run_hash = None
     run_packet_indices = []
     run_length = 0
+    run_data = bytearray() if include_reassembled_data else None
     prefix_hash = hashlib.sha256()
     prefix_active = False
     prefix_started = False
@@ -325,6 +326,7 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
                 "offset": run_start, "length": run_length, "byte_count": run_length,
                 "sha256": run_hash.hexdigest(),
                 "packet_indices": list(dict.fromkeys(run_packet_indices)),
+                **({"data": bytes(run_data)} if run_data is not None else {}),
             })
 
     for piece in accepted:
@@ -335,10 +337,14 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
             run_hash = hashlib.sha256()
             run_packet_indices = []
             run_length = 0
+            if run_data is not None:
+                run_data.clear()
         else:
             run_end = end
         run_hash.update(data)
         run_length += len(data)
+        if run_data is not None:
+            run_data.extend(data)
         run_packet_indices.extend(piece["packet_indices"])
 
         if not prefix_finished:

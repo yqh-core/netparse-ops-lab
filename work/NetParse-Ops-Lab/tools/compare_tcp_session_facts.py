@@ -39,9 +39,12 @@ def file_sha256(path: Path) -> str:
 def run_worker(source_root: Path, capture: Path, timeout: int) -> dict:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(source_root) + os.pathsep + env.get("PYTHONPATH", "")
+    # Use one benchmark harness for both revisions while importing the selected
+    # source tree (baseline or PR head) as the application under test.
+    env["NETPARSE_BENCHMARK_SOURCE_ROOT"] = str(source_root)
     command = [
         sys.executable,
-        str(source_root / "tools" / "tcp_scale_poc.py"),
+        str(ROOT / "tools" / "tcp_scale_poc.py"),
         "--worker", "python",
         "--input", str(capture),
         "--timeout", str(timeout),
@@ -124,9 +127,14 @@ def main() -> int:
         # are reported as a delta, while all pre-existing report components
         # must remain unchanged.
         components.pop("session_json_bytes", None)
-        # This ratio uses total report bytes as its denominator, so the
-        # additive lifecycle metadata changes it even when the field tree
-        # itself is byte-for-byte identical.
+        # IMS adds an explicit communication-analysis slot and updates advertised
+        # decoder capabilities/limitations. Keep that additive product surface
+        # separate from unchanged TCP core packet/session components.
+        components.pop("communication_analysis_property_json_bytes", None)
+        components.pop("capabilities_json_bytes", None)
+        components.pop("capture_limitations_json_bytes", None)
+        # These ratios use total report bytes as their denominator, so additive
+        # metadata changes them even when the field tree itself is unchanged.
         components.pop("field_tree_share_of_report_ratio", None)
         return components
 
@@ -156,8 +164,24 @@ def main() -> int:
         - baseline[0]["report_components"].get("session_json_bytes", 0)
     )
     report_bytes_delta = int(head[0]["report_bytes"] - baseline[0]["report_bytes"])
-    parity["lifecycle_metadata_size_is_accounted_for"] = (
-        report_bytes_delta == lifecycle_session_bytes_delta
+    communication_analysis_bytes_delta = int(
+        head[0]["report_components"].get("communication_analysis_property_json_bytes", 0)
+        - baseline[0]["report_components"].get("communication_analysis_property_json_bytes", 0)
+    )
+    capabilities_bytes_delta = int(
+        head[0]["report_components"].get("capabilities_json_bytes", 0)
+        - baseline[0]["report_components"].get("capabilities_json_bytes", 0)
+    )
+    capture_limitations_bytes_delta = int(
+        head[0]["report_components"].get("capture_limitations_json_bytes", 0)
+        - baseline[0]["report_components"].get("capture_limitations_json_bytes", 0)
+    )
+    expected_additive_report_bytes_delta = (
+        lifecycle_session_bytes_delta + communication_analysis_bytes_delta
+        + capabilities_bytes_delta + capture_limitations_bytes_delta
+    )
+    parity["report_metadata_size_is_accounted_for"] = (
+        report_bytes_delta == expected_additive_report_bytes_delta
     )
     summary = {
         "capture": generated,
@@ -180,6 +204,9 @@ def main() -> int:
             "packets_per_second": round(metric(head, "packets_per_second"), 2),
             "report_bytes": head[0]["report_bytes"],
             "session_json_bytes": head[0]["report_components"].get("session_json_bytes"),
+            "communication_analysis_property_json_bytes": head[0]["report_components"].get("communication_analysis_property_json_bytes"),
+            "capabilities_json_bytes": head[0]["report_components"].get("capabilities_json_bytes"),
+            "capture_limitations_json_bytes": head[0]["report_components"].get("capture_limitations_json_bytes"),
         },
         "delta": {
             "peak_rss_reduction_bytes": int(baseline_rss - head_rss),
@@ -188,6 +215,11 @@ def main() -> int:
             "elapsed_increase_ratio": round((head_elapsed - baseline_elapsed) / baseline_elapsed, 6),
             "report_bytes_delta": report_bytes_delta,
             "session_json_bytes_delta": lifecycle_session_bytes_delta,
+            "communication_analysis_property_json_bytes_delta": communication_analysis_bytes_delta,
+            "capabilities_json_bytes_delta": capabilities_bytes_delta,
+            "capture_limitations_json_bytes_delta": capture_limitations_bytes_delta,
+            "expected_additive_report_bytes_delta": expected_additive_report_bytes_delta,
+            "unexplained_report_bytes_delta": report_bytes_delta - expected_additive_report_bytes_delta,
         },
         "raw_runs": runs,
         "acceptance": {

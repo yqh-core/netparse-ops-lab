@@ -24,7 +24,7 @@ try:
 except ImportError:  # Windows
     resource = None
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("NETPARSE_BENCHMARK_SOURCE_ROOT", Path(__file__).resolve().parents[1])).resolve()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -212,6 +212,13 @@ def json_size_bytes(value) -> int:
     return sum(len(chunk.encode("utf-8")) for chunk in encoder.iterencode(value))
 
 
+def json_property_size_bytes(key: str, value) -> int:
+    """Size one top-level JSON property, including its key and comma separator."""
+    # Every measured report property is added to a non-empty object. Subtract
+    # the wrapping braces and include the single property separator explicitly.
+    return max(0, json_size_bytes({key: value}) - 2 + 1)
+
+
 def profile_report_components(report: dict) -> dict:
     """Estimate JSON component sizes without materializing another giant JSON string."""
     packets = report.get("packets", [])
@@ -243,6 +250,11 @@ def profile_report_components(report: dict) -> dict:
             field_raw_hex_chars += len(node.get("raw_hex", "") or "")
             stack.extend(node.get("children", []) or [])
 
+    communication_analysis_property_bytes = (
+        json_property_size_bytes("communication_analysis", report["communication_analysis"])
+        if "communication_analysis" in report else 0
+    )
+
     return {
         "packet_count": len(packets),
         "session_count": len(sessions),
@@ -253,6 +265,13 @@ def profile_report_components(report: dict) -> dict:
         "packet_metadata_without_fields_json_bytes": packet_metadata_bytes,
         "field_tree_json_bytes": field_tree_bytes,
         "session_json_bytes": json_size_bytes(sessions),
+        # Measure separately: the new communication_analysis top-level property,
+        # and the value deltas of pre-existing capabilities/limitations. Counting
+        # the full capability/limitation objects as new data would double-count
+        # bytes that already existed in the baseline.
+        "communication_analysis_property_json_bytes": communication_analysis_property_bytes,
+        "capabilities_json_bytes": json_size_bytes(report.get("capabilities", {})),
+        "capture_limitations_json_bytes": json_size_bytes(report.get("capture_limitations", [])),
         "diagnostic_json_bytes": json_size_bytes(report.get("diagnostic_counts", {})),
         "protocol_count_json_bytes": json_size_bytes(report.get("protocol_counts", {})),
         "frame_preview_bytes": frame_preview_bytes,

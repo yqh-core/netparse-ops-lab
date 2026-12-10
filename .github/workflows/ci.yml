@@ -56,6 +56,8 @@ jobs:
           Path("/tmp/netparse-inline.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/netparse-inline.js
+      - name: Self-test IMS TShark oracle adapter
+        run: python tools/ims_tshark_oracle.py --self-test
       - name: Replay committed TShark Golden baseline
         run: >
           python tools/diff_tshark.py samples/tcp_ops_lab.pcap
@@ -118,3 +120,45 @@ jobs:
           --index-backends list sortedcontainers
           --repeats 2
           --output artifacts/tcp-interval-complexity/high-cardinality.json
+
+
+  ims-tshark-oracle:
+    name: ims-tshark-oracle (Wireshark 5.0.0)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: work/NetParse-Ops-Lab
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Download and silently install official Wireshark 5.0.0
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP "Wireshark-5.0.0-x64.exe"
+          Invoke-WebRequest -Uri "https://www.wireshark.org/download/win64/Wireshark-5.0.0-x64.exe" -OutFile $installer
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          if ($signature.Status -ne "Valid") {
+            throw "Wireshark installer Authenticode signature is not valid: $($signature.Status)"
+          }
+          $process = Start-Process -FilePath $installer -ArgumentList @("/S") -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Wireshark installer failed with exit code $($process.ExitCode)"
+          }
+          $tshark = Join-Path $env:ProgramFiles 'Wireshark\tshark.exe'
+          if (-not (Test-Path $tshark)) {
+            throw "tshark.exe was not installed at the expected path"
+          }
+          & $tshark --version
+          "TSHARK_PATH=$tshark" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Install NetParse test environment
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+      - name: Generate a non-sensitive synthetic IMS capture
+        run: python tools/create_ims_oracle_sample.py --output "$env:RUNNER_TEMP\synthetic-ims-oracle.pcap"
+      - name: Compare NetParse with the fixed TShark 5.0.0 dissector
+        run: python tools/ims_tshark_oracle.py "$env:RUNNER_TEMP\synthetic-ims-oracle.pcap" --tshark "$env:TSHARK_PATH" --expected-version 5.0.0 --strict --output "$env:RUNNER_TEMP\ims-tshark-5.0.0-summary.json"
