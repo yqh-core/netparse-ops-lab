@@ -264,7 +264,7 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 
 ## 9. 当前能力快照与最新 exact-head 验证（2026-12-10）
 
-分支最新文档 head 为 `5acb77f29d54f4e6385448d4d67a01d64791e883`，最近一次 Parser CI `48475574940`：Python 3.10–3.13、UI inline JS、IMS oracle self-test、TCP Golden、TShark 5.0.0 synthetic oracle 均通过；Project Integrity `48475574995` 通过。10 MiB/100 MiB、on-demand、paging 和 adversarial TCP benchmark job `148910397267` 在最后一次读取时仍执行。PR #23 open/unmerged。
+上一轮文档 head 为 `5acb77f29d54f4e6385448d4d67a01d64791e883`；后续文档同步 head `5445367a8352af5035998eea9a7f0dcd9e4a639a` 的 Parser CI `48475952780` 在最后回读时进行中，Project Integrity `48475952716` 的 job 已通过，最近一次 Parser CI `48475574940`：Python 3.10–3.13、UI inline JS、IMS oracle self-test、TCP Golden、TShark 5.0.0 synthetic oracle 均通过；Project Integrity `48475574995` 通过。上一轮 5ac head 的 10 MiB/100 MiB、on-demand、paging 和 adversarial TCP benchmark job `148910397267` 在最后一次读取时仍执行；新文档 head 的性能 job 需重新确认。PR #23 open/unmerged。
 
 已实现：SIP/UDP 首轮解析；基于现有 TCP stream reconstruction 的有界 SIP/TCP 提取（连续无 gap/无冲突 run + Content-Length）；SDP revision/media section 首轮解析；按 SDP endpoint/port/PT 确认 RTP/RTCP candidate；RTP/RTCP 首轮包头/SSRC/sequence/PT 和部分报告；经典 SCTP DATA B/E + TSN 有界重组；完整 SCTP user message 内 Diameter Message-Length 分帧及首轮 Request/Answer 关联；通信报告和双语流程 UI。
 

@@ -29,8 +29,8 @@
 
 - D0 现场 PCAP 复盘、协议清单和目标架构已通过 PR #22 合入 main；Windows 本机启动指南已通过 PR #20 合入 main，无需 WSL。
 - PR #23 独立分支已实现第一组跨协议 POC：SIP/UDP、基于现有 TCP 重组的有界 SIP/TCP、SDP、SDP-linked RTP/RTCP candidate、经典 SCTP DATA TSN 重组、Diameter Message-Length framing、通信报告和双语流程 UI。
-- 最新代码修订 `6a8f4246` 将对外 evidence frame 统一为 PCAP/Wireshark 1-based；UI 定位 packet array 使用 frame-1。初始七类 Parser CI 失败已修复。
-- PR #23 文档 head `5acb77f2` 的 Python 3.10–3.13、TShark 5.0.0 synthetic oracle 和 Project Integrity 均通过；10 MiB/100 MiB/on-demand/paging benchmark 仍在执行。PR #23 仍 open/unmerged；README/计划文档同步后会触发新的 exact-head CI。
+- 最新功能代码修订 `6a8f4246` 将对外 evidence frame 统一为 PCAP/Wireshark 1-based；UI 定位 packet array 使用 frame-1。初始七类 Parser CI 失败已修复。
+- 功能代码 head `6a8f4246` 的 Python 3.10–3.13、TShark 5.0.0 synthetic oracle 和 Project Integrity 均通过。最新文档同步 head `5445367a` 已触发新的 Parser CI（run `48475952780`，回读时进行中）和 Project Integrity（run `48475952716`，job 已通过）；旧 head 的性能结果不能替代新 head 的 benchmark。
 - **POC 不是生产级完整 IMS 分析器**：真实现场字段/offset parity、sngrep/HOMER/VoIPmonitor 工作流对照、I-DATA、完整 SIP 状态机、Grouped/Vendor AVP、RTCP-XR 和知识库规则回归仍待完成。
 - 原始现场 PCAP 含 SIP Digest 和明文 SNMP community，不进入公开仓库或 CI；无 RR/XR 不输出接收端 loss/jitter/MOS，不按时间/IP 自动合并不同 Call-ID。
 
@@ -168,4 +168,5 @@ PR #19 merged at `15bf2d5`. Offline PCAP EOF is distinct from observed FIN/RST, 
 
 
 Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project Integrity 47077318681 both passed. The accepted offline EOF slice does not close the remaining TCP lifecycle cleanup/soak work.
+
 
