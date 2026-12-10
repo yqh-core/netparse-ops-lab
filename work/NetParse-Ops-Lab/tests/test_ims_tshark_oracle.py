@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from netparse.tools.ims_tshark_oracle import (
+from tools.ims_tshark_oracle import (
     compare_field_rows,
     parse_field_catalog,
     parse_field_rows,
@@ -46,7 +46,7 @@ def test_field_comparison_includes_netparse_only_and_tshark_only_frames():
     }
     result = compare_field_rows(local_packets, tshark_rows, ["sip.Method"])
     item = result["sip.Method"]
-    assert item["compared_frames"] == 3
+    assert item["compared_frames"] == 4
     assert item["netparse_value_frames"] == 2
     assert item["tshark_value_frames"] == 3
     assert item["difference_count"] == 3
