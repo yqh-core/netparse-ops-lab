@@ -19,11 +19,33 @@ def _message_label(message: dict[str, Any]) -> str:
 def _dialog_state(messages: list[dict[str, Any]]) -> str:
     methods = {m.get("method") for m in messages if m.get("message_type") == "request"}
     statuses = [m.get("status_code") for m in messages if m.get("message_type") == "response"]
-    if "BYE" in methods and any(code is not None and 200 <= code < 300 for code in statuses):
+    bye_requests = {
+        (m.get("cseq") or {}).get("number")
+        for m in messages if m.get("message_type") == "request" and m.get("method") == "BYE"
+    }
+    bye_success = any(
+        m.get("message_type") == "response"
+        and (m.get("cseq") or {}).get("method") == "BYE"
+        and (m.get("cseq") or {}).get("number") in bye_requests
+        and m.get("status_code") is not None and 200 <= m["status_code"] < 300
+        for m in messages
+    )
+    if "BYE" in methods and bye_success:
         return "released_observed"
-    if "INVITE" in methods and any(code is not None and 200 <= code < 300 for code in statuses) and "ACK" in methods:
+    invite_success = any(
+        m.get("message_type") == "response"
+        and (m.get("cseq") or {}).get("method") == "INVITE"
+        and m.get("status_code") is not None and 200 <= m["status_code"] < 300
+        for m in messages
+    )
+    if "INVITE" in methods and invite_success and "ACK" in methods:
         return "established_observed"
-    if "INVITE" in methods and any(code is not None and code >= 300 for code in statuses):
+    if "INVITE" in methods and any(
+        m.get("message_type") == "response"
+        and (m.get("cseq") or {}).get("method") == "INVITE"
+        and m.get("status_code") is not None and m["status_code"] >= 300
+        for m in messages
+    ):
         return "failed_or_rejected_observed"
     if "INVITE" in methods:
         return "setup_observed_incomplete"
@@ -114,8 +136,8 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             )
             registrations_by_key[registration_key].append(message)
         if call_id and (
-            message.get("method") == "INVITE" or cseq_method == "INVITE"
-            or any(m.get("method") in {"ACK", "BYE", "CANCEL", "UPDATE", "PRACK"} for m in [message])
+            message.get("method") in {"INVITE", "ACK", "BYE", "CANCEL", "UPDATE", "PRACK", "REFER", "INFO"}
+            or cseq_method in {"INVITE", "ACK", "BYE", "CANCEL", "UPDATE", "PRACK", "REFER", "INFO"}
         ):
             calls_by_id[str(call_id)].append(message)
         sdp = message.get("sdp")
@@ -281,16 +303,10 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 "mid": matched[0]["mid"],
             }
             confirmed_rtp += 1
-            try:
-                item["application"]["classification"] = "RTP"
-                if "RTP candidate" in item["application"].get("protocol_stack", []):
-                    item["application"]["protocol_stack"].remove("RTP candidate")
-                if hasattr(next(p for p in packets if p.index == item["frame"]), "protocol_stack"):
-                    packet = next(p for p in packets if p.index == item["frame"])
-                    if "RTP candidate" in packet.protocol_stack:
-                        packet.protocol_stack[packet.protocol_stack.index("RTP candidate")] = "RTP"
-            except (StopIteration, ValueError):
-                pass
+            item["application"]["classification"] = "RTP"
+            packet = next((p for p in packets if p.index == item["frame"]), None)
+            if packet is not None and "RTP candidate" in packet.protocol_stack:
+                packet.protocol_stack[packet.protocol_stack.index("RTP candidate")] = "RTP"
             key = (
                 item.get("src_ip"), item.get("src_port"), item.get("dst_ip"), item.get("dst_port"),
                 rtp.get("ssrc"), payload_type,
