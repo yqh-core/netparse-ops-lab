@@ -340,7 +340,7 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · HOMER HEP runtime comparison, authorized field parity and Decoder Adapter decision",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "Main baseline 0e59c7e71525062e1a651f5d1c43682e7bb2481f. PR #43 merged at b7fb5934d2c9380baca40799889a632eee9365ed; PR #46 merged at 0e59c7e71525062e1a651f5d1c43682e7bb2481f. Both feature PRs passed their exact-head Python 3.10–3.13, TShark 5.0.0 oracle, required mature-tool runtime, Project Integrity and TCP/scale gates. Post-merge main Parser Python 3.10–3.13, TShark, sngrep, VoIPmonitor and Project Integrity are SUCCESS; main TCP mode benchmark run 48593152143 remains IN_PROGRESS at latest readback. HOMER HEP runtime remains NOT_RUN; docs/41 plan added. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED.",
+    "current_work_package_status": "PR #43 (merge b7fb5934) and PR #46 (merge 0e59c7e7) are merged. Main post-merge Parser Python 3.10–3.13, TShark 5.0.0 oracle, sngrep 1.10.0 runtime, VoIPmonitor 2026.11.0 runtime, Project Integrity all SUCCESS; main TCP mode benchmark run 48593152143 remains IN_PROGRESS at latest readback. PR #47 contains HOMER HEP implementation plan docs/41 and project memory updates; Project Integrity 48593945889 SUCCESS on pre-state-refresh exact head. D1-A field parity BLOCKED; D1-C production decoder NOT_SELECTED.",
     "next_action": "Finish main post-merge TCP mode benchmark run 48593152143 and confirm all main checks. Then implement separate isolated HOMER 11 HEP runtime workflow per docs/41: pin image version/digest and heplify v2.0.28 tag/commit, generate Homer all-in-one config, run /health, replay deterministic synthetic PCAP to HEP ingest, query REGISTER and connected Call-ID, capture only non-sensitive summary, validate RTP/RTCP field mappings from actual outputs, cleanup containers/volumes, and retain no PCAP/HEP/DB/audio artifacts. D1-A waits for authorized sanitized complete IMS field PCAP; D1-C stays NOT_SELECTED until all gates pass.",
     "active_work_packages": [
       {
@@ -1748,10 +1748,12 @@
     "current_pr47": {
       "number": 47,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/47",
-      "status": "OPEN_DOCS_ONLY_PROJECT_INTEGRITY_SUCCESS_ON_PRIOR_HEAD; UPDATED_HEAD_RECHECK_PENDING",
+      "status": "OPEN_DOCUMENTATION_SYNC; PROJECT_INTEGRITY_SUCCESS_ON_EXACT_HEAD",
       "branch": "docs/homer-hep-runtime-comparison-plan-2026-12-11",
-      "purpose": "HOMER 11 HEP ingest/query plan, bilingual entrypoint/state/console sync",
-      "contains": "docs/41, docs index, READMEs, docs/11, PROJECT_STATE, current session memo"
+      "exact_head_before_state_refresh": "7f33c25f78fc1e391884ca2e092072fdc6f96e64",
+      "base_main": "0e59c7e71525062e1a651f5d1c43682e7bb2481f",
+      "project_integrity_run": 48593945889,
+      "validation": "Project Integrity SUCCESS; HOMER runtime is NOT_RUN by design and is the next implementation task."
     }
   },
   "known_risks": [
