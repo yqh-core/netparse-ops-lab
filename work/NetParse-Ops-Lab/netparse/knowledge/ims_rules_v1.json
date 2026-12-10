@@ -269,7 +269,8 @@
         "For a 3xx–6xx INVITE final, verify ACK with the same CSeq, original Via branch/sent-by and matching Dialog tags; do not confuse this with a 2xx Dialog ACK."
       ],
       "false_positive_limits": [
-        "100 does not prove the callee rang; 180 does not prove physical ringing; 183 does not prove early media; 2xx does not prove RTP is working."
+        "100 does not prove the callee rang; 180 does not prove physical ringing; 183 does not prove early media; 2xx does not prove RTP is working.",
+        "A non-2xx ACK may be outside the capture window or on an unobserved route; this finding describes observed trace completeness, not endpoint behavior."
       ],
       "standards": [
         "RFC 3261 §§12, 13, 21",
