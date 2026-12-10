@@ -496,36 +496,42 @@
     {
       "id": "RTCP-RPT-001",
       "version": 1,
-      "status": "planned",
+      "status": "active",
       "title": "RTCP receiver report is absent or cannot be associated safely",
       "stage": "media_quality",
       "protocols": [
         "RTCP",
         "RTP"
       ],
-      "diagnostic_codes": [],
+      "diagnostic_codes": [
+        "IMS_MEDIA_RTCP_REPORT_TARGET_NOT_OBSERVED"
+      ],
       "code_prefixes": [],
       "symptom": "No RR/XR is observed, or report-block reporter/target SSRC and direction cannot be associated.",
-      "applicability": "Only valid RTCP report blocks may be interpreted; identify sender/reporter SSRC separately from reported source SSRC.",
+      "applicability": "Applies only when a valid RTCP SR/RR report block is linked to an effective SDP media contract. Keep reporter SSRC distinct from report target/source SSRC. A report target not observed in this capture is an information finding, not proof of packet loss or media failure.",
       "evidence_requirements": [
-        "RTCP packet type and compound boundaries",
-        "Reporter SSRC and report target SSRC",
-        "SDP media association and direction"
+        "RTCP packet type, reporter SSRC and report-block target SSRC",
+        "SIP/SDP effective negotiation ID, m-line/MID and media endpoints",
+        "RTP source SSRC and packet evidence from the same effective interval",
+        "Capture frame/time, reporter endpoint and inferred direction quality"
       ],
       "next_checks": [
-        "Check whether the receiver emits RR/XR",
-        "Verify RTCP mux or separate port from SDP",
-        "Correlate reporter and target SSRC",
-        "Preserve units and clock-rate assumptions"
+        "Compare the report-block target SSRC with RTP SSRCs observed for the same effective negotiation and m-line/MID.",
+        "Verify reporter side and RTP direction using the SDP offerer/answerer endpoints.",
+        "Check both directions, adjacent capture points and capture start time before concluding the target stream is absent.",
+        "Interpret jitter in RTP clock ticks and convert to milliseconds only when exactly one clock rate is known."
       ],
       "false_positive_limits": [
-        "SR/SDES does not replace RR. Without RR/XR, do not infer receiver loss, jitter or MOS."
+        "The RTP source may have transmitted before capture start or on an unobserved interface.",
+        "SSRC may change across relay, mixer or media restart; do not assume one SSRC per business call.",
+        "A missing target stream is not proof of network packet loss or one-way audio.",
+        "Do not infer MOS or receiver quality when the report block, clock rate, media direction or capture coverage is insufficient."
       ],
       "standards": [
         "RFC 3550",
         "RFC 3611"
       ],
-      "validation_status": "not_implemented"
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "SCTP-DIA-001",
