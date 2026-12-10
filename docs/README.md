@@ -18,11 +18,20 @@
 
 ## 当前执行顺序
 
-**MARKET-01：用户问题证据 → 成熟工具能力核验 → 整合缺口 → 最小集成实现。** 当前产品主线已扩展为 TCP 共享底座 + 有线调度 IMS 业务配置文件；当前优先工作包为 DISPATCH-IMS-02 / D1。
+**当前唯一主工作包：DISPATCH-IMS-02 / D1 成熟解码器与工作流对照。**
 
-M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规模真实语料验证未完成；剩余正确性要求贯穿 M3/M4/M6，不得标为全部完成。
+执行顺序：真实现场证据 → 成熟工具/开源问题核验 → 固定版本解码器对拍 → 统一协议事实与关联数据合同 → SIP 注册/事务/Dialog 生命周期 → SDP revision/媒体合同 → RTP/RTCP 方向与质量 → 条件性 SCTP/Diameter → 版本化故障知识库 → 简洁运维界面。
 
-当前工作包：**DISPATCH-IMS-02 · 成熟解码器对照与通信业务数据合同**。D0 现场分析已完成；D1 的 Python 协议解码 POC 已在功能分支，等待 CI/TShark parity。旧的八个 TCP 场景仅是未经验证的假设；已有 TCP 技术保留为共享底座。详见 docs/20、docs/24、docs/26 和 docs/11。
+当前文档基线已拆为三份，避免把架构、规则和协议清单混在一份过长文档里：
+- [总体架构与端到端流程](26_有线调度通信运维总体架构与端到端流程.md)：L0–L7、Capture/Fact/Correlation/DispatchCall、跨协议流程、工具适配器、模块拆分。
+- [故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：规则 schema、Severity/Confidence/Completeness、协议证据边界、候选规则和验证状态机。
+- [协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场已观察/未观察/条件性协议、SIP 阶段、SDP/RTP/RTCP 字段、D1–D5 验收门禁。
+
+PR #23 是 decoder foundation POC，仍未合并；不可将它描述为 v0.3.1 Preview 的生产功能。2026-12-10 exact HEAD 为 `1261359c02bea4802cd593ad6fb6aba398395815`，Parser CI、Python 3.10–3.13、TShark 5.0.0 合成 IMS oracle 和 Project Integrity 均已通过；100 MiB TCP A/B 也已通过，但这只验证该 exact HEAD 的基线回归，不代表现场 PCAP parity 或完整 IMS 产品验收。新会话必须重新读取最新 PR HEAD 和 checks。
+
+知识库 POC v1.4.0 当前 16 条规则（12 active / 4 planned），12 条 active 均为 synthetic-only。不得把规则 active 等同于 field-confirmed 或 production-verified。
+
+已有 TCP/PCAP 底座和未完成的 TCP lifecycle 技术债保留；IMS 新功能不得把未验收 TCP 事项改成完成。所有协议扩展继续遵守 MARKET-01：先确认用户问题，再检查成熟工具能力和真实整合缺口，不为协议覆盖率而堆功能。
 
 ## 目录职责
 
@@ -84,7 +93,7 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [TCP 规模 POC 与资源数据](../work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md)：10/100 MiB 计数 parity、500 MiB Python MemoryError 与本机 RSS 结果。
 - [TCP 发现级对照](../work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md)：1,667 条连接的 hard/soft/blind 比较、重复 ACK 规则纠偏和逐帧证据要求。
 - [TCP 市场与竞品生命周期审计](research/tcp_tool_competitor_audit_2026-11-30.md)：PcapPlusPlus FIN 后延迟清理、乱序缓存上限与 GoPacket 长时内存案例。
-- 新会话从 PROJECT_STATE.json 和 docs/11 开始；TCP 作为共享底座持续维护，当前有线调度 IMS 是已授权的跨协议业务主线。
+- 新会话从 PROJECT_STATE.json 和 docs/11 开始；当前只做 TCP，不启动其他协议。
 
 - [TCP 语义对照纠偏与证据工具增强会话纪要](conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md)：记录本轮 RFC 规则修正、现场差异归因要求、测试边界和新会话接续顺序。
 
@@ -151,38 +160,16 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 
 - [有线调度真实现场 PCAP 复盘报告](research/ims_dispatch_field_capture_analysis_2026-12-10.md)：SLL2 双接口、REGISTER/SIP Dialog/SDP/RTP/RTCP、Diameter Cx/Sh 的现场证据与 D1–D5 工作包。
 - [2026-12-10 有线调度 PCAP 复盘纪要](conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md)：本轮结果、纠偏、隐私边界与下一会话入口。
+- [有线调度通信运维总体架构与端到端流程](26_有线调度通信运维总体架构与端到端流程.md)：L0–L7 结构、DispatchCall 证据对象、协议关联和代码渐进拆分。
+- [通信运维故障知识库与风险诊断规范](27_通信运维故障知识库与风险诊断规范.md)：逐协议故障目录、规则 schema、风险/置信度/抓包完整度及验证状态。
+- [有线调度协议分析矩阵与验收计划](28_有线调度协议分析矩阵与验收计划.md)：现场协议矩阵、SIP/SDP/RTP/RTCP 精细化要求及 D1–D5 退出条件。
+- [2026-12-10 架构、知识库与协议矩阵会话纪要](conversations/2026-12-10_通信运维架构知识库与协议矩阵推进.md)：PR #23 exact-head 结果、D1 剩余事项和新会话接续入口。
 
-## 有线调度 IMS 当前实现与接续（2026-12-10 更新）
+## 有线调度 IMS POC 代码与知识库
 
-- [协议解码基础 POC 与数据合同](26_有线调度IMS协议解码基础POC与数据合同.md)：代码模块、输出结构、隐私、未实现边界和 D1 验收门禁。
-- [IMS 市场工具版本与集成复核](research/ims_dispatch_open_source_market_audit_2026-12-10.md)：补充 TShark/sngrep/HOMER/VoIPmonitor 的官方版本、接口和 license 事实。
-- [当前 D1 会话纪要](conversations/2026-12-10_有线调度IMS协议解码POC实施与接续.md)：功能分支、已写文件、待 CI/对拍和接续顺序。
+- [IMS 解码 POC 与数据合同](26_有线调度IMS协议解码基础POC与数据合同.md)：当前 POC 协议实现、事件关联、JSON 合同和 UI 证据边界。
+- [协议精细分析与故障知识库实施计划](27_有线调度协议精细分析与故障知识库实施计划.md)：SIP 状态机、SDP 多版本、媒体质量、SCTP/Diameter 规则成熟度。
+- [运维分析工作流与首批故障规则](29_有线调度运维分析工作流与首批故障规则.md)：第一批简洁故障规则与现场下一步检查。
+- [开源项目与真实问题市场更新](research/ims_dispatch_open_source_market_update_2026-12-10.md)：近期 Asterisk issue、sngrep 1.10.0、HOMER 11 和 VoIPmonitor changelog 证据。
 
-
-## 有线调度 IMS 专项（2026-12-10）
-
-- [协议精细分析、故障知识库与风险诊断实施计划](27_有线调度协议精细分析与故障知识库实施计划.md)：注册到挂断的阶段模型、SIP/SDP/RTP/RTCP/SCTP/Diameter 分析点、首批故障规则、风险/置信度模型、实施门禁。
-- [IMS 协议解码基础 POC 与数据合同](26_有线调度IMS协议解码基础POC与数据合同.md)：当前分支实现、统一事实对象、安全边界和 POC 验收状态。
-- [需求深化与知识库架构/PR #23 复核纪要](conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md)：本轮复核、CI 证据和下一项可执行任务。
-
-
-## 有线调度现场工作流和 2026-12-10 市场更新
-- [现场排障工作流与首批故障规则](29_有线调度运维分析工作流与首批故障规则.md)
-- [IMS 开源工具与真实问题市场更新](research/ims_dispatch_open_source_market_update_2026-12-10.md)
-- [本轮市场复核、媒体规则和 P0 修复纪要](conversations/2026-12-10_有线调度市场复核_媒体验证与P0修复.md)
-
-新会话在检查 PROJECT_STATE 和 PR #23 exact-head Actions 后，应阅读 docs/29、市场更新研究、docs/27 和 docs/26；不复用旧 head 的基准状态。
-
-- [PR #23 最新性能门禁复核与实施记录](conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md)
-- [IMS 开源工具与真实问题市场更新](research/ims_dispatch_open_source_market_update_2026-12-10.md)
-
-
-## 2026-12-10 有线调度 IMS 当前执行入口
-
-- 当前代码分支：feat/ims-protocol-decoder-foundation-2026-12-10，PR #23 open/unmerged。
-- 最新代码 head：3c2ff756cdc9366ef1e8fe61ac9924e888bc489e。当前 Parser CI 48502048706 排队，Project Integrity 48502048780 执行中；以该 head 的最终结果为准，不复用前序提交的绿灯。
-- 代表性性能门禁：same-run 100 MiB benchmark 48489306548 在历史 head 605b34b 成功，TCP core parity 全部一致；RSS 改善 2.2173%，耗时改善 0.4597%，报告净增 676 B、未解释差额 0；100 MiB on-demand 分页中位延迟 9.694 ms，约 98 MB 流式 JSON 导出 2.949 s。此结果不是最新 SIP/UI head 的复测。
-- SIP 首轮状态机已加入 REGISTER challenge/retry/refresh/unregister、100/180/183、100rel/RSeq/RAck/PRACK、Dialog fork/tag 方向、INVITE ACK、CANCEL/487、BYE/2xx；时间线和中英文 UI 可展示 RSeq/RAck 与方向证据。最新实现和已知缺口见 docs/27 §16。
-- 仍未完成：最新 head 完整 Parser/A-B 门禁、真实现场脱敏 PCAP 与 TShark 逐字段/offset 对拍、sngrep/HOMER/VoIPmonitor 语义对照、SDP 生效版本区间、RTCP reporter/source 对应、版本化数据知识规则目录。
-- 第一批运维流程/12–15 条候选故障规则见 docs/29_有线调度运维分析工作流与首批故障规则.md；原始现场 PCAP 包含认证/社区串敏感信息，不得上传公开仓库或 CI。
-- 新会话首先核对 PR #23 当前 HEAD 与 Actions；不得把历史 run 的结果冒充最新 HEAD 验收。
+代码 POC 仍在 PR #23；规则 active 不等于现场确认；所有会话恢复必须刷新 PR HEAD 和 Actions。

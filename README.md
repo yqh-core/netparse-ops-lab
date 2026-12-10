@@ -15,28 +15,24 @@
 
 ## 当前阶段（2026-12-10）
 
-**当前可试用版本：v0.3.1 Preview。** Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL，也不要求安装 TShark 才能使用内置解析器。
+**基础版本：v0.3.1 Preview；当前主线：有线调度 IMS 多协议分析 POC。** v0.3.1 是现有 TCP 工具基线，不代表当前多协议能力已全部发布。Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL。
 
-- TCP-RESOURCE-02 已合并：每流/单次分析/多抓包批次资源预算与不完整证据标记。
-- TCP-LIFECYCLE-01 首个切片已合并：离线 PCAP EOF 与 FIN/RST 观察事实分离，TShark PDML 超时可读化。
-- 当前仍在推进 TCP 生命周期剩余部分：清理所有权、FIN/RST 迟到数据与四元组复用故障注入、导出资源清理、慢消费者和长时 soak。
-- 100 MiB 固定抓包的自动化分析、服务端分页/完整导出和同机 A/B 已通过；500 MiB 不支持。
-- GitHub Releases 当前没有正式安装包；请从 main 克隆代码后本机运行。不要把本机 Preview 暴露到公网。
+- TCP/PCAP 基础：保留现有 TCP 字段、会话/重组、资源限制、文件流式读取、服务端分页和证据跳转能力。
+- 有线调度方向：已完成现场 PCAP 复盘、协议清单、总体架构、协议矩阵和首批故障知识库规范；当前处于 D1 成熟解码器对照与统一数据契约阶段。
+- PR #23 是多协议 POC，不是生产解析器完成证明；SIP 生命周期、SDP 多版本、RTP/RTCP 质量模型、Diameter 业务关联、现场独立对拍和知识规则测试仍须逐项验收。
+- 原始现场 PCAP 含认证材料和 SNMP community，不提交公开仓库或公共 CI。不得把无 RR/XR 的 RTP 统计解释为接收端丢包、jitter 或 MOS。
+- 当前没有正式安装包或公网托管服务；本地 Preview 不应暴露到公网。
 
+### 有线调度通信运维架构入口
 
-
-### 当前开发主线：有线调度 IMS 通信分析
-
-- D0 现场 PCAP 复盘、协议清单和目标架构已通过 PR #22 合入 main；Windows 本机启动指南已通过 PR #20 合入 main，无需 WSL。
-- PR #23 独立分支已有第一组跨协议解码 POC：SIP/UDP、基于现有 TCP 重组的有界 SIP/TCP、SDP、RTP/RTCP candidate、经典 SCTP DATA TSN 重组、Diameter Message-Length framing、通信报告和双语流程 UI。
-- 功能代码 head：cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf；最新文档/状态同步 head：214a01d4ab7c69b8fb570655a6d2a16ab502fd8c。
-- 最新 Parser CI 48488987471：Python 3.10–3.13 和 TShark 5.0.0 synthetic IMS oracle 已通过；10 MiB benchmark 正在运行，100 MiB / paging / same-run A/B / adversarial benchmark 尚待结束。Project Integrity 48488987488 已通过。PR #23 仍未合并。
-- 上一 exact code head 66ffd29 的 100 MiB A/B 曾有 RSS +0.1037% 的真实轻微回退；报告字节差额计量又将 baseline 已有的 capabilities/capture_limitations 重复计算 1,361 B。e76cd7d 与 cc08ba8 已修复为两版共用同一计量脚本，单独核算通信分析新增字段和既有元数据的净变化。最新 A/B 尚未接受，不能把旧结果写成通过。
-- **POC 不是生产级完整 IMS 分析器**：完整 REGISTER/PRACK/ACK/CANCEL/BYE 状态机、fork Dialog tag 方向、SDP 有效时间版本、RTP/RTCP reporter/source 关联、I-DATA/Association lifecycle、版本化知识规则和授权现场 PCAP parity 仍待完成。
-- 首批运维故障规则限定为 12–15 项，见 docs/29；风险严重程度、诊断置信度、证据完整度分开显示。
-- 原始现场 PCAP 含 SIP Digest 和明文 SNMP community，不进入公开仓库或 CI；无 RR/XR 不输出接收端 loss/jitter/MOS，不按时间/IP 自动合并不同 Call-ID。
-
-接续入口：[协议解码 POC 与数据合同](docs/26_有线调度IMS协议解码基础POC与数据合同.md)、[协议精细分析和知识库计划](docs/27_有线调度协议精细分析与故障知识库实施计划.md)、[首批运维工作流和故障规则](docs/29_有线调度运维分析工作流与首批故障规则.md)、[当前项目状态](PROJECT_STATE.json) 和 [最新会话纪要](docs/conversations/2026-12-10_有线调度架构深化与PR23最新A-B门禁复核.md)。PR #23：[打开 GitHub PR](https://github.com/yqh-core/netparse-ops-lab/pull/23)。
+- [总体架构与端到端流程（L0–L7）](docs/26_有线调度通信运维总体架构与端到端流程.md)
+- [通信运维故障知识库与风险诊断规范](docs/27_通信运维故障知识库与风险诊断规范.md)
+- [协议分析矩阵与分阶段验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
+- [IMS 需求与协议清单](docs/23_有线调度IMS通信运维需求与协议清单.md)
+- [目标架构草案与现场修订](docs/24_有线调度通信运维工具目标架构.md)
+- [市场与开源项目审计](docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md)
+- [真实现场 PCAP 复盘](docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md)
+- [项目状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
 
 ## 历史研究与架构资料
 
@@ -172,3 +168,11 @@ PR #19 merged at `15bf2d5`. Offline PCAP EOF is distinct from observed FIN/RST, 
 Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project Integrity 47077318681 both passed. The accepted offline EOF slice does not close the remaining TCP lifecycle cleanup/soak work.
 
 
+## PR #23 多协议 POC 当前状态（开发分支，不属于 v0.3.1 发布）
+
+- POC 源码包含 SIP/UDP、有限 SIP/TCP（复用 TCP stream reassembly 与 Content-Length framing）、SDP、RTP/RTCP、SCTP DATA 重组及 Diameter framing/事务摘要。
+- 配套实现与测试入口：[解码 POC 数据合同](docs/26_有线调度IMS协议解码基础POC与数据合同.md)、[协议精细分析与知识库实施计划](docs/27_有线调度协议精细分析与故障知识库实施计划.md)、[首批工作流与故障规则](docs/29_有线调度运维分析工作流与首批故障规则.md)、[市场更新审计](docs/research/ims_dispatch_open_source_market_update_2026-12-10.md)。
+- 知识目录 v1.4.0：16 条规则（12 active / 4 planned）；active 规则目前均为 synthetic regression only，未通过现场或生产验收。
+- PR #23 上一个 exact head 的 Python、TShark 5.0.0 合成对照和 TCP 100 MiB 基准已通过；合并主分支架构基线后的新 head 必须重新验收。
+- communications.py 仍是较大的跨协议编排入口。后续先冻结 JSON/frame/UI 合同，再按单一职责渐进拆分，保留兼容 facade 和逐步输出 parity；不推倒重写。
+- 现场原始 PCAP 仍不得上传公开仓库；无 RTCP RR/XR 不推断接收端丢包、jitter 或 MOS。
