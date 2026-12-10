@@ -1126,7 +1126,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         to_tag = message.get("to_tag")
         if not from_tag or not to_tag or from_tag == to_tag:
             return None
-        return tuple(sorted((str(from_tag), str(to_tag))))
+        # Dialog tags are directional: From-tag and To-tag roles must not
+        # be swapped when correlating ACK/PRACK across SIP transactions.
+        return (str(from_tag), str(to_tag))
 
     for tx_key, tx_group in transactions_by_key.items():
         tx_group.sort(key=lambda item: (item["timestamp"], item["frame"]))
