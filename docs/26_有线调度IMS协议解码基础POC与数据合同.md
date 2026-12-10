@@ -2,7 +2,7 @@
 
 **更新日期：2026-12-10**  
 **工作包：DISPATCH-IMS-02**  
-**状态：第一轮代码 POC 已写入独立分支；以 GitHub Actions 和成熟解码器对照为准，尚未达到生产验收。**
+**状态：第一轮代码 POC 已写入独立分支；SIP/TCP 首个有界集成切片已实现，exact-head CI 与边界用例仍待验收；SCTP DATA 重组和现场脱敏样本复核未完成，尚未达到生产验收。**
 
 ## 1. 本次工作定位
 
@@ -14,13 +14,13 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 
 | 文件 | 当前职责 | 有意保留的边界 |
 |---|---|---|
-| \`netparse/protocols/sip.py\` | 单 UDP 数据报 SIP 起始行、常用头、Call-ID、CSeq、Via branch、From/To tag、REGISTER/认证存在标志、Content-Length | 目前未接入 TCP 流重组；TLS/SIPS 不解密 |
+| \`netparse/protocols/sip.py\` | UDP 单数据报与 TCP Content-Length framing；SIP 起始行、常用头、Call-ID、CSeq、Via branch、From/To tag、REGISTER/认证存在标志、Content-Length | TCP 只解析连续重组区间中的完整消息；缺口/冲突/超限不跨越；TLS/SIPS 不解密 |
 | \`netparse/protocols/sdp.py\` | session 与每个 m-line 独立解析；连接地址族、端口、direction、PT、rtpmap、fmtp、ptime、RTCP port/mux、MID、SSRC | 不把一个 Dialog 假设为一个 media stream；不完整语法和超长 SDP 有上限 |
 | \`netparse/protocols/rtp.py\` | RTP v2 固定头、CSRC、extension 边界、marker/PT/sequence/timestamp/SSRC/padding | 仅为 RTP candidate；必须由 SDP endpoint 与 PT 交叉匹配后才进入确认流统计 |
 | \`netparse/protocols/rtcp.py\` | Compound packet 边界；SR/RR/SDES/BYE/APP/RTPFB/PSFB/XR 基础头；SR/RR report block；XR block length | 不做 RTCP-XR 质量块全字段解析；SDES 文本不保留；不把 SR 当作接收端 RR |
 | \`netparse/protocols/sctp.py\` | SCTP common header、DATA/INIT/INIT-ACK/SACK 等 chunk 的长度与关键字段 | CRC32c 当前只保留原始值且标记 not_verified；无 TSN/stream 级分片重组 |
 | \`netparse/protocols/diameter.py\` | Diameter base header、command/application/hop-by-hop、AVP code/flags/vendor/length、Result-Code | 不回显 AVP 任意值；未实现全部厂商 AVP 与完整嵌套 grouped AVP 解释 |
-| \`netparse/communications.py\` | REGISTER 分组、SIP transaction、Call-ID 与 tag Dialog、SDP revisions/m-lines、SDP→RTP/RTCP 端点确认、Diameter request/answer 关联、初步诊断 | 不自动把不同 Call-ID 合成一个业务通话；不从时间接近或 IP 相同推断用户/终端/AS 关系 |
+| \`netparse/communications.py\` | REGISTER 分组、UDP/TCP SIP transaction、Call-ID 与 tag Dialog、SDP revisions/m-lines、SDP→RTP/RTCP 端点确认、Diameter request/answer 关联、初步诊断 | 不自动把不同 Call-ID 合成一个业务通话；不从时间接近或 IP 相同推断用户/终端/AS 关系 |
 | \`netparse/models.py\` / \`decoder.py\` / \`service.py\` | 每帧 application fact、协议栈、字段 offset、统一 communication_analysis 输出 | 继续保持旧 TCP 会话和诊断结果合同，不把 TCP 解析替换成新模块 |
 
 ## 3. 输出结构与关联原则
@@ -29,7 +29,8 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 
 每个报文可以保留一个受限的 \`application\` 事实对象；整个分析报告新增 \`communication_analysis\`，顶层包括：
 
-- \`sip\`：request/response 数量、method/response code、transaction 请求帧与响应帧；
+- \`sip\`：request/response 数量、method/response code、transaction 请求帧与响应帧；每条消息标记 UDP/TCP transport 与来源帧集；
+- `tcp_sip`：候选 TCP signaling connection、完整消息数、不完整流/资源限制/加密流数量和固定提取上限；原始 stream bytes 不进入报告；
 - \`registration\`：REGISTER 分组、401/407 challenge、认证重发“存在”标志、最终成功响应；
 - \`calls\`：Call-ID 分组、tag 组合形成的 Dialog 视图、帧序列、观测到的生命周期状态；
 - \`sdp\`：每次含 SDP 的消息作为一个 revision；每个 m-line 保持独立；
@@ -59,6 +60,7 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 ## 4. 安全和输入边界
 
 - SIP Authorization、Proxy-Authorization、WWW-Authenticate 等头值不进入结构化结果；只保留认证字段是否出现的布尔标志。
+- SIP/TCP 重组字节只在分析栈内短暂使用；统一报告不保存原始 stream bytes，仅保留解析后的受限字段和来源帧集。
 - Diameter AVP 仅输出 code/确认过的 name/flags/vendor/length，白名单数值型 Result-Code 等除外；IANA 基础 AVP 使用其标准名称；Vendor-ID=10415 的 Cx/Sh 白名单名称按 3GPP TS 29.229/29.329 范围显式登记；其他 vendor 或未知 code 显示 AVP-N，不猜名称；任意 AVP value 不回显。
 - RTCP SDES 的 CNAME/private 文本不保留。
 - SDP crypto、ICE password/username 等敏感属性值不保留。
@@ -87,14 +89,14 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 - SIP REGISTER 请求、401/重发/200、CSeq 与 tag；
 - Authorization 值不会进入结构化结果；
 - SDP 多 m-line、IPv4/IPv6、direction、disabled port、codec/PT、RTCP default/mux 和 CRLF offset；
-- SIP over TCP 的 Content-Length framing helper（仅 helper，不宣称完成 TCP 流整合）；
+- SIP over TCP 接入既有 TCP 序列空间重组，覆盖跨段 INVITE/200/ACK、on-demand 分析与人为序列缺口不跨越；
 - RTP 固定头、CSRC、extension、padding 与异常边界；
 - RTCP compound SR/SDES/RR 与长度异常；
 - 完整 UDP SIP/SDP/RTP/RTCP 合成通话报告；
 - SCTP DATA chunk、Diameter Cx UAR/UAA request/answer 与 AVP 值隐私；
 - on-demand packet compact path 保留 application facts。
 
-该测试集是 parser 单元/集成切片，不等于 TShark parity、RFC 完整一致性、真实 GroupAS fork、SIP TCP/TLS、Diameter 分片重组或生产性能验收。
+该测试集是 parser 单元/集成切片，不等于 TShark parity、RFC 完整一致性、真实 GroupAS fork、SIP-TLS、SCTP/Diameter 分片重组或生产性能验收。
 
 ### D1 TShark 对拍工具
 
@@ -147,7 +149,7 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 4. 与 sngrep 核对 SIP Call-ID/branch/tag/response ladder，不把其 GUI 显示排序当作原始捕获顺序。
 5. 与 VoIPmonitor/HOMER 核对 RTP/RTCP 指标公式、codec clock-rate 单位、丢包统计窗口、reporter/target SSRC、跨观察点去重和 capture-point caveat。
 6. 检查获准现场样本在本地运行时的结果与 D0 人工复盘一致；原始 PCAP、Digest、SNMP community 不进入 CI artifact、GitHub issue 或 commit。
-7. 只有当协议/字段 parity、关联正确性、边界安全、资源上限和真实运维任务通过，才能把此 POC 升级为 D1 accepted；之后进入 SIP/TCP framing integration、SCTP reassembly、RTCP-XR/媒体质量和 UI 深化。
+7. 只有当协议/字段 parity、关联正确性、边界安全、资源上限和真实运维任务通过，才能把此 POC 升级为 D1 accepted；SIP/TCP 首个有界切片已在当前分支实现，仍需 exact-head 回归及现场对拍；后续继续 SCTP reassembly、RTCP-XR/媒体质量和 UI 深化。
 
 
 
@@ -156,7 +158,7 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 3. 与 sngrep 核对 SIP Call-ID/branch/tag/response ladder，不把其显示排序当作原始捕获顺序。
 4. 与 VoIPmonitor/HOMER 核对 RTP/RTCP 指标公式、codec clock-rate 单位、丢包统计窗口与 capture-point caveat。
 5. 检查真实样本在本地运行时的结果与本次 D0 人工复盘一致；原始 PCAP 不进入 CI artifact、GitHub issue 或 commit。
-6. 只有当 parity、边界、安全、资源上限和实际运维任务通过，才能把本 POC 升级为 D1 accepted；之后进入 TCP SIP framing integration / SCTP reassembly / 质量计算和 UI。
+6. 只有当 parity、边界、安全、资源上限和实际运维任务通过，才能把本 POC 升级为 D1 accepted；TCP SIP framing 已有首个集成切片，后续继续 SCTP reassembly / 质量计算和 UI。
 
 ## 8. D2 传输流与消息重组设计冻结
 
@@ -165,9 +167,11 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 ### A. SIP over TCP：复用现有 TCP 重组
 
 - 输入来自当前 TCP session 的每个方向与 connection generation。不得另写 TCP reassembler，也不得按四元组和时间相近就拼接不同 generation。
+- 当前 PR 已通过既有 stream.analyze_direction 接入受限提取：每方向 4 MiB、每连接 8 MiB；只解析完整 Content-Length message。TLS/SIP-TLS 不按明文处理，diagnostics_only 不做 payload 解析。conflicting overlap 停止该方向的 SIP 结论，gap 仍分成独立 run。
+- 合成回归覆盖分段 INVITE/200/ACK、on-demand payload 生命周期和 10-byte gap 负例；exact-head Parser CI 尚待验证，不得据此宣布 D2 完成。
 - 在每个连续、无 gap 的方向字节区间上使用 Content-Length（含 compact header l）拆分 SIP message；允许多条 message 粘连在同一 byte stream，也允许一条 message 跨多个 TCP segment。
 - 未完成头、缺 Content-Length、负数/超上限长度、stream gap、资源限制，都必须成为 incomplete/rejected evidence；不完整 SDP 不得进入媒体关联。
-- 每个 SIP message 的 byte range 应映射回 contributing TCP frame set。若现有重组结果没有 segment-to-byte provenance，先补 provenance，不得虚构一个 frame number。
+- 每个 SIP message 的 byte range 必须映射回 contributing TCP frame set；当前实现使用 TCP 重组 segment offset/length 计算来源帧集，仍需对乱序/重传/冲突的 exact-head 回归作验收。
 - 事务和 Dialog 继续使用 Call-ID、Via branch、CSeq method/number、From/To tag；early Dialog、forked Dialog、re-INVITE、UPDATE、183/100rel/PRACK、CANCEL、BYE 要分状态保存。
 
 ### B. SCTP：Association 与 DATA 重组
