@@ -3,7 +3,7 @@
 **日期：** 2026-12-11  
 **工作包：** DISPATCH-IMS-D1 / D1-B  
 **主线关系：** 在 PR #46 已接通媒体场景之上，使用 HEP 适配路径验证 HOMER；本工作不引入 HOMER 作为 NetParse 运行依赖。  
-**当前状态：** 自动化脚本、测试和 CI 已提交到独立分支，等待精确 HEAD 的 GitHub Actions 实际运行。
+**当前状态：** HOMER 11.0.367 + heplify 2.1.2 已在 PR #48 代码提交 `7db471ca4b6c08c818c8e477dd4b6ef3218e83e2` 的 GitHub Actions 上完成实际 HEP ingest/query 并 PASS；原 PR 后续文档状态提交与 PR #47 合并后的 main 存在基线冲突，现将相同代码和验收证据重新承接到基于最新 main 的 PR #49，新的精确 HEAD 门禁仍待复跑。
 
 ## 1. 为什么需要这个对照
 
@@ -99,3 +99,31 @@ CI 对官方发布资产做 SHA-256 校验：
 - RFC 3262 reliable provisional responses: https://www.rfc-editor.org/rfc/rfc3262
 - RFC 3264 Offer/Answer: https://www.rfc-editor.org/rfc/rfc3264
 - RFC 3550 RTP/RTCP: https://www.rfc-editor.org/rfc/rfc3550
+
+
+## 9. 实际 HEP 运行结果（PR #48 代码提交 7db471c）
+
+HOMER 11.0.367 + heplify 2.1.2 在 GitHub Actions run `48594459138` / job `149323061281` 完成真实 HEP ingest 与 DuckLake SQL 查询，结果 PASS：
+
+| 数据域 | 实测行数 | 验收门槛 | 结果 |
+|---|---:|---:|---|
+| connected Call-ID SIP call rows | 7 | ≥6 | PASS |
+| INVITE + 200 response | 1 | ≥1 | PASS |
+| BYE method rows | 2 | ≥1 | PASS |
+| REGISTER rows | 4 | ≥4 | PASS |
+| RTCP rows | 6 | ≥1 | PASS |
+
+工具版本与产物：
+- HOMER：11.0.367，build commit `834810f`；binary SHA-256 `e51bf582585fe6ba7f9a1ed74cb0d97fe612282474bb26457289038d7c0834ad`。
+- heplify：2.1.2，source commit `3c4ad7c`；binary SHA-256 `bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564`。
+- 输入 corpus：`netparse-wired-dispatch-d1b-2026-12-11-v2`，248 frames；PCAP SHA-256 `9ea86ceff8576b16097a1627ec827bcc897f22f2e0c501e6b28810f9a64f6d1c`；manifest SHA-256 `91a3cf0e5380514735154bbd6173d5857d10742067fa84627164c83b679ae89a`。
+- HEP replay command exit code 0；HOMER listener 仅绑定 localhost，DuckLake / Parquet / HOME / spill 均放在 runner temporary work directory；未上传 PCAP、HEP payload、数据库或 Parquet 文件。
+
+运行时观察：
+- 第一次 SQL polling 早于首批 Parquet flush，暂时出现 table-not-exists。
+- 第二次 polling 得到全部五项数据；报告记录 `attempts=2`、`transient_failure_count=1`。这是可恢复的存储刷新窗口，不应被误判为最终数据丢失；同样不能因此删掉 retry telemetry。
+- 此对照使用 heplify 的 `SIPRTCP` 模式，所以证明 SIP 与 RTCP 数据域的 HEP 摄取和查询，不代表 RTP packet-level sequence / SSRC / SDP m-line 关联已由 HOMER 完成；该能力仍属于 NetParse 自身的 PCAP 分析。
+- 上述结果来自 synthetic regression corpus，不能替代授权现场 PCAP parity 或终端真实播放验证。
+
+**分支接续：** PR #48 后续状态文档与 main 的 README/状态入口发生合并冲突。已把 workflow、比较器、测试和本计划移植到基于最新 main 的 `feat/d1b-homer-hep-runtime-rebased-2026-12-11`；新 PR #49 会重跑相同精确门禁，只有新 HEAD 再次通过才允许合并。
+
