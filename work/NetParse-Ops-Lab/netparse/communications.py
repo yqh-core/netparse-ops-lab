@@ -1309,6 +1309,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "early_media": early_media,
                 "offer_status_code": offer_message.get("status_code"),
                 "answer_status_code": answer_message.get("status_code"),
+                "offer_rseq": offer_message.get("rseq") if offer_message.get("message_type") == "response" else None,
                 "offer_frame": offer_message["frame"],
                 "answer_frame": answer_message["frame"],
                 "offer_timestamp": offer_message["timestamp"],
@@ -1865,7 +1866,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     (
                         item for item in sdp_negotiations
                         if item.get("exchange_type") == "delayed_offer_reliable_provisional_prack"
-                        and item.get("offer_frame") == provisional["frame"]
+                        and item.get("call_id") == call_id
+                        and item.get("cseq_number") == invite_cseq
+                        and tuple(item.get("dialog_tags", [])) == (tag_a, tag_b)
+                        and item.get("offer_rseq") == provisional.get("rseq")
                         and prack is not None
                         and item.get("answer_frame") == prack["frame"]
                     ),
@@ -1880,7 +1884,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "prack_response_frame": prack_final.get("frame") if prack_final else None,
                     "prack_response_code": prack_final.get("status_code") if prack_final else None,
                     "sdp_offer_observed": provisional_has_sdp_offer,
-                    "sdp_offer_frame": provisional["frame"] if provisional_has_sdp_offer else None,
+                    "sdp_offer_frame": (
+                        sdp_prack_negotiation.get("offer_frame") if sdp_prack_negotiation
+                        else (provisional["frame"] if provisional_has_sdp_offer else None)
+                    ),
                     "sdp_answer_frame": sdp_prack_negotiation.get("answer_frame") if sdp_prack_negotiation else None,
                     "sdp_negotiation_id": sdp_prack_negotiation.get("negotiation_id") if sdp_prack_negotiation else None,
                     "sdp_answer_state": (
