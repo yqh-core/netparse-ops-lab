@@ -1086,7 +1086,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         })
         e2e_consistent = (
             not requests or not answers
-            or bool(set(request_e2e) & set(answer_e2e))
+            or set(request_e2e) == set(answer_e2e)
         )
         transaction_state = (
             "answer_identifier_mismatch" if requests and answers and not e2e_consistent
