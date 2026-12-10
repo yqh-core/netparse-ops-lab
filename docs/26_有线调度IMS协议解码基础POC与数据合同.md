@@ -116,7 +116,7 @@ Windows PowerShell（Wireshark/TShark 5.0.0 已安装并加入 PATH）：
 
 脚本核对 SIP/SDP/RTP/RTCP/SCTP/Diameter 的帧计数，以及一组不含身份字段的 SIP method/status/CSeq、RTP SSRC/sequence/PT、RTCP packet type、SCTP ports、Diameter command/application/hop-by-hop 字段。它不提取 SIP Call-ID、From/To URI、号码、认证头或原始 payload。差异先分类为字段缺失、TShark heuristic、NetParse candidate 分类、数据截断/分片或解析缺陷。--strict 可使所选字段差异返回非零；不能把零差异解释为完整 semantic parity。原始抓包和完整 TShark JSON/PDML 不得上传公共仓库。
 
-## 7. TShark oracle 脚本与 D1 验收门禁（当前未通过；必须继续）
+## 7. TShark oracle 脚本与 D1 验收门禁（历史记录；最新状态见 §9）
 
 ### 已加入的 TShark 对照工具
 
@@ -260,3 +260,14 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 ### 证据帧号合同
 所有对外 `frame` / `frame_indices` / `request_frames` / `answer_frames` 使用 Wireshark/PCAP 的 1-based frame number。界面 packet array 访问使用 frame_number - 1。当前 UI 的 `communicationFrameButtons` 会忽略小于 1 的帧号，`jumpToCommunicationFrame` 以 N-1 定位数组；所有协议必须保持一致。
 
+
+
+## 9. 当前能力快照与最新 exact-head 验证（2026-12-10）
+
+分支最新文档 head 为 `5acb77f29d54f4e6385448d4d67a01d64791e883`，最近一次 Parser CI `48475574940`：Python 3.10–3.13、UI inline JS、IMS oracle self-test、TCP Golden、TShark 5.0.0 synthetic oracle 均通过；Project Integrity `48475574995` 通过。10 MiB/100 MiB、on-demand、paging 和 adversarial TCP benchmark job `148910397267` 在最后一次读取时仍执行。PR #23 open/unmerged。
+
+已实现：SIP/UDP 首轮解析；基于现有 TCP stream reconstruction 的有界 SIP/TCP 提取（连续无 gap/无冲突 run + Content-Length）；SDP revision/media section 首轮解析；按 SDP endpoint/port/PT 确认 RTP/RTCP candidate；RTP/RTCP 首轮包头/SSRC/sequence/PT 和部分报告；经典 SCTP DATA B/E + TSN 有界重组；完整 SCTP user message 内 Diameter Message-Length 分帧及首轮 Request/Answer 关联；通信报告和双语流程 UI。
+
+未完成：I-DATA interleaving、完整 SCTP Association lifecycle、Diameter Grouped/Vendor AVP 全语义、完整 SIP 状态机和 GroupAS 通用关联、RTCP-XR 全指标、真实现场字段/byte offset parity、成熟工具 workflow 差异归类、生产 decoder ADR、可回归知识规则模块。
+
+证据帧对外使用 PCAP/Wireshark 1-based frame number；UI 访问 packet array 使用 frame-1。D1 仍需完成 benchmark、获准现场 PCAP 与 PDML offset 对拍、sngrep/HOMER/VoIPmonitor 工作流核验及许可证/资源边界审查。当前只可称 POC。
