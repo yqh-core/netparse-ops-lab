@@ -2,7 +2,7 @@
 
 **更新日期：2026-12-10**  
 **工作包：DISPATCH-IMS-02**  
-**状态：第一轮代码 POC 已写入独立分支；SIP/TCP 与经典 SCTP DATA 首个有界重组切片已提交，Diameter 多消息拆分与事务关联已接入；exact-head CI、I-DATA 和现场脱敏样本复核仍未完成，尚未达到生产验收。**
+**状态（2026-12-10）：当前实现由 clean PR #29 承载，分支为 feat/ims-protocol-decoder-clean-2026-12-10；旧 PR #23 是包含过期共享文档的 superseded 分支，不合并。catalog v1.5.0 已同步。Parser CI 的 0572058 代码/测试提交 Python 3.10–3.13 均为 306 passed / 2 skipped，TShark 5.0.0 synthetic selected-field oracle strict_match=true；该 head 的 10/100 MiB、分页与 A/B 性能门禁仍在执行，最新 docs/state tip f7dc9b 的 Project Integrity 已通过。真实现场 PCAP parity、成熟工具工作流对照、许可/部署 ADR 和规则现场验证仍未完成；POC 尚非生产验收。**
 
 ## 1. 本次工作定位
 
