@@ -4,6 +4,8 @@ from tools.ims_tshark_oracle import (
     compare_field_rows,
     parse_field_catalog,
     parse_field_rows,
+    _packet_value,
+    local_protocol_frames,
 )
 
 
@@ -59,3 +61,73 @@ def test_field_comparison_includes_netparse_only_and_tshark_only_frames():
 
 def test_empty_tshark_field_list_returns_empty_field_comparison():
     assert compare_field_rows({1: {}}, {}, []) == {}
+
+
+
+def test_oracle_sdp_projection_uses_first_media_section_and_payload_type():
+    packet = {
+        "application": {
+            "protocol": "SIP",
+            "message": {
+                "method": "INVITE",
+                "sdp": {
+                    "connection": {"address": "192.0.2.10", "address_type": "IP4"},
+                    "media": [
+                        {
+                            "media": "audio",
+                            "port": 40000,
+                            "protocol": "RTP/AVP",
+                            "payload_types": [0, 101],
+                            "connection": {"address_type": "IP4"},
+                        },
+                        {
+                            "media": "video",
+                            "port": 41000,
+                            "protocol": "RTP/AVP",
+                            "payload_types": [96],
+                        },
+                    ],
+                },
+            },
+        },
+    }
+    assert _packet_value(packet, "sdp.media.media") == "audio"
+    assert _packet_value(packet, "sdp.media.port") == 40000
+    assert _packet_value(packet, "sdp.media.proto") == "RTP/AVP"
+    assert _packet_value(packet, "sdp.media.format") == 0
+    assert _packet_value(packet, "sdp.connection_info.address_type") == "IP4"
+
+
+def test_local_protocol_frame_projection_counts_unique_packets():
+    report = {
+        "packets": [
+            {
+                "index": 1,
+                "application": {
+                    "protocol": "SIP",
+                    "message": {"sdp": {"media": [{}]}},
+                },
+            },
+            {
+                "index": 2,
+                "application": {
+                    "protocol": "RTP/RTCP candidate",
+                    "rtp": {"status": "candidate"},
+                    "rtcp": {"status": "malformed"},
+                },
+            },
+            {
+                "index": 3,
+                "application": {
+                    "protocol": "SCTP",
+                    "sctp": {"chunks": []},
+                    "diameter_messages": [{"message": {"command_code": 300}}],
+                },
+            },
+        ]
+    }
+    frames = local_protocol_frames(report)
+    assert frames == {
+        "sip": {1}, "sdp": {1}, "rtp": {2}, "rtcp": {2},
+        "sctp": {3}, "diameter": {3},
+    }
