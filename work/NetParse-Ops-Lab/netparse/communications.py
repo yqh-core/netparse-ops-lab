@@ -5,6 +5,7 @@ from statistics import median
 from typing import Any
 
 from .protocols.sip import extract_sip_stream_messages, parse_sip_datagram
+from .protocols.diameter import parse_diameter_messages
 from .stream import analyze_direction
 
 
@@ -285,6 +286,354 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
             "framing": "SIP Content-Length; only complete contiguous TCP runs are parsed",
         },
     }
+
+
+
+_MAX_SCTP_ASSOC_BYTES = 16 * 1024 * 1024
+_MAX_SCTP_CHUNKS_PER_ASSOC = 100_000
+_MAX_SCTP_USER_MESSAGE_BYTES = 2 * 1024 * 1024
+_SCTP_DIAMETER_PPID = 46
+
+
+def _sctp_serial_offset(tsn: int, anchor: int) -> int:
+    """Map a 32-bit TSN into a signed serial-number offset from a capture anchor."""
+    delta = (int(tsn) - int(anchor)) & 0xFFFFFFFF
+    return delta if delta < 0x80000000 else delta - 0x100000000
+
+
+def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
+    """Reassemble bounded classic SCTP DATA messages and decode Diameter PPID 46.
+
+    Association identity is a capture-local candidate keyed by the unordered
+    endpoint pair and an observed INIT generation. The result deliberately
+    reports incomplete association context when the handshake is not captured.
+    """
+    endpoint_state: dict[tuple[Any, ...], dict[str, Any]] = {}
+    associations: dict[tuple[Any, ...], dict[str, Any]] = {}
+    idata_count = 0
+
+    ordered_packets = sorted(packets, key=lambda packet: (float(packet.timestamp), int(packet.index)))
+    for packet in ordered_packets:
+        app = _packet_application(packet)
+        if not app or app.get("protocol") != "SCTP":
+            continue
+        sctp = app.get("sctp") or {}
+        ip = getattr(packet, "ip", None) or {}
+        src_port = sctp.get("src_port")
+        dst_port = sctp.get("dst_port")
+        if ip.get("src") is None or ip.get("dst") is None or src_port is None or dst_port is None:
+            continue
+        src = (str(ip["src"]), int(src_port))
+        dst = (str(ip["dst"]), int(dst_port))
+        pair = tuple(sorted((src, dst)))
+        state = endpoint_state.setdefault(pair, {
+            "generation": 0, "seen_data": False, "init_tags": set(),
+            "init_seen": False, "init_ack_seen": False,
+        })
+
+        chunks = sctp.get("chunks") or []
+        for chunk in chunks:
+            ctype = int(chunk.get("type", -1))
+            if ctype == 64:
+                idata_count += 1
+                continue
+            if ctype == 1:
+                tag = chunk.get("initiate_tag")
+                if state["seen_data"] and tag is not None and tag not in state["init_tags"]:
+                    state["generation"] += 1
+                    state["seen_data"] = False
+                    state["init_seen"] = False
+                    state["init_ack_seen"] = False
+                    state["init_tags"] = set()
+                state["init_seen"] = True
+                if tag is not None:
+                    state["init_tags"].add(tag)
+            elif ctype == 2:
+                state["init_ack_seen"] = True
+
+        association_key = (pair, int(state["generation"]))
+        association = associations.setdefault(association_key, {
+            "association_id": f"sctp-association-{len(associations) + 1}",
+            "handshake_observed": False,
+            "data_chunks": [],
+            "incomplete": [],
+            "duplicate_tsn_count": 0,
+            "conflicting_tsn_count": 0,
+            "complete_user_message_count": 0,
+            "diameter_user_message_count": 0,
+            "decoded_diameter_count": 0,
+            "captured_data_bytes": 0,
+            "resource_limited": False,
+        })
+        association["handshake_observed"] = bool(state["init_seen"] and state["init_ack_seen"])
+
+        for chunk in chunks:
+            ctype = int(chunk.get("type", -1))
+            if ctype == 64:
+                association["incomplete"].append({
+                    "status": "unsupported_idata",
+                    "reason": "SCTP I-DATA (RFC 8260) interleaving is not implemented in this slice.",
+                    "frame_indices": [int(packet.index)],
+                })
+                continue
+            if ctype != 0 or chunk.get("status") == "malformed":
+                continue
+            data = chunk.get("user_data")
+            if not isinstance(data, bytes):
+                continue
+            state["seen_data"] = True
+            association["captured_data_bytes"] += len(data)
+            if len(association["data_chunks"]) >= _MAX_SCTP_CHUNKS_PER_ASSOC:
+                association["resource_limited"] = True
+                continue
+            if association["captured_data_bytes"] > _MAX_SCTP_ASSOC_BYTES:
+                association["resource_limited"] = True
+                continue
+            association["data_chunks"].append({
+                "tsn": int(chunk.get("tsn", 0)) & 0xFFFFFFFF,
+                "stream_id": int(chunk.get("stream_id", 0)),
+                "stream_sequence": int(chunk.get("stream_sequence", 0)),
+                "ppid": int(chunk.get("ppid", 0)),
+                "beginning": bool(chunk.get("beginning")),
+                "ending": bool(chunk.get("ending")),
+                "unordered": bool(chunk.get("unordered")),
+                "data": data,
+                "frame": int(packet.index),
+                "timestamp": float(packet.timestamp),
+                "src": src, "dst": dst,
+                "verification_tag": int(sctp.get("verification_tag", 0)),
+            })
+
+    diameter_messages: list[dict[str, Any]] = []
+    association_summaries: list[dict[str, Any]] = []
+    incomplete_messages: list[dict[str, Any]] = []
+    total_duplicates = 0
+    total_conflicts = 0
+    total_complete_user_messages = 0
+    total_diameter_user_messages = 0
+
+    for association_key, association in associations.items():
+        chunks = association["data_chunks"]
+        direction_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+        for item in chunks:
+            direction_groups[(item["src"], item["dst"], item["verification_tag"])].append(item)
+
+        for direction_key, direction_chunks in direction_groups.items():
+            by_tsn: dict[int, dict[str, Any]] = {}
+            direction_conflict = False
+            for item in direction_chunks:
+                tsn = item["tsn"]
+                existing = by_tsn.get(tsn)
+                if existing is None:
+                    by_tsn[tsn] = {**item, "frame_indices": [item["frame"]]}
+                    continue
+                same = (
+                    existing["data"] == item["data"]
+                    and existing["stream_id"] == item["stream_id"]
+                    and existing["stream_sequence"] == item["stream_sequence"]
+                    and existing["ppid"] == item["ppid"]
+                    and existing["beginning"] == item["beginning"]
+                    and existing["ending"] == item["ending"]
+                    and existing["unordered"] == item["unordered"]
+                )
+                if same:
+                    association["duplicate_tsn_count"] += 1
+                    existing["frame_indices"].append(item["frame"])
+                else:
+                    association["conflicting_tsn_count"] += 1
+                    direction_conflict = True
+
+            if direction_conflict:
+                association["incomplete"].append({
+                    "status": "conflicting_tsn",
+                    "reason": "The same SCTP TSN was observed with different DATA metadata or bytes; this direction was not decoded.",
+                    "frame_indices": sorted({
+                        int(item["frame"]) for item in direction_chunks
+                    })[:64],
+                })
+                continue
+
+            unique_chunks = list(by_tsn.values())
+            if not unique_chunks:
+                continue
+            anchor_tsn = unique_chunks[0]["tsn"]
+            unique_chunks.sort(key=lambda item: _sctp_serial_offset(item["tsn"], anchor_tsn))
+            previous_offset = None
+            active: dict[tuple[Any, ...], dict[str, Any]] = {}
+
+            def flush_active(reason: str) -> None:
+                for active_item in list(active.values()):
+                    association["incomplete"].append({
+                        "status": "incomplete_user_message",
+                        "reason": reason,
+                        "stream_id": active_item["stream_id"],
+                        "stream_sequence": active_item["stream_sequence"],
+                        "ppid": active_item["ppid"],
+                        "frame_indices": sorted(active_item["frames"])[:64],
+                    })
+                active.clear()
+
+            for item in unique_chunks:
+                offset = _sctp_serial_offset(item["tsn"], anchor_tsn)
+                if previous_offset is not None and offset != previous_offset + 1:
+                    flush_active("A TSN gap was observed while a DATA user message was open; the missing chunk was not synthesized.")
+                previous_offset = offset
+
+                message_key = (
+                    item["stream_id"],
+                    item["unordered"],
+                    0 if item["unordered"] else item["stream_sequence"],
+                    item["ppid"],
+                )
+                if item["beginning"]:
+                    if message_key in active:
+                        prior = active.pop(message_key)
+                        association["incomplete"].append({
+                            "status": "ambiguous_interleaving",
+                            "reason": "A second B(beginning) chunk arrived before the previous message on this stream was completed.",
+                            "stream_id": prior["stream_id"],
+                            "stream_sequence": prior["stream_sequence"],
+                            "ppid": prior["ppid"],
+                            "frame_indices": sorted(prior["frames"])[:64],
+                        })
+                    active[message_key] = {
+                        "chunks": [item],
+                        "frames": set(item["frame_indices"]),
+                        "stream_id": item["stream_id"],
+                        "stream_sequence": item["stream_sequence"],
+                        "ppid": item["ppid"],
+                        "unordered": item["unordered"],
+                        "src": item["src"], "dst": item["dst"],
+                        "first_timestamp": item["timestamp"],
+                        "tsn_start": item["tsn"], "tsn_end": item["tsn"],
+                    }
+                    if item["ending"]:
+                        complete = active.pop(message_key)
+                        _complete_sctp_user_message(association, complete, diameter_messages)
+                    continue
+
+                active_item = active.get(message_key)
+                if active_item is None:
+                    association["incomplete"].append({
+                        "status": "orphan_fragment",
+                        "reason": "A DATA fragment without a captured B(beginning) chunk was observed.",
+                        "stream_id": item["stream_id"],
+                        "stream_sequence": item["stream_sequence"],
+                        "ppid": item["ppid"],
+                        "frame_indices": sorted(item["frame_indices"])[:64],
+                    })
+                    continue
+                active_item["chunks"].append(item)
+                active_item["frames"].update(item["frame_indices"])
+                active_item["tsn_end"] = item["tsn"]
+                if sum(len(part["data"]) for part in active_item["chunks"]) > _MAX_SCTP_USER_MESSAGE_BYTES:
+                    association["incomplete"].append({
+                        "status": "resource_limit",
+                        "reason": "SCTP user message exceeds the 2 MiB reassembly limit.",
+                        "stream_id": active_item["stream_id"],
+                        "stream_sequence": active_item["stream_sequence"],
+                        "ppid": active_item["ppid"],
+                        "frame_indices": sorted(active_item["frames"])[:64],
+                    })
+                    active.pop(message_key, None)
+                    continue
+                if item["ending"]:
+                    complete = active.pop(message_key)
+                    _complete_sctp_user_message(association, complete, diameter_messages)
+
+            flush_active("Capture ended before an E(ending) DATA chunk was observed.")
+
+        if association["resource_limited"]:
+            association["incomplete"].append({
+                "status": "resource_limit",
+                "reason": "SCTP association exceeded the configured capture-wide chunk or byte budget.",
+                "frame_indices": sorted({int(item["frame"]) for item in chunks})[:64],
+            })
+
+        total_duplicates += association["duplicate_tsn_count"]
+        total_conflicts += association["conflicting_tsn_count"]
+        total_complete_user_messages += association["complete_user_message_count"]
+        total_diameter_user_messages += association["diameter_user_message_count"]
+        incomplete_messages.extend(association["incomplete"])
+        association_summaries.append({
+            "association_id": association["association_id"],
+            "handshake_observed": association["handshake_observed"],
+            "association_context": "complete_handshake_observed" if association["handshake_observed"] else "mid_capture_or_incomplete",
+            "data_chunk_count": len(chunks),
+            "captured_data_bytes": association["captured_data_bytes"],
+            "complete_user_message_count": association["complete_user_message_count"],
+            "diameter_user_message_count": association["diameter_user_message_count"],
+            "decoded_diameter_message_count": association["decoded_diameter_count"],
+            "duplicate_tsn_count": association["duplicate_tsn_count"],
+            "conflicting_tsn_count": association["conflicting_tsn_count"],
+            "resource_limited": association["resource_limited"],
+            "incomplete_count": len(association["incomplete"]),
+        })
+
+    return {
+        "association_count": len(associations),
+        "associations": association_summaries[:200],
+        "complete_user_message_count": total_complete_user_messages,
+        "diameter_user_message_count": total_diameter_user_messages,
+        "decoded_diameter_message_count": len(diameter_messages),
+        "duplicate_tsn_count": total_duplicates,
+        "conflicting_tsn_count": total_conflicts,
+        "unsupported_idata_chunk_count": idata_count,
+        "incomplete_messages": incomplete_messages[:500],
+        "messages": diameter_messages[:4000],
+    }
+
+
+def _complete_sctp_user_message(
+    association: dict[str, Any],
+    message: dict[str, Any],
+    diameter_messages: list[dict[str, Any]],
+) -> None:
+    association["complete_user_message_count"] += 1
+    payload = b"".join(item["data"] for item in message["chunks"])
+    if message["ppid"] != _SCTP_DIAMETER_PPID:
+        return
+    association["diameter_user_message_count"] += 1
+    if not payload or len(payload) > _MAX_SCTP_USER_MESSAGE_BYTES:
+        association["incomplete"].append({
+            "status": "resource_limit_or_empty",
+            "reason": "Diameter PPID user message is empty or exceeds the configured 2 MiB limit.",
+            "frame_indices": sorted(message["frames"])[:64],
+        })
+        return
+    extracted = parse_diameter_messages(payload)
+    if extracted["message_count"] == 0:
+        association["incomplete"].append({
+            "status": "invalid_diameter_user_message",
+            "reason": extracted["error"] or "No complete Diameter message was found in the SCTP user message.",
+            "frame_indices": sorted(message["frames"])[:64],
+        })
+        return
+    association["decoded_diameter_count"] += extracted["message_count"]
+    first = message["chunks"][0]
+    for entry in extracted["messages"]:
+        diameter_messages.append({
+            "frame": min(message["frames"]),
+            "timestamp": message["first_timestamp"],
+            "src_ip": message["src"][0],
+            "dst_ip": message["dst"][0],
+            "src_port": message["src"][1],
+            "dst_port": message["dst"][1],
+            "diameter": entry["message"],
+            "sctp_message": {
+                "stream_id": message["stream_id"],
+                "stream_sequence": message["stream_sequence"],
+                "unordered": message["unordered"],
+                "ppid": message["ppid"],
+                "tsn_start": message["tsn_start"],
+                "tsn_end": message["tsn_end"],
+                "frame_indices": sorted(message["frames"])[:64],
+                "message_offset": entry["offset"],
+                "reassembled": len(message["chunks"]) > 1,
+                "association_context": "candidate",
+            },
+        })
+
 
 
 def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
