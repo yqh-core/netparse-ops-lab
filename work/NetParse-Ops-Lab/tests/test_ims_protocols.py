@@ -1539,3 +1539,29 @@ def test_required_100rel_without_matching_prack_is_reported_not_treated_as_media
     assert communication["sdp"]["revision_count"] == 0
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert "IMS_CALL_SETUP_REJECTED" not in diagnostics
+
+
+def test_100rel_require_comma_list_and_invalid_rseq_are_explicit():
+    call_id = "reliable-183-invalid-rseq"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_header = "To: <sip:callee@example.invalid>;tag=callee"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invalid-rseq",
+        from_header, "To: <sip:callee@example.invalid>",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    reliable_progress = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-invalid-rseq",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: timer, 100rel", "RSeq: not-a-number",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_progress),
+    ]))
+    communication = report["communication_analysis"]
+    dialog = communication["calls"]["groups"][0]["dialogs"][0]
+    assert dialog["reliable_provisional_responses"][0]["state"] == "rseq_missing_or_invalid"
+    diagnostics = {item["code"] for item in communication["diagnostics"]}
+    assert "IMS_CALL_100REL_RSEQ_INVALID" in diagnostics
+    assert "IMS_CALL_PRACK_NOT_OBSERVED" not in diagnostics
