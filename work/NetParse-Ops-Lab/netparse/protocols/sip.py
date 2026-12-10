@@ -91,7 +91,7 @@ def _parse_delta_seconds(value: str | None) -> int | None:
 def _session_expires_refresher(value: str | None) -> str | None:
     if not value:
         return None
-    match = re.search(r"(?:^|;)\\s*refresher\\s*=\\s*(uac|uas)(?:\\s*;|\\s*$)", value, re.IGNORECASE)
+    match = re.search(r"(?:^|;)\s*refresher\s*=\s*(uac|uas)(?:\s*;|\s*$)", value, re.IGNORECASE)
     return match.group(1).lower() if match else None
 
 
