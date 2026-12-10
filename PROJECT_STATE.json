@@ -399,7 +399,7 @@
       "DISPATCH-IMS-02": "READY — D1 mature decoder/workflow comparison POC; TShark structured-output parity, sngrep SIP ladder, HOMER/VoIPmonitor media-QoS workflow, license/deployment review and normalized data-contract freeze."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md",
-    "latest_sync_commit": "d04967acb4537634bfe6e92ddc18fb155141ae01",
+    "latest_sync_commit": "8923d14377446f42c456d0d0f63291c2c791da80",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -617,15 +617,12 @@
       ]
     },
     "latest_pr": {
-      "number": 19,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/19",
-      "head": "ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9",
+      "number": 22,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/22",
+      "head": "3a025c8e1144c2ac8da4b83eabaf4ffd60e04a45",
       "base": "main",
-      "status": "MERGED at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d",
-      "parser_run_id": 47076242607,
-      "parser_conclusion": "success",
-      "integrity_run_id": 47076243527,
-      "integrity_conclusion": "success"
+      "status": "OPEN / NOT MERGED / Project Integrity queued",
+      "project_integrity_run_id": 48461967580
     },
     "tcp_packet_detail_2026_12_01": {
       "status": "MERGED",
@@ -977,7 +974,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-03 PR #19 accepted and merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d. Exact head ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9 passed Parser CI 47076242607 and Project Integrity 47076243527; Python 3.10–3.13 each 204 passed / 2 skipped. Main post-merge Integrity 47077318681 passed; main Parser CI 47077318535 had four Python matrix jobs passed and benchmark job in progress at state sync. 100 MiB SHA f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0, 82,578 packets, 66 sessions. Same-run A/B: baseline RSS 855,298,048 B / 17.634915 s / report 97,978,387 B; PR RSS 835,397,632 B / 17.597151 s / report 98,008,562 B; RSS -2.3267%, elapsed -0.2141%, report delta +30,175 B exactly equals session_json_bytes delta. All old packet/session/TCP/findings/stream/correlation/report components parity true except additive session_json_bytes and denominator-derived field_tree_share ratio; lifecycle count deterministic. Counts: 64 no_close_control_observed, 1 half_close_observed, 1 reset_observed. 100 MiB paging/export: analysis 18.633113 s; first response 17,613,069 B/200 rows; SQLite 136,224,768 B; peak RSS 599,617,536 B; median page 5.066 ms; full JSON 98,009,006 B / 1,481 chunks / 1.506907 s; JSON valid. Final 64k interval: list reverse Full/Diagnostics 0.772911/0.679563 s vs SortedContainers 0.586034/0.443399 s; random list 0.926142/0.757942 s vs candidate 1.028665/0.885076 s; retain list. TShark unavailable on the 100 MiB runner, so no large-capture TShark parity claim. Remaining work is cleanup/fault-injection/slow-consumer/soak.",
+    "latest_session_result": "2026-12-10: D0 field PCAP review documented in PR #22 (open, not merged). Eight documentation/state files are on docs/ims-capture-evidence-2026-12-10 at head pending Actions. Project Integrity check 48461967580 was queued at last readback; no CI pass is claimed. Original PCAP excluded because it contains SIP Digest material and cleartext SNMP community.",
     "last_merged_pr": {
       "number": 19,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/19",
@@ -1176,6 +1173,16 @@
         "sorted_random_diagnostics_seconds": 0.885076,
         "decision": "Retain built-in list; SortedContainers wins reverse-disjoint but is slower on random-shuffle."
       }
+    },
+    "pending_documentation_pr": {
+      "number": 22,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/22",
+      "branch": "docs/ims-capture-evidence-2026-12-10",
+      "head_before_state_update": "3a025c8e1144c2ac8da4b83eabaf4ffd60e04a45",
+      "status": "OPEN / NOT MERGED",
+      "project_integrity_check_run_id": 48461967580,
+      "last_observed_check_status": "queued",
+      "ci_pass_claimed": false
     }
   },
   "project_controls": {
@@ -1217,7 +1224,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "TCP only; PR #19 merged at 15bf2d5dce454aa7eb2d5ccc37dee1af93201f6d; offline EOF/FIN/RST metadata and TShark timeout accepted; main post-merge Parser CI 47077318535 and Integrity 47077318681 passed; remaining TCP lifecycle cleanup/fault-injection/slow-consumer/soak; no WSL, no 500 MiB.",
+    "last_session_scope": "2026-12-10: wired dispatch IMS D0 field-capture review; PR #22 open and awaiting Project Integrity; next work package DISPATCH-IMS-02 / D1 mature decoder comparison. No raw capture committed; no SIP/SDP/RTP/RTCP/Diameter parser implementation claimed.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1227,7 +1234,7 @@
       "integrity_run_id": 46909791607,
       "integrity_conclusion": "success"
     },
-    "current_work_package": "TCP-LIFECYCLE-01",
+    "current_work_package": "DISPATCH-IMS-02",
     "current_pr16": {
       "number": 16,
       "status": "MERGED",
