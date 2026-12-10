@@ -1000,7 +1000,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "via_branch": message.get("via_branch"),
                 "via_sent_by": message.get("via_sent_by"),
                 "transaction_key": transaction_key(message),
+                "origin_username": sdp.get("origin_username"),
+                "origin_session_id": sdp.get("origin_session_id"),
                 "origin_version": sdp.get("origin_version"),
+                "origin_network_type": sdp.get("origin_network_type"),
+                "origin_address_type": sdp.get("origin_address_type"),
+                "origin_address": sdp.get("origin_address"),
                 "status": sdp.get("status"),
                 "media": sdp.get("media", []),
             })
@@ -1124,7 +1129,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "offer_timestamp": offer_message["timestamp"],
                     "effective_from": answer_message["timestamp"],
                     "answer_status_code": answer_message.get("status_code"),
+                    "offer_origin_session_id": offer_sdp.get("origin_session_id"),
                     "offer_origin_version": offer_sdp.get("origin_version"),
+                    "answer_origin_session_id": answer_sdp.get("origin_session_id"),
                     "answer_origin_version": answer_sdp.get("origin_version"),
                     "status": "complete" if offer_sdp.get("status") == "ok" and answer_sdp.get("status") == "ok" else "partial",
                     "media_contract_count": 0,
@@ -1232,6 +1239,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         "effective_until": None,
                         "media_index": media_index,
                         "mid": answer_mid or offer_mid,
+                        "offer_origin_session_id": offer_sdp.get("origin_session_id"),
+                        "offer_origin_version": offer_sdp.get("origin_version"),
+                        "answer_origin_session_id": answer_sdp.get("origin_session_id"),
+                        "answer_origin_version": answer_sdp.get("origin_version"),
                         "media": answer_section.get("media") or offer_section.get("media"),
                         "protocol": answer_section.get("protocol") or offer_section.get("protocol"),
                         "active": bool(answer_section.get("active", answer_port not in (None, 0))),
@@ -2325,7 +2336,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "caveats": ["Absence of BYE in a bounded capture does not prove that the live call was not released."],
             })
 
-    active_media = [section for section in media_sections if section.get("rtp_endpoint")]
+    active_media = [
+        contract for contract in effective_contracts_at(
+            max((packet.timestamp for packet in packets), default=0.0)
+        )
+        if contract.get("rtp_endpoints")
+    ]
     if active_media and confirmed_rtp == 0:
         communication_diagnostics.append({
             "severity": "warning", "code": "IMS_MEDIA_RTP_NOT_OBSERVED",
@@ -2348,7 +2364,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "standard": "RFC 3550; RFC 3264",
                 "evidence": [item["frame"] for item in rtp_candidates
                     if (item.get("application") or {}).get("media_match", {}).get("call_id") == media_key[0]
-                    and (item.get("application") or {}).get("media_match", {}).get("media_index") == media_key[1]][:64],
+                    and (item.get("application") or {}).get("media_match", {}).get("negotiation_id") == media_key[1]
+                    and (item.get("application") or {}).get("media_match", {}).get("media_index") == media_key[2]][:64],
                 "caveats": ["This is a capture-direction observation, not proof of one-way audio at the endpoints."],
             })
 
