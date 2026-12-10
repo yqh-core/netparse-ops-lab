@@ -1503,7 +1503,7 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: PR #36 merged to main at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact PR HEAD passed Python 3.10–3.13, strict TShark 5.0.0 selected-field oracle, full TCP benchmark and Project Integrity; post-merge main Parser CI and Project Integrity passed. PR #38 carries current-main global docs, capture-quality workflow, D1-B semantics research and proposed ADR-36. This session re-audited upstream releases and corrected tool version/role evidence: HOMER 11.0.369 official published workflow; sngrep 1.10.0 package/source version distinguished from GitHub Release page (1.9.0); SIPp 3.8.0 official; VoIPmonitor 2026.11.0. Added the correct D1-B same-corpus method by tool role. D1-A remains blocked because no authorized IMS field PCAP is available; only model-generated generic TCP/DNS PCAP was found and not used. D1-B source audit is complete but runtime same-corpus comparison remains OPEN; D1-C ADR remains PROPOSED; production decoder NOT_SELECTED.",
+    "current_session_result": "2026-12-10: PR #36 merged to main at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact PR HEAD passed Python 3.10–3.13, strict TShark 5.0.0 selected-field oracle, full TCP benchmark and Project Integrity; post-merge main Parser CI and Project Integrity passed. PR #38 carries current-main global docs, capture-quality workflow, D1-B semantics research and proposed ADR-36. This session re-audited upstream releases and corrected tool version/role evidence: HOMER 11.0.369 official published workflow; sngrep 1.10.0 package/source version distinguished from GitHub Release page (1.9.0); SIPp 3.8.0 official; VoIPmonitor 2026.11.0. Added the correct D1-B same-corpus method by tool role. D1-A remains blocked because no authorized IMS field PCAP is available; only model-generated generic TCP/DNS PCAP was found and not used. D1-B source audit is complete but runtime same-corpus comparison remains OPEN; D1-C ADR remains PROPOSED; production decoder NOT_SELECTED. Final release-page verification confirmed sngrep v1.10.0 is an official GitHub Release (2026-11-25, commit 3b5a62b); upstream LICENSE is GPLv3. The previous note that GitHub Releases still showed 1.9.0 was a stale search-cache error and has been removed.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 38,
@@ -1530,10 +1530,10 @@
     },
     "mature_tool_semantics": {
       "path": "docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md",
-      "status": "source/version/license/workflow audit corrected; same-corpus runtime comparison OPEN",
+      "status": "source/version/license/workflow audit corrected and re-verified; same-corpus runtime comparison OPEN",
       "versions": {
         "tshark": "5.0.0 fixed CI oracle",
-        "sngrep": "1.10.0 upstream/package version evidence (Homebrew stable formula + Yocto update); GitHub Releases page still displays 1.9.0 as latest release",
+        "sngrep": "v1.10.0 official GitHub Release, published 2026-11-25; tag commit 3b5a62b27b1851784a9bd8d358828164f46d1793; upstream LICENSE GPLv3",
         "homer": "11.0.369 official Build-n-Release workflow #137 published/success 2026-10-25; 11.0.371 third-party pre-release signal not treated as stable",
         "voipmonitor_sniffer": "2026.11.0, official changelog 2026-11-06",
         "sipp": "v3.8.0 official release 2026-10-13"
