@@ -113,6 +113,7 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
     packet_by_index = {int(packet.index): packet for packet in packets}
     messages: list[dict[str, Any]] = []
     incomplete_streams: list[dict[str, Any]] = []
+    direction_summaries: list[dict[str, Any]] = []
     candidate_connections = 0
     encrypted_connections = 0
 
@@ -153,9 +154,13 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
         for packet in tcp_packets:
             tcp = packet.tcp or {}
             payload = bytes(getattr(packet, "payload_bytes", b"") or b"")
-            if not payload:
-                continue
-            by_direction[(str(packet.ip.get("src")), int(tcp.get("src_port", 0)))].append(packet)
+            flags = list(tcp.get("flags") or [])
+            # Retain the initial SYN metadata even though the reassembler itself
+            # consumes payload-bearing segments only. This anchors offsets to ISN+1
+            # when the handshake is visible instead of always falling back to the
+            # first observed payload byte.
+            if payload or "SYN" in flags:
+                by_direction[(str(packet.ip.get("src")), int(tcp.get("src_port", 0)))].append(packet)
 
         for (src_ip, src_port), direction_packets in by_direction.items():
             direction_packets.sort(key=lambda packet: (packet.timestamp, packet.index))
@@ -186,6 +191,16 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
             reconstructed = analyze_direction(
                 f"{src_ip}:{src_port}", segments, isn, include_reassembled_data=True,
             )
+            direction_summaries.append({
+                "session_id": session.get("id"),
+                "direction": f"{src_ip}:{src_port}",
+                "isn_known": reconstructed.get("isn_known"),
+                "base_method": reconstructed.get("base_method"),
+                "payload_bytes": direction_bytes,
+                "contiguous_run_count": len(reconstructed.get("reassembled", [])),
+                "gap_bytes": reconstructed.get("gap_bytes_total", 0),
+                "conflicting_bytes": reconstructed.get("conflicting_bytes", 0),
+            })
             if reconstructed.get("conflicting_bytes", 0):
                 incomplete_streams.append({
                     "session_id": session.get("id"), "direction": f"{src_ip}:{src_port}",
@@ -250,6 +265,7 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
     return {
         "status": "analyzed", "candidate_connection_count": candidate_connections,
         "message_count": len(messages), "incomplete_streams": incomplete_streams[:200],
+        "directions": direction_summaries[:200],
         "encrypted_connection_count": encrypted_connections, "messages": messages,
         "limits": {
             "per_direction_bytes": _MAX_SIP_TCP_DIRECTION_BYTES,
