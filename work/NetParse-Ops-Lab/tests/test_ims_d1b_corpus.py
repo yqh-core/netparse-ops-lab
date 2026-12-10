@@ -142,8 +142,38 @@ def test_combined_d1b_corpus_can_be_analyzed_as_one_timeline():
     captures, manifest = build_corpus()
     combined = captures[manifest["combined"]["filename"]]
     report = analyze_capture(combined, filename=manifest["combined"]["filename"])
+    communication = report["communication_analysis"]
 
     assert report["packet_count"] == manifest["combined"]["frame_count"]
     assert report["protocol_counts"]["SIP"] >= 30
-    assert report["communication_analysis"]["registration"]["successful_groups"] >= 1
-    assert len(report["communication_analysis"]["calls"]["groups"]) >= 4
+    assert communication["registration"]["successful_groups"] >= 1
+    assert len(communication["calls"]["groups"]) >= 4
+
+    # The first call releases its early-media contracts at BYE/200 (frame 14).
+    # The later call deliberately reuses the same RTP/RTCP tuples. A released
+    # contract must no longer make those later media packets ambiguous.
+    old_contracts = [
+        item for item in communication["sdp"]["effective_media_contracts"]
+        if item["call_id"] == "d1b-early-media@example.invalid"
+    ]
+    new_contracts = [
+        item for item in communication["sdp"]["effective_media_contracts"]
+        if item["call_id"] == "d1b-media@example.invalid"
+    ]
+    assert len(old_contracts) == 2
+    assert all(item["release_frame"] == 14 for item in old_contracts)
+    assert all(item["release_response_code"] == 200 for item in old_contracts)
+    assert all(item["effective_until"] == report["packets"][13]["timestamp"] for item in old_contracts)
+    assert len(new_contracts) == 2
+    assert all(item["release_frame"] == 37 for item in new_contracts)
+
+    for frame in (30, 31, 32, 33):
+        packet = report["packets"][frame - 1]
+        app = packet["application"]
+        assert app["rtp_confirmed_by_sdp"] is True
+        assert app["media_match"]["call_id"] == "d1b-media@example.invalid"
+    for frame in (34, 35):
+        packet = report["packets"][frame - 1]
+        app = packet["application"]
+        assert app["rtcp_confirmed_by_sdp"] is True
+        assert app["media_match"]["call_id"] == "d1b-media@example.invalid"
