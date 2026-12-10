@@ -8,8 +8,8 @@ MAX_AVP_NESTING = 8
 
 _BASE_COMMANDS = {
     257: "CER/CEA", 258: "RAR/RAA", 271: "ACR/ACA",
-    274: "ASR/ASA", 275: "STR/STA", 276: "AAR/AAA",
-    280: "DWR/DWA", 282: "DPR/DPA", 300: "DER/DEA",
+    265: "AAR/AAA", 274: "ASR/ASA", 275: "STR/STA",
+    280: "DWR/DWA", 282: "DPR/DPA",
 }
 _CX_COMMANDS = {
     300: "UAR/UAA", 301: "SAR/SAA", 302: "LIR/LIA", 303: "MAR/MAA",
@@ -43,7 +43,7 @@ _AVP_NAMES = {
     612: "SIP-User-Data-Contents", 613: "SIP-User-Data-Already-Available",
     614: "SIP-Method", 615: "SIP-Number-Auth-Items", 616: "SIP-Authentication-Scheme",
     617: "SIP-Item-Number", 618: "Server-Assignment-Type",
-    619: "Deregistration-Reason", 620: " Reason-Code", 621: "Reason-Info",
+    619: "Deregistration-Reason", 620: "Reason-Code", 621: "Reason-Info",
     622: "Charging-Information", 623: "Primary-Event-Charging-Function-Name",
     624: "Secondary-Event-Charging-Function-Name", 625: "Primary-Charging-Collection-Function-Name",
     626: "Secondary-Charging-Collection-Function-Name", 627: "User-Authorization-Type",
