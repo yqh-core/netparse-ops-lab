@@ -4,6 +4,9 @@ from collections import Counter, defaultdict
 from statistics import median
 from typing import Any
 
+from .protocols.sip import extract_sip_stream_messages, parse_sip_datagram
+from .stream import analyze_direction
+
 
 def _packet_application(packet) -> dict[str, Any] | None:
     value = getattr(packet, "application", None)
@@ -79,6 +82,183 @@ def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, An
     return _dialog_state(messages)
 
 
+
+
+_SIP_TCP_PORTS = {5060, 5062, 5070, 5080, 5160}
+_MAX_SIP_TCP_DIRECTION_BYTES = 4 * 1024 * 1024
+_SIP_METHOD_PREFIXES = (
+    b"INVITE ", b"ACK ", b"BYE ", b"CANCEL ", b"OPTIONS ", b"REGISTER ",
+    b"PRACK ", b"SUBSCRIBE ", b"NOTIFY ", b"PUBLISH ", b"INFO ",
+    b"UPDATE ", b"REFER ", b"MESSAGE ", b"SIP/2.0 ",
+)
+
+
+def _looks_like_sip_start(data: bytes) -> bool:
+    line = data.split(b"\\n", 1)[0].strip(b"\\r")
+    if line.startswith(b"SIP/2.0 "):
+        return True
+    parts = line.split()
+    return len(parts) == 3 and parts[2] == b"SIP/2.0" and parts[0].isalpha()
+
+
+def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]], tcp_mode: str) -> dict[str, Any]:
+    """Extract SIP from bounded, contiguous TCP runs; never expose stream bytes."""
+    if tcp_mode != "full":
+        return {
+            "status": "not_analyzed", "reason": "TCP diagnostics-only mode does not retain payload bytes.",
+            "candidate_connection_count": 0, "message_count": 0, "incomplete_streams": [],
+            "encrypted_connection_count": 0, "messages": [],
+        }
+
+    packet_by_index = {int(packet.index): packet for packet in packets}
+    messages: list[dict[str, Any]] = []
+    incomplete_streams: list[dict[str, Any]] = []
+    candidate_connections = 0
+    encrypted_connections = 0
+
+    for session in sessions or []:
+        packet_ids = [int(item.get("packet_index")) for item in session.get("packet_signatures", [])
+                      if item.get("packet_index") is not None]
+        flow_packets = [packet_by_index[index] for index in packet_ids if index in packet_by_index]
+        tcp_packets = [packet for packet in flow_packets if getattr(packet, "tcp", None) and getattr(packet, "ip", None)]
+        if not tcp_packets:
+            continue
+        ports = {
+            int(port)
+            for packet in tcp_packets
+            for port in ((packet.tcp or {}).get("src_port"), (packet.tcp or {}).get("dst_port"))
+            if port is not None
+        }
+        has_sip_signature = any(
+            _looks_like_sip_start(bytes(getattr(packet, "payload_bytes", b"") or b""))
+            for packet in tcp_packets
+        )
+        if 5061 in ports and not has_sip_signature:
+            encrypted_connections += 1
+            continue
+        if not has_sip_signature and not (ports & _SIP_TCP_PORTS):
+            continue
+
+        candidate_connections += 1
+        captured_bytes = sum(len(bytes(getattr(packet, "payload_bytes", b"") or b"")) for packet in tcp_packets)
+        if captured_bytes > _MAX_SIP_TCP_DIRECTION_BYTES * 2:
+            incomplete_streams.append({
+                "session_id": session.get("id"), "status": "resource_limit",
+                "reason": "TCP signaling candidate exceeded the 8 MiB per-connection SIP extraction budget.",
+                "frame_indices": [packet.index for packet in tcp_packets[:64]],
+            })
+            continue
+
+        by_direction: dict[tuple[str, int], list[Any]] = defaultdict(list)
+        for packet in tcp_packets:
+            tcp = packet.tcp or {}
+            payload = bytes(getattr(packet, "payload_bytes", b"") or b"")
+            if not payload:
+                continue
+            by_direction[(str(packet.ip.get("src")), int(tcp.get("src_port", 0)))].append(packet)
+
+        for (src_ip, src_port), direction_packets in by_direction.items():
+            direction_packets.sort(key=lambda packet: (packet.timestamp, packet.index))
+            direction_bytes = sum(len(bytes(getattr(packet, "payload_bytes", b"") or b"")) for packet in direction_packets)
+            if direction_bytes > _MAX_SIP_TCP_DIRECTION_BYTES:
+                incomplete_streams.append({
+                    "session_id": session.get("id"), "direction": f"{src_ip}:{src_port}",
+                    "status": "resource_limit", "reason": "TCP signaling direction exceeded the 4 MiB extraction budget.",
+                    "frame_indices": [packet.index for packet in direction_packets[:64]],
+                })
+                continue
+
+            segments = []
+            isn = None
+            for packet in direction_packets:
+                tcp = packet.tcp or {}
+                flags = list(tcp.get("flags") or [])
+                if "SYN" in flags and "ACK" not in flags and isn is None:
+                    isn = int(tcp.get("seq", 0))
+                payload = bytes(getattr(packet, "payload_bytes", b"") or b"")
+                segments.append({
+                    "seq": int(tcp.get("seq", 0)), "index": int(packet.index),
+                    "timestamp": float(packet.timestamp), "flags": flags, "data": payload,
+                })
+            if not segments:
+                continue
+
+            reconstructed = analyze_direction(
+                f"{src_ip}:{src_port}", segments, isn, include_reassembled_data=True,
+            )
+            if reconstructed.get("conflicting_bytes", 0):
+                incomplete_streams.append({
+                    "session_id": session.get("id"), "direction": f"{src_ip}:{src_port}",
+                    "status": "overlap_conflict",
+                    "reason": "Conflicting TCP retransmission bytes were observed; SIP messages from this direction were not trusted.",
+                    "frame_indices": list(dict.fromkeys(
+                        packet_id for overlap in reconstructed.get("overlaps", [])
+                        if overlap.get("conflicting") for packet_id in overlap.get("packet_indices", [])
+                    ))[:64],
+                })
+                continue
+
+            direction_segments = reconstructed.get("segments", [])
+            for run in reconstructed.get("reassembled", []):
+                run_data = run.get("data", b"")
+                if not run_data or not _looks_like_sip_start(run_data):
+                    continue
+                extracted = extract_sip_stream_messages(
+                    run_data, max_message_bytes=_MAX_SIP_TCP_DIRECTION_BYTES,
+                )
+                message_offset = 0
+                for wire_message in extracted.get("messages", []):
+                    start = message_offset
+                    end = start + len(wire_message)
+                    absolute_start = int(run["offset"]) + start
+                    absolute_end = int(run["offset"]) + end
+                    frame_indices = sorted({
+                        int(segment["packet_index"])
+                        for segment in direction_segments
+                        if int(segment["offset"]) < absolute_end
+                        and int(segment["offset"]) + int(segment["length"]) > absolute_start
+                    })
+                    if not frame_indices:
+                        frame_indices = list(run.get("packet_indices", []))
+                    parsed = parse_sip_datagram(wire_message)
+                    if parsed and parsed.get("status") in {"ok", "partial"}:
+                        evidence_packets = [packet_by_index[index] for index in frame_indices if index in packet_by_index]
+                        message = dict(parsed)
+                        message.update({
+                            "frame": min(frame_indices) if frame_indices else min(run.get("packet_indices", [0])),
+                            "frame_indices": frame_indices[:64],
+                            "timestamp": min((float(packet.timestamp) for packet in evidence_packets), default=0.0),
+                            "src_ip": src_ip,
+                            "dst_ip": str(evidence_packets[0].ip.get("dst")) if evidence_packets and evidence_packets[0].ip else None,
+                            "transport": "TCP",
+                            "stream_session_id": session.get("id"),
+                        })
+                        messages.append(message)
+                    message_offset = end
+
+                remainder = extracted.get("remainder", b"")
+                if remainder or extracted.get("error"):
+                    incomplete_streams.append({
+                        "session_id": session.get("id"), "direction": f"{src_ip}:{src_port}",
+                        "status": "incomplete_message",
+                        "reason": extracted.get("error") or "Capture ended with an incomplete SIP message; the declared Content-Length was not fully observed.",
+                        "frame_indices": list(run.get("packet_indices", []))[:64],
+                        "remainder_bytes": len(remainder),
+                    })
+
+    messages.sort(key=lambda item: (item.get("timestamp", 0.0), item.get("frame", 0)))
+    return {
+        "status": "analyzed", "candidate_connection_count": candidate_connections,
+        "message_count": len(messages), "incomplete_streams": incomplete_streams[:200],
+        "encrypted_connection_count": encrypted_connections, "messages": messages,
+        "limits": {
+            "per_direction_bytes": _MAX_SIP_TCP_DIRECTION_BYTES,
+            "per_connection_bytes": _MAX_SIP_TCP_DIRECTION_BYTES * 2,
+            "framing": "SIP Content-Length; only complete contiguous TCP runs are parsed",
+        },
+    }
+
+
 def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
     sequences = [int(item["rtp"]["sequence_number"]) for item in items]
     if not sequences:
@@ -110,9 +290,11 @@ def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
+def build_communication_report(packets: list[Any], *, sessions: list[dict[str, Any]] | None = None, tcp_mode: str = "full") -> dict[str, Any] | None:
     """Correlate decoded SIP, SDP, RTP and RTCP facts without guessing across Call-IDs."""
     sip_messages: list[dict[str, Any]] = []
+    tcp_sip = _extract_tcp_sip_messages(packets, sessions or [], tcp_mode)
+    sip_messages.extend(tcp_sip.get("messages", []))
     rtp_candidates: list[dict[str, Any]] = []
     rtcp_candidates: list[dict[str, Any]] = []
     diameter_messages: list[dict[str, Any]] = []
@@ -696,7 +878,7 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
     sip_requests = [m for m in sip_messages if m.get("message_type") == "request"]
     return {
         "status": "analyzed",
-        "scope": "SIP/SDP/RTP/RTCP over observed UDP datagrams",
+        "scope": "SIP over observed UDP datagrams and bounded TCP stream runs; SDP/RTP/RTCP correlation",
         "sip": {
             "message_count": len(sip_messages),
             "request_count": len(sip_requests),
@@ -707,7 +889,8 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             "transactions": transactions[:2000],
             "messages": [
                 {
-                    "frame": m["frame"], "timestamp": m["timestamp"],
+                    "frame": m["frame"], "frame_indices": m.get("frame_indices", [m["frame"]]),
+                    "timestamp": m["timestamp"], "transport": m.get("transport", "UDP"),
                     "message": _message_label(m), "call_id": m.get("call_id"),
                     "cseq": m.get("cseq"), "from_uri": m.get("from_uri"), "to_uri": m.get("to_uri"),
                     "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag"),
@@ -738,6 +921,15 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 {k: v for k, v in section.items() if k not in {"rtp_endpoint", "rtcp_endpoint"}}
                 for section in media_sections[:2000]
             ],
+        },
+        "tcp_sip": {
+            "status": tcp_sip.get("status"),
+            "candidate_connection_count": tcp_sip.get("candidate_connection_count", 0),
+            "message_count": tcp_sip.get("message_count", 0),
+            "incomplete_streams": tcp_sip.get("incomplete_streams", []),
+            "encrypted_connection_count": tcp_sip.get("encrypted_connection_count", 0),
+            "limits": tcp_sip.get("limits"),
+            "reason": tcp_sip.get("reason"),
         },
         "sctp": {
             "packet_count": sctp_packet_count,
@@ -778,7 +970,7 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
         },
         "diagnostics": communication_diagnostics[:1000],
         "capture_caveats": [
-            "SIP/UDP messages are parsed per datagram. SIP over TCP is not yet integrated; the stream-framing helper is a separate primitive.",
+            "SIP over TCP is parsed only from bounded, contiguous reassembled runs with valid Content-Length. Incomplete, gapped or conflicting runs are not silently completed; TLS/SIP-TLS on port 5061 remains encrypted.",
             "SCTP DATA is not reassembled across TSNs; only complete single-chunk Diameter messages are decoded.",
             "SIP Dialogs with different Call-IDs remain separate until an evidence-backed business association is available.",
             "Only media endpoints explicitly present in SDP are used to confirm RTP/RTCP candidates.",
