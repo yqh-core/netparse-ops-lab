@@ -641,6 +641,7 @@ def _complete_sctp_user_message(
         })
         return
     association["decoded_diameter_count"] += extracted["message_count"]
+    first = message["chunks"][0]
     if extracted.get("remainder_bytes", 0):
         association["incomplete"].append({
             "status": "incomplete_diameter_stream",
