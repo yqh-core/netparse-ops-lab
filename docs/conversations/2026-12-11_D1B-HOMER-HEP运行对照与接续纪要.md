@@ -48,3 +48,16 @@
 **按 GitHub 的项目计划和工作方法进行推进。**
 
 先读取 GitHub main、PR #48 exact head/Actions、PROJECT_STATE.json、docs/39、docs/41、docs/42；不沿用旧 SHA、不把旧 HEAD PASS 当成新 HEAD PASS。
+
+
+## 6. 最新精确 HEAD 收口更新（2026-12-11）
+
+PR #48 最新回读 HEAD：1fb6f8a2716b822f5df588fdd8c99a3f6ce93a02。该 HEAD 中：
+- HOMER 11.0.367 + heplify 2.1.2 runtime job 48595245768 / 149325940177 SUCCESS。
+- 查询计数：connected Call-ID SIP call rows 7、INVITE/200 1、BYE 2、REGISTER 4、RTCP 6，五项全部满足。
+- transient startup query failure=1，query attempts=2，last_error=null。
+- Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity SUCCESS。
+- TCP mode benchmark run 48595245780 job 149326361008 在最后回读时仍 IN_PROGRESS；PR #48 不得在此门禁未完成前合并。
+- Combined PCAP 248 frames SHA-256 9ea86ceff8576b16097a1627ec827bcc897f22f2e0c501e6b28810f9a64f6d1c；Homer binary SHA e51bf582585fe6ba7f9a1ed74cb0d97fe612282474bb26457289038d7c0834ad；heplify SHA bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564。
+
+这轮实际运行是 writer-only DuckLake SQL 查询，不含 Coordinator/Web UI、多 node/sensor、RTP 方向/sequence 或现场 PCAP parity。下一个会话先读 PR #48 current exact head / check-runs / main base，再决定同步与合并；D1-A 与 D1-C 不因 HOMER runtime PASS 而关闭。
