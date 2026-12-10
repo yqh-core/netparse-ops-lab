@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线：基于真实通信运维问题，整合成熟数通与 IMS 解析能力。** 当前产品基线为 v0.3.1 Preview；当前唯一主工作包为 DISPATCH-IMS-D1。全局历史复核见 [docs/35](35_有线调度通信运维全局复核与项目执行基线.md)，本轮架构基线见 [docs/37](37_有线调度IMS端到端分析实施计划与架构更新.md)，D1-B 运行对照与语料覆盖边界见 [docs/38](38_D1-B同语料工具对照执行计划与覆盖边界.md)，机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线：基于真实通信运维问题，整合成熟数通与 IMS 解析能力。** 当前产品基线为 v0.3.1 Preview；当前唯一主工作包为 DISPATCH-IMS-D1。全局历史复核见 [docs/35](35_有线调度通信运维全局复核与项目执行基线.md)，本轮产品化执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，工具与运维证据增量见 [2026-12-11 研究更新](research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)，D1-B 输入/对照边界见 [docs/38](38_D1-B同语料工具对照执行计划与覆盖边界.md)，机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准。
 
 ## 新接手者建议阅读顺序
 
@@ -16,21 +16,20 @@
 10. [需求讨论与决策追溯](10_需求讨论与决策追溯.md)：用户原始目标如何演进为当前需求和决策。
 11. [长期研发总控台](11_长期研发总控台.md)：当前基线、工作包、退出标准和下一项可执行任务。
 
-## 当前执行顺序
+## 当前执行顺序（2026-12-11）
 
-**当前唯一主工作包：DISPATCH-IMS-D1。** 当前 main 文档基线为 PR #40 合并提交 `03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a`；代码与合成语料基线为 PR #39 合并提交 `4191a64e60080a24ce91f3b46ff528733b4ea7a5`。PR #39 代码门禁通过 Python 3.10–3.13、TShark 5.0.0 synthetic IMS oracle、Project Integrity 与 TCP 10 MiB benchmark；PR #40 文档同步 main push 的 Project Integrity run 48574715556 成功。
+**唯一主工作包仍为 DISPATCH-IMS-D1。** 最新执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，本轮研究和会话交接见 [研究更新](research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) 与 [会话纪要](conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md)。
 
-PR #39 的五组 SIP/媒体合成语料固定 Ethernet + IPv4 + UDP/5060，覆盖 REGISTER/401 retry、100/180/183/PRACK、CANCEL/487、fork Dialog、多 m-line 音视频 SDP、双向 RTP 和 RTCP SR/SDES/RR。**不覆盖 SIP/TCP framing、SCTP/Diameter、VLAN/SLL2、IPv6/fragment、多观察点和抓包质量边界。** 详见 [docs/38](38_D1-B同语料工具对照执行计划与覆盖边界.md)。
+- PR #41 的 sngrep 1.10.0 离线 SIP ladder/Dialog 对照已完成并进入主线。
+- PR #43 的最新修正 head 为 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930；Python 3.10–3.13、TShark 5.0.0 synthetic oracle、VoIPmonitor 2026.11.0 runtime 和 Project Integrity 已通过。10 MiB TCP benchmark 当时仍运行，PR #43 保持 OPEN，不能提前合并。
+- VoIPmonitor 当前 37-frame synthetic corpus 产出 4 CDR、0 connected calls、1 RTP stream、1 RTCP nonzero row；不证明 connected-duration 语义。
+- HOMER HEP ingest/query 尚未实际运行；必须按 HEP 输入路径测试，不把它当 raw PCAP parser。
+- D1-A 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED；不使用含认证材料的原始 PCAP。
+- D1-C 生产 Decoder 仍 NOT_SELECTED；生产依赖须待许可、分发、平台、隐私、资源、timeout/cancel/cleanup 和 fallback 审查。
+- IMS 知识目录仍为 v1.5.0（20 条：12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
 
-下一步执行顺序：
-1. **D1-B：** 在合法隔离工具环境进行真实同语料运行对照。TShark/NetParse 做 frame/field/value/offset；sngrep 做 SIP ladder/Dialog；VoIPmonitor 做 offline CDR/RTCP；HOMER 做 HEP ingest/query；SIPp 仅作场景发生器。本轮执行容器没有安装上述五个工具，runtime 对照为 BLOCKED_ENVIRONMENT。
-2. **D1-A：** 使用获授权、充分脱敏的 IMS 现场 PCAP 做固定版本 TShark 对拍；没有授权样本时保持 BLOCKED，不用普通 TCP/DNS PCAP 代替。
-3. **D1-C：** 根据实际运行结果和许可、Windows/Linux、资源、隐私、timeout/cancel/cleanup、fallback 条件修订 Adapter ADR；通过前生产 decoder 保持 NOT_SELECTED。
-4. **D1-B.1 / D2–D4：** 补 SIP/TCP、SCTP/Diameter、VLAN/SLL2、多观察点/抓包质量语料；冻结事实/状态/关联/Finding 合同；渐进拆分业务状态；逐条验收现有 12 条 active 知识规则。
-5. **D5–D6：** 维护三屏简洁运维 UI，并仅按现场证据增加条件性协议。
-
-知识目录为 v1.5.0，20 条（12 active / 8 planned）；12 条 active 全部 synthetic_regression_only，field-confirmed=0、production-verified=0。生产 decoder NOT_SELECTED。原始现场抓包不得进入公开仓库、CI artifact 或普通日志。
-
+下一步顺序：完成 PR #43 精确 HEAD 所有必需门禁并合并；补真正 connected-call synthetic scenario；完成 HOMER HEP 对照；在授权现场样本可用时做 D1-A；随后推进 D1-C、SIP/TCP、SCTP/Diameter、CaptureObservation 语料与 KB 验证。不要以协议数量代替业务闭环。
+ 
 ## 目录职责
 
 | 路径 | 内容 |
