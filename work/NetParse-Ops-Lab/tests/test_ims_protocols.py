@@ -150,6 +150,21 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
     assert pcapng_parsed.interface_id == 7
     assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
 
+    # Loopback is a separate hardware type; do not render its empty address as a MAC.
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_frame = loopback_header + frame[20:]
+    loopback = decode_packet(CapturePacket(
+        1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
+    ))
+    loopback_meta = loopback.link_metadata["sll2"]
+    assert loopback_meta["interface_index"] == 1
+    assert loopback_meta["hardware_type_name"] == "ARPHRD_LOOPBACK"
+    assert loopback_meta["packet_type_name"] == "outgoing"
+    assert loopback_meta["link_address"] is None
+    loopback_fields = {field.name: field for field in loopback.fields}
+    assert loopback_fields["SLL2 Interface Index"].value == 1
+    assert loopback_fields["SLL2 Interface Index"].to_dict()["name_zh"] == "SLL2 接口索引"
+
     # Compact server-side packet summaries must preserve the same provenance.
     report = analyze_capture(_pcap([frame]), packet_detail_mode="on_demand")
     packet_summary = report["packets"][0]
