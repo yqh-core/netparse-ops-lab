@@ -101,6 +101,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert 'rtp_unlinked_candidate_flows' in page.text
         assert 'commRtpUnlinked' in page.text
         assert 'commRtpUnlinkedNote' in page.text
+        assert 'commNon2xxAck' in page.text
+        assert 'non_2xx_ack' in page.text
+        assert 'IMS_CALL_NON_2XX_ACK_NOT_OBSERVED' in page.text
         assert '100rel' in page.text
         assert 'id="communicationScenarioFilter"' in page.text
         assert 'renderCommunication' in page.text
