@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线：基于真实通信运维问题，整合成熟数通与 IMS 解析能力。** 当前产品基线为 v0.3.1 Preview；当前唯一主工作包为 DISPATCH-IMS-D1。全局历史复核见 [docs/35](35_有线调度通信运维全局复核与项目执行基线.md)，本轮最新架构与执行计划见 [docs/37](37_有线调度IMS端到端分析实施计划与架构更新.md)，机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线：基于真实通信运维问题，整合成熟数通与 IMS 解析能力。** 当前产品基线为 v0.3.1 Preview；当前唯一主工作包为 DISPATCH-IMS-D1。全局历史复核见 [docs/35](35_有线调度通信运维全局复核与项目执行基线.md)，本轮架构基线见 [docs/37](37_有线调度IMS端到端分析实施计划与架构更新.md)，D1-B 运行对照与语料覆盖边界见 [docs/38](38_D1-B同语料工具对照执行计划与覆盖边界.md)，机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准。
 
 ## 新接手者建议阅读顺序
 
@@ -18,18 +18,18 @@
 
 ## 当前执行顺序
 
-**当前唯一主工作包：DISPATCH-IMS-D1。** PR #39 已合并；本轮复核的 main 基线（PR #39 合并后、PR #40 文档同步前）为 4191a64e60080a24ce91f3b46ff528733b4ea7a5；Python 3.10–3.13、TShark 5.0.0 IMS synthetic oracle、Project Integrity 和 TCP 10 MiB benchmark 均 SUCCESS。最新架构与执行细则见 [docs/37](37_有线调度IMS端到端分析实施计划与架构更新.md)。
+**当前唯一主工作包：DISPATCH-IMS-D1。** 当前 main 文档基线为 PR #40 合并提交 `03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a`；代码与合成语料基线为 PR #39 合并提交 `4191a64e60080a24ce91f3b46ff528733b4ea7a5`。PR #39 代码门禁通过 Python 3.10–3.13、TShark 5.0.0 synthetic IMS oracle、Project Integrity 与 TCP 10 MiB benchmark；PR #40 文档同步 main push 的 Project Integrity run 48574715556 成功。
 
-PR #39 建立确定性 REGISTER/401 重试、INVITE/180/183/PRACK、CANCEL/487、fork Dialog、多 m-line 音视频、双向 RTP、RTCP SR/RR 等合成回归样本，并修正 BYE 关闭对应 Dialog 的 SDP media contract 和 RTCP 子包 offset 保留。合成回归不等于现场对拍或生产验收。
+PR #39 的五组 SIP/媒体合成语料固定 Ethernet + IPv4 + UDP/5060，覆盖 REGISTER/401 retry、100/180/183/PRACK、CANCEL/487、fork Dialog、多 m-line 音视频 SDP、双向 RTP 和 RTCP SR/SDES/RR。**不覆盖 SIP/TCP framing、SCTP/Diameter、VLAN/SLL2、IPv6/fragment、多观察点和抓包质量边界。** 详见 [docs/38](38_D1-B同语料工具对照执行计划与覆盖边界.md)。
 
 下一步执行顺序：
-1. **D1-A 现场对拍：** 在授权受控环境使用脱敏 IMS PCAP，对固定 TShark 版本做 protocol/frame/field/value/offset parity；没有授权样本则保持 BLOCKED。
-2. **D1-B 工具运行对照：** 使用 PR #39 deterministic corpus，按真实职责运行 TShark/NetParse、sngrep、VoIPmonitor、HOMER HEP ingest 和 SIPp scenario；记录版本、hash、命令、输出、盲点和差异。不能运行的工具明确标 BLOCKED，不用版本审计冒充 runtime comparison。
-3. **D1-C Adapter 决策：** 完成 License/distribution、Windows/Linux 部署、timeout/cancel、资源、隐私和 fallback 门禁；通过前生产 decoder 维持 NOT_SELECTED。
-4. **D2–D4：** 冻结事实/状态/关联/Finding 合同，逐步抽取 SIP transaction/registration、Dialog/fork、SDP timeline、RTP/RTCP media legs，逐条验证知识规则。保留 communications.py 兼容 facade，不整文件重写。
-5. **D5–D6：** 三屏简洁运维 UI；后续协议只按现场样本和真实故障需求增加。
+1. **D1-B：** 在合法隔离工具环境进行真实同语料运行对照。TShark/NetParse 做 frame/field/value/offset；sngrep 做 SIP ladder/Dialog；VoIPmonitor 做 offline CDR/RTCP；HOMER 做 HEP ingest/query；SIPp 仅作场景发生器。本轮执行容器没有安装上述五个工具，runtime 对照为 BLOCKED_ENVIRONMENT。
+2. **D1-A：** 使用获授权、充分脱敏的 IMS 现场 PCAP 做固定版本 TShark 对拍；没有授权样本时保持 BLOCKED，不用普通 TCP/DNS PCAP 代替。
+3. **D1-C：** 根据实际运行结果和许可、Windows/Linux、资源、隐私、timeout/cancel/cleanup、fallback 条件修订 Adapter ADR；通过前生产 decoder 保持 NOT_SELECTED。
+4. **D1-B.1 / D2–D4：** 补 SIP/TCP、SCTP/Diameter、VLAN/SLL2、多观察点/抓包质量语料；冻结事实/状态/关联/Finding 合同；渐进拆分业务状态；逐条验收现有 12 条 active 知识规则。
+5. **D5–D6：** 维护三屏简洁运维 UI，并仅按现场证据增加条件性协议。
 
-当前知识目录 20 条（12 active / 8 planned）；12 条 active 全部 synthetic_regression_only，field-confirmed=0、production-verified=0。生产 decoder 仍 NOT_SELECTED。原始现场抓包不得进入公开仓库、CI artifact 或普通日志。
+知识目录为 v1.5.0，20 条（12 active / 8 planned）；12 条 active 全部 synthetic_regression_only，field-confirmed=0、production-verified=0。生产 decoder NOT_SELECTED。原始现场抓包不得进入公开仓库、CI artifact 或普通日志。
 
 ## 目录职责
 
@@ -184,3 +184,9 @@ PR #39 建立确定性 REGISTER/401 重试、INVITE/180/183/PRACK、CANCEL/487�
 
 - [有线调度 IMS 端到端分析实施计划与架构更新](37_有线调度IMS端到端分析实施计划与架构更新.md)：基于 PR #39 最新代码，明确采集质量门、承载与 SIP/SDP/RTP/RTCP 生命周期、故障规则、风险模型、模块化顺序和 D1–D6 门禁。
 - [有线调度 IMS 架构增量复核与下一阶段路线](conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md)：本轮 main SHA、CI、模块状态、知识库状态、未关闭阻塞和下一会话恢复顺序。
+
+
+## 2026-12-10 D1-B 运行对照补充
+
+- [D1-B 同语料工具对照与协议覆盖边界计划](38_D1-B同语料工具对照执行计划与覆盖边界.md)：按工具真实角色定义比较方法，记录 PR #39 UDP-only 语料边界、未覆盖传输/核心网/采集场景、工具运行证据清单和 D1-A/D1-B/D1-C 门禁。
+- [D1-B 工具运行对照与下一阶段执行交接](conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md)：本轮环境检查、实际阻塞、PR 基线与下一会话执行次序。

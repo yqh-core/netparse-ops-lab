@@ -15,27 +15,16 @@
 
 ## 当前阶段（2026-12-10）
 
-**基础版本：v0.3.1 Preview；当前主线：有线调度 IMS 多协议分析 POC 已合并 main。** 合并提交 `e94898f087950bc507730e3f1e73ec4db68daf53`（PR #30）。PR HEAD 的 Parser CI / Project Integrity，以及合并后 main 的 Parser CI / Project Integrity 均已通过。合成 TShark 5.0.0 oracle 成功不等于真实现场 PCAP parity 或生产验收。
+**产品基线：v0.3.1 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** PR #39 的 IMS POC 和确定性 SIP/媒体语料已合并（代码基线 `4191a64e60080a24ce91f3b46ff528733b4ea7a5`）；PR #40 架构/状态同步已合并（main 文档提交 `03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a`）。当前不是生产发布。
 
-- **已完成：** TCP/PCAP 共享底座；有线调度业务架构、协议矩阵、故障知识库规范；SIP/SDP/RTP/RTCP/SCTP/Diameter 多协议 POC、报告数据模型和双语运维 UI 基础。
-- **当前唯一主工作包：** DISPATCH-IMS-D1——授权脱敏现场字段/帧/offset 对拍、成熟工具语义对照、Decoder Adapter 许可证/部署/性能/隐私 ADR。
-- **仍未完成：** SIP 完整注册/事务/Dialog/fork 状态机验收、SDP 多 revision/m-line、RTP/RTCP 每方向与 RR/XR 语义、SCTP/Diameter 边界、多协议现场知识规则验证。生产 decoder 仍 NOT_SELECTED。
-- **知识库状态：** 当前目录 20 条（12 active / 8 planned）；12 条 active 仅为 synthetic regression，field-confirmed=0，production-verified=0。
-- **隐私边界：** 原始现场 PCAP 含 SIP Digest 和明文 SNMP community，只能在授权本地环境使用，不进入公开仓库、CI artifact 或普通日志。
-- **Windows 用户：** 按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL。本地 Preview 不应暴露到公网。
-
-### 有线调度通信运维架构入口
-
-- [合并后当前基线与 D1 执行计划](docs/33_有线调度IMS合并后基线与D1执行计划.md)
-- [架构优化审查与详细执行路线](docs/34_有线调度通信运维架构优化审查与执行路线.md)
-- [最新全局复核与项目执行基线](docs/35_有线调度通信运维全局复核与项目执行基线.md)
-- [总体架构与端到端流程（L0–L7）](docs/26_有线调度通信运维总体架构与端到端流程.md)
-- [通信运维故障知识库与风险诊断规范](docs/27_通信运维故障知识库与风险诊断规范.md)
-- [协议分析矩阵与分阶段验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
-- [IMS 需求与协议清单](docs/23_有线调度IMS通信运维需求与协议清单.md)
-- [成熟开源工具市场审计](docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md)
-- [真实现场 PCAP 复盘](docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md)
-- [项目状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
+- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码模块；DispatchCall 分析 POC；分阶段知识库与风险模型；双语 UI 基础。
+- **PR #39 语料边界：** 五组 REGISTER/401、180/183/PRACK、CANCEL/487、fork、音视频 SDP、双向 RTP、RTCP SR/RR 样例均为合成测试，生成器固定 Ethernet + IPv4 + UDP/5060；不覆盖 SIP/TCP、TCP framing、SCTP/Diameter、VLAN/SLL2 或多观察点。
+- **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset 对拍仍 BLOCKED。
+- **D1-B：** 市场/源码/版本/工具角色研究已记录；实际工具运行对照目前 BLOCKED_ENVIRONMENT。本轮执行容器未安装 tshark、sngrep、voipmonitor、homer、sipp。
+- **D1-C：** Decoder Adapter ADR 仍待证据和许可/部署/隐私/性能门禁；生产 decoder 仍 NOT_SELECTED。
+- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 全部 synthetic_regression_only，field-confirmed=0、production-verified=0。
+- **隐私：** 原始现场 PCAP 含 SIP Digest 与明文 SNMP community；不得提交公开 GitHub、CI artifact、普通日志或外部 SaaS。
+- **下一步：** 按 [D1-B 同语料工具对照与协议覆盖计划](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md) 在合法隔离环境执行真实工具对照，再补 SIP/TCP、SCTP/Diameter 和 CaptureObservation 语料。
 
 ## 历史研究与架构资料
 
