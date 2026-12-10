@@ -107,6 +107,82 @@ def _crc32c(data: bytes) -> int:
     return crc ^ 0xFFFFFFFF
 
 
+def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_provenance():
+    frame = _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, b"SIP test")
+    parsed_capture = read_capture(_pcap([frame]))[0]
+    parsed = decode_packet(parsed_capture)
+
+    sll2 = parsed.link_metadata["sll2"]
+    assert sll2 == {
+        "protocol": 0x0800,
+        "reserved": 0,
+        "interface_index": 4,
+        "hardware_type": 1,
+        "hardware_type_name": "ARPHRD_ETHER",
+        "packet_type": 0,
+        "packet_type_name": "host",
+        "address_length": 6,
+        "address_hex": "00 11 22 33 44 55",
+        "link_address": "00:11:22:33:44:55",
+    }
+
+    fields = {field.name: field for field in parsed.fields}
+    expected_offsets = {
+        "SLL2 Protocol": (0, 16),
+        "SLL2 Reserved": (2, 16),
+        "SLL2 Interface Index": (4, 32),
+        "SLL2 Hardware Type": (8, 16),
+        "SLL2 Packet Type": (10, 8),
+        "SLL2 Address Length": (11, 8),
+        "SLL2 Address": (12, 64),
+    }
+    for name, (offset, bit_length) in expected_offsets.items():
+        assert fields[name].byte_offset == offset
+        assert fields[name].bit_length == bit_length
+    assert fields["SLL2 Interface Index"].value == 4
+    assert fields["SLL2 Packet Type"].description == "host"
+
+    # PCAPNG interface IDs and the SLL2 kernel ifindex are different namespaces.
+    pcapng_capture_packet = CapturePacket(
+        1, 1.0, len(frame), len(frame), 276, frame, interface_id=7
+    )
+    pcapng_parsed = decode_packet(pcapng_capture_packet)
+    assert pcapng_parsed.interface_id == 7
+    assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
+
+    # Loopback is a separate hardware type; do not render its empty address as a MAC.
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_frame = loopback_header + frame[20:]
+    loopback = decode_packet(CapturePacket(
+        1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
+    ))
+    loopback_meta = loopback.link_metadata["sll2"]
+    assert loopback_meta["interface_index"] == 1
+    assert loopback_meta["hardware_type_name"] == "ARPHRD_LOOPBACK"
+    assert loopback_meta["packet_type_name"] == "outgoing"
+    assert loopback_meta["link_address"] is None
+    loopback_fields = {field.name: field for field in loopback.fields}
+    assert loopback_fields["SLL2 Interface Index"].value == 1
+    assert loopback_fields["SLL2 Interface Index"].to_dict()["name_zh"] == "SLL2 接口索引"
+
+    # Compact server-side packet summaries must preserve the same provenance.
+    report = analyze_capture(_pcap([frame]), packet_detail_mode="on_demand")
+    packet_summary = report["packets"][0]
+    assert packet_summary["link_metadata"]["sll2"]["interface_index"] == 4
+    assert packet_summary["link_metadata"]["sll2"]["packet_type_name"] == "host"
+    assert packet_summary["interface_id"] is None
+
+
+def test_truncated_sll2_header_is_reported_without_guessing_link_metadata():
+    raw = b"\\x08\\x00" + (b"\\x00" * 17)
+    packet = CapturePacket(1, 1.0, len(raw), len(raw), 276, raw)
+    parsed = decode_packet(packet)
+
+    assert parsed.link_metadata is None
+    assert "SLL2_HEADER_TRUNCATED" in {item.code for item in parsed.diagnostics}
+    assert not any(field.name == "SLL2 Interface Index" for field in parsed.fields)
+
+
 def test_on_demand_packet_summary_omits_empty_application_facts_for_tcp_only_capture():
     # Ordinary TCP packets have no application decoder fact. Keep the compact
     # TCP report contract instead of serializing application:null for every row.
