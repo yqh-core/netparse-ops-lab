@@ -308,8 +308,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · field evidence parity, mature-tool semantic comparison and decoder adapter ADR",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #30 IMS POC merged; PR #35 architecture docs merged. PR #36 multi-media/selected-field oracle extension remains OPEN because its exact-head TShark 5.0.0 strict value comparison failed on newly added SIP start/header and SDP owner/connection projections; Python 3.10–3.13, TCP scale/paging/A-B, offsets and Project Integrity passed. PR #37 global documentation sync is OPEN; its pre-correction exact-head checks all passed, but this update changes the head and requires fresh checks. Field-PCAP parity, field-confirmed KB and production acceptance remain open.",
-    "next_action": "Immediate branch blocker: fix PR #36 strict synthetic TShark oracle projection for SIP Request-Line/Status-Line/Via/From/To/Call-ID/CSeq and SDP owner/connection_info; preserve repeated-field order and strict null-vs-present failure, then rerun exact-head Python 3.10–3.13, TShark 5.0.0 oracle, TCP benchmarks and Project Integrity. After this, complete D1-A authorized sanitized field-PCAP vs TShark 5.0.0 protocol/frame/field/value/offset parity in a controlled environment; then D1-B compare sngrep 1.10.0, HOMER 11.x (latest verifiable public release 11.0.367; 11.0.390 not verified), VoIPmonitor Sniffer 2026.11.0 and SIPp 3.8.0; then D1-C decoder-adapter license/distribution/Windows/Linux deployment/privacy/performance/timeout/cancellation/fallback ADR. Do not upload raw PCAP or secrets, select a production engine or promote KB rules before gates pass.",
+    "current_work_package_status": "PR #30 IMS POC and PR #35 architecture baseline merged. PR #36 latest HEAD 050237670444ac7705f52e221598e25621ee1daa fixes the expanded strict oracle projection; Python 3.10–3.13, TShark 5.0.0 strict oracle and Project Integrity pass. The exact-head TCP 10 MiB benchmark is the only PR #36 gate still running. PR #37 global docs/handoff sync is open; after this state/doc update its exact-head checks must be re-read. D1-A authorized field-PCAP parity, field-confirmed KB and production acceptance remain open.",
+    "next_action": "Complete PR #36 latest-head TCP 10 MiB mode benchmark. If SUCCESS, merge only with expected head 050237670444ac7705f52e221598e25621ee1daa and verify main post-merge Parser CI / Project Integrity. Then perform D1-A authorized sanitized field-PCAP vs fixed TShark 5.0.0 protocol/frame/field/value/offset parity in a controlled environment; classify every material difference. Next D1-B compare sngrep 1.10.0, HOMER 11.x (latest verifiable public release 11.0.367; 11.0.390 not verified), VoIPmonitor Sniffer 2026.11.0 and SIPp 3.8.0; then D1-C decoder-adapter license/distribution/Windows/Linux deployment/privacy/performance/timeout/cancellation/fallback ADR. Never upload raw PCAP or secrets; do not select a production engine or promote KB rules before gates pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -457,7 +457,7 @@
           "No field-confirmed knowledge claims from synthetic tests",
           "No raw sensitive PCAP, credentials, phone numbers, cleartext SNMP communities or audio in public repo/CI"
         ],
-        "current_session_result": "2026-12-10 incremental review: inspected PR #36 exact-head Actions and failure logs. Python 3.10–3.13, TCP 10/100 MiB/paging/export/A-B/adversarial benchmarks and Project Integrity passed; strict TShark 5.0.0 oracle failed because the newly selected SIP start/header fields and SDP owner/connection fields projected as null in NetParse while populated in TShark. Multi-occurrence sdp.media values, selected field offsets, protocol/frame counts matched. Commented on PR #36 with field-level diagnosis and fix/test/merge gate. PR #37 pre-correction exact-head checks were all green; updating global docs to correct an unsupported HOMER 11.0.390 release claim and record exact-head findings, with revalidation required after the update. No authorized field-PCAP parity executed; KB field-confirmed=0, production-verified=0; production decoder NOT_SELECTED."
+        "current_session_result": "2026-12-10 incremental implementation and exact-head review: added explicit oracle projection for SIP Request-Line/Status-Line/Via/From/To/Call-ID/CSeq and SDP owner/connection_info using parser message.start_line, safe headers and SDP field_spans; added a regression test for request/response, first repeated Via and SDP raw-line value. Latest PR #36 HEAD 050237670444ac7705f52e221598e25621ee1daa: Python 3.10–3.13 SUCCESS, Project Integrity SUCCESS, TShark 5.0.0 strict oracle SUCCESS (protocol/frame/value/offset mismatch arrays empty, coverage complete, strict_match=true); TCP 10 MiB benchmark was still running at last read. An intermediate cb5b5bc CI failed only because its test fixture still used `offsets`; corrected test fixture to actual `field_spans` in latest HEAD. PR #36 has a top-level comment with the exact results and merge gate. D1-A field-PCAP parity not executed; KB field-confirmed=0, production-verified=0; production decoder NOT_SELECTED. HOMER 11.0.390 claim corrected as unverified."
       }
     ],
     "milestone_status": {
@@ -475,7 +475,7 @@
       "DISPATCH-IMS-01": "D0 ACCEPTED — authorized field capture review and protocol inventory documented. Field evidence is scoped to the analyzed sample; capture omissions are not negative network facts.",
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
-      "DISPATCH-IMS-D1": "IN_PROGRESS — first resolve PR #36 exact-head strict TShark synthetic oracle projection failure; then authorized field-PCAP parity, sngrep/HOMER/VoIPmonitor/SIPp semantics and decoder-adapter ADR. Field and production KB validation remain open."
+      "DISPATCH-IMS-D1": "IN_PROGRESS — PR #36 current HEAD passes Python 3.10–3.13, strict TShark 5.0.0 selected-field oracle and Project Integrity; the 10 MiB benchmark remains the final code-PR gate. Then perform authorized field-PCAP parity, mature-tool semantic comparison and decoder-adapter ADR. Field and production KB validation remain open."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_通信运维项目规划复核与PR精确验收.md",
     "latest_sync_commit": "3b9efc21c7efe82e27db2d59f5fa6099b6305185",
@@ -1502,16 +1502,17 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10 incremental review: inspected PR #36 exact-head Actions and failure logs. Python 3.10–3.13, TCP 10/100 MiB/paging/export/A-B/adversarial benchmarks and Project Integrity passed; strict TShark 5.0.0 oracle failed because the newly selected SIP start/header fields and SDP owner/connection fields projected as null in NetParse while populated in TShark. Multi-occurrence sdp.media values, selected field offsets, protocol/frame counts matched. Commented on PR #36 with field-level diagnosis and fix/test/merge gate. PR #37 pre-correction exact-head checks were all green; updating global docs to correct an unsupported HOMER 11.0.390 release claim and record exact-head findings, with revalidation required after the update. No authorized field-PCAP parity executed; KB field-confirmed=0, production-verified=0; production decoder NOT_SELECTED.",
+    "current_session_result": "2026-12-10 incremental implementation and exact-head review: added explicit oracle projection for SIP Request-Line/Status-Line/Via/From/To/Call-ID/CSeq and SDP owner/connection_info using parser message.start_line, safe headers and SDP field_spans; added a regression test for request/response, first repeated Via and SDP raw-line value. Latest PR #36 HEAD 050237670444ac7705f52e221598e25621ee1daa: Python 3.10–3.13 SUCCESS, Project Integrity SUCCESS, TShark 5.0.0 strict oracle SUCCESS (protocol/frame/value/offset mismatch arrays empty, coverage complete, strict_match=true); TCP 10 MiB benchmark was still running at last read. An intermediate cb5b5bc CI failed only because its test fixture still used `offsets`; corrected test fixture to actual `field_spans` in latest HEAD. PR #36 has a top-level comment with the exact results and merge gate. D1-A field-PCAP parity not executed; KB field-confirmed=0, production-verified=0; production decoder NOT_SELECTED. HOMER 11.0.390 claim corrected as unverified.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 37,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/37",
-      "status": "OPEN / updated by current session; exact-head checks must be rerun",
+      "status": "OPEN / docs and machine-state handoff updated; exact-head CI must be rerun",
       "branch": "docs/dispatch-global-baseline-2026-12-10",
       "purpose": "Global dispatch architecture/execution baseline, version-source correction and exact-head validation handoff",
       "base_main_head": "3b9efc21c7efe82e27db2d59f5fa6099b6305185",
-      "previous_head": "24384fb6508d14ea88da39aae2dd886fa456e903"
+      "current_related_code_pr": 36,
+      "current_related_code_pr_head": "050237670444ac7705f52e221598e25621ee1daa"
     }
   },
   "project_controls": {
@@ -1770,8 +1771,8 @@
     {
       "id": "DISPATCH-D1-ORACLE",
       "title": "Run fixed-version TShark parity on sanitized or synthetic dispatch corpus",
-      "status": "OPEN — PR #36 expanded strict synthetic oracle currently fails; authorized field-PCAP parity still pending",
-      "detail": "PR #30 baseline selected-field oracle passed, but the expanded PR #36 exact-head strict TShark 5.0.0 oracle failed for SIP Request-Line/Status-Line/Via/From/To/Call-ID/CSeq and SDP owner/connection_info because the NetParse oracle projection returned null. Multi-occurrence sdp.media values and selected PDML offsets matched; protocol/frame counts matched. Fix the oracle mapping and rerun exact-head CI first. This is separate from D1-A field-PCAP parity, which has not been run in this session."
+      "status": "OPEN — PR #36 synthetic selected-field oracle passed latest exact HEAD; authorized field-PCAP parity still pending",
+      "detail": "PR #30 baseline and current PR #36 expanded selected-field strict TShark 5.0.0 oracle pass. PR #36 latest HEAD 050237670444ac7705f52e221598e25621ee1daa has Python 3.10–3.13 SUCCESS, Project Integrity SUCCESS, protocol/frame/value/offset mismatch arrays empty, coverage complete and strict_match=true. TCP 10 MiB benchmark remains the final merge gate. This synthetic oracle is not D1-A field-PCAP parity; D1-A remains OPEN."
     },
     {
       "id": "DISPATCH-CAPTURE-REDACTION",
