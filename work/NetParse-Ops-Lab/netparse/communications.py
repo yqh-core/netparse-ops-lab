@@ -121,7 +121,8 @@ def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, An
         "release_pending", "invite_2xx_ack_pending",
         "cancel_accepted_invite_outcome_pending",
     } for state in states)
-    released = any(state in {"released_observed", "cancelled_observed"} for state in states)
+    released = any(state == "released_observed" for state in states)
+    cancelled = bool(states) and all(state == "cancelled_observed" for state in states)
     non_terminal = any(
         state in {
             "established_observed", "release_pending", "invite_2xx_ack_pending",
@@ -139,6 +140,8 @@ def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, An
         return "release_pending"
     if released:
         return "released_observed"
+    if cancelled:
+        return "cancelled_observed"
     if states and all(state == "failed_or_rejected_observed" for state in states):
         return "failed_or_rejected_observed"
     if any(state == "failed_or_rejected_observed" for state in states):
@@ -1146,10 +1149,14 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             state = "challenge_pending"
         elif latest_final_code is not None and latest_final_code >= 300:
             state = "refresh_failure_observed" if previous_success_observed else "failure_observed"
+        elif latest_request and challenge_responses and max(
+            challenge_responses, key=lambda item: (item["timestamp"], item["frame"])
+        )["timestamp"] > latest_request["timestamp"]:
+            state = "challenge_pending"
         elif latest_request_after_challenge and latest_authenticated_retry:
             state = "authenticated_retry_pending"
-        elif challenge_responses:
-            state = "challenge_pending"
+        elif previous_success_observed:
+            state = "refresh_pending"
         else:
             state = "request_pending_or_capture_incomplete"
 
@@ -1231,7 +1238,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 m for m in group
                 if (
                     m.get("from_tag") and m.get("to_tag")
-                    and tuple(sorted((m.get("from_tag"), m.get("to_tag"))) == (tag_a, tag_b)
+                    and tuple(sorted((m.get("from_tag"), m.get("to_tag")))) == (tag_a, tag_b)
                 )
             ]
             # An initial INVITE has no remote To-tag. Attach only the request(s)
