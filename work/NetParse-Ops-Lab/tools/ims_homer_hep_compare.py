@@ -220,7 +220,7 @@ def _query_counts(
             "--query", sql,
         ],
         timeout=timeout,
-        env=os.environ.copy(),
+        env=env or os.environ.copy(),
     )
     combined = result.stdout + "\n" + result.stderr
     if result.returncode != 0:
