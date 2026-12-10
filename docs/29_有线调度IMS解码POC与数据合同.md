@@ -296,3 +296,31 @@ PR #23 当前分支 head：`b7c5fc0b60ac2b66a6cf966f875532afac39b9aa`；PR 保�
 ### 10.2 下一门禁
 
 先让上述快路径通过 TCP-only 和 non-standard SIP TCP port 回归、Python 3.10–3.13、TShark 5.0.0 synthetic oracle、Project Integrity；再重跑 10/100 MiB、on-demand、分页/完整导出、same-run A/B 和 adversarial interval checks。只有 exact-head 所有门禁通过，才继续授权脱敏现场 PCAP field/frame/PDML-offset parity；synthetic oracle 不能替代 field parity。
+
+
+## 11. SLL2 采集接口来源元数据：基于现场混合接口问题的 P0 修复（2026-12-10）
+
+### 为什么这是业务分析的前置证据
+
+真实现场 PCAP 为 Linux SLL2（LinkType 276），同时包含 Loopback ifindex 1（28,252 帧）和 Ethernet ifindex 4（17,573 帧）。原先 parser 只读 SLL2 Protocol/EtherType 后跳过 20-byte header，无法区分本机回环流量与物理网卡流量。若忽略这一点，跨协议分析可能把同一节点内部服务流量误当成外部网络路径，或错误统计重复观察和方向。
+
+### 本轮已加入的代码切片（clean branch，待新 PR exact-head CI）
+
+- `ParsedPacket.link_metadata` 增加稀疏可选字段；没有链路元数据的普通 Ethernet/TCP 报文不增加 null JSON 字段。
+- SLL2 按 20-byte 结构读取：Protocol、Reserved、Interface Index（内核 ifindex）、Hardware Type（ARPHRD）、Packet Type、Address Length、Address。
+- 已识别 ARPHRD_ETHER / ARPHRD_LOOPBACK；packet type 识别 host、broadcast、multicast、otherhost、outgoing、loopback。未知值保留数值，不猜名称。
+- 仅当 ARPHRD_ETHER 且地址长度为 6 时投影 MAC 地址；Loopback 不伪造 MAC。
+- 字段树记录 byte offset / bit length：Protocol 0/16、Reserved 2/16、Interface Index 4/32、Hardware Type 8/16、Packet Type 10/8、Address Length 11/8、Address 12/64。
+- `PacketSessionFact`、on-demand packet summary 传递同一 link metadata，避免轻量报文列表丢失采集点证据。
+- PCAPNG packet 的 `interface_id`（文件内 Interface Description Block 索引）与 SLL2 头内 `interface_index`（内核接口索引）保留为两个独立字段，不覆盖、不互相推导。
+- 截断 SLL2 头输出 `SLL2_HEADER_TRUNCATED`；地址长度超出 SLL2 8-byte address slot 时报警，不将截断地址当成完整 MAC。
+
+### 回归用例
+
+合成测试覆盖 Ethernet SLL2、Loopback SLL2、outgoing packet type、字段偏移、双重 interface ID 命名空间、on-demand summary 和截断头部，并检查中文字段名称。原始现场 PCAP 不进入公共仓库或 CI。
+
+**验收状态：** 代码和测试已移植到 `feat/wired-dispatch-ims-poc-clean-2026-12-10`；尚未在该 clean branch 最新提交上运行 Parser CI / Project Integrity。不得把旧 PR #23 head 的成功结果套用到新分支。
+
+### 后续产品展示
+
+抓包列表可以显示“采集接口 1（Loopback）/接口 4（Ethernet）”等观察点信息，但实际接口名称仍需采集文件元数据或用户标注；不能仅凭 ifindex 猜出接口名称或网元名称。详细字段放在 packet details，不要求普通运维用户理解 Linux cooked header。
