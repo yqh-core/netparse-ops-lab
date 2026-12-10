@@ -707,6 +707,41 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     ))
 
     communication_diagnostics = []
+    for incomplete in tcp_sip.get("incomplete_streams", []):
+        status = incomplete.get("status", "incomplete")
+        severity = "error" if status == "overlap_conflict" else "warning"
+        communication_diagnostics.append({
+            "severity": severity,
+            "code": f"IMS_CALL_SIP_TCP_{status.upper()}",
+            "confidence": "high" if status == "overlap_conflict" else "medium",
+            "title": {
+                "overlap_conflict": "SIP over TCP contains conflicting retransmission bytes",
+                "resource_limit": "SIP over TCP extraction reached a resource limit",
+                "incomplete_message": "SIP over TCP message is incomplete in this capture",
+            }.get(status, "SIP over TCP stream is incomplete"),
+            "detail": incomplete.get("reason", "A complete SIP message could not be reconstructed from this TCP stream."),
+            "recommendation": (
+                "Do not trust SIP messages from the conflicting direction. Compare both capture points and inspect retransmissions."
+                if status == "overlap_conflict" else
+                "Capture the missing sequence range or increase the bounded capture window only after reviewing resource usage."
+            ),
+            "standard": "RFC 9293; RFC 3261",
+            "evidence": incomplete.get("frame_indices", [])[:64],
+            "caveats": [
+                "A capture gap or conflicting overlap is an observation-point fact; it does not by itself prove network loss or endpoint failure."
+            ],
+        })
+    if tcp_sip.get("encrypted_connection_count", 0):
+        communication_diagnostics.append({
+            "severity": "info", "code": "IMS_CALL_SIP_TCP_TLS_OPAQUE",
+            "confidence": "high",
+            "title": "Encrypted SIP/TLS connection observed",
+            "detail": f"{tcp_sip['encrypted_connection_count']} TCP connection(s) on the SIP-TLS candidate port were not decoded because the payload remained encrypted.",
+            "recommendation": "Use signaling metadata available from an authorized TLS termination point or provide a separately authorized, decrypted capture. Do not disable encryption solely for this analyzer.",
+            "standard": "RFC 5630; RFC 5922; 3GPP TS 24.229",
+            "evidence": [],
+            "caveats": ["TLS payload is not decrypted, and port-based classification is only an encrypted-connection candidate."],
+        })
     for transaction in diameter_transactions:
         if transaction["state"] == "request_without_answer_in_capture":
             communication_diagnostics.append({
@@ -960,6 +995,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "message_count": tcp_sip.get("message_count", 0),
             "incomplete_streams": tcp_sip.get("incomplete_streams", []),
             "encrypted_connection_count": tcp_sip.get("encrypted_connection_count", 0),
+            "directions": tcp_sip.get("directions", []),
             "limits": tcp_sip.get("limits"),
             "reason": tcp_sip.get("reason"),
         },
