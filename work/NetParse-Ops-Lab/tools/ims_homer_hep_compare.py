@@ -333,20 +333,28 @@ def compare(
             raise RuntimeError("heplify PCAP-to-HEP replay failed: " + replay_output[-2500:])
 
         query_deadline = time.monotonic() + min(30, timeout)
-        last_error = ""
+        query_attempts = 0
+        transient_query_failures = 0
+        first_transient_query_error = None
+        last_query_error = None
         counts = [0, 0, 0, 0, 0]
         query_text = ""
         while time.monotonic() < query_deadline:
             if homer_process.poll() is not None:
                 raise RuntimeError("HOMER exited during HEP replay")
+            query_attempts += 1
             try:
                 counts, query_text = _query_counts(
                     homer, config_path, timeout=30, env=env
                 )
+                last_query_error = None
                 if summarize_homer_counts(counts)["status"] == "PASS":
                     break
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
-                last_error = str(exc)
+                transient_query_failures += 1
+                last_query_error = str(exc)
+                if first_transient_query_error is None:
+                    first_transient_query_error = last_query_error
             time.sleep(1)
 
         evidence = summarize_homer_counts(counts)
@@ -376,7 +384,12 @@ def compare(
             },
             "query_sql": query_text,
             "database_evidence": evidence,
-            "poll_error": last_error or None,
+            "query_polling": {
+                "attempts": query_attempts,
+                "transient_failure_count": transient_query_failures,
+                "first_transient_error": first_transient_query_error,
+                "last_error": last_query_error,
+            },
         })
     except FileNotFoundError as exc:
         report.update({"status": "BLOCKED_ENVIRONMENT", "error": str(exc)})
