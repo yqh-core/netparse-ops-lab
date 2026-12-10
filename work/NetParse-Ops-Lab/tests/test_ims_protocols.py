@@ -3476,3 +3476,91 @@ def test_sip_session_timer_pre_dialog_422_to_tag_does_not_leak_min_se_into_estab
     assert any(item["evidence"] == [6, 7, 8, 9] for item in observed)
 
 
+def test_forked_early_dialogs_reuse_same_rseq_without_cross_associating_prack_or_sdp():
+    """A proxy fork can reuse RSeq in separate Dialogs; RAck remains Dialog-scoped."""
+    call_id = "forked-same-rseq-prack-isolation"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-forked-same-rseq",
+        caller, "To: <sip:callee@example.invalid>",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+
+    # Each forked UAS branch has its own To-tag and media endpoint. RSeq is
+    # scoped to the reliable provisional response sequence in each Dialog;
+    # the same numeric value must not merge the two branches.
+    progress_a = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-forked-same-rseq",
+        caller, "To: <sip:callee@example.invalid>;tag=callee-a",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 77", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 100, 1))
+    progress_b = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-forked-same-rseq",
+        caller, "To: <sip:callee@example.invalid>;tag=callee-b",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 77", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.3", 51000, 200, 1))
+
+    prack_a = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-prack-a",
+        caller, "To: <sip:callee@example.invalid>;tag=callee-a",
+        f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 77 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 100, 2))
+    prack_b = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-prack-b",
+        caller, "To: <sip:callee@example.invalid>;tag=callee-b",
+        f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 77 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 200, 2))
+
+    prack_a_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-prack-a",
+        caller, "To: <sip:callee@example.invalid>;tag=callee-a",
+        f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+    ])
+    prack_b_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-prack-b",
+        caller, "To: <sip:callee@example.invalid>;tag=callee-b",
+        f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+    ])
+
+    def rtp_header(sequence: int, timestamp: int, ssrc: int) -> bytes:
+        return b"\x80\x00" + struct.pack("!HII", sequence, timestamp, ssrc) + (b"\x00" * 40)
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, progress_a),
+        _udp_frame("10.0.0.3", "10.0.0.1", 5060, 5060, progress_b),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack_a),
+        _udp_frame("10.0.0.1", "10.0.0.3", 5060, 5060, prack_b),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_a_ok),
+        _udp_frame("10.0.0.3", "10.0.0.1", 5060, 5060, prack_b_ok),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp_header(1, 160, 0xA0A0A0A0)),
+        _udp_frame("10.0.0.3", "10.0.0.1", 51000, 41000, rtp_header(1, 160, 0xB0B0B0B0)),
+    ]))["communication_analysis"]
+
+    negotiations = communication["sdp"]["negotiations"]
+    assert len(negotiations) == 2
+    assert all(
+        item["exchange_type"] == "delayed_offer_reliable_provisional_prack"
+        for item in negotiations
+    )
+    by_offer_frame = {item["offer_frame"]: item for item in negotiations}
+    assert set(by_offer_frame) == {2, 3}
+    assert by_offer_frame[2]["answer_frame"] == 4
+    assert by_offer_frame[3]["answer_frame"] == 5
+    assert by_offer_frame[2]["dialog_tags"] == ["callee-a", "caller"]
+    assert by_offer_frame[3]["dialog_tags"] == ["callee-b", "caller"]
+    assert by_offer_frame[2]["offerer_tag"] == "callee-a"
+    assert by_offer_frame[3]["offerer_tag"] == "callee-b"
+    assert by_offer_frame[2]["answerer_tag"] == "caller"
+    assert by_offer_frame[3]["answerer_tag"] == "caller"
+    assert all(item["early_media"] is True for item in negotiations)
+
+    contracts = communication["sdp"]["effective_media_contracts"]
+    assert len(contracts) == 2
+    assert {item["offer_frame"] for item in contracts} == {2, 3}
+    assert {item["answer_frame"] for item in contracts} == {4, 5}
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
