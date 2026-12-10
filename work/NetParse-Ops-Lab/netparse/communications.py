@@ -1076,7 +1076,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             if message.get("message_type") == "response"
             and isinstance(message.get("sdp"), dict)
             and message.get("status_code") is not None
-            and 101 <= message["status_code"] <= 699
+            and 101 <= message["status_code"] < 300
         ]
         if not request_sdp_messages and response_sdp_messages:
             for response in response_sdp_messages:
@@ -1225,9 +1225,46 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     )
                     offer_pts = set(offer_section.get("payload_types", []))
                     answer_pts = set(answer_section.get("payload_types", []))
-                    accepted_pts = sorted(offer_pts.intersection(answer_pts), key=lambda value: (str(type(value)), str(value)))
-                    if not offer_pts or not answer_pts:
-                        accepted_pts = sorted(offer_pts or answer_pts, key=lambda value: (str(type(value)), str(value)))
+                    accepted_pts = sorted(
+                        offer_pts.intersection(answer_pts),
+                        key=lambda value: (str(type(value)), str(value)),
+                    )
+                    identity_matches = (
+                        offer_section.get("media") == answer_section.get("media")
+                        and not (offer_mid and answer_mid and offer_mid != answer_mid)
+                    )
+                    protocol_matches = (
+                        str(offer_section.get("protocol") or "").upper()
+                        == str(answer_section.get("protocol") or "").upper()
+                    )
+                    both_rtp_media = bool(
+                        offer_section.get("rtp_media") and answer_section.get("rtp_media")
+                    )
+                    both_sdp_valid = (
+                        offer_sdp.get("status") == "ok"
+                        and answer_sdp.get("status") == "ok"
+                    )
+                    both_media_ports_active = (
+                        offer_port not in (None, 0) and answer_port not in (None, 0)
+                    )
+                    media_accepted = bool(
+                        identity_matches and protocol_matches and both_rtp_media
+                        and both_sdp_valid and both_media_ports_active and accepted_pts
+                    )
+                    if not identity_matches:
+                        media_contract_state = "offer_answer_media_identity_mismatch"
+                    elif not protocol_matches:
+                        media_contract_state = "offer_answer_transport_mismatch"
+                    elif not both_rtp_media:
+                        media_contract_state = "not_rtp_media"
+                    elif not both_sdp_valid:
+                        media_contract_state = "invalid_or_partial_sdp"
+                    elif not both_media_ports_active:
+                        media_contract_state = "media_rejected_or_disabled"
+                    elif not accepted_pts:
+                        media_contract_state = "no_common_payload_type"
+                    else:
+                        media_contract_state = "negotiated"
                     media_contract = {
                         "negotiation_id": negotiation_id,
                         "call_id": tx_key[0],
@@ -1246,7 +1283,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         "answer_origin_version": answer_sdp.get("origin_version"),
                         "media": answer_section.get("media") or offer_section.get("media"),
                         "protocol": answer_section.get("protocol") or offer_section.get("protocol"),
-                        "active": bool(answer_section.get("active", answer_port not in (None, 0))),
+                        "active": media_accepted,
+                        "state": media_contract_state,
                         "offer_direction": offer_section.get("direction"),
                         "answer_direction": answer_section.get("direction"),
                         "offer_rtp_endpoint": offer_rtp,
