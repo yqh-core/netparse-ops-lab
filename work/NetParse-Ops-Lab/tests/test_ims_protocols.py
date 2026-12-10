@@ -1064,3 +1064,29 @@ def test_sip_tcp_direction_resource_budget_is_explicit_and_never_parses_partial_
     assert "IMS_CALL_SIP_TCP_RESOURCE_LIMIT" in {
         item["code"] for item in report["communication_analysis"]["diagnostics"]
     }
+
+
+
+def test_sip_stream_framing_rejects_duplicate_and_conflicting_content_length():
+    message = _sip("OPTIONS sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1;branch=z9hG4bK-cl-duplicate",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:ims.example>",
+        "Call-ID: stream-content-length-check",
+        "CSeq: 1 OPTIONS",
+    ])
+    canonical = b"Content-Length: 0\r\n"
+    duplicate = message.replace(canonical, canonical + b"l: 0\r\n")
+    conflicting = message.replace(canonical, canonical + b"l: 1\r\n")
+
+    duplicate_result = extract_sip_stream_messages(duplicate)
+    assert duplicate_result["messages"] == []
+    assert duplicate_result["error"] == "SIP stream has duplicate Content-Length headers"
+    assert duplicate_result["remainder"] == duplicate
+    assert parse_sip_datagram(duplicate)["status"] == "malformed"
+
+    conflict_result = extract_sip_stream_messages(conflicting)
+    assert conflict_result["messages"] == []
+    assert conflict_result["error"] == "SIP stream has conflicting Content-Length headers"
+    assert conflict_result["remainder"] == conflicting
+    assert parse_sip_datagram(conflicting)["status"] == "malformed"
