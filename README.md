@@ -15,18 +15,23 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** PR #43 和 PR #46 已合并；当前 main SHA 与 post-merge Actions 以 GitHub 实时状态为准。产品化基线见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，下一项 HOMER 实测计划见 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)。
+**产品基线：v0.3.1 本地 Preview；当前研发主线：DISPATCH-IMS-D2。** D1-B 的 TShark/sngrep/VoIPmonitor/HOMER synthetic runtime 对照均已有通过证据；D1-A 现场 parity 和 D1-C 生产解码器决策仍独立开放。总体规划见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，D2 链路/承载层计划见 [docs/43](docs/43_D2抓包链路与承载层扩展计划.md)。
 
-- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码 POC；DispatchCall 分析基础；分阶段知识库与风险模型；双语 UI。
-- **已合并的工具对照：** sngrep 1.10.0 SIP ladder/Dialog；VoIPmonitor 2026.11.0 CDR/RTP/RTCP；TShark 5.0.0 synthetic oracle。
-- **PR #43：** 已合并，merge commit b7fb5934d2c9380baca40799889a632eee9365ed。Python 3.10–3.13、TShark、VoIPmonitor、Project Integrity 和 TCP/资源基准均通过。
-- **PR #46：** 已合并，merge commit 0e59c7e71525062e1a651f5d1c43682e7bb2481f。新增持续双向 PCMU connected-audio 场景及 min-connected-calls=1 强制门槛；VoIPmonitor 输出 5 CDR、1 connected CDR、4.0 秒 connected duration、3 RTP stream rows、2 RTCP nonzero rows；sngrep 对照通过。
-- **TCP 基准：** 两项 PR 的 100 MiB 按需详情、server-side paging、同机 A/B 与高基数区间测试均完成；parity 为 true。合并后 main Parser Python 3.10–3.13、TShark、sngrep、VoIPmonitor 和 Project Integrity 均已通过；main TCP mode benchmark run 48593152143 在最后回读时仍在运行。
-- **HOMER：** HEP ingest/query 仍未实际执行；按 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md) 通过 heplify PCAP replay 生成 HEP，再验证 HOMER REGISTER / Call-ID 查询。HOMER 不作为 raw PCAP parser。
-- **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset parity 仍 BLOCKED。
-- **D1-C：** Decoder Adapter 仍 PROPOSED，生产 decoder NOT_SELECTED。
-- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic_regression_only，field-confirmed=0、production-verified=0。
-- **隐私：** 原始现场抓包含 SIP Digest、SNMP community 等材料，不得进入公开仓库、CI artifact、普通日志或外部 SaaS。
+- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码 POC；DispatchCall 分析基础；风险知识库；双语 UI。
+- **D1-B 工具对照：** sngrep 1.10.0、VoIPmonitor 2026.11.0、TShark 5.0.0、HOMER 11.0.367 + heplify 2.1.2 的 synthetic runtime 切片已有 PASS。
+- **HOMER 实测：** 248 帧 synthetic PCAP 经 HEP ingest 后，DuckLake 查询 SIP call 7、INVITE/200 1、BYE 2、REGISTER 4、RTCP 6；首次 Parquet flush 前 query transient failure 1 次，重试后通过。未验证 Coordinator/Web UI、多 sensor 或 RTP packet-level sequence。
+- **PR #52 / D2.1：** 补全 Linux SLL v1 (LinkType 113) 的 packet type、hardware type、address length/address、protocol fields 与 diagnostics；增加 Ethernet VLAN/QinQ、截断 VLAN、SLL/SLL2、Raw IP、PCAPNG interface_id 和 SLL2 kernel interface_index 区分测试。PR 正在跑 exact-head CI，尚未合并。
+- **D2 边界：** 不重复实现已有 VLAN/QinQ、SLL2、IPv4/IPv6 fragment detection；先补确定性测试和字段/offset 证据。IP fragment reassembly 与 SCTP I-DATA 延后，直到需求与资源边界明确。
+- **D1-A：** 授权脱敏现场 IMS PCAP parity 仍 BLOCKED。
+- **D1-C：** 生产 decoder NOT_SELECTED。
+- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
+
+## 有线调度端到端执行入口
+
+- [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
+- [D2 抓包链路与承载层扩展计划](docs/43_D2抓包链路与承载层扩展计划.md)
+- [D2 工具覆盖研究](docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md)
+- [HOMER HEP runtime evidence and limits](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
 
 ## 有线调度端到端执行入口
 
