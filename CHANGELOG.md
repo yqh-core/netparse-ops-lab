@@ -78,3 +78,12 @@
 - Added complete authorized call-capture handoff template.
 - Expanded product scope via ADR D21; created DISPATCH-IMS-01 waiting for field PCAP/PCAPNG. Existing unfinished TCP lifecycle work is preserved and paused, not marked complete.
 - No SIP/SDP/RTP/RTCP parser code, runtime dependency, product version or release tag was added.
+
+
+## 2026-12-10 · Wired dispatch architecture and knowledge-base baseline
+
+- Added architecture v1 (L0–L7), complete registration-to-call-to-release workflow, cross-protocol fact/correlation model and operator UI scope.
+- Added versioned fault knowledge-base schema, independent severity/confidence/capture-completeness dimensions and first candidate troubleshooting catalogue.
+- Added field-calibrated protocol matrix with observed / not-observed / conditional protocol distinctions and staged D1–D5 acceptance gates.
+- Recorded D22 architecture decisions; updated project state, roadmap, engineering console and session continuity index.
+- Documentation only. Does not claim the PR #23 POC is production-ready, does not declare field-PCAP parity, and does not upload the sensitive original capture.
