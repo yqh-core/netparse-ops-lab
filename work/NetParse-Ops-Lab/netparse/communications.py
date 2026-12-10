@@ -626,6 +626,12 @@ def _complete_sctp_user_message(
             "dst_port": message["dst"][1],
             "diameter": entry["message"],
             "sctp_message": {
+                "association_id": association["association_id"],
+                "association_context": (
+                    "complete_handshake_observed"
+                    if association.get("handshake_observed")
+                    else "mid_capture_or_incomplete"
+                ),
                 "stream_id": message["stream_id"],
                 "stream_sequence": message["stream_sequence"],
                 "unordered": message["unordered"],
