@@ -75,3 +75,20 @@ PR #43 当前保持 OPEN；最新 head 精确检查和 VoIPmonitor workflow 重�
 - 正常离线流程当前没有执行这一显式初始化步骤。
 
 PR #43 最新代码增加：先用同一临时配置运行 `--update-schema`，将 schema 命令 stdout/stderr 与 `SHOW TABLES` 记录进报告，确认存在 cdr 后才运行 `-r`。最新 head `1565ea6` 的 exact-head Actions 结果待验证。
+
+
+## 6. 首次 VoIPmonitor 运行结果
+
+PR #43 head `213484f` 的 runtime run `48587978823` 已 SUCCESS：
+- tool: 2026.11.0(b771)
+- archive SHA: `bb637f0f030939b59380f65b8023175f0995d23f1db8e740c92a0af52d3dada9`
+- binary SHA: `7655ab13be76784ba8aeae43bf4d23e2f3a35bd6d6ec810ec69071ec84b76f0d`
+- input: 37-frame synthetic PCAP SHA `91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25`
+- `--update-schema` exit 0; `-k -r` exit 0, elapsed ~2.22s
+- DB evidence: 4 CDR; 0 connected; 1 RTP stream; 1 RTCP nonzero row.
+- no SIP/full RTP payload/audio persistence.
+
+结论：同语料 VoIPmonitor 的 CDR/RTP/RTCP 基础输出链路已实测通过；本 corpus 不含 VoIPmonitor 识别为 connected 的呼叫，不能以此验证 connected-duration 语义。后续需要新增一个真正建立的 deterministic media scenario。
+
+### Parser CI
+head `213484f` Parser CI `48587978838` 因新增测试文件的 import 行把换行写成字面 `\\n` 而失败。已修复多行 import，当前 head `81882ee493d66dc6488fe521d5d868b30a7c61a8`，等待新的精确 head 检查。

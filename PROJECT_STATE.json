@@ -333,8 +333,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · authorized field evidence parity, mature-tool same-corpus runtime comparison and Decoder Adapter decision",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #41 and PR #42 merged to main. PR #42 sngrep 1.10.0 runtime exact-head and post-merge pass; main post-merge Parser CI pass. PR #43 VoIPmonitor 2026.11.0 runtime is not yet passing: latest run 48586363919 used ephemeral root DB and auto-create, but Sniffer -r read 37-frame PCAP, identified 4 calls, exited 0 while SQL inserts failed because cdr/sensors/cdr_sip_response tables were absent. Source audit found supported CLI --update-schema enters SqlInitSchema()->createSchema()/checkSchema(); latest code now invokes --update-schema against the ephemeral database before -r and records schema command output/table list. New exact-head rerun is pending. D1-A authorized field parity blocked; HOMER runtime and D1-C production adapter decision open; production decoder NOT_SELECTED.",
-    "next_action": "P0: run PR #43 latest head after state/docs sync. The correct official sequence is now: generate temporary config -> invoke official `voipmonitor --config-file <config> --update-schema` (source path calls SqlInitSchema and createSchema/checkSchema) -> verify SHOW TABLES contains cdr -> invoke `voipmonitor --config-file <config> -r <synthetic.pcap>` -> query CDR and RTP/RTCP metrics. If --update-schema fails or does not create cdr, preserve its exact output and schema table list; do not handcraft a partial schema. Require >=2 CDR and >=1 cdr_rtp row for this first runtime evidence slice. After VoIPmonitor, proceed to HOMER via HEP only. D1-A remains blocked pending authorized sanitized field PCAP. Production decoder NOT_SELECTED.",
+    "current_work_package_status": "PR #41 and PR #42 merged to main. sngrep 1.10.0 same-corpus offline runtime passed on PR #42 exact head and main post-merge; main post-merge Parser CI passed. VoIPmonitor Sniffer 2026.11.0 runtime comparison passed on PR #43 head 213484f (run 48587978823): official --update-schema created core schema; 37-frame synthetic PCAP read; 4 CDR rows; 0 connected calls; 1 RTP stream row; 1 CDR row with non-zero RTCP loss; offline -r exit 0 (~2.22s). Privacy config savesip=no/savertp=header/saveaudio=no/savegraph=no; temp DB/spool/config not uploaded. The Parser CI on 213484f failed during collection due a malformed literal-\\n import line in newly added tests; corrected on current branch head 81882ee. Exact-head Parser CI + Project Integrity rerun pending. D1-A authorized field parity blocked; HOMER HEP runtime open; D1-C production adapter decision open; production decoder NOT_SELECTED.",
+    "next_action": "P0: verify latest PR #43 head 81882ee exact-head Parser CI and Project Integrity after correcting malformed multiline import test. If all gates pass, merge PR #43; post-merge main must rerun Parser CI, Project Integrity and both D1-B runtime workflows. After merge, next D1-B item is HOMER HEP ingest/query on isolated local container using identical SIP events; do not feed raw PCAP directly to HOMER. Do not claim connected call based on current VoIPmonitor corpus: it reported 4 CDR but connected_calls=0. Add a deterministic established-call media scenario (INVITE 200/ACK, bidirectional RTP, BYE) before using connected-duration metrics as a positive oracle. D1-A still requires authorized sanitized IMS field PCAP. Keep production decoder NOT_SELECTED until license/platform/privacy/resource/cancel/fallback gates pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -503,7 +503,7 @@
       "DISPATCH-IMS-D1": "IN_PROGRESS — PR #41 plan merged; sngrep v1.10.0 offline runtime comparator added as an automated CI slice and pending exact-head checks. This does not complete D1-B; VoIPmonitor/HOMER runtime comparison remains open. D1-A authorized field parity remains blocked; D1-C proposed and production decoder NOT_SELECTED."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_D1B-VoIPmonitor离线对照设计.md",
-    "latest_sync_commit": "1565ea66fcbbd17d74512a07fc07d9421faf3415",
+    "latest_sync_commit": "81882ee493d66dc6488fe521d5d868b30a7c61a8",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1077,7 +1077,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: PR #42 sngrep 1.10.0 runtime comparison merged and passed. VoIPmonitor 2026.11.0 actual run on latest prior head 6d468cd read the 37-frame PCAP, found 4 calls and exited 0, but DB inserts were rejected because cdr/sensors/cdr_sip_response schema tables were absent; `SHOW TABLES` only showed ssl_sessions. Upstream source audit located official `--update-schema` CLI option at voipmonitor.cpp, which calls SqlInitSchema() and createSchema()/checkSchema(). Implemented explicit `--update-schema` phase before offline `-r`, capture its logs and verify cdr exists before parsing. Latest code head now 1565ea66fcbbd17d74512a07fc07d9421faf3415, and the exact-head PR checks/runtime rerun remain pending. Do not claim VoIPmonitor PASS until CDR and cdr_rtp rows are actually present.",
+    "latest_session_result": "2026-12-10: sngrep 1.10.0 D1-B same-corpus runtime pass: PR #42 exact-head and main post-merge; 5 Call-ID scenarios matched. VoIPmonitor Sniffer 2026.11.0 D1-B runtime passed on PR #43 prior head 213484f in run 48587978823 after invoking official --update-schema then offline -r. Evidence: source version 2026.11.0(b771), 37-frame synthetic PCAP input SHA 91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25, archive SHA bb637f0f030939b59380f65b8023175f0995d23f1db8e740c92a0af52d3dada9, binary SHA 7655ab13be76784ba8aeae43bf4d23e2f3a35bd6d6ec810ec69071ec84b76f0d, 4 CDR rows, 0 connected calls, 1 RTP stream row, 1 CDR row with nonzero RTCP loss, offline exit 0 in ~2.22s. Does not prove a connected media call; synthetic regression only. Parser CI run 48587978838 failed at test collection due literal \\n in added test import; fixed on current branch head 81882ee; re-run pending. D1-A authorized field parity blocked; HOMER runtime open; D1-C proposed; decoder NOT_SELECTED.",
     "last_merged_pr": {
       "number": 30,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
@@ -1509,9 +1509,10 @@
       "branch": "feat/d1b-voipmonitor-runtime-evidence-2026-12-10",
       "base_main": "0bc1495e3231c937ce4a949bf676bbc5b62350b0",
       "latest_merged_pr": 42,
-      "outcome": "sngrep actual runtime comparator PASS; VoIPmonitor actual process reads PCAP but CDR schema missing; upstream source confirms explicit --update-schema CLI -> SqlInitSchema/createSchema; added it before offline -r and require schema table existence.",
+      "outcome": "sngrep and VoIPmonitor same-corpus runtime evidence obtained. VoIPmonitor official schema update sequence verified; 4 CDR/0 connected/1 RTP/1 nonzero RTCP record; corrected Python test import syntax; latest Parser CI rerun pending.",
       "docs": [
         "docs/38_D1-B同语料工具对照执行计划与覆盖边界.md",
+        "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md",
         "docs/conversations/2026-12-10_D1B-VoIPmonitor离线对照设计.md",
         "PROJECT_STATE.json",
         "README.md",
@@ -1521,12 +1522,13 @@
       "current_sync_pr": {
         "number": 43,
         "url": "https://github.com/yqh-core/netparse-ops-lab/pull/43",
-        "status": "OPEN / latest code invokes official --update-schema -> SqlInitSchema/createSchema before -r; exact-head Parser CI, Project Integrity and D1-B VoIPmonitor runtime rerun pending",
+        "status": "OPEN / VoIPmonitor runtime PASS on prior head 213484f (run 48587978823); parser test syntax fixed on latest head 81882ee; exact-head Parser CI and Project Integrity rerun pending",
         "branch": "feat/d1b-voipmonitor-runtime-evidence-2026-12-10",
         "base_main": "0bc1495e3231c937ce4a949bf676bbc5b62350b0",
-        "latest_head": "1565ea66fcbbd17d74512a07fc07d9421faf3415",
-        "previous_runtime_evidence_head": "6d468cd827149d43f4d24c2a43db8978fe491548",
-        "purpose": "Isolated VoIPmonitor 2026.11.0 schema initialization and offline CDR/RTP/RTCP runtime comparison."
+        "latest_head": "81882ee493d66dc6488fe521d5d868b30a7c61a8",
+        "verified_voipmonitor_run": 48587978823,
+        "previous_parser_failure_head": "213484f9141ebbc0f6204735cc65bb6487be124d",
+        "purpose": "VoIPmonitor 2026.11.0 schema initialization and offline CDR/RTP/RTCP runtime evidence."
       }
     },
     "superseded_pull_requests": [
@@ -1542,17 +1544,18 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: PR #42 sngrep 1.10.0 runtime comparison merged and passed. VoIPmonitor 2026.11.0 actual run on latest prior head 6d468cd read the 37-frame PCAP, found 4 calls and exited 0, but DB inserts were rejected because cdr/sensors/cdr_sip_response schema tables were absent; `SHOW TABLES` only showed ssl_sessions. Upstream source audit located official `--update-schema` CLI option at voipmonitor.cpp, which calls SqlInitSchema() and createSchema()/checkSchema(). Implemented explicit `--update-schema` phase before offline `-r`, capture its logs and verify cdr exists before parsing. Latest code head now 1565ea66fcbbd17d74512a07fc07d9421faf3415, and the exact-head PR checks/runtime rerun remain pending. Do not claim VoIPmonitor PASS until CDR and cdr_rtp rows are actually present.",
+    "current_session_result": "2026-12-10: sngrep 1.10.0 D1-B same-corpus runtime pass: PR #42 exact-head and main post-merge; 5 Call-ID scenarios matched. VoIPmonitor Sniffer 2026.11.0 D1-B runtime passed on PR #43 prior head 213484f in run 48587978823 after invoking official --update-schema then offline -r. Evidence: source version 2026.11.0(b771), 37-frame synthetic PCAP input SHA 91a2d43139c2a923cbb585d5dc7cd9b8a4cbd31aa9e6cb96b463d6f4d7b05f25, archive SHA bb637f0f030939b59380f65b8023175f0995d23f1db8e740c92a0af52d3dada9, binary SHA 7655ab13be76784ba8aeae43bf4d23e2f3a35bd6d6ec810ec69071ec84b76f0d, 4 CDR rows, 0 connected calls, 1 RTP stream row, 1 CDR row with nonzero RTCP loss, offline exit 0 in ~2.22s. Does not prove a connected media call; synthetic regression only. Parser CI run 48587978838 failed at test collection due literal \\n in added test import; fixed on current branch head 81882ee; re-run pending. D1-A authorized field parity blocked; HOMER runtime open; D1-C proposed; decoder NOT_SELECTED.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 43,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/43",
-      "status": "OPEN / latest code invokes official --update-schema -> SqlInitSchema/createSchema before -r; exact-head Parser CI, Project Integrity and D1-B VoIPmonitor runtime rerun pending",
+      "status": "OPEN / VoIPmonitor runtime PASS on prior head 213484f (run 48587978823); parser test syntax fixed on latest head 81882ee; exact-head Parser CI and Project Integrity rerun pending",
       "branch": "feat/d1b-voipmonitor-runtime-evidence-2026-12-10",
       "base_main": "0bc1495e3231c937ce4a949bf676bbc5b62350b0",
-      "latest_head": "1565ea66fcbbd17d74512a07fc07d9421faf3415",
-      "previous_runtime_evidence_head": "6d468cd827149d43f4d24c2a43db8978fe491548",
-      "purpose": "Isolated VoIPmonitor 2026.11.0 schema initialization and offline CDR/RTP/RTCP runtime comparison."
+      "latest_head": "81882ee493d66dc6488fe521d5d868b30a7c61a8",
+      "verified_voipmonitor_run": 48587978823,
+      "previous_parser_failure_head": "213484f9141ebbc0f6204735cc65bb6487be124d",
+      "purpose": "VoIPmonitor 2026.11.0 schema initialization and offline CDR/RTP/RTCP runtime evidence."
     },
     "operator_workflow_research": {
       "path": "docs/research/ims_dispatch_operator_workflow_research_2026-12-10.md",
@@ -1653,7 +1656,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: PR #42 merged; sngrep 1.10.0 actual runtime pass and post-merge Parser CI pass. VoIPmonitor exact run on head 6d468cd read 37-frame synthetic PCAP/found 4 calls/exit0 but could not write CDR because core schema absent (only ssl_sessions table). Upstream source confirms official --update-schema -> SqlInitSchema -> createSchema/checkSchema. Current PR #43 invokes this before -r and verifies cdr table; exact-head rerun pending. D1-A field PCAP blocked; HOMER and D1-C open; production decoder NOT_SELECTED.",
+    "last_session_scope": "2026-12-10: PR #42 merged; sngrep runtime exact-head and main post-merge PASS. PR #43 VoIPmonitor run 48587978823 PASS on code head 213484f after official --update-schema; actual results 4 CDR, 0 connected, 1 RTP stream row, 1 nonzero RTCP CDR row; 37-frame synthetic corpus, tool version 2026.11.0(b771), no SIP/audio persistence. Parser CI on 213484f failed only because newly added test import line contained literal backslash-n; fixed at current head 81882ee; exact-head Parser CI/Integrity pending. D1-A field parity blocked; HOMER and D1-C remain open; production decoder NOT_SELECTED.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
