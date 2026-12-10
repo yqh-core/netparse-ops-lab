@@ -146,8 +146,9 @@ def test_sip_stream_framing_waits_for_complete_content_length():
     ])
     joined = first + second
     partial = extract_sip_stream_messages(joined[:-3])
-    assert partial["messages"] == []
-    assert partial["remainder"] == joined[:-3]
+    assert len(partial["messages"]) == 1
+    assert parse_sip_datagram(partial["messages"][0])["method"] == "OPTIONS"
+    assert partial["remainder"] == second[:-3]
     complete = extract_sip_stream_messages(joined)
     assert complete["error"] is None
     assert len(complete["messages"]) == 2
@@ -179,7 +180,7 @@ def test_rtcp_compound_sr_rr_sdes_and_length_validation():
         "!IIIIII", 0x01020304, 1, 2, 3, 4, 5
     )
     # One SDES CNAME item: SSRC + item type/length/value + END + alignment.
-    sdes_body = struct.pack("!I", 0x01020304) + bytes([1, 3]) + b"abc" + b"\x00\x00"
+    sdes_body = struct.pack("!I", 0x01020304) + bytes([1, 3]) + b"abc" + b"\x00\x00\x00"
     sdes = bytes([0x81, 202, 0, 3]) + sdes_body
     rr = bytes([0x80, 201, 0, 1]) + struct.pack("!I", 0x05060708)
     parsed = parse_rtcp_compound(sr + sdes + rr)
