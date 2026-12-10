@@ -134,6 +134,51 @@ def _parse_avps(data: bytes, *, max_count: int = MAX_DIAMETER_AVPS) -> tuple[lis
     return avps, None
 
 
+def parse_diameter_messages(payload: bytes, *, max_messages: int = 256) -> dict[str, Any]:
+    """Split one SCTP user message into bounded Diameter messages by Message-Length.
+
+    The returned objects contain decoded metadata only; raw Diameter bytes and AVP
+    values are never retained in the result.
+    """
+    messages: list[dict[str, Any]] = []
+    offset = 0
+    error = None
+    while offset < len(payload):
+        remaining = len(payload) - offset
+        if len(messages) >= max_messages:
+            error = "Diameter message count exceeds the per-user-message limit"
+            break
+        if remaining < 20:
+            error = "trailing Diameter bytes are shorter than the 20-byte base header"
+            break
+        if payload[offset] != 1:
+            error = "Diameter version is not 1 at the next message boundary"
+            break
+        message_length = int.from_bytes(payload[offset + 1:offset + 4], "big")
+        if message_length < 20:
+            error = "Diameter Message-Length is smaller than 20"
+            break
+        if message_length > MAX_DIAMETER_MESSAGE_BYTES:
+            error = "Diameter Message-Length exceeds the 1 MiB parser limit"
+            break
+        if message_length > remaining:
+            error = "Diameter message is incomplete within the SCTP user message"
+            break
+        parsed = parse_diameter_message(payload[offset:offset + message_length])
+        if parsed is None or parsed.get("status") != "ok":
+            error = (parsed or {}).get("error") or "Diameter message could not be decoded"
+            break
+        messages.append({"offset": offset, "length": message_length, "message": parsed})
+        offset += message_length
+    return {
+        "messages": messages,
+        "message_count": len(messages),
+        "consumed_bytes": offset,
+        "remainder_bytes": len(payload) - offset,
+        "error": error,
+    }
+
+
 def parse_diameter_message(payload: bytes) -> dict[str, Any] | None:
     """Parse a Diameter base header and AVP metadata; sensitive AVP values are discarded."""
     if len(payload) < 1 or payload[0] != 1:
