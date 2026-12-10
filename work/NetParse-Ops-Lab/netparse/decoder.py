@@ -423,7 +423,7 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
                  "Verify chunk length, alignment and capture completeness.",
                  category="format", confidence="high", standard="RFC 4960",
                  evidence=[f"frame {out.index}"], wireshark_filter="sctp")
-        if any(item.get("status") == "truncated" or item.get("status") == "malformed"
+        if any(item.get("message", {}).get("status") in {"truncated", "malformed", "rejected"}
                for item in diameter_messages):
             diag(out.diagnostics, "warning", "DIAMETER_MESSAGE_INCOMPLETE",
                  "Diameter message is incomplete or malformed",
