@@ -529,6 +529,123 @@ def test_sctp_data_fragment_is_not_misdecoded_as_complete_diameter():
     assert "payload_bytes" not in demand_chunk
 
 
+def test_sctp_data_tsns_reassemble_out_of_order_into_diameter():
+    diameter = _diameter(16777216, 300, True, 0x01020304, [
+        _avp(264, b"icscf.example"), _avp(1, b"private-subscriber"),
+    ])
+    pieces = [diameter[:19], diameter[19:41], diameter[41:]]
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, pieces[2],
+                    flags=0x01, tsn=102),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, pieces[0],
+                    flags=0x02, tsn=100),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, pieces[1],
+                    flags=0x00, tsn=101),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sctp-out-of-order-diameter.pcap")
+    communication = report["communication_analysis"]
+    assert communication["sctp"]["complete_user_message_count"] == 1
+    assert communication["sctp"]["diameter_user_message_count"] == 1
+    assert communication["diameter"]["message_count"] == 1
+    transaction = communication["diameter"]["transactions"][0]
+    assert transaction["state"] == "request_without_answer_in_capture"
+    assert transaction["request_frames"] == [0]
+    assert communication["sctp"]["incomplete_messages"] == []
+    assert "private-subscriber" not in repr(report)
+
+
+def test_sctp_data_gap_does_not_synthesize_a_complete_diameter_message():
+    diameter = _diameter(16777216, 300, True, 0x01020304, [])
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, diameter[:12],
+                    flags=0x02, tsn=100),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, diameter[12:],
+                    flags=0x01, tsn=102),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sctp-data-gap.pcap")
+    communication = report["communication_analysis"]
+    assert communication["diameter"]["message_count"] == 0
+    assert communication["sctp"]["complete_user_message_count"] == 0
+    statuses = {item["status"] for item in communication["sctp"]["incomplete_messages"]}
+    assert "incomplete_user_message" in statuses
+    assert "orphan_fragment" in statuses
+
+
+def test_sctp_duplicate_identical_tsn_is_deduplicated():
+    diameter = _diameter(16777216, 300, True, 0x01020304, [])
+    left, right = diameter[:13], diameter[13:]
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, left,
+                    flags=0x02, tsn=100),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, left,
+                    flags=0x02, tsn=100),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, right,
+                    flags=0x01, tsn=101),
+    ]
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    assert communication["diameter"]["message_count"] == 1
+    assert communication["sctp"]["duplicate_tsn_count"] == 1
+    entry = communication["diameter"]["transactions"][0]
+    assert entry["request_frames"] == [0]
+
+
+def test_sctp_conflicting_duplicate_tsn_blocks_diameter_reassembly():
+    diameter = _diameter(16777216, 300, True, 0x01020304, [])
+    left, right = diameter[:13], diameter[13:]
+    conflicting = bytes([left[0] ^ 0x01]) + left[1:]
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, left,
+                    flags=0x02, tsn=100),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, conflicting,
+                    flags=0x02, tsn=100),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, right,
+                    flags=0x01, tsn=101),
+    ]
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    assert communication["diameter"]["message_count"] == 0
+    assert communication["sctp"]["conflicting_tsn_count"] == 1
+    assert any(item["status"] == "conflicting_tsn"
+               for item in communication["sctp"]["incomplete_messages"])
+
+
+def test_sctp_data_reassembly_handles_tsn_wraparound():
+    diameter = _diameter(16777216, 300, True, 0x01020304, [])
+    pieces = [diameter[:10], diameter[10:20], diameter[20:]]
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, pieces[0],
+                    flags=0x02, tsn=0xFFFFFFFE),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, pieces[1],
+                    flags=0x00, tsn=0xFFFFFFFF),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, pieces[2],
+                    flags=0x01, tsn=0),
+    ]
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    assert communication["diameter"]["message_count"] == 1
+    assert communication["sctp"]["complete_user_message_count"] == 1
+
+
+def test_sctp_user_message_can_contain_multiple_diameter_messages():
+    first = _diameter(16777216, 300, True, 0x01020304, [])
+    second = _diameter(16777216, 301, True, 0x05060708, [])
+    frame = _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, first + second)
+    communication = analyze_capture(_pcap([frame]))["communication_analysis"]
+    assert communication["sctp"]["diameter_user_message_count"] == 1
+    assert communication["diameter"]["message_count"] == 2
+    assert communication["diameter"]["command_counts"] == {"UAR/UAA": 1, "SAR/SAA": 1}
+
+
+def test_sctp_port_3868_without_diameter_ppid_is_not_decoded_as_diameter():
+    payload = _diameter(16777216, 300, True, 0x01020304, [])
+    frame = _sctp_frame(
+        "10.0.0.1", "10.0.0.2", 3868, 3868, payload,
+        ppid=0, flags=0x03,
+    )
+    communication = analyze_capture(_pcap([frame]))["communication_analysis"]
+    assert communication["diameter"]["message_count"] == 0
+    assert communication["sctp"]["complete_user_message_count"] == 1
+    assert communication["sctp"]["diameter_user_message_count"] == 0
+
+
 def test_sdp_field_spans_keep_exact_crlf_offsets():
     sdp = _sdp("10.0.0.1", 40000).encode("ascii")
     parsed = parse_sdp(sdp)
