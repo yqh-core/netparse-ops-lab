@@ -28,6 +28,7 @@
 
 - [合并后当前基线与 D1 执行计划](docs/33_有线调度IMS合并后基线与D1执行计划.md)
 - [架构优化审查与详细执行路线](docs/34_有线调度通信运维架构优化审查与执行路线.md)
+- [最新全局复核与项目执行基线](docs/35_有线调度通信运维全局复核与项目执行基线.md)
 - [总体架构与端到端流程（L0–L7）](docs/26_有线调度通信运维总体架构与端到端流程.md)
 - [通信运维故障知识库与风险诊断规范](docs/27_通信运维故障知识库与风险诊断规范.md)
 - [协议分析矩阵与分阶段验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
@@ -183,3 +184,8 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 - [架构复核与下一阶段执行基线](docs/32_有线调度通信运维架构复核与下一阶段执行基线.md)
 
 当前 IMS decoder 代码在 PR #30 验收；SLL2 来源元数据修复、逐 m-line 的 RTP/RTCP 和“网络可见不等于应用已消费/播放”的证据边界已写入 POC/排障计划。SIP/SDP/RTP/RTCP 与 SCTP/Diameter 仍是开发中的 POC，不应视为 v0.3.1 已发布功能。原始现场 PCAP 不上传公共仓库；没有 RR/XR 不输出接收端质量结论。
+
+
+### 2026-12-10 PR #36 后续状态
+
+PR #36 已合并至 main（e9f7a7ea）。精确 HEAD 的 Python 3.10–3.13、TShark 5.0.0 strict selected-field synthetic oracle、TCP 10 MiB benchmark 和 Project Integrity 均通过；这不是现场 PCAP 或生产验收。当前唯一主线仍为 DISPATCH-IMS-D1，D1-A 授权现场 parity 尚未完成。详见 [全局执行基线](docs/35_有线调度通信运维全局复核与项目执行基线.md)、[D1-B 工具研究](docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md) 和 [Decoder Adapter ADR](docs/36_Decoder_Adapter候选评估与集成决策ADR.md)。
