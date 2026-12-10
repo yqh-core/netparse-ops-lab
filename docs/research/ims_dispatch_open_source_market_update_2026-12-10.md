@@ -186,3 +186,43 @@ HOMER 11 当前 README 将 VQRTCP SIP QoS collector 作为可选模块；它监�
 | SIP 2xx response text | 部署可能定义的业务拒绝/注册失败提示 | 不能只凭 status class 或 response phrase 推断所有厂商语义 |
 
 **产品优先级不变：**先完成当前 exact-head Python/TShark/Project Integrity/TCP benchmark；之后完成授权脱敏现场 PCAP 的字段/帧/PDML offset parity；成熟工具差异对拍后再决定是否引入额外 HEP/VQRTCPXR/telemetry adapter。不要为了追求“协议全”把 HOMER 监控平台、VoIPmonitor 商业 CDR 或 RTPengine 控制接口整套搬进轻量离线排障工具。
+
+
+## 10. 2026-12-10 增量上游故障证据：IMS、SDP、RTP 与解析安全
+
+本节新增可复核的公开工程案例，不是市场份额、故障频率或 NetParse 根因确认。每个案例先用于完善排查问题与回归场景；只有存在明确的 PCAP 证据条件，才可成为自动规则。
+
+### 10.1 Kamailio IMS #5027：多个核心网规范/互通问题集中暴露
+
+Issue 创建于 2026-10-19、最近更新 2026-11-28，当前 Open。Kamailio IMS 与 Ella Core 的互通测试报告 Diameter Cx/Rx 的 zero-length AVP、Vendor-Specific-Application-Id、RTR/RAA/STR 事务，SDP Flow-Status/port 0，P-CSCF IPsec BYE 与 AKA/403 等问题。产品启示：Diameter 诊断需要保留完整消息边界、Application-ID、Vendor-ID、Grouped AVP 子结构、request/answer identifiers 和 Result-Code；SDP 的 port 0、sendonly/recvonly 与其他 m-line 必须分开分析。Passive PCAP 不能证明 peer 内部路由表或配置错误。
+来源：https://github.com/kamailio/kamailio/issues/5027
+
+### 10.2 Asterisk #1711：INVITE 200 OK Contact 与 ACK/CSeq 重传
+
+Issue 创建于 2026-01-09，更新于 2026-01-14，当前 Closed。特定 chan_sip 派生 PBX 场景中，迟到/重复 ACK 与 CSeq 交错后 200 OK INVITE 可能缺少 Contact，影响 remote target。产品启示：检查必须限于 CSeq method=INVITE 的 2xx，关联 Call-ID、tags、Contact、Record-Route、ACK 和 retransmission；不能把 REGISTER 200 和 INVITE 200 混为一类。
+来源：https://github.com/asterisk/asterisk/issues/1711
+
+### 10.3 Asterisk #1955：RTP ICE 路径/tuple 中途变化
+
+Issue 创建于 2026-05-26，更新于 2026-09-25，当前 Open。WebRTC/ICE 会话从 srflx candidate 切换 TURN relay，tcpdump 可见包抵达主机，但应用 channel RX counter 停止增加。产品启示：一个 Call 的 RTP tuple 不应固定在首个 SDP；记录 tuple/SSRC 的时间 epoch，并区分网络可见与应用消费。该案例为条件性 ICE/WebRTC 参考，不能假设普通有线调度终端使用 ICE。
+来源：https://github.com/asterisk/asterisk/issues/1955
+
+### 10.4 Asterisk #1968：单个 m-line 的 port 0 不应等同整通媒体故障
+
+Issue 创建于 2026-06-03，更新于 2026-07-16，当前 Open。一个 audio m-line port 0 可能影响另一个 text media stream 的 bridge 行为。产品启示：每个 m-line/MID 独立保留协商/媒体状态；port 0 表示 SDP media stream rejected/removed，不等于 UDP port 被 ACL 阻断。
+来源：https://github.com/asterisk/asterisk/issues/1968
+
+### 10.5 sngrep #533 与 #412：RTCP-XR 安全和媒体统计视图
+
+#533 创建于 2026-01-20、更新于 2026-07-24，已关闭；报告 RTCP-XR block length 超过实际 datagram 时出现越界读。#412 于 2022-08-24 创建、保持 Open，用户请求 per-flow RTP packets/jitter/loss 和关联 RTCP sender/receiver reports、时间序列导出。产品启示：XR block 每次迭代都须对 enclosing packet 做长度检查；RTP flow 和 RTCP reports 必须分开建模并关联 reporter/target SSRC、direction 和 time window。
+来源：https://github.com/irontec/sngrep/issues/533 、https://github.com/irontec/sngrep/issues/412
+
+### 10.6 对 NetParse 的范围影响
+
+上述案例转化为 4 条候选规则，不直接激活：
+- SIP-RESP-001：只检查 CSeq=INVITE 的 2xx Contact/remote-target 证据；Asterisk #1711。
+- SDP-PORT0-001：按 m-line/MID 解释 port 0 并继续分析其他媒体 section；Asterisk #1968 / Kamailio #5027。
+- DIA-AVP-001：Grouped/Vendor-Specific AVP 上下文和零长度 value 的边界；Kamailio #5027。
+- RTP-EPOCH-001：媒体 tuple/SSRC epoch 变化，只提示继续核验 NAT/relay/ICE 与相邻观察点；Asterisk #1955/#1847。
+
+这些规则作为 catalog v1.5.0 的 planned/draft，均没有诊断码，不会产出自动 findings。现有 12 active 仍为 synthetic_regression_only。完整案例和验证边界保留在 GitHub issue 及本节链接中。
