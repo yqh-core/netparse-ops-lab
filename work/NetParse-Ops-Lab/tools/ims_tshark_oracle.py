@@ -136,19 +136,42 @@ def field_rows(
     return parse_field_rows(output, fields)
 
 
+_SDP_CODEC_DISPLAY = {
+    # Values are the human-readable labels emitted by TShark's SDP format field.
+    # Keep this mapping explicit: an RTP PT number is not the same field value.
+    "PCMU": "itu-t g.711 pcmu",
+    "PCMA": "itu-t g.711 pcma",
+    "G729": "g.729",
+    "G723": "itu-t g.723.1",
+    "G722": "itu-t g.722",
+    "GSM": "gsm",
+}
+
+
 def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     app = packet.get("application") or {}
     message = app.get("message") or {}
     rtp = app.get("rtp") or {}
     rtcp = app.get("rtcp") or {}
     sctp = app.get("sctp") or {}
+    rtp_confirmed = app.get("rtp_confirmed_by_sdp") is True
+    rtcp_confirmed = app.get("rtcp_confirmed_by_sdp") is True
+    if not rtp_confirmed:
+        rtp = {}
+    if not rtcp_confirmed:
+        rtcp = {}
     sdp = message.get("sdp") or {}
     media_sections = sdp.get("media") or []
     media = media_sections[0] if media_sections else {}
     connection = media.get("connection") or sdp.get("connection") or {}
     payload_types = media.get("payload_types") or []
+    rtpmap = media.get("rtpmap") or {}
+    first_pt = payload_types[0] if payload_types else None
+    codec = rtpmap.get(first_pt, {}).get("encoding") if first_pt is not None else None
+    codec_display = _SDP_CODEC_DISPLAY.get(str(codec).upper()) if codec else None
     diameter_entries = app.get("diameter_messages") or []
     diameter = (diameter_entries[0].get("message") or {}) if diameter_entries else {}
+    is_sctp = app.get("protocol") == "SCTP"
 
     lookup = {
         "sip.Method": message.get("method"),
@@ -158,14 +181,14 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
         "sdp.media.media": media.get("media"),
         "sdp.media.port": media.get("port"),
         "sdp.media.proto": media.get("protocol"),
-        "sdp.media.format": payload_types[0] if payload_types else None,
+        "sdp.media.format": codec_display,
         "sdp.connection_info.address_type": connection.get("address_type"),
         "rtp.ssrc": rtp.get("ssrc"),
         "rtp.seq": rtp.get("sequence_number"),
         "rtp.p_type": rtp.get("payload_type"),
         "rtcp.pt": ((rtcp.get("packets") or [{}])[0]).get("type"),
-        "sctp.srcport": sctp.get("src_port") or (packet.get("transport") or {}).get("src_port"),
-        "sctp.dstport": sctp.get("dst_port") or (packet.get("transport") or {}).get("dst_port"),
+        "sctp.srcport": sctp.get("src_port") if is_sctp else None,
+        "sctp.dstport": sctp.get("dst_port") if is_sctp else None,
         "diameter.cmd.code": diameter.get("command_code"),
         "diameter.applicationId": diameter.get("application_id"),
         "diameter.hopbyhopid": diameter.get("hop_by_hop"),
