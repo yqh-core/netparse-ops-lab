@@ -33,6 +33,10 @@ EXPECTED_SCENARIOS: dict[str, dict[str, Any]] = {
         "call_id": "d1b-media@example.invalid",
         "markers": [],
     },
+    "connected-audio-media": {
+        "call_id": "d1b-connected-audio@example.invalid",
+        "markers": ["INVITE", "180", "ACK", "BYE"],
+    },
 }
 ANSI_ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))")
 

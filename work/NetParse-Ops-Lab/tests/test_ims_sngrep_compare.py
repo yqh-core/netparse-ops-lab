@@ -16,11 +16,15 @@ def _complete_export() -> str:
         "INVITE sip:1002@example.invalid SIP/2.0\r\nTo: <sip:1002@example.invalid>;tag=callee-a\r\nCall-ID: d1b-fork@example.invalid\r\n\r\n",
         "INVITE sip:1002@example.invalid SIP/2.0\r\nTo: <sip:1002@example.invalid>;tag=callee-b\r\nCall-ID: d1b-fork@example.invalid\r\n\r\n",
         "INVITE sip:1002@example.invalid SIP/2.0\r\nCall-ID: d1b-media@example.invalid\r\n\r\n",
+        "INVITE sip:1002@example.invalid SIP/2.0\r\nCall-ID: d1b-connected-audio@example.invalid\r\n\r\n",
+        "SIP/2.0 180 Ringing\r\nCall-ID: d1b-connected-audio@example.invalid\r\n\r\n",
+        "ACK sip:1002@example.invalid SIP/2.0\r\nCall-ID: d1b-connected-audio@example.invalid\r\n\r\n",
+        "BYE sip:1002@example.invalid SIP/2.0\r\nCall-ID: d1b-connected-audio@example.invalid\r\n\r\n",
     ]
     return "\n".join(messages)
 
 
-def test_sngrep_export_matches_all_five_d1b_call_scenarios():
+def test_sngrep_export_matches_all_six_d1b_call_scenarios():
     result = summarize_sngrep_export(_complete_export())
 
     assert result["status"] == "PASS"
@@ -45,4 +49,5 @@ def test_sngrep_export_does_not_require_every_possible_protocol_field():
     result = summarize_sngrep_export(export)
 
     assert result["scenario_results"]["multi-media-rtp-rtcp"]["matched"] is True
+    assert result["scenario_results"]["connected-audio-media"]["matched"] is True
     assert "RTP" not in result["observed_request_methods"]

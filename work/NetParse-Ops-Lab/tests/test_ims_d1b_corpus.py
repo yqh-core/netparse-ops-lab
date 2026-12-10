@@ -14,7 +14,7 @@ def test_d1b_corpus_is_deterministic_and_has_hash_manifest(tmp_path: Path):
 
     assert first_manifest == second_manifest
     assert first_captures == second_captures
-    assert len(first_manifest["scenarios"]) == 5
+    assert len(first_manifest["scenarios"]) == 6
     assert first_manifest["classification"] == "synthetic_regression_only"
     assert first_manifest["sensitive_data"] is False
     assert first_manifest["link_type"] == "Ethernet"
@@ -138,6 +138,36 @@ def test_multi_media_d1b_scenario_correlates_rtp_directions_and_rtcp_reporter_ta
     assert rr["reported_stream_count"] == 1
 
 
+
+
+def test_connected_audio_scenario_proves_answered_dialog_and_sustained_bidirectional_media():
+    captures, manifest = build_corpus()
+    item = next(x for x in manifest["scenarios"] if x["scenario"] == "connected-audio-media")
+    assert item["frame_count"] >= 200
+    report = analyze_capture(captures[item["filename"]], filename=item["filename"])
+    communication = report["communication_analysis"]
+    call = communication["calls"]["groups"][0]
+    media = communication["media"]
+
+    invite = next(
+        transaction for transaction in communication["sip"]["transactions"]
+        if transaction["method"] == "INVITE"
+    )
+    assert invite["response_codes"] == [100, 180, 200]
+    assert call["state"] == "released_observed"
+    assert call["dialog_count"] == 1
+    assert call["dialogs"][0]["state"] == "released_observed"
+    assert communication["sdp"]["effective_media_contract_count"] == 1
+    assert media["rtp_confirmed_by_sdp_packets"] == 200
+    assert media["rtcp_confirmed_by_sdp_datagrams"] == 4
+    assert {
+        (flow["src_ip"], flow["dst_ip"]) for flow in media["rtp_flows"]
+    } == {
+        ("192.0.2.10", "192.0.2.20"),
+        ("192.0.2.20", "192.0.2.10"),
+    }
+
+
 def test_combined_d1b_corpus_can_be_analyzed_as_one_timeline():
     captures, manifest = build_corpus()
     combined = captures[manifest["combined"]["filename"]]
@@ -147,7 +177,7 @@ def test_combined_d1b_corpus_can_be_analyzed_as_one_timeline():
     assert report["packet_count"] == manifest["combined"]["frame_count"]
     assert report["protocol_counts"]["SIP"] >= 30
     assert communication["registration"]["successful_groups"] >= 1
-    assert len(communication["calls"]["groups"]) >= 4
+    assert len(communication["calls"]["groups"]) >= 5
 
     # The first call releases its early-media contracts at BYE/200 (frame 14).
     # The later call deliberately reuses the same RTP/RTCP tuples. A released

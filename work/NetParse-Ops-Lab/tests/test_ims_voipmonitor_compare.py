@@ -42,6 +42,33 @@ def test_voipmonitor_evidence_flags_missing_cdr_or_media_output():
     assert evidence["acceptance"]["rtp_stream_count_met"] is False
 
 
+
+
+def test_voipmonitor_acceptance_requires_connected_call_when_requested():
+    evidence = summarize_database(
+        aggregate_output="5\t1\t1\n",
+        rtp_count_output="2\n",
+        cdr_rows_output=(
+            "5\td1b-connected-audio_example_invalid\t1001\t1002\t4.0\t3.0\t200\t0\t0\n"
+        ),
+        min_connected_calls=1,
+    )
+    assert evidence["status"] == "PASS"
+    assert evidence["connected_calls"] == 1
+    assert evidence["acceptance"]["connected_call_count_met"] is True
+
+    no_connected_call = summarize_database(
+        aggregate_output="5\t0\t1\n",
+        rtp_count_output="2\n",
+        cdr_rows_output=(
+            "5\td1b-connected-audio_example_invalid\t1001\t1002\t4.0\t0.0\t200\t0\t0\n"
+        ),
+        min_connected_calls=1,
+    )
+    assert no_connected_call["status"] == "DIFFERENCE_FOUND"
+    assert no_connected_call["acceptance"]["connected_call_count_met"] is False
+
+
 def test_parse_single_count_rejects_non_integer_output():
     with pytest.raises(ValueError):
         parse_single_count("count\n")
