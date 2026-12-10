@@ -304,6 +304,8 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
     media_direction_counts: dict[tuple[Any, ...], Counter[tuple[Any, ...]]] = defaultdict(Counter)
     confirmed_rtp = 0
     for item in rtp_candidates:
+        item["application"].setdefault("rtp_confirmed_by_sdp", False)
+        item["application"].setdefault("rtcp_confirmed_by_sdp", False)
         rtp = item.get("rtp") or {}
         if rtp.get("status") != "candidate":
             continue
@@ -362,6 +364,8 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
     confirmed_rtcp_report_blocks = []
     confirmed_rtcp = 0
     for item in rtcp_candidates:
+        item["application"].setdefault("rtp_confirmed_by_sdp", False)
+        item["application"].setdefault("rtcp_confirmed_by_sdp", False)
         rtcp = item.get("rtcp") or {}
         if rtcp.get("status") != "candidate":
             continue
