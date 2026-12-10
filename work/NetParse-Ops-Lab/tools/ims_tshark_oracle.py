@@ -264,7 +264,7 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     def first_sdp_line(name: str, prefix: str) -> str | None:
         # The SDP parser retains original line text and occurrence order in offsets.
         # TShark's selected whole-line fields omit the leading "o=" / "c=" marker.
-        for item in sdp.get("offsets") or []:
+        for item in sdp.get("field_spans") or []:
             if item.get("name") != name:
                 continue
             raw_line = item.get("raw_line")
