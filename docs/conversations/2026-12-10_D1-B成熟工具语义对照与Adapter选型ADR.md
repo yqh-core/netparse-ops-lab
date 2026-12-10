@@ -53,3 +53,14 @@ HOMER 11.0.390 未核实，不作为已发布版本引用。SIPp GitHub SPDX 元
 ## 6. D1-A 抓包输入可用性核查
 
 已检索当前会话附件与用户 Library。当前会话没有附件；Library 中唯一检索到的 PCAP 为 `tcp_ops_lab.pcap`，929 字节、10 帧、Ethernet LinkType，模型生成的通用 TCP/443 + UDP/DNS 测试样本，不含 IMS 现场通话流程证据，因此明确标记 NOT_SUITABLE_FOR_DISPATCH_IMS_D1_A。未使用该样本冒充现场抓包，未执行 D1-A。待授权受控环境拿到覆盖 REGISTER、SIP 呼叫、SDP、RTP/RTCP 和释放的脱敏 IMS PCAP 后，再进行固定 TShark 5.0.0 逐协议/帧/字段/值/offset 对拍；原始凭据和 PCAP 不入库。
+
+
+## 7. 工具版本再核验与 D1-B 运行比较路线（2026-12-10）
+
+本轮进一步核对官方和包管理器来源：
+- HOMER 的官方 Build-n-Release workflow #137 将 11.0.369 标记为 published/success（2026-10-25）；因此旧 11.0.367 已过时。11.0.371 是第三方显示的 pre-release channel，不作为稳定版本。
+- sngrep 1.10.0 有 Homebrew stable formula 和 Yocto recipe 更新到上游 1.10.0 的证据，但 GitHub Releases 页面仍显示 1.9.0 为最近正式 Release。文档现区分 source/package version 与 GitHub Release。Homebrew package metadata 的许可为 GPL-3.0-or-later WITH cryptsetup-OpenSSL-exception。
+- SIPp v3.8.0 官方 GitHub release page：multi-Dialog/server transaction、WebSocket、Lua、NAPTR/SRV、PCAP media play、RTP stats/DTMF。
+- VoIPmonitor Sniffer 2026.11.0 官方 changelog：REGISTER 2xx response text、RTP pre-connect filtering、RTCP report fields 和 CANCEL 200 progress-time 纠偏。
+- D1-B 不把工具输出混为一类：NetParse/TShark 同 PCAP 比 frame/fields/offset；sngrep 看 SIP Dialog/ladder；VoIPmonitor -r 离线 PCAP 看 CDR/RTCP；HOMER 通过 HEP ingest 比 sensor/query；SIPp 生成场景和 PCAP。详细最小语料和退出条件已加入 docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md §7。
+- 这轮只更新来源和运行方法，没有宣称完成 sngrep/VoIPmonitor/HOMER 实际同语料运行；D1-B runtime comparison 仍 OPEN，D1-A field parity 仍 OPEN。
