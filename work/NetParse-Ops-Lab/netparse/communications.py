@@ -1111,12 +1111,23 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         item["method"] or "",
     ))
 
-    # A media contract is effective only after an SDP offer and its answer are
-    # observed in the same SIP transaction. Raw SDP messages remain available
-    # separately for evidence; unpaired SDP does not create an active endpoint.
+    # An SDP exchange may complete inside one transaction (INVITE offer / 183 or
+    # 200 answer), or across the dialog boundary for a delayed offer:
+    # 2xx INVITE offer / ACK answer, or reliable 1xx offer / RAck-matched PRACK answer.
+    # Only the proven answer frame activates a media contract.
     sdp_negotiations: list[dict[str, Any]] = []
     pending_sdp_negotiations: list[dict[str, Any]] = []
     effective_media_contracts: list[dict[str, Any]] = []
+    paired_delayed_answer_frames: set[int] = set()
+    seen_delayed_offer_keys: set[tuple[Any, ...]] = set()
+
+    def dialog_tag_pair(message: dict[str, Any]) -> tuple[str, str] | None:
+        from_tag = message.get("from_tag")
+        to_tag = message.get("to_tag")
+        if not from_tag or not to_tag or from_tag == to_tag:
+            return None
+        return tuple(sorted((str(from_tag), str(to_tag))))
+
     for tx_key, tx_group in transactions_by_key.items():
         tx_group.sort(key=lambda item: (item["timestamp"], item["frame"]))
         request_sdp_messages = [
@@ -1131,36 +1142,127 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             and message.get("status_code") is not None
             and 101 <= message["status_code"] < 300
         ]
-        if not request_sdp_messages and response_sdp_messages:
-            for response in response_sdp_messages:
-                pending_sdp_negotiations.append({
-                    "call_id": tx_key[0],
-                    "cseq_number": tx_key[3],
-                    "method": tx_key[4],
-                    "frame": response["frame"],
-                    "status": "late_offer_or_unmatched_answer",
-                    "reason": "SDP was observed in a SIP response but no offer-bearing request exists in the same transaction.",
-                })
-            continue
-        for offer_message in request_sdp_messages:
-            later_answers = [
-                response for response in response_sdp_messages
-                if (response["timestamp"], response["frame"]) >
-                   (offer_message["timestamp"], offer_message["frame"])
-            ]
-            if not later_answers:
-                pending_sdp_negotiations.append({
-                    "call_id": tx_key[0],
-                    "cseq_number": tx_key[3],
-                    "method": tx_key[4],
-                    "frame": offer_message["frame"],
-                    "status": "offer_answer_pending",
-                    "reason": "No later SDP-bearing final or provisional response was observed in this transaction.",
-                })
-                continue
+        offer_answer_pairs: list[tuple[dict[str, Any], dict[str, Any], str]] = []
+
+        if request_sdp_messages:
+            for offer_message in request_sdp_messages:
+                if offer_message["frame"] in paired_delayed_answer_frames:
+                    continue
+                later_answers = [
+                    response for response in response_sdp_messages
+                    if (response["timestamp"], response["frame"]) >
+                       (offer_message["timestamp"], offer_message["frame"])
+                ]
+                if not later_answers:
+                    offer_method = (offer_message.get("cseq") or {}).get("method") or offer_message.get("method")
+                    if offer_method in {"ACK", "PRACK"}:
+                        pending_sdp_negotiations.append({
+                            "call_id": tx_key[0],
+                            "cseq_number": tx_key[3],
+                            "method": tx_key[4],
+                            "frame": offer_message["frame"],
+                            "status": "answer_without_matching_delayed_offer",
+                            "reason": "SDP was carried by ACK/PRACK, but no delayed-offer response in the same Call-ID, CSeq and Dialog could be proven.",
+                        })
+                    else:
+                        pending_sdp_negotiations.append({
+                            "call_id": tx_key[0],
+                            "cseq_number": tx_key[3],
+                            "method": tx_key[4],
+                            "frame": offer_message["frame"],
+                            "status": "offer_answer_pending",
+                            "reason": "No later SDP-bearing final or provisional response was observed in this transaction.",
+                        })
+                    continue
+                offer_answer_pairs.extend(
+                    (offer_message, answer_message, "same_transaction")
+                    for answer_message in later_answers
+                )
+        elif response_sdp_messages:
+            call_messages = calls_by_id.get(str(tx_key[0]), []) if tx_key[0] else []
+            for offer_message in response_sdp_messages:
+                status_code = offer_message.get("status_code")
+                cseq_number = (offer_message.get("cseq") or {}).get("number")
+                cseq_method = (offer_message.get("cseq") or {}).get("method") or tx_key[4]
+                tags = dialog_tag_pair(offer_message)
+                answer_message = None
+                exchange_type = None
+                delayed_offer_key: tuple[Any, ...] | None = None
+
+                if tags and cseq_method == "INVITE" and status_code is not None and 200 <= status_code < 300:
+                    delayed_offer_key = (tx_key[0], tags, cseq_number, "2xx-ACK")
+                    if delayed_offer_key not in seen_delayed_offer_keys:
+                        seen_delayed_offer_keys.add(delayed_offer_key)
+                        ack_candidates = [
+                            message for message in call_messages
+                            if message.get("message_type") == "request"
+                            and message.get("method") == "ACK"
+                            and (message.get("cseq") or {}).get("method") == "ACK"
+                            and (message.get("cseq") or {}).get("number") == cseq_number
+                            and dialog_tag_pair(message) == tags
+                            and isinstance(message.get("sdp"), dict)
+                            and (message["timestamp"], message["frame"]) >
+                                (offer_message["timestamp"], offer_message["frame"])
+                            and message["frame"] not in paired_delayed_answer_frames
+                        ]
+                        if ack_candidates:
+                            answer_message = min(ack_candidates, key=lambda item: (item["timestamp"], item["frame"]))
+                            exchange_type = "delayed_offer_2xx_ack"
+                elif (
+                    tags and cseq_method == "INVITE"
+                    and status_code is not None and 101 <= status_code < 200
+                    and _header_has_token(offer_message, "require", "100rel")
+                ):
+                    rseq = offer_message.get("rseq")
+                    delayed_offer_key = (tx_key[0], tags, cseq_number, "100rel-PRACK", rseq)
+                    if delayed_offer_key not in seen_delayed_offer_keys:
+                        seen_delayed_offer_keys.add(delayed_offer_key)
+                        if rseq is not None:
+                            prack_candidates = [
+                                message for message in call_messages
+                                if message.get("message_type") == "request"
+                                and message.get("method") == "PRACK"
+                                and (message.get("rack") or {}).get("rseq") == rseq
+                                and (message.get("rack") or {}).get("cseq") == cseq_number
+                                and (message.get("rack") or {}).get("method") == "INVITE"
+                                and dialog_tag_pair(message) == tags
+                                and isinstance(message.get("sdp"), dict)
+                                and (message["timestamp"], message["frame"]) >
+                                    (offer_message["timestamp"], offer_message["frame"])
+                                and message["frame"] not in paired_delayed_answer_frames
+                            ]
+                            if prack_candidates:
+                                answer_message = min(prack_candidates, key=lambda item: (item["timestamp"], item["frame"]))
+                                exchange_type = "delayed_offer_reliable_provisional_prack"
+
+                if answer_message is not None and exchange_type is not None:
+                    paired_delayed_answer_frames.add(answer_message["frame"])
+                    offer_answer_pairs.append((offer_message, answer_message, exchange_type))
+                else:
+                    if cseq_method == "INVITE" and status_code is not None and 200 <= status_code < 300:
+                        pending_status = "late_offer_answer_pending_ack"
+                        reason = "A 2xx INVITE response carried a delayed SDP offer, but no later SDP-bearing ACK with the same CSeq and exact Dialog tags was observed."
+                    elif (
+                        cseq_method == "INVITE" and status_code is not None
+                        and 101 <= status_code < 200 and _header_has_token(offer_message, "require", "100rel")
+                    ):
+                        pending_status = "late_offer_answer_pending_prack"
+                        reason = "A reliable provisional response carried a delayed SDP offer, but no later SDP-bearing PRACK with a matching RAck RSeq/CSeq/method and exact Dialog tags was observed."
+                    else:
+                        pending_status = "late_offer_or_unmatched_answer"
+                        reason = "SDP was observed in a SIP response, but no valid delayed-offer ACK/PRACK answer could be correlated."
+                    pending_sdp_negotiations.append({
+                        "call_id": tx_key[0],
+                        "cseq_number": tx_key[3],
+                        "method": tx_key[4],
+                        "frame": offer_message["frame"],
+                        "status": pending_status,
+                        "reason": reason,
+                    })
+
+        for offer_message, answer_message, exchange_type in offer_answer_pairs:
             offer_sdp = offer_message.get("sdp") or {}
-            for answer_message in later_answers:
-                answer_sdp = answer_message.get("sdp") or {}
+            answer_sdp = answer_message.get("sdp") or {}
                 dialog_tags = sorted({
                     tag for tag in (
                         offer_message.get("from_tag"), offer_message.get("to_tag"),
