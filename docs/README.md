@@ -93,7 +93,7 @@ PR #26 已于 2026-12-10 合并到 main（merge `d5447346db3efbcc7171faef2687624
 - [TCP 规模 POC 与资源数据](../work/NetParse-Ops-Lab/docs/TCP_SCALE_POC_01.md)：10/100 MiB 计数 parity、500 MiB Python MemoryError 与本机 RSS 结果。
 - [TCP 发现级对照](../work/NetParse-Ops-Lab/docs/TCP_FINDING_PARITY.md)：1,667 条连接的 hard/soft/blind 比较、重复 ACK 规则纠偏和逐帧证据要求。
 - [TCP 市场与竞品生命周期审计](research/tcp_tool_competitor_audit_2026-11-30.md)：PcapPlusPlus FIN 后延迟清理、乱序缓存上限与 GoPacket 长时内存案例。
-- 新会话从 PROJECT_STATE.json 和 docs/11 开始；当前只做 TCP，不启动其他协议。
+- 新会话从 PROJECT_STATE.json、docs/11 和有线调度执行基线开始；TCP/PCAP 能力作为共享底座，当前业务主线为有线调度 IMS 端到端流程，协议扩展仍受现场证据与成熟工具整合门禁约束。
 
 - [TCP 语义对照纠偏与证据工具增强会话纪要](conversations/2026-11-30_TCP语义对照纠偏与证据工具增强.md)：记录本轮 RFC 规则修正、现场差异归因要求、测试边界和新会话接续顺序。
 
@@ -171,3 +171,6 @@ PR #26 已于 2026-12-10 合并到 main（merge `d5447346db3efbcc7171faef2687624
 - [SIP 生命周期状态机与界面证据推进纪要](conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md)：PR #23 中 SIP fork/RSeq/PRACK、Session Timer、491 glare、SDP/RTP/RTCP 规则实现记录。
 - [主架构合并与 PR #23 分支收敛交接](conversations/2026-12-10_主架构合并与PR23分支收敛交接.md)：PR #26 merge SHA、PR #23 dirty 原因、POC 文档重命名及干净代码 PR 重建步骤。
 - [IMS 解码 POC 干净分支重建进度](conversations/2026-12-10_IMS解码POC干净分支重建进度交接.md)：PR #30 代码迁移、后续 SLL2 元数据增量、截断测试夹具修复和当前 exact-head CI 状态。
+
+- [有线调度通信运维架构复核与下一阶段执行基线](32_有线调度通信运维架构复核与下一阶段执行基线.md)：在 docs/26–31 基础上增量复核共享底座、业务 Profile、端到端链路、逐协议故障边界、成熟工具取舍和 D1–D5 执行门禁。
+- [2026-12-10 有线调度通信运维架构复核与计划同步](conversations/2026-12-10_有线调度通信运维架构复核与计划同步.md)：本轮 main/PR/Actions 读回状态、已完成事项、未完成验收和唯一下一主任务。
