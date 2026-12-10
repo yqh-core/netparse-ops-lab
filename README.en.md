@@ -11,7 +11,7 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 - **Current work package:** DISPATCH-IMS-D1.
 - **PR #39 corpus boundary:** five deterministic SIP/SDP/media scenarios currently use Ethernet + IPv4 + UDP/5060. They do not validate SIP/TCP framing, SCTP/Diameter, VLAN/SLL2, IPv6/fragments or multi-sensor capture quality.
 - **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked until controlled authorized input is available.
-- **D1-B:** source/version/role research is recorded. The first sngrep 1.10.0 offline comparison is now automated in GitHub Actions against the PR #39 synthetic corpus, pinned to an upstream commit; exact-head runtime evidence is pending. VoIPmonitor/HOMER runtime comparisons remain open, and the local execution container still lacks the comparison binaries.
+- **D1-B:** the sngrep 1.10.0 offline comparison has passed on the PR #42 exact head and main post-merge. VoIPmonitor Sniffer 2026.11.0 has been executed against the synthetic corpus, but the target database did not expose a CDR table; PR #43 is adjusting the ephemeral database initialization and rerunning. HOMER HEP ingest/query remains open.
 - **D1-C:** Decoder Adapter ADR remains proposed; production decoder is NOT_SELECTED.
 - **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
 - **Capture safety:** the analyzed field capture contained SIP authentication material and a cleartext SNMP community. Never commit raw captures, credentials, real identities, sensitive AVPs or audio to the public repository, CI artifacts or ordinary logs.

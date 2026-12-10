@@ -20,7 +20,7 @@
 - **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码模块；DispatchCall 分析 POC；分阶段知识库与风险模型；双语 UI 基础。
 - **PR #39 语料边界：** 五组 REGISTER/401、180/183/PRACK、CANCEL/487、fork、音视频 SDP、双向 RTP、RTCP SR/RR 样例均为合成测试，生成器固定 Ethernet + IPv4 + UDP/5060；不覆盖 SIP/TCP、TCP framing、SCTP/Diameter、VLAN/SLL2 或多观察点。
 - **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset 对拍仍 BLOCKED。
-- **D1-B：** 市场/源码/版本/工具角色研究已记录；首个 sngrep 1.10.0 离线对照已加入 GitHub Actions，固定上游 commit 并使用 PR #39 合成语料，当前等待精确 head 运行结果。VoIPmonitor/HOMER 的实际运行对照仍未完成；本地执行容器未安装比较工具。
+- **D1-B：** sngrep 1.10.0 离线运行对照已通过 PR #42 精确 head 和 main post-merge；五组 SIP 呼叫样本匹配。VoIPmonitor Sniffer 2026.11.0 已开始实际离线运行，但目前发现目标数据库没有生成 cdr 表，最新 PR #43 正在修正数据库初始化并重跑；HOMER HEP 对照仍未完成。
 - **D1-C：** Decoder Adapter ADR 仍待证据和许可/部署/隐私/性能门禁；生产 decoder 仍 NOT_SELECTED。
 - **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 全部 synthetic_regression_only，field-confirmed=0、production-verified=0。
 - **隐私：** 原始现场 PCAP 含 SIP Digest 与明文 SNMP community；不得提交公开 GitHub、CI artifact、普通日志或外部 SaaS。
