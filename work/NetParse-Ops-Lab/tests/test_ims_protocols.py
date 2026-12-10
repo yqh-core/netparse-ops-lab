@@ -475,6 +475,10 @@ def test_sctp_data_chunk_and_diameter_cx_transaction_are_exposed():
         _sctp_frame("10.0.0.2", "10.0.0.1", 3868, 3868, answer),
     ])
     report = analyze_capture(capture, filename="diameter-cx.pcap")
+    public_chunk = report["packets"][0]["application"]["sctp"]["chunks"][0]
+    assert "user_data" not in public_chunk
+    assert "payload_bytes" not in public_chunk
+    assert "private-subscriber" not in repr(report["packets"])
     communication = report["communication_analysis"]
     assert report["protocol_counts"]["SCTP"] == 2
     assert report["protocol_counts"]["Diameter"] == 2
@@ -496,6 +500,20 @@ def test_sctp_data_fragment_is_not_misdecoded_as_complete_diameter():
     assert parsed["chunks"][0]["status"] == "fragment"
     assert parsed["chunks"][0]["diameter_status"] == "reassembly-required"
     assert "diameter" not in parsed["chunks"][0]
+
+    # Raw DATA is an internal parser fact, not part of a serialized analysis report.
+    report = analyze_capture(_pcap([frame]), filename="sctp-fragment-redaction.pcap")
+    report_chunk = report["packets"][0]["application"]["sctp"]["chunks"][0]
+    assert "user_data" not in report_chunk
+    assert "payload_bytes" not in report_chunk
+
+    on_demand = analyze_capture(
+        _pcap([frame]), filename="sctp-fragment-on-demand.pcap",
+        packet_detail_mode="on_demand",
+    )
+    demand_chunk = on_demand["packets"][0]["application"]["sctp"]["chunks"][0]
+    assert "user_data" not in demand_chunk
+    assert "payload_bytes" not in demand_chunk
 
 
 def test_sdp_field_spans_keep_exact_crlf_offsets():
