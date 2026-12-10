@@ -675,6 +675,9 @@ def test_forked_call_group_is_not_released_when_one_tagged_dialog_remains_establ
         "established_observed", "released_observed"
     ]
     assert call["state"] == "partially_released"
+    assert "IMS_CALL_FORK_PARTIALLY_RELEASED" in {
+        item["code"] for item in report["communication_analysis"]["diagnostics"]
+    }
 
 
 def test_initial_invite_without_remote_to_tag_is_not_counted_as_dialog():
