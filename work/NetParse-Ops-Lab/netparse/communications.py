@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from statistics import median
+import re
 from typing import Any
 
 from .protocols.sip import extract_sip_stream_messages, parse_sip_datagram
@@ -21,39 +22,93 @@ def _message_label(message: dict[str, Any]) -> str:
 
 
 def _dialog_state(messages: list[dict[str, Any]]) -> str:
-    methods = {m.get("method") for m in messages if m.get("message_type") == "request"}
+    """Return the furthest state supported by this Dialog's own transaction evidence."""
+    requests = [m for m in messages if m.get("message_type") == "request"]
+    responses = [m for m in messages if m.get("message_type") == "response"]
+    methods = {m.get("method") for m in requests}
+
+    invite_numbers = {
+        (m.get("cseq") or {}).get("number")
+        for m in requests if m.get("method") == "INVITE"
+    }
+    invite_successes = [
+        m for m in responses
+        if (m.get("cseq") or {}).get("method") == "INVITE"
+        and (m.get("cseq") or {}).get("number") in invite_numbers
+        and m.get("status_code") is not None and 200 <= m["status_code"] < 300
+    ]
+    successful_invite_numbers = {
+        (m.get("cseq") or {}).get("number") for m in invite_successes
+    }
+    ack_numbers = {
+        (m.get("cseq") or {}).get("number")
+        for m in requests if m.get("method") == "ACK"
+    }
+
     bye_requests = {
         (m.get("cseq") or {}).get("number")
-        for m in messages if m.get("message_type") == "request" and m.get("method") == "BYE"
+        for m in requests if m.get("method") == "BYE"
     }
     bye_success = any(
         m.get("message_type") == "response"
         and (m.get("cseq") or {}).get("method") == "BYE"
         and (m.get("cseq") or {}).get("number") in bye_requests
         and m.get("status_code") is not None and 200 <= m["status_code"] < 300
-        for m in messages
+        for m in responses
     )
     if "BYE" in methods:
         return "released_observed" if bye_success else "release_pending"
-    invite_success = any(
-        m.get("message_type") == "response"
-        and (m.get("cseq") or {}).get("method") == "INVITE"
+
+    cancel_numbers = {
+        (m.get("cseq") or {}).get("number")
+        for m in requests if m.get("method") == "CANCEL"
+    }
+    cancel_accepted = any(
+        (m.get("cseq") or {}).get("method") == "CANCEL"
+        and (m.get("cseq") or {}).get("number") in cancel_numbers
         and m.get("status_code") is not None and 200 <= m["status_code"] < 300
-        for m in messages
+        for m in responses
     )
-    if "INVITE" in methods and invite_success and "ACK" in methods:
-        return "established_observed"
-    if "INVITE" in methods and any(
-        m.get("message_type") == "response"
-        and (m.get("cseq") or {}).get("method") == "INVITE"
-        and m.get("status_code") is not None and m["status_code"] >= 300
-        for m in messages
-    ):
+    invite_487 = any(
+        (m.get("cseq") or {}).get("method") == "INVITE"
+        and (m.get("cseq") or {}).get("number") in cancel_numbers
+        and m.get("status_code") == 487
+        for m in responses
+    )
+    if cancel_accepted and invite_487:
+        return "cancelled_observed"
+    if cancel_accepted and not invite_487 and not invite_successes:
+        return "cancel_accepted_invite_outcome_pending"
+
+    if invite_successes:
+        if successful_invite_numbers.intersection(ack_numbers):
+            return "established_observed"
+        return "invite_2xx_ack_pending"
+
+    invite_failures = [
+        m for m in responses
+        if (m.get("cseq") or {}).get("method") == "INVITE"
+        and (m.get("cseq") or {}).get("number") in invite_numbers
+        and m.get("status_code") is not None and 300 <= m["status_code"] <= 699
+    ]
+    if invite_failures:
         return "failed_or_rejected_observed"
+
+    provisional_codes = [
+        m.get("status_code") for m in responses
+        if (m.get("cseq") or {}).get("method") == "INVITE"
+        and (m.get("cseq") or {}).get("number") in invite_numbers
+        and m.get("status_code") is not None and 100 <= m["status_code"] < 200
+    ]
+    if 183 in provisional_codes:
+        return "session_progress_observed"
+    if 180 in provisional_codes:
+        return "ringing_observed"
+    if 100 in provisional_codes:
+        return "trying_observed"
     if "INVITE" in methods:
         return "setup_observed_incomplete"
     return "signaling_observed"
-
 
 
 def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, Any]]) -> str:
@@ -62,10 +117,18 @@ def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, An
         return _dialog_state(messages)
     states = [dialog.get("state") for dialog in dialogs]
     active = any(state == "established_observed" for state in states)
-    pending = any(state == "release_pending" for state in states)
-    released = any(state == "released_observed" for state in states)
+    pending = any(state in {
+        "release_pending", "invite_2xx_ack_pending",
+        "cancel_accepted_invite_outcome_pending",
+    } for state in states)
+    released = any(state in {"released_observed", "cancelled_observed"} for state in states)
     non_terminal = any(
-        state in {"established_observed", "release_pending", "setup_observed_incomplete", "signaling_observed"}
+        state in {
+            "established_observed", "release_pending", "invite_2xx_ack_pending",
+            "cancel_accepted_invite_outcome_pending", "setup_observed_incomplete",
+            "signaling_observed", "trying_observed", "ringing_observed",
+            "session_progress_observed",
+        }
         for state in states
     )
     if released and non_terminal:
@@ -81,8 +144,6 @@ def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, An
     if any(state == "failed_or_rejected_observed" for state in states):
         return "setup_observed_incomplete"
     return _dialog_state(messages)
-
-
 
 
 _SIP_TCP_PORTS = {5060, 5062, 5070, 5080, 5160}
@@ -865,18 +926,25 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     calls_by_id: dict[str, list[dict[str, Any]]] = defaultdict(list)
     sdp_revisions: list[dict[str, Any]] = []
 
+    def transaction_key(message: dict[str, Any]) -> tuple[Any, ...]:
+        cseq = message.get("cseq") or {}
+        return (
+            message.get("call_id"),
+            message.get("via_branch"),
+            message.get("via_sent_by"),
+            cseq.get("number"),
+            cseq.get("method") or message.get("method"),
+        )
+
     for message in sip_messages:
         cseq = message.get("cseq") or {}
         cseq_number = cseq.get("number")
         cseq_method = cseq.get("method")
         call_id = message.get("call_id")
-        transaction_key = (
-            call_id, message.get("via_branch"), cseq_number,
-            cseq_method or message.get("method"),
-        )
-        if call_id or cseq_number is not None:
-            transactions_by_key[transaction_key].append(message)
-        if (message.get("method") == "REGISTER" or cseq_method == "REGISTER"):
+        key = transaction_key(message)
+        if call_id and cseq_number is not None and key[4]:
+            transactions_by_key[key].append(message)
+        if (message.get("method") == "REGISTER" or cseq_method == "REGISTER") and call_id:
             registration_key = (
                 call_id, message.get("from_uri"), message.get("to_uri"),
             )
@@ -901,35 +969,194 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
 
     transactions = []
     for key, group in transactions_by_key.items():
-        request = next((m for m in group if m.get("message_type") == "request"), None)
+        group.sort(key=lambda item: (item["timestamp"], item["frame"]))
+        requests = [m for m in group if m.get("message_type") == "request"]
         responses = [m for m in group if m.get("message_type") == "response"]
+        response_codes = [m.get("status_code") for m in responses if m.get("status_code") is not None]
+        provisional_frames = [
+            m["frame"] for m in responses
+            if m.get("status_code") is not None and 100 <= m["status_code"] < 200
+        ]
+        final_responses = [
+            m for m in responses
+            if m.get("status_code") is not None and 200 <= m["status_code"] <= 699
+        ]
+        final = final_responses[-1] if final_responses else None
+        correlation_quality = (
+            "strong" if key[0] and key[1] and key[3] is not None and key[4]
+            else ("partial" if key[0] and key[3] is not None and key[4] else "insufficient")
+        )
+        transaction_state = (
+            "final_response_observed" if final is not None
+            else ("provisional_response_only" if provisional_frames else
+                  ("request_without_response_observed" if requests else "response_without_request_observed"))
+        )
         transactions.append({
             "call_id": key[0],
             "via_branch": key[1],
-            "cseq_number": key[2],
-            "method": key[3],
-            "request_frame": request.get("frame") if request else None,
+            "via_sent_by": key[2],
+            "cseq_number": key[3],
+            "method": key[4],
+            "request_frame": requests[0].get("frame") if requests else None,
+            "request_frames": [m["frame"] for m in requests],
+            "request_retransmission_count": max(0, len(requests) - 1),
             "response_frames": [m["frame"] for m in responses],
-            "response_codes": [m.get("status_code") for m in responses],
-            "completed_2xx": any(m.get("status_code") is not None and 200 <= m["status_code"] < 300 for m in responses),
+            "provisional_response_frames": provisional_frames,
+            "final_response_frames": [m["frame"] for m in final_responses],
+            "response_codes": response_codes,
+            "final_response_code": final.get("status_code") if final else None,
+            "completed_2xx": bool(final and 200 <= final["status_code"] < 300),
+            "state": transaction_state,
+            "correlation_quality": correlation_quality,
         })
     transactions.sort(key=lambda item: (
         item["request_frame"] if item["request_frame"] is not None else 10**18,
         item["cseq_number"] if item["cseq_number"] is not None else -1,
+        item["method"] or "",
     ))
 
     registrations = []
     for key, group in registrations_by_key.items():
-        requests = [m for m in group if m.get("message_type") == "request" and m.get("method") == "REGISTER"]
-        responses = [m for m in group if m.get("message_type") == "response" and (m.get("cseq") or {}).get("method") == "REGISTER"]
-        response_codes = [m.get("status_code") for m in responses if m.get("status_code") is not None]
-        challenge = any(code in {401, 407} for code in response_codes)
-        auth_retry = any(m.get("authorization_present") or m.get("proxy_authorization_present") for m in requests)
-        success = any(200 <= code < 300 for code in response_codes)
-        hard_failure = any(code >= 300 and code not in {401, 407} for code in response_codes)
-        state = "success_observed" if success else (
-            "challenge_pending" if challenge else ("failure_observed" if hard_failure else "pending_or_incomplete")
+        group.sort(key=lambda item: (item["timestamp"], item["frame"]))
+        requests = [
+            m for m in group
+            if m.get("message_type") == "request" and m.get("method") == "REGISTER"
+        ]
+        responses = [
+            m for m in group
+            if m.get("message_type") == "response"
+            and (m.get("cseq") or {}).get("method") == "REGISTER"
+        ]
+        requests.sort(key=lambda item: (item["timestamp"], item["frame"]))
+        responses.sort(key=lambda item: (item["timestamp"], item["frame"]))
+
+        registration_transactions = []
+        successful_binding_seen = False
+        challenge_retry_pairs = []
+        challenge_responses = [m for m in responses if m.get("status_code") in {401, 407}]
+        all_request_frames = {m["frame"] for m in requests}
+
+        for request in requests:
+            cseq = request.get("cseq") or {}
+            tx_key = transaction_key(request)
+            tx_group = sorted(
+                transactions_by_key.get(tx_key, []),
+                key=lambda item: (item["timestamp"], item["frame"]),
+            )
+            tx_responses = [m for m in tx_group if m.get("message_type") == "response"]
+            final_responses = [
+                m for m in tx_responses
+                if m.get("status_code") is not None and 200 <= m["status_code"] <= 699
+            ]
+            final = final_responses[-1] if final_responses else None
+            expires = request.get("expires")
+            headers = request.get("headers") or {}
+            contact = headers.get("contact")
+            contact_values = contact if isinstance(contact, list) else ([contact] if contact else [])
+            contact_expires = []
+            for contact_value in contact_values:
+                for match in re.finditer(r"(?:^|;)\s*expires\s*=\s*(\d+)", str(contact_value), re.IGNORECASE):
+                    contact_expires.append(int(match.group(1)))
+            unregister_requested = expires == 0 or 0 in contact_expires
+            previous_success = successful_binding_seen
+            if final is None:
+                request_state = "final_response_not_observed"
+            elif 200 <= final["status_code"] < 300:
+                request_state = "unregistration_observed" if unregister_requested else "success_observed"
+                successful_binding_seen = not unregister_requested
+            elif final["status_code"] in {401, 407}:
+                request_state = "challenge_observed"
+            else:
+                request_state = "failure_observed"
+
+            registration_transactions.append({
+                "cseq_number": cseq.get("number"),
+                "request_frame": request["frame"],
+                "response_frames": [m["frame"] for m in tx_responses],
+                "response_codes": [m.get("status_code") for m in tx_responses],
+                "final_response_code": final.get("status_code") if final else None,
+                "request_state": request_state,
+                "request_role": "unregister" if unregister_requested else ("refresh" if previous_success else "initial_or_auth_retry"),
+                "expires": expires,
+                "contact_expires": contact_expires,
+                "contact_observed": bool(contact_values),
+                "authorization_present": bool(request.get("authorization_present")),
+                "proxy_authorization_present": bool(request.get("proxy_authorization_present")),
+                "transaction_correlation_quality": next(
+                    (item["correlation_quality"] for item in transactions
+                     if item["request_frame"] == request["frame"]),
+                    "insufficient",
+                ),
+            })
+
+        for challenge in challenge_responses:
+            challenge_cseq = (challenge.get("cseq") or {}).get("number")
+            expected_auth = (
+                "proxy_authorization_present" if challenge.get("status_code") == 407
+                else "authorization_present"
+            )
+            retries = [
+                request for request in requests
+                if request["timestamp"] > challenge["timestamp"]
+                and (request.get("cseq") or {}).get("number") is not None
+                and challenge_cseq is not None
+                and (request.get("cseq") or {}).get("number") > challenge_cseq
+                and request.get(expected_auth)
+            ]
+            retry = min(retries, key=lambda item: (item["timestamp"], item["frame"])) if retries else None
+            challenge_retry_pairs.append({
+                "challenge_frame": challenge["frame"],
+                "challenge_code": challenge.get("status_code"),
+                "challenge_cseq": challenge_cseq,
+                "authenticated_retry_frame": retry["frame"] if retry else None,
+                "authenticated_retry_cseq": (retry.get("cseq") or {}).get("number") if retry else None,
+                "matched": retry is not None,
+            })
+
+        latest_request = requests[-1] if requests else None
+        latest_tx = None
+        if latest_request:
+            latest_tx = next(
+                (item for item in registration_transactions if item["request_frame"] == latest_request["frame"]),
+                None,
+            )
+        latest_final_code = latest_tx.get("final_response_code") if latest_tx else None
+        previous_success_observed = any(
+            item["request_state"] == "success_observed"
+            for item in registration_transactions[:-1]
         )
+        latest_authenticated_retry = bool(
+            latest_tx and (latest_tx.get("authorization_present") or latest_tx.get("proxy_authorization_present"))
+        )
+        latest_request_after_challenge = bool(
+            latest_request and any(
+                challenge["timestamp"] < latest_request["timestamp"]
+                and (challenge.get("cseq") or {}).get("number") is not None
+                and (latest_request.get("cseq") or {}).get("number") is not None
+                and (latest_request.get("cseq") or {}).get("number") >
+                    (challenge.get("cseq") or {}).get("number")
+                for challenge in challenge_responses
+            )
+        )
+        if not requests:
+            state = "response_without_request_observed"
+        elif latest_final_code is not None and 200 <= latest_final_code < 300:
+            state = "unregistration_observed" if latest_tx and latest_tx["request_state"] == "unregistration_observed" else "success_observed"
+        elif latest_final_code is not None and latest_final_code in {401, 407}:
+            state = "challenge_pending"
+        elif latest_final_code is not None and latest_final_code >= 300:
+            state = "refresh_failure_observed" if previous_success_observed else "failure_observed"
+        elif latest_request_after_challenge and latest_authenticated_retry:
+            state = "authenticated_retry_pending"
+        elif challenge_responses:
+            state = "challenge_pending"
+        else:
+            state = "request_pending_or_capture_incomplete"
+
+        retry_frames = sorted({
+            pair["authenticated_retry_frame"] for pair in challenge_retry_pairs
+            if pair.get("authenticated_retry_frame") is not None
+        })
         registrations.append({
             "call_id": key[0],
             "from_uri": key[1],
@@ -937,11 +1164,16 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "request_count": len(requests),
             "request_frames": [m["frame"] for m in requests],
             "response_frames": [m["frame"] for m in responses],
-            "challenge_frames": [m["frame"] for m in responses if m.get("status_code") in {401, 407}],
-            "authenticated_retry_frames": [m["frame"] for m in requests if m.get("authorization_present") or m.get("proxy_authorization_present")],
-            "response_codes": response_codes,
-            "challenge_observed": challenge,
-            "authenticated_retry_observed": auth_retry,
+            "challenge_frames": [m["frame"] for m in challenge_responses],
+            "authenticated_retry_frames": retry_frames,
+            "challenge_retry_pairs": challenge_retry_pairs,
+            "response_codes": [m.get("status_code") for m in responses],
+            "challenge_observed": bool(challenge_responses),
+            "authenticated_retry_observed": bool(retry_frames),
+            "previous_success_observed": previous_success_observed,
+            "last_cseq_number": (latest_request.get("cseq") or {}).get("number") if latest_request else None,
+            "latest_response_code": latest_final_code,
+            "transactions": registration_transactions,
             "state": state,
             "expires_values": [m.get("expires") for m in requests if m.get("expires") is not None],
         })
@@ -950,31 +1182,102 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     calls = []
     for call_id, group in calls_by_id.items():
         group.sort(key=lambda item: (item["timestamp"], item["frame"]))
-        methods = [m.get("method") for m in group if m.get("message_type") == "request" and m.get("method")]
+        methods = [
+            m.get("method") for m in group
+            if m.get("message_type") == "request" and m.get("method")
+        ]
         codes = [m.get("status_code") for m in group if m.get("message_type") == "response"]
-        # A SIP Dialog needs both local and remote tags. An initial INVITE
-        # without To-tag is not itself a Dialog; it is associated with each
-        # tagged early/confirmed fork below.
-        canonical_pairs = sorted({
+        initial_invites = [
+            m for m in group
+            if m.get("message_type") == "request"
+            and m.get("method") == "INVITE"
+            and m.get("from_tag")
+            and not m.get("to_tag")
+        ]
+        tagged_pairs = sorted({
             tuple(sorted((m.get("from_tag"), m.get("to_tag"))))
             for m in group if m.get("from_tag") and m.get("to_tag")
         })
         dialogs = []
-        for tag_a, tag_b in canonical_pairs:
+        for tag_a, tag_b in tagged_pairs:
+            candidate_roots = [
+                root for root in initial_invites
+                if root.get("from_tag") in {tag_a, tag_b}
+            ]
+            root = candidate_roots[0] if candidate_roots else None
+            if root:
+                initiating_tag = root.get("from_tag")
+                responding_tag = tag_b if tag_a == initiating_tag else tag_a
+                role_source = "initial_invite_from_to_tags"
+            else:
+                first_tagged_request = next(
+                    (m for m in group
+                     if m.get("message_type") == "request"
+                     and m.get("from_tag") in {tag_a, tag_b}
+                     and m.get("to_tag") in {tag_a, tag_b}
+                     and m.get("from_tag") != m.get("to_tag")),
+                    None,
+                )
+                if first_tagged_request:
+                    initiating_tag = first_tagged_request.get("from_tag")
+                    responding_tag = first_tagged_request.get("to_tag")
+                    role_source = "first_observed_tagged_request"
+                else:
+                    initiating_tag = None
+                    responding_tag = None
+                    role_source = "insufficient_tag_direction_evidence"
+
             dialog_messages = [
                 m for m in group
-                if tuple(sorted((m.get("from_tag") or "", m.get("to_tag") or ""))) == (tag_a, tag_b)
-                or (
-                    (not m.get("to_tag") or not m.get("from_tag"))
-                    and (m.get("from_tag") in {tag_a, tag_b} or m.get("to_tag") in {tag_a, tag_b})
+                if (
+                    m.get("from_tag") and m.get("to_tag")
+                    and tuple(sorted((m.get("from_tag"), m.get("to_tag"))) == (tag_a, tag_b)
                 )
             ]
+            # An initial INVITE has no remote To-tag. Attach only the request(s)
+            # whose From-tag and transaction identifiers led to this tagged fork.
+            if root and initiating_tag:
+                root_key = transaction_key(root)
+                dialog_messages.extend(
+                    m for m in initial_invites
+                    if transaction_key(m) == root_key and m.get("from_tag") == initiating_tag
+                )
+            dialog_messages.sort(key=lambda item: (item["timestamp"], item["frame"]))
+            timeline = []
+            for message in dialog_messages[:2000]:
+                if initiating_tag and message.get("from_tag") == initiating_tag:
+                    direction = "initiator_to_responder"
+                elif initiating_tag and message.get("to_tag") == initiating_tag:
+                    direction = "responder_to_initiator"
+                else:
+                    direction = "unknown"
+                timeline.append({
+                    "frame": message["frame"],
+                    "timestamp": message["timestamp"],
+                    "message": _message_label(message),
+                    "cseq": message.get("cseq"),
+                    "from_tag": message.get("from_tag"),
+                    "to_tag": message.get("to_tag"),
+                    "dialog_direction": direction,
+                })
             dialogs.append({
+                "dialog_id": f"{call_id}::{initiating_tag or 'unknown'}::{responding_tag or 'unknown'}",
                 "local_or_remote_tags": [tag for tag in (tag_a, tag_b) if tag],
+                "initiating_tag": initiating_tag,
+                "responding_tag": responding_tag,
+                "tag_role_source": role_source,
+                "tag_role_confidence": "high" if role_source == "initial_invite_from_to_tags" else "limited",
+                "initial_invite_frame": root.get("frame") if root else None,
                 "message_count": len(dialog_messages),
                 "state": _dialog_state(dialog_messages),
                 "first_frame": min((m["frame"] for m in dialog_messages), default=None),
                 "last_frame": max((m["frame"] for m in dialog_messages), default=None),
+                "provisional_response_codes": [
+                    m.get("status_code") for m in dialog_messages
+                    if m.get("message_type") == "response"
+                    and m.get("status_code") is not None and 100 <= m["status_code"] < 200
+                ],
+                "timeline": timeline,
             })
         calls.append({
             "call_id": call_id,
@@ -989,6 +1292,20 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "started_at": group[0]["timestamp"],
             "last_observed_at": group[-1]["timestamp"],
             "state": _call_group_state(dialogs, group),
+            "provisional_responses": [
+                {
+                    "frame": m["frame"],
+                    "timestamp": m["timestamp"],
+                    "status_code": m.get("status_code"),
+                    "reason": m.get("reason"),
+                    "reliable": "100rel" in str(((m.get("headers") or {}).get("require") or "")).lower(),
+                    "rseq": m.get("rseq"),
+                    "sdp_observed": isinstance(m.get("sdp"), dict),
+                }
+                for m in group
+                if m.get("message_type") == "response"
+                and m.get("status_code") is not None and 100 <= m["status_code"] < 200
+            ],
             "timeline": [
                 {"frame": m["frame"], "timestamp": m["timestamp"], "message": _message_label(m),
                  "cseq": m.get("cseq"), "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag")}
