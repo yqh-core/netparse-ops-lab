@@ -11,7 +11,7 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 - **Merged mature-tool comparisons:** sngrep 1.10.0 SIP ladder/Dialog; VoIPmonitor Sniffer 2026.11.0 CDR/RTP/RTCP; TShark 5.0.0 synthetic field oracle.
 - **PR #43:** merged at b7fb5934d2c9380baca40799889a632eee9365ed. Python 3.10–3.13, TShark, VoIPmonitor, Project Integrity and TCP/scale gates passed.
 - **PR #46:** merged at 0e59c7e71525062e1a651f5d1c43682e7bb2481f. Added the sustained connected-audio synthetic scenario and a mandatory connected CDR count. VoIPmonitor found 5 CDRs, 1 connected CDR with 4.0 s duration, 3 RTP stream rows and 2 RTCP nonzero rows; sngrep and TShark checks also passed.
-- **TCP/scale evidence:** both PRs completed 100 MiB on-demand details, server-side paging, same-SHA A/B and high-cardinality interval tests with parity true. Post-merge main CI is being re-verified against the current main SHA.
+- **TCP/scale evidence:** both PRs completed 100 MiB on-demand details, server-side paging, same-SHA A/B and high-cardinality interval tests with parity true. Post-merge main Parser Python 3.10–3.13, TShark, sngrep, VoIPmonitor and Project Integrity have passed; the main TCP mode benchmark run 48593152143 was still running at the latest readback.
 - **HOMER:** HEP ingest/query runtime comparison has not yet run. The next task is to replay synthetic PCAP through heplify into HOMER HEP ingest and verify REGISTER / Call-ID queries; HOMER is not a raw-PCAP parser.
 - **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked.
 - **D1-C:** production decoder is NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancellation/cleanup and fallback gates.
