@@ -382,7 +382,7 @@
   },
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.1 LinkType/VLAN/SLL/SLL2 capture metadata regression; D1-A field parity remains a parallel blocked acceptance item",
-    "current_work_package": "DISPATCH-IMS-D2",
+    "current_work_package": "DISPATCH-IMS-D2.1",
     "current_work_package_status": "Main HEAD 105c95f8d801c61d766e8c5ef0379dba5fac605e. PR #49 merged D2 capture/link/transport roadmap; PR #50 merged HOMER HEP runtime at 06b8898fc152796b3673de1ce33819c329b2c84e. Main post-merge Parser CI #616 (run 48597849501), HOMER HEP #11 (48597849682) and Project Integrity #792 (48597849591) all SUCCESS. PR #53 clean-base D2.1 SLL/VLAN implementation is open at 6dd791cb200ea379c2accdb267794b52f31f399d; Parser CI run 618 and Project Integrity run 796 were IN_PROGRESS at last read.",
     "next_action": "P0: finish exact-head gates on PR #53 (Parser CI run 618, Project Integrity run 796); review SLL byte offsets, VLAN/QinQ fields, negative/truncation diagnostics and the no-false-MAC rule. Merge only when all required checks pass. Then add Raw IP and PCAPNG multi-interface regression; D2.2 should model IPv4/IPv6 fragment facts without reassembly. Do not start IP fragment reassembly or SCTP I-DATA without validated demand and bounded-resource contracts. Separately keep D1-A authorized field-PCAP parity BLOCKED until a sanitized authorized sample is supplied; D1-C production decoder remains NOT_SELECTED pending license/deployment/privacy/resource/cancellation/fallback ADR.",
     "active_work_packages": [
