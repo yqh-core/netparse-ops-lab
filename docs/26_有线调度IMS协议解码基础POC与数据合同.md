@@ -104,7 +104,42 @@ Windows PowerShell（Wireshark/TShark 5.0.0 已安装并加入 PATH）：
 
 脚本核对 SIP/SDP/RTP/RTCP/SCTP/Diameter 的帧计数，以及一组不含身份字段的 SIP method/status/CSeq、RTP SSRC/sequence/PT、RTCP packet type、SCTP ports、Diameter command/application/hop-by-hop 字段。它不提取 SIP Call-ID、From/To URI、号码、认证头或原始 payload。差异先分类为字段缺失、TShark heuristic、NetParse candidate 分类、数据截断/分片或解析缺陷。--strict 可使所选字段差异返回非零；不能把零差异解释为完整 semantic parity。原始抓包和完整 TShark JSON/PDML 不得上传公共仓库。
 
-## 7. D1 验收门禁（当前未通过；必须继续）
+## 7. TShark oracle 脚本与 D1 验收门禁（当前未通过；必须继续）
+
+### 已加入的 TShark 对照工具
+
+当前分支新增 \`work/NetParse-Ops-Lab/tools/ims_tshark_oracle.py\`，固定默认 TShark 版本为 **5.0.0**。它在用户本机/获准分析机上做一个受限、可复现的 oracle 对比：
+
+\`\`\`powershell
+Set-Location .\netparse-ops-lab\work\NetParse-Ops-Lab
+python tools\ims_tshark_oracle.py --self-test
+python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expected-version 5.0.0 --strict --output .\artifacts\ims-tshark-summary.local.json
+\`\`\`
+
+向后兼容抽测可显式选择维护分支版本，例如 \`--expected-version 4.6.10\`。脚本默认拒绝版本不符；只有专门的兼容实验才允许 \`--allow-version-mismatch\`。
+
+脚本输出：
+- SIP、SDP、RTP、RTCP、SCTP、Diameter 协议在双方出现的帧数；
+- 每个协议的 NetParse-only / TShark-only 帧号；
+- 当前选定的非身份字段（SIP Method/Status/CSeq、RTP SSRC/seq/PT、RTCP PT、SCTP ports、Diameter command/app/hop-by-hop）逐帧值差异；
+- 每个字段区分 NetParse-only、TShark-only、value mismatch；
+- TShark 版本、字段名是否存在和结果限制说明。
+
+脚本已修正 TShark \`-G fields\` 的 TAB 格式解析及 \`-T fields\` 默认 TAB 分隔；两侧帧集合取并集，不再只比较两边都出现的帧。CI 会运行脚本自测和纯字符串/合成对象的离线单元测试。
+
+**工具边界：** 当前脚本是选定字段和值的差分工具，不是 PDML raw-byte/offset 自动对照器，也不等于完整 SIP transaction/Dialog parity。PDML offset/raw value 对照、所有 AVP、SDP 属性和全部 RTP/RTCP 字段仍需单独测试和记录。脚本对每份 PCAP 限制 100 MiB；对照摘要不写入原始文件名、完整本地路径或 PCAP SHA-256，但所选字段差异仍可能包含 SSRC/端口/事务线索，输出只应保存在受控本地目录，不应公开上传。
+
+### D1 严格验收门禁
+
+1. 对 PR 当前 exact head 跑 Python 3.10–3.13 全量测试、TShark Golden、Project Integrity、JS syntax、oracle self-test 和现有 TCP benchmark；所有失败必须修复。
+2. 使用固定 TShark 5.0.0（另抽测 4.6.10），在合成样例和用户本地获准的脱敏 PCAP 上运行 oracle；按协议帧集、选定字段和值差异分类为 parser bug、dissector heuristic、抓包不完整、合法多版本/多 Dialog 或数据模型差异。
+3. 单独使用 PDML/JSON 对照 SIP/SDP/RTP/RTCP/SCTP/Diameter 字段原始值和 offset；不能把当前 oracle 的 selected fields 结果宣传成 offset parity。
+4. 与 sngrep 核对 SIP Call-ID/branch/tag/response ladder，不把其 GUI 显示排序当作原始捕获顺序。
+5. 与 VoIPmonitor/HOMER 核对 RTP/RTCP 指标公式、codec clock-rate 单位、丢包统计窗口、reporter/target SSRC、跨观察点去重和 capture-point caveat。
+6. 检查获准现场样本在本地运行时的结果与 D0 人工复盘一致；原始 PCAP、Digest、SNMP community 不进入 CI artifact、GitHub issue 或 commit。
+7. 只有当协议/字段 parity、关联正确性、边界安全、资源上限和真实运维任务通过，才能把此 POC 升级为 D1 accepted；之后进入 SIP/TCP framing integration、SCTP reassembly、RTCP-XR/媒体质量和 UI 深化。
+
+
 
 1. 对本 PR 跑 Python 3.10–3.13 全量测试、TShark Golden、Project Integrity 和 JS syntax；失败必须修复后再合并。
 2. 固定 TShark 稳定版本与命令参数，生成/比较 SIP/SDP/RTP/RTCP/SCTP/Diameter 的结构化输出；把不一致分类为 parser bug、Wireshark heuristic、抓包不完整、合法多版本/多 dialog、字段模型差异。
