@@ -340,8 +340,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · HOMER HEP runtime comparison, authorized field parity and Decoder Adapter decision",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #43 merged to main at b7fb5934d2c9380baca40799889a632eee9365ed; PR #46 merged at 0e59c7e71525062e1a651f5d1c43682e7bb2481f. Both exact-head Python matrix, TShark, tool runtime, Project Integrity and TCP/scale benchmark gates passed. PR #46 confirmed connected CDR (4.0s) with 5 CDR, 3 RTP stream and 2 RTCP nonzero rows on synthetic corpus. Main post-merge Parser Python 3.10–3.13, TShark 5.0.0, sngrep, VoIPmonitor and Project Integrity are SUCCESS; main TCP mode 10 MiB benchmark in run 48593152143 remains IN_PROGRESS. HOMER HEP runtime not yet executed; docs/41 is the accepted plan. D1-A field parity BLOCKED; D1-C production decoder NOT_SELECTED.",
-    "next_action": "P0: finish main post-merge TCP/scale benchmark run 48593152143 and verify final main check-runs. Then implement a separate isolated HOMER 11 HEP runtime slice per docs/41: pin Homer image version/digest and heplify v2.0.28 commit, create all-in-one Homer config, run Homer health, replay synthetic PCAP with heplify via HEP to ingest, query REGISTER and d1b-connected-audio Call-ID, record only minimal non-sensitive JSON summary, cleanup volumes/containers and retain no PCAP/HEP/database artifacts. Verify RTP/RTCP type mappings from actual table/CLI responses rather than hard-coding. D1-A stays blocked until authorized sanitized full IMS PCAP is provided; D1-C stays NOT_SELECTED.",
+    "current_work_package_status": "Main baseline 0e59c7e71525062e1a651f5d1c43682e7bb2481f. PR #43 merged at b7fb5934d2c9380baca40799889a632eee9365ed; PR #46 merged at 0e59c7e71525062e1a651f5d1c43682e7bb2481f. Both feature PRs passed their exact-head Python 3.10–3.13, TShark 5.0.0 oracle, required mature-tool runtime, Project Integrity and TCP/scale gates. Post-merge main Parser Python 3.10–3.13, TShark, sngrep, VoIPmonitor and Project Integrity are SUCCESS; main TCP mode benchmark run 48593152143 remains IN_PROGRESS at latest readback. HOMER HEP runtime remains NOT_RUN; docs/41 plan added. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED.",
+    "next_action": "Finish main post-merge TCP mode benchmark run 48593152143 and confirm all main checks. Then implement separate isolated HOMER 11 HEP runtime workflow per docs/41: pin image version/digest and heplify v2.0.28 tag/commit, generate Homer all-in-one config, run /health, replay deterministic synthetic PCAP to HEP ingest, query REGISTER and connected Call-ID, capture only non-sensitive summary, validate RTP/RTCP field mappings from actual outputs, cleanup containers/volumes, and retain no PCAP/HEP/DB/audio artifacts. D1-A waits for authorized sanitized complete IMS field PCAP; D1-C stays NOT_SELECTED until all gates pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -510,7 +510,7 @@
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
       "DISPATCH-IMS-D1": "IN_PROGRESS — PR #41 plan merged; sngrep v1.10.0 offline runtime comparator added as an automated CI slice and pending exact-head checks. This does not complete D1-B; VoIPmonitor/HOMER runtime comparison remains open. D1-A authorized field parity remains blocked; D1-C proposed and production decoder NOT_SELECTED."
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md",
+    "latest_session_memo": "docs/conversations/2026-12-11_D1B连接媒体场景与HOMER_HEP计划推进纪要.md",
     "latest_sync_commit": "85a3cbc61295e38a62ad3ef4fcb3c5ef66fb6e40",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -1661,7 +1661,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-11: PR #43 merged b7fb5934; PR #46 merged 0e59c7e7. Connected-call synthetic runtime confirms one VoIPmonitor CDR with 4.0s connected duration. Main post-merge Parser Python matrix, TShark oracle, sngrep/VoIPmonitor runtime and Project Integrity green; main TCP mode benchmark 48593152143 still IN_PROGRESS at last readback. PR #47 docs plan remains open. Next HOMER HEP runtime per docs/41; D1-A blocked; D1-C not selected.",
+    "last_session_scope": "2026-12-11: PR #43 and PR #46 merged; connected audio CDR synthetic evidence confirmed (5 CDR, 1 connected, 4.0s, 3 RTP streams, 2 RTCP nonzero). Main post-merge Parser 3.10–3.13, TShark, sngrep, VoIPmonitor and Project Integrity success; main TCP mode benchmark run 48593152143 still in progress. PR #47 docs/41 Homer HEP plan + state/README/index/console sync ready for final exact-head Project Integrity. Next HOMER runtime; D1-A blocked; D1-C not selected.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1733,11 +1733,7 @@
       "merge_commit": "b7fb5934d2c9380baca40799889a632eee9365ed",
       "merged_at": "2026-12-10T16:27:48Z",
       "exact_validated_head": "b36dca7829fda5d3bfed5e38338df24fa9eb4ebf",
-      "python_matrix": "SUCCESS",
-      "tshark_oracle": "SUCCESS",
-      "voipmonitor_runtime": "SUCCESS",
-      "project_integrity": "SUCCESS",
-      "tcp_scale_benchmark": "SUCCESS"
+      "checks": "Python 3.10–3.13, TShark 5.0.0, VoIPmonitor 2026.11.0, Project Integrity and TCP/scale SUCCESS"
     },
     "current_pr46": {
       "number": 46,
@@ -1746,19 +1742,16 @@
       "merge_commit": "0e59c7e71525062e1a651f5d1c43682e7bb2481f",
       "merged_at": "2026-12-10T16:28:21Z",
       "exact_validated_head": "2c466ed51d30668ff90786bddeed23a10ee8d7c8",
-      "python_matrix": "SUCCESS",
-      "tshark_oracle": "SUCCESS",
-      "sngrep_runtime": "SUCCESS",
-      "voipmonitor_runtime": "SUCCESS: 5 CDR / 1 connected / 3 RTP streams / 2 RTCP nonzero rows / 4.0s connected duration",
-      "project_integrity": "SUCCESS",
-      "tcp_scale_benchmark": "SUCCESS"
+      "checks": "Python 3.10–3.13, TShark 5.0.0, sngrep 1.10.0, VoIPmonitor connected-call gate, Project Integrity and TCP/scale SUCCESS",
+      "synthetic_result": "5 CDR / 1 connected / 4.0s / 3 RTP streams / 2 RTCP nonzero"
     },
     "current_pr47": {
       "number": 47,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/47",
-      "status": "OPEN_DOCS_ONLY_PROJECT_INTEGRITY_SUCCESS",
-      "exact_head": "177975f553c5d3746112f7324b7f88a38e4d411a",
-      "purpose": "HOMER 11 HEP ingest/query plan, bilingual entrypoint/state/console sync; HOMER runtime remains NOT_RUN."
+      "status": "OPEN_DOCS_ONLY_PROJECT_INTEGRITY_SUCCESS_ON_PRIOR_HEAD; UPDATED_HEAD_RECHECK_PENDING",
+      "branch": "docs/homer-hep-runtime-comparison-plan-2026-12-11",
+      "purpose": "HOMER 11 HEP ingest/query plan, bilingual entrypoint/state/console sync",
+      "contains": "docs/41, docs index, READMEs, docs/11, PROJECT_STATE, current session memo"
     }
   },
   "known_risks": [
@@ -1982,9 +1975,9 @@
       "id": "DISPATCH-IMS-D1",
       "title": "Authorized field-PCAP / mature-tool parity and decoder adapter ADR",
       "priority": "P0",
-      "status": "OPEN — feature runtime slices merged; HOMER HEP runtime next; main post-merge TCP benchmark IN_PROGRESS / D1-A field parity BLOCKED / D1-C NOT_SELECTED",
+      "status": "OPEN — PR #43/#46 merged; HOMER HEP runtime next; main post-merge TCP benchmark IN_PROGRESS / D1-A field parity BLOCKED / D1-C NOT_SELECTED",
       "acceptance": "docs/35_有线调度通信运维全局复核与项目执行基线.md; docs/33_有线调度IMS合并后基线与D1执行计划.md",
-      "detail": "PR #43 merged b7fb5934 and PR #46 merged 0e59c7e7. sngrep, VoIPmonitor, TShark synthetic, Python matrix, Project Integrity and feature TCP/scale checks passed. Connected-call synthetic VoIPmonitor result: 5 CDR, 1 connected CDR (4.0s), 3 RTP streams, 2 RTCP nonzero rows. Main post-merge checks Parser, TShark, sngrep, VoIPmonitor and Project Integrity green; TCP mode benchmark run 48593152143 still in progress. Next HOMER HEP runtime according to docs/41. D1-A still needs authorized sanitized full IMS capture; D1-C decoder remains NOT_SELECTED."
+      "detail": "PR #43 and #46 merged at b7fb5934 and 0e59c7e7. Main post-merge Parser Python 3.10–3.13, TShark 5.0.0, sngrep 1.10.0, VoIPmonitor 2026.11.0 and Project Integrity SUCCESS; TCP mode benchmark run 48593152143 still in progress. Connected synthetic CDR result 1 connected / 4.0s, 5 CDR, 3 RTP streams, 2 RTCP nonzero rows. HOMER HEP runtime not run; docs/41 implementation plan is ready. D1-A still requires authorized sanitized field PCAP; D1-C production decoder NOT_SELECTED."
     },
     {
       "id": "DISPATCH-D1-TOOL-SEMANTICS",
