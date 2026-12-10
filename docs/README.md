@@ -170,3 +170,10 @@ PR #23 是 decoder foundation POC，仍未合并；PR #26 已于 2026-12-10 合�
 - [IMS 开源工具与真实问题市场更新](research/ims_dispatch_open_source_market_update_2026-12-10.md)：Asterisk/SIP/媒体问题、sngrep/HOMER/VoIPmonitor 的近期能力与证据边界。
 - [SIP 生命周期状态机与界面证据推进纪要](conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md)：PR #23 中 SIP fork/RSeq/PRACK、Session Timer、491 glare、SDP/RTP/RTCP 规则实现记录。
 - [主架构合并与 PR #23 分支收敛交接](conversations/2026-12-10_主架构合并与PR23分支收敛交接.md)：PR #26 merge SHA、PR #23 dirty 原因、POC 文档重命名及干净代码 PR 重建步骤。
+
+## 当前有线调度 IMS POC 执行入口（2026-12-10 更新）
+
+- [IMS 解码 POC 与数据合同](29_有线调度IMS解码POC与数据合同.md)：SIP/SDP/RTP/RTCP/SCTP/Diameter 代码切片、数据合同及 SLL2 采集来源元数据。
+- [精细协议分析与故障知识库执行计划](30_有线调度协议精细分析与故障知识库执行计划.md)：逐阶段 SIP/媒体分析、证据置信度和“主机可见不等于应用消费”边界。
+- [运维工作流与首批故障规则](31_有线调度运维分析工作流与首批故障规则.md)：普通运维人员症状入口、媒体无声排查顺序和知识规则。
+- 当前干净代码分支：`feat/wired-dispatch-ims-poc-clean-2026-12-10`；新 PR exact-head 验收结果以 PROJECT_STATE 和最新会话纪要为准。
