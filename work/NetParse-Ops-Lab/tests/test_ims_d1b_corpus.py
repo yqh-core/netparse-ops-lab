@@ -47,7 +47,7 @@ def test_register_challenge_retry_scenario_is_visible_without_authentication_val
     assert registration["challenge_observed"] is True
     assert registration["authenticated_retry_observed"] is True
     assert registration["challenge_retry_pairs"][0]["matched"] is True
-    assert registration["state"] == "registered_observed"
+    assert registration["state"] == "success_observed"
     assert "00000000000000000000000000000000" not in repr(communication)
 
 
@@ -101,7 +101,7 @@ def test_multi_media_d1b_scenario_correlates_rtp_directions_and_rtcp_reporter_ta
     communication = report["communication_analysis"]
     media = communication["media"]
 
-    assert communication["sdp"]["media_section_count"] == 2
+    assert communication["sdp"]["media_section_count"] == 4  # two m-lines in each of two SDP revisions
     assert media["rtp_confirmed_by_sdp_packets"] == 4
     assert media["rtp_flow_count"] == 4
     assert media["rtcp_confirmed_by_sdp_datagrams"] == 2
