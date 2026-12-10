@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线：基于开源社区、论坛和 GitHub 的真实问题，整合成熟数通解析工具。** 当前产品基线为 v0.3.1 Preview。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线：基于真实通信运维问题，整合成熟数通与 IMS 解析能力。** 当前产品基线为 v0.3.1 Preview；当前唯一主工作包为 DISPATCH-IMS-D1。最新全局复核见 [docs/35](35_有线调度通信运维全局复核与项目执行基线.md)，机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准。
 
 ## 新接手者建议阅读顺序
 
@@ -18,7 +18,7 @@
 
 ## 当前执行顺序
 
-**当前唯一主工作包：DISPATCH-IMS-D1 / 现场字段对拍、成熟工具语义对照与 Decoder Adapter ADR。** PR #30 已合并至 main；详见 [合并后基线与 D1 执行计划](33_有线调度IMS合并后基线与D1执行计划.md)。
+**当前唯一主工作包：DISPATCH-IMS-D1 / 现场字段对拍、成熟工具语义对照与 Decoder Adapter ADR。** PR #30 已合并至 main；PR #35 的架构复核文档已合并。POC 与合成测试通过不等于现场/生产验收。详见 [合并后基线与 D1 执行计划](33_有线调度IMS合并后基线与D1执行计划.md) 和 [全局复核与执行基线](35_有线调度通信运维全局复核与项目执行基线.md)。
 
 执行顺序：真实现场证据 → 成熟工具/开源问题核验 → 固定版本解码器对拍 → 统一协议事实与关联数据合同 → SIP 注册/事务/Dialog 生命周期 → SDP revision/媒体合同 → RTP/RTCP 方向与质量 → 条件性 SCTP/Diameter → 版本化故障知识库 → 简洁运维界面。
 
@@ -174,3 +174,7 @@ PR #26 的总体架构、协议矩阵和知识库规范已合并；PR #30 的 SI
 - [有线调度通信运维架构优化审查与执行路线](34_有线调度通信运维架构优化审查与执行路线.md)：复核 PR #30 合并后的真实状态，细化 SIP/SDP/RTP/RTCP 分析边界，更新工具对标、知识库治理、渐进模块化和 D1–D6 实施门禁。
 - [2026-12-10 有线调度运维架构优化审查与 GitHub 同步纪要](conversations/2026-12-10_有线调度运维架构优化审查与GitHub同步.md)：记录本轮状态核对、文件同步、开源对标证据、未完成事项和下一会话唯一主任务。
 - [2026-12-10 有线调度通信运维架构复核与计划同步](conversations/2026-12-10_有线调度通信运维架构复核与计划同步.md)：本轮 main/PR/Actions 读回状态、已完成事项、未完成验收和唯一下一主任务。
+- [有线调度运维现场排障工作流补充研究](research/ims_dispatch_operator_workflow_research_2026-12-10.md)：基于 VoIPmonitor、LiveKit 官方排障手册补足采集点质量门、SIP/SDP/RTP 分层排查和实际故障模式。
+
+- [IMS 成熟工具语义对照（D1-B）](research/ims_dispatch_mature_tool_semantics_2026-12-10.md)：核验 TShark、sngrep、HOMER、VoIPmonitor、SIPp 的版本、职责、许可与最小整合缺口。
+- [Decoder Adapter 候选评估 ADR-36](36_Decoder_Adapter候选评估与集成决策ADR.md)：生产引擎保持 NOT_SELECTED，记录外部 TShark CLI 条件候选和许可/部署/资源门禁。

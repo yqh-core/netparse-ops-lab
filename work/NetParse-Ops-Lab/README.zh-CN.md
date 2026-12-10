@@ -6,7 +6,7 @@
 
 NetParse Ops Lab 面向网络与通信运维现场排障：工程师导入一份或多份 PCAP / PCAPNG 后，可查看协议栈、TCP 会话，并在有线调度 IMS POC 中查看 SIP 注册、呼叫 Dialog、SDP 媒体协商、RTP/RTCP 和 Diameter 线索，再回到原始帧核对证据。
 
-当前可试用版本仍为 v0.3.1 Preview。PR #23 的通信分析实现位于功能分支，尚待 Parser CI、Project Integrity 和 TShark 字段级 parity，不应当作已发布生产版本。产品仍以本地/受控 PCAP 分析为主，不是公网监控 SaaS。
+当前可试用版本仍为 v0.3.1 Preview。IMS 多协议分析 POC 已通过 PR #30 合并到 main，PR-head 与合并后 Parser CI / Project Integrity 已通过；但现场 PCAP 字段/帧/offset 对拍、完整状态机、故障规则现场验证和生产部署仍未验收。当前唯一主工作包为 DISPATCH-IMS-D1。产品仍以本地/受控 PCAP 分析为主，不是公网监控 SaaS。
 
 ## 主要工作流
 
@@ -19,20 +19,24 @@ NetParse Ops Lab 面向网络与通信运维现场排障：工程师导入一份
 
 
 
-## 有线调度 IMS 通信分析（PR #23 POC，尚未合并验收）
+## 有线调度 IMS 通信分析（PR #30 已合并，POC 阶段）
 
-第一组实现包括 SIP/UDP、SDP、RTP/RTCP candidate、SCTP chunk、完整单 DATA chunk Diameter metadata，并在通信业务面板中汇总注册、呼叫时间线、SDP m-line、媒体流和 Diameter 事务。面板提供通信场景筛选和证据帧跳转。
+已合并的 POC 包含 SIP/SDP/RTP/RTCP/SCTP/Diameter 解码模块、通信报告与基础业务面板。当前代码仍是可验证的 POC，不代表完整 IMS 生命周期、媒体质量或生产级解析已经完成。
 
-当前实现仍属于 POC，且 PR #23 尚未通过最新 exact-head 性能门禁和独立现场对拍，不能作为生产交付。当前边界必须保留：
-- SIP over TCP 已有有界提取：复用 TCP 重组后的连续数据段，按 Content-Length 做消息 framing；遇到 gap、冲突或资源上限会明确标记 incomplete。完整 SIP 生命周期/事务状态机仍未完成；TLS/SIPS、SRTP、IPsec 不解密。
-- 经典 SCTP DATA 的 TSN 分片重组和基于完整 user message 的 Diameter framing 已实现；I-DATA 交错、完整 Association 生命周期及所有 grouped/vendor AVP 语义仍未实现。
-- RTP/RTCP 先作为候选，只有 SDP 端点/PT/RTCP mux 证据匹配才确认；RTP 序列缺口和单向可见只是采集点观察。
-- RTCP RR/XR 不完整时，不推断接收端丢包、抖动或 MOS。
-- 不同 Call-ID 不自动合并为一次调度业务通话；GroupAS parent/child 关联必须有证据。
-- 原始现场 PCAP 不进 GitHub/CI；SIP Digest、SNMP community 和其他敏感值需本地管控。
+当前工作按以下门槛推进：
+1. **D1-A 现场对拍：** 授权脱敏现场 PCAP 与固定 TShark 5.0.0 的 protocol/frame/field/value/offset 对照和差异归因。
+2. **D1-B 成熟工具语义对照：** sngrep、HOMER、VoIPmonitor、SIPp 的呼叫梯形图、Dialog/分支、媒体腿、RTCP 报告和可重复场景。
+3. **D1-C Decoder Adapter ADR：** 评估许可证/分发、Windows/Linux 部署、隐私、资源、超时/取消和回退。生产引擎仍为 NOT_SELECTED。
 
-实现细节、数据合同、PR/CI 状态和下一阶段门禁见仓库根目录 docs/26_有线调度IMS协议解码基础POC与数据合同.md。
+必须保留的分析边界：
+- SIP 响应按 CSeq method、transaction、Dialog 和方向关联；100/180/183/200 不能只看状态码解释；PRACK 只在可靠临时响应条件下要求。
+- SDP 每个 revision / m-line / MID 独立分析；RTP 每个 media leg、方向、SSRC、PT 和 tuple 独立统计；RTCP reporter 与 report target 分开。
+- UDP 是 datagram；TCP 先做 sequence-space reassembly 再按 SIP Content-Length framing；SCTP 按 Association/TSN/Stream/DATA 语义处理。
+- RTP 可见只证明采集点看见媒体包，不证明主机 socket、应用 media engine 或终端播放正常。没有正确关联 RR/XR 时，不推断接收端 loss/jitter/MOS。
+- 原始现场 PCAP 含 SIP Digest 和明文 SNMP community；仅在授权本地环境处理，禁止提交公开仓库/CI。
 
+完整路线见根目录 `docs/35_有线调度通信运维全局复核与项目执行基线.md`，核心架构/协议矩阵/知识库见根目录 `docs/26`–`docs/34`。
+ 
 ## TCP 共享基础：v0.3.1 Preview
 
 本次迭代在 0.3.0 的 TCP 双向流重组和字段级 Wireshark/TShark 差分基础上，修正序列空间边界、首次到达重叠语义、乱序计数、差分完整性及服务能力声明。多点中途抓包关联进一步收紧：必须有唯一的数据段或 SYN/FIN/RST 序列承载报文重合；只有纯 ACK 重合不会自动合并，并会给出中英文证据不足提示。切换界面语言和载入分析结果时，会保留用户已选择的运维场景。
@@ -182,3 +186,8 @@ pytest -q
 - [Wireshark TCP Display Filter Reference](https://www.wireshark.org/docs/dfref/t/tcp.html)
 
 0.3.1 变更记录见 `docs/RELEASE_NOTES_v0.3.1.md`；0.3.0 变更记录见 `docs/RELEASE_NOTES_v0.3.0.md`，流重组算法与边界见 `docs/STREAM_REASSEMBLY.md`；0.2.2 变更记录见 `docs/RELEASE_NOTES_v0.2.2.md`。详细记录见 `docs/`：`TCP_FIELD_COVERAGE.md`（字段验收）、`OPERATOR_SCENARIOS.md`（运维场景）、`BI_LINGUAL_GLOSSARY.md`（中英文术语）、`ENGINE_SELECTION.md`（引擎选型）和 `IMPLEMENTATION_PLAN.md`（实施状态）。
+
+
+## 2026-12-10 最新状态增补
+
+PR #36 已合并到 main（e9f7a7ea），精确 HEAD 的 Python 3.10–3.13、TShark 5.0.0 strict synthetic oracle、TCP 10 MiB benchmark 和 Project Integrity 全部通过。现场 PCAP parity 与生产验收仍未完成。D1-B 工具研究见 docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md；D1-C 候选适配器 ADR 见 docs/36_Decoder_Adapter候选评估与集成决策ADR.md。生产 decoder NOT_SELECTED，NetParse LICENSE 仍需 owner 决策。

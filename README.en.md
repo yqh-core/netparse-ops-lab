@@ -7,9 +7,9 @@ The project combines a reusable TCP analysis foundation with a wired-dispatch IM
 ## Current status — 2026-12-10
 
 - **Baseline:** v0.3.1 local Preview, primarily the existing TCP analysis foundation.
-- **Current work package:** DISPATCH-IMS-02 / D1 — mature decoder and workflow comparison, followed by a versioned cross-protocol data contract.
-- **Architecture and KB:** v1 documentation has been added for the L0–L7 architecture, protocol matrix, common-fault knowledge schema, risk levels and staged acceptance.
-- **POC boundary:** PR #23 provides an initial SIP/SDP/RTP/RTCP/SCTP/Diameter slice. It is not a production-ready IMS parser and has not completed all lifecycle, media-quality, field-parity or knowledge-base acceptance.
+- **Current work package:** DISPATCH-IMS-D1 — authorized field-PCAP parity, mature-tool semantic comparison, and decoder-adapter ADR.
+- **Architecture and KB:** The L0–L7 architecture, protocol matrix, fault-rule schema and staged acceptance are documented in `docs/26`–`docs/35`. The 1.5.0 rule catalog contains 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-only.
+- **POC boundary:** The IMS multi-protocol POC was merged through PR #30 (`e94898f`). Its PR-head and post-merge Parser CI / Project Integrity checks passed. This is not field-PCAP parity or production acceptance.
 - **Capture safety:** the original field capture contains SIP authentication material and a cleartext SNMP community. It must not be committed to this public repository or public CI artifacts.
 - **No public hosted service or production release is claimed.** Keep local Preview in a controlled environment; do not expose it to the public internet.
 
@@ -36,3 +36,8 @@ The project combines a reusable TCP analysis foundation with a wired-dispatch IM
 ## Reusable TCP foundation
 
 Existing TCP parsing, stream reassembly, resource budgets, PCAP/PCAPNG file-backed reading and server-side report paging remain reusable shared infrastructure. Do not interpret these historical TCP milestones as proof that the new IMS workflow is already complete.
+
+
+### 2026-12-10 PR #36 merge and D1 handoff
+
+PR #36 was merged to main at e9f7a7ea after exact-head Python 3.10–3.13, strict TShark 5.0.0 selected-field synthetic oracle, TCP 10 MiB benchmark and Project Integrity passed. This is not authorized field-PCAP parity or production acceptance. D1-B source/version/license research: [mature-tool semantics review](docs/research/ims_dispatch_mature_tool_semantics_2026-12-10.md). D1-C proposed decision: [Decoder Adapter ADR-36](docs/36_Decoder_Adapter候选评估与集成决策ADR.md). Production decoder remains NOT_SELECTED.
