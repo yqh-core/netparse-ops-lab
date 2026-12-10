@@ -21,7 +21,7 @@
 **唯一主工作包仍为 DISPATCH-IMS-D1。** 最新执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，本轮研究和会话交接见 [研究更新](research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) 与 [会话纪要](conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md)。
 
 - PR #41 的 sngrep 1.10.0 离线 SIP ladder/Dialog 对照已完成并进入主线。
-- PR #43 的最新修正 head 为 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930；Python 3.10–3.13、TShark 5.0.0 synthetic oracle、VoIPmonitor 2026.11.0 runtime 和 Project Integrity 已通过。10 MiB TCP benchmark 当时仍运行，PR #43 保持 OPEN，不能提前合并。
+- PR #43 的最新修正 head 为 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894；Python 3.10–3.13、TShark 5.0.0 synthetic oracle、VoIPmonitor 2026.11.0 runtime 和 Project Integrity 已通过。10 MiB TCP benchmark run 48589677432 在最后一次回读时仍运行，PR #43 保持 OPEN，不能提前合并。
 - VoIPmonitor 当前 37-frame synthetic corpus 产出 4 CDR、0 connected calls、1 RTP stream、1 RTCP nonzero row；不证明 connected-duration 语义。
 - HOMER HEP ingest/query 尚未实际运行；必须按 HEP 输入路径测试，不把它当 raw PCAP parser。
 - D1-A 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED；不使用含认证材料的原始 PCAP。
