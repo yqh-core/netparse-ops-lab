@@ -1844,6 +1844,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     confirmed_rtcp_receiver_reports = 0
     rtcp_report_blocks = []
     confirmed_rtcp_report_blocks = []
+    confirmed_receiver_report_blocks = []
     confirmed_rtcp = 0
     for item in rtcp_candidates:
         item["application"].setdefault("rtp_confirmed_by_sdp", False)
@@ -1897,14 +1898,36 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         for rtcp_packet in rtcp.get("packets", []):
             name = rtcp_packet.get("name", "unknown")
             rtcp_type_counts[name] += 1
+            reporter_ssrc = rtcp_packet.get("ssrc")
+            is_sdp_linked = bool(item["application"].get("rtcp_confirmed_by_sdp"))
+            media_match = item["application"].get("media_match") or {}
             if name == "RR":
                 rtcp_receiver_reports += 1
-                rtcp_report_blocks.extend(rtcp_packet.get("report_blocks", []))
-            if item["application"].get("rtcp_confirmed_by_sdp"):
+            if is_sdp_linked:
                 confirmed_rtcp_type_counts[name] += 1
                 if name == "RR":
                     confirmed_rtcp_receiver_reports += 1
-                    confirmed_rtcp_report_blocks.extend(rtcp_packet.get("report_blocks", []))
+            if name in {"SR", "RR"}:
+                for block in rtcp_packet.get("report_blocks", []):
+                    report_evidence = {
+                        **block,
+                        "report_type": name,
+                        "reporter_ssrc": reporter_ssrc,
+                        "report_target_ssrc": block.get("ssrc"),
+                        "frame": item.get("frame"),
+                        "timestamp": item.get("timestamp"),
+                        "reporter_ip": item.get("src_ip"),
+                        "reporter_port": item.get("src_port"),
+                        "peer_ip": item.get("dst_ip"),
+                        "peer_port": item.get("dst_port"),
+                        "rtcp_confirmed_by_sdp": is_sdp_linked,
+                        "media_match": media_match if is_sdp_linked else None,
+                    }
+                    rtcp_report_blocks.append(report_evidence)
+                    if is_sdp_linked:
+                        confirmed_rtcp_report_blocks.append(report_evidence)
+                    if is_sdp_linked and name == "RR":
+                        confirmed_receiver_report_blocks.append(report_evidence)
 
     rtp_flows = []
     for key, group in rtp_groups.items():
@@ -1922,6 +1945,48 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         }
         rtp_flows.append(flow)
     rtp_flows.sort(key=lambda item: (-item["packet_count"], item["src_ip"] or ""))
+
+    # Resolve each RTCP report target against the RTP SSRC observed in the same
+    # negotiated media revision. Jitter is in RTP clock ticks; convert only when
+    # the referenced stream supplies an unambiguous clock rate.
+    for report in confirmed_rtcp_report_blocks:
+        media_match = report.get("media_match") or {}
+        negotiation_id = media_match.get("negotiation_id")
+        target_ssrc = report.get("report_target_ssrc")
+        reporter_ip = report.get("reporter_ip")
+        matched_streams = [
+            flow for flow in rtp_flows
+            if flow.get("negotiation_id") == negotiation_id
+            and flow.get("ssrc") == target_ssrc
+        ]
+        matching_destination_streams = [
+            flow for flow in matched_streams
+            if flow.get("dst_ip") == reporter_ip
+        ]
+        clock_rates = {
+            flow.get("clock_rate") for flow in matched_streams
+            if flow.get("clock_rate") is not None
+        }
+        report["reported_stream_count"] = len(matched_streams)
+        report["reported_stream_direction"] = (
+            "inbound_to_reporter" if matching_destination_streams
+            else ("stream_observed_but_reporter_direction_unresolved" if matched_streams else "target_stream_not_observed")
+        )
+        report["reported_stream_evidence_frames"] = sorted({
+            frame for flow in matching_destination_streams or matched_streams
+            for frame in flow.get("evidence_frames", [])
+        })[:32]
+        report["clock_rate"] = next(iter(clock_rates)) if len(clock_rates) == 1 else None
+        report["interarrival_jitter_ticks"] = report.get("interarrival_jitter")
+        report["interarrival_jitter_ms"] = (
+            report["interarrival_jitter"] * 1000.0 / report["clock_rate"]
+            if report.get("interarrival_jitter") is not None and report.get("clock_rate")
+            else None
+        )
+        report["fraction_lost_percent"] = (
+            report["fraction_lost"] * 100.0 / 256.0
+            if report.get("fraction_lost") is not None else None
+        )
 
     # Media-only candidate flows deliberately carry no inferred Call-ID,
     # codec or SDP direction. Sequence counters remain capture observations.
