@@ -2664,14 +2664,17 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "rtcp_confirmed_packet_type_counts": dict(confirmed_rtcp_type_counts),
             "receiver_report_packet_count": rtcp_receiver_reports,
             "confirmed_receiver_report_packet_count": confirmed_rtcp_receiver_reports,
+            "unmatched_receiver_report_packet_count": max(0, rtcp_receiver_reports - confirmed_rtcp_receiver_reports),
             "rtcp_report_blocks": rtcp_report_blocks[:2000],
             "receiver_report_blocks": receiver_report_blocks[:2000],
             "confirmed_rtcp_report_blocks": confirmed_rtcp_report_blocks[:2000],
             "confirmed_receiver_report_blocks": confirmed_receiver_report_blocks[:2000],
             "quality_limitations": (
-                ["No RTCP Receiver Report was observed; receiver-reported loss/jitter is unavailable."]
+                ["No RTCP Receiver Report was associated with an effective SDP media contract; receiver-reported loss/jitter is unavailable for the analyzed media."]
                 if confirmed_rtcp_receiver_reports == 0 else []
-            ) + [
+            ) + ([
+                "RTCP Receiver Report packets were present but could not be uniquely linked to an effective SDP media contract."
+            ] if rtcp_receiver_reports > confirmed_rtcp_receiver_reports else []) + [
                 "RTP sequence gaps are capture-point observations, not proof of network loss.",
                 "No MOS is calculated from RTP headers alone.",
                 "Audio payload is not decoded, retained or played.",
