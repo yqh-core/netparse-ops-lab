@@ -18,7 +18,7 @@
 - D1-B 成熟工具运行对照已合并：sngrep、VoIPmonitor、TShark 和 HOMER HEP ingest/query 已按各自角色集成；HOMER run #11、main Parser CI #616、Project Integrity #792 成功。
 - PR #49 已合并 D2 抓包链路与承载层路线。
 - PR #53 已合并：Linux SLL v1 packet/hardware/address 元数据、截断/非法地址长度诊断、QinQ/VLAN、SLL/SLL2 确定性测试；精确 HEAD Parser CI #618 和 Project Integrity #796 均通过。
-- 合并后 main Project Integrity #806 通过；Parser CI #622 最后回读时 Python 3.10–3.13 已通过，TShark 5.0.0 IMS oracle 与 TCP benchmark 仍在运行。
+- 合并后 main Project Integrity #806 通过；Parser CI #622 最后回读时 Python 3.10–3.13 已通过，TShark 5.0.0 IMS oracle 已通过，TCP benchmark 仍在运行。
 - **重要边界：** 现有 TShark job 是 IMS（SIP/SDP/RTP/SCTP/Diameter）兼容对照，不是新增 SLL/VLAN 字段的直接 oracle。D2.1.1 必须另建 LinkType/VLAN/SLL/SLL2/RawIP/PCAPNG field/value/PDML-offset 对拍，才能宣布 D2.1 完成。
 - D1-A 现场字段 parity 仍 BLOCKED，等待授权脱敏现场 PCAP；原始抓包包含 SIP Digest、SNMP community 等敏感材料，不能上传公开 GitHub/CI。
 - D1-C 生产 decoder 仍 NOT_SELECTED，许可、分发、平台、隐私、资源和取消/清理/fallback 审查尚未完成。
