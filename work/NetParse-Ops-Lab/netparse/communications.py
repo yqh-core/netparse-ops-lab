@@ -1416,6 +1416,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "unmatched_prack_frames": unmatched_prack_frames,
                 "timeline": timeline,
             })
+        timeline_direction_by_frame = {
+            event["frame"]: event.get("dialog_direction", "unknown")
+            for dialog in dialogs for event in dialog.get("timeline", [])
+        }
         calls.append({
             "call_id": call_id,
             "message_count": len(group),
@@ -1450,7 +1454,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                  "reliable_100rel": (
                      m.get("message_type") == "response"
                      and _header_has_token(m, "require", "100rel")
-                 )}
+                 ),
+                 "dialog_direction": timeline_direction_by_frame.get(m["frame"], "unknown")}
                 for m in group[:2000]
             ],
         })
