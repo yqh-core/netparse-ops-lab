@@ -309,44 +309,51 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
             out.summary = f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} SIP {sip_label}"
         else:
             rtcp = parse_rtcp_compound(udp_payload)
-            if rtcp is not None:
+            rtp = parse_rtp_packet(udp_payload)
+            if rtp is not None and rtcp is not None:
+                # RTP marker + payload type values can overlap the RTCP packet-type
+                # range. Preserve both candidates and use SDP tuple/PT evidence later.
+                out.application = {"protocol": "RTP/RTCP candidate", "rtp": rtp, "rtcp": rtcp}
+                out.protocol_stack.append("RTP/RTCP candidate")
+            elif rtcp is not None:
                 out.application = {"protocol": "RTCP", "rtcp": rtcp}
                 out.protocol_stack.append("RTCP candidate")
+            elif rtp is not None:
+                out.application = {"protocol": "RTP", "rtp": rtp}
+                out.protocol_stack.append("RTP candidate")
+            if rtcp is not None:
                 if len(udp_payload) >= 2:
-                    add_field(out.fields, "RTCP Packet Type", "RTCP", 0, abs_off + 9, 8,
+                    add_field(out.fields, "RTCP Packet Type Candidate", "RTCP", 0, abs_off + 9, 8,
                               udp_payload[1:2], udp_payload[1], spec="RFC 3550")
                 if rtcp.get("status") == "malformed":
-                    diag(out.diagnostics, "warning", "RTCP_COMPOUND_MALFORMED",
-                         "RTCP compound packet is malformed", str(rtcp.get("error")),
-                         "Check RTCP length, padding and nested report-block boundaries.",
-                         category="format", confidence="high", standard="RFC 3550",
+                    diag(out.diagnostics, "info", "RTCP_COMPOUND_CANDIDATE_MALFORMED",
+                         "RTCP interpretation candidate has invalid compound boundaries",
+                         str(rtcp.get("error")),
+                         "Confirm the SDP media endpoint and rtcp-mux setting before classifying this datagram as RTCP.",
+                         category="application", confidence="low", standard="RFC 3550",
                          evidence=[f"frame {out.index}"], wireshark_filter="rtcp")
-            else:
-                rtp = parse_rtp_packet(udp_payload)
-                if rtp is not None:
-                    out.application = {"protocol": "RTP", "rtp": rtp}
-                    out.protocol_stack.append("RTP candidate")
-                    if rtp.get("status") == "candidate":
-                        for name, offset, raw, value, bits in (
-                            ("RTP Version", 0, udp_payload[0:1], rtp["version"], 2),
-                            ("RTP Payload Type", 1, udp_payload[1:2], rtp["payload_type"], 7),
-                            ("RTP Sequence Number", 2, udp_payload[2:4], rtp["sequence_number"], 16),
-                            ("RTP Timestamp", 4, udp_payload[4:8], rtp["timestamp"], 32),
-                            ("RTP SSRC", 8, udp_payload[8:12], rtp["ssrc"], 32),
-                        ):
-                            add_field(out.fields, name, "RTP", 0, abs_off + 8 + offset,
-                                      bits, raw, value, spec="RFC 3550",
-                                      bit_in_byte=(1 if name == "RTP Payload Type" else 0))
-                    else:
-                        diag(out.diagnostics, "warning", "RTP_HEADER_MALFORMED",
-                             "RTP candidate has an invalid header", str(rtp.get("error")),
-                             "Check RTP header length, CSRC, extension and padding boundaries.",
-                             category="format", confidence="high", standard="RFC 3550",
-                             evidence=[f"frame {out.index}"], wireshark_filter="rtp")
-                if src in (53,67,68,69,123,161,162) or dst in (53,67,68,69,123,161,162):
-                    hint={53:"DNS",67:"DHCP",68:"DHCP",69:"TFTP",123:"NTP",161:"SNMP",162:"SNMP Trap"}
-                    p=hint.get(dst) or hint.get(src)
-                    out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
+            if rtp is not None:
+                if rtp.get("status") == "candidate":
+                    for name, offset, raw, value, bits in (
+                        ("RTP Version", 0, udp_payload[0:1], rtp["version"], 2),
+                        ("RTP Payload Type", 1, udp_payload[1:2], rtp["payload_type"], 7),
+                        ("RTP Sequence Number", 2, udp_payload[2:4], rtp["sequence_number"], 16),
+                        ("RTP Timestamp", 4, udp_payload[4:8], rtp["timestamp"], 32),
+                        ("RTP SSRC", 8, udp_payload[8:12], rtp["ssrc"], 32),
+                    ):
+                        add_field(out.fields, name, "RTP", 0, abs_off + 8 + offset,
+                                  bits, raw, value, spec="RFC 3550",
+                                  bit_in_byte=(1 if name == "RTP Payload Type" else 0))
+                else:
+                    diag(out.diagnostics, "warning", "RTP_HEADER_MALFORMED",
+                         "RTP candidate has an invalid header", str(rtp.get("error")),
+                         "Check RTP header length, CSRC, extension and padding boundaries.",
+                         category="format", confidence="high", standard="RFC 3550",
+                         evidence=[f"frame {out.index}"], wireshark_filter="rtp")
+            if src in (53,67,68,69,123,161,162) or dst in (53,67,68,69,123,161,162):
+                hint={53:"DNS",67:"DHCP",68:"DHCP",69:"TFTP",123:"NTP",161:"SNMP",162:"SNMP Trap"}
+                p=hint.get(dst) or hint.get(src)
+                out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
     elif proto==132:
         sctp = parse_sctp_packet(payload)
         if sctp is None:
