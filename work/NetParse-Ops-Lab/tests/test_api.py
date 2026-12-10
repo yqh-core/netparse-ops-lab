@@ -91,6 +91,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert page.status_code==200
         assert 'NetParse' in page.text
         assert 'TCP Operations Analyzer' in page.text
+        assert 'id="communicationPanel"' in page.text
+        assert 'id="communicationScenarioFilter"' in page.text
+        assert 'renderCommunication' in page.text
         assert 'id="tcpMode"' in page.text
         assert 'diagnostics_only' in page.text
         assert 'Full byte-stream reconstruction (default)' in page.text
