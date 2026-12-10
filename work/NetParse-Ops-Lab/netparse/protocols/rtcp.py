@@ -90,6 +90,9 @@ def parse_rtcp_compound(payload: bytes) -> dict[str, Any] | None:
         item: dict[str, Any] = {
             "type": packet_type, "name": name, "count": count,
             "length": packet_length, "padding": padded,
+            # Offset of this RTCP sub-packet relative to the UDP datagram payload.
+            # The decoder uses it to preserve every compound rtcp.pt field span.
+            "packet_offset": offset,
         }
         if packet_type == 200:  # Sender Report
             if len(part) < 28 + count * 24:
