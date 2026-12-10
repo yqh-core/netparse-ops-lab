@@ -1503,7 +1503,7 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: PR #36 merged at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact PR HEAD 050237670444ac7705f52e221598e25621ee1daa passed Python 3.10–3.13, strict TShark 5.0.0 selected-field oracle (protocol/frame/value/offset mismatch arrays empty; coverage complete; strict_match=true), TCP 10 MiB benchmark and Project Integrity. Post-merge main Parser CI and Project Integrity also passed. PR #37 old-base docs sync superseded and rebuilt as current-main PR #38. Added D1-B version/semantics/license/workflow audit and proposed D1-C adapter ADR; no production engine selected and no field-PCAP test executed.",
+    "current_session_result": "2026-12-10: PR #36 merged at e9f7a7ea2083ce34fce0d66f36e4f33357e00d02. Exact PR HEAD 050237670444ac7705f52e221598e25621ee1daa passed Python 3.10–3.13, strict TShark 5.0.0 selected-field oracle (protocol/frame/value/offset mismatch arrays empty; coverage complete; strict_match=true), TCP 10 MiB benchmark and Project Integrity. Post-merge main Parser CI and Project Integrity also passed. PR #37 old-base docs sync superseded and rebuilt as current-main PR #38. Added D1-B version/semantics/license/workflow audit and proposed D1-C adapter ADR; no production engine selected and no field-PCAP test executed. Library/call-attachment availability was checked: no IMS field capture surfaced; the only Library PCAP is a 929-byte model-generated TCP/DNS sample and is explicitly unsuitable for D1-A.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 38,
@@ -1544,6 +1544,25 @@
       "path": "docs/36_Decoder_Adapter候选评估与集成决策ADR.md",
       "status": "PROPOSED / PRODUCTION_ENGINE_NOT_SELECTED",
       "decision": "TShark remains fixed oracle; optional external CLI is a conditional candidate after field parity, same-corpus semantics, license/distribution, platform, privacy, performance and process-lifecycle gates. Do not link libwireshark or bundle binaries now."
+    },
+    "field_pcap_access_audit": {
+      "date": "2026-12-10",
+      "result": "No authorized wired-dispatch IMS field PCAP/PCAPNG was found among current conversation uploads or the searchable user Library.",
+      "only_library_capture": {
+        "name": "tcp_ops_lab.pcap",
+        "size_bytes": 929,
+        "model_generated": true,
+        "link_type": "Ethernet",
+        "frame_count": 10,
+        "observed_traffic": [
+          "generic TCP/443 test packets",
+          "one UDP/DNS test datagram",
+          "one unclassified Ethernet frame"
+        ],
+        "suitability": "NOT_SUITABLE_FOR_DISPATCH_IMS_D1_A"
+      },
+      "conclusion": "This tiny model-generated TCP/DNS fixture is not field evidence and cannot validate SIP/SDP/RTP/RTCP/SCTP/Diameter semantics. Do not run or report it as D1-A field parity.",
+      "next_action": "Run D1-A only in an authorized controlled environment when an authorized sanitized wired-dispatch IMS capture covering the intended call lifecycle is available. Do not commit raw PCAP or secrets."
     }
   },
   "project_controls": {
