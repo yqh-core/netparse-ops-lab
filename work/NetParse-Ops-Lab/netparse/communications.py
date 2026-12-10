@@ -325,7 +325,7 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             matched_section = max(logical_matches.values(), key=lambda section: section["revision_index"])
             mapped_codec = matched_section["rtpmap"].get(payload_type)
             static_codec = {0: "PCMU", 3: "GSM", 4: "G723", 5: "DVI4-8000", 8: "PCMA", 9: "G722", 18: "G729"}.get(payload_type)
-            item["application"]["confirmed_by_sdp"] = True
+            item["application"]["rtp_confirmed_by_sdp"] = True
             item["application"]["media_match"] = {
                 "sdp_frame": matched_section["sdp_frame"],
                 "media_index": matched_section["media_index"],
@@ -335,7 +335,7 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 "clock_rate": (mapped_codec or {}).get("clock_rate") or (8000 if static_codec else None),
             }
             confirmed_rtp += 1
-            item["application"]["classification"] = "RTP"
+            item["application"]["rtp_classification"] = "RTP"
             packet = next((p for p in packets if p.index == item["frame"]), None)
             if packet is not None:
                 for label in ("RTP candidate", "RTP/RTCP candidate"):
@@ -351,8 +351,8 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 item.get("src_ip"), item.get("src_port"), item.get("dst_ip"), item.get("dst_port")
             )] += 1
         else:
-            item["application"]["confirmed_by_sdp"] = False
-            item["application"]["classification"] = "RTP candidate"
+            item["application"]["rtp_confirmed_by_sdp"] = False
+            item["application"]["rtp_classification"] = "RTP candidate"
 
     rtcp_type_counts: Counter[str] = Counter()
     confirmed_rtcp_type_counts: Counter[str] = Counter()
@@ -379,8 +379,8 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             for section in matched
         }
         if len(logical_matches) == 1:
-            item["application"]["confirmed_by_sdp"] = True
-            item["application"]["classification"] = "RTCP"
+            item["application"]["rtcp_confirmed_by_sdp"] = True
+            item["application"]["rtcp_classification"] = "RTCP"
             confirmed_rtcp += 1
             packet = next((p for p in packets if p.index == item["frame"]), None)
             if packet is not None:
@@ -388,15 +388,15 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                     if label in packet.protocol_stack:
                         packet.protocol_stack[packet.protocol_stack.index(label)] = "RTCP"
         else:
-            item["application"]["confirmed_by_sdp"] = False
-            item["application"]["classification"] = "RTCP candidate"
+            item["application"]["rtcp_confirmed_by_sdp"] = False
+            item["application"]["rtcp_classification"] = "RTCP candidate"
         for rtcp_packet in rtcp.get("packets", []):
             name = rtcp_packet.get("name", "unknown")
             rtcp_type_counts[name] += 1
             if name == "RR":
                 rtcp_receiver_reports += 1
                 rtcp_report_blocks.extend(rtcp_packet.get("report_blocks", []))
-            if item["application"].get("confirmed_by_sdp"):
+            if item["application"].get("rtcp_confirmed_by_sdp"):
                 confirmed_rtcp_type_counts[name] += 1
                 if name == "RR":
                     confirmed_rtcp_receiver_reports += 1
