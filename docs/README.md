@@ -147,3 +147,7 @@ M2 的 TCP 序列空间流重组阶段一已交付，但完整状态机和大规
 - [有线调度 IMS 市场与开源项目审计](research/ims_dispatch_open_source_market_audit_2026-12-10.md)：sngrep、HOMER、Asterisk、Kamailio 等公开用户问题和成熟能力边界。
 - [有线调度完整通话抓包交接模板](25_有线调度完整通话抓包交接模板.md)：完整 PCAP/PCAPNG 的采集范围、观察点、脱敏和交付说明。
 - [2026-12-10 有线调度 IMS 架构规划纪要](conversations/2026-12-10_有线调度IMS通信运维架构规划与市场调研.md)：当前范围调整、GitHub 基线、未完成 TCP 事项和下一步接续指令。
+
+
+- [有线调度真实现场 PCAP 复盘报告](research/ims_dispatch_field_capture_analysis_2026-12-10.md)：SLL2 双接口、REGISTER/SIP Dialog/SDP/RTP/RTCP、Diameter Cx/Sh 的现场证据与 D1–D5 工作包。
+- [2026-12-10 有线调度 PCAP 复盘纪要](conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md)：本轮结果、纠偏、隐私边界与下一会话入口。
