@@ -474,15 +474,46 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                 "evidence": transaction["request_frames"],
                 "caveats": ["A missing answer in a bounded capture is not proof that the peer failed to respond."],
             })
-        failed_codes = [code for code in transaction["result_codes"] if code < 2000 or code >= 3000]
+        # RFC 6733 §7.1: 1xxx is informational, 2xxx is success,
+        # and 3xxx–5xxx are error classes. Redirect results are handled as
+        # routing instructions rather than as ordinary terminal failures.
+        result_codes = transaction["result_codes"]
+        informational_codes = [code for code in result_codes if 1000 <= code < 2000]
+        redirect_codes = [code for code in result_codes if code in {3006, 3011}]
+        failed_codes = [
+            code for code in result_codes
+            if not (1000 <= code < 3000 or code in {3006, 3011})
+        ]
+        if informational_codes:
+            communication_diagnostics.append({
+                "severity": "info", "code": "IMS_DIAMETER_INFORMATIONAL_RESULT",
+                "confidence": "high",
+                "title": "Diameter informational result observed; follow-up may be required",
+                "detail": "Result-Code value(s) " + ", ".join(str(code) for code in informational_codes) + " are in the 1xxx informational class. Code 1001 means multi-round authentication and is not a terminal failure.",
+                "recommendation": "Correlate subsequent request/answer rounds before judging the Cx/Sh procedure; for 1001, verify that the next authentication round is present.",
+                "standard": "RFC 6733 §7.1.1",
+                "evidence": transaction["answer_frames"],
+                "caveats": ["A bounded capture may omit the follow-up round."],
+            })
+        if redirect_codes:
+            communication_diagnostics.append({
+                "severity": "info", "code": "IMS_DIAMETER_REDIRECT_INDICATION",
+                "confidence": "high",
+                "title": "Diameter redirect indication observed",
+                "detail": "Result-Code value(s) " + ", ".join(str(code) for code in redirect_codes) + " request the initiator to route the request to another Diameter peer.",
+                "recommendation": "Inspect Redirect-Host AVP 292 and verify that the initiator sends the next request to the indicated peer. Raw host values are intentionally not exposed.",
+                "standard": "RFC 6733 §6.12 / §7.1; RFC 7075",
+                "evidence": transaction["answer_frames"],
+                "caveats": ["A redirect response does not prove that the follow-up request was or was not sent in this capture."],
+            })
         if failed_codes:
             communication_diagnostics.append({
                 "severity": "warning", "code": "IMS_DIAMETER_RESULT_FAILURE",
                 "confidence": "high",
-                "title": "Diameter answer returned a non-success result code",
-                "detail": "The matched Diameter answer contains Result-Code value(s): " + ", ".join(str(code) for code in failed_codes) + ".",
-                "recommendation": "Inspect the full sanitized AVP context and the HSS/AS application log for the matching command.",
-                "standard": "RFC 6733 §7.1; 3GPP TS 29.228 / TS 29.329",
+                "title": "Diameter answer returned a protocol or application failure result",
+                "detail": "The matched Diameter answer contains failure-class or unrecognized Result-Code value(s): " + ", ".join(str(code) for code in failed_codes) + ".",
+                "recommendation": "Inspect the sanitized error context and the HSS/AS application log for the matching command and peer.",
+                "standard": "RFC 6733 §7.1",
                 "evidence": transaction["answer_frames"],
                 "caveats": ["Vendor-specific and Experimental-Result AVPs are not fully decoded by this POC."],
             })
