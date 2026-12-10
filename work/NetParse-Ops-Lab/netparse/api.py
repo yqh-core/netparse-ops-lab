@@ -18,7 +18,7 @@ def index(): return (BASE/"web"/"index.html").read_text(encoding="utf-8")
 @app.get("/api/health")
 def health():
     packet_report_store.cleanup()
-    return {"status":"ok","version":__version__,"engine":"built-in reference decoder (stdlib)","tshark_available":_has_tshark(),"multi_capture":True,"server_side_packet_paging":True,"packet_page_size":200,"report_ttl_seconds":900,"ui_languages":["zh-CN","en"],"communication_analysis":True,"communication_protocols":["SIP/UDP","SDP","RTP candidate","RTCP candidate","SCTP chunk","Diameter complete DATA chunk"]}
+    return {"status":"ok","version":__version__,"engine":"built-in reference decoder (stdlib)","tshark_available":_has_tshark(),"multi_capture":True,"server_side_packet_paging":True,"packet_page_size":200,"report_ttl_seconds":900,"ui_languages":["zh-CN","en"],"communication_analysis":True,"communication_protocols":["SIP/UDP","SIP/TCP (bounded stream framing)","SDP","RTP candidate","RTCP candidate","SCTP chunk","Diameter complete DATA chunk"]}
 
 def _has_tshark():
     # Use the same resolver as the adapter so standard Windows installs outside
