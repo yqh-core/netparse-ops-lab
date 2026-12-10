@@ -103,7 +103,9 @@
           "docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md",
           "docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md",
           "docs/25_有线调度完整通话抓包交接模板.md",
-          "docs/conversations/2026-12-10_有线调度IMS协议解码POC实施与接续.md"
+          "docs/conversations/2026-12-10_有线调度IMS协议解码POC实施与接续.md",
+          "docs/27_有线调度协议精细分析与故障知识库实施计划.md",
+          "docs/conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -256,7 +258,7 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 与成熟工具对照",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 is an implemented POC but BLOCKED: exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1 has 7 Parser CI failures across Python 3.10-3.13. TShark 5.0.0 synthetic oracle and Project Integrity passed, but this is not field-PCAP parity. Keep PR open/unmerged; fix the failures and preserve source frame evidence before expanding scope.",
+    "current_work_package_status": "PR #23 POC remains open/unmerged. Last code-bearing head 8caef26dce3e99990baa01ff854bb243cb2a3be1 had 7 Parser CI failures across Python 3.10-3.13; TShark 5.0.0 synthetic oracle and Project Integrity passed. Documentation/architecture sync commit 61d8db940adae5b97c68ab8b6078b79992bc1400 added docs/27 and updated project state/roadmap; CI for that docs-sync head was queued at last check. Do not merge until source fixes and exact-head gates pass.",
     "next_action": "P0: repair the seven exact-head failures documented in docs/27 §9: diagnostics_only stable communication_analysis/tcp_sip status; SCTP/Diameter original-frame index attribution; truncated Diameter message tail framing; missing _checksum in I-DATA test fixture; SIP/TCP retransmission and tuple-generation output contract. Then rerun Python 3.10-3.13, TShark 5.0.0 oracle, Project Integrity, TCP Golden/benchmark and UI JS. After green gates, complete D1 field-parity and tool workflow comparison; then follow docs/27 phases: SIP lifecycle -> SDP revisions/m-lines -> RTP/RTCP -> SCTP/Diameter -> evidence-based knowledge base -> simple operator UI. Do not select production engine or merge before gates.",
     "active_work_packages": [
       {
@@ -382,7 +384,7 @@
         "status": "POC_IMPLEMENTED_BLOCKED_BY_EXACT_HEAD_CI",
         "priority": "P0",
         "acceptance_reference": "docs/27_有线调度协议精细分析与故障知识库实施计划.md; docs/26_有线调度IMS协议解码基础POC与数据合同.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; PR #23 exact-head Actions",
-        "current_session_result": "2026-12-10 review: PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1; Parser CI run 48472636487 failed (Python 3.10: 249 passed, 7 failed, 2 skipped; Python 3.10-3.13 matrix all failed). Project Integrity 48472636439 passed. TShark 5.0.0 synthetic oracle job passed. Seven failures and next repair order recorded in docs/27 §9 and latest conversation memo. No merge; no field-PCAP parity claim."
+        "current_session_result": "2026-12-10 review: PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1; Parser CI run 48472636487 failed (Python 3.10: 249 passed, 7 failed, 2 skipped; Python 3.10-3.13 matrix all failed). Project Integrity 48472636439 passed. TShark 5.0.0 synthetic oracle job passed. Seven failures and next repair order recorded in docs/27 §9 and latest conversation memo. No merge; no field-PCAP parity claim. Documentation sync commit 61d8db940adae5b97c68ab8b6078b79992bc1400 adds the detailed lifecycle/protocol/knowledge-base implementation plan; docs-only commit checks 48474553109 (Parser CI) and 48474553107 (Project Integrity) were queued at last check."
       }
     ],
     "milestone_status": {
@@ -401,7 +403,7 @@
       "DISPATCH-IMS-02": "READY — D1 mature decoder/workflow comparison POC; TShark structured-output parity, sngrep SIP ladder, HOMER/VoIPmonitor media-QoS workflow, license/deployment review and normalized data-contract freeze."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度需求深化与知识库架构及PR23复核.md",
-    "latest_sync_commit": "53bfef5096db038674989d836e7ba67f4ba11575",
+    "latest_sync_commit": "61d8db940adae5b97c68ab8b6078b79992bc1400",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1286,7 +1288,7 @@
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
     "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
-    "ci_status": "PR #23 head 8caef26dce3e99990baa01ff854bb243cb2a3be1: Parser CI run 48472636487 FAILURE (Python 3.10-3.13 matrix; Python 3.10 249 passed/7 failed/2 skipped); TShark 5.0.0 synthetic oracle job SUCCESS; Project Integrity run 48472636439 SUCCESS. Do not merge. The TShark synthetic oracle does not constitute authorized field-PCAP parity.",
+    "ci_status": "Last code-bearing PR #23 head 8caef26dce3e99990baa01ff854bb243cb2a3be1: Parser CI 48472636487 FAILURE (Python 3.10-3.13; Python 3.10 249 passed/7 failed/2 skipped); TShark 5.0.0 synthetic oracle job SUCCESS; Project Integrity 48472636439 SUCCESS. Documentation sync head 61d8db940adae5b97c68ab8b6078b79992bc1400 triggered Parser CI 48474553109 and Project Integrity 48474553107; both queued at last check. Synthetic oracle is not field-PCAP parity.",
     "release_tags": [
       "v0.1.0",
       "v0.2.2",
@@ -1311,7 +1313,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: Deepened wired-dispatch lifecycle/protocol requirements, fault knowledge schema, risk/confidence model, UI workflow and staged roadmap in docs/27. Rechecked PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1: Parser CI 48472636487 failed with 7 test failures on Python 3.10-3.13; TShark 5.0.0 synthetic oracle job and Project Integrity 48472636439 passed. PR remains unmerged. Next action is fix all seven failures and preserve frame evidence, then repeat full gates; no raw field PCAP upload.",
+    "last_session_scope": "2026-12-10: PR #23 source-code head 8caef26dce3e99990baa01ff854bb243cb2a3be1 had Parser CI failure (7 failures), TShark 5.0.0 synthetic oracle and Project Integrity passed. Documentation sync 61d8db940adae5b97c68ab8b6078b79992bc1400 committed docs/27, docs/26, docs/07, docs/11, docs/README, new conversation memo and project state. Latest branch at last check was 61d8db940adae5b97c68ab8b6078b79992bc1400; its Parser CI 48474553109 and Project Integrity 48474553107 were queued. Next: repair the seven code failures, run exact-head gates; no original PCAP upload.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1494,15 +1496,19 @@
       "docs_state_integrity_run_id": 47078188404,
       "docs_state_integrity_status": "queued"
     },
-    "current_branch_status": "PR #23 remains open/unmerged. Exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1; Parser CI 48472636487 failed with 7 test failures in the Python 3.10-3.13 matrix; TShark 5.0.0 synthetic oracle job passed; Project Integrity 48472636439 passed. Repair and rerun all exact-head gates before merge.",
+    "current_branch_status": "Latest branch head at last check: 61d8db940adae5b97c68ab8b6078b79992bc1400 (documentation-only sync); Parser CI 48474553109 and Project Integrity 48474553107 queued. Last code-bearing head 8caef26dce3e99990baa01ff854bb243cb2a3be1 had 7 Parser CI failures; TShark 5.0.0 synthetic oracle and Project Integrity passed. PR remains open/unmerged.",
     "current_pr23": {
-      "exact_head": "8caef26dce3e99990baa01ff854bb243cb2a3be1",
-      "parser_run_id": 48472636487,
-      "parser_conclusion": "failure",
-      "project_integrity_run_id": 48472636439,
-      "project_integrity_conclusion": "success",
-      "tshark_oracle_job": "ims-tshark-oracle (Wireshark 5.0.0): success",
-      "parser_matrix": "Python 3.10, 3.11, 3.12, 3.13 all failed; Python 3.10 summary 249 passed / 7 failed / 2 skipped",
+      "exact_head_at_last_readback": "61d8db940adae5b97c68ab8b6078b79992bc1400",
+      "parser_run_id": 48474553109,
+      "parser_conclusion": "queued",
+      "project_integrity_run_id": 48474553107,
+      "project_integrity_conclusion": "queued",
+      "last_code_bearing_head": "8caef26dce3e99990baa01ff854bb243cb2a3be1",
+      "last_code_bearing_parser_run_id": 48472636487,
+      "last_code_bearing_parser_conclusion": "failure",
+      "last_code_bearing_project_integrity_run_id": 48472636439,
+      "last_code_bearing_project_integrity_conclusion": "success",
+      "tshark_oracle_job": "Wireshark 5.0.0 synthetic oracle: success on last code-bearing head",
       "merge_status": "OPEN_UNMERGED"
     }
   },
@@ -1511,7 +1517,7 @@
       "id": "DISPATCH-D1-CI",
       "title": "PR #23 exact-head validation",
       "status": "OPEN_BLOCKED",
-      "detail": "PR #23 exact head 8caef26dce3e99990baa01ff854bb243cb2a3be1; Parser CI 48472636487 failed on Python 3.10-3.13 (Python 3.10: 249 passed/7 failed/2 skipped); TShark 5.0.0 synthetic oracle job passed; Project Integrity 48472636439 passed. Fix all seven failures in docs/27 §9 and rerun exact-head gates. Do not merge."
+      "detail": "Last code-bearing head 8caef26dce3e99990baa01ff854bb243cb2a3be1: Parser CI 48472636487 failed (Python 3.10: 249 passed/7 failed/2 skipped; 3.10-3.13 matrix failed); TShark 5.0.0 synthetic oracle and Project Integrity 48472636439 passed. Docs-only sync head 61d8db940adae5b97c68ab8b6078b79992bc1400 triggered Parser CI 48474553109 / Project Integrity 48474553107, queued at last readback. Repair seven failures and re-run exact-head gates; do not merge."
     },
     {
       "id": "DISPATCH-D1-FIELD-ORACLE",
