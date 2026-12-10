@@ -221,6 +221,12 @@ def test_sip_over_tcp_reassembles_split_messages_and_survives_on_demand_mode():
     assert on_demand["communication_analysis"]["tcp_sip"]["message_count"] == 3
     assert all(packet["payload_hex"] == "" for packet in on_demand["packets"])
 
+    diagnostics_only = analyze_capture(
+        _pcap(frames), filename="sip-tcp-diagnostics-only.pcap", tcp_mode="diagnostics_only",
+    )
+    assert diagnostics_only["communication_analysis"]["tcp_sip"]["status"] == "not_analyzed"
+    assert diagnostics_only["communication_analysis"]["tcp_sip"]["message_count"] == 0
+
 
 def test_sip_over_tcp_gap_is_not_filled_or_crossed_during_framing():
     request = _sip("INVITE sip:1002@ims.example SIP/2.0", [
@@ -871,5 +877,69 @@ def test_sip_over_tcp_conflicting_retransmission_is_not_trusted():
     assert tcp_sip["message_count"] == 0
     assert any(item["status"] == "overlap_conflict" for item in tcp_sip["incomplete_streams"])
     assert "IMS_CALL_SIP_TCP_OVERLAP_CONFLICT" in {
+        item["code"] for item in report["communication_analysis"]["diagnostics"]
+    }
+
+
+
+def test_sip_tcp_flow_tuple_reuse_keeps_connection_generations_separate():
+    first_request = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-generation-one",
+        "From: <sip:caller@example.invalid>;tag=a",
+        "To: <sip:callee@example.invalid>",
+        "Call-ID: sip-tcp-generation-one",
+        "CSeq: 1 INVITE",
+    ])
+    second_request = _sip("OPTIONS sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-generation-two",
+        "From: <sip:caller@example.invalid>;tag=b",
+        "To: <sip:ims.example>",
+        "Call-ID: sip-tcp-generation-two",
+        "CSeq: 1 OPTIONS",
+    ])
+    frames = [
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 100, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, 900, 101, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 101, 901, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 101, 901, first_request[:64]),
+        # Same canonical 4-tuple, but a new initial SYN with a different ISN.
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 50000, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, 70000, 50001, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 50001, 70001, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 50001, 70001, second_request),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sip-tcp-generation-reuse.pcap")
+    tcp_sip = report["communication_analysis"]["tcp_sip"]
+    assert report["session_count"] == 2
+    assert tcp_sip["candidate_connection_count"] == 2
+    assert tcp_sip["message_count"] == 1
+    assert tcp_sip["messages"][0]["call_id"] == "sip-tcp-generation-two"
+    assert any(item["session_id"].endswith("#1") for item in tcp_sip["incomplete_streams"])
+    assert not any(item["session_id"].endswith("#2") for item in tcp_sip["incomplete_streams"])
+
+
+def test_sip_tcp_direction_resource_budget_is_explicit_and_never_parses_partial_bytes(monkeypatch):
+    import netparse.communications as communications_module
+
+    monkeypatch.setattr(communications_module, "_MAX_SIP_TCP_DIRECTION_BYTES", 128)
+    request = _sip("OPTIONS sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-resource",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:ims.example>",
+        "Call-ID: tcp-sip-resource-limit",
+        "CSeq: 1 OPTIONS",
+    ], "x" * 80)
+    frames = [
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 100, 0, flags=0x02),
+        _tcp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, 900, 101, flags=0x12),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 101, 901, flags=0x10),
+        _tcp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, 101, 901, request),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sip-tcp-resource-limit.pcap")
+    tcp_sip = report["communication_analysis"]["tcp_sip"]
+    assert tcp_sip["message_count"] == 0
+    assert tcp_sip["incomplete_streams"][0]["status"] == "resource_limit"
+    assert tcp_sip["limits"]["per_direction_bytes"] == 128
+    assert "IMS_CALL_SIP_TCP_RESOURCE_LIMIT" in {
         item["code"] for item in report["communication_analysis"]["diagnostics"]
     }
