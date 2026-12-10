@@ -220,7 +220,6 @@
           "acceptance_boundary": "Synthetic oracle and automated tests pass. Authorized field-PCAP parity, mature-tool semantic review, license/deployment ADR, field-confirmed KB and production validation remain open."
         },
         "architecture_baseline_document": "docs/37_有线调度IMS端到端分析实施计划与架构更新.md",
-        "latest_main_head": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
         "latest_merged_scenario_pr": 39,
         "latest_verified_checks": {
           "python_matrix": [
@@ -234,7 +233,8 @@
           "tcp_mode_benchmark": "10 MiB SUCCESS",
           "scope": "Synthetic deterministic corpus and regression only; not authorized field-PCAP parity or production acceptance."
         },
-        "next_gate": "D1-B same-corpus runtime comparison can use PR #39 deterministic corpus; D1-A remains blocked until authorized sanitized field PCAP is available in a controlled environment."
+        "next_gate": "D1-B same-corpus runtime comparison can use PR #39 deterministic corpus; D1-A remains blocked until authorized sanitized field PCAP is available in a controlled environment.",
+        "reviewed_base_main_sha": "4191a64e60080a24ce91f3b46ff528733b4ea7a5"
       }
     }
   },
@@ -1540,7 +1540,7 @@
     "current_sync_pr": {
       "number": 40,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/40",
-      "status": "OPEN / exact-head checks pending; documentation/state synchronization only",
+      "status": "PR #40 exact-head Project Integrity SUCCESS; GitHub PR timeline is the authority for the merge lifecycle.",
       "branch": "docs/dispatch-plan-refresh-2026-12-10",
       "base_main": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
       "purpose": "Refresh the PR #39-based wired-dispatch lifecycle analysis architecture, protocol-stage troubleshooting plan, risk/KB model, bilingual entry points and dated handoff."
@@ -1704,7 +1704,7 @@
     "current_sync_pr": {
       "number": 40,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/40",
-      "status": "OPEN / exact-head checks pending; documentation/state synchronization only",
+      "status": "PR #40 exact-head Project Integrity SUCCESS; GitHub PR timeline is the authority for the merge lifecycle.",
       "branch": "docs/dispatch-plan-refresh-2026-12-10",
       "base_main": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
       "purpose": "Refresh the PR #39-based wired-dispatch lifecycle analysis architecture, protocol-stage troubleshooting plan, risk/KB model, bilingual entry points and dated handoff."
