@@ -1024,10 +1024,21 @@ def test_rtp_marker_and_dynamic_payload_type_overlap_is_resolved_by_sdp():
         "Call-ID: pt-overlap-call", "CSeq: 1 INVITE",
         "Content-Type: application/sdp",
     ], sdp)
+    answer_sdp = _sdp_revision("10.0.0.2", 50000, 20, 1).replace(
+        "RTP/AVP 0", "RTP/AVP 72"
+    ).replace("a=rtpmap:0 PCMU/8000", "a=rtpmap:72 G729/8000")
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-pt-overlap",
+        "From: <sip:1001@ims.example>;tag=caller",
+        "To: <sip:1002@ims.example>;tag=callee",
+        "Call-ID: pt-overlap-call", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], answer_sdp)
     # Marker=1 and PT=72 make the second RTP octet 200 (the RTCP SR packet type).
     rtp = bytes([0x80, 0xC8]) + struct.pack("!HII", 100, 160, 0x12345678) + b"\x00" * 160
     capture = _pcap([
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
         _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
     ])
     report = analyze_capture(capture)
@@ -1036,11 +1047,36 @@ def test_rtp_marker_and_dynamic_payload_type_overlap_is_resolved_by_sdp():
     assert media["rtp_confirmed_by_sdp_packets"] == 1
     assert media["rtcp_candidate_datagrams"] == 1
     assert media["rtcp_confirmed_by_sdp_datagrams"] == 0
-    assert report["packets"][1]["protocol_stack"][-1] == "RTP"
-    assert report["packets"][1]["application"]["rtp_confirmed_by_sdp"] is True
-    assert report["packets"][1]["application"]["rtcp_confirmed_by_sdp"] is False
+    assert report["packets"][2]["protocol_stack"][-1] == "RTP"
+    assert report["packets"][2]["application"]["rtp_confirmed_by_sdp"] is True
+    assert report["packets"][2]["application"]["rtcp_confirmed_by_sdp"] is False
 
 
+
+
+def test_sdp_offer_without_answer_does_not_confirm_rtp_candidate():
+    offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1)
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-offer-only",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:callee@example.invalid>",
+        "Call-ID: offer-without-answer", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], offer_sdp)
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 1, 160, 0x01020304) + b"\x00" * 32
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+    ]))
+    communication = report["communication_analysis"]
+    assert communication["sdp"]["revision_count"] == 1
+    assert communication["sdp"]["negotiation_count"] == 0
+    assert communication["sdp"]["effective_media_contract_count"] == 0
+    assert communication["sdp"]["pending_negotiation_count"] == 1
+    assert communication["media"]["rtp_candidate_packets"] == 1
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert communication["media"]["rtp_flow_count"] == 0
+    assert report["packets"][1]["application"]["rtp_confirmed_by_sdp"] is False
 
 def test_forked_call_group_is_not_released_when_one_tagged_dialog_remains_established():
     call_id = "forked-call-group"
