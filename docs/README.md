@@ -18,16 +18,18 @@
 
 ## 当前执行顺序（2026-12-11）
 
-**唯一主工作包仍为 DISPATCH-IMS-D1。** 最新 main HEAD 为 `5cef7c60c2ee52d789930d603f41810cdd4a217a`。产品化执行基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，HOMER 实测计划和状态见 [docs/41](41_D1B_HOMER_HEP_ingest_query对照计划与验收.md)、[docs/42](42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)。
+**当前唯一主工作包：DISPATCH-IMS-D2（D1-B 成熟工具 synthetic runtime 切片已完成，D1-A 现场 parity 仍阻塞）。** 产品化总架构见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，D2 抓包/链路/承载层路线见 [docs/43](43_D2抓包链路与承载层扩展计划.md)。
 
-- PR #43、#46、#47 已合入 main；sngrep / VoIPmonitor / TShark / Python 矩阵 / TCP 10 MiB / Project Integrity 的主线代码门禁已通过。
-- VoIPmonitor synthetic runtime：5 CDR、1 connected CDR（4.0 秒）、3 RTP stream rows、2 RTCP nonzero rows。
-- HOMER 11.0.367 + heplify 2.1.2 在 PR #48 代码 HEAD 的 HEP runtime 已通过：SIP 7、INVITE 200 1、BYE 2、REGISTER 4、RTCP 6。首轮 Parquet flush 未完成，第二次 SQL poll 成功。
-- PR #48 后续状态同步与 main 冲突；HOMER workflow/comparator/tests 已重建到最新 main clean-base 分支，新的精确 HEAD 正在重新执行完整 CI。不能把旧 SHA PASS 迁移给新 SHA。
-- D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED；知识库 12 active 仍 synthetic-only。
+- PR #43/#46/#47 已合并：sngrep、VoIPmonitor（含 connected CDR）、TShark synthetic oracle、项目记忆和 D2 路线均进入 main。
+- PR #50 已合并：HOMER 11.0.367 + heplify 2.1.2 HEP runtime synthetic 对照完成；SQL 结果 SIP call=7、INVITE/200=1、BYE=2、REGISTER=4、RTCP=6；Parquet flush 前 transient query retry 1 次，重试后成功。
+- PR #52 是当前 D2.1 首个代码切片：补全 SLL v1 header metadata 和 VLAN/QinQ、SLL/SLL2、Raw IP、PCAPNG interface_id/kernel interface_index 边界测试。精确 HEAD 的 Python matrix/TShark/Project Integrity 仍在执行，尚未合并。
+- 当前已有 parser 不要重写：Ethernet VLAN/QinQ、SLL2、Raw IP、IPv4/IPv6 fragment facts、SCTP classic DATA 都有现有实现；D2.1 先补合同/回归和字段可见性。
+- 不做 IP fragment reassembly 或 SCTP I-DATA，直到 fragment facts、需求证据、资源预算和安全边界先通过设计审查。
+- D1-A 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED。
+- D1-C production decoder 仍 NOT_SELECTED；HOMER/heplify、sngrep、VoIPmonitor 目前是验证/参考工具，不成为默认运行依赖。
+- KB v1.5.0 仍为 20 条（12 active / 8 planned）；12 active synthetic-only，field-confirmed=0、production-verified=0。
 
-下一步：完成 clean-base HOMER 分支的 Python、TShark、HOMER runtime、TCP benchmark 和 Project Integrity 门禁；合并后回读 main post-merge。之后补 VLAN/SLL2、IPv6/fragment、SCTP/Diameter、多观察点/时钟差/截断语料，再验证 12 条 KB 规则的反例与误报边界。现场 parity 只使用授权脱敏 PCAP。
-
+下一步：完成 PR #52 精确 HEAD 全部门禁与 TShark link-layer 对照；再将 in-memory fixture 扩展为确定性 PCAP/manifest corpus。之后按 D2.2 分析 IP fragmentation facts，再决定是否有必要做有界重组。
 ## 目录职责
 
 | 路径 | 内容 |
