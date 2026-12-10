@@ -56,6 +56,32 @@ _AVP_NAMES = {
     485: "Accounting-Record-Number",
 }
 
+# 3GPP Cx/Sh AVPs use Vendor-Id 10415. The AVP code must be
+# interpreted together with this Vendor-Id; the same code in another vendor
+# namespace must remain unknown.
+_THREEGPP_AVP_NAMES = {
+    600: "Visited-Network-Identifier", 601: "Public-Identity",
+    602: "Server-Name", 603: "Server-Capabilities",
+    604: "Mandatory-Capability", 605: "Optional-Capability",
+    606: "User-Data", 607: "SIP-Number-Auth-Items",
+    608: "SIP-Authentication-Scheme", 609: "SIP-Authenticate",
+    610: "SIP-Authorization", 611: "SIP-Authentication-Context",
+    612: "SIP-Auth-Data-Item", 613: "SIP-Item-Number",
+    614: "Server-Assignment-Type", 615: "Deregistration-Reason",
+    616: "Reason-Code", 617: "Reason-Info", 618: "Charging-Information",
+    619: "Primary-Event-Charging-Function-Name",
+    620: "Secondary-Event-Charging-Function-Name",
+    621: "Primary-Charging-Collection-Function-Name",
+    622: "Secondary-Charging-Collection-Function-Name",
+    623: "User-Authorization-Type", 624: "User-Data-Already-Available",
+    625: "Confidentiality-Key", 626: "Integrity-Key",
+    627: "User-Data-Request-Type",
+    700: "User-Identity", 701: "MSISDN", 702: "User-Data",
+    703: "Data-Reference", 704: "Service-Indication",
+    705: "Subs-Req-Type", 706: "Requested-Domain",
+    707: "Current-Location", 708: "Identity-Set",
+}
+
 
 def _command_name(application_id: int, code: int) -> str | None:
     if application_id == 16777216:
@@ -87,7 +113,7 @@ def _parse_avps(data: bytes, *, max_count: int = MAX_DIAMETER_AVPS) -> tuple[lis
         value_length = length - header_length
         avp: dict[str, Any] = {
             "code": code,
-            "name": (_AVP_NAMES.get(code, f"AVP-{code}") if not has_vendor or vendor_id == 0 else f"AVP-{code}"),
+            "name": (_THREEGPP_AVP_NAMES.get(code, f"AVP-{code}") if has_vendor and vendor_id == 10415 else (_AVP_NAMES.get(code, f"AVP-{code}") if not has_vendor or vendor_id == 0 else f"AVP-{code}")),
             "flags": flags,
             "mandatory": bool(flags & 0x40),
             "protected": bool(flags & 0x20),
