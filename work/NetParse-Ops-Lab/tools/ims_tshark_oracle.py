@@ -140,7 +140,7 @@ def parse_field_rows(
                 continue
             value = columns[index]
             if field_name in multi_fields:
-                row[field_name] = value.split("|")
+                row[field_name] = [item for item in value.split("|") if item != ""]
             else:
                 row[field_name] = value.split("|", 1)[0]
         result[frame] = row
@@ -259,7 +259,7 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
         "sip.Status-Code": message.get("status_code"),
         "sip.CSeq.seq": (message.get("cseq") or {}).get("number"),
         "sip.CSeq.method": (message.get("cseq") or {}).get("method"),
-        "sdp.media": media_lines,
+        "sdp.media": media_lines if media_lines else None,
         "sdp.media.media": media.get("media"),
         "sdp.media.port": media.get("port"),
         "sdp.media.proto": media.get("protocol"),
@@ -294,7 +294,7 @@ def _normalize(value: Any) -> Any:
         return text.casefold()
 
 
-def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, dict[str, dict[str, int]]]:
+def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, dict[str, list[dict[str, int]]]]:
     """Extract only frame number and selected field byte positions from TShark PDML."""
     try:
         root = ET.fromstring(output)
@@ -312,7 +312,7 @@ def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, d
                     break
         if frame_number is None:
             continue
-        row: dict[str, dict[str, int]] = {}
+        row: dict[str, list[dict[str, int]]] = {}
         for field in packet.iter("field"):
             name = field.get("name")
             if name not in selected:
@@ -334,7 +334,7 @@ def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, d
 
 def local_field_offsets(
     local_packets: dict[int, dict[str, Any]],
-) -> dict[int, dict[str, dict[str, int]]]:
+) -> dict[int, dict[str, list[dict[str, int]]]]:
     """Project selected NetParse field nodes while requiring SDP-confirmed media."""
     inverse: dict[str, list[str]] = {}
     for field_name, node_name in FIELD_OFFSET_NAMES.items():
@@ -379,8 +379,8 @@ def local_field_offsets(
 
 
 def compare_field_offsets(
-    local_rows: dict[int, dict[str, dict[str, int]]],
-    tshark_rows: dict[int, dict[str, dict[str, int]]],
+    local_rows: dict[int, dict[str, list[dict[str, int]]]],
+    tshark_rows: dict[int, dict[str, list[dict[str, int]]]],
     field_names: list[str],
 ) -> dict[str, dict[str, Any]]:
     """Compare selected absolute frame byte offsets and field widths."""
