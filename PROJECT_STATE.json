@@ -184,14 +184,14 @@
           "decision": "Keep the current entry as a compatibility facade. Freeze JSON/golden/frame contracts and gradually extract SIP transactions, Dialogs, RegistrationBinding, SDP timeline, media mapping, SCTP/Diameter correlation, DispatchCall lifecycle and diagnostics one responsibility per PR. Do not rewrite wholesale."
         },
         "knowledge_catalog_status": {
-          "version": "1.4.0",
+          "version": "1.5.0",
           "total_rules": 20,
           "active": 12,
           "planned": 8,
           "active_validation_status": "synthetic_regression_only",
           "field_confirmed_rules": 0,
           "production_verified_rules": 0,
-          "note": "Verified from work/NetParse-Ops-Lab/netparse/knowledge/ims_rules_v1.json on 2026-12-10. Active means enabled in the POC rule directory, not field-confirmed or production-verified."
+          "note": "Verified directly from work/NetParse-Ops-Lab/netparse/knowledge/ims_rules_v1.json on 2026-12-10. Active means enabled in the POC rule directory, not field-confirmed or production-verified."
         },
         "mature_tool_snapshot": {
           "as_of": "2026-12-10",
@@ -478,7 +478,7 @@
       "DISPATCH-IMS-D1": "IN_PROGRESS — authorized field-PCAP frame/field/value/offset parity; sngrep/HOMER/VoIPmonitor/SIPp workflow semantics; decoder-adapter license/distribution/privacy/deployment/performance ADR. Do not grow parser scope until the smallest validated integration gap is selected."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度通信运维全局复核与GitHub状态同步.md",
-    "latest_sync_commit": "98d914fbdf7e7a41a726f2b44745375d2f3b209e",
+    "latest_sync_commit": "3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1257,14 +1257,16 @@
       }
     },
     "pending_documentation_pr": {
-      "number": 22,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/22",
-      "branch": "docs/ims-capture-evidence-2026-12-10",
-      "head_before_state_update": "3a025c8e1144c2ac8da4b83eabaf4ffd60e04a45",
-      "status": "OPEN / NOT MERGED",
-      "project_integrity_check_run_id": 48461967580,
-      "last_observed_check_status": "queued",
-      "ci_pass_claimed": false
+      "number": 37,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/37",
+      "branch": "docs/dispatch-global-baseline-2026-12-10",
+      "head_before_state_update": "63b7c54c9fb9fe3b0642a3dcb6f6739ed0c7abc7",
+      "status": "OPEN / exact-head validation running",
+      "parser_ci_run_id": 48555954668,
+      "parser_ci_status": "IN_PROGRESS — Python 3.10/3.11/3.12/3.13 matrix passed; Windows TShark 5.0.0 synthetic oracle and TCP mode benchmark still running as last observed",
+      "project_integrity_run_id": 48555954621,
+      "project_integrity_status": "SUCCESS",
+      "note": "PR #22 is already merged (2026-12-10T03:10:49Z); do not treat it as pending."
     },
     "pr23_exact_head": {
       "number": 23,
@@ -1501,7 +1503,15 @@
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
     "current_session_result": "2026-12-10: Re-read current main, PR #30/#35, repository tree, active source files, KB v1.5.0, and selected Actions checks. Corrected stale README handoff states and documented evidence-led protocol flow, market/tool review, incremental module extraction, KB validation and D1-D6 gates. No raw field PCAP was available to execute D1-A in this session; no field-confirmed rules, production decoder or production readiness is claimed.",
-    "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185"
+    "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
+    "current_sync_pr": {
+      "number": 37,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/37",
+      "status": "OPEN",
+      "branch": "docs/dispatch-global-baseline-2026-12-10",
+      "purpose": "Global dispatch architecture/execution baseline and repository handoff synchronization",
+      "base_main_head": "3b9efc21c7efe82e27db2d59f5fa6099b6305185"
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
