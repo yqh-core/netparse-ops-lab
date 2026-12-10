@@ -151,7 +151,7 @@
 | 工具 | 截至 2026-12-10 可核验事实 | D1 决策 |
 |---|---|---|
 | Wireshark/TShark | 当时官方新闻页列出 4.6.9 / 4.4.19（2026-09-23）及 5.0.0rc1 开发版（2026-11-11）；见第 11 节，随后 5.0.0 已于 2026-12-02 正式发布，4.6.10 / 4.4.20 于 2026-11-18 发布。TShark 手册支持 -T ek/fields/json/jsonraw/pdml；-j 控制输出协议父节点/子节点，-J 包含完整子树。 | 固定稳定版本做 oracle；PDML用于偏移/原始字段核对，JSON/EK用于结构化汇总。开发版不作为初期验收基准。 |
-| sngrep | Releases 页面当前最新 tag 为 1.9.0（2026-10-05）；release notes 包含 RTP call matching、IPv6 fragment state guard、非标准 SIP method 和 SIP call state filter。README说明可离线打开 PCAP，按 Call-ID 显示 SIP message flow。CMake 文案描述 UDP/TCP/TLS，且受消息单包到达的限制。 | 借鉴 Call List / Ladder 导航和独立 Dialog 视图；不要把其消息 packetization 限制误当成 NetParse 已有 TCP stream reassembly。 |
+| sngrep | GitHub 官方 latest release 为 v1.10.0（2026-11-25）；在 1.9.0 的 SIP/Call-State/RTP matching 能力上，新增 negotiated audio codec 列、F6 Media Inspector、--media-only RTP inspection、RTPengine NG control session 展示、HEP3 TCP listener 和 CSV 导出；同时修复 full-size SIP payload OOB read 与 crafted NFLOG TLV infinite loop。 | 对标 Call List / Ladder、codec 快览、Media Inspector 和独立 RTP 流检查；将上游安全修复纳入 malformed SIP/TLV 边界测试；自身仍保留 TCP sequence-space reassembly 和 Content-Length framing。 |
 | HOMER | HOMER 11 文档展示 HEP ingest、Ingest/Storage/Node/Coordinator 分层；DuckLake 为存储方案；VQRTCP collector 与 SIPREC support 可选开启。仓库声明 AGPL-3.0。 | 只借鉴 capture point/HEP、多来源关联和长期存储数据模型；其服务器、数据库和部署运维不是轻量本地 PCAP 工具的首期依赖。 |
 | VoIPmonitor | 官网列出的 GNU/GPL Sniffer stable 为 2026.11.0（2026-11-06）；GUI 版本 2026.9.2（2026-09-24）。Sniffer 仓库声明 GPL-2.0，官网把 Web GUI 作为商业软件。支持 SIP/RTP/RTCP/RTCP-XR、Diameter、SCTP 与质量指标。 | 用作 RTCP/质量公式和 Diameter/SCTP 能力对照；不复制商业 GUI、不直接引入 GPL 源码/二进制。 |
 | SIPp | 仍适合作为 SIP 事务/呼叫场景流量发生器。 | 用于以后生成确定性回归报文，不替代真实现场抓包。 |
@@ -182,7 +182,7 @@
 
 - **Wireshark 5.0.0** 于 2026-12-02 正式发布，当前为最新主线稳定版；4.6.10 与 4.4.20 于 2026-11-18 发布，属于仍维护的稳定分支；5.0.0rc1 已不再是最新可用版本。
 - TShark 手册仍明确支持 -T ek/fields/json/jsonraw/pdml。D1 选择 5.0.0 作为主 Oracle 版本；4.6.10 作为兼容分支抽测，Golden 文件必须显式记录版本、命令、dissector preference 和样本哈希。
-- sngrep 1.9.0 release 发布于 2026-10-05；更新项包含 RTP call matching、IPv6 fragment state guard、非标准 SIP method 和 Call State filter。其 release 页面没有出现更新的正式版本，因此本次仍以 1.9.0 为对照标记。
+- sngrep v1.10.0 于 2026-11-25 发布，GitHub official latest release API 在 2026-12-10 复核仍返回 v1.10.0。主要增量为 negotiated audio codec 列、F6 Media Inspector、--media-only RTP inspection、RTPengine NG control session 展示、HEP3 TCP listener、CSV 导出，以及 full-size SIP payload OOB / crafted NFLOG TLV infinite-loop 修复。来源：https://api.github.com/repos/irontec/sngrep/releases/latest 、https://github.com/irontec/sngrep/releases/tag/v1.10.0。
 - VoIPmonitor Sniffer 2026.11.0（2026-11-06）更新了 HEP RTCP MOS-LQ 计算选项、REGISTER failure text、ignore RTP before connect，以及 RTCP 统计/分析输出字段；这些 release notes 是重要提醒：不要用“只要看到 SIP 2xx 就注册成功”或“只要抓到 RTP 就证明通话媒体工作正常”的简单规则代替状态机。
 - HOMER 11 文档继续列示 HEP ingest、Ingest/Storage/Node/Coordinator、DuckLake、VQRTCP collector 和 SIPREC 支持；项目声明 AGPL-3.0，部署规模和许可证与轻量本地工具不同。
 
@@ -192,7 +192,7 @@
 |---|---|---|
 | Protocol dissector / field offset oracle | TShark 5.0.0 | SIP、SDP、RTP、RTCP、SCTP、Diameter 的逐帧字段/offset 对拍 |
 | Backward branch sampling | TShark 4.6.10 | 判断 5.x 的版本差异是否影响字段/启发式 |
-| SIP dialog list / ladder UX | sngrep 1.9.0 | Call-ID、fork/early Dialog、消息顺序和 call state 的可解释性 |
+| SIP dialog list / ladder / media UX | sngrep 1.10.0 | Call-ID、fork/early Dialog、消息顺序、codec 摘要、Media Inspector 和 RTP-only 检查 |
 | Capture-point / QoS / RTCP-XR | HOMER 11 / VoIPmonitor Sniffer 2026.11.0 | 统计口径、reporter/target SSRC、RR/XR、媒体状态和跨点证据 |
 
 **实现决策没有变化**：不把 Wireshark/sngrep/HOMER/VoIPmonitor 变成强制运行依赖；TShark 先作为独立 oracle 和可选本机适配器。生产引擎选择仍未冻结。版本事实引用：Wireshark官方 News https://www.wireshark.org/news/ ，TShark manual https://www.wireshark.org/docs/man-pages/tshark.html ，sngrep releases https://github.com/irontec/sngrep/releases ，VoIPmonitor changelog https://www.voipmonitor.org/changelog-sniffer ，HOMER 11 docs https://sipcapture.github.io/homer/ 。
