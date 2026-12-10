@@ -33,24 +33,7 @@ _AVP_NAMES = {
     296: "Origin-Realm", 297: "Experimental-Result", 298: "Experimental-Result-Code",
     299: "Inband-Security-Id", 300: "E2E-Sequence", 301: "Accounting-Record-Number",
     302: "Acct-Session-Id", 303: "Acct-Multi-Session-Id", 304: "Acct-Sub-Session-Id",
-    480: "Accounting-Input-Octets", 485: "Accounting-Output-Octets",
-    600: "SIP-Accounting-Information", 601: "SIP-Accounting-Server-URI",
-    602: "SIP-Credit-Control-Server-URI", 603: "SIP-Server-URI",
-    604: "SIP-Server-Capabilities", 605: "SIP-Mandatory-Capability",
-    606: "SIP-Optional-Capability", 607: "SIP-Visited-Network-Id",
-    608: "SIP-User-Authorization-Type", 609: "SIP-Supported-User-Data-Type",
-    610: "SIP-User-Data", 611: "SIP-User-Data-Type",
-    612: "SIP-User-Data-Contents", 613: "SIP-User-Data-Already-Available",
-    614: "SIP-Method", 615: "SIP-Number-Auth-Items", 616: "SIP-Authentication-Scheme",
-    617: "SIP-Item-Number", 618: "Server-Assignment-Type",
-    619: "Deregistration-Reason", 620: "Reason-Code", 621: "Reason-Info",
-    622: "Charging-Information", 623: "Primary-Event-Charging-Function-Name",
-    624: "Secondary-Event-Charging-Function-Name", 625: "Primary-Charging-Collection-Function-Name",
-    626: "Secondary-Charging-Collection-Function-Name", 627: "User-Authorization-Type",
-    628: "Supported-Features", 629: "Feature-List-ID", 630: "Feature-List",
-    631: "Session-Priority", 632: "Identity-with-Emergency-Registration",
-    633: "Privileged-Sender-Indication", 634: "LIA-Flags", 635: "SCSCF-Restoration-Info",
-    636: "Path", 637: "Contact", 638: "Subscription-Info", 639: "Call-ID-SIP-Header",
+
 }
 
 
