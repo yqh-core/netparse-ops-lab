@@ -6,7 +6,13 @@ Current product baseline: v0.3.1 Preview. Historical release snapshots under src
 
 Build an integrated network-protocol and PCAP troubleshooting platform from real operator problems and mature open-source capabilities. Research comes first; integration comes before rewriting parsers.
 
-## Current work package: TCP-SCALE-POC-01
+## Current work package: TCP-LIFECYCLE-01 (remaining cleanup and soak)
+
+PR #19's offline EOF/FIN/RST evidence slice is merged. The next required work is bounded cleanup, late-packet/tuple-reuse fault injection, safe report/export lifecycle, slow-consumer and soak validation. Latest state: [PROJECT_STATE.json](../../../PROJECT_STATE.json).
+
+For Windows local preview startup, follow [QUICKSTART_LOCAL_PREVIEW_2026-12-09.md](docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md).
+
+### Historical research baseline: TCP-SCALE-POC-01
 
 The current evidence-backed slice is a deterministic scale/reassembly POC. The market-research gate remains active: user cases and mature-tool evidence control the scope; do not expand the TCP feature list independently.
 

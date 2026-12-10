@@ -1,6 +1,8 @@
 # NetParse Ops Lab｜TCP 运维抓包定位工具
 
-**版本：0.3.1 Preview｜2026-11-29**
+**版本：0.3.1 Preview｜本机试用说明更新 2026-12-09**
+
+> 当前是本机 Preview，不是托管在线服务或正式发行包。请先看[Windows 本机快速上手指南](docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md)。
 
 NetParse Ops Lab 面向网络运维现场排障：工程师拿到一份或一组 PCAP / PCAPNG 后，先看协议栈和 TCP 会话，再按故障现象筛选诊断线索，最后核对字段级证据、预期信令、标准依据与现场检查建议。
 
