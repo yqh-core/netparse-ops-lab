@@ -1739,6 +1739,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             })
 
     rtp_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    unlinked_rtp_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     media_direction_counts: dict[tuple[Any, ...], Counter[tuple[Any, ...]]] = defaultdict(Counter)
     confirmed_rtp = 0
 
@@ -1826,6 +1827,16 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
                 else "no_effective_sdp_contract_at_packet_time"
             )
+            # Keep structurally valid RTP candidates visible even when SIP/SDP
+            # is absent or cannot be associated. This is a media-only evidence
+            # view, not a claim that the datagram is confirmed RTP or call media.
+            unlinked_key = (
+                item["application"]["sdp_match_status"],
+                item.get("src_ip"), item.get("src_port"),
+                item.get("dst_ip"), item.get("dst_port"),
+                rtp.get("ssrc"), payload_type,
+            )
+            unlinked_rtp_groups[unlinked_key].append(item)
 
     rtcp_type_counts: Counter[str] = Counter()
     confirmed_rtcp_type_counts: Counter[str] = Counter()
@@ -1911,6 +1922,25 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         }
         rtp_flows.append(flow)
     rtp_flows.sort(key=lambda item: (-item["packet_count"], item["src_ip"] or ""))
+
+    # Media-only candidate flows deliberately carry no inferred Call-ID,
+    # codec or SDP direction. Sequence counters remain capture observations.
+    rtp_unlinked_flows = []
+    for key, group in unlinked_rtp_groups.items():
+        flow = {
+            "classification": "unlinked_rtp_candidate",
+            "sdp_match_status": key[0],
+            "src_ip": key[1], "src_port": key[2],
+            "dst_ip": key[3], "dst_port": key[4],
+            "ssrc": key[5], "payload_type": key[6],
+            "codec": None, "clock_rate": None,
+            **_sequence_stats(group),
+            "evidence_frames": [item["frame"] for item in group[:32]],
+        }
+        rtp_unlinked_flows.append(flow)
+    rtp_unlinked_flows.sort(
+        key=lambda item: (-item["packet_count"], item["src_ip"] or "", item["dst_ip"] or "")
+    )
 
     # Diameter transaction matching is scoped to one SCTP association
     # generation, the application/command/Hop-by-Hop tuple and reversed peers.
@@ -2492,6 +2522,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "rtp_confirmed_by_sdp_packets": confirmed_rtp,
             "rtp_flow_count": len(rtp_flows),
             "rtp_flows": rtp_flows[:1000],
+            "rtp_unlinked_candidate_flow_count": len(rtp_unlinked_flows),
+            "rtp_unlinked_candidate_flows": rtp_unlinked_flows[:1000],
             "rtcp_candidate_datagrams": len(rtcp_candidates),
             "rtcp_confirmed_by_sdp_datagrams": confirmed_rtcp,
             "rtcp_packet_type_counts": dict(rtcp_type_counts),
@@ -2507,6 +2539,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "RTP sequence gaps are capture-point observations, not proof of network loss.",
                 "No MOS is calculated from RTP headers alone.",
                 "Audio payload is not decoded, retained or played.",
+                "RTP candidates without a unique effective SDP contract are shown separately; they are not confirmed as call media or assigned a codec.",
             ],
         },
         "diagnostics": enrich_communication_diagnostics(communication_diagnostics[:1000]),
