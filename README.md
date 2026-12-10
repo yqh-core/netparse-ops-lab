@@ -19,7 +19,7 @@
 
 - **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码 POC；DispatchCall 分析基础；分阶段知识库与风险模型；双语 UI。
 - **成熟工具对照：** sngrep 1.10.0 离线 SIP ladder/Dialog 比较已完成并进入主线；PR #43 中 VoIPmonitor 2026.11.0 离线 CDR/RTP/RTCP workflow 成功；TShark 5.0.0 synthetic oracle 成功。
-- **PR #43 当前状态：** 最新修正 HEAD 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930；Python 3.10–3.13、Project Integrity、TShark oracle、VoIPmonitor runtime 已通过；10 MiB TCP benchmark 当时仍运行。PR 保持 OPEN，不能声称已合并。
+- **PR #43 当前状态：** 最新修正 HEAD 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894；Python 3.10–3.13、Project Integrity、TShark oracle、VoIPmonitor runtime 已通过；10 MiB TCP benchmark run 48589677432 在最后回读时仍运行。PR 保持 OPEN，不能声称已合并。
 - **VoIPmonitor 证据边界：** 37-frame synthetic corpus 有 4 CDR、0 connected calls、1 RTP stream、1 RTCP nonzero row；未覆盖 connected-duration 语义，也不是现场 parity。
 - **HOMER：** 尚未完成 HEP ingest/query runtime 对照；HOMER 按 HEP 观测平台测试，不作为 raw PCAP parser。
 - **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset parity 仍 BLOCKED。
