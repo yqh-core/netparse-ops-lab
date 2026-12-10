@@ -25,6 +25,8 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 
 ## 3. 输出结构与关联原则
 
+本次 PR #23 同时已在本地 Preview 页面代码中加入中英文通信业务面板，按注册、通话、媒体、Diameter 展示摘要和初步诊断，并提供场景筛选与点击证据帧跳转。其验收依赖 Parser CI 的 inline JS syntax 检查和 API UI contract 测试；当前尚未作为 main 版本发布。
+
 每个报文可以保留一个受限的 \`application\` 事实对象；整个分析报告新增 \`communication_analysis\`，顶层包括：
 
 - \`sip\`：request/response 数量、method/response code、transaction 请求帧与响应帧；
@@ -84,7 +86,7 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 
 该测试集是 parser 单元/集成切片，不等于 TShark parity、RFC 完整一致性、真实 GroupAS fork、SIP TCP/TLS、Diameter 分片重组或生产性能验收。
 
-## 7. D1 验收门禁（下一步）
+## 7. D1 验收门禁（当前未通过；必须继续）
 
 1. 对本 PR 跑 Python 3.10–3.13 全量测试、TShark Golden、Project Integrity 和 JS syntax；失败必须修复后再合并。
 2. 固定 TShark 稳定版本与命令参数，生成/比较 SIP/SDP/RTP/RTCP/SCTP/Diameter 的结构化输出；把不一致分类为 parser bug、Wireshark heuristic、抓包不完整、合法多版本/多 dialog、字段模型差异。
