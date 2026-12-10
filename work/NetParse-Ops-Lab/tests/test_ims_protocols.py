@@ -617,3 +617,77 @@ def test_rtp_marker_and_dynamic_payload_type_overlap_is_resolved_by_sdp():
     assert report["packets"][1]["protocol_stack"][-1] == "RTP"
     assert report["packets"][1]["application"]["rtp_confirmed_by_sdp"] is True
     assert report["packets"][1]["application"]["rtcp_confirmed_by_sdp"] is False
+
+
+
+def test_forked_call_group_is_not_released_when_one_tagged_dialog_remains_established():
+    call_id = "forked-call-group"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-invite",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ok_one = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-invite",
+        from_header, to_base + ";tag=callee-one",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ack_one = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-ack-one",
+        from_header, to_base + ";tag=callee-one",
+        f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    ok_two = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-invite",
+        from_header, to_base + ";tag=callee-two",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ack_two = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-ack-two",
+        from_header, to_base + ";tag=callee-two",
+        f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    bye_one = _sip("BYE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-bye-one",
+        from_header, to_base + ";tag=callee-one",
+        f"Call-ID: {call_id}", "CSeq: 2 BYE",
+    ])
+    bye_ok_one = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-fork-bye-one",
+        from_header, to_base + ";tag=callee-one",
+        f"Call-ID: {call_id}", "CSeq: 2 BYE",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, ok_one),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack_one),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, ok_two),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack_two),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, bye_one),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, bye_ok_one),
+    ]))
+    calls = report["communication_analysis"]["calls"]["groups"]
+    assert len(calls) == 1
+    call = calls[0]
+    assert call["dialog_count"] == 2
+    assert sorted(dialog["state"] for dialog in call["dialogs"]) == [
+        "established_observed", "released_observed"
+    ]
+    assert call["state"] == "partially_released"
+
+
+def test_initial_invite_without_remote_to_tag_is_not_counted_as_dialog():
+    call_id = "no-confirmed-dialog-yet"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-no-dialog",
+        "From: <sip:caller@example.invalid>;tag=caller",
+        "To: <sip:callee@example.invalid>",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+    ]))
+    call = report["communication_analysis"]["calls"]["groups"][0]
+    assert call["dialog_count"] == 0
+    assert call["state"] == "setup_observed_incomplete"
