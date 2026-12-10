@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from netparse.service import analyze_capture
+from tools.create_ims_d1b_corpus import build_corpus, write_corpus
+
+
+def test_d1b_corpus_is_deterministic_and_has_hash_manifest(tmp_path: Path):
+    first_captures, first_manifest = build_corpus()
+    second_captures, second_manifest = build_corpus()
+
+    assert first_manifest == second_manifest
+    assert first_captures == second_captures
+    assert len(first_manifest["scenarios"]) == 5
+    assert first_manifest["classification"] == "synthetic_regression_only"
+    assert first_manifest["sensitive_data"] is False
+    assert first_manifest["link_type"] == "Ethernet"
+
+    for item in first_manifest["scenarios"]:
+        payload = first_captures[item["filename"]]
+        assert hashlib.sha256(payload).hexdigest() == item["sha256"]
+        assert item["frame_count"] > 0
+
+    combined = first_captures[first_manifest["combined"]["filename"]]
+    assert hashlib.sha256(combined).hexdigest() == first_manifest["combined"]["sha256"]
+    assert first_manifest["combined"]["frame_count"] == sum(
+        item["frame_count"] for item in first_manifest["scenarios"]
+    )
+
+    written = write_corpus(tmp_path)
+    assert written == first_manifest
+    assert json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8")) == first_manifest
+    for filename, payload in first_captures.items():
+        assert (tmp_path / filename).read_bytes() == payload
+
+
+def test_register_challenge_retry_scenario_is_visible_without_authentication_value():
+    captures, manifest = build_corpus()
+    item = next(x for x in manifest["scenarios"] if x["scenario"] == "register-challenge-retry")
+    report = analyze_capture(captures[item["filename"]], filename=item["filename"])
+    communication = report["communication_analysis"]
+    registration = communication["registration"]["groups"][0]
+
+    assert registration["challenge_observed"] is True
+    assert registration["authenticated_retry_observed"] is True
+    assert registration["challenge_retry_pairs"][0]["matched"] is True
+    assert registration["state"] == "registered_observed"
+    assert "00000000000000000000000000000000" not in repr(communication)
+
+
+def test_reliable_provisional_scenario_keeps_100rel_prack_and_dialog_release_separate():
+    captures, manifest = build_corpus()
+    item = next(x for x in manifest["scenarios"] if x["scenario"] == "reliable-provisional-release")
+    report = analyze_capture(captures[item["filename"]], filename=item["filename"])
+    communication = report["communication_analysis"]
+    call = communication["calls"]["groups"][0]
+
+    assert [x["status_code"] for x in call["provisional_responses"]] == [100, 180, 183]
+    assert call["provisional_responses"][-1]["reliable"] is True
+    assert call["provisional_responses"][-1]["rseq"] == 3456
+    dialog = call["dialogs"][0]
+    assert dialog["reliable_provisional_responses"][0]["state"] == "prack_2xx_observed"
+    assert dialog["state"] == "released_observed"
+    assert call["state"] == "released_observed"
+
+
+def test_cancel_200_does_not_become_invite_success_in_d1b_corpus():
+    captures, manifest = build_corpus()
+    item = next(x for x in manifest["scenarios"] if x["scenario"] == "cancel-invite-487")
+    report = analyze_capture(captures[item["filename"]], filename=item["filename"])
+    communication = report["communication_analysis"]
+    call = communication["calls"]["groups"][0]
+    transactions = {(x["method"], x["cseq_number"]): x for x in communication["sip"]["transactions"]}
+
+    assert transactions[("CANCEL", 1)]["response_codes"] == [200]
+    assert transactions[("INVITE", 1)]["response_codes"] == [487]
+    assert call["state"] == "cancelled_observed"
+    assert "IMS_CALL_ANSWERED" not in {x["code"] for x in communication["diagnostics"]}
+
+
+def test_forked_d1b_scenario_keeps_two_to_tag_dialogs_independent():
+    captures, manifest = build_corpus()
+    item = next(x for x in manifest["scenarios"] if x["scenario"] == "forked-dialogs")
+    report = analyze_capture(captures[item["filename"]], filename=item["filename"])
+    call = report["communication_analysis"]["calls"]["groups"][0]
+
+    assert call["dialog_count"] == 2
+    assert call["state"] == "partially_released"
+    assert sorted(x["state"] for x in call["dialogs"]) == [
+        "established_observed", "released_observed",
+    ]
+
+
+def test_multi_media_d1b_scenario_correlates_rtp_directions_and_rtcp_reporter_target():
+    captures, manifest = build_corpus()
+    item = next(x for x in manifest["scenarios"] if x["scenario"] == "multi-media-rtp-rtcp")
+    report = analyze_capture(captures[item["filename"]], filename=item["filename"])
+    communication = report["communication_analysis"]
+    media = communication["media"]
+
+    assert communication["sdp"]["media_section_count"] == 2
+    assert media["rtp_confirmed_by_sdp_packets"] == 4
+    assert media["rtp_flow_count"] == 4
+    assert media["rtcp_confirmed_by_sdp_datagrams"] == 2
+    assert media["rtcp_packet_type_counts"] == {"SR": 1, "SDES": 1, "RR": 1}
+    rr = media["confirmed_receiver_report_blocks"][0]
+    assert rr["reporter_ssrc"] == 0x22222222
+    assert rr["report_target_ssrc"] == 0x11111111
+    assert rr["reported_stream_count"] == 1
+
+
+def test_combined_d1b_corpus_can_be_analyzed_as_one_timeline():
+    captures, manifest = build_corpus()
+    combined = captures[manifest["combined"]["filename"]]
+    report = analyze_capture(combined, filename=manifest["combined"]["filename"])
+
+    assert report["packet_count"] == manifest["combined"]["frame_count"]
+    assert report["protocol_counts"]["SIP"] >= 30
+    assert report["communication_analysis"]["registration"]["successful_groups"] >= 1
+    assert len(report["communication_analysis"]["calls"]["groups"]) >= 4
