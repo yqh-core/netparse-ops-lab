@@ -1071,7 +1071,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: Re-read current main 4191a64e60080a24ce91f3b46ff528733b4ea7a5, PRs, issues, active source tree, KB catalogue and Actions. PR #39 merged; latest HEAD checks all passed (Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity, TCP 10 MiB benchmark). Protocol decoders are separated into SIP/SDP/RTP/RTCP/SCTP/Diameter modules, while business lifecycle orchestration remains concentrated in communications.py (~226 KB). KB v1.5.0 has 20 rules (12 active / 8 planned); active rules all remain synthetic_regression_only, field-confirmed=0 and production-verified=0. Added docs/37_有线调度IMS端到端分析实施计划与架构更新.md and updated bilingual README/docs index. D1-A field parity remains blocked pending authorized sanitized PCAP; D1-B runtime tool comparison open; D1-C ADR proposed; production decoder NOT_SELECTED.",
+    "latest_session_result": "2026-12-10: Re-read current main 4191a64e60080a24ce91f3b46ff528733b4ea7a5, PRs, issues, active source tree, KB catalogue and Actions. PR #39 merged; latest HEAD checks all passed (Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity, TCP 10 MiB benchmark). Protocol decoders are separated into SIP/SDP/RTP/RTCP/SCTP/Diameter modules, while business lifecycle orchestration remains concentrated in communications.py (~226 KB). KB v1.5.0 has 20 rules (12 active / 8 planned); active rules all remain synthetic_regression_only, field-confirmed=0 and production-verified=0. Added docs/37_有线调度IMS端到端分析实施计划与架构更新.md and updated bilingual README/docs index. D1-A field parity remains blocked pending authorized sanitized PCAP; D1-B runtime tool comparison open; D1-C ADR proposed; production decoder NOT_SELECTED. PR #40 opened: https://github.com/yqh-core/netparse-ops-lab/pull/40; exact-head checks must be evaluated separately.",
     "last_merged_pr": {
       "number": 30,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
@@ -1512,7 +1512,15 @@
         "docs/README.md",
         "PROJECT_STATE.json"
       ],
-      "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。"
+      "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
+      "current_sync_pr": {
+        "number": 40,
+        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/40",
+        "status": "OPEN / exact-head checks pending; documentation/state synchronization only",
+        "branch": "docs/dispatch-plan-refresh-2026-12-10",
+        "base_main": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
+        "purpose": "Refresh the PR #39-based wired-dispatch lifecycle analysis architecture, protocol-stage troubleshooting plan, risk/KB model, bilingual entry points and dated handoff."
+      }
     },
     "superseded_pull_requests": [
       {
@@ -1527,14 +1535,15 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: Re-read current main 4191a64e60080a24ce91f3b46ff528733b4ea7a5, PRs, issues, active source tree, KB catalogue and Actions. PR #39 merged; latest HEAD checks all passed (Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity, TCP 10 MiB benchmark). Protocol decoders are separated into SIP/SDP/RTP/RTCP/SCTP/Diameter modules, while business lifecycle orchestration remains concentrated in communications.py (~226 KB). KB v1.5.0 has 20 rules (12 active / 8 planned); active rules all remain synthetic_regression_only, field-confirmed=0 and production-verified=0. Added docs/37_有线调度IMS端到端分析实施计划与架构更新.md and updated bilingual README/docs index. D1-A field parity remains blocked pending authorized sanitized PCAP; D1-B runtime tool comparison open; D1-C ADR proposed; production decoder NOT_SELECTED.",
+    "current_session_result": "2026-12-10: Re-read current main 4191a64e60080a24ce91f3b46ff528733b4ea7a5, PRs, issues, active source tree, KB catalogue and Actions. PR #39 merged; latest HEAD checks all passed (Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity, TCP 10 MiB benchmark). Protocol decoders are separated into SIP/SDP/RTP/RTCP/SCTP/Diameter modules, while business lifecycle orchestration remains concentrated in communications.py (~226 KB). KB v1.5.0 has 20 rules (12 active / 8 planned); active rules all remain synthetic_regression_only, field-confirmed=0 and production-verified=0. Added docs/37_有线调度IMS端到端分析实施计划与架构更新.md and updated bilingual README/docs index. D1-A field parity remains blocked pending authorized sanitized PCAP; D1-B runtime tool comparison open; D1-C ADR proposed; production decoder NOT_SELECTED. PR #40 opened: https://github.com/yqh-core/netparse-ops-lab/pull/40; exact-head checks must be evaluated separately.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
-      "number": 38,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/38",
-      "status": "OPEN / current-main docs PR; updated with release-source corrections and executable D1-B same-corpus test plan; exact-head checks required",
-      "branch": "docs/dispatch-d1-adapter-adr-2026-12-10",
-      "purpose": "Current-main global dispatch baseline, capture-quality workflow, corrected mature-tool version/role audit, proposed Decoder Adapter ADR and session handoff"
+      "number": 40,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/40",
+      "status": "OPEN / exact-head checks pending; documentation/state synchronization only",
+      "branch": "docs/dispatch-plan-refresh-2026-12-10",
+      "base_main": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
+      "purpose": "Refresh the PR #39-based wired-dispatch lifecycle analysis architecture, protocol-stage troubleshooting plan, risk/KB model, bilingual entry points and dated handoff."
     },
     "operator_workflow_research": {
       "path": "docs/research/ims_dispatch_operator_workflow_research_2026-12-10.md",
@@ -1693,11 +1702,12 @@
       "acceptance_boundary": "POC integration accepted only. Authorized field-PCAP frame/value/offset parity, mature-tool semantic comparison, adapter license/privacy/deployment ADR, field-confirmed KB rules and production acceptance remain open."
     },
     "current_sync_pr": {
-      "number": null,
-      "url": null,
-      "status": "Docs-only branch docs/dispatch-plan-refresh-2026-12-10; PR to be created and exact-head checks required",
+      "number": 40,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/40",
+      "status": "OPEN / exact-head checks pending; documentation/state synchronization only",
       "branch": "docs/dispatch-plan-refresh-2026-12-10",
-      "purpose": "Synchronize PR #39-based lifecycle architecture refresh, execution plan, bilingual entry points, machine-readable state and session handoff."
+      "base_main": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
+      "purpose": "Refresh the PR #39-based wired-dispatch lifecycle analysis architecture, protocol-stage troubleshooting plan, risk/KB model, bilingual entry points and dated handoff."
     }
   },
   "known_risks": [
