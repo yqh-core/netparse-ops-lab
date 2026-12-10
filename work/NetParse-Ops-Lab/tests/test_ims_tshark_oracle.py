@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+from netparse.service import analyze_capture
+from tools.create_ims_oracle_sample import build_sample_capture
 from tools.ims_tshark_oracle import (
+    _packet_value,
     compare_field_rows,
+    local_media_candidate_counts,
+    local_protocol_frames,
     parse_field_catalog,
     parse_field_rows,
-    _packet_value,
-    local_protocol_frames,
 )
 
 
@@ -114,6 +117,8 @@ def test_local_protocol_frame_projection_counts_unique_packets():
                     "protocol": "RTP/RTCP candidate",
                     "rtp": {"status": "candidate"},
                     "rtcp": {"status": "malformed"},
+                    "rtp_confirmed_by_sdp": False,
+                    "rtcp_confirmed_by_sdp": False,
                 },
             },
             {
@@ -124,13 +129,32 @@ def test_local_protocol_frame_projection_counts_unique_packets():
                     "diameter_messages": [{"message": {"command_code": 300}}],
                 },
             },
+            {
+                "index": 4,
+                "application": {
+                    "protocol": "RTP/RTCP candidate",
+                    "rtp": {"status": "candidate"},
+                    "rtp_confirmed_by_sdp": True,
+                    "rtcp_confirmed_by_sdp": False,
+                },
+            },
+            {
+                "index": 5,
+                "application": {
+                    "protocol": "RTP/RTCP candidate",
+                    "rtcp": {"status": "candidate"},
+                    "rtp_confirmed_by_sdp": False,
+                    "rtcp_confirmed_by_sdp": True,
+                },
+            },
         ]
     }
     frames = local_protocol_frames(report)
     assert frames == {
-        "sip": {1}, "sdp": {1}, "rtp": {2}, "rtcp": {2},
+        "sip": {1}, "sdp": {1}, "rtp": {4}, "rtcp": {5},
         "sctp": {3}, "diameter": {3},
     }
+    assert local_media_candidate_counts(report) == {"rtp": 2, "rtcp": 2}
 
 
 
