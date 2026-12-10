@@ -344,6 +344,7 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
                     if label in packet.protocol_stack:
                         packet.protocol_stack[packet.protocol_stack.index(label)] = "RTP"
             key = (
+                matched_section["call_id"], matched_section["media_index"], matched_section["mid"],
                 item.get("src_ip"), item.get("src_port"), item.get("dst_ip"), item.get("dst_port"),
                 rtp.get("ssrc"), payload_type,
             )
@@ -408,12 +409,14 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
 
     rtp_flows = []
     for key, group in rtp_groups.items():
+        media_match = (group[0].get("application") or {}).get("media_match") or {}
         flow = {
-            "src_ip": key[0], "src_port": key[1], "dst_ip": key[2], "dst_port": key[3],
-            "ssrc": key[4], "payload_type": key[5],
-            "codec": ((group[0].get("application") or {}).get("media_match") or {}).get("codec"),
-            "clock_rate": ((group[0].get("application") or {}).get("media_match") or {}).get("clock_rate"),
-            "media_match": (group[0].get("application") or {}).get("media_match"),
+            "call_id": key[0], "media_index": key[1], "mid": key[2],
+            "src_ip": key[3], "src_port": key[4], "dst_ip": key[5], "dst_port": key[6],
+            "ssrc": key[7], "payload_type": key[8],
+            "codec": media_match.get("codec"),
+            "clock_rate": media_match.get("clock_rate"),
+            "media_match": media_match,
             **_sequence_stats(group),
             "evidence_frames": [item["frame"] for item in group[:32]],
         }
