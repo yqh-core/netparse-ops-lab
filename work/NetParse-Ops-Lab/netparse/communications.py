@@ -1227,6 +1227,21 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     for response in later_answers:
                         responses_by_dialog.setdefault(response.get("to_tag"), []).append(response)
 
+                    if not responses_by_dialog:
+                        pending_sdp_negotiations.append({
+                            "call_id": tx_key[0],
+                            "cseq_number": tx_key[3],
+                            "method": "INVITE",
+                            "frame": offer_message["frame"],
+                            "dialog_tags": [offer_message.get("from_tag")] if offer_message.get("from_tag") else [],
+                            "status": "offer_answer_pending",
+                            "reason": (
+                                "The INVITE carried an SDP offer, but no SDP-bearing reliable provisional or "
+                                "2xx response was observed in this transaction."
+                            ),
+                        })
+                        continue
+
                     for dialog_to_tag, dialog_responses in responses_by_dialog.items():
                         dialog_responses.sort(key=lambda item: (item["timestamp"], item["frame"]))
                         reliable_answers = [
