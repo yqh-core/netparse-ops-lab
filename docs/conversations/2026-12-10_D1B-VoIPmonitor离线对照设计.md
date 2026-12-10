@@ -57,3 +57,21 @@ PR #43 当前保持 OPEN；最新 head 精确检查和 VoIPmonitor workflow 重�
 5. Decoder production selection 保持 NOT_SELECTED，直到许可证/分发/部署/隐私/性能/取消/回退门禁均通过。
 
 新会话启动语：**按 GitHub 的项目计划和工作方法进行推进。**
+
+
+## 5. 最新源码结论与修正
+
+最新运行 head `6d468cd` 的实际证据：
+- 官方 Sniffer 2026.11.0 退出码 0，耗时 73.217684 秒；
+- stdout 显示完整读完 37 帧并识别 4 个新呼叫；
+- SQL 错误反复指出 sensors、cdr_sip_response、cdr、cdr_stat_values 不存在；
+- `SHOW TABLES` 仅有 ssl_sessions；
+- 所以 0 CDR rows / no RTP metric result，不能判 PASS。
+
+上游源码已确认：
+- CLI 表定义了 `--update-schema`，映射到 `_param_update_schema`；
+- 解析参数后进入专门分支，执行 `SqlInitSchema()`；
+- `SqlInitSchema()` 调用 `createSchema(connectId)` 与 `checkSchema(connectId)`。
+- 正常离线流程当前没有执行这一显式初始化步骤。
+
+PR #43 最新代码增加：先用同一临时配置运行 `--update-schema`，将 schema 命令 stdout/stderr 与 `SHOW TABLES` 记录进报告，确认存在 cdr 后才运行 `-r`。最新 head `1565ea6` 的 exact-head Actions 结果待验证。
