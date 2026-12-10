@@ -274,6 +274,8 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
     assert communication["sdp"]["revision_count"] == 2
     assert communication["sdp"]["media_section_count"] == 2
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
+    assert communication["media"]["rtp_flow_count"] == 2
+    assert communication["media"]["rtp_flows"][0]["call_id"] == call_id
     assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 1
     assert communication["media"]["rtcp_packet_type_counts"] == {"SR": 1, "SDES": 1}
     observed_call = communication["calls"]["groups"][0]
