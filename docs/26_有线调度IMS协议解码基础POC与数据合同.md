@@ -49,7 +49,7 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 ## 4. 安全和输入边界
 
 - SIP Authorization、Proxy-Authorization、WWW-Authenticate 等头值不进入结构化结果；只保留认证字段是否出现的布尔标志。
-- Diameter AVP 仅输出 code/name/flags/vendor/length，白名单数值型 Result-Code 等除外；任意 AVP value 不回显。
+- Diameter AVP 仅输出 code/确认过的 name/flags/vendor/length，白名单数值型 Result-Code 等除外；3GPP/vendor-specific AVP 未核验时显示 AVP-N，不猜名称；任意 AVP value 不回显。
 - RTCP SDES 的 CNAME/private 文本不保留。
 - SDP crypto、ICE password/username 等敏感属性值不保留。
 - SIP header、body、SDP lines、Diameter message、AVP count、RTCP block 都有显式边界。
