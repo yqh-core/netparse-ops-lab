@@ -2122,3 +2122,16 @@ def test_sdp_media_rule_reports_rtp_not_observed_with_evidence_and_capture_cavea
     assert finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert finding["evidence"] == [1, 2]
     assert any("does not prove" in caveat.lower() for caveat in finding["caveats"])
+
+
+def test_ims_rule_catalog_diagnostic_codes_have_one_owner():
+    catalog = get_ims_rule_catalog()
+    owners = {}
+    duplicates = {}
+    for rule in catalog.get("rules", []):
+        for code in rule.get("diagnostic_codes", []):
+            if code in owners:
+                duplicates.setdefault(code, [owners[code]]).append(rule["id"])
+            else:
+                owners[code] = rule["id"]
+    assert not duplicates, f"diagnostic codes must have exactly one owning rule: {duplicates}"
