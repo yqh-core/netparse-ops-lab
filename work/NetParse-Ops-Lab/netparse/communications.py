@@ -1263,203 +1263,241 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         for offer_message, answer_message, exchange_type in offer_answer_pairs:
             offer_sdp = offer_message.get("sdp") or {}
             answer_sdp = answer_message.get("sdp") or {}
-                dialog_tags = sorted({
-                    tag for tag in (
-                        offer_message.get("from_tag"), offer_message.get("to_tag"),
-                        answer_message.get("from_tag"), answer_message.get("to_tag"),
-                    ) if tag
-                })
-                negotiation_id = (
-                    f"{tx_key[0] or 'unknown'}::{','.join(dialog_tags) or 'untagged'}::"
-                    f"{tx_key[3]}::{tx_key[4]}::{answer_message['frame']}"
+            offerer_tag = (
+                offer_message.get("from_tag")
+                if offer_message.get("message_type") == "request"
+                else offer_message.get("to_tag")
+            )
+            answerer_tag = (
+                answer_message.get("from_tag")
+                if answer_message.get("message_type") == "request"
+                else answer_message.get("to_tag")
+            )
+            early_media = any(
+                message.get("message_type") == "response"
+                and message.get("status_code") is not None
+                and 101 <= message["status_code"] < 200
+                for message in (offer_message, answer_message)
+            )
+            offer_method = (offer_message.get("cseq") or {}).get("method") or offer_message.get("method")
+            answer_method = (answer_message.get("cseq") or {}).get("method") or answer_message.get("method")
+            dialog_tags = sorted({
+                tag for tag in (
+                    offer_message.get("from_tag"), offer_message.get("to_tag"),
+                    answer_message.get("from_tag"), answer_message.get("to_tag"),
+                ) if tag
+            })
+            negotiation_id = (
+                f"{tx_key[0] or 'unknown'}::{','.join(dialog_tags) or 'untagged'}::"
+                f"{tx_key[3]}::{tx_key[4]}::{answer_message['frame']}"
+            )
+            negotiation = {
+                "negotiation_id": negotiation_id,
+                "call_id": tx_key[0],
+                "dialog_tags": dialog_tags,
+                "cseq_number": tx_key[3],
+                "method": tx_key[4],
+                "exchange_type": exchange_type,
+                "offer_message_type": offer_message.get("message_type"),
+                "answer_message_type": answer_message.get("message_type"),
+                "offer_method": offer_method,
+                "answer_method": answer_method,
+                "offerer_tag": offerer_tag,
+                "answerer_tag": answerer_tag,
+                "early_media": early_media,
+                "offer_status_code": offer_message.get("status_code"),
+                "answer_status_code": answer_message.get("status_code"),
+                "offer_frame": offer_message["frame"],
+                "answer_frame": answer_message["frame"],
+                "offer_timestamp": offer_message["timestamp"],
+                "answer_timestamp": answer_message["timestamp"],
+                "effective_from": answer_message["timestamp"],
+                "offer_origin_session_id": offer_sdp.get("origin_session_id"),
+                "offer_origin_version": offer_sdp.get("origin_version"),
+                "answer_origin_session_id": answer_sdp.get("origin_session_id"),
+                "answer_origin_version": answer_sdp.get("origin_version"),
+                "status": "complete" if offer_sdp.get("status") == "ok" and answer_sdp.get("status") == "ok" else "partial",
+                "media_contract_count": 0,
+                "duplicate_of": None,
+            }
+            signature = (
+                tuple(dialog_tags),
+                tx_key[3], tx_key[4], exchange_type,
+                offer_sdp.get("origin_session_id"), offer_sdp.get("origin_version"),
+                answer_sdp.get("origin_session_id"), answer_sdp.get("origin_version"),
+                answer_sdp.get("media", []),
+            )
+            duplicate = next(
+                (
+                    existing for existing in reversed(sdp_negotiations)
+                    if (
+                        tuple(existing.get("dialog_tags", [])),
+                        existing.get("cseq_number"), existing.get("method"), existing.get("exchange_type"),
+                        existing.get("offer_origin_session_id"), existing.get("offer_origin_version"),
+                        existing.get("answer_origin_session_id"), existing.get("answer_origin_version"),
+                        existing.get("_answer_media_signature", []),
+                    ) == signature
+                ),
+                None,
+            )
+            if duplicate is not None:
+                negotiation["duplicate_of"] = duplicate["negotiation_id"]
+                negotiation["status"] = "repeated_answer_same_sdp_version"
+                negotiation["_answer_media_signature"] = answer_sdp.get("media", [])
+                sdp_negotiations.append(negotiation)
+                continue
+            sdp_negotiations.append(negotiation)
+            offer_media = offer_sdp.get("media", [])
+            answer_media = answer_sdp.get("media", [])
+            negotiation["_answer_media_signature"] = answer_media
+            for media_index, offer_section in enumerate(offer_media):
+                if media_index >= len(answer_media):
+                    pending_sdp_negotiations.append({
+                        "call_id": tx_key[0],
+                        "cseq_number": tx_key[3],
+                        "method": tx_key[4],
+                        "frame": answer_message["frame"],
+                        "status": "answer_media_section_missing",
+                        "media_index": media_index,
+                        "negotiation_id": negotiation_id,
+                    })
+                    continue
+                answer_section = answer_media[media_index]
+                offer_mid, answer_mid = offer_section.get("mid"), answer_section.get("mid")
+                if offer_section.get("media") != answer_section.get("media") or (
+                    offer_mid and answer_mid and offer_mid != answer_mid
+                ):
+                    pending_sdp_negotiations.append({
+                        "call_id": tx_key[0],
+                        "cseq_number": tx_key[3],
+                        "method": tx_key[4],
+                        "frame": answer_message["frame"],
+                        "status": "offer_answer_media_identity_mismatch",
+                        "media_index": media_index,
+                        "offer_mid": offer_mid,
+                        "answer_mid": answer_mid,
+                        "negotiation_id": negotiation_id,
+                    })
+                    continue
+                offer_connection = offer_section.get("connection") or {}
+                answer_connection = answer_section.get("connection") or {}
+                offer_port, answer_port = offer_section.get("port"), answer_section.get("port")
+                offer_rtp = (
+                    (offer_connection.get("address"), int(offer_port))
+                    if offer_connection.get("address") and offer_port not in (None, 0)
+                    and offer_section.get("rtp_media") else None
                 )
-                negotiation = {
+                answer_rtp = (
+                    (answer_connection.get("address"), int(answer_port))
+                    if answer_connection.get("address") and answer_port not in (None, 0)
+                    and answer_section.get("rtp_media") else None
+                )
+                offer_rtcp_connection = offer_section.get("rtcp_connection") or offer_connection
+                answer_rtcp_connection = answer_section.get("rtcp_connection") or answer_connection
+                offer_rtcp_port = offer_section.get("rtcp_port")
+                answer_rtcp_port = answer_section.get("rtcp_port")
+                offer_rtcp = (
+                    (offer_rtcp_connection.get("address"), int(offer_rtcp_port))
+                    if offer_rtcp_connection.get("address") and offer_rtcp_port is not None
+                    else None
+                )
+                answer_rtcp = (
+                    (answer_rtcp_connection.get("address"), int(answer_rtcp_port))
+                    if answer_rtcp_connection.get("address") and answer_rtcp_port is not None
+                    else None
+                )
+                offer_pts = set(offer_section.get("payload_types", []))
+                answer_pts = set(answer_section.get("payload_types", []))
+                accepted_pts = sorted(
+                    offer_pts.intersection(answer_pts),
+                    key=lambda value: (str(type(value)), str(value)),
+                )
+                identity_matches = (
+                    offer_section.get("media") == answer_section.get("media")
+                    and not (offer_mid and answer_mid and offer_mid != answer_mid)
+                )
+                protocol_matches = (
+                    str(offer_section.get("protocol") or "").upper()
+                    == str(answer_section.get("protocol") or "").upper()
+                )
+                both_rtp_media = bool(
+                    offer_section.get("rtp_media") and answer_section.get("rtp_media")
+                )
+                both_sdp_valid = (
+                    offer_sdp.get("status") == "ok"
+                    and answer_sdp.get("status") == "ok"
+                )
+                both_media_ports_active = (
+                    offer_port not in (None, 0) and answer_port not in (None, 0)
+                )
+                media_accepted = bool(
+                    identity_matches and protocol_matches and both_rtp_media
+                    and both_sdp_valid and both_media_ports_active and accepted_pts
+                )
+                if not identity_matches:
+                    media_contract_state = "offer_answer_media_identity_mismatch"
+                elif not protocol_matches:
+                    media_contract_state = "offer_answer_transport_mismatch"
+                elif not both_rtp_media:
+                    media_contract_state = "not_rtp_media"
+                elif not both_sdp_valid:
+                    media_contract_state = "invalid_or_partial_sdp"
+                elif not both_media_ports_active:
+                    media_contract_state = "media_rejected_or_disabled"
+                elif not accepted_pts:
+                    media_contract_state = "no_common_payload_type"
+                else:
+                    media_contract_state = "negotiated"
+                media_contract = {
                     "negotiation_id": negotiation_id,
                     "call_id": tx_key[0],
                     "dialog_tags": dialog_tags,
                     "cseq_number": tx_key[3],
                     "method": tx_key[4],
+                    "exchange_type": exchange_type,
+                    "offer_message_type": offer_message.get("message_type"),
+                    "answer_message_type": answer_message.get("message_type"),
+                    "offer_method": offer_method,
+                    "answer_method": answer_method,
+                    "offerer_tag": offerer_tag,
+                    "answerer_tag": answerer_tag,
+                    "early_media": early_media,
+                    "offer_status_code": offer_message.get("status_code"),
+                    "answer_status_code": answer_message.get("status_code"),
                     "offer_frame": offer_message["frame"],
                     "answer_frame": answer_message["frame"],
-                    "offer_timestamp": offer_message["timestamp"],
                     "effective_from": answer_message["timestamp"],
-                    "answer_status_code": answer_message.get("status_code"),
+                    "effective_until": None,
+                    "media_index": media_index,
+                    "mid": answer_mid or offer_mid,
                     "offer_origin_session_id": offer_sdp.get("origin_session_id"),
                     "offer_origin_version": offer_sdp.get("origin_version"),
                     "answer_origin_session_id": answer_sdp.get("origin_session_id"),
                     "answer_origin_version": answer_sdp.get("origin_version"),
-                    "status": "complete" if offer_sdp.get("status") == "ok" and answer_sdp.get("status") == "ok" else "partial",
-                    "media_contract_count": 0,
-                    "duplicate_of": None,
-                }
-                signature = (
-                    tuple(dialog_tags),
-                    tx_key[3], tx_key[4],
-                    offer_sdp.get("origin_session_id"), offer_sdp.get("origin_version"),
-                    answer_sdp.get("origin_session_id"), answer_sdp.get("origin_version"),
-                    answer_sdp.get("media", []),
-                )
-                duplicate = next(
-                    (
-                        existing for existing in reversed(sdp_negotiations)
-                        if (
-                            tuple(existing.get("dialog_tags", [])),
-                            existing.get("cseq_number"), existing.get("method"),
-                            existing.get("offer_origin_session_id"), existing.get("offer_origin_version"),
-                            existing.get("answer_origin_session_id"), existing.get("answer_origin_version"),
-                            existing.get("_answer_media_signature", []),
-                        ) == signature
+                    "media": answer_section.get("media") or offer_section.get("media"),
+                    "protocol": answer_section.get("protocol") or offer_section.get("protocol"),
+                    "active": media_accepted,
+                    "state": media_contract_state,
+                    "offer_direction": offer_section.get("direction"),
+                    "answer_direction": answer_section.get("direction"),
+                    "offer_rtp_endpoint": offer_rtp,
+                    "answer_rtp_endpoint": answer_rtp,
+                    "rtp_endpoints": sorted(
+                        {endpoint for endpoint in (offer_rtp, answer_rtp) if endpoint is not None}
                     ),
-                    None,
-                )
-                if duplicate is not None:
-                    negotiation["duplicate_of"] = duplicate["negotiation_id"]
-                    negotiation["status"] = "repeated_answer_same_sdp_version"
-                    negotiation["_answer_media_signature"] = answer_sdp.get("media", [])
-                    sdp_negotiations.append(negotiation)
-                    continue
-                sdp_negotiations.append(negotiation)
-                offer_media = offer_sdp.get("media", [])
-                answer_media = answer_sdp.get("media", [])
-                negotiation["_answer_media_signature"] = answer_media
-                for media_index, offer_section in enumerate(offer_media):
-                    if media_index >= len(answer_media):
-                        pending_sdp_negotiations.append({
-                            "call_id": tx_key[0],
-                            "cseq_number": tx_key[3],
-                            "method": tx_key[4],
-                            "frame": answer_message["frame"],
-                            "status": "answer_media_section_missing",
-                            "media_index": media_index,
-                            "negotiation_id": negotiation_id,
-                        })
-                        continue
-                    answer_section = answer_media[media_index]
-                    offer_mid, answer_mid = offer_section.get("mid"), answer_section.get("mid")
-                    if offer_section.get("media") != answer_section.get("media") or (
-                        offer_mid and answer_mid and offer_mid != answer_mid
-                    ):
-                        pending_sdp_negotiations.append({
-                            "call_id": tx_key[0],
-                            "cseq_number": tx_key[3],
-                            "method": tx_key[4],
-                            "frame": answer_message["frame"],
-                            "status": "offer_answer_media_identity_mismatch",
-                            "media_index": media_index,
-                            "offer_mid": offer_mid,
-                            "answer_mid": answer_mid,
-                            "negotiation_id": negotiation_id,
-                        })
-                        continue
-                    offer_connection = offer_section.get("connection") or {}
-                    answer_connection = answer_section.get("connection") or {}
-                    offer_port, answer_port = offer_section.get("port"), answer_section.get("port")
-                    offer_rtp = (
-                        (offer_connection.get("address"), int(offer_port))
-                        if offer_connection.get("address") and offer_port not in (None, 0)
-                        and offer_section.get("rtp_media") else None
-                    )
-                    answer_rtp = (
-                        (answer_connection.get("address"), int(answer_port))
-                        if answer_connection.get("address") and answer_port not in (None, 0)
-                        and answer_section.get("rtp_media") else None
-                    )
-                    offer_rtcp_connection = offer_section.get("rtcp_connection") or offer_connection
-                    answer_rtcp_connection = answer_section.get("rtcp_connection") or answer_connection
-                    offer_rtcp_port = offer_section.get("rtcp_port")
-                    answer_rtcp_port = answer_section.get("rtcp_port")
-                    offer_rtcp = (
-                        (offer_rtcp_connection.get("address"), int(offer_rtcp_port))
-                        if offer_rtcp_connection.get("address") and offer_rtcp_port is not None
-                        else None
-                    )
-                    answer_rtcp = (
-                        (answer_rtcp_connection.get("address"), int(answer_rtcp_port))
-                        if answer_rtcp_connection.get("address") and answer_rtcp_port is not None
-                        else None
-                    )
-                    offer_pts = set(offer_section.get("payload_types", []))
-                    answer_pts = set(answer_section.get("payload_types", []))
-                    accepted_pts = sorted(
-                        offer_pts.intersection(answer_pts),
-                        key=lambda value: (str(type(value)), str(value)),
-                    )
-                    identity_matches = (
-                        offer_section.get("media") == answer_section.get("media")
-                        and not (offer_mid and answer_mid and offer_mid != answer_mid)
-                    )
-                    protocol_matches = (
-                        str(offer_section.get("protocol") or "").upper()
-                        == str(answer_section.get("protocol") or "").upper()
-                    )
-                    both_rtp_media = bool(
-                        offer_section.get("rtp_media") and answer_section.get("rtp_media")
-                    )
-                    both_sdp_valid = (
-                        offer_sdp.get("status") == "ok"
-                        and answer_sdp.get("status") == "ok"
-                    )
-                    both_media_ports_active = (
-                        offer_port not in (None, 0) and answer_port not in (None, 0)
-                    )
-                    media_accepted = bool(
-                        identity_matches and protocol_matches and both_rtp_media
-                        and both_sdp_valid and both_media_ports_active and accepted_pts
-                    )
-                    if not identity_matches:
-                        media_contract_state = "offer_answer_media_identity_mismatch"
-                    elif not protocol_matches:
-                        media_contract_state = "offer_answer_transport_mismatch"
-                    elif not both_rtp_media:
-                        media_contract_state = "not_rtp_media"
-                    elif not both_sdp_valid:
-                        media_contract_state = "invalid_or_partial_sdp"
-                    elif not both_media_ports_active:
-                        media_contract_state = "media_rejected_or_disabled"
-                    elif not accepted_pts:
-                        media_contract_state = "no_common_payload_type"
-                    else:
-                        media_contract_state = "negotiated"
-                    media_contract = {
-                        "negotiation_id": negotiation_id,
-                        "call_id": tx_key[0],
-                        "dialog_tags": dialog_tags,
-                        "cseq_number": tx_key[3],
-                        "method": tx_key[4],
-                        "offer_frame": offer_message["frame"],
-                        "answer_frame": answer_message["frame"],
-                        "effective_from": answer_message["timestamp"],
-                        "effective_until": None,
-                        "media_index": media_index,
-                        "mid": answer_mid or offer_mid,
-                        "offer_origin_session_id": offer_sdp.get("origin_session_id"),
-                        "offer_origin_version": offer_sdp.get("origin_version"),
-                        "answer_origin_session_id": answer_sdp.get("origin_session_id"),
-                        "answer_origin_version": answer_sdp.get("origin_version"),
-                        "media": answer_section.get("media") or offer_section.get("media"),
-                        "protocol": answer_section.get("protocol") or offer_section.get("protocol"),
-                        "active": media_accepted,
-                        "state": media_contract_state,
-                        "offer_direction": offer_section.get("direction"),
-                        "answer_direction": answer_section.get("direction"),
-                        "offer_rtp_endpoint": offer_rtp,
-                        "answer_rtp_endpoint": answer_rtp,
-                        "rtp_endpoints": sorted(
-                            {endpoint for endpoint in (offer_rtp, answer_rtp) if endpoint is not None}
-                        ),
-                        "offer_rtcp_endpoint": offer_rtcp,
-                        "answer_rtcp_endpoint": answer_rtcp,
-                        "rtcp_endpoints": sorted(
-                            {endpoint for endpoint in (offer_rtcp, answer_rtcp) if endpoint is not None}
-                        ),
-                        "rtcp_mux": bool(offer_section.get("rtcp_mux") or answer_section.get("rtcp_mux")),
-                        "payload_types": accepted_pts,
-                        "offer_rtpmap": offer_section.get("rtpmap", {}),
-                        "answer_rtpmap": answer_section.get("rtpmap", {}),
-                        "ptime_ms": answer_section.get("ptime_ms") or offer_section.get("ptime_ms"),
-                    }
-                    effective_media_contracts.append(media_contract)
-                    negotiation["media_contract_count"] += 1
+                    "offer_rtcp_endpoint": offer_rtcp,
+                    "answer_rtcp_endpoint": answer_rtcp,
+                    "rtcp_endpoints": sorted(
+                        {endpoint for endpoint in (offer_rtcp, answer_rtcp) if endpoint is not None}
+                    ),
+                    "rtcp_mux": bool(offer_section.get("rtcp_mux") or answer_section.get("rtcp_mux")),
+                    "payload_types": accepted_pts,
+                    "offer_rtpmap": offer_section.get("rtpmap", {}),
+                    "answer_rtpmap": answer_section.get("rtpmap", {}),
+                    "ptime_ms": answer_section.get("ptime_ms") or offer_section.get("ptime_ms"),
+                }
+                effective_media_contracts.append(media_contract)
+                negotiation["media_contract_count"] += 1
 
     # Derive non-overlapping effective intervals per Dialog and m-line. A newer
     # accepted/rejected offer-answer changes the contract only from its answer time.
