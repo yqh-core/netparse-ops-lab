@@ -1843,6 +1843,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     rtcp_receiver_reports = 0
     confirmed_rtcp_receiver_reports = 0
     rtcp_report_blocks = []
+    receiver_report_blocks = []
     confirmed_rtcp_report_blocks = []
     confirmed_receiver_report_blocks = []
     confirmed_rtcp = 0
@@ -1881,6 +1882,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "mid": matched_contract["mid"],
                 "call_id": matched_contract["call_id"],
                 "dialog_tags": matched_contract["dialog_tags"],
+                "offer_rtp_endpoint": matched_contract.get("offer_rtp_endpoint"),
+                "answer_rtp_endpoint": matched_contract.get("answer_rtp_endpoint"),
+                "offer_rtcp_endpoint": matched_contract.get("offer_rtcp_endpoint"),
+                "answer_rtcp_endpoint": matched_contract.get("answer_rtcp_endpoint"),
+                "rtcp_mux": matched_contract.get("rtcp_mux", False),
             }
             confirmed_rtcp += 1
             packet = next((p for p in packets if p.index == item["frame"]), None)
@@ -1924,6 +1930,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         "media_match": media_match if is_sdp_linked else None,
                     }
                     rtcp_report_blocks.append(report_evidence)
+                    if name == "RR":
+                        receiver_report_blocks.append(report_evidence)
                     if is_sdp_linked:
                         confirmed_rtcp_report_blocks.append(report_evidence)
                     if is_sdp_linked and name == "RR":
@@ -1971,6 +1979,20 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         report["reported_stream_direction"] = (
             "inbound_to_reporter" if matching_destination_streams
             else ("stream_observed_but_reporter_direction_unresolved" if matched_streams else "target_stream_not_observed")
+        )
+        reporter_endpoint = (report.get("reporter_ip"), report.get("reporter_port"))
+        offer_rtcp_endpoint = tuple(media_match.get("offer_rtcp_endpoint") or ())
+        answer_rtcp_endpoint = tuple(media_match.get("answer_rtcp_endpoint") or ())
+        offer_rtp_endpoint = tuple(media_match.get("offer_rtp_endpoint") or ())
+        answer_rtp_endpoint = tuple(media_match.get("answer_rtp_endpoint") or ())
+        expected_offer_endpoints = {offer_rtcp_endpoint}
+        expected_answer_endpoints = {answer_rtcp_endpoint}
+        if media_match.get("rtcp_mux"):
+            expected_offer_endpoints.add(offer_rtp_endpoint)
+            expected_answer_endpoints.add(answer_rtp_endpoint)
+        report["reporter_side"] = (
+            "offerer" if reporter_endpoint in expected_offer_endpoints
+            else ("answerer" if reporter_endpoint in expected_answer_endpoints else "unresolved")
         )
         report["reported_stream_evidence_frames"] = sorted({
             frame for flow in matching_destination_streams or matched_streams
@@ -2622,8 +2644,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "rtcp_confirmed_packet_type_counts": dict(confirmed_rtcp_type_counts),
             "receiver_report_packet_count": rtcp_receiver_reports,
             "confirmed_receiver_report_packet_count": confirmed_rtcp_receiver_reports,
-            "receiver_report_blocks": rtcp_report_blocks[:2000],
-            "confirmed_receiver_report_blocks": confirmed_rtcp_report_blocks[:2000],
+            "rtcp_report_blocks": rtcp_report_blocks[:2000],
+            "receiver_report_blocks": receiver_report_blocks[:2000],
+            "confirmed_rtcp_report_blocks": confirmed_rtcp_report_blocks[:2000],
+            "confirmed_receiver_report_blocks": confirmed_receiver_report_blocks[:2000],
             "quality_limitations": (
                 ["No RTCP Receiver Report was observed; receiver-reported loss/jitter is unavailable."]
                 if confirmed_rtcp_receiver_reports == 0 else []
