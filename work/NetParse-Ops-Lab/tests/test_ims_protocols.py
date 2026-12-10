@@ -151,7 +151,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
     assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
 
     # Loopback is a separate hardware type; do not render its empty address as a MAC.
-    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, bytes(8))
     loopback_frame = loopback_header + frame[20:]
     loopback = decode_packet(CapturePacket(
         1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
@@ -174,7 +174,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
 
 
 def test_truncated_sll2_header_is_reported_without_guessing_link_metadata():
-    raw = b"\\x08\\x00" + (b"\\x00" * 17)
+    raw = bytes.fromhex("0800") + bytes(17)
     packet = CapturePacket(1, 1.0, len(raw), len(raw), 276, raw)
     parsed = decode_packet(packet)
 
