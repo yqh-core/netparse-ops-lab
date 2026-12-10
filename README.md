@@ -15,22 +15,23 @@
 
 ## 当前阶段（2026-12-10）
 
-**基础版本：v0.3.1 Preview；当前主线：有线调度 IMS 多协议分析 POC。** v0.3.1 是现有 TCP 工具基线，不代表当前多协议能力已全部发布。Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL。
+**基础版本：v0.3.1 Preview；当前主线：有线调度 IMS 多协议分析 POC 已合并 main。** 合并提交 `e94898f087950bc507730e3f1e73ec4db68daf53`（PR #30）。PR HEAD 的 Parser CI / Project Integrity，以及合并后 main 的 Parser CI / Project Integrity 均已通过。合成 TShark 5.0.0 oracle 成功不等于真实现场 PCAP parity 或生产验收。
 
-- TCP/PCAP 基础：保留现有 TCP 字段、会话/重组、资源限制、文件流式读取、服务端分页和证据跳转能力。
-- 有线调度方向：已完成现场 PCAP 复盘、协议清单、总体架构、协议矩阵和首批故障知识库规范；当前处于 D1 成熟解码器对照与统一数据契约阶段。
-- PR #23 是多协议 POC，不是生产解析器完成证明；SIP 生命周期、SDP 多版本、RTP/RTCP 质量模型、Diameter 业务关联、现场独立对拍和知识规则测试仍须逐项验收。
-- 原始现场 PCAP 含认证材料和 SNMP community，不提交公开仓库或公共 CI。不得把无 RR/XR 的 RTP 统计解释为接收端丢包、jitter 或 MOS。
-- 当前没有正式安装包或公网托管服务；本地 Preview 不应暴露到公网。
+- **已完成：** TCP/PCAP 共享底座；有线调度业务架构、协议矩阵、故障知识库规范；SIP/SDP/RTP/RTCP/SCTP/Diameter 多协议 POC、报告数据模型和双语运维 UI 基础。
+- **当前唯一主工作包：** DISPATCH-IMS-D1——授权脱敏现场字段/帧/offset 对拍、成熟工具语义对照、Decoder Adapter 许可证/部署/性能/隐私 ADR。
+- **仍未完成：** SIP 完整注册/事务/Dialog/fork 状态机验收、SDP 多 revision/m-line、RTP/RTCP 每方向与 RR/XR 语义、SCTP/Diameter 边界、多协议现场知识规则验证。生产 decoder 仍 NOT_SELECTED。
+- **知识库状态：** 当前目录 20 条（12 active / 8 planned）；12 条 active 仅为 synthetic regression，field-confirmed=0，production-verified=0。
+- **隐私边界：** 原始现场 PCAP 含 SIP Digest 和明文 SNMP community，只能在授权本地环境使用，不进入公开仓库、CI artifact 或普通日志。
+- **Windows 用户：** 按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL。本地 Preview 不应暴露到公网。
 
 ### 有线调度通信运维架构入口
 
+- [合并后当前基线与 D1 执行计划](docs/33_有线调度IMS合并后基线与D1执行计划.md)
 - [总体架构与端到端流程（L0–L7）](docs/26_有线调度通信运维总体架构与端到端流程.md)
 - [通信运维故障知识库与风险诊断规范](docs/27_通信运维故障知识库与风险诊断规范.md)
 - [协议分析矩阵与分阶段验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
 - [IMS 需求与协议清单](docs/23_有线调度IMS通信运维需求与协议清单.md)
-- [目标架构草案与现场修订](docs/24_有线调度通信运维工具目标架构.md)
-- [市场与开源项目审计](docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md)
+- [成熟开源工具市场审计](docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md)
 - [真实现场 PCAP 复盘](docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md)
 - [项目状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
 
