@@ -11,6 +11,8 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert health.status_code==200
         assert health.json()['status']=='ok'
         assert health.json()['version']=='0.3.1'
+        assert health.json()['communication_analysis'] is True
+        assert 'SIP/UDP' in health.json()['communication_protocols']
 
         sample=client.get('/api/sample')
         assert sample.status_code==200
