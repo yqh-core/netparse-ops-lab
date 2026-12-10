@@ -51,6 +51,30 @@ def _dialog_state(messages: list[dict[str, Any]]) -> str:
     return "signaling_observed"
 
 
+
+def _call_group_state(dialogs: list[dict[str, Any]], messages: list[dict[str, Any]]) -> str:
+    """Summarize forked To-tag dialogs without letting one released fork close the group."""
+    if not dialogs:
+        return _dialog_state(messages)
+    states = [dialog.get("state") for dialog in dialogs]
+    active = any(state == "established_observed" for state in states)
+    pending = any(state == "release_pending" for state in states)
+    released = any(state == "released_observed" for state in states)
+    if active and released:
+        return "partially_released"
+    if active:
+        return "established_observed"
+    if pending:
+        return "release_pending"
+    if released:
+        return "released_observed"
+    if states and all(state == "failed_or_rejected_observed" for state in states):
+        return "failed_or_rejected_observed"
+    if any(state == "failed_or_rejected_observed" for state in states):
+        return "setup_observed_incomplete"
+    return _dialog_state(messages)
+
+
 def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
     sequences = [int(item["rtp"]["sequence_number"]) for item in items]
     if not sequences:
@@ -223,9 +247,12 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
         group.sort(key=lambda item: (item["timestamp"], item["frame"]))
         methods = [m.get("method") for m in group if m.get("message_type") == "request" and m.get("method")]
         codes = [m.get("status_code") for m in group if m.get("message_type") == "response"]
+        # A SIP Dialog needs both local and remote tags. An initial INVITE
+        # without To-tag is not itself a Dialog; it is associated with each
+        # tagged early/confirmed fork below.
         canonical_pairs = sorted({
-            tuple(sorted((m.get("from_tag") or "", m.get("to_tag") or "")))
-            for m in group if m.get("from_tag") or m.get("to_tag")
+            tuple(sorted((m.get("from_tag"), m.get("to_tag"))))
+            for m in group if m.get("from_tag") and m.get("to_tag")
         })
         dialogs = []
         for tag_a, tag_b in canonical_pairs:
@@ -256,7 +283,7 @@ def build_communication_report(packets: list[Any]) -> dict[str, Any] | None:
             "last_frame": group[-1]["frame"],
             "started_at": group[0]["timestamp"],
             "last_observed_at": group[-1]["timestamp"],
-            "state": _dialog_state(group),
+            "state": _call_group_state(dialogs, group),
             "timeline": [
                 {"frame": m["frame"], "timestamp": m["timestamp"], "message": _message_label(m),
                  "cseq": m.get("cseq"), "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag")}
