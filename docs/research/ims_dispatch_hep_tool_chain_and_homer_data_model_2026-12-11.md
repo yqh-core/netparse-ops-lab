@@ -68,3 +68,19 @@ SIP call 表包含 session_id（Call-ID）、timestamp、caller/callee、src/dst
 - heplify 2.1.2 release: https://github.com/sipcapture/heplify/releases/tag/2.1.2
 - heplify README / CLI flags: https://github.com/sipcapture/heplify/blob/2.1.2/README.md
 - heplify changelog: https://github.com/sipcapture/heplify/blob/2.1.2/CHANGELOG.md
+
+
+## 7. D1-B HOMER HEP runtime 实际执行结果（2026-12-11）
+
+在 PR #48 前一精确 HEAD b33173e9 的 GitHub Actions 中，官方 HOMER 11.0.367 + heplify 2.1.2 runtime 成功完成：
+- heplify 通过 -rf 读取 248 帧 D1-B synthetic PCAP，以 SIPRTCP 模式通过 HEPv3/UDP 发送到 localhost:9060；
+- HOMER writer-only 实例成功接收 HEP 并写入本地 DuckLake/Parquet；
+- HOMER SQL CLI 查询结果：7 个 connected Call-ID SIP call rows、1 个 INVITE/200、2 个 BYE method rows、4 个 REGISTER rows、6 个 RTCP rows；
+- 五项门槛全部通过，HOMER HEP workflow job SUCCESS；
+- 输入 combined PCAP SHA-256：9ea86ceff8576b16097a1627ec827bcc897f22f2e0c501e6b28810f9a64f6d1c；
+- HOMER binary SHA-256：e51bf582585fe6ba7f9a1ed74cb0d97fe612282474bb26457289038d7c0834ad；
+- heplify binary SHA-256：bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564。
+
+注意：HOMER writer 在首次 flush 前，第一次 SQL 查询可暂时见不到 Parquet 表；运行脚本以有限重试等待全部五个门槛通过。最新报告修订 b01a3f7a 将该启动瞬态记录为 transient query retry，而不是最终故障；这个修订必须在最新 exact HEAD 重跑。
+
+这仍然只证明合成语料的 HEP ingest/index/query；不代表现场抓包验证，不替代 NetParse frame/offset/RTP sequence 解析，也不选择生产解码依赖。
