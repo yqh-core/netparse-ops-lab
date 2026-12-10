@@ -13,7 +13,7 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-09）
+## 当前阶段（2026-12-10）
 
 **当前可试用版本：v0.3.1 Preview。** Windows 用户可按 [本机快速上手指南](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md) 在 PowerShell 启动本地网页；无需 WSL，也不要求安装 TShark 才能使用内置解析器。
 
@@ -22,6 +22,21 @@
 - 当前仍在推进 TCP 生命周期剩余部分：清理所有权、FIN/RST 迟到数据与四元组复用故障注入、导出资源清理、慢消费者和长时 soak。
 - 100 MiB 固定抓包的自动化分析、服务端分页/完整导出和同机 A/B 已通过；500 MiB 不支持。
 - GitHub Releases 当前没有正式安装包；请从 main 克隆代码后本机运行。不要把本机 Preview 暴露到公网。
+
+## 有线调度 IMS 通信运维方向（D0 已完成，D1 待执行）
+
+项目已基于用户提供的现场抓包完成第一轮业务流程复盘：REGISTER challenge/retry/200、SUBSCRIBE/NOTIFY、INVITE/100/180/200/ACK、GroupAS 多 Dialog、两条 SDP 映射的 RTP 媒体腿、RTCP SR/SDES，以及 SCTP 上的 Diameter Base/Cx/Sh。
+
+**当前阶段是需求、架构与成熟工具对照 POC，不是已交付 IMS 解析功能。** SIP/SDP/RTP/RTCP/SCTP/Diameter 的业务级解析尚未实现。没有 RR/XR 的现场样本不支持接收端真实丢包、jitter 或 MOS 结论。原始抓包含 SIP Digest 与明文 SNMP community，不进入公开仓库。
+
+- [IMS 端到端需求与协议清单](docs/23_有线调度IMS通信运维需求与协议清单.md)
+- [有线调度通信运维目标架构](docs/24_有线调度通信运维工具目标架构.md)
+- [协议状态机与故障知识库规范](docs/26_有线调度协议状态机与故障知识库规范.md)
+- [DISPATCH-IMS-02 D1 成熟解码器对照 POC 计划](docs/27_DISPATCH-IMS-02成熟解码器对照POC实施计划.md)
+- [实际现场抓包复盘与证据边界](docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md)
+- [市场问题与开源项目审计](docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md)
+
+下一项唯一主工作包为 D1：固定 TShark 版本做 SIP/SDP/RTP/RTCP/SCTP/Diameter 结构化输出对照，使用 sngrep 核对 SIP ladder，并比较 HOMER/VoIPmonitor 的媒体质量工作流；完成许可证、隐私、Windows 部署核验后，再冻结业务事实 schema 与 decoder adapter。现有 TCP 基础继续复用；TCP 生命周期未完成项仍保留为暂停的共享底座工作。
 
 ## 历史研究与架构资料
 
