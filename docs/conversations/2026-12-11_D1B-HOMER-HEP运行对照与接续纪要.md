@@ -48,3 +48,29 @@
 **按 GitHub 的项目计划和工作方法进行推进。**
 
 先读取 GitHub main、PR #48 exact head/Actions、PROJECT_STATE.json、docs/39、docs/41、docs/42；不沿用旧 SHA、不把旧 HEAD PASS 当成新 HEAD PASS。
+
+
+## 6. 最新精确运行结果与接续修正（2026-12-11）
+
+PR #48 代码提交 `7db471ca4b6c08c818c8e477dd4b6ef3218e83e2` 的 HOMER job run `48594459138` / job `149323061281` 最终 SUCCESS，最终数据库计数：
+- SIP Call-ID rows = 7
+- INVITE + 200 = 1
+- BYE = 2
+- REGISTER = 4
+- RTCP = 6
+
+版本：HOMER 11.0.367 build commit 834810f，binary SHA-256 e51bf582585fe6ba7f9a1ed74cb0d97fe612282474bb26457289038d7c0834ad；heplify 2.1.2 source commit 3c4ad7c，binary SHA-256 bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564。
+输入语料为 248-frame synthetic PCAP，SHA-256 9ea86ceff8576b16097a1627ec827bcc897f22f2e0c501e6b28810f9a64f6d1c。
+SQL poll attempts=2，transient_failure_count=1；首轮在 Parquet flush 前未建表，第二轮全部门槛通过。
+
+PR #48 随后把 README/PROJECT_STATE 等状态文件同步到旧 PR base；PR #47 的 docs 同步已先合入 main，因此 PR #48 当前分支报告 merge conflict。为避免冲突和丢失主线新文档，已建立 clean-base 分支 `feat/d1b-homer-hep-runtime-rebased-2026-12-11`（基于 main 5cef7c60），将 workflow、工具、测试、docs38/41/42、研究及纪要移植，并记录上述历史运行结果。该新分支的全部 checks 必须重新 PASS，旧 PR #48 不可直接强制合并。
+
+当前阶段状态：
+- Connected media: synthetic CDR connected_seconds=4.0 已通过 VoIPmonitor。
+- HOMER: PR #48 代码 head 7db471c HEP runtime PASS；新 clean-base PR #49 正在重跑。
+- D1-A field PCAP parity: BLOCKED，等待授权脱敏完整 IMS PCAP。
+- D1-C production decoder: NOT_SELECTED。
+- IMS KB：12 active 仍 synthetic-only；field-confirmed=0 / production-verified=0。
+- 下一步先完成新 PR #49 exact-head Parser/Python/TShark/HOMER/TCP/Project Integrity gates；再更新 PROJECT_STATE 与主 README/console，随后扩展 VLAN/SLL2、IPv6/fragment、SCTP/Diameter、多观察点/时钟/截断语料。
+
+新会话恢复语：**按 GitHub 的项目计划和工作方法进行推进。**
