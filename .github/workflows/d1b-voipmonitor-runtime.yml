@@ -96,5 +96,6 @@ jobs:
             --config "$RUNNER_TEMP/voipmonitor-ci.conf" \
             --report "$RUNNER_TEMP/d1b-voipmonitor-evidence.json" \
             --expected-version 2026.11.0 \
+            --min-connected-calls 1 \
             --timeout 180
           cat "$RUNNER_TEMP/d1b-voipmonitor-evidence.json" >> "$GITHUB_STEP_SUMMARY"

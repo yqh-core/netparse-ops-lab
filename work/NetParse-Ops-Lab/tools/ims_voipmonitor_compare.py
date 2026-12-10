@@ -33,6 +33,7 @@ def summarize_database(
     cdr_rows_output: str,
     min_cdr_count: int = 2,
     min_rtp_stream_rows: int = 1,
+    min_connected_calls: int = 0,
 ) -> dict[str, Any]:
     aggregate_rows = list(csv.reader(aggregate_output.splitlines(), delimiter="\t"))
     if not aggregate_rows or len(aggregate_rows[-1]) != 3:
@@ -65,8 +66,9 @@ def summarize_database(
 
     cdr_met = cdr_count >= min_cdr_count
     rtp_met = rtp_stream_rows >= min_rtp_stream_rows
+    connected_met = connected_calls >= min_connected_calls
     return {
-        "status": "PASS" if cdr_met and rtp_met else "DIFFERENCE_FOUND",
+        "status": "PASS" if cdr_met and rtp_met and connected_met else "DIFFERENCE_FOUND",
         "cdr_count": cdr_count,
         "connected_calls": connected_calls,
         "rtcp_nonzero_rows": rtcp_nonzero_rows,
@@ -75,8 +77,10 @@ def summarize_database(
         "acceptance": {
             "minimum_cdr_count": min_cdr_count,
             "minimum_rtp_stream_rows": min_rtp_stream_rows,
+            "minimum_connected_calls": min_connected_calls,
             "cdr_count_met": cdr_met,
             "rtp_stream_count_met": rtp_met,
+            "connected_call_count_met": connected_met,
         },
     }
 
@@ -166,6 +170,7 @@ def compare(
     report_path: Path,
     expected_version: str = "2026.11.0",
     timeout: int = 180,
+    min_connected_calls: int = 0,
 ) -> dict[str, Any]:
     report_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -362,7 +367,10 @@ save_sip_history = no
                     ) from exc
                 time.sleep(1)
 
-        database_evidence = summarize_database(aggregate, rtp_count, cdr_rows)
+        database_evidence = summarize_database(
+            aggregate, rtp_count, cdr_rows,
+            min_connected_calls=min_connected_calls,
+        )
         report.update({
             "status": database_evidence["status"],
             "version_output": version_text,
@@ -420,6 +428,7 @@ def main() -> int:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--expected-version", default="2026.11.0")
+    parser.add_argument("--min-connected-calls", type=int, default=0)
     parser.add_argument("--timeout", type=int, default=180)
     args = parser.parse_args()
 
@@ -428,6 +437,8 @@ def main() -> int:
         parser.error(f"Environment variable {args.db_password_env} is required")
     if args.timeout < 1:
         parser.error("--timeout must be positive")
+    if args.min_connected_calls < 0:
+        parser.error("--min-connected-calls cannot be negative")
 
     report = compare(
         binary=args.binary,
@@ -444,6 +455,7 @@ def main() -> int:
         report_path=args.report,
         expected_version=args.expected_version,
         timeout=args.timeout,
+        min_connected_calls=args.min_connected_calls,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["status"] == "PASS" else 1
