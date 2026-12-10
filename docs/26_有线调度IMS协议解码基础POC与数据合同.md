@@ -1,0 +1,119 @@
+# 有线调度 IMS：协议解码基础 POC 与统一数据合同
+
+**更新日期：2026-12-10**  
+**工作包：DISPATCH-IMS-02**  
+**状态：第一轮代码 POC 已写入独立分支；以 GitHub Actions 和成熟解码器对照为准，尚未达到生产验收。**
+
+## 1. 本次工作定位
+
+D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、UDP、SIP/SDP、RTP/RTCP，以及 SCTP 承载的 Diameter Cx/Sh 和基础心跳。原始 PCAP 不入库；它包含 SIP Digest 认证信息和明文 SNMP community。
+
+本次实现是 **D1 解码适配/数据合同 POC**，不是已经完成的生产级 IMS 解析引擎，也不是 TShark 字段级 parity 验收。代码采用 Python 标准库实现可控的最小提取，以便先跑通真实的运维业务对象；成熟解码器仍作为 oracle/候选 adapter，不能因为有了初版 parser 就放弃对照。
+
+## 2. 已加入的代码切片
+
+| 文件 | 当前职责 | 有意保留的边界 |
+|---|---|---|
+| \`netparse/protocols/sip.py\` | 单 UDP 数据报 SIP 起始行、常用头、Call-ID、CSeq、Via branch、From/To tag、REGISTER/认证存在标志、Content-Length | 目前未接入 TCP 流重组；TLS/SIPS 不解密 |
+| \`netparse/protocols/sdp.py\` | session 与每个 m-line 独立解析；连接地址族、端口、direction、PT、rtpmap、fmtp、ptime、RTCP port/mux、MID、SSRC | 不把一个 Dialog 假设为一个 media stream；不完整语法和超长 SDP 有上限 |
+| \`netparse/protocols/rtp.py\` | RTP v2 固定头、CSRC、extension 边界、marker/PT/sequence/timestamp/SSRC/padding | 仅为 RTP candidate；必须由 SDP endpoint 与 PT 交叉匹配后才进入确认流统计 |
+| \`netparse/protocols/rtcp.py\` | Compound packet 边界；SR/RR/SDES/BYE/APP/RTPFB/PSFB/XR 基础头；SR/RR report block；XR block length | 不做 RTCP-XR 质量块全字段解析；SDES 文本不保留；不把 SR 当作接收端 RR |
+| \`netparse/protocols/sctp.py\` | SCTP common header、DATA/INIT/INIT-ACK/SACK 等 chunk 的长度与关键字段 | CRC32c 当前只保留原始值且标记 not_verified；无 TSN/stream 级分片重组 |
+| \`netparse/protocols/diameter.py\` | Diameter base header、command/application/hop-by-hop、AVP code/flags/vendor/length、Result-Code | 不回显 AVP 任意值；未实现全部厂商 AVP 与完整嵌套 grouped AVP 解释 |
+| \`netparse/communications.py\` | REGISTER 分组、SIP transaction、Call-ID 与 tag Dialog、SDP revisions/m-lines、SDP→RTP/RTCP 端点确认、Diameter request/answer 关联、初步诊断 | 不自动把不同 Call-ID 合成一个业务通话；不从时间接近或 IP 相同推断用户/终端/AS 关系 |
+| \`netparse/models.py\` / \`decoder.py\` / \`service.py\` | 每帧 application fact、协议栈、字段 offset、统一 communication_analysis 输出 | 继续保持旧 TCP 会话和诊断结果合同，不把 TCP 解析替换成新模块 |
+
+## 3. 输出结构与关联原则
+
+每个报文可以保留一个受限的 \`application\` 事实对象；整个分析报告新增 \`communication_analysis\`，顶层包括：
+
+- \`sip\`：request/response 数量、method/response code、transaction 请求帧与响应帧；
+- \`registration\`：REGISTER 分组、401/407 challenge、认证重发“存在”标志、最终成功响应；
+- \`calls\`：Call-ID 分组、tag 组合形成的 Dialog 视图、帧序列、观测到的生命周期状态；
+- \`sdp\`：每次含 SDP 的消息作为一个 revision；每个 m-line 保持独立；
+- \`media\`：RTP candidate、SDP 确认后的 flow、PT/codec/clock-rate、序列号差距候选和 inter-arrival 观察；RTCP 报告类型与 RR block；
+- \`sctp\` / \`diameter\`：chunk 计数、Diameter 应用/命令、Hop-by-Hop request/answer 事务和 Result-Code；
+- \`diagnostics\`：初步现场提示，带 severity、confidence、证据帧、标准依据、建议和 caveat。
+
+关键规则：
+
+1. SIP transaction key 参考 Call-ID、Via branch、CSeq number/method；Dialog 视图保留 Call-ID 与双方 tag。
+2. 不把 Call-ID 直接等同业务呼叫；不同 Call-ID 默认保持独立。GroupAS fork/parent-child 关系需要拓扑或头字段明确证据。
+3. 多次 SDP offer/answer 都保留 revision；每个 m-line 单独映射媒体。
+4. RTP/RTCP 先按头部识别 candidate；必须与 SDP 地址/端口、payload type 或 RTCP 端口/mux 相符才确认。重复的 offer/answer endpoint 以同一个逻辑 media section 合并。
+5. RTP 序列间隙只叫 capture gap candidate；抓包点看见单向流量不等于终端真实单通；没有 RTCP RR 时不输出接收端丢包/抖动结论，更不估算 MOS。
+6. Diameter 请求/应答用 application、command、Hop-by-Hop 与双向传输端点关联；不提取 User-Name、Session-Id、Origin-Host 的原始值。
+
+## 4. 安全和输入边界
+
+- SIP Authorization、Proxy-Authorization、WWW-Authenticate 等头值不进入结构化结果；只保留认证字段是否出现的布尔标志。
+- Diameter AVP 仅输出 code/name/flags/vendor/length，白名单数值型 Result-Code 等除外；任意 AVP value 不回显。
+- RTCP SDES 的 CNAME/private 文本不保留。
+- SDP crypto、ICE password/username 等敏感属性值不保留。
+- SIP header、body、SDP lines、Diameter message、AVP count、RTCP block 都有显式边界。
+- 原始报文的取证仍以用户本地 PCAP 为准；不要把未经脱敏的 frame hex/分析导出上传公开仓库。
+- 当前 PCAP 分析基于离线输入，不是 live capture；不承诺从有限抓包判断线上当前注册状态。
+
+## 5. 竞品和成熟工具核验
+
+截至 2026-12-10 的公开资料显示：
+
+| 工具 | 已核验能力 / 版本事实 | 本项目取舍 |
+|---|---|---|
+| Wireshark/TShark | 官方发布页列出稳定分支 4.6.9（2026-09-23）/4.4.19，另有 5.0.0rc1 开发版；TShark 支持 JSON、JSONRAW、EK、PDML、fields 等 structured output | 作为首要解码 oracle；正式 parity 先固定一个稳定版（当前仓库 Golden 为 4.6.6，需更新/再固定），PDML 适合核对字段 offset/raw bytes，JSON/EK 更适合批量结构化分析 |
+| sngrep | 1.9.0 release；离线 PCAP / 在线 SIP call flow；release CMake 描述 UDP/TCP/TLS（消息逐个 packet 到达时）；围绕 Call-ID 组织梯形图 | 借鉴简洁 ladder/Call list，不替代跨媒体 QoS；其自身说明的 packetization 边界不能作为本项目的 TCP reassembly |
+| HOMER 11 | HEP ingest、分模块 ingest/storage/node/coordinator、DuckLake 存储；VQRTCP 和 SIPREC 为可选功能；AGPL-3.0 | 借鉴跨采集点关联和长期查询思路，不把完整服务端、存储与运维栈搬进轻量 PCAP 工具 |
+| VoIPmonitor Sniffer | 官网 stable 2026.11.0（2026-11-06）；SIP、RTP/RTCP、RTCP-XR、Diameter、SCTP 与 VoIP QoS 指标；Sniffer GPL-2.0，WEB GUI 商业授权 | 作为媒体质量指标对照，不复制 GUI / 商业代码，不把 GPL 源码变成本项目运行依赖 |
+| SIPp | SIP scenario traffic generator | 后续生成确定性 REGISTER/INVITE/ACK/BYE 测试流量；合成流量不能替代真实现场证据 |
+
+**当前集成结论：** 不将 Wireshark、sngrep、HOMER、VoIPmonitor 源码或二进制直接打包。先建立 adapter contract，允许使用用户/管理员本机已安装的 TShark；业务报告仍由 NetParse 的统一模型组织。仓库目前没有 LICENSE 文件，K5 是 owner 决策项；没有明确许可证前，不做第三方代码复制、链接或再分发。
+
+## 6. 本轮测试切片
+
+新增 \`tests/test_ims_protocols.py\` 以合成且无敏感身份的 PCAP/数据报验证：
+
+- SIP REGISTER 请求、401/重发/200、CSeq 与 tag；
+- Authorization 值不会进入结构化结果；
+- SDP 多 m-line、IPv4/IPv6、direction、disabled port、codec/PT、RTCP default/mux 和 CRLF offset；
+- SIP over TCP 的 Content-Length framing helper（仅 helper，不宣称完成 TCP 流整合）；
+- RTP 固定头、CSRC、extension、padding 与异常边界；
+- RTCP compound SR/SDES/RR 与长度异常；
+- 完整 UDP SIP/SDP/RTP/RTCP 合成通话报告；
+- SCTP DATA chunk、Diameter Cx UAR/UAA request/answer 与 AVP 值隐私；
+- on-demand packet compact path 保留 application facts。
+
+该测试集是 parser 单元/集成切片，不等于 TShark parity、RFC 完整一致性、真实 GroupAS fork、SIP TCP/TLS、Diameter 分片重组或生产性能验收。
+
+## 7. D1 验收门禁（下一步）
+
+1. 对本 PR 跑 Python 3.10–3.13 全量测试、TShark Golden、Project Integrity 和 JS syntax；失败必须修复后再合并。
+2. 固定 TShark 稳定版本与命令参数，生成/比较 SIP/SDP/RTP/RTCP/SCTP/Diameter 的结构化输出；把不一致分类为 parser bug、Wireshark heuristic、抓包不完整、合法多版本/多 dialog、字段模型差异。
+3. 与 sngrep 核对 SIP Call-ID/branch/tag/response ladder，不把其显示排序当作原始捕获顺序。
+4. 与 VoIPmonitor/HOMER 核对 RTP/RTCP 指标公式、codec clock-rate 单位、丢包统计窗口与 capture-point caveat。
+5. 检查真实样本在本地运行时的结果与本次 D0 人工复盘一致；原始 PCAP 不进入 CI artifact、GitHub issue 或 commit。
+6. 只有当 parity、边界、安全、资源上限和实际运维任务通过，才能把本 POC 升级为 D1 accepted；之后进入 TCP SIP framing integration / SCTP reassembly / 质量计算和 UI。
+
+## 8. 后续工作包
+
+- **D1**：TShark / sngrep / VoIPmonitor / HOMER 字段与流程对照，完成 oracle 与 adapter ADR。
+- **D2**：SIP/TCP 流重组对接既有 TCP 重组；完整事务/Dialog 状态机、fork/re-INVITE/UPDATE/PRACK/100rel；SCTP DATA TSN/stream reassembly 与 Diameter 多消息/AVP grouped 解码。
+- **D3**：RTP 双向质量计算和 RTCP RR/XR；动态 PT 映射、RTCP mux、SSRC/clock rate、capture visibility 与一向媒体证据。
+- **D4**：把通信结果做成简洁页面：总览、注册、呼叫时间线、SDP/媒体、Diameter、逐帧证据；不堆协议字段大表。
+- **D5**：按现场故障场景构建回归样本和风险提示知识库；每条建议都带证据、理论依据、置信度和推断边界。
+- **D6**：Windows Preview 使用路径、版本/发布包、文档与跨会话 GitHub 接续检查；再考虑更广的 DNS/SNMP/组播等分支。
+
+## 9. 外部依据
+
+- TShark official manual: https://www.wireshark.org/docs/man-pages/tshark.html
+- Wireshark official release history: https://www.wireshark.org/news/
+- sngrep releases: https://github.com/irontec/sngrep/releases
+- sngrep README / offline PCAP usage: https://github.com/irontec/sngrep
+- HOMER 11 docs: https://sipcapture.github.io/homer/
+- HOMER source/license: https://github.com/sipcapture/homer
+- VoIPmonitor current download/releases: https://www.voipmonitor.org/download
+- VoIPmonitor source/license: https://github.com/voipmonitor/sniffer
+- Diameter PPID 46/47 and SCTP usage: RFC 6733 https://www.rfc-editor.org/rfc/rfc6733
+- SCTP: RFC 4960 https://www.rfc-editor.org/rfc/rfc4960
+- SIP: RFC 3261 https://www.rfc-editor.org/rfc/rfc3261
+- SDP: RFC 8866 https://www.rfc-editor.org/rfc/rfc8866
+- RTP/RTCP: RFC 3550 https://www.rfc-editor.org/rfc/rfc3550
