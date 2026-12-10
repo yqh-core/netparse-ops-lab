@@ -1701,7 +1701,7 @@
       "final_head": "ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9",
       "status": "FIRST_SLICE_ACCEPTED_MERGED / TCP_LIFECYCLE_01_REMAINS_IN_PROGRESS"
     },
-    "latest_session_memo": "docs/conversations/2026-12-11_D1B连接媒体场景与HOMER HEP计划推进纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-11_D1B连接媒体场景与HOMER_HEP计划推进纪要.md",
     "merged_pr30": {
       "number": 30,
       "status": "MERGED",
