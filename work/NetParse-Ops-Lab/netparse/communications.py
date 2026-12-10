@@ -1446,7 +1446,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "timeline": [
                 {"frame": m["frame"], "timestamp": m["timestamp"], "message": _message_label(m),
                  "cseq": m.get("cseq"), "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag"),
-                 "via_branch": m.get("via_branch"), "rseq": m.get("rseq"), "rack": m.get("rack")}
+                 "via_branch": m.get("via_branch"), "rseq": m.get("rseq"), "rack": m.get("rack"),
+                 "reliable_100rel": (
+                     m.get("message_type") == "response"
+                     and _header_has_token(m, "require", "100rel")
+                 )}
                 for m in group[:2000]
             ],
         })
