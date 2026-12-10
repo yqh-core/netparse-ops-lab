@@ -350,7 +350,7 @@ def main() -> int:
     parser.add_argument("--allow-version-mismatch", action="store_true")
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--output", type=Path, help="Optional sanitized JSON summary output path")
-    parser.add_argument("--strict", action="store_true", help="Return 1 when any selected count/field mismatch exists")
+    parser.add_argument("--strict", action="store_true", help="Return 1 when any selected protocol-frame/field mismatch exists")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
