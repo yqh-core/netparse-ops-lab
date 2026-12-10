@@ -188,7 +188,7 @@ def _normalize(value: Any) -> str | None:
 
 
 def local_protocol_frames(report: dict[str, Any]) -> dict[str, set[int]]:
-    """Return unique frame numbers for each locally recognized protocol fact."""
+    """Return frame sets for locally confirmed protocol facts, not raw heuristics."""
     frames = {name: set() for name in PROTOCOL_FILTERS}
     for index, packet in enumerate(report.get("packets", []), start=1):
         frame = int(packet.get("index", index))
@@ -198,15 +198,24 @@ def local_protocol_frames(report: dict[str, Any]) -> dict[str, set[int]]:
             frames["sip"].add(frame)
             if (app.get("message") or {}).get("sdp") is not None:
                 frames["sdp"].add(frame)
-        if app.get("rtp") is not None:
+        if app.get("rtp") is not None and app.get("rtp_confirmed_by_sdp") is True:
             frames["rtp"].add(frame)
-        if app.get("rtcp") is not None:
+        if app.get("rtcp") is not None and app.get("rtcp_confirmed_by_sdp") is True:
             frames["rtcp"].add(frame)
         if protocol == "SCTP":
             frames["sctp"].add(frame)
             if app.get("diameter_messages"):
                 frames["diameter"].add(frame)
     return frames
+
+
+def local_media_candidate_counts(report: dict[str, Any]) -> dict[str, int]:
+    counts = {"rtp": 0, "rtcp": 0}
+    for packet in report.get("packets", []):
+        app = packet.get("application") or {}
+        counts["rtp"] += int(app.get("rtp") is not None)
+        counts["rtcp"] += int(app.get("rtcp") is not None)
+    return counts
 
 
 def local_protocol_counts(report: dict[str, Any]) -> dict[str, int]:
@@ -332,6 +341,7 @@ def build_comparison(
         },
         "protocol_frame_counts": count_comparison,
         "protocol_frame_comparison": frame_comparison,
+        "netparse_media_candidate_counts": local_media_candidate_counts(netparse_report),
         "field_value_comparison": field_comparison,
         "scope_notes": [
             "Count differences can reflect heuristic dissection, capture truncation, dissector preferences or distinct protocol-candidate rules.",
