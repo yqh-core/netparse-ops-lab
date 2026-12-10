@@ -41,7 +41,7 @@ jobs:
       run:
         working-directory: work/NetParse-Ops-Lab
     env:
-      VOIPMONITOR_DB_PASSWORD: d1b-ci-runtime-only
+      VOIPMONITOR_DB_PASSWORD: d1b-ci-root-only
     steps:
       - name: Checkout NetParse
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,13 +56,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y mariadb-client curl
 
-      - name: Create isolated D1-B database user
+      - name: Verify isolated MariaDB service
         env:
           MARIADB_ROOT_PASSWORD: d1b-ci-root-only
         run: |
           mariadb --skip-ssl --protocol tcp --host 127.0.0.1 --port 3306 --user root \
             --password="$MARIADB_ROOT_PASSWORD" \
-            -e "CREATE DATABASE voipmonitor_d1b; CREATE USER 'd1b'@'%' IDENTIFIED BY '$VOIPMONITOR_DB_PASSWORD'; GRANT ALL PRIVILEGES ON voipmonitor_d1b.* TO 'd1b'@'%'; FLUSH PRIVILEGES;"
+            -e "SELECT VERSION();"
 
       - name: Download official stable VoIPmonitor Sniffer 64-bit archive
         run: |
@@ -91,7 +91,7 @@ jobs:
             --archive "$RUNNER_TEMP/voipmonitor-sniffer.tar.gz" \
             --input "$RUNNER_TEMP/d1b-corpus/all-scenarios.pcap" \
             --manifest "$RUNNER_TEMP/d1b-corpus/manifest.json" \
-            --db-user d1b \
+            --db-user root \
             --db-name voipmonitor_d1b \
             --config "$RUNNER_TEMP/voipmonitor-ci.conf" \
             --report "$RUNNER_TEMP/d1b-voipmonitor-evidence.json" \
