@@ -825,6 +825,22 @@ def test_d2_sll_v1_address_length_over_header_capacity_is_explicit():
     assert packet.link_metadata["sll"]["address_hex"] == "0011223344556677"
 
 
+def test_d2_sll2_truncated_header_has_explicit_diagnostic():
+    packet = _d2_decode_link(bytes.fromhex("0800000000000000"), 276)
+    assert "SLL2_HEADER_TRUNCATED" in {item.code for item in packet.diagnostics}
+    assert packet.ip is None
+
+
+def test_d2_sll2_address_length_over_header_capacity_is_explicit():
+    sll2 = struct.pack("!HHIHBB8s", 0x0800, 0, 17, 1, 0, 9, bytes.fromhex("0011223344556677"))
+    packet = _d2_decode_link(sll2 + _d2_ipv4_header(), 276)
+    assert "SLL2_ADDRESS_LENGTH_EXCEEDS_FIELD" in {
+        item.code for item in packet.diagnostics
+    }
+    assert packet.link_metadata["sll2"]["address_length"] == 9
+    assert packet.link_metadata["sll2"]["address_hex"] == "0011223344556677"
+
+
 def test_d2_sll2_interface_index_is_not_pcapng_interface_id():
     # PCAPNG interface 0 carries an SLL2 frame whose Linux kernel ifindex is 17.
     sll2 = struct.pack("!HHIHBB8s", 0x0800, 0, 17, 772, 5, 0, b"\x00" * 8)
