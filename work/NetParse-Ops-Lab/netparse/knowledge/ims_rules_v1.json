@@ -287,7 +287,8 @@
         "IMS_CALL_PRACK_NOT_OBSERVED",
         "IMS_CALL_PRACK_RESPONSE_NOT_OBSERVED",
         "IMS_CALL_PRACK_REJECTED",
-        "IMS_CALL_PRACK_RACK_UNMATCHED"
+        "IMS_CALL_PRACK_RACK_UNMATCHED",
+        "IMS_CALL_100REL_RSEQ_INVALID"
       ],
       "code_prefixes": [],
       "symptom": "Require: 100rel and RSeq are observed but no matching PRACK/RAck or successful PRACK final response is visible.",
@@ -433,7 +434,8 @@
       ],
       "diagnostic_codes": [
         "IMS_MEDIA_RTP_NOT_OBSERVED",
-        "IMS_MEDIA_ONE_DIRECTION_VISIBLE"
+        "IMS_MEDIA_ONE_DIRECTION_VISIBLE",
+        "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
       ],
       "code_prefixes": [],
       "symptom": "An active SDP media endpoint has no matching RTP, or only one traffic direction is visible.",
