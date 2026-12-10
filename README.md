@@ -21,7 +21,7 @@
 - **已合并的工具对照：** sngrep 1.10.0 SIP ladder/Dialog；VoIPmonitor 2026.11.0 CDR/RTP/RTCP；TShark 5.0.0 synthetic oracle。
 - **PR #43：** 已合并，merge commit b7fb5934d2c9380baca40799889a632eee9365ed。Python 3.10–3.13、TShark、VoIPmonitor、Project Integrity 和 TCP/资源基准均通过。
 - **PR #46：** 已合并，merge commit 0e59c7e71525062e1a651f5d1c43682e7bb2481f。新增持续双向 PCMU connected-audio 场景及 min-connected-calls=1 强制门槛；VoIPmonitor 输出 5 CDR、1 connected CDR、4.0 秒 connected duration、3 RTP stream rows、2 RTCP nonzero rows；sngrep 对照通过。
-- **TCP 基准：** 两项 PR 的 100 MiB 按需详情、server-side paging、同机 A/B 与高基数区间测试均完成；parity 为 true。合并后 main CI 正在运行，需以当前 main SHA 的检查作为最终基线。
+- **TCP 基准：** 两项 PR 的 100 MiB 按需详情、server-side paging、同机 A/B 与高基数区间测试均完成；parity 为 true。合并后 main Parser Python 3.10–3.13、TShark、sngrep、VoIPmonitor 和 Project Integrity 均已通过；main TCP mode benchmark run 48593152143 在最后回读时仍在运行。
 - **HOMER：** HEP ingest/query 仍未实际执行；按 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md) 通过 heplify PCAP replay 生成 HEP，再验证 HOMER REGISTER / Call-ID 查询。HOMER 不作为 raw PCAP parser。
 - **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset parity 仍 BLOCKED。
 - **D1-C：** Decoder Adapter 仍 PROPOSED，生产 decoder NOT_SELECTED。
