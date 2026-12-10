@@ -15,21 +15,22 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** 产品化收敛与下一步执行顺序见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，以 PROJECT_STATE.json 和 GitHub 实时 PR/Actions 为准。
+**产品基线：v0.3.1 本地 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** 产品化总基线见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，下一项 HOMER 对照实施计划见 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)，最新状态以 PROJECT_STATE.json 和 GitHub 实时 PR/Actions 为准。
 
 - **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码 POC；DispatchCall 分析基础；分阶段知识库与风险模型；双语 UI。
-- **成熟工具对照：** sngrep 1.10.0 离线 SIP ladder/Dialog 比较已完成并进入主线；PR #43 中 VoIPmonitor 2026.11.0 离线 CDR/RTP/RTCP workflow 成功；TShark 5.0.0 synthetic oracle 成功。
-- **PR #43 当前状态：** 最新修正 HEAD 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894；Python 3.10–3.13、Project Integrity、TShark oracle、VoIPmonitor runtime 已通过；10 MiB TCP benchmark run 48589677432 在最后回读时仍运行。PR 保持 OPEN，不能声称已合并。
-- **VoIPmonitor 证据边界：** 37-frame synthetic corpus 有 4 CDR、0 connected calls、1 RTP stream、1 RTCP nonzero row；未覆盖 connected-duration 语义，也不是现场 parity。
-- **HOMER：** 尚未完成 HEP ingest/query runtime 对照；HOMER 按 HEP 观测平台测试，不作为 raw PCAP parser。
+- **成熟工具对照：** sngrep 1.10.0 离线 SIP ladder/Dialog 对照已完成并进入主线。PR #43 的 TShark 5.0.0 synthetic oracle、VoIPmonitor 2026.11.0 offline runtime 和 Python 3.10–3.13 已通过；TCP 10 MiB 基准仍在运行。
+- **PR #46：** 新增已接通音频通话场景及 connected CDR 强制门槛。Python 3.10–3.13、TShark oracle、sngrep、VoIPmonitor（5 CDR / 1 connected CDR / 3 RTP streams / 2 RTCP nonzero rows）和 Project Integrity 已通过；TCP 10 MiB 基准仍在运行。该 PR 堆叠于 PR #43，必须按顺序合并。
+- **connected call 样本：** VoIPmonitor CDR 中识别到 connect duration 4.0 秒；这是 synthetic runtime evidence，不证明终端扬声器播放或现场质量。
+- **HOMER：** 还未进行 runtime 对照。下一步按 [docs/41](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md) 用 heplify 将 synthetic PCAP replay 为 HEP，再通过 HOMER 查询 REGISTER 和 Call-ID；不将 HOMER 当作 raw PCAP parser。
 - **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset parity 仍 BLOCKED。
 - **D1-C：** Decoder Adapter 仍 PROPOSED，生产 decoder NOT_SELECTED。
 - **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic_regression_only，field-confirmed=0、production-verified=0。
-- **隐私：** 含 SIP Digest、SNMP community 等材料的原始现场抓包不得进入公开仓库、CI artifact、普通日志或外部 SaaS。
+- **隐私：** 原始现场抓包含 SIP Digest、SNMP community 等材料，不得进入公开仓库、CI artifact、普通日志或外部 SaaS。
 
 ## 有线调度端到端执行入口
 
 - [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
+- [HOMER HEP 摄取与查询实测计划](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md)
 - [2026-12-11 市场/工具/运维证据更新](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
 - [D1-B 同语料工具对照计划](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
 - [会话交接纪要](docs/conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md)
