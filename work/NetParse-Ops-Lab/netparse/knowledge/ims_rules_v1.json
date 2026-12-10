@@ -353,37 +353,48 @@
     {
       "id": "SDP-OA-001",
       "version": 1,
-      "status": "planned",
+      "status": "active",
       "title": "SDP offer/answer media sections are incompatible or incomplete",
       "stage": "media_negotiation",
       "protocols": [
         "SIP",
         "SDP"
       ],
-      "diagnostic_codes": [],
+      "diagnostic_codes": [
+        "IMS_SDP_OFFER_ANSWER_NOT_OBSERVED",
+        "IMS_SDP_ANSWER_WITHOUT_CAPTURED_OFFER",
+        "IMS_SDP_MEDIA_SECTION_MISMATCH",
+        "IMS_SDP_NEGOTIATION_INCOMPLETE",
+        "IMS_SDP_OFFER_ANSWER_INCOMPATIBLE"
+      ],
       "code_prefixes": [],
-      "symptom": "Offer and answer differ in media section, transport, address family, codec/payload mapping or direction.",
-      "applicability": "Requires a matched offer/answer exchange within the same Dialog and transaction context.",
+      "symptom": "An SDP offer/answer transaction is incomplete, has unpaired media sections, or yields no compatible common payload type/transport.",
+      "applicability": "Only matched SIP transactions with SDP bodies are considered. A media contract becomes active only after a valid offer and a later answer with a compatible active m-line and at least one common payload type.",
       "evidence_requirements": [
-        "Offer and answer frame references",
-        "Session version and each m-line/MID",
-        "Codec/PT/clock-rate mappings",
-        "Direction and RTCP attributes"
+        "SIP transaction identity, CSeq method/number and Via branch",
+        "Offer and answer frame references and their timestamps",
+        "SDP o= session-id/session-version and each m-line/MID",
+        "Offer/answer payload-type intersection, protocol and port state"
       ],
       "next_checks": [
-        "Compare each m-line independently",
-        "Check payload type and clock-rate mapping",
-        "Verify port 0 and direction semantics",
-        "Inspect the effective revision after re-INVITE/UPDATE"
+        "Inspect the matching INVITE/re-INVITE/UPDATE transaction and the next SDP-bearing response",
+        "Compare m-line index/MID, media protocol, port and common payload-type mappings",
+        "Inspect PRACK/ACK bodies when a late offer is suspected",
+        "Check SIP Content-Length, TCP gaps and capture direction before declaring an SDP fault"
       ],
       "false_positive_limits": [
-        "A one-sided capture or missing offer/answer can make a valid negotiation appear incomplete."
+        "The answer may be outside the capture window or on an unobserved signaling path.",
+        "Late-offer SDP in PRACK/ACK is not fully paired by the current POC.",
+        "A port-zero media section may be an intentional rejection, not an error.",
+        "An SDP incompatibility finding describes captured negotiation facts, not the vendor/device root cause."
       ],
       "standards": [
+        "RFC 3261",
         "RFC 3264",
-        "RFC 8866"
+        "RFC 8866",
+        "3GPP TS 24.229"
       ],
-      "validation_status": "not_implemented"
+      "validation_status": "synthetic_regression_only"
     },
     {
       "id": "SDP-MEDIA-001",
