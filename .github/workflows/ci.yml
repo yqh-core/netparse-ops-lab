@@ -56,6 +56,8 @@ jobs:
           Path("/tmp/netparse-inline.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/netparse-inline.js
+      - name: Self-test IMS TShark oracle adapter
+        run: python tools/ims_tshark_oracle.py --self-test
       - name: Replay committed TShark Golden baseline
         run: >
           python tools/diff_tshark.py samples/tcp_ops_lab.pcap
