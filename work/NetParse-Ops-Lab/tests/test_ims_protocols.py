@@ -338,6 +338,7 @@ def test_rtcp_compound_sr_rr_sdes_and_length_validation():
     parsed = parse_rtcp_compound(sr + sdes + rr)
     assert parsed and parsed["status"] == "candidate"
     assert parsed["type_counts"] == {"SR": 1, "SDES": 1, "RR": 1}
+    assert [item["packet_offset"] for item in parsed["packets"]] == [0, 28, 44]
     assert parsed["packets"][0]["sender_packet_count"] == 4
     assert parsed["packets"][1]["chunks"][0]["items"][0]["type"] == 1
 

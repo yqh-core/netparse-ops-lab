@@ -383,7 +383,20 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
                 out.application = {"protocol": "RTP", "rtp": rtp}
                 out.protocol_stack.append("RTP candidate")
             if rtcp is not None:
-                if len(udp_payload) >= 2:
+                rtcp_packets = rtcp.get("packets") or []
+                if rtcp_packets:
+                    for rtcp_packet in rtcp_packets:
+                        packet_type_offset = int(rtcp_packet.get("packet_offset", 0)) + 1
+                        if 0 <= packet_type_offset < len(udp_payload):
+                            add_field(
+                                out.fields, "RTCP Packet Type Candidate", "RTCP", 0,
+                                abs_off + 8 + packet_type_offset, 8,
+                                udp_payload[packet_type_offset:packet_type_offset + 1],
+                                int(rtcp_packet["type"]), spec="RFC 3550",
+                            )
+                elif len(udp_payload) >= 2:
+                    # Preserve the first packet-type candidate even when the
+                    # compound parser rejects an incomplete/malformed datagram.
                     add_field(out.fields, "RTCP Packet Type Candidate", "RTCP", 0, abs_off + 9, 8,
                               udp_payload[1:2], udp_payload[1], spec="RFC 3550")
                 if rtcp.get("status") == "malformed":

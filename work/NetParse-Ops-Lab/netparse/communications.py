@@ -1907,6 +1907,72 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             contract["effective_until"] = (
                 contracts[index + 1]["effective_from"] if index + 1 < len(contracts) else None
             )
+            contract["release_frame"] = None
+            contract["release_response_code"] = None
+
+    # A successful in-dialog BYE closes the media contract for that exact
+    # Call-ID + directional tag pair. Without this boundary, a later call that
+    # reuses the same RTP/RTCP tuple can be falsely ambiguous with a stale SDP
+    # contract from an already released Dialog. Require the matching BYE 2xx;
+    # a BYE request or an unobserved/failed response alone is not enough.
+    dialog_release_events: dict[tuple[str, tuple[str, ...]], list[dict[str, Any]]] = defaultdict(list)
+    for tx_key, tx_group in transactions_by_key.items():
+        bye_requests = [
+            message for message in tx_group
+            if message.get("message_type") == "request"
+            and message.get("method") == "BYE"
+            and (message.get("cseq") or {}).get("method") == "BYE"
+        ]
+        bye_responses = [
+            message for message in tx_group
+            if message.get("message_type") == "response"
+            and (message.get("cseq") or {}).get("method") == "BYE"
+            and message.get("status_code") is not None
+            and 200 <= int(message["status_code"]) < 300
+        ]
+        for request in bye_requests:
+            request_tags = dialog_tag_pair(request)
+            if request_tags is None or not tx_key[0]:
+                continue
+            matching_responses = [
+                response for response in bye_responses
+                if dialog_tag_pair(response) == request_tags
+                and (response["timestamp"], response["frame"]) >
+                    (request["timestamp"], request["frame"])
+            ]
+            if not matching_responses:
+                continue
+            response = min(
+                matching_responses,
+                key=lambda item: (item["timestamp"], item["frame"]),
+            )
+            release_key = (str(tx_key[0]), tuple(sorted(request_tags)))
+            dialog_release_events[release_key].append({
+                "timestamp": response["timestamp"],
+                "frame": response["frame"],
+                "response_code": response["status_code"],
+            })
+
+    for contract in effective_media_contracts:
+        release_key = (
+            str(contract.get("call_id")),
+            tuple(sorted(contract.get("dialog_tags", []))),
+        )
+        existing_until = contract.get("effective_until")
+        releases = [
+            event for event in dialog_release_events.get(release_key, [])
+            if (event["timestamp"], event["frame"]) >
+                (contract["effective_from"], contract["answer_frame"])
+            and (
+                existing_until is None
+                or event["timestamp"] < existing_until
+            )
+        ]
+        if releases:
+            release = min(releases, key=lambda item: (item["timestamp"], item["frame"]))
+            contract["effective_until"] = release["timestamp"]
+            contract["release_frame"] = release["frame"]
+            contract["release_response_code"] = release["response_code"]
 
     # Remove internal comparison-only payload signatures from the public report.
     for negotiation in sdp_negotiations:
