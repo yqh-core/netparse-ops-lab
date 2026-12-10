@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "PR #23 latest code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf: Parser CI 48488646247 is in progress after the benchmark-accounting repair; Python 3.10/3.11/3.12/3.13 matrix has passed, TShark 5.0.0 synthetic IMS oracle is still running, and same-run benchmark is queued. Project Integrity 48488646255 passed. Previous exact head 66ffd29 benchmark failed because the profiler counted the complete capabilities/capture_limitations objects as additive even though both existed in baseline; this double-counted 1,361 B. That head's actual report delta was +676 B, the incorrect measured surface was 2,037 B, and RSS was +866,304 B (+0.1037%) with elapsed +3.0311%. The new common-harness repair measures communication_analysis top-level property bytes and separate baseline/head value deltas for capabilities and capture limitations. Latest exact-head benchmark and all gates are pending. No authorized sanitized field-PCAP parity or production parser acceptance is claimed.",
+        "implementation_gate": "PR #23 remains open/unmerged. Exact previous branch head 8b32fa4: Project Integrity and TShark 5.0.0 synthetic oracle passed; Parser CI failed on duplicate diagnostic ownership (one test failed, 274 passed, 2 skipped per Python 3.10–3.13). Fixed: SDP-MEDIA-001 owns IMS_MEDIA_RTP_NOT_OBSERVED and IMS_MEDIA_ONE_DIRECTION_VISIBLE; RTP-FLOW-001 owns only IMS_MEDIA_RTP_UNLINKED_CANDIDATE; uniqueness regression added. Source/test commit 1db3913, docs through 9976d4d. Exact post-fix CI and all scale gates pending; no field-PCAP parity or production acceptance.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -265,8 +265,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 与成熟工具对照",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 OPEN / UNMERGED. Latest branch HEAD fd7efdce9c20e2a3263901671046fd9f054df902; latest source/test head 498517e3c1ba81494eb2d9e14d5a479c8b557840. Exact source-head Parser CI 48506414674 is in progress; branch Parser CI 48506507709 queued; branch Project Integrity 48506507739 in progress. Python/TShark passed on prior source head a5af00b (274 passed / 2 skipped per Python 3.10–3.13, TShark 5.0.0 success). Benchmark run 48505952194 / job 149012144886 on source head a5af has passed 10 MiB full-vs-diagnostics and inline-vs-on-demand; 100 MiB full TCP analysis in progress; paging/export, exact A/B and interval/high-cardinality stages pending. Latest SDP-MEDIA activation is after that benchmark source, so latest source-head performance gates still need rerun. Catalog v1.0.0 has 15 rules, 11 active / 4 planned; all active synthetic_regression_only.",
-    "next_action": "Complete source-head Parser CI 48506414674 and latest branch Parser CI 48506507709; confirm Project Integrity 48506507739. Inspect benchmark job 149012144886 on prior source head a5af through all 100 MiB, paging/export, same-run A/B, interval complexity and high-cardinality stages; do not attribute it to later SDP-MEDIA source commit 498517e3c1ba81494eb2d9e14d5a479c8b557840. Then require exact latest source-head performance rerun for SDP-MEDIA addition and strict TCP parity/RSS/report-byte gates. Continue SIP timer/retransmission/fork races, SDP early-media/UPDATE/hold/resume/glare boundaries, RTCP-XR and SCTP/Diameter association details, then remaining 4 planned KB rules: NET-ARP-001, NET-IP-001, UDP-TXN-001, TCP-OPEN-001. Complete authorized local-only sanitized PCAP TShark field/offset parity and sngrep v1.10.0/HOMER 11/VoIPmonitor semantic checks. Never upload original capture; do not merge PR #23 before all gates.",
+    "current_work_package_status": "PR #23 OPEN / UNMERGED. Diagnostic-code ownership collision fixed on this branch: catalog commit 90464b9, uniqueness regression test commit 1db3913, operator/plan docs synced through 9976d4d. The preceding exact head 8b32fa4 had Project Integrity PASS and TShark 5.0.0 synthetic oracle PASS, but Parser CI 48506686461 failed identically on Python 3.10–3.13 (274 passed / 1 failed / 2 skipped) because IMS_MEDIA_RTP_NOT_OBSERVED was double-mapped to SDP-MEDIA-001 and RTP-FLOW-001; indexer's later rule overwrote the intended owner. The fix gives SDP-MEDIA-001 ownership of IMS_MEDIA_RTP_NOT_OBSERVED / IMS_MEDIA_ONE_DIRECTION_VISIBLE and RTP-FLOW-001 ownership only of IMS_MEDIA_RTP_UNLINKED_CANDIDATE. New exact-head workflow results have not yet been returned for source/test head 1db3913 and branch docs head 9976d4d. Performance benchmark was skipped after Parser CI failed; no new-head A/B, paging/export or high-cardinality acceptance. All 11 active KB rules remain synthetic_regression_only; no sanitized field-PCAP parity or production readiness claim.",
+    "next_action": "Run/observe exact-head Parser CI on source/test commit 1db391397678f9a391cb2c38924f89282cc36b22 and branch state/doc head 9976d4d9145498e886f63b2f35732baa4d7cdcdf; confirm Project Integrity. Confirm all four Python versions, TShark 5.0.0 oracle, JS syntax and TCP Golden. If green, require full exact-head 10/100 MiB, on-demand, paging/export, same-run A/B, TCP core parity, report-byte attribution and interval/high-cardinality gates. Then continue delayed offer in PRACK/ACK, 183 early media, UPDATE/re-INVITE/Hold/Resume/491 and multiple Dialog/media legs, followed by RTCP-XR. Keep PR open/unmerged pending authorized sanitized field-PCAP TShark parity and mature-tool semantic review; never upload original field PCAP or secrets.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -388,10 +388,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "SIP_SDP_RTP_RTCP_KB_FIRST_SLICE_IMPLEMENTED_LATEST_PARSER_AND_SCALE_GATES_IN_PROGRESS",
+        "status": "DIAGNOSTIC_RULE_MAPPING_FIXED_EXACT_HEAD_CI_AND_PERFORMANCE_GATES_PENDING",
         "priority": "P0",
         "acceptance_reference": "docs/27_有线调度协议精细分析与故障知识库实施计划.md; docs/26_有线调度IMS协议解码基础POC与数据合同.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; PR #23 exact-head Actions",
-        "current_session_result": "Latest source/test head 498517e3c1ba81494eb2d9e14d5a479c8b557840. Catalog 15 rules / 11 active / 4 planned. Source Parser CI 48506414674 in progress; branch Parser 48506507709 queued; Project Integrity 48506507739 in progress. Prior source a5af Parser passed 274/2 on Python 3.10–3.13 with TShark success. Benchmark 48505952194 on a5af passed 10MiB full/diagnostics and inline/on-demand; 100MiB full analysis running; paging/export/A-B/high-cardinality pending. SDP-MEDIA implementation added after benchmark source and needs exact-head performance rerun."
+        "current_session_result": "2026-12-10: fixed duplicate diagnostic ownership. SDP-MEDIA-001 exclusively owns IMS_MEDIA_RTP_NOT_OBSERVED / IMS_MEDIA_ONE_DIRECTION_VISIBLE; RTP-FLOW-001 exclusively owns IMS_MEDIA_RTP_UNLINKED_CANDIDATE. Added one-owner invariant test. Source/test commit 1db391397678f9a391cb2c38924f89282cc36b22; docs branch commit 9976d4d9145498e886f63b2f35732baa4d7cdcdf. Previous exact head 8b32fa4 had Parser CI failure across 3.10–3.13 with 274 passed/1 failed/2 skipped; TShark oracle and Project Integrity passed. New exact-head actions not yet reported; performance gate pending."
       }
     ],
     "milestone_status": {
@@ -407,10 +407,10 @@
       "TCP-LIFECYCLE-01": "PAUSED_BY_USER_SCOPE_EXPANSION — first offline EOF/FIN/RST slice is accepted; cleanup/closed-flow ownership, late data/tuple reuse, slow-consumer/export cleanup and soak remain unfinished and are preserved as shared TCP foundation work.",
       "TCP-RESOURCE-02": "ACCEPTED — PR #17 merged at 0719797470206a0fd47bf7bff4d8217756804a80. Exact PR head fdfde6239e56ece37aac35716291c7aa884e8470 Parser CI 47072077690 + Project Integrity 47072077671 passed. 4 Python versions each 198 passed / 2 skipped. 100 MiB A/B: RSS -2.3419%, elapsed +2.8739%, report bytes delta 0, all parity true. 100 MiB paging/export and 64k interval benchmark passed. Main merge Parser CI 47073301746 and Integrity 47073301864 are the post-merge checks.",
       "DISPATCH-IMS-01": "D0 ACCEPTED — user-provided capture reviewed; registration, SIP call/Dialog, SDP, RTP/RTCP, Diameter Cx/Sh, capture-interface provenance, limitations and sensitive-data boundaries documented. No production parser code claimed.",
-      "DISPATCH-IMS-02": "POC IMPLEMENTED ON PR #23; synthetic oracle/Python matrix green on the latest prior head; current exact-head benchmark-accounting repair in CI; not accepted/merged until exact-head A/B, authorized field-PCAP parity and mature-tool semantic review pass."
+      "DISPATCH-IMS-02": "POC + KB FIRST SLICE IMPLEMENTED ON PR #23; duplicate diagnostic-code mapping fixed; exact-head CI/performance and authorized field-PCAP parity pending."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度SIP生命周期状态机与界面证据推进.md",
-    "latest_sync_commit": "PROJECT_STATE sync for source 498517e3c1ba81494eb2d9e14d5a479c8b557840 and branch fd7efdce9c20e2a3263901671046fd9f054df902",
+    "latest_sync_commit": "IMS knowledge rule ownership collision fixed; branch source/test head 1db391397678f9a391cb2c38924f89282cc36b22; docs head 9976d4d9145498e886f63b2f35732baa4d7cdcdf; awaiting exact-head Actions readback.",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -651,43 +651,33 @@
       "number": 23,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/23",
       "branch": "feat/ims-protocol-decoder-foundation-2026-12-10",
-      "head": "53bfef5096db038674989d836e7ba67f4ba11575",
+      "head": "9976d4d9145498e886f63b2f35732baa4d7cdcdf",
       "base": "58c0f3e7b77def2c53c4e2959660d3302d87cf56",
-      "status": "OPEN / POC implementation; exact-head validation pending",
-      "parser_run_id": 48470557375,
-      "parser_conclusion": null,
-      "integrity_run_id": 48470557509,
-      "integrity_conclusion": null,
+      "status": "OPEN / UNMERGED; diagnostic rule ownership fix committed; exact-head CI and benchmark for post-fix source pending",
+      "parser_run_id": 48506686461,
+      "parser_conclusion": "failure on prior head 8b32fa4: one duplicate diagnostic mapping assertion failed in Python 3.10–3.13; fix committed on 1db3913, awaiting fresh exact-head run",
+      "integrity_run_id": 48506686601,
+      "integrity_conclusion": "success on prior head 8b32fa4; rerun/readback for post-fix head pending",
       "exact_head_checks": [
         {
+          "name": "parser-tests (Python 3.10–3.13)",
+          "status": "not_yet_reported_for_post_fix_head",
+          "conclusion": null
+        },
+        {
           "name": "ims-tshark-oracle (Wireshark 5.0.0)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "parser-tests (Python 3.13)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "parser-tests (Python 3.12)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "parser-tests (Python 3.10)",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "name": "parser-tests (Python 3.11)",
-          "status": "queued",
-          "conclusion": null
+          "status": "success_on_prior_head_8b32fa4; post_fix_recheck_pending",
+          "conclusion": "success"
         },
         {
           "name": "project-state",
-          "status": "queued",
-          "conclusion": null
+          "status": "success_on_prior_head_8b32fa4; post_fix_recheck_pending",
+          "conclusion": "success"
+        },
+        {
+          "name": "tcp-mode-benchmark (10/100 MiB + paging/export/A-B/complexity)",
+          "status": "skipped_after_prior_parser_failure; post_fix_rerun_pending",
+          "conclusion": "skipped"
         }
       ]
     },
@@ -788,10 +778,7 @@
         "500 MiB is not supported or claimed."
       ]
     },
-    "ci_status": {
-      "as_of": "2026-12-02",
-      "current_branch_status": "PR #13 merged as 7dc83690389594c17d48f2bd43d8b01d6b2f5035. PR-head Parser CI 46704236041 passed Python 3.10–3.13, including TShark Golden sample replay; Project Integrity 46704236074 passed; benchmark 142846126959 passed. Post-merge main Parser CI 46705032337: four Python jobs passed; benchmark job 142849078584 was in progress at documentation sync. Post-merge Project Integrity 46705032068 passed."
-    },
+    "ci_status": "Previous exact head 8b32fa4d715c1a0fca666f8905c470e187ddc0e1: Project Integrity 48506686601 success; TShark 5.0.0 oracle success; Parser CI 48506686461 failed on one deterministic duplicate-rule mapping assertion across Python 3.10–3.13 (274 passed / 1 failed / 2 skipped). Fixed the catalog overlap and added unique-diagnostic-code regression at 1db391397678f9a391cb2c38924f89282cc36b22; docs synced through 9976d4d9145498e886f63b2f35732baa4d7cdcdf. No workflow run returned yet for these new commits; latest performance gate remains pending.",
     "tcp_file_backed_ingress_2026_12_02": {
       "capture_bytes": 104857572,
       "packets": 82578,
@@ -1041,7 +1028,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: repaired PR #23 benchmark harness and verified same-run 100 MiB A/B/paging/export on historical code head 605b34b: all TCP parity true, median RSS improved 2.2173%, elapsed improved 0.4597%, report bytes +676 with zero unexplained difference; 100 MiB analysis 82,578 packets/66 sessions, paging median 9.694 ms, 98,009,682 B export in 2.949 s. Implemented first SIP lifecycle slice: Via transaction identity, ordered REGISTER challenge/retry/refresh/unregister, distinct 100/180/183, Require 100rel/RSeq/RAck/PRACK including invalid/missing/failed states, Dialog fork tags/direction, INVITE ACK, CANCEL/487, BYE transaction matching, and concise bilingual UI evidence. Python 3.10–3.13 and TShark 5.0.0 passed on head 10d2904; latest code/UI and state/docs branch HEAD f824 still requires exact-head CI/A-B. PR #23 remains open/unmerged. State refresh: branch head 2f6f967aa32ca6deba7871875d05c3e847d35a9a; Parser CI 48502452223 and Project Integrity 48502452217 queued. Competitor baseline correction: official GitHub latest-release API confirms sngrep v1.10.0 published 2026-11-25 (not 1.9.0); release adds negotiated codec column, F6 Media Inspector, --media-only RTP, RTPengine NG session display, HEP3 TCP and fixes malformed SIP/NFLOG cases. Docs updated. Latest branch head 7512593487199250c26e8989f6ba21bc0b6ab142; Parser CI 48502882862 and Project Integrity 48502882909 queued. State refresh to current branch HEAD c2e7d54357f37be05341fc5defac67dcd7105ec0: latest code includes the SIP lifecycle slice, SDP effective offer/answer interval and re-INVITE RTP boundary test, media-only unlinked RTP candidate flows and UI, KB v1.0.0 with 15 rules (7 active, 8 planned), and code mappings for invalid RSeq/unlinked RTP. Exact-head Parser CI 48503862152 and Project Integrity 48503861975 are queued. Previous Parser CI 3049c99 failed stale sdp_frame evidence field and an RTP marker/PT test fixture that lacked SDP answer; current code uses offer/answer frames, current fixture includes 200 OK answer; exact latest rerun pending. RTCP-RPT-001 moved from planned to active with synthetic regression: reporter_ssrc and report_target_ssrc remain separate, target SSRC is matched to RTP flow in the same effective SDP negotiation, reporter side/direction and jitter clock-rate conversion are explicit; absent target SSRC creates Info/low-confidence IMS_MEDIA_RTCP_REPORT_TARGET_NOT_OBSERVED, not packet-loss or audio-quality conclusion. Catalog is 15 rules / 8 active / 7 planned, all active synthetic-only. New SDP no-common-payload-type test requires active=false and no RTP confirmation. Latest branch HEAD eaf6749d09d0c10fa0cc9f826dc0cd5cce5f557c; Parser CI 48504480004 queued; Project Integrity 48504479985 success. Latest code vs docs heads reconciled: code head eaf6749d09d0c10fa0cc9f826dc0cd5cce5f557c; branch head 8999714648e88e9c2ddeb43e7ee4ab80ccde849b only changes session memo. Parser CI 48504480004: TShark oracle started, Python matrix queued; Project Integrity 48504479985 success on code head. KB catalog remains 15 rules, 8 active / 7 planned, all active synthetic-only. RTCP-RPT-001 now active with reporter/source SSRC evidence and a bounded low-confidence finding. Latest implementation/source and catalog head a5af00b0e3dfa3518e0d4a6bdbdfb48ba5defaca: Parser CI 48505952194 has all four Python versions passing 274 passed/2 skipped each and TShark 5.0.0 oracle successful; 10 MiB/100 MiB/paging/export/same-run A/B/high-cardinality benchmark remains in progress. Latest branch head 04527b43aa1d857bcfad712e60c60c52ac2a8c69; branch Parser CI 48506048924 queued; Project Integrity 48506048923 success. Knowledge catalog now 15 rules / 10 active / 5 planned (NET-ARP, NET-IP, UDP-TXN, TCP-OPEN, SDP-MEDIA remaining), all active rules synthetic_regression_only. RTP-SEQ-001 active conservative per-flow threshold (>=10 packets and >=3 gaps OR >=2 duplicates OR >=2 out-of-order candidates), Info/low-confidence only with capture-point caveats. SDP-MEDIA-001 activated: maps IMS_MEDIA_RTP_NOT_OBSERVED / IMS_MEDIA_ONE_DIRECTION_VISIBLE; only for active offer/answer contract and retains SDP/RTP frame evidence and capture/NAT/SBC/relay caveats. Current catalog 15 rules / 11 active / 4 planned, all synthetic-only. Latest source/test head 498517e3c1ba81494eb2d9e14d5a479c8b557840; branch fd7efdce9c20e2a3263901671046fd9f054df902. Source Parser CI 48506414674 and branch Parser CI 48506507709 are pending/in progress; branch Project Integrity 48506507739 is running. Benchmark 48505952194 on prior source a5af: 10 MiB early stages passed, 100 MiB full analysis running; SDP-MEDIA source requires a new exact-source benchmark.",
+    "latest_session_result": "2026-12-10: repaired PR #23 benchmark harness and verified same-run 100 MiB A/B/paging/export on historical code head 605b34b: all TCP parity true, median RSS improved 2.2173%, elapsed improved 0.4597%, report bytes +676 with zero unexplained difference; 100 MiB analysis 82,578 packets/66 sessions, paging median 9.694 ms, 98,009,682 B export in 2.949 s. Implemented first SIP lifecycle slice: Via transaction identity, ordered REGISTER challenge/retry/refresh/unregister, distinct 100/180/183, Require 100rel/RSeq/RAck/PRACK including invalid/missing/failed states, Dialog fork tags/direction, INVITE ACK, CANCEL/487, BYE transaction matching, and concise bilingual UI evidence. Python 3.10–3.13 and TShark 5.0.0 passed on head 10d2904; latest code/UI and state/docs branch HEAD f824 still requires exact-head CI/A-B. PR #23 remains open/unmerged. State refresh: branch head 2f6f967aa32ca6deba7871875d05c3e847d35a9a; Parser CI 48502452223 and Project Integrity 48502452217 queued. Competitor baseline correction: official GitHub latest-release API confirms sngrep v1.10.0 published 2026-11-25 (not 1.9.0); release adds negotiated codec column, F6 Media Inspector, --media-only RTP, RTPengine NG session display, HEP3 TCP and fixes malformed SIP/NFLOG cases. Docs updated. Latest branch head 7512593487199250c26e8989f6ba21bc0b6ab142; Parser CI 48502882862 and Project Integrity 48502882909 queued. State refresh to current branch HEAD c2e7d54357f37be05341fc5defac67dcd7105ec0: latest code includes the SIP lifecycle slice, SDP effective offer/answer interval and re-INVITE RTP boundary test, media-only unlinked RTP candidate flows and UI, KB v1.0.0 with 15 rules (7 active, 8 planned), and code mappings for invalid RSeq/unlinked RTP. Exact-head Parser CI 48503862152 and Project Integrity 48503861975 are queued. Previous Parser CI 3049c99 failed stale sdp_frame evidence field and an RTP marker/PT test fixture that lacked SDP answer; current code uses offer/answer frames, current fixture includes 200 OK answer; exact latest rerun pending. RTCP-RPT-001 moved from planned to active with synthetic regression: reporter_ssrc and report_target_ssrc remain separate, target SSRC is matched to RTP flow in the same effective SDP negotiation, reporter side/direction and jitter clock-rate conversion are explicit; absent target SSRC creates Info/low-confidence IMS_MEDIA_RTCP_REPORT_TARGET_NOT_OBSERVED, not packet-loss or audio-quality conclusion. Catalog is 15 rules / 8 active / 7 planned, all active synthetic-only. New SDP no-common-payload-type test requires active=false and no RTP confirmation. Latest branch HEAD eaf6749d09d0c10fa0cc9f826dc0cd5cce5f557c; Parser CI 48504480004 queued; Project Integrity 48504479985 success. Latest code vs docs heads reconciled: code head eaf6749d09d0c10fa0cc9f826dc0cd5cce5f557c; branch head 8999714648e88e9c2ddeb43e7ee4ab80ccde849b only changes session memo. Parser CI 48504480004: TShark oracle started, Python matrix queued; Project Integrity 48504479985 success on code head. KB catalog remains 15 rules, 8 active / 7 planned, all active synthetic-only. RTCP-RPT-001 now active with reporter/source SSRC evidence and a bounded low-confidence finding. Latest implementation/source and catalog head a5af00b0e3dfa3518e0d4a6bdbdfb48ba5defaca: Parser CI 48505952194 has all four Python versions passing 274 passed/2 skipped each and TShark 5.0.0 oracle successful; 10 MiB/100 MiB/paging/export/same-run A/B/high-cardinality benchmark remains in progress. Latest branch head 04527b43aa1d857bcfad712e60c60c52ac2a8c69; branch Parser CI 48506048924 queued; Project Integrity 48506048923 success. Knowledge catalog now 15 rules / 10 active / 5 planned (NET-ARP, NET-IP, UDP-TXN, TCP-OPEN, SDP-MEDIA remaining), all active rules synthetic_regression_only. RTP-SEQ-001 active conservative per-flow threshold (>=10 packets and >=3 gaps OR >=2 duplicates OR >=2 out-of-order candidates), Info/low-confidence only with capture-point caveats. SDP-MEDIA-001 activated: maps IMS_MEDIA_RTP_NOT_OBSERVED / IMS_MEDIA_ONE_DIRECTION_VISIBLE; only for active offer/answer contract and retains SDP/RTP frame evidence and capture/NAT/SBC/relay caveats. Current catalog 15 rules / 11 active / 4 planned, all synthetic-only. Latest source/test head 498517e3c1ba81494eb2d9e14d5a479c8b557840; branch fd7efdce9c20e2a3263901671046fd9f054df902. Source Parser CI 48506414674 and branch Parser CI 48506507709 are pending/in progress; branch Project Integrity 48506507739 is running. Benchmark 48505952194 on prior source a5af: 10 MiB early stages passed, 100 MiB full analysis running; SDP-MEDIA source requires a new exact-source benchmark. 2026-12-10 follow-up: inspected exact PR #23 head 8b32fa4; Parser CI failed on one root cause in all Python versions: IMS_MEDIA_RTP_NOT_OBSERVED and IMS_MEDIA_ONE_DIRECTION_VISIBLE were assigned to both SDP-MEDIA-001 and RTP-FLOW-001, and exact-code index's later insertion caused RTP-FLOW to overwrite SDP-MEDIA. Corrected catalog ownership (SDP-MEDIA owns active SDP contract visibility; RTP-FLOW owns only unlinked RTP candidate), added generic uniqueness regression test, synchronized docs/27 and docs/29. Catalog remains 15 rules / 11 active / 4 planned; 31 diagnostic codes now have unique owners. Fix commits: 90464b9 / 1db3913 / 40e2fe2 / 9976d4d. Previous head TShark 5.0.0 oracle and Project Integrity passed; Parser CI failed as above; new exact-head Actions and performance gates pending.",
     "last_merged_pr": {
       "number": 20,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/20",
