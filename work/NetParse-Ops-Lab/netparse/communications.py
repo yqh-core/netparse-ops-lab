@@ -101,6 +101,14 @@ def _looks_like_sip_start(data: bytes) -> bool:
     return len(parts) == 3 and parts[2] == b"SIP/2.0" and parts[0].isalpha()
 
 
+def _looks_like_sip_prefix(data: bytes) -> bool:
+    """Recognize a split SIP start-line prefix without trusting the TCP port."""
+    line = data.split(b"\n", 1)[0].strip(b"\r")
+    if len(line) < 4:
+        return False
+    return any(signature.startswith(line) or line.startswith(signature) for signature in _SIP_METHOD_PREFIXES)
+
+
 def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]], tcp_mode: str) -> dict[str, Any]:
     """Extract SIP from bounded, contiguous TCP runs; never expose stream bytes."""
     if tcp_mode != "full":
@@ -132,6 +140,7 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
         }
         has_sip_signature = any(
             _looks_like_sip_start(bytes(getattr(packet, "payload_bytes", b"") or b""))
+            or _looks_like_sip_prefix(bytes(getattr(packet, "payload_bytes", b"") or b""))
             for packet in tcp_packets
         )
         if 5061 in ports and not has_sip_signature:
