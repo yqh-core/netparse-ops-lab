@@ -68,7 +68,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             byte_offset += len(encoded) + newline_width
             continue
         if not line:
-            byte_offset += len(encoded) + 1
+            byte_offset += len(encoded) + newline_width
             continue
         if len(line) < 2 or line[1] != "=":
             diagnostics.append(f"line {line_number} does not use the SDP type=value form")
@@ -89,7 +89,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             else:
                 current["connection"] = conn
             offsets.append({"name": "SDP Connection", "value": conn["address"] if conn else value,
-                            "line": line_number, "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded)})
+                            "line": line_number, "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded) + newline_width})
         elif kind == "m":
             parts = value.split()
             if len(parts) < 4:
