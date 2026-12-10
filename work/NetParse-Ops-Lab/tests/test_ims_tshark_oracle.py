@@ -118,6 +118,68 @@ def test_oracle_sdp_projection_preserves_all_media_sections_in_order():
     assert _packet_value(packet, "sdp.connection_info.address_type") == "IP4"
 
 
+
+def test_oracle_projects_sip_start_lines_headers_and_sdp_line_values():
+    request = {
+        "application": {
+            "protocol": "SIP",
+            "message": {
+                "message_type": "request",
+                "start_line": "INVITE sip:service@example.invalid SIP/2.0",
+                "headers": {
+                    "via": [
+                        "SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-first",
+                        "SIP/2.0/TCP proxy.example.invalid;branch=z9hG4bK-second",
+                    ],
+                    "from": "<sip:caller@example.invalid>;tag=caller",
+                    "to": "<sip:service@example.invalid>",
+                    "call-id": "synthetic-call@example.invalid",
+                    "cseq": "1 INVITE",
+                },
+                "sdp": {
+                    "offsets": [
+                        {
+                            "name": "SDP Origin",
+                            "raw_line": "o=- 1 1 IN IP4 10.0.0.1",
+                        },
+                        {
+                            "name": "SDP Connection",
+                            "raw_line": "c=IN IP4 10.0.0.1",
+                        },
+                        {
+                            "name": "SDP Connection",
+                            "raw_line": "c=IN IP4 10.0.0.2",
+                        },
+                    ],
+                },
+            },
+        },
+    }
+    assert _packet_value(request, "sip.Request-Line") == "INVITE sip:service@example.invalid SIP/2.0"
+    assert _packet_value(request, "sip.Status-Line") is None
+    assert _packet_value(request, "sip.Via") == "SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-first"
+    assert _packet_value(request, "sip.From") == "<sip:caller@example.invalid>;tag=caller"
+    assert _packet_value(request, "sip.To") == "<sip:service@example.invalid>"
+    assert _packet_value(request, "sip.Call-ID") == "synthetic-call@example.invalid"
+    assert _packet_value(request, "sip.CSeq") == "1 INVITE"
+    assert _packet_value(request, "sdp.owner") == "- 1 1 IN IP4 10.0.0.1"
+    assert _packet_value(request, "sdp.connection_info") == "IN IP4 10.0.0.1"
+
+    response = {
+        "application": {
+            "protocol": "SIP",
+            "message": {
+                "message_type": "response",
+                "start_line": "SIP/2.0 200 OK",
+                "headers": {"cseq": "1 INVITE"},
+                "sdp": None,
+            },
+        },
+    }
+    assert _packet_value(response, "sip.Request-Line") is None
+    assert _packet_value(response, "sip.Status-Line") == "SIP/2.0 200 OK"
+
+
 def test_local_protocol_frame_projection_counts_unique_packets():
     report = {
         "packets": [
