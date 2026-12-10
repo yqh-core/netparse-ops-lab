@@ -60,7 +60,7 @@ jobs:
         env:
           MARIADB_ROOT_PASSWORD: d1b-ci-root-only
         run: |
-          mariadb --protocol tcp --host 127.0.0.1 --port 3306 --user root \
+          mariadb --skip-ssl --protocol tcp --host 127.0.0.1 --port 3306 --user root \
             --password="$MARIADB_ROOT_PASSWORD" \
             -e "CREATE DATABASE voipmonitor_d1b; CREATE USER 'd1b'@'%' IDENTIFIED BY '$VOIPMONITOR_DB_PASSWORD'; GRANT ALL PRIVILEGES ON voipmonitor_d1b.* TO 'd1b'@'%'; FLUSH PRIVILEGES;"
 
