@@ -166,3 +166,17 @@ PR #19 merged at `15bf2d5`. Offline PCAP EOF is distinct from observed FIN/RST, 
 
 
 Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project Integrity 47077318681 both passed. The accepted offline EOF slice does not close the remaining TCP lifecycle cleanup/soak work.
+
+
+## 有线调度通信运维（2026-12-10）
+
+**当前主线：** 已合并的 L0–L7 架构、协议矩阵和故障知识库规范，叠加正在验收的 IMS 多协议 POC。现有 v0.3.1 仍是 TCP Preview 基线，不代表 IMS 产品已发布。
+
+- [总体架构与端到端流程](docs/26_有线调度通信运维总体架构与端到端流程.md)
+- [风险诊断与故障知识库规范](docs/27_通信运维故障知识库与风险诊断规范.md)
+- [协议矩阵与验收计划](docs/28_有线调度协议分析矩阵与验收计划.md)
+- [IMS 解码 POC 与数据合同](docs/29_有线调度IMS解码POC与数据合同.md)
+- [协议精细分析与知识库执行计划](docs/30_有线调度协议精细分析与故障知识库执行计划.md)
+- [现场运维工作流与首批规则](docs/31_有线调度运维分析工作流与首批故障规则.md)
+
+当前开发分支 `feat/wired-dispatch-ims-poc-clean-2026-12-10` 正在完成 SLL2 采集接口来源元数据修复和精确 CI 验收。SIP/SDP/RTP/RTCP 与 SCTP/Diameter 仍属于开发中的 POC，不应视为 v0.3.1 已发布功能。原始现场 PCAP 不上传公共仓库；没有 RTCP RR/XR 不输出接收端质量结论。
