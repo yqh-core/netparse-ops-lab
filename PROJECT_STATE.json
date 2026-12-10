@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-10",
+  "last_updated": "2026-12-11",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "PR41_MERGED_D1B_SNGREP_RUNTIME_SLICE_IN_PROGRESS_D1A_FIELD_PARITY_BLOCKED",
+        "status": "D1B_SNGREP_RUNTIME_COMPLETE_VOIPMONITOR_RUNTIME_SUCCESS_PR43_OPEN_PENDING_TCP_BENCHMARK; D1A_FIELD_PARITY_BLOCKED; HOMER_HEP_OPEN; D1C_PRODUCTION_DECODER_NOT_SELECTED",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -121,7 +121,10 @@
           "docs/conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md",
           "docs/38_D1-B同语料工具对照执行计划与覆盖边界.md",
           "docs/conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md",
-          "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md"
+          "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md",
+          "docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md",
+          "docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md",
+          "docs/conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -200,16 +203,18 @@
           "note": "Verified directly from work/NetParse-Ops-Lab/netparse/knowledge/ims_rules_v1.json on 2026-12-10. Active means enabled in the POC rule directory, not field-confirmed or production-verified."
         },
         "mature_tool_snapshot": {
-          "as_of": "2026-12-10",
-          "tshark": "5.0.0 fixed synthetic oracle",
-          "sngrep": "1.10.0 (2026-11-25)",
-          "homer": "11.0.390 (2026-12-09)",
-          "voipmonitor_sniffer": "2026.11.0 (2026-11-06)",
+          "as_of": "2026-12-11",
+          "tshark": "5.0.0 fixed synthetic oracle; PR #43 exact-head run SUCCESS",
+          "sngrep": "1.10.0 (2026-11-25; offline runtime comparison merged and verified)",
+          "homer": "GitHub /releases/latest endpoint returned 11.0.367 (2026-10-20); 11.0.369/11.0.390 not re-verified as latest official stable release",
+          "voipmonitor_sniffer": "2026.11.0 (2026-11-06; offline CDR/RTP/RTCP synthetic runtime SUCCESS on PR #43)",
           "pcapplusplus": "v26.07 (2026-07-23)",
-          "sipp": "v3.8.0 (2026-10-13)",
+          "sipp": "v3.8.0 (2026-10-13; scenario generator only)",
           "production_engine": "NOT_SELECTED",
-          "runtime_status": "NOT_RUN_IN_CURRENT_EXECUTION_ENVIRONMENT",
-          "sngrep_runtime_status": "IMPLEMENTED_IN_CI_PENDING_EXACT_HEAD_RUN"
+          "runtime_status": "TShark synthetic oracle SUCCESS; sngrep offline runtime SUCCESS (main); VoIPmonitor offline runtime SUCCESS (PR #43 synthetic corpus); HOMER HEP runtime NOT_RUN",
+          "sngrep_runtime_status": "COMPLETE_MERGED_TO_MAIN",
+          "voipmonitor_runtime_status": "SUCCESS_ON_PR43_HEAD_2e3211e64eeb108ff3ae2fae9dcb2c4392c31894; synthetic-only; 4 CDR / 0 connected / 1 RTP stream / 1 RTCP nonzero",
+          "homer_runtime_status": "NOT_RUN; next comparison must use HEP ingest/query, not raw PCAP"
         },
         "merge_status": {
           "pr_number": 30,
@@ -328,13 +333,13 @@
       "kind_count": 256,
       "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
     },
-    "product_strategy_status": "TCP/PCAP remains the shared foundation. Wired-dispatch IMS POC and PR #39 deterministic scenario corpus are merged to main 4191a64e60080a24ce91f3b46ff528733b4ea7a5; latest Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and TCP 10 MiB benchmark all passed. These are synthetic regression gates only. D1-A field parity, D1-B same-corpus runtime tool comparison, D1-C final adapter/legal/deployment decision, field-confirmed KB and production acceptance remain open. Current detailed plan: docs/37_有线调度IMS端到端分析实施计划与架构更新.md."
+    "product_strategy_status": "TCP/PCAP shared foundation and wired-dispatch IMS POC are merged to main. sngrep 1.10.0 offline runtime comparison complete. PR #43 latest head 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894: Python 3.10–3.13, Project Integrity, TShark 5.0.0 synthetic oracle and VoIPmonitor 2026.11.0 runtime SUCCESS; TCP 10 MiB benchmark run 48589677432 remained IN_PROGRESS at latest readback. PR #43 OPEN. HOMER HEP runtime and authorized D1-A field parity remain open; D1-C production decoder NOT_SELECTED. Current plan docs/39."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D1 · authorized field evidence parity, mature-tool same-corpus runtime comparison and Decoder Adapter decision",
+    "current_milestone": "DISPATCH-IMS-D1 · complete mature-tool evidence, authorized field parity and Decoder Adapter decision",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #39 code/corpus merged at 4191a64e60080a24ce91f3b46ff528733b4ea7a5; PR #40 architecture baseline merged at 03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a; PR #41 D1-B role-correct comparison plan merged at 657f899196e050aec06188489f7f6c8f533f3cf1. PR #41 main Project Integrity run 48582135499 passed. New D1-B sngrep 1.10.0 runtime comparison slice is implemented in branch feat/d1b-sngrep-runtime-evidence-2026-12-10 and awaits exact-head CI; it pins upstream commit 3b5a62b27b1851784a9bd8d358828164f46d1793, builds ephemerally and records -I/-T offline evidence without adding the binary/source to the product. D1-A remains blocked pending authorized sanitized IMS field PCAP; VoIPmonitor/HOMER runtime comparisons remain open; production decoder NOT_SELECTED. PR #42 opened: https://github.com/yqh-core/netparse-ops-lab/pull/42 (initial head 85a3cbc61295e38a62ad3ef4fcb3c5ef66fb6e40); exact-head Parser CI, Project Integrity and D1-B sngrep runtime workflow are pending. Do not mark runtime comparison passed until all required checks complete.",
-    "next_action": "P0: verify the exact-head D1-B sngrep runtime workflow and Parser CI on the current feature PR. If it passes, archive the sngrep evidence summary and proceed to VoIPmonitor only when the Sniffer binary and license/DB boundary can be verified in an isolated environment; HOMER should be tested via HEP ingest/query rather than raw PCAP. Next add a SIP/TCP deterministic scenario into the shared D1-B manifest (existing parser tests already exercise TCP segmentation, stream gaps and duplicate retransmission); add SCTP/Diameter and capture-point boundaries as separate cases. D1-A still requires authorized sanitized field PCAP. Keep production decoder NOT_SELECTED until the adapter license/distribution/platform/privacy/resource/timeout/cancellation/fallback gates pass. Preserve communications.py facade and extract one lifecycle responsibility per PR.",
+    "current_work_package_status": "Main baseline 0bc1495e3231c937ce4a949bf676bbc5b62350b0. sngrep 1.10.0 offline runtime comparison completed and merged. PR #43 open at exact head 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894: Parser CI Python 3.10–3.13 SUCCESS, Project Integrity SUCCESS, TShark 5.0.0 synthetic oracle SUCCESS, VoIPmonitor Sniffer 2026.11.0 offline CDR/RTP/RTCP runtime SUCCESS; TCP 10 MiB benchmark IN_PROGRESS at last readback. Do not merge until all required exact-head checks finish and pass. D1-A authorized sanitized field-PCAP parity BLOCKED; HOMER HEP ingest/query runtime OPEN; D1-C production decoder NOT_SELECTED.",
+    "next_action": "P0: finish PR #43 exact-head 10 MiB TCP benchmark and re-read every required check. Merge with expected_head_sha only if all required checks pass; then verify main post-merge Parser CI/Project Integrity. Next, create a connected-call media synthetic scenario and run HOMER HEP ingest/query using HEP input. D1-A remains blocked until authorized sanitized IMS field PCAP is available; D1-C remains NOT_SELECTED until license/distribution/platform/privacy/resource/timeout/cancellation/cleanup/fallback gates pass. Then expand SIP/TCP framing, SCTP/Diameter, VLAN/SLL2 and CaptureObservation corpora; preserve communications.py facade and extract one lifecycle responsibility per PR. Use docs/39 as the current execution baseline.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -482,7 +487,8 @@
           "No field-confirmed knowledge claims from synthetic tests",
           "No raw sensitive PCAP, credentials, phone numbers, cleartext SNMP communities or audio in public repo/CI"
         ],
-        "current_session_result": "PR #39 deterministic corpus merged at 4191a64e60080a24ce91f3b46ff528733b4ea7a5; current CI gates all success. D1-A authorized field parity still blocked pending authorized sanitized input; D1-B source audit complete but runtime same-corpus comparison open; D1-C proposed; engine NOT_SELECTED. Next: run role-correct comparisons on the PR #39 deterministic corpus, then D1-A when field input is available. Architecture/handoff: docs/37_有线调度IMS端到端分析实施计划与架构更新.md; docs/conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md."
+        "current_session_result": "2026-12-11: sngrep 1.10.0 offline runtime comparison complete and merged. PR #43 head 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894 has Parser CI Python 3.10–3.13 SUCCESS, Project Integrity SUCCESS, TShark 5.0.0 synthetic oracle SUCCESS and VoIPmonitor 2026.11.0 offline CDR/RTP/RTCP runtime SUCCESS. The 10 MiB TCP benchmark remained IN_PROGRESS at last readback; PR #43 remains OPEN. VoIPmonitor sample: 4 CDR rows, 0 connected calls, 1 RTP stream, 1 RTCP nonzero row; synthetic-only and no connected-duration proof. HOMER HEP runtime OPEN; D1-A field parity BLOCKED pending authorized sanitized IMS capture; D1-C production decoder NOT_SELECTED. Current plan docs/39 and handoff docs/conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md. Latest PR head docs sync commit 2e3211e updated state and D1-B record; its required Python/oracle/runtime checks are green, TCP 10 MiB benchmark run 48589677432 remains running.",
+        "next_action": "Complete PR #43 exact-head required checks and merge only with expected_head_sha; then build a connected-call media synthetic scenario and execute HOMER HEP ingest/query. Continue D1-A only with authorized sanitized field capture; keep production decoder NOT_SELECTED until D1-C gates pass."
       }
     ],
     "milestone_status": {
@@ -1653,7 +1659,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: PR #41 merged at 657f899; main Project Integrity 48582135499 SUCCESS. Current branch feat/d1b-sngrep-runtime-evidence-2026-12-10 adds sngrep v1.10.0 pinned-source runtime comparison in GitHub Actions. Existing main tests already include SIP/TCP framing/reassembly/gap/retransmission and SCTP/Diameter fragment/TSN cases; missing cross-tool corpus coverage remains. D1-A blocked pending authorized sanitized capture; VoIPmonitor/HOMER comparisons and D1-C remain open. PR #42 open on feat/d1b-sngrep-runtime-evidence-2026-12-10 (initial head 85a3cbc61295e38a62ad3ef4fcb3c5ef66fb6e40); exact-head Parser CI, Project Integrity and sngrep runtime workflow pending.",
+    "last_session_scope": "2026-12-11: Main baseline 0bc1495. Added docs/39 productization baseline and 2026-12-11 market/tool evidence refresh. sngrep runtime complete; PR #43 current head 2d51fd4 has Python matrix, Project Integrity, TShark synthetic oracle and VoIPmonitor runtime SUCCESS; TCP mode 10 MiB benchmark in progress at last readback. D1-A blocked, HOMER HEP runtime open, D1-C not selected. Session memo: docs/conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md. PR #43 subsequently added docs(state) commit 2e3211e; latest run IDs: Parser/TCP benchmark 48589677432, Project Integrity 48589677171, VoIPmonitor runtime 48589676976. Benchmark still IN_PROGRESS.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1693,7 +1699,7 @@
       "final_head": "ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9",
       "status": "FIRST_SLICE_ACCEPTED_MERGED / TCP_LIFECYCLE_01_REMAINS_IN_PROGRESS"
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md",
+    "latest_session_memo": "docs/conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md",
     "merged_pr30": {
       "number": 30,
       "status": "MERGED",
@@ -1717,6 +1723,21 @@
       "branch": "docs/dispatch-plan-refresh-2026-12-10",
       "base_main": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
       "purpose": "Refresh the PR #39-based wired-dispatch lifecycle analysis architecture, protocol-stage troubleshooting plan, risk/KB model, bilingual entry points and dated handoff."
+    },
+    "current_pr43": {
+      "number": 43,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/43",
+      "branch": "feat/d1b-voipmonitor-runtime-evidence-2026-12-10",
+      "status": "OPEN_NOT_MERGED",
+      "exact_head": "2e3211e64eeb108ff3ae2fae9dcb2c4392c31894",
+      "parser_ci_run": 48589677432,
+      "project_integrity_run": 48589677171,
+      "voipmonitor_runtime_run": 48589676976,
+      "python_matrix": "3.10/3.11/3.12/3.13 SUCCESS",
+      "tShark_oracle": "SUCCESS",
+      "voipmonitor_runtime": "SUCCESS: 4 CDR, 0 connected, 1 RTP stream, 1 RTCP nonzero row; synthetic-only",
+      "tcp_mode_benchmark": "IN_PROGRESS run 48589677432 at latest readback; no merge until complete",
+      "acceptance_boundary": "No field-PCAP parity, no connected-duration validation, no production decoder selection."
     }
   },
   "known_risks": [
@@ -1786,7 +1807,7 @@
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained."
   },
   "ci_status": {
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-11",
     "before": {
       "runs": 82,
       "failed": 82,
@@ -1860,6 +1881,16 @@
       "main_push_parser_conclusion": "success",
       "docs_state_integrity_run_id": 47078188404,
       "docs_state_integrity_status": "queued"
+    },
+    "pr43_exact_head": {
+      "head": "2e3211e64eeb108ff3ae2fae9dcb2c4392c31894",
+      "parser_ci_run": 48589677432,
+      "project_integrity_run": 48589677171,
+      "voipmonitor_runtime_run": 48589676976,
+      "parser_matrix": "Python 3.10–3.13 SUCCESS",
+      "tShark_oracle": "SUCCESS",
+      "voipmonitor_runtime": "SUCCESS",
+      "tcp_mode_benchmark": "IN_PROGRESS"
     }
   },
   "open_items": [
@@ -1897,9 +1928,9 @@
       "id": "DISPATCH-IMS-D1",
       "title": "Authorized field-PCAP / mature-tool parity and decoder adapter ADR",
       "priority": "P0",
-      "status": "OPEN — D1-A field parity BLOCKED / D1-B sngrep slice implemented pending CI, VoIPmonitor/HOMER runtime still open / D1-C ADR proposed",
+      "status": "OPEN — PR #43 exact-head checks mostly green; TCP 10 MiB benchmark IN_PROGRESS / D1-A field parity BLOCKED / HOMER HEP runtime OPEN / D1-C NOT_SELECTED",
       "acceptance": "docs/35_有线调度通信运维全局复核与项目执行基线.md; docs/33_有线调度IMS合并后基线与D1执行计划.md",
-      "detail": "PR #41 plan merged at 657f899. First D1-B runtime slice pins sngrep v1.10.0 at commit 3b5a62b27b1851784a9bd8d358828164f46d1793 and builds it ephemerally in GitHub Actions against the PR #39 corpus. Exact-head result pending. D1-A still requires authorized sanitized IMS field PCAP; other tool roles and adapter ADR remain open."
+      "detail": "sngrep 1.10.0 runtime comparison complete and merged. PR #43 head 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894: Python 3.10–3.13, Project Integrity, TShark 5.0.0 synthetic oracle and VoIPmonitor 2026.11.0 offline runtime SUCCESS; TCP 10 MiB benchmark still in progress at last readback. VoIPmonitor synthetic corpus produced 4 CDR, 0 connected, 1 RTP stream, 1 RTCP nonzero row and does not validate connected-duration semantics. HOMER HEP ingest/query still open. D1-A requires an authorized sanitized complete IMS field capture; never upload original credentials-bearing PCAP. D1-C production decoder remains NOT_SELECTED until license/distribution/platform/privacy/resource/timeout/cancellation/cleanup/fallback gates pass. Current execution baseline docs/39. Latest current HEAD is 2e3211e (docs-only sync); TCP benchmark run 48589677432 has not yet completed."
     },
     {
       "id": "DISPATCH-D1-TOOL-SEMANTICS",

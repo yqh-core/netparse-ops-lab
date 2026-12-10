@@ -13,18 +13,26 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-10）
+## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** PR #39 的 IMS POC 和确定性 SIP/媒体语料已合并（代码基线 `4191a64e60080a24ce91f3b46ff528733b4ea7a5`）；PR #40 架构/状态同步已合并（main 文档提交 `03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a`）。当前不是生产发布。
+**产品基线：v0.3.1 本地 Preview；当前唯一主工作包：DISPATCH-IMS-D1。** 产品化收敛与下一步执行顺序见 [docs/39](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，以 PROJECT_STATE.json 和 GitHub 实时 PR/Actions 为准。
 
-- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码模块；DispatchCall 分析 POC；分阶段知识库与风险模型；双语 UI 基础。
-- **PR #39 语料边界：** 五组 REGISTER/401、180/183/PRACK、CANCEL/487、fork、音视频 SDP、双向 RTP、RTCP SR/RR 样例均为合成测试，生成器固定 Ethernet + IPv4 + UDP/5060；不覆盖 SIP/TCP、TCP framing、SCTP/Diameter、VLAN/SLL2 或多观察点。
-- **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset 对拍仍 BLOCKED。
-- **D1-B：** 市场/源码/版本/工具角色研究已记录；首个 sngrep 1.10.0 离线对照已加入 GitHub Actions，固定上游 commit 并使用 PR #39 合成语料，当前等待精确 head 运行结果。VoIPmonitor/HOMER 的实际运行对照仍未完成；本地执行容器未安装比较工具。
-- **D1-C：** Decoder Adapter ADR 仍待证据和许可/部署/隐私/性能门禁；生产 decoder 仍 NOT_SELECTED。
-- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 全部 synthetic_regression_only，field-confirmed=0、production-verified=0。
-- **隐私：** 原始现场 PCAP 含 SIP Digest 与明文 SNMP community；不得提交公开 GitHub、CI artifact、普通日志或外部 SaaS。
-- **下一步：** 按 [D1-B 同语料工具对照与协议覆盖计划](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md) 在合法隔离环境执行真实工具对照，再补 SIP/TCP、SCTP/Diameter 和 CaptureObservation 语料。
+- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 解码 POC；DispatchCall 分析基础；分阶段知识库与风险模型；双语 UI。
+- **成熟工具对照：** sngrep 1.10.0 离线 SIP ladder/Dialog 比较已完成并进入主线；PR #43 中 VoIPmonitor 2026.11.0 离线 CDR/RTP/RTCP workflow 成功；TShark 5.0.0 synthetic oracle 成功。
+- **PR #43 当前状态：** 最新修正 HEAD 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894；Python 3.10–3.13、Project Integrity、TShark oracle、VoIPmonitor runtime 已通过；10 MiB TCP benchmark run 48589677432 在最后回读时仍运行。PR 保持 OPEN，不能声称已合并。
+- **VoIPmonitor 证据边界：** 37-frame synthetic corpus 有 4 CDR、0 connected calls、1 RTP stream、1 RTCP nonzero row；未覆盖 connected-duration 语义，也不是现场 parity。
+- **HOMER：** 尚未完成 HEP ingest/query runtime 对照；HOMER 按 HEP 观测平台测试，不作为 raw PCAP parser。
+- **D1-A：** 授权脱敏现场 IMS PCAP 的 protocol/frame/field/value/offset parity 仍 BLOCKED。
+- **D1-C：** Decoder Adapter 仍 PROPOSED，生产 decoder NOT_SELECTED。
+- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic_regression_only，field-confirmed=0、production-verified=0。
+- **隐私：** 含 SIP Digest、SNMP community 等材料的原始现场抓包不得进入公开仓库、CI artifact、普通日志或外部 SaaS。
+
+## 有线调度端到端执行入口
+
+- [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
+- [2026-12-11 市场/工具/运维证据更新](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
+- [D1-B 同语料工具对照计划](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
+- [会话交接纪要](docs/conversations/2026-12-11_有线调度通信运维全局复核与PR43执行记录.md)
 
 ## 历史研究与架构资料
 
