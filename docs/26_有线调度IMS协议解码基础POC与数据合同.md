@@ -243,3 +243,20 @@ python tools\ims_tshark_oracle.py C:\captures\authorized-redacted.pcap --expecte
 ## 8. 帧号与前端定位合同（2026-12-10）
 
 通信分析输出的 frame / frame_indices / request_frames / answer_frames 使用 PCAP/Wireshark 的 1-based 帧号。前端显示的 #N 直接使用该值，定位 packet array 时以 N-1 作为数组下标。SIP/UDP、SIP/TCP、SDP、RTP/RTCP、SCTP/Diameter 的所有证据引用必须一致；不得把某一协议输出改为 zero-based，否则第 1 帧无法通过当前 UI 按钮跳转。回归测试应明确验证这个合同。
+
+
+## 9. 当前实现边界与下一工作包（2026-12-10）
+
+代码审查确认：SIP/UDP、bounded SIP/TCP framing、基本事务分组、REGISTER/Dialog/Call-ID 分组、SDP m-line 基础解析、RTP/RTCP 候选与部分映射、classic SCTP DATA TSN 重组及 Diameter 基础 framing 已有代码切片；这些仍不等于完整 IMS 状态机或生产验收。
+
+优先缺口：
+- REGISTER 的 401/407 challenge、认证重试、最终成功/失败、refresh/Expires 与注销要按时序和 transaction 关联，不能仅靠组级布尔值。
+- 100/180/183 是不同阶段事件；183 可含 SDP/early media；仅可靠临时响应按 100rel/RSeq/RAck 与 PRACK 配对；PRACK 自身也有 transaction response。
+- Dialog 要保留 local/remote tag 角色、方向、fork；Call-ID group 不是业务 group，跨 Call-ID 只能按可验证业务/拓扑标识关联。
+- SDP 每次 offer/answer 和 re-INVITE/UPDATE 必须生成时效区间；RTP 只能映射到报文时间点当时有效的 SDP revision 和独立 m-line/MID，不能一律选最新 revision。
+- RTCP RR block 要明确 reporter SSRC、reported source SSRC、媒体方向和单位；无 RR/XR 不输出接收端丢包率/抖动/MOS。
+- 数据库式知识规则库尚未实现，当前 findings 仍是代码中的初步规则集合。
+
+### 证据帧号合同
+所有对外 `frame` / `frame_indices` / `request_frames` / `answer_frames` 使用 Wireshark/PCAP 的 1-based frame number。界面 packet array 访问使用 frame_number - 1。当前 UI 的 `communicationFrameButtons` 会忽略小于 1 的帧号，`jumpToCommunicationFrame` 以 N-1 定位数组；所有协议必须保持一致。
+

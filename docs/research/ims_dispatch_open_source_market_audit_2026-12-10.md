@@ -201,3 +201,18 @@
 ### 本仓库新增对拍脚本
 
 work/NetParse-Ops-Lab/tools/ims_tshark_oracle.py 可在已授权的 Windows/Linux 分析机上，对固定版本 TShark 进行协议计数与选定非身份字段比较。默认版本 5.0.0；4.6.10 通过 --expected-version 参数兼容抽测。该脚本不替代完整 Wireshark dissector parity，也不把原始 capture、Call-ID、号码或认证头写入差异 summary。
+
+
+## 12. 2026-12-10 最终工具/标准语义交叉核验
+
+本次将开源项目能力对照从“功能清单”进一步落到其数据/状态模型：
+
+- Wireshark 5.0.0 正式发布于 2026-12-02；VoIP Calls 窗口通过 signaling 检测通话，并列出关联 RTP streams。它适合作为 SIP 呼叫发现、RTP 关联及逐帧解码对照，不是根因判断器。官方新闻与用户手册：<https://www.wireshark.org/news/20261202.html>、<https://www.wireshark.org/docs/wsug_html_chunked/ChTelVoipCalls>。
+- sngrep 1.9.0 于 2026-10-05 发布；更新含 recently finished calls 的 RTP matching、Call-ID filter、IPv6 fragment reassembly state guard、非标准 SIP method、Call State filter。借鉴 Call List/Ladder/过滤交互，不应把它当作 RTP 质量分析器。<https://github.com/irontec/sngrep/releases>。
+- HOMER 11 Storage Layout 将 SIP 消息按 call / registration / default 分类，且 SIP response（例如 200 OK、180 Ringing）按 CSeq 中 method 路由；RTP、RTCP JSON、RTCP binary、DNS 和日志分开存储。这是一个重要架构证据：响应类别必须结合 CSeq method；业务记录与媒体流分别建模，再用可验证关联键关联。<https://github.com/sipcapture/homer/blob/homer11/docs/STORAGE_LAYOUT.md>。
+- VoIPmonitor Sniffer 2026.11.0（2026-11-06）更新包括 RTCP JSON 质量统计、cumulative lost、extended highest sequence 与 reporter SSRC 输出，并提供基于 RTCP-JSON loss 的可选 MOS-LQ 计算配置。借鉴其指标口径但不默认生成 MOS；本产品仍须将 severity/confidence 和 capture-point limitation 一并展示。<https://www.voipmonitor.org/changelog-sniffer>。
+- RFC 3262 指明可靠 provisional response 使用 RSeq，PRACK 使用 RAck；PRACK 自身是具有独立响应的正常 SIP request。不能把每个 180/183 都当成必须 PRACK。<https://www.rfc-editor.org/rfc/rfc3262>。
+- RFC 3264 定义 SDP offer/answer 及 m-line；port 0 用于拒绝/移除 media stream，不能简单解释为 UDP 端口不可达。<https://www.rfc-editor.org/rfc/rfc3264>。
+- RFC 9260 定义 SCTP DATA TSN、B/E fragment flags；接收端必须按这些标志重组 user message。I-DATA interleaving 需按相应扩展独立处理，不能误用 classic DATA parser。<https://www.rfc-editor.org/rfc/rfc9260>。
+
+参考入口：Wireshark <https://www.wireshark.org/news/20261202.html>；sngrep <https://github.com/irontec/sngrep/releases>；HOMER <https://sipcapture.github.io/homer/>；VoIPmonitor <https://www.voipmonitor.org/changelog-sniffer>；RFCs 3262/3264/9260。
