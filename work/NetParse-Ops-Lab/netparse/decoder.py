@@ -91,11 +91,81 @@ def _decode_link(data: bytes, link_type: int, out: ParsedPacket):
         if link_type==229 or version==6: return 0x86DD,0
         return None,None
     if link_type == DLT_LINUX_SLL:
-        if len(data)<16: return None,None
-        pkttype,hatype,halen,addr,proto=struct.unpack("!HHH8sH",data[:16])
+        if len(data) < 16:
+            diag(
+                out.diagnostics, "error", "SLL_HEADER_TRUNCATED",
+                "Linux cooked capture v1 header truncated",
+                f"Only {len(data)} bytes available; need 16.",
+                "Check snaplen and capture integrity before interpreting this frame.",
+                category="format", confidence="high",
+                standard="Linux cooked capture v1 (DLT_LINUX_SLL)",
+            )
+            return None, None
+
+        packet_type, hardware_type, address_length, address, proto = struct.unpack(
+            "!HHH8sH", data[:16]
+        )
+        hardware_type_names = {1: "ARPHRD_ETHER", 772: "ARPHRD_LOOPBACK"}
+        packet_type_names = {
+            0: "host", 1: "broadcast", 2: "multicast",
+            3: "otherhost", 4: "outgoing",
+        }
+        hardware_type_name = hardware_type_names.get(hardware_type)
+        packet_type_name = packet_type_names.get(packet_type)
+        address_bytes = address[:min(address_length, len(address))]
+        link_address = (
+            _mac(address_bytes)
+            if hardware_type == 1 and address_length == 6 else None
+        )
+
         out.protocol_stack.append("Linux cooked capture (SLL)")
-        add_field(out.fields,"SLL Protocol","Linux SLL",0,14,16,data[14:16],f"0x{proto:04X}",spec="Linux cooked capture v1")
-        return proto,16
+        out.link_metadata = {
+            "sll": {
+                "protocol": proto,
+                "packet_type": packet_type,
+                "packet_type_name": packet_type_name,
+                "hardware_type": hardware_type,
+                "hardware_type_name": hardware_type_name,
+                "address_length": address_length,
+                "address_hex": hx(address_bytes),
+                "link_address": link_address,
+            }
+        }
+        add_field(
+            out.fields, "SLL Packet Type", "Linux SLL", 0, 0, 16, data[:2],
+            packet_type, description=packet_type_name or "Unrecognized packet type",
+            spec="Linux cooked capture v1",
+        )
+        add_field(
+            out.fields, "SLL Hardware Type", "Linux SLL", 0, 2, 16, data[2:4],
+            hardware_type,
+            description=hardware_type_name or "Unrecognized ARPHRD value",
+            spec="Linux cooked capture v1",
+        )
+        add_field(
+            out.fields, "SLL Address Length", "Linux SLL", 0, 4, 16, data[4:6],
+            address_length, unit="bytes", spec="Linux cooked capture v1",
+        )
+        add_field(
+            out.fields, "SLL Address", "Linux SLL", 0, 6, 64, data[6:14],
+            link_address if link_address else hx(address_bytes),
+            description="Link-layer address bytes; interpret using ARPHRD and address length",
+            spec="Linux cooked capture v1",
+        )
+        add_field(
+            out.fields, "SLL Protocol", "Linux SLL", 0, 14, 16, data[14:16],
+            f"0x{proto:04X}", spec="Linux cooked capture v1",
+        )
+        if address_length > len(address):
+            diag(
+                out.diagnostics, "warning", "SLL_ADDRESS_LENGTH_EXCEEDS_FIELD",
+                "SLL address length exceeds available header address bytes",
+                f"Header declares {address_length} address bytes; SLL carries at most {len(address)}.",
+                "Use the raw address bytes only; do not infer a complete link-layer address.",
+                category="format", confidence="high",
+                standard="Linux cooked capture v1 (DLT_LINUX_SLL)",
+            )
+        return proto, 16
     if link_type == DLT_LINUX_SLL2:
         if len(data) < 20:
             diag(
