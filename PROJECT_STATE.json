@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "POC_SYNTHETIC_ORACLE_GREEN_SOURCE_HEAD; DOCS_SYNC_HEAD_CI_RUNNING; FIELD_PARITY_AND_100M_GATES_OPEN",
+        "status": "POC_SYNTHETIC_ORACLE_GREEN; TCP_SCALE_GATES_GREEN_ON_SOURCE_HEAD; FIELD_PARITY_AND_PRODUCT_GATES_OPEN",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "PR #23 remains OPEN/UNMERGED. Source HEAD 60dace9 passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and 10 MiB benchmark. Documentation sync moved current branch head to 7f74489; Parser CI 48517804987 and Project Integrity 48517805250 are running. 100 MiB/paging/export/A-B and authorized sanitized field-PCAP parity remain open. No production readiness claim.",
+        "implementation_gate": "Source HEAD 60dace passed full TCP scale benchmark job, including 100 MiB, paging/export, same-run A/B and high-cardinality intervals. Current docs head revalidates exact-head CI. IMS synthetic oracle is not field PCAP parity; production remains open.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -265,8 +265,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 稳定化、现场对拍与协议生命周期深化",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 OPEN / UNMERGED. Source HEAD 60dace9ba600b2b44981da0f3580fee23f5e27e7 passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and the 10 MiB TCP mode benchmark. Architecture/plan/session/state documents have been synchronized. Latest verified branch HEAD before this state reconciliation was d421bed818d04cb0c6e8be302d3476e372c45d73; Parser CI run 48517898689 and Project Integrity run 48517898695 were queued. The present state commit will advance HEAD again; always read the live PR ref and checks before continuing. 100 MiB/paging/export/same-run A-B and authorized field-PCAP parity remain open.",
-    "next_action": "On the next execution, fetch PR #23 and the feature branch ref first; then inspect exact-head Parser CI and Project Integrity for the new state-sync commit (do not reuse runs 48517898689/48517898695 because this update advances HEAD). Once current-head checks are green, complete 100 MiB, paging/export, same-run A/B and report-byte attribution; then perform authorized sanitized field parity and sngrep v1.10.0/HOMER 11/VoIPmonitor 2026.11.0 semantic comparison. Continue SIP delayed-offer/PRACK, UPDATE/re-INVITE/Hold/Resume/491/fork/timer edge cases, SDP time-scoped revisions, RTP/RTCP reporter-target/XR and SCTP Association/I-DATA; gradually split communications.py after schema/behavior tests freeze. PR #23 stays unmerged until gates pass.",
+    "current_work_package_status": "PR #23 OPEN / UNMERGED. Source code HEAD 60dace9ba600b2b44981da0f3580fee23f5e27e7 passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and every step in the TCP benchmark job: 10 MiB, 100 MiB on-demand, 100 MiB paging/export, same-run 100 MiB base-vs-PR A/B, adversarial and high-cardinality intervals. The 100 MiB A/B showed RSS -2.2373%, elapsed +2.1448% (within 15%), report bytes +676 with unexplained delta 0 and core parity true. Documentation tip cc907fac58012c0f1d4e4bd48a5facffe84de3e7 is being revalidated: Python matrix passed, Project Integrity passed, TShark and benchmark jobs still running at readback. Authorized field-PCAP parity, market-tool semantic parity and production acceptance remain open.",
+    "next_action": "Poll current/new exact-head Parser CI and Project Integrity after the docs correction commit. The source code head 60dace has already passed the full TCP scale job including 100 MiB, paging/export, same-run A/B and high-cardinality intervals; do not repeat or mislabel that as missing. Remaining P0 evidence is authorized sanitized field-PCAP TShark field/frame/offset parity and independent sngrep v1.10.0/HOMER 11/VoIPmonitor 2026.11.0 semantic comparison. Then deepen SIP delayed-offer/PRACK Offer-Answer, UPDATE/re-INVITE/Hold/Resume/491/fork/timers, SDP effective revision, RTP/RTCP reporter-target/XR, and SCTP Association/I-DATA; modularize communications.py after behavior/schema tests freeze. Keep PR unmerged until field and product gates are satisfied.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -388,10 +388,10 @@
       {
         "id": "DISPATCH-IMS-02",
         "title": "Compare mature SIP/media/Diameter decoders and freeze the smallest production adapter/data-contract POC",
-        "status": "DOCS_SYNC_COMMITTED_CI_RUNNING; 100M_AND_FIELD_PARITY_OPEN",
+        "status": "SOURCE_HEAD_FULL_TCP_SCALE_GATES_GREEN; CURRENT_DOCS_HEAD_CI_REVALIDATION_IN_PROGRESS; FIELD_PARITY_OPEN",
         "priority": "P0",
         "acceptance_reference": "docs/27_有线调度协议精细分析与故障知识库实施计划.md; docs/26_有线调度IMS协议解码基础POC与数据合同.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; PR #23 exact-head Actions",
-        "current_session_result": "2026-12-10 live PR readback: source HEAD 60dace9 passed Python 3.10–3.13, TShark 5.0.0 synthetic oracle, Project Integrity and 10 MiB TCP benchmark. Architecture/plan/session documentation then synced; current branch HEAD 7f74489 with Parser CI 48517804987 and Project Integrity 48517805250 in progress at state sync. PR remains open/unmerged. docs/27 §18 and dated session memo record the updated architecture and next gates."
+        "current_session_result": "Source code HEAD 60dace passed Python matrix, TShark 5.0.0 synthetic oracle, Project Integrity and all TCP benchmark steps including 100 MiB, paging/export, same-run A/B, adversarial and high-cardinality intervals. 100 MiB A/B RSS -2.2373%, elapsed +2.1448%, report +676 B exactly explained. Current docs head cc907 has Python matrix and Project Integrity passed; TShark/benchmark still running. Field PCAP parity, mature tool semantics and production gates remain open."
       }
     ],
     "milestone_status": {
@@ -1274,14 +1274,42 @@
         "tshark": "Wireshark/TShark 5.0.0 synthetic IMS oracle success",
         "project_integrity_run": "48514238185",
         "project_integrity": "success",
-        "tcp_mode_benchmark": "10 MiB success"
+        "tcp_mode_benchmark": "all steps success: 10MiB full/diagnostics, 10MiB inline/on-demand, 100MiB on-demand, 100MiB paging/export, 100MiB same-run A/B, adversarial intervals and high-cardinality intervals",
+        "benchmark_metrics": {
+          "capture_bytes": 104857572,
+          "packet_count": 82578,
+          "session_count": 66,
+          "capture_sha256": "f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0",
+          "full_on_demand_elapsed_seconds": 30.294376,
+          "full_on_demand_peak_rss_bytes": 836816896,
+          "paging_analysis_elapsed_seconds": 32.721668,
+          "page_size": 200,
+          "page_query_median_ms": 8.102,
+          "full_export_elapsed_seconds": 2.707496,
+          "ab_baseline_peak_rss_bytes": 855797760,
+          "ab_pr_peak_rss_bytes": 836651008,
+          "ab_peak_rss_reduction_ratio": 0.022373,
+          "ab_baseline_elapsed_seconds": 29.592744,
+          "ab_pr_elapsed_seconds": 30.227457,
+          "ab_elapsed_increase_ratio": 0.021448,
+          "report_delta_bytes": 676,
+          "expected_additive_report_delta_bytes": 676,
+          "unexplained_report_delta_bytes": 0,
+          "all_core_parity": true,
+          "rss_gate": true,
+          "elapsed_within_15_percent": true,
+          "interval_and_high_cardinality_steps": "success"
+        }
       },
-      "latest_branch_head": "d421bed818d04cb0c6e8be302d3476e372c45d73",
+      "latest_branch_head": "cc907fac58012c0f1d4e4bd48a5facffe84de3e7",
       "latest_branch_checks": {
-        "parser_ci_run": "48517898689",
-        "project_integrity_run": "48517898695",
-        "status": "QUEUED at state reconciliation",
-        "note": "This PROJECT_STATE update advances PR HEAD again and triggers new checks; fetch the live branch ref and exact-SHA checks before the next action."
+        "parser_ci_run": "48517984475",
+        "project_integrity_run": "48517984626",
+        "python_matrix": "Python 3.10–3.13 completed success",
+        "project_integrity": "success",
+        "tshark_oracle": "in_progress",
+        "tcp_benchmark_job": "in_progress",
+        "status": "in progress at readback; a new docs correction commit will trigger another exact-head run"
       },
       "not_yet_accepted": [
         "100 MiB exact-head benchmark",
@@ -1649,8 +1677,8 @@
     {
       "id": "DISPATCH-D1-CI",
       "title": "PR #23 exact-head validation",
-      "status": "DOCS_SYNC_HEAD_7F74489_CI_IN_PROGRESS",
-      "detail": "Source head 60dace9 exact-head Parser CI 48514238267 passed Python 3.10–3.13 and TShark 5.0.0 synthetic IMS oracle; Project Integrity 48514238185 passed; 10 MiB TCP benchmark passed. Documentation sync produced current branch head 7f74489; Parser CI 48517804987 and Project Integrity 48517805250 are in progress. 100 MiB, paging/export, same-run A/B and field parity are not yet accepted on the current head."
+      "status": "SOURCE_HEAD_60DACE_ALL_CODE_AND_TCP_SCALE_GATES_GREEN; CURRENT_DOCS_HEAD_CC907_REVALIDATION_RUNNING",
+      "detail": "Source head 60dace: Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and every TCP benchmark step succeeded. Current docs head cc907: Parser CI run 48517984475 has all four Python matrix jobs complete success; TShark oracle and TCP benchmark in progress; Project Integrity run 48517984626 success. A following docs correction commit creates a new head and must get its own checks."
     },
     {
       "id": "DISPATCH-D1-FIELD-ORACLE",
@@ -1709,14 +1737,14 @@
     {
       "id": "DISPATCH-D1-TCP-REGRESSION",
       "title": "Preserve TCP-only performance while adding dispatch protocol analysis",
-      "status": "10M_PASS_SOURCE_HEAD_60DACE; 100M_PAGING_EXPORT_AND_AB_OPEN",
-      "detail": "The source HEAD 60dace exact-head check passed the 10 MiB TCP mode benchmark. No evidence at this readback that 100 MiB, paging/export and same-run A/B passed on that SHA. Historical 100 MiB A/B results on older SHAs do not substitute. Re-run against the latest post-documentation branch HEAD once its CI is green."
+      "status": "ALL_TCP_SCALE_STEPS_PASSED_ON_60DACE; CURRENT_DOCS_HEAD_REVALIDATION_IN_PROGRESS",
+      "detail": "At source HEAD 60dace, the single benchmark job passed 10 MiB full/diagnostics and inline/on-demand, 100 MiB on-demand (82,578 packets, 66 sessions), 100 MiB paging/export (median page query 8.102 ms, export 2.707496 s), same-run base/PR 100 MiB A/B (RSS -2.2373%, elapsed +2.1448%, report +676 B fully explained, parity true), adversarial and high-cardinality interval steps. Current docs tip cc907 run 48517984475 is re-running these steps; verify latest SHA before proceeding."
     },
     {
       "id": "DISPATCH-D1-REPORT-BYTE-ACCOUNTING",
       "title": "Exact report byte attribution for IMS metadata",
-      "status": "HISTORICAL_PASS_605B_ONLY; LATEST_HEAD_RETEST_OPEN",
-      "detail": "The exact report-byte attribution pass on 605b34b is historical only. Re-run common-harness baseline/feature accounting on the latest source SHA; report delta must be fully explained and TCP core parity unchanged."
+      "status": "PASS_ON_SOURCE_HEAD_60DACE; NEXT_HEAD_REVALIDATION_PENDING",
+      "detail": "Same-run 100 MiB A/B at 60dace: report delta 676 B, expected additive delta 676 B, unexplained delta 0; core parity true, RSS improved 2.2373%, elapsed increase 2.1448% within the 15% gate. Reconfirm on the final current branch HEAD."
     },
     {
       "id": "DISPATCH-ARCH-COMMS-MODULARIZATION",
@@ -1726,5 +1754,5 @@
     }
   ],
   "latest_session_memo": "docs/conversations/2026-12-10_本轮架构复核与下一阶段排程.md",
-  "latest_sync_commit": "GitHub synchronization batch on PR #23 branch: memo 318939b4eec7217f5c44b9025deed68619d13682; docs/27 e51bae90ac71d07d02ddd552d9e6696dc5ef71c3; docs/11 7ceb232bb0ef89a73bf49e5f3dfd4690b1d3e5ba; docs/15 7f74489f250443e58eb73b25454cb8eded1b3be9; PROJECT_STATE reconciliation commit d421bed818d04cb0c6e8be302d3476e372c45d73. Read the live PR head for the actual tip after this update; this field intentionally records the last confirmed state-sync snapshot, not a substitute for live ref lookup."
+  "latest_sync_commit": "Architecture plan and project state were synchronized in PR #23. Source head 60dace full TCP benchmark metrics are recorded in docs/27 §18, docs/conversations/2026-12-10_本轮架构复核与下一阶段排程.md and PROJECT_STATE.latest_live_readback. Always read the live PR head and checks on resume."
 }
