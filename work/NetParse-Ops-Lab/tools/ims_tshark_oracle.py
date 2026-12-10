@@ -146,6 +146,14 @@ _SDP_CODEC_DISPLAY = {
     "G722": "itu-t g.722",
     "GSM": "gsm",
 }
+_STATIC_RTP_CODEC_DISPLAY = {
+    0: "itu-t g.711 pcmu",
+    3: "gsm",
+    4: "itu-t g.723.1",
+    8: "itu-t g.711 pcma",
+    9: "itu-t g.722",
+    18: "g.729",
+}
 
 
 def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
@@ -168,7 +176,10 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     rtpmap = media.get("rtpmap") or {}
     first_pt = payload_types[0] if payload_types else None
     codec = rtpmap.get(first_pt, {}).get("encoding") if first_pt is not None else None
-    codec_display = _SDP_CODEC_DISPLAY.get(str(codec).upper()) if codec else None
+    codec_display = (
+        _SDP_CODEC_DISPLAY.get(str(codec).upper())
+        if codec else _STATIC_RTP_CODEC_DISPLAY.get(first_pt)
+    )
     diameter_entries = app.get("diameter_messages") or []
     diameter = (diameter_entries[0].get("message") or {}) if diameter_entries else {}
     is_sctp = app.get("protocol") == "SCTP"
