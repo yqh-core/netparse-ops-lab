@@ -247,6 +247,9 @@ def test_sip_over_tcp_gap_is_not_filled_or_crossed_during_framing():
         item["status"] == "incomplete_message"
         for item in communication["tcp_sip"]["incomplete_streams"]
     )
+    assert "IMS_CALL_SIP_TCP_INCOMPLETE_MESSAGE" in {
+        item["code"] for item in communication["diagnostics"]
+    }
 
 
 def test_rtp_header_csrc_extension_and_padding_boundaries():
@@ -816,6 +819,7 @@ def test_sip_over_tcp_identical_retransmission_is_not_parsed_twice():
         "To: <sip:ims.example>",
         "Call-ID: tcp-identical-retransmission",
         "CSeq: 1 OPTIONS",
+        'Authorization: Digest username="caller", response="tcp-digest-secret"',
     ])
     client_seq, server_seq = 101, 901
     cut = 64
@@ -832,6 +836,7 @@ def test_sip_over_tcp_identical_retransmission_is_not_parsed_twice():
     report = analyze_capture(_pcap(frames), filename="sip-tcp-identical-retransmission.pcap")
     tcp_sip = report["communication_analysis"]["tcp_sip"]
     assert tcp_sip["message_count"] == 1
+    assert "tcp-digest-secret" not in repr(tcp_sip)
     client_direction = next(item for item in tcp_sip["directions"] if item["direction"] == "10.0.0.1:5060")
     assert client_direction["isn_known"] is True
     assert client_direction["base_method"] == "isn_plus_one"
@@ -865,3 +870,6 @@ def test_sip_over_tcp_conflicting_retransmission_is_not_trusted():
     tcp_sip = report["communication_analysis"]["tcp_sip"]
     assert tcp_sip["message_count"] == 0
     assert any(item["status"] == "overlap_conflict" for item in tcp_sip["incomplete_streams"])
+    assert "IMS_CALL_SIP_TCP_OVERLAP_CONFLICT" in {
+        item["code"] for item in report["communication_analysis"]["diagnostics"]
+    }
