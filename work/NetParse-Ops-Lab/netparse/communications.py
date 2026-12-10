@@ -1429,14 +1429,27 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                        (offer_message["timestamp"], offer_message["frame"])
                 ]
                 if not later_answers:
-                    pending_sdp_negotiations.append({
-                        "call_id": tx_key[0],
-                        "cseq_number": tx_key[3],
-                        "method": tx_key[4],
-                        "frame": offer_message["frame"],
-                        "status": "offer_answer_pending",
-                        "reason": "No later SDP-bearing response was observed in this transaction.",
-                    })
+                    if offer_method == "ACK":
+                        pending_sdp_negotiations.append({
+                            "call_id": tx_key[0],
+                            "cseq_number": tx_key[3],
+                            "method": "ACK",
+                            "frame": offer_message["frame"],
+                            "status": "answer_without_matching_delayed_offer",
+                            "reason": (
+                                "ACK carried SDP, but no preceding delayed SDP offer with the same Call-ID, "
+                                "INVITE CSeq and exact directional Dialog tags could be proven."
+                            ),
+                        })
+                    else:
+                        pending_sdp_negotiations.append({
+                            "call_id": tx_key[0],
+                            "cseq_number": tx_key[3],
+                            "method": tx_key[4],
+                            "frame": offer_message["frame"],
+                            "status": "offer_answer_pending",
+                            "reason": "No later SDP-bearing response was observed in this transaction.",
+                        })
                     continue
                 offer_answer_pairs.extend(
                     (offer_message, answer_message, "same_transaction")
