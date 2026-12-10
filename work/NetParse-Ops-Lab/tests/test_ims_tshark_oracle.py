@@ -167,4 +167,4 @@ def test_synthetic_ims_oracle_capture_has_confirmed_protocol_frame_sets():
     assert frames["rtcp"] == {5}
     assert frames["sctp"] == {6}
     assert frames["diameter"] == {6}
-    assert local_media_candidate_counts(report) == {"rtp": 2, "rtcp": 1}
+    assert local_media_candidate_counts(report) == {"rtp": 3, "rtcp": 1}  # RTCP SR also satisfies the bare RTP header candidate
