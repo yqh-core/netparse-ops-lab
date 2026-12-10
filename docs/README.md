@@ -24,7 +24,7 @@
 - PR #50 HOMER runtime merged; run #11, Parser CI #616 and Integrity #792 passed.
 - PR #49 D2 capture/link/transport roadmap merged.
 - PR #53 merged; exact-head Parser CI #618 and Integrity #796 passed. Scope: SLL v1 metadata/diagnostics and deterministic QinQ/VLAN/SLL/SLL2 unit regression.
-- Main post-merge Integrity #806 passed; Parser CI #622: Python 3.10–3.13 passed, TShark IMS oracle and TCP benchmark were still running at last read.
+- Main post-merge Integrity #806 passed; Parser CI #622: Python 3.10–3.13 passed, TShark IMS oracle passed; TCP benchmark was still running at last read.
 - The existing TShark workflow is not a direct L2 oracle. D2.1.1 must implement field/value/PDML-offset comparison for Ethernet/VLAN/QinQ/SLL/SLL2/Raw IP and PCAPNG multi-interface.
 - D1-A field parity remains BLOCKED; D1-C production decoder remains NOT_SELECTED. KB active rules remain synthetic-only.
 
