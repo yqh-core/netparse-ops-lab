@@ -1,0 +1,97 @@
+name: D1-B VoIPmonitor runtime comparison
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/d1b-voipmonitor-runtime.yml"
+      - "work/NetParse-Ops-Lab/tools/ims_voipmonitor_compare.py"
+      - "work/NetParse-Ops-Lab/tools/create_ims_d1b_corpus.py"
+      - "work/NetParse-Ops-Lab/tests/test_ims_voipmonitor_compare.py"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/d1b-voipmonitor-runtime.yml"
+      - "work/NetParse-Ops-Lab/tools/ims_voipmonitor_compare.py"
+      - "work/NetParse-Ops-Lab/tools/create_ims_d1b_corpus.py"
+      - "work/NetParse-Ops-Lab/tests/test_ims_voipmonitor_compare.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voipmonitor-runtime:
+    name: VoIPmonitor Sniffer 2026.11.0 offline CDR and RTP/RTCP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: d1b-ci-root-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    defaults:
+      run:
+        working-directory: work/NetParse-Ops-Lab
+    env:
+      VOIPMONITOR_DB_PASSWORD: d1b-ci-runtime-only
+    steps:
+      - name: Checkout NetParse
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install MariaDB client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y mariadb-client curl
+
+      - name: Create isolated D1-B database user
+        env:
+          MARIADB_ROOT_PASSWORD: d1b-ci-root-only
+        run: |
+          mariadb --protocol tcp --host 127.0.0.1 --port 3306 --user root \
+            --password="$MARIADB_ROOT_PASSWORD" \
+            -e "CREATE DATABASE voipmonitor_d1b; CREATE USER 'd1b'@'%' IDENTIFIED BY '$VOIPMONITOR_DB_PASSWORD'; GRANT ALL PRIVILEGES ON voipmonitor_d1b.* TO 'd1b'@'%'; FLUSH PRIVILEGES;"
+
+      - name: Download official stable VoIPmonitor Sniffer 64-bit archive
+        run: |
+          curl --fail --location --retry 3 \
+            https://www.voipmonitor.org/current-stable-sniffer-static-64bit.tar.gz \
+            -o "$RUNNER_TEMP/voipmonitor-sniffer.tar.gz"
+          mkdir -p "$RUNNER_TEMP/voipmonitor"
+          tar -xzf "$RUNNER_TEMP/voipmonitor-sniffer.tar.gz" -C "$RUNNER_TEMP/voipmonitor"
+          binary="$(find "$RUNNER_TEMP/voipmonitor" -type f -name voipmonitor -perm -u+x | head -1)"
+          test -n "$binary"
+          version="$("$binary" --version 2>&1)"
+          echo "$version"
+          echo "$version" | grep -F "2026.11.0"
+          echo "VOIPMONITOR_BINARY=$binary" >> "$GITHUB_ENV"
+
+      - name: Generate the public synthetic D1-B corpus
+        run: python tools/create_ims_d1b_corpus.py --output-dir "$RUNNER_TEMP/d1b-corpus"
+
+      - name: Run VoIPmonitor offline CDR and RTP/RTCP comparison
+        run: |
+          python tools/ims_voipmonitor_compare.py \
+            --binary "$VOIPMONITOR_BINARY" \
+            --archive "$RUNNER_TEMP/voipmonitor-sniffer.tar.gz" \
+            --input "$RUNNER_TEMP/d1b-corpus/all-scenarios.pcap" \
+            --manifest "$RUNNER_TEMP/d1b-corpus/manifest.json" \
+            --db-user d1b \
+            --db-name voipmonitor_d1b \
+            --config "$RUNNER_TEMP/voipmonitor-ci.conf" \
+            --report "$RUNNER_TEMP/d1b-voipmonitor-evidence.json" \
+            --expected-version 2026.11.0 \
+            --timeout 180
+          cat "$RUNNER_TEMP/d1b-voipmonitor-evidence.json" >> "$GITHUB_STEP_SUMMARY"
