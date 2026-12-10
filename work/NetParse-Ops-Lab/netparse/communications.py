@@ -1834,7 +1834,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 state = prack_result.get("state")
                 if state == "prack_2xx_observed":
                     continue
-                if state == "prack_failure_observed":
+                if state == "rseq_missing_or_invalid":
+                    code = "IMS_CALL_100REL_RSEQ_INVALID"
+                    title = "Reliable provisional response has no valid RSeq"
+                    detail = "A 101–199 response requires reliable provisional handling, but its RSeq header is missing or is not a valid positive 31-bit integer."
+                elif state == "prack_failure_observed":
                     code = "IMS_CALL_PRACK_REJECTED"
                     title = "PRACK received a final failure response"
                     detail = "A reliable provisional response was followed by a matching PRACK, but the PRACK transaction received a non-2xx final response."
@@ -1854,7 +1858,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 communication_diagnostics.append({
                     "severity": "warning", "code": code, "confidence": "medium",
                     "title": title, "detail": detail,
-                    "recommendation": "Match RAck RSeq/CSeq/method to the reliable 1xx and inspect the PRACK transaction's own CSeq, Via branch and response. Verify both signaling directions and capture coverage.",
+                    "recommendation": (
+                        "Verify the RSeq header value and ensure each reliable provisional response is uniquely sequenced before checking the corresponding PRACK RAck."
+                        if state == "rseq_missing_or_invalid" else
+                        "Match RAck RSeq/CSeq/method to the reliable 1xx and inspect the PRACK transaction's own CSeq, Via branch and response. Verify both signaling directions and capture coverage."
+                    ),
                     "standard": "RFC 3262 §§3–5; RFC 3261",
                     "evidence": evidence,
                     "caveats": ["A missing PRACK or response may be outside the capture window or on an unobserved path."],
