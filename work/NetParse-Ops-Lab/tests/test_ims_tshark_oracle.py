@@ -7,6 +7,9 @@ from tools.ims_tshark_oracle import (
     compare_field_rows,
     local_media_candidate_counts,
     local_protocol_frames,
+    local_field_offsets,
+    parse_pdml_field_offsets,
+    compare_field_offsets,
     parse_field_catalog,
     parse_field_rows,
 )
@@ -188,3 +191,91 @@ def test_oracle_does_not_promote_unconfirmed_media_candidates_or_non_sctp_ports(
     assert _packet_value(packet, "rtcp.pt") is None
     assert _packet_value(packet, "sctp.srcport") is None
     assert _packet_value(packet, "sctp.dstport") is None
+
+
+
+def test_pdml_parser_extracts_only_selected_absolute_frame_offsets():
+    pdml = """<pdml>
+      <packet>
+        <proto name="frame">
+          <field name="frame.number" show="3" value="00000003" pos="0" size="0"/>
+        </proto>
+        <proto name="rtp">
+          <field name="rtp.ssrc" show="286331153" value="11111111" pos="46" size="4"/>
+          <field name="rtp.seq" show="100" value="0064" pos="38" size="2"/>
+        </proto>
+      </packet>
+      <packet>
+        <proto name="frame"><field name="frame.number" show="4" value="00000004" pos="0" size="0"/></proto>
+        <proto name="sctp"><field name="sctp.srcport" show="3868" value="0f1c" pos="34" size="2"/></proto>
+      </packet>
+    </pdml>"""
+    rows = parse_pdml_field_offsets(pdml, ["rtp.ssrc", "rtp.seq", "sctp.srcport"])
+    assert rows == {
+        3: {
+            "rtp.ssrc": {"byte_offset": 46, "byte_length": 4},
+            "rtp.seq": {"byte_offset": 38, "byte_length": 2},
+        },
+        4: {"sctp.srcport": {"byte_offset": 34, "byte_length": 2}},
+    }
+
+
+def test_local_field_offsets_require_confirmed_media_and_protocol_context():
+    local = {
+        3: {
+            "application": {
+                "protocol": "RTP/RTCP candidate",
+                "rtp_confirmed_by_sdp": True,
+                "rtcp_confirmed_by_sdp": False,
+            },
+            "fields": [
+                {"name": "RTP SSRC", "byte_offset": 46, "bit_offset": 368, "bit_length": 32},
+                {"name": "RTP Sequence Number", "byte_offset": 38, "bit_offset": 304, "bit_length": 16},
+                {"name": "RTCP Packet Type Candidate", "byte_offset": 35, "bit_offset": 280, "bit_length": 8},
+            ],
+        },
+        4: {
+            "application": {"protocol": "UDP", "rtp_confirmed_by_sdp": False},
+            "transport": {"src_port": 40000},
+            "fields": [
+                {"name": "SCTP Source Port", "byte_offset": 34, "bit_offset": 272, "bit_length": 16},
+            ],
+        },
+    }
+    rows = local_field_offsets(local)
+    assert rows == {
+        3: {
+            "rtp.ssrc": {"byte_offset": 46, "byte_length": 4},
+            "rtp.seq": {"byte_offset": 38, "byte_length": 2},
+        }
+    }
+
+
+def test_field_offset_comparison_detects_missing_and_different_positions():
+    local = {
+        1: {"rtp.ssrc": {"byte_offset": 46, "byte_length": 4}},
+        2: {"rtp.ssrc": {"byte_offset": 50, "byte_length": 4}},
+    }
+    tshark = {
+        1: {"rtp.ssrc": {"byte_offset": 46, "byte_length": 4}},
+        2: {"rtp.ssrc": {"byte_offset": 49, "byte_length": 4}},
+        3: {"rtp.ssrc": {"byte_offset": 52, "byte_length": 4}},
+    }
+    result = compare_field_offsets(local, tshark, ["rtp.ssrc"])["rtp.ssrc"]
+    assert result["netparse_field_frames"] == 2
+    assert result["tshark_field_frames"] == 3
+    assert result["difference_count"] == 2
+    assert result["differences"] == [
+        {
+            "frame": 2,
+            "netparse": {"byte_offset": 50, "byte_length": 4},
+            "tshark": {"byte_offset": 49, "byte_length": 4},
+            "difference_kind": "offset_or_width_mismatch",
+        },
+        {
+            "frame": 3,
+            "netparse": None,
+            "tshark": {"byte_offset": 52, "byte_length": 4},
+            "difference_kind": "tshark_only",
+        },
+    ]
