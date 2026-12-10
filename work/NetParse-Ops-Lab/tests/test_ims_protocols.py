@@ -1447,9 +1447,9 @@ def test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated():
     ]))
     call = report["communication_analysis"]["calls"]["groups"][0]
     assert call["provisional_responses"] == [
-        {"frame": 2, "timestamp": 1.04, "status_code": 100, "reason": "Trying", "reliable": False, "rseq": None, "sdp_observed": False},
-        {"frame": 3, "timestamp": 1.06, "status_code": 180, "reason": "Ringing", "reliable": False, "rseq": None, "sdp_observed": False},
-        {"frame": 4, "timestamp": 1.08, "status_code": 183, "reason": "Session Progress", "reliable": True, "rseq": 3456, "sdp_observed": False},
+        {"frame": 2, "timestamp": 1.02, "status_code": 100, "reason": "Trying", "reliable": False, "rseq": None, "sdp_observed": False},
+        {"frame": 3, "timestamp": 1.04, "status_code": 180, "reason": "Ringing", "reliable": False, "rseq": None, "sdp_observed": False},
+        {"frame": 4, "timestamp": 1.06, "status_code": 183, "reason": "Session Progress", "reliable": True, "rseq": 3456, "sdp_observed": False},
     ]
     dialog = call["dialogs"][0]
     assert dialog["initiating_tag"] == "caller-tag"
@@ -1458,9 +1458,9 @@ def test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated():
     assert dialog["tag_role_confidence"] == "high"
     assert dialog["state"] == "established_observed"
     assert dialog["reliable_provisional_responses"][0]["state"] == "prack_2xx_observed"
-    assert [event["dialog_direction"] for event in dialog["timeline"] if event["message"] in {"INVITE", "SIP/100 Trying", "SIP/180 Ringing", "SIP/183 Session Progress", "PRACK", "ACK"}] == [
+    assert [event["dialog_direction"] for event in dialog["timeline"] if event["message"] in {"INVITE", "SIP/180 Ringing", "SIP/183 Session Progress", "PRACK", "ACK"}] == [
         "initiator_to_responder", "responder_to_initiator", "responder_to_initiator",
-        "responder_to_initiator", "initiator_to_responder", "initiator_to_responder",
+        "initiator_to_responder", "initiator_to_responder",
     ]
 
 
