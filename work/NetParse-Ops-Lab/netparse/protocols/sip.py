@@ -57,6 +57,40 @@ def _branch(via: str | None) -> str | None:
     return match.group(1) if match else None
 
 
+def _via_details(via: str | None) -> tuple[str | None, str | None]:
+    """Return the top Via transport and sent-by host[:port] without parameters."""
+    if not via:
+        return None, None
+    match = re.match(
+        r"^\s*SIP/2\.0/([A-Z0-9-]+)\s+(\[[^\]]+\](?::\d+)?|[^;,\s]+)",
+        via,
+        re.IGNORECASE,
+    )
+    if not match:
+        return None, None
+    return match.group(1).upper(), match.group(2).lower()
+
+
+def _parse_rseq(value: str | None) -> int | None:
+    if not value or not value.strip().isdigit():
+        return None
+    number = int(value.strip())
+    return number if 1 <= number <= 0x7FFFFFFF else None
+
+
+def _parse_rack(value: str | None) -> dict[str, Any] | None:
+    if not value:
+        return None
+    parts = value.split()
+    if len(parts) != 3 or not parts[0].isdigit() or not parts[1].isdigit():
+        return None
+    rseq, cseq = int(parts[0]), int(parts[1])
+    method = parts[2].upper()
+    if not (1 <= rseq <= 0x7FFFFFFF and 0 <= cseq <= 0x7FFFFFFF and method.isalpha()):
+        return None
+    return {"rseq": rseq, "cseq": cseq, "method": method}
+
+
 def _is_sip_start(line: str) -> bool:
     if line.upper().startswith("SIP/2.0 "):
         return True
@@ -208,6 +242,9 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
         sdp = parse_sdp(body)
 
     via = _header_value(headers, "via")
+    via_transport, via_sent_by = _via_details(via)
+    rseq_value = _parse_rseq(_header_value(headers, "rseq"))
+    rack_value = _parse_rack(_header_value(headers, "rack"))
     from_value = _header_value(headers, "from")
     to_value = _header_value(headers, "to")
     call_id = _header_value(headers, "call-id")
@@ -242,6 +279,10 @@ def parse_sip_datagram(payload: bytes) -> dict[str, Any] | None:
         "call_id": call_id,
         "cseq": {"number": cseq_number, "method": cseq_method} if cseq_value else None,
         "via_branch": _branch(via),
+        "via_transport": via_transport,
+        "via_sent_by": via_sent_by,
+        "rseq": rseq_value,
+        "rack": rack_value,
         "from_uri": _uri(from_value),
         "to_uri": _uri(to_value),
         "from_tag": _tag(from_value),
