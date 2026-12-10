@@ -70,11 +70,12 @@ def parse_sctp_packet(payload: bytes) -> dict[str, Any] | None:
                     "user_data": user_data,
                 })
                 if ppid == 46 or src_port == 3868 or dst_port == 3868:
-                    diameter = parse_diameter_message(user_data)
-                    if diameter is not None:
-                        chunk["diameter"] = diameter
-                    elif chunk["status"] == "complete_chunk":
-                        chunk["diameter_status"] = "not-recognized"
+                    if chunk["status"] == "complete_chunk":
+                        diameter = parse_diameter_message(user_data)
+                        if diameter is not None:
+                            chunk["diameter"] = diameter
+                        else:
+                            chunk["diameter_status"] = "not-recognized"
                     else:
                         chunk["diameter_status"] = "reassembly-required"
         elif chunk_type in {1, 2}:
