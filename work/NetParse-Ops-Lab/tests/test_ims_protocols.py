@@ -4,6 +4,7 @@ import ipaddress
 import struct
 
 from netparse.communications import build_communication_report
+from netparse.knowledge import get_ims_rule_catalog
 from netparse.decoder import decode_packet
 from netparse.models import CapturePacket
 from netparse.pcap import read_capture
