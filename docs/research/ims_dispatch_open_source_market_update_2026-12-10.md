@@ -125,3 +125,64 @@ HOMER 11 文档确认 SIP call、REGISTER、other SIP 分开，响应按 CSeq me
 2. A/B 基准应将既有 TCP 核心报告、生命周期 session metadata、IMS/capabilities/limitations additive surface 分别归账；不能把合理新增能力误报为 TCP 语义差异，也不能把未解释字节隐藏掉。
 3. 每次提交仍以同一 PCAP SHA、同一 runner、至少两次交替顺序的 baseline/head 测量；报告 median RSS/elapsed、报告字节增量及每项增量的归因。
 4. 未通过的 RSS 门禁保持失败，不因解释 metadata 而放宽；快路径修改需有 TCP-only 和 non-standard SIP TCP port 回归，确保没有为了性能丢失有效协议发现。
+
+
+## 9. 2026-12-10 上游语义复核补充（第二轮）
+
+本轮直接核对 VoIPmonitor 2026.11.0 changelog、HOMER 11 当前 README/VQRTCP 说明，以及 sngrep 1.10.0 的上游发行集成记录。以下仍是工作流与能力边界审查，不代表 NetParse 已集成这些组件。
+
+### 9.1 VoIPmonitor Sniffer 2026.11.0：RTCP report 输入边界更明确
+
+官方 2026.11.0（2026-11-06）changelog 记录：
+- `hep_rtcp_mos_calc`：当 HEP3 的 RTCP-JSON packet-loss report 存在而 MOS chunk 缺失时，可从该 RTCP-JSON packet loss 计算并存入 CDR 的 RTCP-XR MOS-LQ。
+- `sip-register-fail-text`：根据 REGISTER 的 2xx response text 标记注册失败，提醒实现不能只看 HTTP/SIP status class 或“2xx 就代表业务成功”。
+- `ignore_rtp_before_connect`：可在通话连接前忽略 RTP，以区分 early media 与 connected media 的统计窗口。
+- AI call analysis 的 RTCP 准备数据新增 cumulative lost、extended highest sequence number 与 reporter SSRC。
+
+来源：https://www.voipmonitor.org/changelog-sniffer.php
+
+**NetParse 决策：**
+1. REGISTER 的 2xx 仍须保留 response phrase/text 和相关业务语义证据；不能把“收到 200”直接提升为终端已成功注册/可呼叫，具体判断按部署证据和响应头/正文规则进行。
+2. 媒体统计必须区分 early media、最终应答后的 connected media，以及每个 fork/media leg 的独立窗口。
+3. RTCP report 结构至少保留 reporter SSRC、report-target/source SSRC、累计丢失、extended highest sequence、统计窗口、单位、输入来源及方向。
+4. 上游 MOS-LQ 计算依赖 HEP RTCP-JSON 中的 packet-loss 数据输入；这不是“只凭 RTP sequence gap 就能算 MOS”。没有合法、可关联的接收端报告时，NetParse 继续不生成 receiver MOS/loss/jitter 推断。
+
+### 9.2 HOMER 11：VQRTCPXR 是独立可选的控制/报告输入，不是 PCAP 解码
+
+HOMER 11 当前 README 将 VQRTCP SIP QoS collector 作为可选模块；它监听专用 SIP listener，接收 `application/vq-rtcpxr` 报告，存入 `vqrtcpxr_stats` 并在 transaction QoS UI 显示。README 明确该功能默认关闭，需要 writer/DuckLake 模块；SIPREC 同样是独立可选功能。HOMER 11 仓库 README 标注 AGPL-3.0。
+
+来源：
+- https://github.com/sipcapture/homer/blob/homer11/README.md
+- https://github.com/sipcapture/homer/blob/homer11/docs/VQRTCP.md
+
+**NetParse 决策：**
+- 离线 PCAP 解析只负责捕获点真实观察到的 SIP/SDP/RTP/RTCP 事实；VQRTCPXR/HEP 是另一条可选遥测/报告输入通道，不能伪装为原始 PCAP 里的 RTCP 包。
+- 未来如要接入这类报告，应单独建 `ExternalQoSReport` / `TelemetryObservation` 数据类型，保存来源设备、报告时窗、Call-ID/关联依据、reporter/target SSRC、方向和原始报告证据；只有关联强度足够时才加入同一 DispatchCall，且必须标明其不是 PCAP 直证。
+- 不复制或捆绑 HOMER 代码/二进制；AGPL-3.0 与部署/数据治理要求须单独审查。
+
+### 9.3 sngrep 1.10.0：Media Inspector 与畸形输入防护应成为对标项
+
+本轮复核的上游 1.10.0 集成记录确认：
+- 新增 Media Inspector dashboard，可检查 RTP streams 并显示 RTPengine NG control-protocol session；
+- HEP3 支持 TCP send/listen，并校验 HEP packet/chunk lengths；
+- 修复 full-size SIP payload 的 off-by-one 越界读取和 crafted NFLOG TLV 导致的无限循环；
+- negotiated audio codec 列与 CSV export 也已列入其用户界面能力。
+
+来源：https://patchwork.yoctoproject.org/project/oe/patch/20261127070038.2221538-1-khem.raj%40oss.qualcomm.com/
+
+**NetParse 决策：**
+- 将 Media Inspector 的“每方向/每 SSRC 快速概览 → 跳转相关帧”作为 UI 对标；不要把其 RTPengine control session 当作实际媒体转发事实。
+- HEP3 TCP 只作为未来独立输入适配器候选；必须保留 HEP source/sensor/时间窗与 PCAP capture point 的区别，且需要跨源去重合同。
+- 把上游暴露的长度校验/循环安全问题转化为自身测试原则：SIP header/body 长度、TLV/chunk 长度、解析循环进展、最大报文尺寸和 fuzz/timeout 必须有确定上限。
+
+### 9.4 市场与实现边界的最终纠偏
+
+| 输入/证据 | 能证明什么 | 不能替代什么 |
+|---|---|---|
+| PCAP 中 RTP/RTCP | 当前 capture point 与时间窗实际看到的媒体包/报告 | 不能证明应用已读取/播放，也不能补出没有捕获的反向报告 |
+| RTCP RR / XR | 报告者针对指定 source SSRC 的接收端统计（须核对方向、窗口与关联） | 不能将 reporter SSRC 当作 report target；不能跨 SSRC/媒体腿拼指标 |
+| HEP RTCP-JSON / VQRTCPXR | 外部 sensor/SBC/media gateway 提供的统计或 QoS 报告 | 不是原始 PCAP 帧；必须标记独立来源和关联置信度 |
+| RTPengine NG control data | 中继控制面会话/媒体映射的辅助证据 | 不是 RTP payload 被转发/接收的直接证据 |
+| SIP 2xx response text | 部署可能定义的业务拒绝/注册失败提示 | 不能只凭 status class 或 response phrase 推断所有厂商语义 |
+
+**产品优先级不变：**先完成当前 exact-head Python/TShark/Project Integrity/TCP benchmark；之后完成授权脱敏现场 PCAP 的字段/帧/PDML offset parity；成熟工具差异对拍后再决定是否引入额外 HEP/VQRTCPXR/telemetry adapter。不要为了追求“协议全”把 HOMER 监控平台、VoIPmonitor 商业 CDR 或 RTPengine 控制接口整套搬进轻量离线排障工具。
