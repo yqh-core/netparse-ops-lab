@@ -2200,6 +2200,49 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     ))
 
     communication_diagnostics = []
+    # A deliberately conservative media-sequence threshold: one confirmed
+    # SDP-linked SSRC/PT/direction flow, at least 10 packets, then at least
+    # 3 sequence-gap candidates or 2 duplicate / out-of-order candidates.
+    # This is a capture-point observation, not a packet-loss verdict.
+    for flow in rtp_flows:
+        packet_count = int(flow.get("packet_count") or 0)
+        gap_count = int(flow.get("sequence_gap_candidates") or 0)
+        duplicate_count = int(flow.get("duplicate_sequence_candidates") or 0)
+        reorder_count = int(flow.get("out_of_order_candidates") or 0)
+        if packet_count < 10 or not (
+            gap_count >= 3 or duplicate_count >= 2 or reorder_count >= 2
+        ):
+            continue
+        communication_diagnostics.append({
+            "severity": "info",
+            "code": "IMS_MEDIA_RTP_SEQUENCE_ANOMALY_CANDIDATE",
+            "confidence": "low",
+            "title": "RTP sequence anomaly candidate observed in one confirmed media flow",
+            "detail": (
+                f"An SDP-confirmed RTP flow with SSRC {flow.get('ssrc')} / PT {flow.get('payload_type')} "
+                f"contains {packet_count} observed packets, {gap_count} sequence-gap candidates, "
+                f"{duplicate_count} duplicate-sequence candidates and {reorder_count} out-of-order candidates."
+            ),
+            "recommendation": "Compare the same SSRC and time window at a second observation point; check NIC/SPAN capture-drop counters, reordering, duplication, relay behavior and corresponding RTCP RR/XR before attributing impact.",
+            "standard": "RFC 3550 §§5.1, 6.4.1, 6.4.2",
+            "evidence": flow.get("evidence_frames", [])[:32],
+            "caveats": [
+                "Threshold is at least 10 packets and 3 sequence-gap candidates or 2 duplicate/out-of-order candidates within one SDP-confirmed flow.",
+                "A sequence gap at one capture point is not proof of network packet loss; capture drops, asymmetric paths, reordering, duplication and relay behavior are alternatives.",
+                "This finding is not a one-way-audio verdict and does not calculate MOS or receiver quality.",
+            ],
+            "metrics": {
+                "packet_count": packet_count,
+                "sequence_gap_candidates": gap_count,
+                "duplicate_sequence_candidates": duplicate_count,
+                "out_of_order_candidates": reorder_count,
+                "median_interarrival_ms": flow.get("median_interarrival_ms"),
+                "ssrc": flow.get("ssrc"),
+                "payload_type": flow.get("payload_type"),
+                "negotiation_id": flow.get("negotiation_id"),
+                "media_index": flow.get("media_index"),
+            },
+        })
     for report in confirmed_receiver_report_blocks:
         if report.get("reported_stream_direction") == "target_stream_not_observed":
             communication_diagnostics.append({
