@@ -432,16 +432,20 @@ def _avp(code: int, value: bytes, flags: int = 0x40, vendor_id: int | None = Non
     return raw + bytes((-len(raw)) % 4)
 
 
-def _sctp_frame(src_ip: str, dst_ip: str, src_port: int, dst_port: int, user_data: bytes,
-                ppid: int = 46, flags: int = 0x03) -> bytes:
+def _sctp_frame(
+    src_ip: str, dst_ip: str, src_port: int, dst_port: int, user_data: bytes,
+    ppid: int = 46, flags: int = 0x03, *, tsn: int = 100,
+    stream_id: int = 1, stream_sequence: int = 1,
+    verification_tag: int = 0x11223344,
+) -> bytes:
     data_length = 16 + len(user_data)
     chunk = bytes([0, flags]) + data_length.to_bytes(2, "big") + (
-        (100).to_bytes(4, "big") + (1).to_bytes(2, "big") + (1).to_bytes(2, "big")
+        tsn.to_bytes(4, "big") + stream_id.to_bytes(2, "big") + stream_sequence.to_bytes(2, "big")
         + ppid.to_bytes(4, "big") + user_data
     )
     chunk += bytes((-len(chunk)) % 4)
     sctp = src_port.to_bytes(2, "big") + dst_port.to_bytes(2, "big") + (
-        (0x11223344).to_bytes(4, "big") + bytes(4) + chunk
+        verification_tag.to_bytes(4, "big") + bytes(4) + chunk
     )
     src = ipaddress.ip_address(src_ip).packed
     dst = ipaddress.ip_address(dst_ip).packed
