@@ -174,3 +174,25 @@
 3. 不复制 dissector 源码，不捆绑未审查二进制。根仓库尚无 LICENSE（K5），所有第三方组件再分发/链接决策必须先完成 owner license decision。
 4. 在 D1 parity 结束前，保留当前 Python 解码器为 POC/参考字段提取；生产解码器选型仍未冻结。
 
+
+
+## 11. 2026-12-10 晚间复核：稳定版本基线更新
+
+此前第 10 节把 Wireshark 4.6.9/4.4.19 列为当时可见的稳定分支。2026-12-10 再次核验官方 News/Download 页面后，必须更新为：
+
+- **Wireshark 5.0.0** 于 2026-12-02 正式发布，当前为最新主线稳定版；4.6.10 与 4.4.20 于 2026-11-18 发布，属于仍维护的稳定分支；5.0.0rc1 已不再是最新可用版本。
+- TShark 手册仍明确支持 -T ek/fields/json/jsonraw/pdml。D1 选择 5.0.0 作为主 Oracle 版本；4.6.10 作为兼容分支抽测，Golden 文件必须显式记录版本、命令、dissector preference 和样本哈希。
+- sngrep 1.9.0 release 发布于 2026-10-05；更新项包含 RTP call matching、IPv6 fragment state guard、非标准 SIP method 和 Call State filter。其 release 页面没有出现更新的正式版本，因此本次仍以 1.9.0 为对照标记。
+- VoIPmonitor Sniffer 2026.11.0（2026-11-06）更新了 HEP RTCP MOS-LQ 计算选项、REGISTER failure text、ignore RTP before connect，以及 RTCP 统计/分析输出字段；这些 release notes 是重要提醒：不要用“只要看到 SIP 2xx 就注册成功”或“只要抓到 RTP 就证明通话媒体工作正常”的简单规则代替状态机。
+- HOMER 11 文档继续列示 HEP ingest、Ingest/Storage/Node/Coordinator、DuckLake、VQRTCP collector 和 SIPREC 支持；项目声明 AGPL-3.0，部署规模和许可证与轻量本地工具不同。
+
+### 修订后的 D1 对照组合
+
+| 用途 | 对照基线 | 结果用途 |
+|---|---|---|
+| Protocol dissector / field offset oracle | TShark 5.0.0 | SIP、SDP、RTP、RTCP、SCTP、Diameter 的逐帧字段/offset 对拍 |
+| Backward branch sampling | TShark 4.6.10 | 判断 5.x 的版本差异是否影响字段/启发式 |
+| SIP dialog list / ladder UX | sngrep 1.9.0 | Call-ID、fork/early Dialog、消息顺序和 call state 的可解释性 |
+| Capture-point / QoS / RTCP-XR | HOMER 11 / VoIPmonitor Sniffer 2026.11.0 | 统计口径、reporter/target SSRC、RR/XR、媒体状态和跨点证据 |
+
+**实现决策没有变化**：不把 Wireshark/sngrep/HOMER/VoIPmonitor 变成强制运行依赖；TShark 先作为独立 oracle 和可选本机适配器。生产引擎选择仍未冻结。版本事实引用：Wireshark官方 News https://www.wireshark.org/news/ ，TShark manual https://www.wireshark.org/docs/man-pages/tshark.html ，sngrep releases https://github.com/irontec/sngrep/releases ，VoIPmonitor changelog https://www.voipmonitor.org/changelog-sniffer ，HOMER 11 docs https://sipcapture.github.io/homer/ 。
