@@ -925,7 +925,7 @@ def test_sip_tcp_flow_tuple_reuse_keeps_connection_generations_separate():
 def test_sip_tcp_direction_resource_budget_is_explicit_and_never_parses_partial_bytes(monkeypatch):
     import netparse.communications as communications_module
 
-    monkeypatch.setattr(communications_module, "_MAX_SIP_TCP_DIRECTION_BYTES", 128)
+    monkeypatch.setattr(communications_module, "_MAX_SIP_TCP_DIRECTION_BYTES", 256)
     request = _sip("OPTIONS sip:ims.example SIP/2.0", [
         "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-resource",
         "From: <sip:caller@example.invalid>;tag=caller",
@@ -943,7 +943,7 @@ def test_sip_tcp_direction_resource_budget_is_explicit_and_never_parses_partial_
     tcp_sip = report["communication_analysis"]["tcp_sip"]
     assert tcp_sip["message_count"] == 0
     assert tcp_sip["incomplete_streams"][0]["status"] == "resource_limit"
-    assert tcp_sip["limits"]["per_direction_bytes"] == 128
+    assert tcp_sip["limits"]["per_direction_bytes"] == 256
     assert "IMS_CALL_SIP_TCP_RESOURCE_LIMIT" in {
         item["code"] for item in report["communication_analysis"]["diagnostics"]
     }
