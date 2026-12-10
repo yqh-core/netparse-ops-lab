@@ -159,7 +159,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
 
 
 def test_truncated_sll2_header_is_reported_without_guessing_link_metadata():
-    raw = b"\\x08\\x00" + (b"\\x00" * 17)
+    raw = bytes((0x08, 0x00)) + bytes(17)
     packet = CapturePacket(1, 1.0, len(raw), len(raw), 276, raw)
     parsed = decode_packet(packet)
 
