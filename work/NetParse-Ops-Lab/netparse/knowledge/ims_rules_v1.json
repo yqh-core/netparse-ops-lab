@@ -447,39 +447,39 @@
       "id": "RTP-FLOW-001",
       "version": 1,
       "status": "active",
-      "title": "RTP is not observed or only one direction is visible at this capture point",
+      "title": "Unlinked RTP candidate stream is visible without a unique SDP association",
       "stage": "media",
       "protocols": [
         "RTP",
-        "SDP",
-        "UDP"
+        "UDP",
+        "SIP",
+        "SDP"
       ],
       "diagnostic_codes": [
-        "IMS_MEDIA_RTP_NOT_OBSERVED",
-        "IMS_MEDIA_ONE_DIRECTION_VISIBLE",
         "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
       ],
       "code_prefixes": [],
-      "symptom": "An active SDP media endpoint has no matching RTP, or only one traffic direction is visible.",
-      "applicability": "RTP candidates are matched against each observed SDP endpoint and payload type; each media leg/direction is separate.",
+      "symptom": "A structurally valid RTP-header candidate is observed, but no unique effective SIP/SDP media contract can associate it with a call or media section.",
+      "applicability": "Applies only to unlinked RTP-header candidates that do not match one unique active SDP media contract at the packet time. Keep these streams independent; do not apply this rule to an active SDP contract with no matching RTP or only one visible direction.",
       "evidence_requirements": [
-        "Effective SDP m-line and endpoint",
-        "RTP source/destination tuple",
-        "SSRC/PT and packet times",
-        "Capture point and direction"
+        "RTP candidate frame references, observed source/destination IP and UDP ports",
+        "RTP version/header validity, payload type, SSRC and packet timestamps",
+        "Whether any effective SDP negotiation exists at the packet time and why no unique media section matched",
+        "Capture point, direction and capture-window limitations"
       ],
       "next_checks": [
-        "Verify effective c=/m= address, port and direction",
-        "Capture both media directions at a symmetric point",
-        "Check ACL/NAT/SBC/relay and media port range",
-        "Compare endpoint socket/media-process counters"
+        "Check whether SIP/SDP signaling is absent from this capture, filtered, encrypted or outside the capture window.",
+        "Compare the observed RTP candidate tuple with effective SDP endpoints at the same packet time; inspect possible SBC, RTP relay or NAT rewriting using adjacent authorized capture points.",
+        "Keep SSRC, payload type, endpoints and frame evidence visible; do not assign Call-ID, codec, media direction or business identity without matching evidence."
       ],
       "false_positive_limits": [
-        "No RTP at one point does not prove the network dropped it; SRTP or an unobserved media anchor may hide the payload."
+        "RTP header structure alone is a candidate classification, not proof that the UDP payload belongs to a call.",
+        "A media-only capture, missing signaling path, capture filter or encrypted media can leave a valid stream without a unique SDP association.",
+        "A candidate stream must not be treated as proof of a call, codec, endpoint fault or network loss."
       ],
       "standards": [
-        "RFC 3264",
-        "RFC 3550"
+        "RFC 3550",
+        "RFC 3264"
       ],
       "validation_status": "synthetic_regression_only"
     },
