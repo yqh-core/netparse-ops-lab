@@ -9,7 +9,7 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 - **Product baseline:** v0.3.1 local Preview; no production release is claimed.
 - **Current work package:** DISPATCH-IMS-D1. See [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and the [2026-12-11 evidence refresh](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md).
 - **Mature-tool evidence:** sngrep 1.10.0 offline SIP ladder/Dialog comparison is merged. PR #43 has a successful VoIPmonitor Sniffer 2026.11.0 offline runtime comparison and TShark 5.0.0 synthetic oracle.
-- **PR #43:** latest corrected head is 2d51fd451a40c3fb0b82d3d48f43b3585ee9c930. Python 3.10–3.13, Project Integrity, TShark oracle and VoIPmonitor runtime checks passed; the 10 MiB TCP benchmark was still running at the last readback. The PR remains OPEN and is not merged.
+- **PR #43:** latest corrected head is 2e3211e64eeb108ff3ae2fae9dcb2c4392c31894. Python 3.10–3.13, Project Integrity, TShark oracle and VoIPmonitor runtime checks passed; the 10 MiB TCP benchmark run 48589677432 was still running at the last readback. The PR remains OPEN and is not merged.
 - **VoIPmonitor result boundary:** the 37-frame synthetic corpus produced 4 CDR rows, 0 connected calls, 1 RTP stream and 1 RTCP nonzero row. It does not validate connected-duration semantics or field-PCAP parity.
 - **HOMER:** HEP ingest/query runtime comparison is still open; HOMER is an observation platform, not a raw-PCAP dissector.
 - **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked.
