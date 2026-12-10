@@ -59,7 +59,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "ARCHITECTURE_KB_V1_SYNCED_D1_IN_PROGRESS",
+        "status": "D1_SYNTHETIC_TSHARK_ORACLE_PASSED_FIELD_AND_MATURE_TOOL_REVIEW_PENDING",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -95,7 +95,7 @@
           "PIM",
           "VLAN IGMP Snooping"
         ],
-        "implementation_gate": "D0 field review and Architecture/KB/Protocol Matrix v1 documented. PR #23 is a bounded POC, not production-ready. Do not select a production engine or broaden parser work until D1 completes exact-head CI/benchmark review, fixed-version TShark field parity on sanitized/synthetic corpus, sngrep SIP ladder comparison, HOMER/VoIPmonitor media workflow review, license/distribution/privacy/deployment/performance review, and a versioned Decoder Adapter ADR plus normalized schema.",
+        "implementation_gate": "D0 field review and Architecture/KB/Protocol Matrix v1 documented. PR #23 exact-head CI and Project Integrity pass; TShark 5.0.0 synthetic IMS selected-field strict oracle pass. This is not full decoder parity or field PCAP validation. Before production engine selection or broader parser implementation, complete expanded authorized/sanitized field-capture parity, sngrep SIP dialog/ladder comparison, HOMER/VoIPmonitor media QoS workflow review, license/distribution/privacy/deployment/performance review, and versioned Decoder Adapter ADR plus normalized schema.",
         "reference_documents": [
           "docs/23_有线调度IMS通信运维需求与协议清单.md",
           "docs/24_有线调度通信运维工具目标架构.md",
@@ -150,7 +150,7 @@
           "report": "docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md",
           "conversation_memo": "docs/conversations/2026-12-10_有线调度真实PCAP复盘与实施路线更新.md",
           "privacy": "Original capture contains SIP Digest material and cleartext SNMP community; original PCAP and credentials are not committed to the public repository.",
-          "independent_oracle_status": "PENDING — no TShark was available during D0; D1 must compare an authorized sanitized/synthetic corpus against a fixed TShark version.",
+          "independent_oracle_status": "PARTIAL — fixed TShark 5.0.0 synthetic IMS oracle selected-field strict match passed on PR #23 exact head; expanded field PCAP parity and broader decoder coverage are pending.",
           "key_facts": {
             "frame_count": 45825,
             "duration_seconds": 51.523658,
@@ -259,7 +259,7 @@
     "current_milestone": "DISPATCH-IMS-02 · 成熟解码器对照 POC 与统一业务数据契约",
     "current_work_package": "DISPATCH-IMS-02",
     "current_work_package_status": "IN_PROGRESS — D0 field review is complete and architecture/KB v1 is committed on docs/dispatch-ims-architecture-kb-2026-12-10. D1 mature-decoder parity and workflow comparison remains the only active dispatch work package; PR #23 is an initial POC, not production acceptance.",
-    "next_action": "Refresh PR #23 exact-head Parser CI and Project Integrity/benchmark results. Then complete D1 using a fixed TShark version on sanitized or synthetic SIP/SDP/RTP/RTCP/SCTP/Diameter corpus; compare SIP dialogs/ladders with sngrep and media-quality workflow with HOMER/VoIPmonitor; record license, distribution, privacy, deployment and performance. Freeze Decoder Adapter ADR and versioned schema only after differences are classified. Then implement SIP/REGISTER/transaction/Dialog, SDP revisions/m-lines, SDP-linked RTP/RTCP and Diameter Cx/Sh in small PRs, followed by tested KB rules and the simple operator UI.",
+    "next_action": "D1 is partially validated: PR #23 exact-head Parser CI and Project Integrity passed, including fixed TShark 5.0.0 synthetic IMS selected-field strict match. Next complete broader authorized/sanitized field-capture parity for SIP/SDP/RTP/RTCP/SCTP/Diameter; execute sngrep SIP transaction/dialog/fork/ladder comparison; compare HOMER/VoIPmonitor bidirectional media, RTCP report, units and multi-point workflows; complete license/distribution/privacy/deployment/performance review. Then freeze Decoder Adapter ADR and versioned data contract. Only afterward continue production implementation in small PRs: SIP/REGISTER/transaction/Dialog → SDP revisions/m-lines → SDP-linked RTP/RTCP → Diameter Cx/Sh → validated KB rules and simple operator UI.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -384,7 +384,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/26_有线调度通信运维总体架构与端到端流程.md; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md; docs/research/ims_dispatch_field_capture_analysis_2026-12-10.md; docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md",
-        "current_session_result": "2026-12-10: Architecture v1, protocol matrix and KB/risk schema committed on docs/dispatch-ims-architecture-kb-2026-12-10. Current D1 remains fixed-version TShark parity + sngrep/HOMER/VoIPmonitor workflow review + license/privacy/deployment/performance review. PR #23 remains open POC; Project Integrity 48537781201 passed and Parser CI 48537781263 was still in progress at latest readback."
+        "current_session_result": "D1 PARTIAL: PR #23 exact-head Parser CI 48537781263 + Project Integrity 48537781201 pass. TShark 5.0.0 synthetic IMS oracle job 149121599062 has strict_match=true, selected-field coverage complete and zero selected protocol/frame/value/offset mismatches. Remaining: broader sanitized field-capture parity, sngrep dialog/ladder validation, HOMER/VoIPmonitor media workflow and license/distribution/privacy/deployment/performance ADR."
       }
     ],
     "milestone_status": {
@@ -978,7 +978,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: Reviewed main at 58c0f3e7b77def2c53c4e2959660d3302d87cf56, confirmed PR #22 merged and PR #23 remains open on head 1261359c02bea4802cd593ad6fb6aba398395815. PR #23 Project Integrity 48537781201 passed; Parser CI 48537781263 was still in progress at readback. Created branch docs/dispatch-ims-architecture-kb-2026-12-10 and added docs/26 (L0–L7 architecture/end-to-end workflow), docs/27 (versioned fault KB, severity/confidence/completeness model), docs/28 (field-calibrated protocol matrix and D1–D5 acceptance), D22 ADR, roadmap/console/index/changelog/README updates and a full session handoff memo. This is a documentation/architecture milestone only: PR #23 remains POC; no production parser, field parity or release is claimed. Original field PCAP remains excluded due SIP Digest and SNMP community. Architecture/KB PR #26 is open on branch docs/dispatch-ims-architecture-kb-2026-12-10 at head fc8e872b61a30fe8bf5142941f31da5d75591398 (12 files; docs-only). Project Integrity run 48539114886 passed; no Parser CI run was present at readback. Session memo records this exact status. Subsequent refresh: PR #23 exact head 1261359c02bea4802cd593ad6fb6aba398395815 Parser CI 48537781263 completed SUCCESS and Project Integrity 48537781201 SUCCESS. Python 3.10–3.13 matrix all success (logs read: 3.11/3.12/3.13 each 303 passed, 2 skipped, 2 warnings). Fixed TShark 5.0.0 synthetic IMS oracle strict_match=true; protocol-count/frame/field-value/field-offset mismatch sets empty and field_coverage_complete=true for selected fields (not full decoder parity). 100 MiB same-run A/B all_parity=true, RSS -2.1632%, elapsed +1.5682% within 15%; paging median 8.218ms, export 2.714861s. The TShark 100MiB TCP comparator was unavailable; this is separate from the passing synthetic IMS oracle. PR #23 remains open/unmerged POC; field capture and sngrep/HOMER/VoIPmonitor review remain pending. See the updated session memo.",
+    "latest_session_result": "2026-12-10: Reviewed main at 58c0f3e7b77def2c53c4e2959660d3302d87cf56, confirmed PR #22 merged and PR #23 remains open on head 1261359c02bea4802cd593ad6fb6aba398395815. PR #23 Project Integrity 48537781201 passed; Parser CI 48537781263 was still in progress at readback. Created branch docs/dispatch-ims-architecture-kb-2026-12-10 and added docs/26 (L0–L7 architecture/end-to-end workflow), docs/27 (versioned fault KB, severity/confidence/completeness model), docs/28 (field-calibrated protocol matrix and D1–D5 acceptance), D22 ADR, roadmap/console/index/changelog/README updates and a full session handoff memo. This is a documentation/architecture milestone only: PR #23 remains POC; no production parser, field parity or release is claimed. Original field PCAP remains excluded due SIP Digest and SNMP community. Architecture/KB PR #26 is open on branch docs/dispatch-ims-architecture-kb-2026-12-10 at head fc8e872b61a30fe8bf5142941f31da5d75591398 (12 files; docs-only). Project Integrity run 48539114886 passed; no Parser CI run was present at readback. Session memo records this exact status. Subsequent refresh: PR #23 exact head 1261359c02bea4802cd593ad6fb6aba398395815 Parser CI 48537781263 completed SUCCESS and Project Integrity 48537781201 SUCCESS. Python 3.10–3.13 matrix all success (logs read: 3.11/3.12/3.13 each 303 passed, 2 skipped, 2 warnings). Fixed TShark 5.0.0 synthetic IMS oracle strict_match=true; protocol-count/frame/field-value/field-offset mismatch sets empty and field_coverage_complete=true for selected fields (not full decoder parity). 100 MiB same-run A/B all_parity=true, RSS -2.1632%, elapsed +1.5682% within 15%; paging median 8.218ms, export 2.714861s. The TShark 100MiB TCP comparator was unavailable; this is separate from the passing synthetic IMS oracle. PR #23 remains open/unmerged POC; field capture and sngrep/HOMER/VoIPmonitor review remain pending. See the updated session memo. Final D1 refinement: synthetic TShark 5.0.0 selected-field oracle is PASS (strict_match=true; field_coverage_complete=true; selected count/frame/value/offset mismatch sets empty). D1 remains PARTIAL: expanded field-PCAP parity, sngrep ladder/dialog review, HOMER/VoIPmonitor media workflow review and license/deployment/privacy ADR remain open. PR #26 current pre-final-sync snapshot head 73429d5a96abb0850c8d4b0fcfbc997082c6800f; Project Integrity 48539114886 passed only on initial PR head fc8e872b61a30fe8bf5142941f31da5d75591398; later branch commits have no exact-head run at readback, so recheck before merge.",
     "last_merged_pr": {
       "number": 19,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/19",
@@ -1435,7 +1435,7 @@
       "id": "DISPATCH-D1-ORACLE",
       "title": "Run fixed-version TShark parity on sanitized or synthetic dispatch corpus",
       "status": "OPEN",
-      "detail": "No TShark executable was available in D0; manual protocol/message counts require independent structured-output comparison during D1."
+      "detail": "TShark 5.0.0 synthetic IMS oracle selected-field strict match passed on PR #23 head (48537781263 / job 149121599062). Still required: expanded authorized/sanitized field-capture parity and protocol/field coverage beyond the selected synthetic set."
     },
     {
       "id": "DISPATCH-CAPTURE-REDACTION",
@@ -1446,8 +1446,8 @@
     {
       "id": "DISPATCH-PR23-EXACT-HEAD",
       "title": "Complete exact-head PR #23 CI, performance and semantic acceptance",
-      "status": "OPEN",
-      "detail": "At 2026-12-10 readback, PR #23 head 1261359c02bea4802cd593ad6fb6aba398395815 had Project Integrity success (48537781201) but Parser CI 48537781263 was still in progress. Refresh latest branch SHA checks; do not merge until full lifecycle, performance, privacy and capture parity gates are accepted."
+      "status": "OPEN — CI PASSED; POC PRODUCT ACCEPTANCE PENDING",
+      "detail": "Exact PR #23 head 1261359c02bea4802cd593ad6fb6aba398395815 passed Parser CI 48537781263 and Project Integrity 48537781201. Synthetic TShark oracle selected-field strict match passed. Remaining POC acceptance: full SIP lifecycle/fork/PRACK, time-scoped SDP/m-line, complete directional RTP/RTCP/RR/XR, SCTP I-DATA/association handling, field capture parity, mature-tool workflow and privacy/performance review."
     },
     {
       "id": "DISPATCH-KB-SEED-VALIDATION",
