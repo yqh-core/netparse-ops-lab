@@ -56,7 +56,7 @@
     ],
     "integration_rule": "Candidate list only. Audit current code, tests, maintenance, license, privacy, performance and deployment before adoption. Prefer decoder adapters and evidence-linked workflow integration. Do not copy or bundle GPL/AGPL/commercial components without explicit license and distribution review.",
     "scope_rule": "Product scope is business-workflow driven and may span multiple protocols and transports. Preserve existing TCP foundation and unfinished acceptance; confirm each new protocol and business extension from real user reports and authorized field captures before implementation.",
-    "engine_selection_status": "NOT_SELECTED — TCP scale/reassembly benchmark POC and license/deployment review required.",
+    "engine_selection_status": "NOT_SELECTED — no production decoder/engine has been selected for the wired-dispatch profile. Review the actual field PCAP/PCAPNG, decoder output parity, performance, license and deployment model before choosing. The historical TCP scale POC is an existing engineering baseline, not a reason to block dispatch workflow discovery.",
     "product_profiles": {
       "wired_dispatch_ims": {
         "status": "PLANNING_DRAFT_WAITING_FOR_FIELD_CAPTURE",
@@ -316,12 +316,12 @@
       }
     ],
     "milestone_status": {
-      "MARKET-01": "IN_PROGRESS — Source audits identify a candidate large-PCAP/TCP triage integration gap. Same-PCAP benchmark and user evidence expansion remain before implementation approval.",
+      "MARKET-01": "IN_PROGRESS — Market-driven scope now includes wired dispatch IMS. First source/user-issue audit is recorded in docs/research/ims_dispatch_open_source_market_audit_2026-12-10.md; actual field protocol demand and first integration gap remain gated by the user's complete call capture.",
       "TCP-OPS-01": "SUPERSEDED_MARKET_REBASE — Existing eight-scenario catalog is legacy implementation/reference only, not an evidence-ranked backlog.",
       "NP-M1-01": "PAUSED_MARKET_REBASE — Existing parser/schema/registry work retained; no further exhaustive protocol work absent a proven user need.",
-      "Implementation": "POC ONLY — production implementation remains unscheduled until benchmark and acceptance pass.",
+      "Implementation": "DISPATCH-IMS-01: NO protocol parser implementation until D0 field-PCAP analysis confirms actual protocols and smallest integration gap. Existing TCP foundation changes remain separately tracked.",
       "Other protocols": "Evidence-driven, but wired dispatch/IMS is now an explicitly authorized product profile; actual protocol inclusion and implementation order are determined from complete field PCAP and mature-tool integration gaps.",
-      "TCP-SCALE-POC-01": "PR #11/#12/#13/#14 merged; PR #15 TCP-PAGE-01 remains open pending latest-head final A/B check. TCP only.",
+      "TCP-SCALE-POC-01": "EXECUTED — 10/100/500 MiB benchmark results and follow-up scale/paging/resource work are retained in this state and linked research/implementation records. 500 MiB full Python parse exceeded the 6 GiB cap; no 500 MiB native NetParse support claim. This POC is historical/shared foundation, not the current DISPATCH-IMS-01 blocker.",
       "TCP-FACTS-01": "ACCEPTED — PR #14 merged at 58b447905ef24fce0b32b57630c60262d7403093; same-runner/same-SHA 100 MiB A/B RSS -10.0255%, elapsed -1.4248%, report bytes and all parity unchanged.",
       "TCP-PAGE-01": "ACCEPTED / MERGED — PR #15 merge 083e33c; exact-head CI, 100 MiB export and same-run A/B passed.",
       "TCP-RESOURCE-01": "ACCEPTED — PR #16 merged at 6addfde987cc97e37ff3fdf5098528748e1f5aa5. 64k reverse-disjoint: list 1.022590/0.937397 s vs SortedContainers 0.538433/0.471597 s (Full/Diagnostics); random: list 0.978977/0.801037 s vs candidate 0.905060/0.774289 s. Keep list; no runtime dependency.",
@@ -330,7 +330,7 @@
       "DISPATCH-IMS-01": "ARCHITECTURE_DRAFTED_WAITING_FOR_AUTHORIZED_FIELD_PCAP — confirm actual protocols/transports and complete REGISTER→INVITE→SDP→RTP/RTCP→BYE flow before implementation."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度IMS通信运维架构规划与市场调研.md",
-    "latest_sync_commit": "737d4e427ccb122266f48d3325ad62fd9353e4be",
+    "latest_sync_commit": "d04967acb4537634bfe6e92ddc18fb155141ae01",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1338,6 +1338,12 @@
       "title": "public repository has no LICENSE file",
       "status": "OPEN / needs a decision by the owner",
       "detail": "yqh-core/netparse-ops-lab is public since 2026-11-30 (ADR-15) but carries no SPDX licence, so the default is all-rights-reserved: nobody may legally reuse it. Choosing a licence (MIT / Apache-2.0 / a proprietary notice) is an owner decision and also affects how the integrated third-party tools are attributed."
+    },
+    {
+      "id": "README-IMS-POSITION",
+      "title": "Align top-level README/README.en product positioning after PR #20 merges",
+      "status": "DEFERRED_UNTIL_PR20",
+      "detail": "The root README currently still summarizes the TCP-focused line. PR #20 independently updates the Windows local-preview quickstart and README files. After PR #20 merges, refresh Chinese/English root positioning to describe the evidence-driven multi-protocol platform and wired-dispatch profile without claiming SIP/SDP/RTP/RTCP implementation."
     }
   ]
 }
