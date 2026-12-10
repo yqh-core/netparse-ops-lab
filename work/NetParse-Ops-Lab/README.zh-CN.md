@@ -1,12 +1,12 @@
-# NetParse Ops Lab｜TCP 运维抓包定位工具
+# NetParse Ops Lab｜数通与有线调度通信运维分析工具
 
 **版本：0.3.1 Preview｜本机试用说明更新 2026-12-09**
 
 > 当前是本机 Preview，不是托管在线服务或正式发行包。请先看[Windows 本机快速上手指南](docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md)。
 
-NetParse Ops Lab 面向网络运维现场排障：工程师拿到一份或一组 PCAP / PCAPNG 后，先看协议栈和 TCP 会话，再按故障现象筛选诊断线索，最后核对字段级证据、预期信令、标准依据与现场检查建议。
+NetParse Ops Lab 面向网络与通信运维现场排障：工程师导入一份或多份 PCAP / PCAPNG 后，可查看协议栈、TCP 会话，并在有线调度 IMS POC 中查看 SIP 注册、呼叫 Dialog、SDP 媒体协商、RTP/RTCP 和 Diameter 线索，再回到原始帧核对证据。
 
-本版本优先保证解析过程直观、结果可复核，不追求大而全的网络监控平台。网页仅为本地评审 Demo；生产解析引擎选型仍未完成，TCP 流重组当前仅覆盖 TCP 序列空间（阶段一）。
+当前可试用版本仍为 v0.3.1 Preview。PR #23 的通信分析实现位于功能分支，尚待 Parser CI、Project Integrity 和 TShark 字段级 parity，不应当作已发布生产版本。产品仍以本地/受控 PCAP 分析为主，不是公网监控 SaaS。
 
 ## 主要工作流
 
@@ -17,7 +17,23 @@ NetParse Ops Lab 面向网络运维现场排障：工程师拿到一份或一组
 5. 展开某条发现，查看置信度、报文编号、预期 TCP 信令、RFC / IANA 依据、现场排查建议、判断边界和 Wireshark 显示过滤器。
 6. 导出 JSON 结果，供后续复核或自动化处理。
 
-## 0.3.1 Preview 已实现
+
+
+## 有线调度 IMS 通信分析（PR #23 POC，尚未合并验收）
+
+第一组实现包括 SIP/UDP、SDP、RTP/RTCP candidate、SCTP chunk、完整单 DATA chunk Diameter metadata，并在通信业务面板中汇总注册、呼叫时间线、SDP m-line、媒体流和 Diameter 事务。面板提供通信场景筛选和证据帧跳转。
+
+当前边界必须保留：
+- SIP over TCP 尚未接入已有 TCP stream reassembly；TLS/SIPS、SRTP、IPsec 不解密。
+- SCTP DATA 分片/TSN/stream 重组、跨 DATA chunk 的 Diameter message、全部 grouped/vendor AVP 语义尚未实现。
+- RTP/RTCP 先作为候选，只有 SDP 端点/PT/RTCP mux 证据匹配才确认；RTP 序列缺口和单向可见只是采集点观察。
+- RTCP RR/XR 不完整时，不推断接收端丢包、抖动或 MOS。
+- 不同 Call-ID 不自动合并为一次调度业务通话；GroupAS parent/child 关联必须有证据。
+- 原始现场 PCAP 不进 GitHub/CI；SIP Digest、SNMP community 和其他敏感值需本地管控。
+
+实现细节、数据合同、PR/CI 状态和下一阶段门禁见仓库根目录 docs/26_有线调度IMS协议解码基础POC与数据合同.md。
+
+## TCP 共享基础：v0.3.1 Preview
 
 本次迭代在 0.3.0 的 TCP 双向流重组和字段级 Wireshark/TShark 差分基础上，修正序列空间边界、首次到达重叠语义、乱序计数、差分完整性及服务能力声明。多点中途抓包关联进一步收紧：必须有唯一的数据段或 SYN/FIN/RST 序列承载报文重合；只有纯 ACK 重合不会自动合并，并会给出中英文证据不足提示。切换界面语言和载入分析结果时，会保留用户已选择的运维场景。
 
