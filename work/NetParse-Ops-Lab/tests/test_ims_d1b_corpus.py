@@ -107,7 +107,28 @@ def test_multi_media_d1b_scenario_correlates_rtp_directions_and_rtcp_reporter_ta
     }
 
     assert communication["sdp"]["media_section_count"] == 4  # two m-lines in each of two SDP revisions
-    assert media["rtp_confirmed_by_sdp_packets"] == 4
+    assert media["rtp_confirmed_by_sdp_packets"] == 4, {
+        "effective_contracts": communication["sdp"]["effective_media_contracts"],
+        "media_counters": {
+            "rtp_candidates": media["rtp_candidate_packets"],
+            "rtp_confirmed": media["rtp_confirmed_by_sdp_packets"],
+            "rtp_flows": media["rtp_flow_count"],
+            "rtcp_candidates": media["rtcp_candidate_datagrams"],
+            "rtcp_confirmed": media["rtcp_confirmed_by_sdp_datagrams"],
+        },
+        "media_packets": [
+            {
+                "frame": packet.get("index"),
+                "src": (packet.get("network") or {}).get("src"),
+                "dst": (packet.get("network") or {}).get("dst"),
+                "src_port": (packet.get("transport") or {}).get("src_port"),
+                "dst_port": (packet.get("transport") or {}).get("dst_port"),
+                "application": packet.get("application"),
+            }
+            for packet in report.get("packets", [])
+            if (packet.get("application") or {}).get("rtp") or (packet.get("application") or {}).get("rtcp")
+        ],
+    }
     assert media["rtp_flow_count"] == 4
     assert media["rtcp_confirmed_by_sdp_datagrams"] == 2
     assert media["rtcp_packet_type_counts"] == {"SR": 1, "SDES": 1, "RR": 1}
