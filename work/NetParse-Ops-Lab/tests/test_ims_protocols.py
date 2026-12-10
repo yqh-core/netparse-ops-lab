@@ -2325,3 +2325,59 @@ def test_sdp_delayed_offer_2xx_ack_requires_exact_dialog_tags():
     pending = communication["sdp"]["pending_negotiations"]
     assert any(item["status"] == "late_offer_answer_pending_ack" for item in pending)
     assert any(item["status"] == "answer_without_matching_delayed_offer" for item in pending)
+
+
+def test_sdp_delayed_offer_retransmitted_reliable_183_reuses_one_prack_negotiation():
+    call_id = "delayed-offer-183-retransmit"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-183-retransmit",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    reliable_offer = _sip("SIP/2.0 183 Session Progress", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-183-retransmit",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Require: 100rel", "RSeq: 88", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    prack_answer = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-183-retransmit-prack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+        "RAck: 88 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    prack_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-delayed-183-retransmit-prack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 PRACK",
+    ])
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_offer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack_answer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_ok),
+    ]))
+    communication = report["communication_analysis"]
+    sdp = communication["sdp"]
+
+    assert sdp["revision_count"] == 3
+    assert sdp["negotiation_count"] == 1
+    assert sdp["pending_negotiation_count"] == 0
+    assert sdp["effective_media_contract_count"] == 1
+    negotiation = sdp["negotiations"][0]
+    assert negotiation["offer_frame"] == 2
+    assert negotiation["answer_frame"] == 4
+    assert negotiation["offer_rseq"] == 88
+
+    dialog = communication["calls"]["groups"][0]["dialogs"][0]
+    assert dialog["early_media"]["state"] == "early_media_active"
+    assert dialog["early_media"]["offer_frames"] == [2]
+    assert dialog["early_media"]["answer_frames"] == [4]
+    reliable = dialog["reliable_provisional_responses"]
+    assert len(reliable) == 2
+    assert all(item["state"] == "prack_2xx_observed" for item in reliable)
+    assert all(item["sdp_answer_state"] == "answer_in_prack_observed" for item in reliable)
+    assert {item["sdp_negotiation_id"] for item in reliable} == {negotiation["negotiation_id"]}
+    assert {item["sdp_offer_frame"] for item in reliable} == {2}
+    assert {item["sdp_answer_frame"] for item in reliable} == {4}
