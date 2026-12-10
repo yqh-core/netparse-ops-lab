@@ -6,6 +6,7 @@ from .protocols.tcp import decode_tcp
 from .protocols.sip import parse_sip_datagram
 from .protocols.rtp import parse_rtp_packet
 from .protocols.rtcp import parse_rtcp_compound
+from .protocols.sctp import parse_sctp_packet
 
 DLT_EN10MB=1
 DLT_RAW_VALUES={12,101,228,229}
@@ -13,7 +14,7 @@ DLT_LINUX_SLL=113
 DLT_LINUX_SLL2=276
 
 ETHERTYPES={0x0800:"IPv4",0x86DD:"IPv6",0x0806:"ARP",0x8100:"802.1Q VLAN",0x88A8:"802.1ad VLAN"}
-IP_PROTOCOLS={1:"ICMP",2:"IGMP",6:"TCP",17:"UDP",41:"IPv6 encapsulation",47:"GRE",50:"ESP",51:"AH",58:"ICMPv6",89:"OSPF",112:"VRRP"}
+IP_PROTOCOLS={1:"ICMP",2:"IGMP",6:"TCP",17:"UDP",41:"IPv6 encapsulation",47:"GRE",50:"ESP",51:"AH",58:"ICMPv6",89:"OSPF",112:"VRRP",132:"SCTP"}
 
 
 def _mac(b: bytes) -> str: return ":".join(f"{x:02x}" for x in b)
@@ -346,6 +347,100 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
                     hint={53:"DNS",67:"DHCP",68:"DHCP",69:"TFTP",123:"NTP",161:"SNMP",162:"SNMP Trap"}
                     p=hint.get(dst) or hint.get(src)
                     out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
+    elif proto==132:
+        sctp = parse_sctp_packet(payload)
+        if sctp is None:
+            out.protocol_stack.append("SCTP")
+            diag(out.diagnostics, "warning", "SCTP_HEADER_TRUNCATED",
+                 "SCTP common header is truncated",
+                 "SCTP needs at least a 12-byte common header.",
+                 "Capture the complete transport header at the network observation point.",
+                 category="format", confidence="high", standard="RFC 4960",
+                 evidence=[f"frame {out.index}"], wireshark_filter="sctp")
+            return
+        out.protocol_stack.append("SCTP")
+        out.transport = {
+            "src_port": sctp["src_port"], "dst_port": sctp["dst_port"],
+            "verification_tag": sctp["verification_tag"],
+            "checksum": sctp["checksum"], "checksum_status": sctp["checksum_status"],
+        }
+        add_field(out.fields, "SCTP Source Port", "SCTP", 0, abs_off, 16,
+                  payload[0:2], sctp["src_port"], unit="port", spec="RFC 4960")
+        add_field(out.fields, "SCTP Destination Port", "SCTP", 0, abs_off + 2, 16,
+                  payload[2:4], sctp["dst_port"], unit="port", spec="RFC 4960")
+        add_field(out.fields, "SCTP Verification Tag", "SCTP", 0, abs_off + 4, 32,
+                  payload[4:8], sctp["verification_tag"], spec="RFC 4960")
+        add_field(out.fields, "SCTP Checksum", "SCTP", 0, abs_off + 8, 32,
+                  payload[8:12], f"0x{sctp['checksum']:08X}", spec="RFC 4960")
+        diameter_messages = []
+        for chunk in sctp.get("chunks", []):
+            chunk_offset = int(chunk.get("offset", 0))
+            chunk_abs = abs_off + chunk_offset
+            if chunk["name"] == "DATA":
+                add_field(out.fields, "SCTP DATA TSN", "SCTP", 0, chunk_abs + 4, 32,
+                          payload[chunk_offset + 4:chunk_offset + 8], chunk.get("tsn"), spec="RFC 4960")
+                add_field(out.fields, "SCTP Stream Identifier", "SCTP", 0, chunk_abs + 8, 16,
+                          payload[chunk_offset + 8:chunk_offset + 10], chunk.get("stream_id"), spec="RFC 4960")
+                add_field(out.fields, "SCTP Stream Sequence Number", "SCTP", 0, chunk_abs + 10, 16,
+                          payload[chunk_offset + 10:chunk_offset + 12], chunk.get("stream_sequence"), spec="RFC 4960")
+                add_field(out.fields, "SCTP Payload Protocol Identifier", "SCTP", 0, chunk_abs + 12, 32,
+                          payload[chunk_offset + 12:chunk_offset + 16], chunk.get("ppid"), spec="RFC 4960")
+                diameter = chunk.get("diameter")
+                if diameter is not None:
+                    chunk["diameter"] = diameter
+                    diameter_messages.append({
+                        "chunk_offset": chunk_offset,
+                        "data_offset": chunk.get("data_offset"),
+                        "message": diameter,
+                    })
+                    out.protocol_stack.append("Diameter")
+                    diameter_offset = int(chunk.get("data_offset", 0))
+                    message_length = int(diameter.get("message_length", 0))
+                    if message_length >= 20 and diameter_offset + message_length <= len(payload):
+                        add_field(out.fields, "Diameter Command Code", "Diameter", 0,
+                                  abs_off + diameter_offset + 5, 24,
+                                  payload[diameter_offset + 5:diameter_offset + 8],
+                                  diameter.get("command_code"), spec="RFC 6733")
+                        add_field(out.fields, "Diameter Application ID", "Diameter", 0,
+                                  abs_off + diameter_offset + 8, 32,
+                                  payload[diameter_offset + 8:diameter_offset + 12],
+                                  diameter.get("application_id"), spec="RFC 6733")
+                        add_field(out.fields, "Diameter Hop-by-Hop Identifier", "Diameter", 0,
+                                  abs_off + diameter_offset + 12, 32,
+                                  payload[diameter_offset + 12:diameter_offset + 16],
+                                  diameter.get("hop_by_hop"), spec="RFC 6733")
+            # Raw SCTP user data is used only for the decoder and is never serialized.
+            chunk.pop("user_data", None)
+        out.application = {
+            "protocol": "SCTP",
+            "sctp": sctp,
+            "diameter_messages": diameter_messages,
+        }
+        if sctp["status"] == "malformed":
+            diag(out.diagnostics, "warning", "SCTP_PACKET_MALFORMED",
+                 "SCTP packet has malformed chunk boundaries",
+                 "; ".join(sctp["diagnostics"]),
+                 "Verify chunk length, alignment and capture completeness.",
+                 category="format", confidence="high", standard="RFC 4960",
+                 evidence=[f"frame {out.index}"], wireshark_filter="sctp")
+        if any(item.get("status") == "truncated" or item.get("status") == "malformed"
+               for item in diameter_messages):
+            diag(out.diagnostics, "warning", "DIAMETER_MESSAGE_INCOMPLETE",
+                 "Diameter message is incomplete or malformed",
+                 "The captured SCTP DATA payload does not contain one complete valid Diameter message.",
+                 "Check SCTP DATA fragmentation/reassembly and Diameter message length.",
+                 category="format", confidence="high", standard="RFC 6733",
+                 evidence=[f"frame {out.index}"], wireshark_filter="diameter")
+        command_names = [
+            item["message"].get("command_name") or str(item["message"].get("command_code"))
+            for item in diameter_messages
+        ]
+        suffix = ", ".join(command_names[:4]) if command_names else f"{sctp['chunk_count']} SCTP chunks"
+        out.summary = (
+            f"{out.ip['src']}:{sctp['src_port']} → {out.ip['dst']}:{sctp['dst_port']} "
+            f"SCTP {suffix}"
+        )
+        out.payload_hex = hx(payload[:256])
     elif proto==89:
         out.protocol_stack.append("OSPF (payload decoder pending)")
         out.summary=f"{out.ip['src']} → {out.ip['dst']} OSPF ({len(payload)} bytes)"
