@@ -1760,3 +1760,35 @@ def test_sdp_reinvite_effective_interval_maps_rtp_before_and_after_revision():
     assert new_flow["evidence_frames"] == [9]
     assert old_flow["media_match"]["effective_until"] == 1.12
     assert new_flow["media_match"]["effective_from"] == 1.12
+
+
+def test_media_only_rtp_candidates_are_visible_without_fabricating_sdp_association():
+    def rtp(sequence: int) -> bytes:
+        return bytes([0x80, 0x00]) + struct.pack(
+            "!HII", sequence, sequence * 160, 0xAABBCCDD
+        ) + (b"\x00" * 40)
+
+    report = analyze_capture(_pcap([
+        _udp_frame("192.0.2.10", "192.0.2.20", 41000, 51000, rtp(100)),
+        _udp_frame("192.0.2.10", "192.0.2.20", 41000, 51000, rtp(102)),
+        _udp_frame("192.0.2.10", "192.0.2.20", 41000, 51000, rtp(104)),
+    ]), filename="rtp-media-only-no-sip.pcap")
+    media = report["communication_analysis"]["media"]
+
+    assert media["rtp_candidate_packets"] == 3
+    assert media["rtp_confirmed_by_sdp_packets"] == 0
+    assert media["rtp_flow_count"] == 0
+    assert media["rtp_unlinked_candidate_flow_count"] == 1
+    flow = media["rtp_unlinked_candidate_flows"][0]
+    assert flow["classification"] == "unlinked_rtp_candidate"
+    assert flow["sdp_match_status"] == "no_effective_sdp_contract_at_packet_time"
+    assert flow["src_ip"] == "192.0.2.10"
+    assert flow["dst_ip"] == "192.0.2.20"
+    assert flow["ssrc"] == 0xAABBCCDD
+    assert flow["payload_type"] == 0
+    assert flow["codec"] is None
+    assert "call_id" not in flow
+    assert flow["packet_count"] == 3
+    assert flow["sequence_gap_candidates"] == 2
+    assert flow["evidence_frames"] == [1, 2, 3]
+    assert any("not confirmed as call media" in item for item in media["quality_limitations"])
