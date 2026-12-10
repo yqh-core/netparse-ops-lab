@@ -86,6 +86,24 @@ D0 已用用户授权的现场 PCAP 确认了实际协议：Linux SLL2、IPv4、
 
 该测试集是 parser 单元/集成切片，不等于 TShark parity、RFC 完整一致性、真实 GroupAS fork、SIP TCP/TLS、Diameter 分片重组或生产性能验收。
 
+### D1 TShark 对拍工具
+
+仓库新增 work/NetParse-Ops-Lab/tools/ims_tshark_oracle.py，作为独立、可选的成熟解码器 oracle，不作为运行时依赖。
+
+Windows PowerShell（Wireshark/TShark 5.0.0 已安装并加入 PATH）：
+
+    python tools/ims_tshark_oracle.py .\authorized-sanitized-or-synthetic.pcap --expected-version 5.0.0 --output .\ims-tshark-parity-summary.json
+
+对 4.6 分支作兼容抽测：
+
+    python tools/ims_tshark_oracle.py .\authorized-sanitized-or-synthetic.pcap --expected-version 4.6.10 --output .\ims-tshark-4.6-compat-summary.json
+
+无 TShark 的开发机可运行适配器自检：
+
+    python tools/ims_tshark_oracle.py --self-test
+
+脚本核对 SIP/SDP/RTP/RTCP/SCTP/Diameter 的帧计数，以及一组不含身份字段的 SIP method/status/CSeq、RTP SSRC/sequence/PT、RTCP packet type、SCTP ports、Diameter command/application/hop-by-hop 字段。它不提取 SIP Call-ID、From/To URI、号码、认证头或原始 payload。差异先分类为字段缺失、TShark heuristic、NetParse candidate 分类、数据截断/分片或解析缺陷。--strict 可使所选字段差异返回非零；不能把零差异解释为完整 semantic parity。原始抓包和完整 TShark JSON/PDML 不得上传公共仓库。
+
 ## 7. D1 验收门禁（当前未通过；必须继续）
 
 1. 对本 PR 跑 Python 3.10–3.13 全量测试、TShark Golden、Project Integrity 和 JS syntax；失败必须修复后再合并。
