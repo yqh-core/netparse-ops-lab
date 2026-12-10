@@ -203,3 +203,27 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 - **产品体验：** 默认按一次通话的注册→呼叫信令→SDP→双向媒体→释放显示；先展示阶段、风险、证据和 1–3 项下一步，高级字段折叠展开。
 
 生产解码器选型、现场规则确认和生产验收均未完成。
+
+## 当前阶段（2026-12-11）
+
+**产品基线：v0.3.1 本地 Preview。当前唯一实施工作包：DISPATCH-IMS-D2.1（抓包链路、LinkType、VLAN/SLL/SLL2 回归）。** 最新 main HEAD：`105c95f8d801c61d766e8c5ef0379dba5fac605e`。
+
+- **D1-B 成熟工具运行对照已合入：** PR #43/#46 提供 TShark、sngrep、VoIPmonitor 对照；PR #50 合入 HOMER 11.0.367 + heplify 2.1.2 HEP ingest/query。main 合并提交 `06b8898fc152796b3673de1ce33819c329b2c84e` 的 HOMER run #11、Parser CI #616、Project Integrity #792 均 SUCCESS。
+- **D2 规划已合入：** PR #49 / commit `105c95f8d801c61d766e8c5ef0379dba5fac605e`；详见 [D2 抓包链路与承载层扩展计划](docs/43_D2抓包链路与承载层扩展计划.md)。
+- **D2.1 实施中：** clean-base PR [#53](https://github.com/yqh-core/netparse-ops-lab/pull/53)，head `6dd791cb200ea379c2accdb267794b52f31f399d`。扩展 Linux SLL v1 packet/hardware/address 元数据和截断/非法地址长度诊断，并补 QinQ/VLAN、SLL/SLL2 测试。Parser CI run #618、Project Integrity #796 最后回读仍在运行，未宣称通过。
+- **VoIPmonitor 已验证的 synthetic connected media：** 5 CDR、1 connected CDR、4.0 秒 connected duration、3 RTP stream rows、2 RTCP nonzero rows；不是现场音频/终端播放验证。
+- **HOMER 已验证的 synthetic HEP 流程：** PCAP replay → HEP → HOMER DuckLake 查询；使用隔离临时数据，不把 HOMER 当 raw-PCAP dissector。
+- **D1-A 现场验证仍 BLOCKED：** 需要授权脱敏现场 PCAP 完成 protocol/frame/field/value/offset parity。原始抓包含 SIP Digest 与 SNMP community，不得进入公开 GitHub/CI。
+- **D1-C 生产 decoder 仍 NOT_SELECTED：** 需完成 license、distribution、Windows/Linux、privacy、resource、timeout/cancel/cleanup/fallback ADR。
+- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 目前全部 synthetic-only，field-confirmed=0、production-verified=0。
+
+## 有线调度端到端架构与执行入口
+
+- [产品化需求与统一业务分析流程](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
+- [协议矩阵与故障知识库规范](docs/28_有线调度协议分析矩阵与验收计划.md) · [风险/知识规则规范](docs/27_通信运维故障知识库与风险诊断规范.md)
+- [D1-B HOMER HEP 运行验收](docs/41_D1B_HOMER_HEP_ingest_query对照计划与验收.md) · [连接媒体与 HEP 状态](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)
+- [D2 抓包链路、分片与承载层计划](docs/43_D2抓包链路与承载层扩展计划.md)
+- [2026-12-11 社区/工具与运维证据研究](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) · [D2 成熟工具覆盖核验](docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md)
+- [本会话架构复核与接续纪要](docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md)
+- [机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
+
