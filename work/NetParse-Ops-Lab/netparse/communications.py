@@ -674,7 +674,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     sip_messages.extend(tcp_sip.get("messages", []))
     rtp_candidates: list[dict[str, Any]] = []
     rtcp_candidates: list[dict[str, Any]] = []
-    diameter_messages: list[dict[str, Any]] = []
+    sctp_reassembly = _extract_sctp_diameter_messages(packets)
+    diameter_messages: list[dict[str, Any]] = list(sctp_reassembly.get("messages", []))
     sctp_packet_count = 0
     sctp_chunk_counts: Counter[str] = Counter()
 
@@ -708,11 +709,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             sctp = app.get("sctp", {})
             for chunk in sctp.get("chunks", []):
                 sctp_chunk_counts[chunk.get("name", "unknown")] += 1
-            for entry in app.get("diameter_messages", []):
-                diameter_messages.append({
-                    **item,
-                    "diameter": entry.get("message", {}),
-                })
+            # Diameter is projected from the association-level DATA reassembler above.
 
     if (
         not sip_messages and not rtp_candidates and not rtcp_candidates
@@ -1056,6 +1053,19 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     ))
 
     communication_diagnostics = []
+    for incomplete in sctp_reassembly.get("incomplete_messages", [])[:200]:
+        status = incomplete.get("status")
+        communication_diagnostics.append({
+            "severity": "warning" if status != "unsupported_idata" else "info",
+            "code": "IMS_SCTP_DATA_" + str(status or "INCOMPLETE").upper(),
+            "confidence": "high" if status in {"conflicting_tsn", "tsn_gap"} else "medium",
+            "title": "SCTP DATA user message could not be fully reassembled",
+            "detail": incomplete.get("reason", "The capture does not contain a complete, unambiguous SCTP user message."),
+            "recommendation": "Check bidirectional capture completeness, DATA TSN continuity, retransmissions, stream identifiers and whether the association uses I-DATA interleaving.",
+            "standard": "RFC 4960 §§6.1–6.6; RFC 8260",
+            "evidence": incomplete.get("frame_indices", []),
+            "caveats": ["A missing fragment in this capture is not proof that the sender or receiver dropped the message."],
+        })
     for incomplete in tcp_sip.get("incomplete_streams", []):
         status = incomplete.get("status", "incomplete")
         severity = "error" if status == "overlap_conflict" else "warning"
@@ -1351,7 +1361,15 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         "sctp": {
             "packet_count": sctp_packet_count,
             "chunk_counts": dict(sctp_chunk_counts),
+            "association_count": sctp_reassembly.get("association_count", 0),
+            "associations": sctp_reassembly.get("associations", []),
+            "complete_user_message_count": sctp_reassembly.get("complete_user_message_count", 0),
+            "diameter_user_message_count": sctp_reassembly.get("diameter_user_message_count", 0),
             "diameter_message_count": len(diameter_messages),
+            "duplicate_tsn_count": sctp_reassembly.get("duplicate_tsn_count", 0),
+            "conflicting_tsn_count": sctp_reassembly.get("conflicting_tsn_count", 0),
+            "unsupported_idata_chunk_count": sctp_reassembly.get("unsupported_idata_chunk_count", 0),
+            "incomplete_messages": sctp_reassembly.get("incomplete_messages", [])[:500],
         },
         "diameter": {
             "message_count": len(diameter_messages),
@@ -1388,7 +1406,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         "diagnostics": communication_diagnostics[:1000],
         "capture_caveats": [
             "SIP over TCP is parsed only from bounded, contiguous reassembled runs with valid Content-Length. Incomplete, gapped or conflicting runs are not silently completed; TLS/SIP-TLS on port 5061 remains encrypted.",
-            "SCTP DATA is not reassembled across TSNs; only complete single-chunk Diameter messages are decoded.",
+            "Classic SCTP DATA B/E fragments are reassembled with TSN ordering, duplicate/conflict/gap checks and bounded resources; I-DATA interleaving remains explicitly unsupported.",
             "SIP Dialogs with different Call-IDs remain separate until an evidence-backed business association is available.",
             "Only media endpoints explicitly present in SDP are used to confirm RTP/RTCP candidates.",
             "Encrypted SIP/SRTP/IPsec content is not decrypted.",
