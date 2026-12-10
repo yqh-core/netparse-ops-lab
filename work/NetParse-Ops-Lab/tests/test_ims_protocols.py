@@ -2719,3 +2719,116 @@ def test_invite_sdp_preview_mismatch_warns_but_reliable_answer_remains_effective
     mismatch = next(item for item in communication["diagnostics"]
                     if item["code"] == "IMS_SDP_PREVIEW_FINAL_MISMATCH")
     assert mismatch["evidence"] == [1, 2, 3]
+
+
+def test_invite_sdp_preview_and_reliable_answer_are_scoped_per_forked_dialog():
+    call_id = "invite-sdp-forked-early-media"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>"
+    invite_branch = "z9hG4bK-forked-invite"
+
+    invite_offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+
+    preview_a = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee + ";tag=callee-a", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    preview_b = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee + ";tag=callee-b", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.3", 51000, 21, 1))
+
+    reliable_a = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee + ";tag=callee-a", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Require: 100rel", "RSeq: 101",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    reliable_b = _sip("SIP/2.0 183 Session Progress", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee + ";tag=callee-b", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Require: 100rel", "RSeq: 202",
+        "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.3", 51000, 21, 1))
+
+    prack_a_branch = "z9hG4bK-forked-prack-a"
+    prack_b_branch = "z9hG4bK-forked-prack-b"
+    prack_a = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_a_branch}",
+        caller, callee + ";tag=callee-a", f"Call-ID: {call_id}",
+        "CSeq: 2 PRACK", "RAck: 101 1 INVITE",
+    ])
+    prack_b = _sip("PRACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_b_branch}",
+        caller, callee + ";tag=callee-b", f"Call-ID: {call_id}",
+        "CSeq: 2 PRACK", "RAck: 202 1 INVITE",
+    ])
+    prack_a_ok = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_a_branch}",
+        caller, callee + ";tag=callee-a", f"Call-ID: {call_id}",
+        "CSeq: 2 PRACK",
+    ])
+    prack_b_ok = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={prack_b_branch}",
+        caller, callee + ";tag=callee-b", f"Call-ID: {call_id}",
+        "CSeq: 2 PRACK",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite_offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, preview_a),
+        _udp_frame("10.0.0.3", "10.0.0.1", 5060, 5060, preview_b),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reliable_a),
+        _udp_frame("10.0.0.3", "10.0.0.1", 5060, 5060, reliable_b),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, prack_a),
+        _udp_frame("10.0.0.1", "10.0.0.3", 5060, 5060, prack_b),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, prack_a_ok),
+        _udp_frame("10.0.0.3", "10.0.0.1", 5060, 5060, prack_b_ok),
+    ]))["communication_analysis"]
+
+    sdp = communication["sdp"]
+    assert sdp["negotiation_count"] == 2
+    assert sdp["effective_media_contract_count"] == 2
+    assert sdp["pending_negotiation_count"] == 0
+    negotiations = {
+        tuple(item["dialog_tags"]): item for item in sdp["negotiations"]
+    }
+    a = negotiations[("callee-a", "caller")]
+    b = negotiations[("callee-b", "caller")]
+    assert a["answer_frame"] == 4
+    assert b["answer_frame"] == 5
+    assert a["early_media"] is True
+    assert b["early_media"] is True
+
+    previews = {
+        tuple(item["dialog_tags"]): item for item in sdp["preview_records"]
+    }
+    assert previews[("callee-a", "caller")]["preview_frame"] == 2
+    assert previews[("callee-a", "caller")]["reliable_answer_frame"] == 4
+    assert previews[("callee-a", "caller")]["consistent_with_reliable_answer"] is True
+    assert previews[("callee-b", "caller")]["preview_frame"] == 3
+    assert previews[("callee-b", "caller")]["reliable_answer_frame"] == 5
+    assert previews[("callee-b", "caller")]["consistent_with_reliable_answer"] is True
+
+    contracts = {
+        tuple(item["dialog_tags"]): item for item in sdp["effective_media_contracts"]
+    }
+    assert contracts[("callee-a", "caller")]["answer_rtp_endpoint"] == ("10.0.0.2", 50000)
+    assert contracts[("callee-b", "caller")]["answer_rtp_endpoint"] == ("10.0.0.3", 51000)
+
+    dialogs = communication["calls"]["groups"][0]["dialogs"]
+    assert len(dialogs) == 2
+    reliable_states = {
+        dialog["responding_tag"]: dialog["reliable_provisional_responses"][0]["state"]
+        for dialog in dialogs
+    }
+    assert reliable_states == {
+        "callee-a": "prack_2xx_observed",
+        "callee-b": "prack_2xx_observed",
+    }

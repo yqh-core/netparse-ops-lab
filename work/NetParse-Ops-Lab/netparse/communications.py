@@ -1218,118 +1218,134 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         if (response["timestamp"], response["frame"]) >
                            (offer_message["timestamp"], offer_message["frame"])
                         and (response.get("cseq") or {}).get("method") == "INVITE"
+                        and response.get("from_tag") == offer_message.get("from_tag")
                     ]
-                    reliable_answers = [
-                        response for response in later_answers
-                        if response.get("status_code") is not None
-                        and 101 <= response["status_code"] < 200
-                        and _header_has_token(response, "require", "100rel")
-                        and response.get("rseq") is not None
-                    ]
-                    final_answers = [
-                        response for response in later_answers
-                        if response.get("status_code") is not None
-                        and 200 <= response["status_code"] < 300
-                    ]
-                    answer_message = (
-                        min(reliable_answers, key=lambda item: (item["timestamp"], item["frame"]))
-                        if reliable_answers else (
-                            min(final_answers, key=lambda item: (item["timestamp"], item["frame"]))
-                            if final_answers else None
+                    # One initial INVITE transaction can create multiple early
+                    # Dialogs through proxy forking. Each To-tag has its own
+                    # reliable answer, SDP preview and media contract.
+                    responses_by_dialog: dict[str | None, list[dict[str, Any]]] = defaultdict(list)
+                    for response in later_answers:
+                        responses_by_dialog.setdefault(response.get("to_tag"), []).append(response)
+
+                    for dialog_to_tag, dialog_responses in responses_by_dialog.items():
+                        dialog_responses.sort(key=lambda item: (item["timestamp"], item["frame"]))
+                        reliable_answers = [
+                            response for response in dialog_responses
+                            if response.get("status_code") is not None
+                            and 101 <= response["status_code"] < 200
+                            and _header_has_token(response, "require", "100rel")
+                            and response.get("rseq") is not None
+                        ]
+                        final_answers = [
+                            response for response in dialog_responses
+                            if response.get("status_code") is not None
+                            and 200 <= response["status_code"] < 300
+                        ]
+                        reliable_non_failure_answers = reliable_answers + final_answers
+                        answer_message = (
+                            min(
+                                reliable_non_failure_answers,
+                                key=lambda item: (item["timestamp"], item["frame"]),
+                            )
+                            if reliable_non_failure_answers else None
                         )
-                    )
-                    if answer_message is not None:
-                        answer_is_reliable_provisional = answer_message in reliable_answers
+                        dialog_tags = sorted({
+                            tag for tag in (offer_message.get("from_tag"), dialog_to_tag) if tag
+                        })
+                        if answer_message is not None:
+                            answer_is_reliable_provisional = answer_message in reliable_answers
+                            previews = [
+                                response for response in dialog_responses
+                                if response.get("status_code") is not None
+                                and 101 <= response["status_code"] < 200
+                                and not _header_has_token(response, "require", "100rel")
+                                and (response["timestamp"], response["frame"]) <
+                                    (answer_message["timestamp"], answer_message["frame"])
+                            ]
+                            answer_signature = _sdp_preview_signature(answer_message.get("sdp") or {})
+                            for preview in previews:
+                                consistent = _sdp_preview_signature(preview.get("sdp") or {}) == answer_signature
+                                sdp_preview_records.append({
+                                    "role": "unreliable_provisional_preview",
+                                    "call_id": tx_key[0],
+                                    "cseq_number": tx_key[3],
+                                    "dialog_tags": dialog_tags,
+                                    "offer_frame": offer_message["frame"],
+                                    "preview_frame": preview["frame"],
+                                    "preview_status_code": preview.get("status_code"),
+                                    "reliable_answer_frame": answer_message["frame"],
+                                    "reliable_answer_status_code": answer_message.get("status_code"),
+                                    "consistent_with_reliable_answer": consistent,
+                                    "state": "preview_consistent" if consistent else "preview_mismatch",
+                                })
+                            offer_answer_pairs.append((
+                                offer_message,
+                                answer_message,
+                                "invite_offer_reliable_provisional_answer"
+                                if answer_is_reliable_provisional else "invite_offer_2xx_answer",
+                            ))
+                            for response in dialog_responses:
+                                if (response["timestamp"], response["frame"]) <= (
+                                    answer_message["timestamp"], answer_message["frame"]
+                                ):
+                                    continue
+                                is_same_reliable_retransmission = (
+                                    answer_is_reliable_provisional
+                                    and response.get("status_code") == answer_message.get("status_code")
+                                    and response.get("rseq") == answer_message.get("rseq")
+                                    and _header_has_token(response, "require", "100rel")
+                                    and _sdp_preview_signature(response.get("sdp") or {}) == answer_signature
+                                )
+                                if response.get("status_code") is not None and 101 <= response["status_code"] < 300:
+                                    sdp_ignored_response_records.append({
+                                        "role": (
+                                            "retransmitted_reliable_answer"
+                                            if is_same_reliable_retransmission
+                                            else "ignored_after_reliable_answer"
+                                        ),
+                                        "call_id": tx_key[0],
+                                        "cseq_number": tx_key[3],
+                                        "dialog_tags": dialog_tags,
+                                        "frame": response["frame"],
+                                        "answer_frame": answer_message["frame"],
+                                        "status_code": response.get("status_code"),
+                                        "rseq": response.get("rseq"),
+                                    })
+                            continue
+
                         previews = [
-                            response for response in later_answers
+                            response for response in dialog_responses
                             if response.get("status_code") is not None
                             and 101 <= response["status_code"] < 200
                             and not _header_has_token(response, "require", "100rel")
-                            and (response["timestamp"], response["frame"]) <
-                                (answer_message["timestamp"], answer_message["frame"])
                         ]
-                        answer_signature = _sdp_preview_signature(answer_message.get("sdp") or {})
                         for preview in previews:
-                            consistent = _sdp_preview_signature(preview.get("sdp") or {}) == answer_signature
                             sdp_preview_records.append({
                                 "role": "unreliable_provisional_preview",
                                 "call_id": tx_key[0],
                                 "cseq_number": tx_key[3],
-                                "dialog_tags": sorted({
-                                    tag for tag in (preview.get("from_tag"), preview.get("to_tag")) if tag
-                                }),
+                                "dialog_tags": dialog_tags,
                                 "offer_frame": offer_message["frame"],
                                 "preview_frame": preview["frame"],
                                 "preview_status_code": preview.get("status_code"),
-                                "reliable_answer_frame": answer_message["frame"],
-                                "reliable_answer_status_code": answer_message.get("status_code"),
-                                "consistent_with_reliable_answer": consistent,
-                                "state": "preview_consistent" if consistent else "preview_mismatch",
+                                "reliable_answer_frame": None,
+                                "reliable_answer_status_code": None,
+                                "consistent_with_reliable_answer": None,
+                                "state": "awaiting_reliable_answer",
                             })
-                        offer_answer_pairs.append((
-                            offer_message,
-                            answer_message,
-                            "invite_offer_reliable_provisional_answer"
-                            if answer_is_reliable_provisional else "invite_offer_2xx_answer",
-                        ))
-                        for response in later_answers:
-                            if (response["timestamp"], response["frame"]) <= (
-                                answer_message["timestamp"], answer_message["frame"]
-                            ):
-                                continue
-                            is_same_reliable_retransmission = (
-                                answer_is_reliable_provisional
-                                and response.get("status_code") == answer_message.get("status_code")
-                                and response.get("rseq") == answer_message.get("rseq")
-                                and _header_has_token(response, "require", "100rel")
-                                and _sdp_preview_signature(response.get("sdp") or {}) == answer_signature
-                            )
-                            if response.get("status_code") is not None and 101 <= response["status_code"] < 300:
-                                sdp_ignored_response_records.append({
-                                    "role": (
-                                        "retransmitted_reliable_answer"
-                                        if is_same_reliable_retransmission
-                                        else "ignored_after_reliable_answer"
-                                    ),
-                                    "call_id": tx_key[0],
-                                    "cseq_number": tx_key[3],
-                                    "frame": response["frame"],
-                                    "answer_frame": answer_message["frame"],
-                                    "status_code": response.get("status_code"),
-                                    "rseq": response.get("rseq"),
-                                })
-                        continue
-
-                    previews = [
-                        response for response in later_answers
-                        if response.get("status_code") is not None
-                        and 101 <= response["status_code"] < 200
-                        and not _header_has_token(response, "require", "100rel")
-                    ]
-                    for preview in previews:
-                        sdp_preview_records.append({
-                            "role": "unreliable_provisional_preview",
+                        pending_sdp_negotiations.append({
                             "call_id": tx_key[0],
                             "cseq_number": tx_key[3],
-                            "offer_frame": offer_message["frame"],
-                            "preview_frame": preview["frame"],
-                            "preview_status_code": preview.get("status_code"),
-                            "reliable_answer_frame": None,
-                            "reliable_answer_status_code": None,
-                            "consistent_with_reliable_answer": None,
-                            "state": "awaiting_reliable_answer",
+                            "method": "INVITE",
+                            "frame": offer_message["frame"],
+                            "dialog_tags": dialog_tags,
+                            "status": "offer_answer_pending",
+                            "reason": (
+                                "This INVITE Dialog branch carried an SDP offer, but no reliable provisional or "
+                                "2xx INVITE SDP answer was observed for its To-tag. Any unreliable 1xx SDP is "
+                                "retained as a branch-specific preview only and does not activate a media contract."
+                            ),
                         })
-                    pending_sdp_negotiations.append({
-                        "call_id": tx_key[0],
-                        "cseq_number": tx_key[3],
-                        "method": "INVITE",
-                        "frame": offer_message["frame"],
-                        "status": "offer_answer_pending",
-                        "reason": (
-                            "The INVITE carried an SDP offer, but no reliable provisional or 2xx INVITE SDP answer was observed. "
-                            "Any unreliable 1xx SDP is treated as a preview only and does not activate a media contract."
-                        ),
-                    })
                     continue
 
                 if offer_method == "PRACK":
