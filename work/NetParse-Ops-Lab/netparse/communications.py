@@ -2526,6 +2526,77 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "caveats": ["Absence of BYE in a bounded capture does not prove that the live call was not released."],
             })
 
+    for pending in pending_sdp_negotiations:
+        pending_status = pending.get("status")
+        if pending_status == "offer_answer_pending":
+            code = "IMS_SDP_OFFER_ANSWER_NOT_OBSERVED"
+            severity = "warning"
+            title = "SDP offer has no matching answer in this capture"
+            detail = "An SDP offer was observed in a SIP transaction, but no later SDP-bearing response in the same transaction was captured."
+            recommendation = "Check the matching SIP transaction and the next provisional/final response; verify both signaling directions and extend the capture through offer/answer completion."
+            caveats = ["The answer may be outside the capture window or carried on an unobserved signaling path."]
+        elif pending_status == "late_offer_or_unmatched_answer":
+            code = "IMS_SDP_ANSWER_WITHOUT_CAPTURED_OFFER"
+            severity = "info"
+            title = "SDP answer or late offer observed without its request-side offer in this capture"
+            detail = "An SDP-bearing SIP response was captured, but no matching SDP-bearing request was found in the same transaction. Delayed-offer exchanges may require a later ACK/PRACK body that this POC does not yet pair."
+            recommendation = "Inspect the full INVITE/183/PRACK/200/ACK exchange and capture both directions; do not create an active media contract until the offer/answer pair is proven."
+            caveats = ["Late-offer SDP in PRACK or ACK is not yet fully paired by this POC."]
+        elif pending_status in {"answer_media_section_missing", "offer_answer_media_identity_mismatch"}:
+            code = "IMS_SDP_MEDIA_SECTION_MISMATCH"
+            severity = "warning"
+            title = "SDP offer and answer media sections do not align"
+            detail = "An SDP answer was captured, but the expected m-line index, media type or MID could not be safely paired with the offer."
+            recommendation = "Compare the offer/answer m-line order, MID values and media types for the same SIP transaction; inspect retransmissions and subsequent re-INVITE/UPDATE."
+            caveats = ["A partial or one-sided capture may hide the corresponding media section."]
+        else:
+            code = "IMS_SDP_NEGOTIATION_INCOMPLETE"
+            severity = "info"
+            title = "SDP negotiation remains incomplete or ambiguous"
+            detail = str(pending.get("reason") or pending_status)
+            recommendation = "Review the SDP offer/answer frames and the related SIP transaction before attributing a media fault."
+            caveats = ["The required message may be outside the capture window."]
+        communication_diagnostics.append({
+            "severity": severity, "code": code, "confidence": "medium",
+            "title": title, "detail": detail, "recommendation": recommendation,
+            "standard": "RFC 3264; RFC 8866; RFC 3261",
+            "evidence": [pending.get("frame")] if pending.get("frame") is not None else [],
+            "caveats": caveats,
+        })
+
+    for contract in effective_media_contracts:
+        contract_state = contract.get("state")
+        if contract_state not in {
+            "no_common_payload_type", "offer_answer_transport_mismatch",
+            "invalid_or_partial_sdp",
+        }:
+            continue
+        state_details = {
+            "no_common_payload_type": (
+                "The SDP offer and answer do not share a common payload type for this media section.",
+                "Compare offered and accepted PT values and their rtpmap/fmtp/clock-rate parameters on the same m-line.",
+            ),
+            "offer_answer_transport_mismatch": (
+                "The SDP offer and answer use different media types or transport profiles for the same m-line.",
+                "Compare m-line media and transport protocol values, then check the endpoint's supported media profile.",
+            ),
+            "invalid_or_partial_sdp": (
+                "The SDP parser could not validate both sides of the offer/answer pair.",
+                "Inspect the raw SDP body and Content-Length/framing boundaries; verify that the message is not truncated.",
+            ),
+        }
+        detail, recommendation = state_details[contract_state]
+        communication_diagnostics.append({
+            "severity": "warning", "code": "IMS_SDP_OFFER_ANSWER_INCOMPATIBLE",
+            "confidence": "high" if contract_state == "no_common_payload_type" else "medium",
+            "title": "SDP offer/answer did not produce an active compatible media contract",
+            "detail": detail,
+            "recommendation": recommendation,
+            "standard": "RFC 3264; RFC 8866",
+            "evidence": [contract.get("offer_frame"), contract.get("answer_frame")],
+            "caveats": ["The report describes the observed negotiated media section; it does not identify the vendor/device root cause."],
+        })
+
     for flow in rtp_unlinked_flows:
         status = flow.get("sdp_match_status")
         detail = (
