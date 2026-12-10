@@ -18,7 +18,7 @@
 
 ## 当前执行顺序
 
-**当前唯一主工作包：DISPATCH-IMS-D1。** PR #39 已合并，最新 main 为 4191a64e60080a24ce91f3b46ff528733b4ea7a5；Python 3.10–3.13、TShark 5.0.0 IMS synthetic oracle、Project Integrity 和 TCP 10 MiB benchmark 均 SUCCESS。最新架构与执行细则见 [docs/37](37_有线调度IMS端到端分析实施计划与架构更新.md)。
+**当前唯一主工作包：DISPATCH-IMS-D1。** PR #39 已合并；本轮复核的 main 基线（PR #39 合并后、PR #40 文档同步前）为 4191a64e60080a24ce91f3b46ff528733b4ea7a5；Python 3.10–3.13、TShark 5.0.0 IMS synthetic oracle、Project Integrity 和 TCP 10 MiB benchmark 均 SUCCESS。最新架构与执行细则见 [docs/37](37_有线调度IMS端到端分析实施计划与架构更新.md)。
 
 PR #39 建立确定性 REGISTER/401 重试、INVITE/180/183/PRACK、CANCEL/487、fork Dialog、多 m-line 音视频、双向 RTP、RTCP SR/RR 等合成回归样本，并修正 BYE 关闭对应 Dialog 的 SDP media contract 和 RTCP 子包 offset 保留。合成回归不等于现场对拍或生产验收。
 
