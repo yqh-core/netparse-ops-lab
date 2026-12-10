@@ -1100,6 +1100,13 @@ def test_sdp_offer_without_answer_does_not_confirm_rtp_candidate():
     assert communication["sdp"]["negotiation_count"] == 0
     assert communication["sdp"]["effective_media_contract_count"] == 0
     assert communication["sdp"]["pending_negotiation_count"] == 1
+    sdp_findings = [
+        finding for finding in communication["diagnostics"]
+        if finding["code"] == "IMS_SDP_OFFER_ANSWER_NOT_OBSERVED"
+    ]
+    assert len(sdp_findings) == 1
+    assert sdp_findings[0]["rule_id"] == "SDP-OA-001"
+    assert sdp_findings[0]["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert communication["media"]["rtp_candidate_packets"] == 1
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert communication["media"]["rtp_flow_count"] == 0
@@ -1926,6 +1933,13 @@ def test_sdp_answer_without_common_payload_type_does_not_activate_media():
     assert contracts[0]["state"] == "no_common_payload_type"
     assert contracts[0]["active"] is False
     assert contracts[0]["payload_types"] == []
+    incompatible = [
+        finding for finding in communication["diagnostics"]
+        if finding["code"] == "IMS_SDP_OFFER_ANSWER_INCOMPATIBLE"
+    ]
+    assert len(incompatible) == 1
+    assert incompatible[0]["rule_id"] == "SDP-OA-001"
+    assert incompatible[0]["knowledge"]["status"] == "active"
     assert communication["media"]["rtp_candidate_packets"] == 1
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert communication["media"]["rtp_flow_count"] == 0
