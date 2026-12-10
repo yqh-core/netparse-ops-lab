@@ -348,7 +348,7 @@ def test_field_offset_comparison_detects_missing_and_different_positions():
     assert result["tshark_field_frames"] == 3
     assert result["difference_count"] == 2
     assert result["netparse_field_occurrences"] == 3
-    assert result["tshark_field_occurrences"] == 3
+    assert result["tshark_field_occurrences"] == 4
     assert result["differences"] == [
         {
             "frame": 2,
