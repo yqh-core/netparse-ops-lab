@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "D1B_SNGREP_VOIPMONITOR_CONNECTED_CALL_AND_HOMER_HEP_RUNTIME_MERGED; HOMER_HEP_RUNTIME_AND_PROJECT_INTEGRITY_MAIN_PASS; MAIN_PARSER_CI_PASS; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED; D2_CAPTURE_LINK_AND_TRANSPORT_ACTIVE",
+        "status": "D1B_HOMER_RUNTIME_MERGED; D2.1_SLL_V1_METADATA_AND_LINK_REGRESSIONS_MERGED; D2.1.1_DEDICATED_LINKTYPE_TSHARK_ORACLE_PENDING; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -133,7 +133,9 @@
           "docs/conversations/2026-12-11_D1B-HOMER-HEP运行对照与接续纪要.md",
           "docs/43_D2抓包链路与承载层扩展计划.md",
           "docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md",
-          "docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md"
+          "docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md",
+          "docs/44_D2.1.1_LinkType_TShark对拍与PCAPNG多接口验收计划.md",
+          "docs/conversations/2026-12-11_D2.1链路层对拍与项目状态同步纪要.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -220,7 +222,7 @@
           "pcapplusplus": "v26.07 (2026-07-23)",
           "sipp": "v3.8.0 (2026-10-13; deterministic scenario generator only)",
           "production_engine": "NOT_SELECTED",
-          "runtime_status": "TShark 5.0.0 synthetic oracle SUCCESS; sngrep 1.10.0 runtime SUCCESS on main; VoIPmonitor 2026.11.0 connected-call CDR runtime SUCCESS on main; HOMER 11.0.367 + heplify 2.1.2 HEP ingest/query runtime SUCCESS on main merge 06b8898 (run #11); main Parser CI #616 SUCCESS; Project Integrity #792 SUCCESS. Synthetic workflow evidence only; not field parity or production acceptance.",
+          "runtime_status": "HOMER 11.0.367 + heplify 2.1.2 HEP ingest/query run #11 SUCCESS; main Parser CI #616 and Project Integrity #792 SUCCESS. PR #53 SLL v1 metadata and VLAN/QinQ/SLL/SLL2 deterministic regression merged at e5a65e3; exact-head Parser CI #618 and Integrity #796 SUCCESS. Main post-merge Integrity #806 SUCCESS; Parser CI #622 running at last read (Python 3.10–3.13 passed; TShark 5.0.0 IMS oracle and TCP benchmark still running). Existing TShark workflow tests IMS, not newly added L2 fields; direct LinkType field/offset oracle is next.",
           "sngrep_runtime_status": "COMPLETE_MERGED_TO_MAIN; post-merge main run 48593152153 SUCCESS",
           "voipmonitor_runtime_status": "COMPLETE_MERGED_TO_MAIN; PR #46 runtime SUCCESS; 5 CDR / 1 connected / 3 RTP streams / 2 RTCP nonzero rows; connected duration 4.0 s; synthetic only; post-merge main run 48593152158 SUCCESS",
           "homer_runtime_status": "PR #50 merged to main at 06b8898fc152796b3673de1ce33819c329b2c84e. Main post-merge HEP workflow run #11 / 48597849682 SUCCESS (HOMER 11.0.367 + heplify 2.1.2; deterministic synthetic PCAP -> HEP -> local HOMER DuckLake queries; privacy cleanup passed). Parser CI #616 / 48597849501 SUCCESS across Python 3.10–3.13, TShark 5.0.0 oracle and TCP 10 MiB benchmark; Project Integrity #792 / 48597849591 SUCCESS. HEP counters from the earlier identical comparator run: SIP call rows 7, INVITE 200=1, BYE=2, REGISTER=4, RTCP=6; keep these as synthetic comparator evidence, not field proof."
@@ -254,10 +256,11 @@
           },
           "pr53": {
             "number": 53,
-            "status": "OPEN",
-            "head_branch": "feat/d2-link-layer-metadata-clean-2026-12-11",
-            "head_sha": "6dd791cb200ea379c2accdb267794b52f31f399d",
-            "scope": "SLL v1 metadata + VLAN/QinQ/SLL/SLL2 deterministic tests; exact-head CI pending."
+            "status": "MERGED",
+            "merge_commit": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+            "parser_ci_run": 48598691448,
+            "project_integrity_run": 48598691571,
+            "acceptance": "Exact-head Parser CI #618 and Project Integrity #796 SUCCESS. Existing TShark run validates D1-B IMS corpus only, not D2 LinkType field/offset parity."
           }
         },
         "architecture_baseline_document": "docs/37_有线调度IMS端到端分析实施计划与架构更新.md",
@@ -287,9 +290,46 @@
             "parser_ci_run": 48598691448,
             "project_integrity_run": 48598691571,
             "status": "IN_PROGRESS_AT_LAST_READ"
+          },
+          "main_homer_hep_runtime": {
+            "run": 48597849682,
+            "run_number": 11,
+            "conclusion": "success"
+          },
+          "main_parser_ci_pre_d2": {
+            "run": 48597849501,
+            "run_number": 616,
+            "conclusion": "success"
+          },
+          "main_integrity_pre_d2": {
+            "run": 48597849591,
+            "run_number": 792,
+            "conclusion": "success"
+          },
+          "d2_1_pr53": {
+            "head": "6dd791cb200ea379c2accdb267794b52f31f399d",
+            "merge_commit": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+            "parser_ci_run": 48598691448,
+            "parser_ci_run_number": 618,
+            "parser_ci_conclusion": "success",
+            "project_integrity_run": 48598691571,
+            "project_integrity_run_number": 796,
+            "project_integrity_conclusion": "success"
+          },
+          "main_post_merge_d2_1": {
+            "commit": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+            "integrity_run": 48600353661,
+            "integrity_run_number": 806,
+            "integrity_conclusion": "success",
+            "parser_ci_run": 48600353724,
+            "parser_ci_run_number": 622,
+            "status": "in_progress_at_last_read",
+            "python_matrix": "3.10–3.13 SUCCESS",
+            "tshark_ims_oracle": "in_progress",
+            "tcp_benchmark": "in_progress"
           }
         },
-        "next_gate": "D2.1 PR #53 exact-head gates: Python 3.10–3.13, TShark link-layer oracle, Project Integrity/plaintext guard and TCP/10 MiB regression. PR #53 branch is clean-based on main 105c95f; do not merge until all required checks pass. Then complete raw-IP and PCAPNG multi-interface corpus; next D2.2 adds IPv4/IPv6 fragment facts only (no reassembly yet). In parallel, D1-A stays BLOCKED until an authorized sanitized field PCAP is available; D1-C stays NOT_SELECTED until license/distribution/platform/privacy/resource/cancel/fallback ADR.",
+        "next_gate": "D2.1.1: add a separate pinned TShark 5.0.0 LinkType/VLAN/SLL/SLL2/Raw-IP/PCAPNG multi-interface field/value/PDML-offset oracle and deterministic corpus. Do not claim full D2.1 until mapped selected fields have zero unexplained value/offset differences and Parser CI, Project Integrity, TShark oracle and TCP benchmarks pass. Then D2.2 IPv4/IPv6 fragment facts only, no reassembly. D1-A field parity remains BLOCKED; D1-C production decoder remains NOT_SELECTED.",
         "reviewed_base_main_sha": "5cef7c60c2ee52d789930d603f41810cdd4a217a"
       }
     }
@@ -378,13 +418,13 @@
       "kind_count": 256,
       "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
     },
-    "product_strategy_status": "Wired-dispatch IMS POC is integrated. PR #50 merged HOMER HEP runtime to main at 06b8898; main Parser CI #616, HOMER HEP run #11 and Project Integrity #792 all SUCCESS. PR #49 merged the D2 capture/link/transport roadmap at 105c95f. D2.1 implementation slice is PR #53 (clean base) with tests pending. D1-A authorized field parity remains BLOCKED; D1-C production decoder NOT_SELECTED. Knowledge catalog v1.5.0 remains 20 rules (12 active / 8 planned), all active rules synthetic-only, field-confirmed=0 and production-verified=0."
+    "product_strategy_status": "Wired-dispatch IMS POC is integrated. PR #50 merged HOMER 11.0.367 + heplify 2.1.2 HEP runtime at 06b8898; main HOMER run #11, Parser CI #616 and Project Integrity #792 passed. PR #49 merged D2 capture/link/transport roadmap at 105c95f. PR #53 merged SLL v1 metadata/diagnostics and deterministic VLAN/QinQ/SLL/SLL2 tests at e5a65e3; exact-head Parser CI #618 and Integrity #796 passed. Main post-merge Integrity #806 passed; Parser CI #622 is running (Python 3.10–3.13 matrix passed; TShark 5.0.0 IMS oracle and TCP benchmark still running at last read). Full D2.1 LinkType parity is not complete: direct L2 TShark field/offset oracle and PCAPNG multi-interface corpus remain next. D1-A field parity BLOCKED; D1-C production decoder NOT_SELECTED; knowledge active rules remain synthetic-only."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D2 · D2.1 LinkType/VLAN/SLL/SLL2 capture metadata regression; D1-A field parity remains a parallel blocked acceptance item",
+    "current_milestone": "DISPATCH-IMS-D2.1 · SLL v1 metadata / VLAN-QinQ / SLL-SLL2 regression first slice merged; dedicated D2.1.1 LinkType TShark oracle next",
     "current_work_package": "DISPATCH-IMS-D2.1",
-    "current_work_package_status": "Main HEAD 105c95f8d801c61d766e8c5ef0379dba5fac605e. PR #49 merged D2 capture/link/transport roadmap; PR #50 merged HOMER HEP runtime at 06b8898fc152796b3673de1ce33819c329b2c84e. Main post-merge Parser CI #616 (run 48597849501), HOMER HEP #11 (48597849682) and Project Integrity #792 (48597849591) all SUCCESS. PR #53 clean-base D2.1 SLL/VLAN implementation is open at 6dd791cb200ea379c2accdb267794b52f31f399d; Parser CI run 618 and Project Integrity run 796 were IN_PROGRESS at last read.",
-    "next_action": "P0: finish exact-head gates on PR #53 (Parser CI run 618, Project Integrity run 796); review SLL byte offsets, VLAN/QinQ fields, negative/truncation diagnostics and the no-false-MAC rule. Merge only when all required checks pass. Then add Raw IP and PCAPNG multi-interface regression; D2.2 should model IPv4/IPv6 fragment facts without reassembly. Do not start IP fragment reassembly or SCTP I-DATA without validated demand and bounded-resource contracts. Separately keep D1-A authorized field-PCAP parity BLOCKED until a sanitized authorized sample is supplied; D1-C production decoder remains NOT_SELECTED pending license/deployment/privacy/resource/cancellation/fallback ADR.",
+    "current_work_package_status": "Main HEAD e5a65e371d299f7bec2de2662d90bb3eb9eef997. PR #53 merged; exact-head Parser CI #618 and Project Integrity #796 SUCCESS. Main post-merge Integrity #806 SUCCESS. Parser CI #622 last read: Python 3.10–3.13 passed; TShark 5.0.0 IMS oracle and TCP benchmark still running. The TShark gate is IMS compatibility only, not direct L2 LinkType field/offset parity.",
+    "next_action": "Implement D2.1.1 separate TShark 5.0.0 LinkType/VLAN/SLL/SLL2/Raw-IP/PCAPNG multi-interface oracle. Discover the pinned TShark field catalogue at runtime; compare field occurrences and values, then PDML absolute byte offsets/widths, and explicitly classify unavailable fields. Generate deterministic non-sensitive Ethernet/VLAN/QinQ/SLL v1/SLL2/Raw IP/PCAPNG multi-interface samples plus truncation/unknown-linktype negatives. Keep PCAPNG interface_id separate from SLL2 if_index. Add Windows TShark workflow gate. Do not mark D2.1 complete until exact-head parser matrix, direct L2 oracle, Project Integrity and TCP benchmark pass. Next D2.2 only models IPv4/IPv6 fragment facts, no reassembly. Keep D1-A authorized field parity BLOCKED and D1-C production decoder NOT_SELECTED.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -538,7 +578,7 @@
       {
         "id": "DISPATCH-IMS-D2.1",
         "title": "Complete D2.1 L2/LinkType metadata and deterministic regression coverage",
-        "status": "IN_PROGRESS",
+        "status": "IN_PROGRESS — SLL v1 metadata and VLAN/QinQ/SLL/SLL2 unit regression merged; direct TShark LinkType field/offset oracle and PCAPNG multi-interface acceptance remain open",
         "priority": "P0",
         "acceptance_reference": "docs/43_D2抓包链路与承载层扩展计划.md; PR #53",
         "scope": "Linux SLL v1 metadata and diagnostics; VLAN/QinQ field/offset and truncation; SLL2/link metadata vs PCAPNG interface_id; synthetic-only fixtures.",
@@ -548,8 +588,8 @@
           "No production decoder choice",
           "No field-confirmed claims"
         ],
-        "current_session_result": "PR #53 clean-base branch 6dd791cb200ea379c2accdb267794b52f31f399d; adds SLL v1 packet/hardware/address metadata and deterministic link-layer tests. Parser CI run 618 and Project Integrity run 796 were in progress at last read.",
-        "next_action": "Complete CI; merge only after Parser, TShark, Project Integrity and TCP benchmark gates pass. Then add Raw IP and PCAPNG multi-interface tests."
+        "current_session_result": "PR #53 merged at e5a65e371d299f7bec2de2662d90bb3eb9eef997. Exact-head Parser CI #618 and Integrity #796 passed. Main Integrity #806 passed. Main Parser CI #622: Python 3.10–3.13 passed; TShark IMS oracle and TCP benchmark were still in progress at last read. Do not treat existing IMS oracle as L2 validation.",
+        "next_action": "Implement docs/44 D2.1.1: dedicated TShark 5.0.0 link-layer oracle for Ethernet/VLAN/QinQ/SLL/SLL2/RawIP/PCAPNG multi-interface, comparing discovered field values/occurrences and PDML byte offsets; include redacted manifest and strict CI gate."
       }
     ],
     "milestone_status": {
@@ -568,9 +608,9 @@
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
-      "DISPATCH-IMS-D2": "IN_PROGRESS — PR #49 D2 capture/link/transport roadmap merged at 105c95f. D2.1 clean-base implementation PR #53 open; exact-head Parser CI #618 and Project Integrity #796 running. Next: LinkType/VLAN/SLL/SLL2 regression; then Raw IP/PCAPNG multi-interface; then IPv4/IPv6 fragment facts. Reassembly and SCTP I-DATA remain gated."
+      "DISPATCH-IMS-D2": "IN_PROGRESS — D2.1 first implementation slice PR #53 merged at e5a65e3 (SLL v1 metadata/diagnostics, QinQ/VLAN, SLL/SLL2 unit tests). Exact-head Parser CI #618 and Integrity #796 passed. Full D2.1 remains open until D2.1.1 direct LinkType TShark field/offset oracle and PCAPNG multi-interface corpus pass. Then D2.2 IPv4/IPv6 fragment facts only; reassembly and SCTP I-DATA remain gated."
     },
-    "latest_session_memo": "docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.1链路层对拍与项目状态同步纪要.md",
     "latest_sync_commit": "85a3cbc61295e38a62ad3ef4fcb3c5ef66fb6e40",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -917,6 +957,45 @@
           "parser_run_id": 48598691448,
           "project_integrity_run_id": 48598691571,
           "status": "in_progress"
+        }
+      },
+      "dispatch_2026_12_11": {
+        "main_commit": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+        "d2_1_pr53": {
+          "merge_commit": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+          "parser_ci": {
+            "run_id": 48598691448,
+            "run_number": 618,
+            "status": "success"
+          },
+          "integrity": {
+            "run_id": 48598691571,
+            "run_number": 796,
+            "status": "success"
+          }
+        },
+        "post_merge_main": {
+          "integrity": {
+            "run_id": 48600353661,
+            "run_number": 806,
+            "status": "success"
+          },
+          "parser_ci": {
+            "run_id": 48600353724,
+            "run_number": 622,
+            "status": "in_progress_at_last_read",
+            "python_matrix": "passed 3.10–3.13",
+            "tshark_ims_oracle": "in_progress",
+            "tcp_benchmark": "in_progress"
+          }
+        },
+        "docs_sync_pr55": {
+          "merge_commit": "f84ba7675725c97112c648735fecbeaf4d80d868",
+          "integrity_run": {
+            "run_id": 48600181680,
+            "run_number": 805,
+            "status": "success"
+          }
         }
       }
     },
@@ -2134,6 +2213,45 @@
         "project_integrity_run_id": 48598691571,
         "status": "in_progress"
       }
+    },
+    "dispatch_2026_12_11": {
+      "main_commit": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+      "d2_1_pr53": {
+        "merge_commit": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+        "parser_ci": {
+          "run_id": 48598691448,
+          "run_number": 618,
+          "status": "success"
+        },
+        "integrity": {
+          "run_id": 48598691571,
+          "run_number": 796,
+          "status": "success"
+        }
+      },
+      "post_merge_main": {
+        "integrity": {
+          "run_id": 48600353661,
+          "run_number": 806,
+          "status": "success"
+        },
+        "parser_ci": {
+          "run_id": 48600353724,
+          "run_number": 622,
+          "status": "in_progress_at_last_read",
+          "python_matrix": "passed 3.10–3.13",
+          "tshark_ims_oracle": "in_progress",
+          "tcp_benchmark": "in_progress"
+        }
+      },
+      "docs_sync_pr55": {
+        "merge_commit": "f84ba7675725c97112c648735fecbeaf4d80d868",
+        "integrity_run": {
+          "run_id": 48600181680,
+          "run_number": 805,
+          "status": "success"
+        }
+      }
     }
   },
   "open_items": [
@@ -2185,8 +2303,8 @@
       "id": "DISPATCH-IMS-D2.1",
       "title": "Complete LinkType/VLAN/SLL/SLL2 deterministic regression",
       "priority": "P0",
-      "status": "IN_PROGRESS — PR #53 open; exact-head CI pending",
-      "detail": "Clean-base PR #53 contains SLL v1 metadata, truncation/invalid address length diagnostics, QinQ VLAN offsets and SLL/SLL2 metadata tests. Merge only after exact-head Parser CI, TShark oracle, Project Integrity and benchmark gates pass."
+      "status": "IN_PROGRESS — PR #53 merged; direct TShark L2 oracle and PCAPNG multi-interface tests pending",
+      "detail": "PR #53 adds SLL v1 metadata/diagnostics and deterministic QinQ/VLAN/SLL/SLL2 tests. Full D2.1 is not complete: current TShark workflow only checks IMS corpus. Implement D2.1.1 direct LinkType/VLAN/SLL/SLL2 field/value/PDML-offset oracle plus PCAPNG multi-interface and Raw IP regression."
     }
   ]
 }
