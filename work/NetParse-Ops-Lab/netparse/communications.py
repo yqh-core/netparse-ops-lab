@@ -1977,12 +1977,6 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "reliable": "100rel" in str(((m.get("headers") or {}).get("require") or "")).lower(),
                     "rseq": m.get("rseq"),
                     "sdp_observed": isinstance(m.get("sdp"), dict),
-                    "sdp_roles": sorted({
-                        item["role"] for item in sdp_evidence_by_frame.get(m["frame"], [])
-                    }),
-                    "early_media_negotiated": any(
-                        item["early_media"] for item in sdp_evidence_by_frame.get(m["frame"], [])
-                    ),
                 }
                 for m in group
                 if m.get("message_type") == "response"
