@@ -265,8 +265,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 与成熟工具对照",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 remains OPEN / UNMERGED. Code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf contains the shared benchmark-harness accounting repair; latest docs/state sync head is 214a01d4ab7c69b8fb570655a6d2a16ab502fd8c. Parser CI 48488987471: Python 3.10–3.13 and TShark 5.0.0 synthetic oracle passed; 10 MiB benchmark is running, 100 MiB and same-run A/B still pending. Project Integrity 48488987488 passed. Do not merge until latest exact-head resource/benchmark gates finish, TCP core parity and strict RSS improvement pass, authorized field-PCAP parity and mature-tool semantics are reviewed.",
-    "next_action": "Poll Parser CI 48488987471 for exact docs head 214a01d4ab7c69b8fb570655a6d2a16ab502fd8c. Verify the 10 MiB, 100 MiB, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality benchmarks. For the A/B, inspect common-harness report accounting: session_json_bytes delta + communication_analysis_property_json_bytes delta + capabilities_json_bytes delta + capture_limitations_json_bytes delta must explain the exact serialized report delta; all TCP facts/parity must remain unchanged and median RSS must strictly improve, while elapsed regression stays <=15%. If any gate fails, inspect raw job logs and optimize; never relax thresholds. Then run authorized local-only sanitized field PCAP TShark 5.0.0 field/frame/PDML offsets and sngrep 1.9.0 ladder; compare RTP/RTCP metrics and workflow with HOMER 11 / VoIPmonitor 2026.11.0. Next complete SIP lifecycle, SDP effective revisions, directional RTP/RTCP report correlation, observed SCTP/Diameter boundaries, versioned KB rules, concise bilingual UI. Keep PR #23 open.",
+    "current_work_package_status": "PR #23 remains OPEN / UNMERGED. Latest code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf; latest roadmap/README docs head ea5152a87f6b17e964f2435b7973f673999a5e74. Parser CI 48489249300 and Project Integrity 48489249312 were queued after the latest roadmap/README update. The immediately preceding docs head 214a01d had Python 3.10–3.13 and TShark 5.0.0 synthetic oracle green, Project Integrity green; its 10/100 MiB and A/B benchmark remained running. Re-check latest Actions before merge; no benchmark acceptance or merge is claimed.",
+    "next_action": "On session start, read current PR #23 head and latest Actions. First complete exact-head Parser CI and shared-harness 10/100 MiB resource, paging/export, same-run A/B and adversarial/high-cardinality benchmarks. The A/B must show exact report byte attribution from session, communication_analysis, capabilities and capture_limitations deltas, preserved TCP core parity and strict median RSS improvement; do not relax gates. Then do authorized local-only sanitized field PCAP TShark 5.0.0 field/frame/PDML offset comparison plus sngrep 1.9.0 ladder and HOMER 11 / VoIPmonitor 2026.11.0 media semantic checks. Continue SIP transaction/Dialog lifecycle (REGISTER, 100/180/183/100rel/PRACK, 2xx/non-2xx ACK, CANCEL/487, BYE/200, forks), effective SDP revisions/m-lines, per-direction RTP/RTCP reporter/source relationship, observed SCTP/Diameter completion, versioned KB rules and concise bilingual UI. Keep PR #23 open until all stated gates pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -410,7 +410,7 @@
       "DISPATCH-IMS-02": "POC IMPLEMENTED ON PR #23; synthetic oracle/Python matrix green on the latest prior head; current exact-head benchmark-accounting repair in CI; not accepted/merged until exact-head A/B, authorized field-PCAP parity and mature-tool semantic review pass."
     },
     "latest_session_memo": "docs/conversations/2026-12-10_有线调度架构深化与PR23最新A-B门禁复核.md",
-    "latest_sync_commit": "214a01d4ab7c69b8fb570655a6d2a16ab502fd8c",
+    "latest_sync_commit": "ea5152a87f6b17e964f2435b7973f673999a5e74",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1041,7 +1041,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: PR #23 code head cc08ba8 contains common-harness A/B accounting correction; docs/state sync commit 214a01d updated PROJECT_STATE, docs/07, docs/11 §10.9, docs/27 §15, docs/README, docs/15, conversation memo and app README. Parser CI 48488987471 on docs head: Python 3.10–3.13 pass, TShark 5.0.0 synthetic oracle pass, 10 MiB benchmark running; 100 MiB/A-B pending. Project Integrity 48488987488 pass. Previous 66ffd29 A/B failure was due 1,361 B double-counting of pre-existing capability/limitation metadata plus a real +0.1037% RSS regression. New exact-head benchmark accounting is not yet accepted. PR remains open/unmerged.",
+    "latest_session_result": "2026-12-10: code benchmark harness repair committed as e76cd7d and cc08ba8; docs/state/workflow/README sync committed as 214a01d and ea5152a. On prior exact docs head 214a01d, Python 3.10–3.13 and TShark 5.0.0 synthetic oracle passed, Project Integrity passed; benchmark still running. Latest docs head ea5152a has Parser CI 48489249300 and Project Integrity 48489249312 queued. PR #23 remains open/unmerged; no exact-head benchmark pass or field-PCAP parity accepted.",
     "last_merged_pr": {
       "number": 20,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/20",
@@ -1479,7 +1479,7 @@
       "docs_state_integrity_run_id": 47078188404,
       "docs_state_integrity_status": "queued"
     },
-    "current_branch_status": "PR #23 is open/unmerged. Code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf; latest docs/state sync head 214a01d4ab7c69b8fb570655a6d2a16ab502fd8c. Parser CI 48488987471 has Python 3.10–3.13 and TShark 5.0.0 synthetic oracle green; benchmark job 148955140706 is running. Project Integrity 48488987488 passed. Common A/B harness/accounting fix committed; exact latest head must still pass 10/100 MiB, report accounting, A/B RSS, elapsed and stress benchmarks. No production IMS acceptance or merge.",
+    "current_branch_status": "PR #23 open/unmerged. Code head cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf; latest roadmap/README sync ea5152a87f6b17e964f2435b7973f673999a5e74. Latest Parser CI 48489249300 and Project Integrity 48489249312 queued. Prior docs head 214a01d had Python matrix/TShark 5.0.0 oracle/Project Integrity green, but 10/100 MiB and same-run A/B benchmarks not yet complete. No merge or production acceptance.",
     "current_pr23": {
       "latest_code_head": "cc08ba8115159c039aaf517d9e9cd7f82a5b1aaf",
       "parser_run_id": 48475113744,
@@ -1494,15 +1494,15 @@
       "benchmark_job_id": 148908953143,
       "benchmark_status": "in_progress",
       "merge_status": "OPEN_UNMERGED",
-      "latest_docs_head": "214a01d4ab7c69b8fb570655a6d2a16ab502fd8c",
-      "latest_parser_run_id": 48488987471,
-      "latest_parser_status": "in_progress_benchmark_running_python_matrix_and_tshark_oracle_passed",
-      "latest_python_matrix": "Python 3.10/3.11/3.12/3.13 all success on code head cc08ba8 and docs head 214a01d",
-      "latest_tshark_5_0_0_oracle": "success_on_code_head_cc08ba8_and_docs_head_214a01d",
-      "latest_project_integrity_run_id": 48488987488,
-      "latest_project_integrity_status": "success",
-      "latest_benchmark_job_id": 148955140706,
-      "latest_benchmark_status": "in_progress_10_mib_benchmarks_running_on_docs_head_214a01d",
+      "latest_docs_head": "ea5152a87f6b17e964f2435b7973f673999a5e74",
+      "latest_parser_run_id": 48489249300,
+      "latest_parser_status": "queued_after_latest_roadmap_readme_and_state_sync",
+      "latest_python_matrix": "Python 3.10/3.11/3.12/3.13 passed on code head cc08ba8 and docs head 214a01d; rerun queued for current docs head ea5152a",
+      "latest_tshark_5_0_0_oracle": "success_on_prior_exact_docs_head_214a01d; rerun queued on ea5152a",
+      "latest_project_integrity_run_id": 48489249312,
+      "latest_project_integrity_status": "queued_after_latest_roadmap_readme_and_state_sync",
+      "latest_benchmark_job_id": null,
+      "latest_benchmark_status": "queued_in_latest_parser_run_48489249300",
       "repair_commit_status": "SIP/SCTP no-candidate fast paths, explicit communication-surface report byte accounting and regression tests staged for exact-head rerun",
       "benchmark_fix_commits": [
         "e76cd7da7863ac0f49a25735935b2fcd1bdf0244",
