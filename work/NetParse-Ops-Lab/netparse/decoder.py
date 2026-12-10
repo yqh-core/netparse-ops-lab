@@ -334,7 +334,8 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
                             ("RTP SSRC", 8, udp_payload[8:12], rtp["ssrc"], 32),
                         ):
                             add_field(out.fields, name, "RTP", 0, abs_off + 8 + offset,
-                                      bits, raw, value, spec="RFC 3550")
+                                      bits, raw, value, spec="RFC 3550",
+                                      bit_in_byte=(1 if name == "RTP Payload Type" else 0))
                     else:
                         diag(out.diagnostics, "warning", "RTP_HEADER_MALFORMED",
                              "RTP candidate has an invalid header", str(rtp.get("error")),
