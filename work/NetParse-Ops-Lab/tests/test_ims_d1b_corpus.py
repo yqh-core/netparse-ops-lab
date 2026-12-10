@@ -177,3 +177,11 @@ def test_combined_d1b_corpus_can_be_analyzed_as_one_timeline():
         app = packet["application"]
         assert app["rtcp_confirmed_by_sdp"] is True
         assert app["media_match"]["call_id"] == "d1b-media@example.invalid"
+
+    # Frame 34 is SR + SDES in one compound datagram. Both RTCP packet-type
+    # fields need their own absolute offsets; the second is the SDES PT byte.
+    compound_fields = [
+        item for item in report["packets"][33]["fields"]
+        if item["name"] == "RTCP Packet Type Candidate"
+    ]
+    assert [item["byte_offset"] for item in compound_fields] == [43, 71]
