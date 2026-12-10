@@ -2367,6 +2367,28 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "caveats": ["Absence of BYE in a bounded capture does not prove that the live call was not released."],
             })
 
+    for flow in rtp_unlinked_flows:
+        status = flow.get("sdp_match_status")
+        detail = (
+            "A structurally valid RTP-header candidate was observed, but it matched more than one effective SDP media contract at that packet time."
+            if status == "ambiguous_effective_sdp_contract" else
+            "A structurally valid RTP-header candidate was observed without a unique active SDP media contract at that packet time."
+        )
+        communication_diagnostics.append({
+            "severity": "info", "code": "IMS_MEDIA_RTP_UNLINKED_CANDIDATE",
+            "confidence": "low",
+            "title": "RTP candidate stream is visible without a unique SIP/SDP association",
+            "detail": detail,
+            "recommendation": "Check whether signaling is missing, whether this is a media-only capture, or whether an SBC/RTP relay rewrote the endpoint. Compare authorized adjacent capture points or relay session evidence before assigning a call, codec or business cause.",
+            "standard": "RFC 3550; RFC 3264",
+            "evidence": flow.get("evidence_frames", [])[:32],
+            "caveats": [
+                "RTP header structure alone is a candidate classification, not proof that this UDP payload belongs to a call.",
+                "No Call-ID, codec, SDP media direction or business call is inferred.",
+                "Sequence gaps and interarrival intervals are observation-point statistics, not proof of network loss or end-user media quality.",
+            ],
+        })
+
     active_media = [
         contract for contract in effective_contracts_at(
             max((packet.timestamp for packet in packets), default=0.0)
