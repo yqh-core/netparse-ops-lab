@@ -351,6 +351,76 @@ def _multi_media_rtp_rtcp() -> list[tuple[str, str, int, int, bytes]]:
     return frames
 
 
+def _connected_call_media_duration() -> list[tuple[str, str, int, int, bytes]]:
+    """Create an answered call with >1s bidirectional audio so CDR connect time is observable."""
+    call_id = "d1b-connected-media@example.invalid"
+    from_header = "From: <sip:1001@example.invalid>;tag=connected-caller"
+    to_base = "To: <sip:1002@example.invalid>"
+    to_tagged = to_base + ";tag=connected-callee"
+    offer = _sip("INVITE sip:1002@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 192.0.2.10:5060;branch=z9hG4bK-connected-invite",
+        "Max-Forwards: 70", from_header, to_base, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Contact: <sip:1001@192.0.2.10:5060>",
+        "Content-Type: application/sdp",
+    ], _sdp_offer().split("m=video", 1)[0].replace("a=ptime:20", "a=ptime:40"))
+    trying = _sip("SIP/2.0 100 Trying", [
+        "Via: SIP/2.0/UDP 192.0.2.10:5060;branch=z9hG4bK-connected-invite",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    ringing = _sip("SIP/2.0 180 Ringing", [
+        "Via: SIP/2.0/UDP 192.0.2.10:5060;branch=z9hG4bK-connected-invite",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+    ])
+    answer_sdp = _sdp_answer().split("m=video", 1)[0].replace("a=ptime:20", "a=ptime:40")
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 192.0.2.10:5060;branch=z9hG4bK-connected-invite",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Contact: <sip:1002@192.0.2.20:5060>",
+        "Content-Type: application/sdp",
+    ], answer_sdp)
+    ack = _sip("ACK sip:1002@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 192.0.2.10:5060;branch=z9hG4bK-connected-ack",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    bye = _sip("BYE sip:1002@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 192.0.2.10:5060;branch=z9hG4bK-connected-bye",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 BYE",
+    ])
+    bye_ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 192.0.2.10:5060;branch=z9hG4bK-connected-bye",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 2 BYE",
+    ])
+
+    frames = [
+        _sip_frame(CLIENT_IP, SERVER_IP, offer),
+        _sip_frame(SERVER_IP, CLIENT_IP, trying),
+        _sip_frame(SERVER_IP, CLIENT_IP, ringing),
+        _sip_frame(SERVER_IP, CLIENT_IP, answer),
+        _sip_frame(CLIENT_IP, SERVER_IP, ack),
+    ]
+    # Alternate both directions at a 40 ms cadence per stream. The complete
+    # answered interval exceeds one second so integer-second CDR fields can
+    # distinguish an answered call from a sub-second zero-duration fixture.
+    for index in range(40):
+        frames.append((
+            CLIENT_IP, SERVER_IP, 40000, 50000,
+            _rtp(100 + index, 1000 + 320 * index, 0x55555555, 0),
+        ))
+        frames.append((
+            SERVER_IP, CLIENT_IP, 50000, 40000,
+            _rtp(200 + index, 2000 + 320 * index, 0x66666666, 0),
+        ))
+    frames.extend([
+        (CLIENT_IP, SERVER_IP, 40001, 50001,
+         _rtcp_sender_report(0x55555555) + _rtcp_sdes(0x55555555)),
+        (SERVER_IP, CLIENT_IP, 50001, 40001,
+         _rtcp_receiver_report(0x66666666, 0x55555555)),
+        _sip_frame(CLIENT_IP, SERVER_IP, bye),
+        _sip_frame(SERVER_IP, CLIENT_IP, bye_ok),
+    ])
+    return frames
+
+
 def build_corpus() -> tuple[dict[str, bytes], dict[str, Any]]:
     scenarios = [
         ("register-challenge-retry", _register_challenge_retry(),
@@ -368,6 +438,10 @@ def build_corpus() -> tuple[dict[str, bytes], dict[str, Any]]:
         ("multi-media-rtp-rtcp", _multi_media_rtp_rtcp(),
          "Audio/video m-lines, bidirectional RTP, SR/SDES and RR reporter/target",
          ["two SDP m-lines", "audio RTP both directions", "video RTP both directions", "RTCP SR", "RTCP SDES", "RTCP RR"]),
+        ("connected-call-media-duration", _connected_call_media_duration(),
+         "INVITE/100/180/200/ACK, >1s bidirectional PCMU RTP, RTCP SR/RR and BYE",
+         ["INVITE", "100 Trying", "180 Ringing", "200 INVITE", "Contact", "ACK",
+          "bidirectional RTP >1s", "RTCP SR", "RTCP RR", "BYE", "200 BYE"]),
     ]
     captures: dict[str, bytes] = {}
     manifest_items = []
@@ -389,7 +463,7 @@ def build_corpus() -> tuple[dict[str, bytes], dict[str, Any]]:
     captures["all-scenarios.pcap"] = combined
     manifest = {
         "schema_version": 1,
-        "corpus_id": "netparse-wired-dispatch-d1b-2026-12-10-v1",
+        "corpus_id": "netparse-wired-dispatch-d1b-2026-12-11-v2",
         "classification": "synthetic_regression_only",
         "sensitive_data": False,
         "link_type": "Ethernet",
