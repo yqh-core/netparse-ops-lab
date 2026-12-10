@@ -97,7 +97,7 @@
 
 - Wireshark README / license: https://github.com/wireshark/wireshark
 - TShark manual: https://www.wireshark.org/docs/man-pages/tshark.html
-- sngrep v1.10.0: https://formulae.brew.sh/formula/sngrep ; https://patchwork.yoctoproject.org/project/oe/patch/20261127070038.2221538-1-khem.raj%40oss.qualcomm.com/
+- sngrep v1.10.0: https://github.com/irontec/sngrep/releases/tag/v1.10.0 ; https://github.com/irontec/sngrep/blob/v1.10.0/LICENSE ; https://formulae.brew.sh/formula/sngrep
 - sngrep LICENSE: https://github.com/irontec/sngrep/blob/master/LICENSE
 - HOMER 11.0.367: https://github.com/sipcapture/homer/actions/workflows/release.yml
 - HOMER 11 README / architecture / AGPL-3.0: https://github.com/sipcapture/homer/tree/homer11
