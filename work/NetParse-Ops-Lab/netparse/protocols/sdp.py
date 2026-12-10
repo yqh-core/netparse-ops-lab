@@ -90,6 +90,15 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                 session["origin_network_type"] = parts[3]
                 session["origin_address_type"] = parts[4]
                 session["origin_address"] = parts[5]
+                offsets.append({
+                    "name": "SDP Origin",
+                    "line": line_number,
+                    "byte_offset": byte_offset,
+                    "raw_line": line,
+                    # Wireshark's sdp.owner field covers the o= line content,
+                    # excluding its CRLF/LF delimiter.
+                    "raw_length": len(encoded),
+                })
         elif kind == "s":
             session["name_present"] = True
         elif kind == "c":
@@ -99,7 +108,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             else:
                 current["connection"] = conn
             offsets.append({"name": "SDP Connection", "value": conn["address"] if conn else value,
-                            "line": line_number, "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded) + newline_width})
+                            "line": line_number, "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded)})
         elif kind == "m":
             parts = value.split()
             if len(parts) < 4:
@@ -142,7 +151,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                 }
                 media_sections.append(current)
                 offsets.append({"name": "SDP Media", "value": parts[0], "line": line_number,
-                                "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded) + newline_width})
+                                "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded)})
         elif kind == "a":
             attr_name, sep, attr_value = value.partition(":")
             name = attr_name.strip().lower()

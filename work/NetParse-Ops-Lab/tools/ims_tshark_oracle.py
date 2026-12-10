@@ -39,7 +39,20 @@ FIELD_CANDIDATES = (
     "diameter.cmd.code",
     "diameter.applicationId",
     "diameter.hopbyhopid",
+    # Whole-line fields allow every repeated media section and core SIP header
+    # to be compared, in addition to the individual scalar dissector fields.
+    "sip.Request-Line",
+    "sip.Status-Line",
+    "sip.Via",
+    "sip.From",
+    "sip.To",
+    "sip.Call-ID",
+    "sip.CSeq",
+    "sdp.owner",
+    "sdp.connection_info",
+    "sdp.media",
 )
+FIELD_MULTI_VALUE_FIELDS = {"sdp.media"}
 FIELD_OFFSET_NAMES = {
     "rtp.ssrc": "RTP SSRC",
     "rtp.seq": "RTP Sequence Number",
@@ -50,6 +63,16 @@ FIELD_OFFSET_NAMES = {
     "diameter.cmd.code": "Diameter Command Code",
     "diameter.applicationId": "Diameter Application ID",
     "diameter.hopbyhopid": "Diameter Hop-by-Hop Identifier",
+    "sip.Request-Line": "SIP Start Line",
+    "sip.Status-Line": "SIP Start Line",
+    "sip.Via": "SIP via",
+    "sip.From": "SIP from",
+    "sip.To": "SIP to",
+    "sip.Call-ID": "SIP call-id",
+    "sip.CSeq": "SIP cseq",
+    "sdp.owner": "SDP Origin",
+    "sdp.connection_info": "SDP Connection",
+    "sdp.media": "SDP Media",
 }
 
 
@@ -96,18 +119,30 @@ def parse_field_catalog(output: str) -> set[str]:
     return fields
 
 
-def parse_field_rows(output: str, fields: list[str]) -> dict[int, dict[str, str]]:
-    """Parse TShark -T fields output using its default TAB delimiter."""
-    result: dict[int, dict[str, str]] = {}
+def parse_field_rows(
+    output: str, fields: list[str], *, multi_fields: set[str] | None = None
+) -> dict[int, dict[str, Any]]:
+    """Parse TShark tabular fields, retaining all occurrences for selected fields.
+
+    TShark's occurrence=a emits repeated field instances joined by the configured
+    aggregator. Other fields retain their first occurrence for compatibility.
+    """
+    multi_fields = multi_fields or set()
+    result: dict[int, dict[str, Any]] = {}
     for line in output.splitlines():
         columns = line.split("\t")
         if not columns or not columns[0].strip().isdigit():
             continue
         frame = int(columns[0].strip())
-        row: dict[str, str] = {}
+        row: dict[str, Any] = {}
         for index, field_name in enumerate(fields, start=1):
-            if index < len(columns) and columns[index] != "":
-                row[field_name] = columns[index]
+            if index >= len(columns) or columns[index] == "":
+                continue
+            value = columns[index]
+            if field_name in multi_fields:
+                row[field_name] = [item for item in value.split("|") if item != ""]
+            else:
+                row[field_name] = value.split("|", 1)[0]
         result[frame] = row
     return result
 
@@ -133,19 +168,28 @@ def protocol_frame_numbers(
 
 
 def field_rows(
-    executable: str, capture: Path, fields: list[str], timeout: int
-) -> dict[int, dict[str, str]]:
+    executable: str,
+    capture: Path,
+    fields: list[str],
+    timeout: int,
+    *,
+    multi_fields: set[str] | None = None,
+) -> dict[int, dict[str, Any]]:
     if not fields:
         return {}
+    multi_fields = multi_fields or set()
     command = [
         executable, "-n", "-r", str(capture), "-T", "fields",
-        "-E", "quote=n", "-E", "occurrence=f",
-        "-e", "frame.number",
+        "-E", "quote=n",
+        "-E", "occurrence=a" if multi_fields else "occurrence=f",
     ]
+    if multi_fields:
+        command.extend(["-E", "aggregator=|"])
+    command.extend(["-e", "frame.number"])
     for field_name in fields:
         command.extend(["-e", field_name])
     output = _run(command, timeout=timeout)
-    return parse_field_rows(output, fields)
+    return parse_field_rows(output, fields, multi_fields=multi_fields)
 
 
 _SDP_CODEC_DISPLAY = {
@@ -171,6 +215,7 @@ _STATIC_RTP_CODEC_DISPLAY = {
 def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     app = packet.get("application") or {}
     message = app.get("message") or {}
+    headers = message.get("headers") or {}
     rtp = app.get("rtp") or {}
     rtcp = app.get("rtcp") or {}
     sctp = app.get("sctp") or {}
@@ -183,6 +228,20 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     sdp = message.get("sdp") or {}
     media_sections = sdp.get("media") or []
     media = media_sections[0] if media_sections else {}
+    media_lines = []
+    for section in media_sections:
+        section_port = section.get("port")
+        port_text = "" if section_port is None else str(section_port)
+        port_count = section.get("port_count")
+        if port_text and isinstance(port_count, int) and port_count > 1:
+            port_text = f"{port_text}/{port_count}"
+        parts = [
+            str(section.get("media") or ""),
+            port_text,
+            str(section.get("protocol") or ""),
+            *(str(value) for value in (section.get("payload_types") or [])),
+        ]
+        media_lines.append(" ".join(part for part in parts if part != ""))
     connection = media.get("connection") or sdp.get("connection") or {}
     payload_types = media.get("payload_types") or []
     rtpmap = media.get("rtpmap") or {}
@@ -196,11 +255,39 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     diameter = (diameter_entries[0].get("message") or {}) if diameter_entries else {}
     is_sctp = app.get("protocol") == "SCTP"
 
+    def first_header(name: str) -> Any:
+        value = headers.get(name)
+        if isinstance(value, (list, tuple)):
+            return value[0] if value else None
+        return value
+
+    def first_sdp_line(name: str, prefix: str) -> str | None:
+        # The SDP parser retains original line text and occurrence order in offsets.
+        # TShark's selected whole-line fields omit the leading "o=" / "c=" marker.
+        for item in sdp.get("field_spans") or []:
+            if item.get("name") != name:
+                continue
+            raw_line = item.get("raw_line")
+            if isinstance(raw_line, str) and raw_line[:2].lower() == f"{prefix}=":
+                return raw_line[2:]
+        return None
+
+    message_type = message.get("message_type")
     lookup = {
         "sip.Method": message.get("method"),
         "sip.Status-Code": message.get("status_code"),
+        "sip.Request-Line": message.get("start_line") if message_type == "request" else None,
+        "sip.Status-Line": message.get("start_line") if message_type == "response" else None,
+        "sip.Via": first_header("via"),
+        "sip.From": first_header("from"),
+        "sip.To": first_header("to"),
+        "sip.Call-ID": first_header("call-id"),
+        "sip.CSeq": first_header("cseq"),
         "sip.CSeq.seq": (message.get("cseq") or {}).get("number"),
         "sip.CSeq.method": (message.get("cseq") or {}).get("method"),
+        "sdp.owner": first_sdp_line("SDP Origin", "o"),
+        "sdp.connection_info": first_sdp_line("SDP Connection", "c"),
+        "sdp.media": media_lines if media_lines else None,
         "sdp.media.media": media.get("media"),
         "sdp.media.port": media.get("port"),
         "sdp.media.proto": media.get("protocol"),
@@ -219,9 +306,11 @@ def _packet_value(packet: dict[str, Any], field_name: str) -> Any:
     return lookup.get(field_name)
 
 
-def _normalize(value: Any) -> str | None:
+def _normalize(value: Any) -> Any:
     if value is None or value == "":
         return None
+    if isinstance(value, (list, tuple)):
+        return [_normalize(item) for item in value]
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
@@ -233,7 +322,7 @@ def _normalize(value: Any) -> str | None:
         return text.casefold()
 
 
-def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, dict[str, dict[str, int]]]:
+def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, dict[str, list[dict[str, int]]]]:
     """Extract only frame number and selected field byte positions from TShark PDML."""
     try:
         root = ET.fromstring(output)
@@ -251,7 +340,7 @@ def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, d
                     break
         if frame_number is None:
             continue
-        row: dict[str, dict[str, int]] = {}
+        row: dict[str, list[dict[str, int]]] = {}
         for field in packet.iter("field"):
             name = field.get("name")
             if name not in selected:
@@ -265,7 +354,7 @@ def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, d
                 continue
             if pos_value < 0 or size_value < 1:
                 continue
-            row.setdefault(name, {"byte_offset": pos_value, "byte_length": size_value})
+            row.setdefault(name, []).append({"byte_offset": pos_value, "byte_length": size_value})
         if row:
             rows[frame_number] = row
     return rows
@@ -273,40 +362,53 @@ def parse_pdml_field_offsets(output: str, field_names: list[str]) -> dict[int, d
 
 def local_field_offsets(
     local_packets: dict[int, dict[str, Any]],
-) -> dict[int, dict[str, dict[str, int]]]:
+) -> dict[int, dict[str, list[dict[str, int]]]]:
     """Project selected NetParse field nodes while requiring SDP-confirmed media."""
-    inverse = {field_node_name: field_name for field_name, field_node_name in FIELD_OFFSET_NAMES.items()}
-    result: dict[int, dict[str, dict[str, int]]] = {}
+    inverse: dict[str, list[str]] = {}
+    for field_name, node_name in FIELD_OFFSET_NAMES.items():
+        inverse.setdefault(node_name, []).append(field_name)
+    result: dict[int, dict[str, list[dict[str, int]]]] = {}
     for frame, packet in local_packets.items():
         app = packet.get("application") or {}
         protocol = app.get("protocol")
-        row: dict[str, dict[str, int]] = {}
+        message = app.get("message") or {}
+        row: dict[str, list[dict[str, int]]] = {}
         for item in packet.get("fields") or []:
-            field_name = inverse.get(item.get("name"))
-            if field_name is None:
-                continue
-            if field_name.startswith("rtp.") and app.get("rtp_confirmed_by_sdp") is not True:
-                continue
-            if field_name == "rtcp.pt" and app.get("rtcp_confirmed_by_sdp") is not True:
-                continue
-            if field_name.startswith("sctp.") and protocol != "SCTP":
-                continue
-            if field_name.startswith("diameter.") and not app.get("diameter_messages"):
-                continue
-            bit_offset = int(item.get("bit_offset", 0))
-            bit_length = int(item.get("bit_length", 0))
-            byte_offset = int(item.get("byte_offset", 0))
-            bit_in_first_byte = bit_offset % 8
-            byte_length = max(1, (bit_in_first_byte + bit_length + 7) // 8)
-            row[field_name] = {"byte_offset": byte_offset, "byte_length": byte_length}
+            for field_name in inverse.get(item.get("name"), []):
+                if field_name.startswith("sip.") and protocol != "SIP":
+                    continue
+                if field_name.startswith("sdp.") and (
+                    protocol != "SIP" or message.get("sdp") is None
+                ):
+                    continue
+                if field_name == "sip.Request-Line" and message.get("message_type") != "request":
+                    continue
+                if field_name == "sip.Status-Line" and message.get("message_type") != "response":
+                    continue
+                if field_name.startswith("rtp.") and app.get("rtp_confirmed_by_sdp") is not True:
+                    continue
+                if field_name == "rtcp.pt" and app.get("rtcp_confirmed_by_sdp") is not True:
+                    continue
+                if field_name.startswith("sctp.") and protocol != "SCTP":
+                    continue
+                if field_name.startswith("diameter.") and not app.get("diameter_messages"):
+                    continue
+                bit_offset = int(item.get("bit_offset", 0))
+                bit_length = int(item.get("bit_length", 0))
+                byte_offset = int(item.get("byte_offset", 0))
+                bit_in_first_byte = bit_offset % 8
+                byte_length = max(1, (bit_in_first_byte + bit_length + 7) // 8)
+                row.setdefault(field_name, []).append({
+                    "byte_offset": byte_offset, "byte_length": byte_length
+                })
         if row:
             result[int(frame)] = row
     return result
 
 
 def compare_field_offsets(
-    local_rows: dict[int, dict[str, dict[str, int]]],
-    tshark_rows: dict[int, dict[str, dict[str, int]]],
+    local_rows: dict[int, dict[str, list[dict[str, int]]]],
+    tshark_rows: dict[int, dict[str, list[dict[str, int]]]],
     field_names: list[str],
 ) -> dict[str, dict[str, Any]]:
     """Compare selected absolute frame byte offsets and field widths."""
@@ -314,31 +416,40 @@ def compare_field_offsets(
     frames = sorted(set(local_rows) | set(tshark_rows))
     for name in field_names:
         differences = []
-        local_present, tshark_present = [], []
+        local_present_frames, tshark_present_frames = set(), set()
+        local_occurrences = tshark_occurrences = 0
         for frame in frames:
-            local = (local_rows.get(frame) or {}).get(name)
-            remote = (tshark_rows.get(frame) or {}).get(name)
-            if local is not None:
-                local_present.append(frame)
-            if remote is not None:
-                tshark_present.append(frame)
-            if local == remote:
-                continue
-            if local is None and remote is None:
-                continue
-            differences.append({
-                "frame": frame,
-                "netparse": local,
-                "tshark": remote,
-                "difference_kind": (
-                    "netparse_only" if remote is None else
-                    "tshark_only" if local is None else
-                    "offset_or_width_mismatch"
-                ),
-            })
+            local_value = (local_rows.get(frame) or {}).get(name)
+            remote_value = (tshark_rows.get(frame) or {}).get(name)
+            local_items = local_value if isinstance(local_value, list) else ([local_value] if local_value is not None else [])
+            remote_items = remote_value if isinstance(remote_value, list) else ([remote_value] if remote_value is not None else [])
+            if local_items:
+                local_present_frames.add(frame)
+            if remote_items:
+                tshark_present_frames.add(frame)
+            local_occurrences += len(local_items)
+            tshark_occurrences += len(remote_items)
+            for index in range(max(len(local_items), len(remote_items))):
+                local = local_items[index] if index < len(local_items) else None
+                remote = remote_items[index] if index < len(remote_items) else None
+                if local == remote:
+                    continue
+                differences.append({
+                    "frame": frame,
+                    "occurrence": index + 1,
+                    "netparse": local,
+                    "tshark": remote,
+                    "difference_kind": (
+                        "netparse_only" if remote is None else
+                        "tshark_only" if local is None else
+                        "offset_or_width_mismatch"
+                    ),
+                })
         result[name] = {
-            "netparse_field_frames": len(local_present),
-            "tshark_field_frames": len(tshark_present),
+            "netparse_field_frames": len(local_present_frames),
+            "tshark_field_frames": len(tshark_present_frames),
+            "netparse_field_occurrences": local_occurrences,
+            "tshark_field_occurrences": tshark_occurrences,
             "difference_count": len(differences),
             "differences": differences[:200],
             "differences_truncated": len(differences) > 200,
@@ -478,7 +589,10 @@ def build_comparison(
 
     registered_fields = available_fields(executable, timeout)
     selected_fields = [name for name in FIELD_CANDIDATES if name in registered_fields]
-    tshark_rows = field_rows(executable, capture, selected_fields, timeout)
+    tshark_rows = field_rows(
+        executable, capture, selected_fields, timeout,
+        multi_fields=FIELD_MULTI_VALUE_FIELDS.intersection(selected_fields),
+    )
     field_comparison = compare_field_rows(local_packets, tshark_rows, selected_fields)
 
     offset_field_names = [name for name in FIELD_OFFSET_NAMES if name in selected_fields]
@@ -516,7 +630,8 @@ def build_comparison(
         "field_value_comparison": field_comparison,
         "field_offset_comparison": field_offset_comparison,
         "scope_notes": [
-            "PDML offset comparison is limited to selected RTP/RTCP/SCTP/Diameter fields; SIP/SDP field-span offset parity is not yet complete.",
+            "PDML offset comparison includes selected SIP start/header fields, SDP origin/connection/media lines, RTP/RTCP/SCTP and Diameter fields; it does not claim every dissector subfield or SDP attribute is covered.",
+            "Repeated selected fields (for example multiple Via headers and multiple SDP m= lines) are compared in occurrence order.",
             "Count differences can reflect heuristic dissection, capture truncation, dissector preferences or distinct protocol-candidate rules.",
             "Field-value comparison is limited to the listed selected fields; NetParse-only and TShark-only frame values are counted as differences.",
             "The capture filename, full executable path and capture SHA-256 are omitted from the output to reduce local environment and capture fingerprint disclosure.",
@@ -535,6 +650,13 @@ def self_test() -> None:
     assert catalog == {"sip.Method"}
     rows = parse_field_rows("1\tINVITE\t7", ["sip.Method", "sip.CSeq.seq"])
     assert rows == {1: {"sip.Method": "INVITE", "sip.CSeq.seq": "7"}}
+    multi_rows = parse_field_rows(
+        "1\taudio 40000 RTP/AVP 0|video 41000 RTP/AVP 96",
+        ["sdp.media"], multi_fields={"sdp.media"},
+    )
+    assert multi_rows == {
+        1: {"sdp.media": ["audio 40000 RTP/AVP 0", "video 41000 RTP/AVP 96"]}
+    }
     fake = {"application": {"message": {
         "method": "INVITE", "status_code": None, "cseq": {"number": 7, "method": "INVITE"}
     }}}
@@ -543,7 +665,7 @@ def self_test() -> None:
     assert _packet_value(fake, "rtp.seq") is None
     pdml = '<pdml><packet><proto name="frame"><field name="frame.number" show="1"/></proto><proto name="rtp"><field name="rtp.ssrc" pos="42" size="4"/></proto></packet></pdml>'
     offsets = parse_pdml_field_offsets(pdml, ["rtp.ssrc"])
-    assert offsets == {1: {"rtp.ssrc": {"byte_offset": 42, "byte_length": 4}}}
+    assert offsets == {1: {"rtp.ssrc": [{"byte_offset": 42, "byte_length": 4}]}}
     print("IMS TShark oracle self-test: PASS")
 
 

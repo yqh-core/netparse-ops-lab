@@ -81,6 +81,9 @@ def build_sample_capture() -> bytes:
         "a=rtpmap:0 PCMU/8000\r\n"
         "a=ptime:20\r\n"
         "a=rtcp:40001 IN IP4 10.0.0.1\r\n"
+        "m=video 41000 RTP/AVP 96\r\n"
+        "a=mid:video\r\n"
+        "a=rtpmap:96 H264/90000\r\n"
     )
     answer_sdp = (
         "v=0\r\n"
@@ -92,6 +95,9 @@ def build_sample_capture() -> bytes:
         "a=rtpmap:0 PCMU/8000\r\n"
         "a=ptime:20\r\n"
         "a=rtcp:50001 IN IP4 10.0.0.2\r\n"
+        "m=video 51000 RTP/AVP 96\r\n"
+        "a=mid:video\r\n"
+        "a=rtpmap:96 H264/90000\r\n"
     )
     call_id = "synthetic-ims-oracle@example.invalid"
     invite = _sip("INVITE sip:service@example.invalid SIP/2.0", [
