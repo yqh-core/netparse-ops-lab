@@ -1754,32 +1754,97 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "caveats": ["Vendor-specific and Experimental-Result AVPs are not fully decoded by this POC."],
             })
     for registration in registrations:
-        if registration["state"] == "success_observed" and registration["challenge_observed"]:
+        if (
+            registration["state"] == "success_observed"
+            and registration["challenge_observed"]
+            and registration["authenticated_retry_observed"]
+        ):
             communication_diagnostics.append({
                 "severity": "info", "code": "IMS_REGISTER_AUTH_CHALLENGE_HANDLED",
                 "confidence": "high",
-                "title": "Registration challenge and successful retry observed",
-                "detail": "A 401/407 challenge followed by a later successful REGISTER response was observed. This sequence is not, by itself, a registration failure.",
-                "recommendation": "Check the final REGISTER response and expiry value; avoid raising an alarm solely on the initial challenge.",
+                "title": "Registration challenge and authenticated retry succeeded",
+                "detail": "A 401/407 challenge was followed by an authenticated REGISTER retry and a successful final response for the latest observed transaction.",
+                "recommendation": "Check Contact binding and expiry; do not raise an alarm solely because the registrar issued an initial challenge.",
                 "standard": "RFC 3261 §§10, 22; 3GPP TS 24.229",
-                "evidence": registration["request_frames"],
-                "caveats": ["Digest values are intentionally not retained or displayed."],
+                "evidence": registration["request_frames"] + registration["response_frames"],
+                "caveats": ["Authentication values are not retained or displayed; success is limited to the observed REGISTER transaction."],
+            })
+        elif registration["state"] == "unregistration_observed":
+            communication_diagnostics.append({
+                "severity": "info", "code": "IMS_REGISTER_UNREGISTER_OBSERVED",
+                "confidence": "high",
+                "title": "Successful registration removal observed",
+                "detail": "The latest REGISTER transaction succeeded with Expires: 0 or Contact expires=0.",
+                "recommendation": "Confirm that this unregister operation is intentional and not an unexpected loss of the registration binding.",
+                "standard": "RFC 3261 §10.2.2",
+                "evidence": registration["request_frames"] + registration["response_frames"],
+                "caveats": ["This describes the latest observed operation, not the registrar's current database state."],
             })
         elif registration["state"] != "success_observed":
+            registration_detail = {
+                "refresh_failure_observed": "An earlier successful REGISTER binding was observed, but the latest refresh received a failure response.",
+                "authenticated_retry_pending": "A challenge was followed by an authenticated REGISTER retry, but its final response was not observed.",
+                "challenge_pending": "A 401/407 challenge was observed without a later matching authenticated REGISTER retry in this capture.",
+                "refresh_pending": "An earlier successful binding was observed, but the latest refresh has no final response in this capture.",
+            }.get(
+                registration["state"],
+                "A successful 2xx response for the latest REGISTER transaction was not observed.",
+            )
             communication_diagnostics.append({
                 "severity": "warning", "code": "IMS_REGISTER_NOT_CONFIRMED",
                 "confidence": "medium",
-                "title": "Successful IMS registration not confirmed in this capture",
-                "detail": "No successful 2xx REGISTER response was correlated with the observed REGISTER request group.",
-                "recommendation": "Check the matching CSeq/Call-ID response, P-CSCF reachability, authentication exchange, expiry and capture point in both directions.",
-                "standard": "RFC 3261 §10; 3GPP TS 24.229",
-                "evidence": registration["request_frames"],
-                "caveats": ["The capture may start late, end early, or omit the response path."],
+                "title": "IMS registration or refresh is not confirmed by the latest transaction",
+                "detail": registration_detail,
+                "recommendation": "Inspect ordered REGISTER transactions, challenge/retry CSeq numbers, Contact binding and Expires; compare both directions and registrar/P-CSCF logs.",
+                "standard": "RFC 3261 §10, §22; 3GPP TS 24.229",
+                "evidence": registration["request_frames"] + registration["response_frames"],
+                "caveats": ["A missing response in a bounded capture does not prove that the registrar failed to respond."],
             })
     for call in calls:
         methods = set(call["request_methods"])
         if "INVITE" not in methods:
             continue
+        for dialog in call["dialogs"]:
+            for prack_result in dialog.get("reliable_provisional_responses", []):
+                state = prack_result.get("state")
+                if state == "prack_2xx_observed":
+                    continue
+                if state == "prack_failure_observed":
+                    code = "IMS_CALL_PRACK_REJECTED"
+                    title = "PRACK received a final failure response"
+                    detail = "A reliable provisional response was followed by a matching PRACK, but the PRACK transaction received a non-2xx final response."
+                elif state == "prack_response_not_observed":
+                    code = "IMS_CALL_PRACK_RESPONSE_NOT_OBSERVED"
+                    title = "Matching PRACK request observed without its final response"
+                    detail = "The PRACK RAck matched the observed reliable provisional response, but no final PRACK response was captured."
+                else:
+                    code = "IMS_CALL_PRACK_NOT_OBSERVED"
+                    title = "Required PRACK not observed for a reliable provisional response"
+                    detail = "A provisional response carried Require: 100rel and RSeq, but no matching PRACK with the corresponding RAck was observed."
+                evidence = [prack_result["reliable_response_frame"]]
+                if prack_result.get("matching_prack_frame") is not None:
+                    evidence.append(prack_result["matching_prack_frame"])
+                if prack_result.get("prack_response_frame") is not None:
+                    evidence.append(prack_result["prack_response_frame"])
+                communication_diagnostics.append({
+                    "severity": "warning", "code": code, "confidence": "medium",
+                    "title": title, "detail": detail,
+                    "recommendation": "Match RAck RSeq/CSeq/method to the reliable 1xx and inspect the PRACK transaction's own CSeq, Via branch and response. Verify both signaling directions and capture coverage.",
+                    "standard": "RFC 3262 §§3–5; RFC 3261",
+                    "evidence": evidence,
+                    "caveats": ["A missing PRACK or response may be outside the capture window or on an unobserved path."],
+                })
+            if dialog.get("unmatched_prack_frames"):
+                communication_diagnostics.append({
+                    "severity": "info", "code": "IMS_CALL_PRACK_RACK_UNMATCHED",
+                    "confidence": "medium",
+                    "title": "PRACK RAck did not match a reliable provisional response in this Dialog",
+                    "detail": "Observed PRACK RAck values could not be matched by RSeq, CSeq and method to an observed reliable provisional response.",
+                    "recommendation": "Inspect the full SIP ladder for this Call-ID and tag pair, including reliable 1xx retransmissions and RSeq values.",
+                    "standard": "RFC 3262 §4",
+                    "evidence": dialog.get("unmatched_prack_frames", []),
+                    "caveats": ["The matching reliable 1xx may be outside the capture window or absent from the observation point."],
+                })
         invite_responses = [
             m.get("status_code") for m in sip_messages
             if m.get("call_id") == call["call_id"]
@@ -1834,7 +1899,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "evidence": invite_frames,
                 "caveats": ["This can also be caused by an early capture stop or missing network observation point."],
             })
-        elif "ACK" not in methods:
+        elif any(dialog.get("state") == "invite_2xx_ack_pending" for dialog in call["dialogs"]):
             communication_diagnostics.append({
                 "severity": "warning", "code": "IMS_CALL_ACK_NOT_OBSERVED",
                 "confidence": "medium",
@@ -1858,7 +1923,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     and (item.get("method") == "BYE" or (item.get("cseq") or {}).get("method") == "BYE")],
                 "caveats": ["A missing response in the capture does not prove the remote endpoint failed to release the call."],
             })
-        elif "BYE" not in methods:
+        elif "BYE" not in methods and call["state"] != "cancelled_observed":
             communication_diagnostics.append({
                 "severity": "info", "code": "IMS_CALL_RELEASE_NOT_OBSERVED",
                 "confidence": "low",
