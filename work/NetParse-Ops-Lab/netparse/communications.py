@@ -1056,13 +1056,16 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         rtp_flows.append(flow)
     rtp_flows.sort(key=lambda item: (-item["packet_count"], item["src_ip"] or ""))
 
-    # Diameter request/answer correlation uses the hop-by-hop id, command,
-    # application and bidirectional transport endpoints. It does not infer an
-    # IMS subscriber or merge independent SCTP associations.
+    # Diameter transaction matching is scoped to one SCTP association
+    # generation, the application/command/Hop-by-Hop tuple and reversed peers.
+    # End-to-End identifiers are retained as an independent consistency check.
     diameter_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     for item in diameter_messages:
         dia = item.get("diameter", {})
+        sctp_message = item.get("sctp_message") or {}
+        association_id = sctp_message.get("association_id")
         key = (
+            association_id,
             dia.get("application_id"), dia.get("command_code"), dia.get("hop_by_hop"),
             tuple(sorted(((item.get("src_ip"), item.get("src_port")),
                           (item.get("dst_ip"), item.get("dst_port"))))),
@@ -1073,19 +1076,41 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         requests = [item for item in group if item["diameter"].get("request")]
         answers = [item for item in group if not item["diameter"].get("request")]
         sample = group[0]["diameter"]
+        request_e2e = sorted({
+            item["diameter"].get("end_to_end") for item in requests
+            if item["diameter"].get("end_to_end") is not None
+        })
+        answer_e2e = sorted({
+            item["diameter"].get("end_to_end") for item in answers
+            if item["diameter"].get("end_to_end") is not None
+        })
+        e2e_consistent = (
+            not requests or not answers
+            or bool(set(request_e2e) & set(answer_e2e))
+        )
+        transaction_state = (
+            "answer_identifier_mismatch" if requests and answers and not e2e_consistent
+            else "answered_observed" if answers
+            else "request_without_answer_in_capture" if requests
+            else "answer_only_in_capture"
+        )
         diameter_transactions.append({
-            "application_id": key[0],
-            "command_code": key[1],
+            "association_id": key[0],
+            "application_id": key[1],
+            "command_code": key[2],
             "command_name": sample.get("command_name"),
-            "hop_by_hop": key[2],
+            "hop_by_hop": key[3],
+            "end_to_end": {
+                "request_ids": request_e2e,
+                "answer_ids": answer_e2e,
+                "consistent": e2e_consistent,
+            },
             "request_frames": [item["frame"] for item in requests],
             "answer_frames": [item["frame"] for item in answers],
             "result_codes": [
                 code for item in answers for code in item["diameter"].get("result_codes", [])
             ],
-            "state": "answered_observed" if answers else (
-                "request_without_answer_in_capture" if requests else "answer_only_in_capture"
-            ),
+            "state": transaction_state,
             "avp_names": sorted({
                 avp.get("name") for item in group for avp in item["diameter"].get("avps", [])
             }),
@@ -1144,12 +1169,23 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "caveats": ["TLS payload is not decrypted, and port-based classification is only an encrypted-connection candidate."],
         })
     for transaction in diameter_transactions:
+        if transaction["state"] == "answer_identifier_mismatch":
+            communication_diagnostics.append({
+                "severity": "warning", "code": "IMS_DIAMETER_END_TO_END_MISMATCH",
+                "confidence": "high",
+                "title": "Diameter Answer End-to-End identifier does not match the Request",
+                "detail": "The request and answer share the association-scoped Hop-by-Hop transaction key, but their End-to-End identifiers do not overlap: request " + ", ".join(str(x) for x in transaction["end_to_end"]["request_ids"]) + "; answer " + ", ".join(str(x) for x in transaction["end_to_end"]["answer_ids"]) + ".",
+                "recommendation": "Verify transaction correlation at the peer and inspect possible stale, replayed or incorrectly associated Diameter messages. Do not treat this Answer as a confirmed match.",
+                "standard": "RFC 6733 §3",
+                "evidence": transaction["request_frames"] + transaction["answer_frames"],
+                "caveats": ["A capture may omit a retransmission or related message; the mismatch is limited to the observed frames."],
+            })
         if transaction["state"] == "request_without_answer_in_capture":
             communication_diagnostics.append({
                 "severity": "warning", "code": "IMS_DIAMETER_NO_ANSWER",
                 "confidence": "medium",
                 "title": "Diameter request has no matching answer in this capture",
-                "detail": "A complete Diameter request was decoded, but no answer with the same application, command, Hop-by-Hop id and reversed transport endpoints was observed.",
+                "detail": "A complete Diameter request was decoded, but no Answer with the same SCTP association generation, Application-ID, Command-Code, Hop-by-Hop identifier and reversed peer endpoints was observed.",
                 "recommendation": "Check the SCTP association in both directions, peer reachability, HSS/AS processing and whether the capture ends before the answer.",
                 "standard": "RFC 6733 §3; 3GPP TS 29.228 / TS 29.329",
                 "evidence": transaction["request_frames"],
