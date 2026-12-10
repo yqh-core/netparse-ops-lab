@@ -202,7 +202,7 @@ function communicationFindingText(finding){
    },
    en:{
     title:'SIP session timer retry remains below the advertised minimum',
-    detail:'The largest applicable Min-SE known before the retry is greater than the retry's Min-SE or Session-Expires value.',
+    detail:'The largest applicable Min-SE known before the retry is greater than the retry Min-SE or Session-Expires value.',
     recommendation:'Check the largest Min-SE observed for this Dialog / Call-ID, verify both timer fields in the retry, then inspect its final response.',
     caveats:['Another proxy may require a larger Min-SE; this diagnostic compares only the matching 422 observed in this capture.']
    }
