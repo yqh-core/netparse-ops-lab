@@ -265,8 +265,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-02 · 有线调度通信解码 POC 稳定化、现场对拍与协议生命周期深化",
     "current_work_package": "DISPATCH-IMS-02",
-    "current_work_package_status": "PR #23 OPEN / UNMERGED. Source head 60dace9ba600b2b44981da0f3580fee23f5e27e7 passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and 10 MiB TCP mode benchmark. Architecture/plan/session docs were then synced; current branch/PR head is 7f74489f250443e58eb73b25454cb8eded1b3be9. Exact-head Parser CI run 48517804987 and Project Integrity run 48517805250 are IN_PROGRESS. No current-head 100 MiB, paging/export, same-run A/B or authorized field-PCAP parity pass is recorded. Keep PR unmerged.",
-    "next_action": "Poll exact documentation-sync head 7f74489f250443e58eb73b25454cb8eded1b3be9 Actions (Parser CI 48517804987 and Project Integrity 48517805250). Once green, continue only against the latest head: complete 100 MiB, paging/export, same-run A/B and report-byte attribution gates; perform fixed-version TShark field/frame/offset parity on authorized sanitized or synthetic data; compare sngrep v1.10.0, HOMER 11 and VoIPmonitor Sniffer 2026.11.0 semantics. Then deepen SIP Pattern 5/PRACK Offer-Answer/UPDATE/re-INVITE/Hold/Resume/491/fork/timers, SDP effective revision intervals, directional RTP/RTCP reporter-target/XR and SCTP Association/I-DATA. Gradually split communications.py only after behavior/schema tests are frozen. Do not merge PR #23 or claim production readiness until all applicable gates pass.",
+    "current_work_package_status": "PR #23 OPEN / UNMERGED. Source HEAD 60dace9ba600b2b44981da0f3580fee23f5e27e7 passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and the 10 MiB TCP mode benchmark. Architecture/plan/session/state documents have been synchronized. Latest verified branch HEAD before this state reconciliation was d421bed818d04cb0c6e8be302d3476e372c45d73; Parser CI run 48517898689 and Project Integrity run 48517898695 were queued. The present state commit will advance HEAD again; always read the live PR ref and checks before continuing. 100 MiB/paging/export/same-run A-B and authorized field-PCAP parity remain open.",
+    "next_action": "On the next execution, fetch PR #23 and the feature branch ref first; then inspect exact-head Parser CI and Project Integrity for the new state-sync commit (do not reuse runs 48517898689/48517898695 because this update advances HEAD). Once current-head checks are green, complete 100 MiB, paging/export, same-run A/B and report-byte attribution; then perform authorized sanitized field parity and sngrep v1.10.0/HOMER 11/VoIPmonitor 2026.11.0 semantic comparison. Continue SIP delayed-offer/PRACK, UPDATE/re-INVITE/Hold/Resume/491/fork/timer edge cases, SDP time-scoped revisions, RTP/RTCP reporter-target/XR and SCTP Association/I-DATA; gradually split communications.py after schema/behavior tests freeze. PR #23 stays unmerged until gates pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -1276,11 +1276,12 @@
         "project_integrity": "success",
         "tcp_mode_benchmark": "10 MiB success"
       },
-      "latest_branch_head": "7f74489f250443e58eb73b25454cb8eded1b3be9",
+      "latest_branch_head": "d421bed818d04cb0c6e8be302d3476e372c45d73",
       "latest_branch_checks": {
-        "parser_ci_run": "48517804987",
-        "project_integrity_run": "48517805250",
-        "status": "IN_PROGRESS at state sync"
+        "parser_ci_run": "48517898689",
+        "project_integrity_run": "48517898695",
+        "status": "QUEUED at state reconciliation",
+        "note": "This PROJECT_STATE update advances PR HEAD again and triggers new checks; fetch the live branch ref and exact-SHA checks before the next action."
       },
       "not_yet_accepted": [
         "100 MiB exact-head benchmark",
@@ -1725,5 +1726,5 @@
     }
   ],
   "latest_session_memo": "docs/conversations/2026-12-10_本轮架构复核与下一阶段排程.md",
-  "latest_sync_commit": "Documentation synchronization commits: 318939b4eec7217f5c44b9025deed68619d13682 (session memo), e51bae90ac71d07d02ddd552d9e6696dc5ef71c3 (protocol/KB plan), 7ceb232bb0ef89a73bf49e5f3dfd4690b1d3e5ba (master control board), 7f74489f250443e58eb73b25454cb8eded1b3be9 (new-session anchor). PROJECT_STATE update is being committed now; current-head Actions must be rechecked after this commit."
+  "latest_sync_commit": "GitHub synchronization batch on PR #23 branch: memo 318939b4eec7217f5c44b9025deed68619d13682; docs/27 e51bae90ac71d07d02ddd552d9e6696dc5ef71c3; docs/11 7ceb232bb0ef89a73bf49e5f3dfd4690b1d3e5ba; docs/15 7f74489f250443e58eb73b25454cb8eded1b3be9; PROJECT_STATE reconciliation commit d421bed818d04cb0c6e8be302d3476e372c45d73. Read the live PR head for the actual tip after this update; this field intentionally records the last confirmed state-sync snapshot, not a substitute for live ref lookup."
 }
