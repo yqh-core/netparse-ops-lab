@@ -87,3 +87,12 @@
 - Added field-calibrated protocol matrix with observed / not-observed / conditional protocol distinctions and staged D1–D5 acceptance gates.
 - Recorded D22 architecture decisions; updated project state, roadmap, engineering console and session continuity index.
 - Documentation only. Does not claim the PR #23 POC is production-ready, does not declare field-PCAP parity, and does not upload the sensitive original capture.
+
+
+## 2026-12-10 · IMS decoder POC Gate 0 validation
+
+- PR #30 exact head 9432c764 passed Parser CI and Project Integrity; Python 3.10–3.13 each 309 passed / 2 skipped / 2 warnings.
+- Fixed TShark 5.0.0 synthetic IMS selected-field oracle strict match passed; does not claim full decoder/field-PCAP parity.
+- 100 MiB TCP paging/export and same-run A/B passed; RSS reduced 2.0286%, elapsed increased 1.8961%, all semantic parity true and report-size delta fully accounted.
+- SLL2 provenance tests cover interface index, ARPHRD, packet type, address length, Loopback/outgoing, PCAPNG namespace distinction and truncated headers.
+- PR #30 remains a POC integration PR; exact-head checks must be refreshed after this final state sync, and real field/mature-tool/production acceptance remains open.

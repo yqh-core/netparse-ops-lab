@@ -343,6 +343,6 @@ PR #23 当前分支 head：`b7c5fc0b60ac2b66a6cf966f875532afac39b9aa`；PR 保�
 
 ### Regression contract
 
-测试覆盖 Ethernet/Loopback/outgoing、地址语义、FieldNode offsets、PCAPNG interface_id 与 kernel ifindex 区分、on-demand packet summary、19-byte 截断头和中英字段名称。异常 address length 与未知 numeric 类型继续补充为独立边界样例。原始现场 PCAP 不进入 GitHub 或 CI。
+测试覆盖 Ethernet/Loopback/outgoing、地址语义、FieldNode offsets、PCAPNG interface_id 与 kernel ifindex 区分、on-demand packet summary、19-byte 截断头、address_length>8 告警、未知 ARPHRD/packet type numeric 保留和中英字段名称。原始现场 PCAP 不进入 GitHub 或 CI。
 
 **验收状态：** PR #30 当前 exact head 的 Python 3.10–3.13 与 TShark 5.0.0 synthetic oracle 已成功；对应 SLL2 tests 已被纳入该次 Parser CI。完整 TCP scale / paging / A-B benchmark 在最近状态回读时仍运行，必须取得最终 workflow conclusion 后才能宣布 Gate 0 通过。该 synthetic oracle 不等同于现场 field parity。
