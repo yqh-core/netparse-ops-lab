@@ -84,3 +84,17 @@ SIP call 表包含 session_id（Call-ID）、timestamp、caller/callee、src/dst
 注意：HOMER writer 在首次 flush 前，第一次 SQL 查询可暂时见不到 Parquet 表；运行脚本以有限重试等待全部五个门槛通过。最新报告修订 b01a3f7a 将该启动瞬态记录为 transient query retry，而不是最终故障；这个修订必须在最新 exact HEAD 重跑。
 
 这仍然只证明合成语料的 HEP ingest/index/query；不代表现场抓包验证，不替代 NetParse frame/offset/RTP sequence 解析，也不选择生产解码依赖。
+
+
+## 6. 实际 HOMER HEP runtime 验证（2026-12-11）
+
+HOMER 11.0.367 与 heplify 2.1.2 已在 PR #48 代码 head `7db471ca4b6c08c818c8e477dd4b6ef3218e83e2` 的隔离 GitHub Actions runtime 成功执行：
+- HOMER build commit `834810f`，binary SHA-256 `e51bf582585fe6ba7f9a1ed74cb0d97fe612282474bb26457289038d7c0834ad`。
+- heplify source commit `3c4ad7c`，binary SHA-256 `bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564`。
+- 输入：248-frame synthetic PCAP，SHA-256 `9ea86ceff8576b16097a1627ec827bcc897f22f2e0c501e6b28810f9a64f6d1c`。
+- 结果：SIP call rows=7、INVITE 200=1、BYE=2、REGISTER=4、RTCP=6，五项全部达到门槛。
+- 首轮 SQL 在 Parquet flush 前遇到 table-not-exists；第二次 poll 成功，attempts=2、transient_failure_count=1。
+
+这证明 PCAP-to-HEP replay、HEP ingest、HOMER DuckLake 数据写入和 SIP/REGISTER/RTCP 查询链路在固定合成语料上可运行。它不验证 raw-PCAP frame/offset、不验证 NetParse RTP sequence/SSRC 解析、现场 PCAP、实际网络拓扑或用户终端音频播放。
+
+PR #48 后续状态文件与新 main 基线发生冲突；相同 workflow/comparator/tests 和此证据已移植到从最新 main 创建的 PR #49 clean-base 分支。必须以新分支精确 HEAD 的重跑结果作为合并门禁，不能将 PR #48 旧 SHA 的 PASS 直接继承。
