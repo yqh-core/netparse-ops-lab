@@ -174,18 +174,18 @@ def test_sip_over_tcp_reassembles_split_messages_and_survives_on_demand_mode():
     from_header = "From: <sip:1001@ims.example>;tag=caller"
     to_header = "To: <sip:1002@ims.example>;tag=callee"
     request = _sip("INVITE sip:1002@ims.example SIP/2.0", [
-        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-tcp-invite",
+        "Via: SIP/2.0/TCP 10.0.0.1:5069;branch=z9hG4bK-tcp-invite",
         from_header, "To: <sip:1002@ims.example>",
         f"Call-ID: {call_id}", "CSeq: 1 INVITE",
         "Content-Type: application/sdp",
     ], _sdp("10.0.0.1", 40000))
     response = _sip("SIP/2.0 200 OK", [
-        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-tcp-invite",
+        "Via: SIP/2.0/TCP 10.0.0.1:5069;branch=z9hG4bK-tcp-invite",
         from_header, to_header, f"Call-ID: {call_id}",
         "CSeq: 1 INVITE", "Content-Type: application/sdp",
     ], _sdp("10.0.0.2", 50000))
     ack = _sip("ACK sip:1002@ims.example SIP/2.0", [
-        "Via: SIP/2.0/TCP 10.0.0.1:5060;branch=z9hG4bK-tcp-ack",
+        "Via: SIP/2.0/TCP 10.0.0.1:5069;branch=z9hG4bK-tcp-ack",
         from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 ACK",
     ])
 
