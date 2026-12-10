@@ -6,17 +6,17 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 
 ## Current status — 2026-12-11
 
-- **Product baseline:** v0.3.1 local Preview; no production release is claimed. Current main state is authoritative.
-- **Current work package:** DISPATCH-IMS-D1. See the [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md) and [HOMER HEP runtime plan](docs/41_D1B_HOMER_HEP摄取与查询实测计划.md).
-- **Merged mature-tool comparisons:** sngrep 1.10.0 SIP ladder/Dialog; VoIPmonitor Sniffer 2026.11.0 CDR/RTP/RTCP; TShark 5.0.0 synthetic field oracle.
-- **PR #43:** merged at b7fb5934d2c9380baca40799889a632eee9365ed. Python 3.10–3.13, TShark, VoIPmonitor, Project Integrity and TCP/scale gates passed.
-- **PR #46:** merged at 0e59c7e71525062e1a651f5d1c43682e7bb2481f. Added the sustained connected-audio synthetic scenario and a mandatory connected CDR count. VoIPmonitor found 5 CDRs, 1 connected CDR with 4.0 s duration, 3 RTP stream rows and 2 RTCP nonzero rows; sngrep and TShark checks also passed.
-- **TCP/scale evidence:** both PRs completed 100 MiB on-demand details, server-side paging, same-SHA A/B and high-cardinality interval tests with parity true. Post-merge main Parser Python 3.10–3.13, TShark, sngrep, VoIPmonitor and Project Integrity have passed; the main TCP mode benchmark run 48593152143 was still running at the latest readback.
-- **HOMER:** HEP ingest/query runtime comparison has not yet run. The next task is to replay synthetic PCAP through heplify into HOMER HEP ingest and verify REGISTER / Call-ID queries; HOMER is not a raw-PCAP parser.
+- **Product baseline:** v0.3.1 local Preview; current work package: DISPATCH-IMS-D1. Latest main HEAD: `5cef7c60c2ee52d789930d603f41810cdd4a217a`.
+- **Merged:** PR #44 productization baseline, PR #43 VoIPmonitor runtime, PR #46 connected-media corpus, and PR #47 HOMER HEP plan/session handoff.
+- **VoIPmonitor:** Sniffer 2026.11.0 identified 5 CDRs, 1 connected call with `connected_seconds=4.0`, 3 RTP stream rows and 2 RTCP-nonzero rows from the 248-frame synthetic corpus.
+- **Mainline gates:** On code baseline `0e59c7e71525062e1a651f5d1c43682e7bb2481f`, Python 3.10–3.13, TShark 5.0.0, sngrep 1.10.0, VoIPmonitor 2026.11.0, TCP 10 MiB benchmark and Project Integrity all passed. The subsequent documentation-only main commit `5cef7c6` also passed Project Integrity.
+- **HOMER/HEP:** HOMER 11.0.367 + heplify 2.1.2 completed PCAP replay → HEP → HOMER DuckLake SQL queries on PR #48 code head `7db471c`: SIP call rows=7, INVITE 200=1, BYE=2, REGISTER=4, RTCP=6; all five thresholds passed. The first SQL poll occurred before Parquet flush; retry 2 succeeded (attempts=2, transient failures=1). PR #48 later became dirty against updated main due overlapping documentation/state edits. The workflow, comparator, tests and evidence are being re-run from a clean branch based on latest main: `feat/d1b-homer-hep-runtime-rebased-2026-12-11`. Prior-head PASS is not a substitute for new exact-head gates.
 - **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked.
-- **D1-C:** production decoder is NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancellation/cleanup and fallback gates.
-- **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
-- **Capture safety:** do not commit original captures containing SIP authentication material, cleartext SNMP communities, real identities, sensitive AVPs or audio to public GitHub, CI artifacts or ordinary logs.
+- **D1-C:** production decoder remains NOT_SELECTED pending license, distribution, platform, privacy, resource, timeout/cancel/cleanup and fallback gates.
+- **Knowledge base:** 20 rules (12 active / 8 planned); 12 active rules remain synthetic-only; field-confirmed=0 and production-verified=0.
+- **Privacy:** never commit original captures containing SIP Digest, SNMP communities, real subscriber identities, sensitive AVPs or audio to public GitHub, CI artifacts, ordinary logs or external SaaS.
+
+Current handoff: [productization baseline](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md), [HOMER HEP acceptance](docs/41_D1B_HOMER_HEP_ingest_query对照计划与验收.md), [D1-B handoff](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md), and [HEP research](docs/research/ims_dispatch_hep_tool_chain_and_homer_data_model_2026-12-11.md).
 
 ## Wired-dispatch architecture and handoff
 
