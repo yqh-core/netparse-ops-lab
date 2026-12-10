@@ -84,3 +84,20 @@ SIP call 表包含 session_id（Call-ID）、timestamp、caller/callee、src/dst
 注意：HOMER writer 在首次 flush 前，第一次 SQL 查询可暂时见不到 Parquet 表；运行脚本以有限重试等待全部五个门槛通过。最新报告修订 b01a3f7a 将该启动瞬态记录为 transient query retry，而不是最终故障；这个修订必须在最新 exact HEAD 重跑。
 
 这仍然只证明合成语料的 HEP ingest/index/query；不代表现场抓包验证，不替代 NetParse frame/offset/RTP sequence 解析，也不选择生产解码依赖。
+
+
+## 8. 最新精确 HEAD runtime 复验（2026-12-11）
+
+PR #48 latest observed head 1fb6f8a2716b822f5df588fdd8c99a3f6ce93a02 的 HOMER HEP runtime job 48595245768 / 149325940177 成功：
+- HOMER Core 11.0.367；official package SHA-256 ed77dc2c8b52afb1024c9bd1b51d9afeaa5c91afa687a0b13fb81130dedfd594；运行时 binary SHA-256 e51bf582585fe6ba7f9a1ed74cb0d97fe612282474bb26457289038d7c0834ad。
+- heplify 2.1.2；official Linux amd64 binary SHA-256 bfb2898781d271b453a34560da0cd54305bf5fda6ee0d1da8e64df518b7be564。
+- Input：248-frame combined synthetic PCAP，SHA-256 9ea86ceff8576b16097a1627ec827bcc897f22f2e0c501e6b28810f9a64f6d1c；manifest SHA-256 91a3cf0e5380514735154bbd6173d5857d10742067fa84627164c83b679ae89a。
+- Homer DuckLake SQL count results: SIP call rows=7, INVITE/200=1, BYE=2, REGISTER=4, RTCP=6；5 acceptance thresholds 全 PASS。
+- Query polling: 2 attempts；第 1 次因首批 Parquet 文件未 flush 暂时无 hep_proto_1_call table；transient_failure_count=1；第 2 次查询成功；last_error=null。
+- Homer 使用 writer-only 形态，HEP UDP listener 绑定 localhost:9060；Node/Coordinator/Prometheus disabled。此次不验证 Coordinator/REST API 或多 sensor。
+- heplify 采用 SIPRTCP mode；本轮不提供 RTP stream count / packet sequence 对照。NetParse 继续负责 PCAP-level RTP/SSRC/sequence/media-leg analysis。
+- Report only contains tool versions, binary/input hashes, SQL and aggregate counters；PCAP、HEP payload、catalog、Parquet、temp config 和 audio 没有上传。
+
+同一精确 HEAD 已显示 Python 3.10–3.13、TShark 5.0.0 synthetic oracle 与 Project Integrity SUCCESS；TCP 10 MiB benchmark 仍在运行。HOMER 子工作流 SUCCESS 不代表 PR #48 所有 required checks 均已结束。
+
+**结论：** D1-B HOMER HEP synthetic runtime slice 可标记 PASS；D1-A authorized field parity 仍 BLOCKED；D1-C production Decoder 仍 NOT_SELECTED。
