@@ -451,6 +451,10 @@ def test_complete_udp_sip_sdp_rtp_rtcp_flow_is_exposed_in_analysis_report():
     assert rr_report["interarrival_jitter_ticks"] == 80
     assert rr_report["interarrival_jitter_ms"] == 10.0
     assert rr_report["fraction_lost_percent"] == 50.0
+    assert communication["media"]["receiver_report_packet_count"] == 1
+    assert communication["media"]["confirmed_receiver_report_packet_count"] == 1
+    assert communication["media"]["unmatched_receiver_report_packet_count"] == 0
+    assert rr_report["reported_stream_evidence_frames"] == [8]
     observed_call = communication["calls"]["groups"][0]
     assert "BYE" in observed_call["request_methods"], observed_call
     assert observed_call["message_count"] >= 5, observed_call
