@@ -296,3 +296,28 @@ PR #23 当前分支 head：`b7c5fc0b60ac2b66a6cf966f875532afac39b9aa`；PR 保�
 ### 10.2 下一门禁
 
 先让上述快路径通过 TCP-only 和 non-standard SIP TCP port 回归、Python 3.10–3.13、TShark 5.0.0 synthetic oracle、Project Integrity；再重跑 10/100 MiB、on-demand、分页/完整导出、same-run A/B 和 adversarial interval checks。只有 exact-head 所有门禁通过，才继续授权脱敏现场 PCAP field/frame/PDML-offset parity；synthetic oracle 不能替代 field parity。
+
+
+## 11. SLL2 采集接口来源元数据 P0 修复（PR #30 clean integration）
+
+### 现场问题
+
+真实现场 PCAP 使用 Linux SLL2（LinkType 276），混合 Loopback ifindex 1（28,252 帧）和 Ethernet ifindex 4（17,573 帧）。旧实现只读取 SLL2 Protocol 后跳过剩余 18 bytes，导致无法区分本机内部流量和物理网卡观察到的路径。跨协议关联前必须保留这层来源证据。
+
+### 当前 POC 实现
+
+- `ParsedPacket.link_metadata` 为稀疏可选字段；普通 Ethernet/TCP 报告不增加 null 元数据。
+- 解码 20-byte SLL2：Protocol、Reserved、kernel Interface Index、ARPHRD、Packet Type、Address Length、Address bytes。
+- 映射 ARPHRD_ETHER / ARPHRD_LOOPBACK 和 host/broadcast/multicast/otherhost/outgoing/loopback；未知 numeric 值保留，不推断。
+- 只有 ARPHRD_ETHER + 6-byte address 才投影 MAC；Loopback 不伪造 MAC。
+- FieldNode offsets/bits：Protocol 0/16、Reserved 2/16、Interface Index 4/32、Hardware Type 8/16、Packet Type 10/8、Address Length 11/8、Address 12/64。
+- `PacketSessionFact` 与 on-demand summary 保留 link metadata。
+- PCAPNG `interface_id`（文件内 IDB 序号）与 SLL2 `interface_index`（kernel ifindex）分开保存。
+- 截断 header 输出 `SLL2_HEADER_TRUNCATED`；声明的 address length 超过 8-byte slot 会 warning，不用截断 bytes 猜 MAC。
+- Localization 包含 SLL2 Reserved/Interface Index/Hardware Type/Packet Type/Address Length/Address。
+
+### Regression contract
+
+测试覆盖 Ethernet/Loopback/outgoing、地址语义、FieldNode offsets、PCAPNG interface_id 与 kernel ifindex 区分、on-demand packet summary、19-byte 截断头、异常地址长度和中英字段名称。原始现场 PCAP 不进入 GitHub 或 CI。
+
+**验收状态：** PR #30 当前 exact head 的 Python 3.10–3.13 与 TShark synthetic oracle 已成功；对应 SLL2 tests 已被纳入该次 Parser CI。完整 TCP scale / paging / A-B benchmark 在最近状态回读时仍运行，必须取得最终 workflow conclusion 后才能宣布 Gate 0 通过。该 synthetic oracle 不等同于现场 field parity。
