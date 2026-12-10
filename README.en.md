@@ -6,20 +6,20 @@ The project combines a reusable TCP/PCAP foundation with a wired-dispatch IMS pr
 
 ## Current status — 2026-12-10
 
-- **Reviewed base main (after PR #39 and before this docs sync):** 4191a64e60080a24ce91f3b46ff528733b4ea7a5.
-- **Latest verified gates:** Parser tests on Python 3.10–3.13, the TShark 5.0.0 synthetic IMS oracle, Project Integrity and the TCP 10 MiB benchmark all passed on the latest commit.
-- **Current work package:** DISPATCH-IMS-D1 — authorized field-capture parity, same-corpus mature-tool runtime comparison, and the Decoder Adapter decision.
-- **POC boundary:** The merged IMS code and deterministic corpus are a development baseline, not field-PCAP parity or production acceptance.
-- **D1-A:** Authorized sanitized field-PCAP frame/field/value/offset parity remains open; without an authorized capture in a controlled environment it stays blocked.
-- **D1-B:** Source/version/role research is recorded; actual same-corpus runtime comparison remains open.
-- **D1-C:** ADR-36 remains proposed. The production decoder is still NOT_SELECTED.
-- **Knowledge base:** Version 1.5.0 has 20 rules (12 active / 8 planned). All 12 active rules are synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
+- **Product baseline:** v0.3.1 local Preview; no production release is claimed.
+- **Main documentation baseline:** PR #40 merged at `03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a`; PR #39 code and synthetic corpus baseline: `4191a64e60080a24ce91f3b46ff528733b4ea7a5`.
+- **Current work package:** DISPATCH-IMS-D1.
+- **PR #39 corpus boundary:** five deterministic SIP/SDP/media scenarios currently use Ethernet + IPv4 + UDP/5060. They do not validate SIP/TCP framing, SCTP/Diameter, VLAN/SLL2, IPv6/fragments or multi-sensor capture quality.
+- **D1-A:** authorized sanitized field-PCAP frame/field/value/offset parity remains blocked until controlled authorized input is available.
+- **D1-B:** source/version/role research is recorded; same-corpus runtime comparison is BLOCKED_ENVIRONMENT because this execution container has no tshark, sngrep, voipmonitor, homer or sipp binaries installed.
+- **D1-C:** Decoder Adapter ADR remains proposed; production decoder is NOT_SELECTED.
+- **Knowledge base:** v1.5.0 has 20 rules (12 active / 8 planned); all 12 active rules remain synthetic-regression-only; field-confirmed = 0 and production-verified = 0.
 - **Capture safety:** the analyzed field capture contained SIP authentication material and a cleartext SNMP community. Never commit raw captures, credentials, real identities, sensitive AVPs or audio to the public repository, CI artifacts or ordinary logs.
-- **No hosted service or production release is claimed.** Keep the local Preview in a controlled environment; do not expose it to the public internet.
 
 ## Wired-dispatch architecture and handoff
 
 - [End-to-end analysis architecture and next implementation plan](docs/37_有线调度IMS端到端分析实施计划与架构更新.md)
+- [D1-B tool comparison plan and protocol coverage gaps](docs/38_D1-B同语料工具对照执行计划与覆盖边界.md)
 - [Global review baseline](docs/35_有线调度通信运维全局复核与项目执行基线.md)
 - [End-to-end architecture and workflow (L0–L7)](docs/26_有线调度通信运维总体架构与端到端流程.md)
 - [Troubleshooting knowledge base and risk model](docs/27_通信运维故障知识库与风险诊断规范.md)
