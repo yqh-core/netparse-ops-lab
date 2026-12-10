@@ -488,3 +488,33 @@ def test_diameter_request_without_answer_and_error_result_generate_findings():
         item["code"] for item in error_report["communication_analysis"]["diagnostics"]
     }
     assert "IMS_DIAMETER_RESULT_FAILURE" in error_codes
+
+
+
+def test_rtp_marker_and_dynamic_payload_type_overlap_is_resolved_by_sdp():
+    sdp = _sdp("10.0.0.1", 40000).replace(
+        "m=audio 40000 RTP/AVP 0 101",
+        "m=audio 40000 RTP/AVP 72",
+    ).replace("a=rtpmap:0 PCMU/8000", "a=rtpmap:72 G729/8000")
+    invite = _sip("INVITE sip:1002@ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-pt-overlap",
+        "From: <sip:1001@ims.example>;tag=caller",
+        "To: <sip:1002@ims.example>",
+        "Call-ID: pt-overlap-call", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], sdp)
+    # Marker=1 and PT=72 make the second RTP octet 200 (the RTCP SR packet type).
+    rtp = bytes([0x80, 0xC8]) + struct.pack("!HII", 100, 160, 0x12345678) + b"\x00" * 160
+    capture = _pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+    ])
+    report = analyze_capture(capture)
+    media = report["communication_analysis"]["media"]
+    assert media["rtp_candidate_packets"] == 1
+    assert media["rtp_confirmed_by_sdp_packets"] == 1
+    assert media["rtcp_candidate_datagrams"] == 1
+    assert media["rtcp_confirmed_by_sdp_datagrams"] == 0
+    assert report["packets"][1]["protocol_stack"][-1] == "RTP"
+    assert report["packets"][1]["application"]["rtp_confirmed_by_sdp"] is True
+    assert report["packets"][1]["application"]["rtcp_confirmed_by_sdp"] is False
