@@ -163,7 +163,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
     assert loopback_meta["link_address"] is None
     loopback_fields = {field.name: field for field in loopback.fields}
     assert loopback_fields["SLL2 Interface Index"].value == 1
-    assert loopback_fields["SLL2 Interface Index"].name_zh == "SLL2 接口索引"
+    assert loopback_fields["SLL2 Interface Index"].to_dict()["name_zh"] == "SLL2 接口索引"
 
     # Compact server-side packet summaries must preserve the same provenance.
     report = analyze_capture(_pcap([frame]), packet_detail_mode="on_demand")
