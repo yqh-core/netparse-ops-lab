@@ -14,6 +14,11 @@ def _packet_application(packet) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def _capture_frame_index(packet) -> int:
+    """Return the zero-based packet-array index used by communication evidence references."""
+    return max(0, int(packet.index) - 1)
+
+
 def _message_label(message: dict[str, Any]) -> str:
     if message.get("message_type") == "response":
         return f"SIP/{message.get('status_code')} {message.get('reason') or ''}".strip()
@@ -316,7 +321,7 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
     capture_data_chunk_count = 0
     global_budget_exhausted = False
 
-    ordered_packets = sorted(packets, key=lambda packet: (float(packet.timestamp), int(packet.index)))
+    ordered_packets = sorted(packets, key=lambda packet: (float(packet.timestamp), _capture_frame_index(packet)))
     for packet in ordered_packets:
         app = _packet_application(packet)
         if not app or app.get("protocol") != "SCTP":
@@ -361,7 +366,7 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                 capture_incomplete.append({
                     "status": "resource_limit",
                     "reason": "SCTP association candidate count exceeds the capture-wide limit of 256.",
-                    "frame_indices": [int(packet.index)],
+                    "frame_indices": [_capture_frame_index(packet)],
                 })
                 global_budget_exhausted = True
             continue
@@ -389,14 +394,14 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                         capture_incomplete.append({
                             "status": "resource_limit",
                             "reason": "SCTP capture exceeded the global limit of 100,000 DATA/I-DATA chunks.",
-                            "frame_indices": [int(packet.index)],
+                            "frame_indices": [_capture_frame_index(packet)],
                         })
                         global_budget_exhausted = True
                     continue
                 association["incomplete"].append({
                     "status": "unsupported_idata",
                     "reason": "SCTP I-DATA (RFC 8260) interleaving is not implemented in this slice.",
-                    "frame_indices": [int(packet.index)],
+                    "frame_indices": [_capture_frame_index(packet)],
                 })
                 if chunk.get("tsn") is not None:
                     association["data_chunks"].append({
@@ -408,7 +413,7 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                         "ending": bool(chunk.get("ending")),
                         "unordered": bool(chunk.get("unordered")),
                         "data": b"",
-                        "frame": int(packet.index),
+                        "frame": _capture_frame_index(packet),
                         "timestamp": float(packet.timestamp),
                         "src": src, "dst": dst,
                         "verification_tag": int(sctp.get("verification_tag", 0)),
@@ -430,7 +435,7 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                     capture_incomplete.append({
                         "status": "resource_limit",
                         "reason": "SCTP capture exceeded the global limit of 100,000 DATA/I-DATA chunks or 64 MiB of DATA bytes.",
-                        "frame_indices": [int(packet.index)],
+                        "frame_indices": [_capture_frame_index(packet)],
                     })
                     global_budget_exhausted = True
                 continue
@@ -451,7 +456,7 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                 "ending": bool(chunk.get("ending")),
                 "unordered": bool(chunk.get("unordered")),
                 "data": data,
-                "frame": int(packet.index),
+                "frame": _capture_frame_index(packet),
                 "timestamp": float(packet.timestamp),
                 "src": src, "dst": dst,
                 "verification_tag": int(sctp.get("verification_tag", 0)),
@@ -798,10 +803,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 sctp_chunk_counts[chunk.get("name", "unknown")] += 1
             # Diameter is projected from the association-level DATA reassembler above.
 
+    has_tcp_packets = any(getattr(packet, "tcp", None) for packet in packets)
     if (
         not sip_messages and not rtp_candidates and not rtcp_candidates
         and not diameter_messages and not sctp_packet_count
         and not tcp_sip.get("candidate_connection_count", 0)
+        and not (tcp_mode == "diagnostics_only" and has_tcp_packets)
     ):
         return None
 
@@ -1478,6 +1485,23 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "incomplete_streams": tcp_sip.get("incomplete_streams", []),
             "encrypted_connection_count": tcp_sip.get("encrypted_connection_count", 0),
             "directions": tcp_sip.get("directions", []),
+            "messages": [
+                {
+                    "frame": message.get("frame"),
+                    "frame_indices": message.get("frame_indices", []),
+                    "timestamp": message.get("timestamp"),
+                    "transport": message.get("transport", "TCP"),
+                    "message": _message_label(message),
+                    "message_type": message.get("message_type"),
+                    "method": message.get("method"),
+                    "status_code": message.get("status_code"),
+                    "reason": message.get("reason"),
+                    "call_id": message.get("call_id"),
+                    "cseq": message.get("cseq"),
+                    "parse_status": message.get("status"),
+                }
+                for message in tcp_sip.get("messages", [])[:5000]
+            ],
             "limits": tcp_sip.get("limits"),
             "reason": tcp_sip.get("reason"),
         },

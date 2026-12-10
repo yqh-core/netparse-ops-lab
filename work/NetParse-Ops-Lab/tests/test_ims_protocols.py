@@ -73,6 +73,25 @@ def _pcap(frames: list[bytes]) -> bytes:
     return bytes(output)
 
 
+def _internet_checksum(data: bytes) -> int:
+    """Return the IPv4 one's-complement checksum used by synthetic frame helpers."""
+    padded = data if len(data) % 2 == 0 else data + b"\\x00"
+    total = sum(int.from_bytes(padded[index:index + 2], "big") for index in range(0, len(padded), 2))
+    while total >> 16:
+        total = (total & 0xFFFF) + (total >> 16)
+    return (~total) & 0xFFFF
+
+
+def _crc32c(data: bytes) -> int:
+    """Compute SCTP's CRC32c (Castagnoli) for deterministic test packets."""
+    crc = 0xFFFFFFFF
+    for octet in data:
+        crc ^= octet
+        for _ in range(8):
+            crc = (crc >> 1) ^ (0x82F63B78 if crc & 1 else 0)
+    return crc ^ 0xFFFFFFFF
+
+
 def test_sip_udp_request_response_and_authentication_values_are_not_retained():
     secret = "do-not-return-this-digest-value"
     payload = _sip("REGISTER sip:ims.example SIP/2.0", [
@@ -478,12 +497,12 @@ def _sctp_idata_frame(
         src_port.to_bytes(2, "big") + dst_port.to_bytes(2, "big")
         + verification_tag.to_bytes(4, "big") + bytes(4) + chunk
     )
-    sctp = sctp[:8] + _checksum(sctp).to_bytes(4, "little") + sctp[12:]
+    sctp = sctp[:8] + _crc32c(sctp).to_bytes(4, "little") + sctp[12:]
     total_length = 20 + len(sctp)
     ip = struct.pack(
         "!BBHHHBBH4s4s", 0x45, 0, total_length, 8, 0x4000, 64, 132, 0, src, dst,
     )
-    ip = ip[:10] + _checksum(ip).to_bytes(2, "big") + ip[12:]
+    ip = ip[:10] + _internet_checksum(ip).to_bytes(2, "big") + ip[12:]
     sll2 = struct.pack(
         "!HHIHBB8s", 0x0800, 0, 4, 1, 0, 6, bytes.fromhex("0011223344550000"),
     )
@@ -688,7 +707,9 @@ def test_sctp_multiple_independent_complete_stream_messages_are_not_crossed():
 def test_sctp_diameter_valid_message_plus_truncated_tail_preserves_both_results():
     complete = _diameter(16777216, 300, True, 0x01020304, [])
     truncated = _diameter(16777216, 301, True, 0x05060708, [])
-    truncated = truncated[:12] + bytes(8) + truncated[20:25]
+    # Preserve a declared 28-byte Diameter message while capturing only 25 bytes.
+    # A 20-byte all-zero tail would be a valid, complete empty AVP message.
+    truncated = truncated[:1] + (28).to_bytes(3, "big") + truncated[4:20] + bytes(5)
     user_message = complete + truncated
     frame = _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, user_message)
     communication = analyze_capture(_pcap([frame]))["communication_analysis"]

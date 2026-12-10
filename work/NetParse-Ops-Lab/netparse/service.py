@@ -227,11 +227,11 @@ def analyze_capture(
                         "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
                         "tcp_stream_reassembly":{"status":"phase_1","scope":"TCP sequence-space byte reconstruction per direction and connection generation",
                                                 "features":["sequence-number wraparound","SYN-relative or explicitly unknown base","first-captured overlap preservation","gap separation","duplicate/conflicting overlap accounting","out-of-order detection"]},
-                        "not_implemented":["SCTP DATA TSN/stream reassembly and I-DATA interleaving","Diameter messages spanning multiple SCTP DATA chunks and full grouped AVP expansion","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
+                        "not_implemented":["SCTP I-DATA interleaving and complete association lifecycle handling","Full grouped/vendor-specific Diameter AVP expansion","IPv4/IPv6 fragment reassembly","DNS/DHCP/SNMP/HTTP application decoding","ICMP PMTU message decoding","TLS/SRTP/IPsec decryption"]},
         "scenarios":scenario_catalog(),
         "capture_limitations":[
             "TCP byte-stream reassembly is available at sequence-space phase 1. SIP/TCP framing is integrated for bounded, contiguous runs with Content-Length; HTTP messages, chunked transfer coding and TLS records are not implemented.",
-            "SCTP/Diameter currently decodes SCTP chunk boundaries and complete single-DATA-chunk Diameter metadata only; DATA fragmentation, association-wide reassembly and grouped AVP expansion are not implemented. I-DATA interleaving is not decoded.",
+            "Classic SCTP DATA TSN reassembly and Diameter message framing are implemented with bounded capture/association/user-message budgets. I-DATA interleaving, complete association lifecycle handling and full grouped/vendor AVP expansion are not implemented; missing TSNs, mid-capture starts and incomplete tails remain explicit incomplete evidence.",
             "Retransmission, sequence-gap and persist-probe findings are heuristics and must be checked against both directions and capture-point metadata.",
             "A checksum mismatch in a host-side capture may be caused by checksum offload; verify at a receiving-side TAP/SPAN before concluding corruption.",
             "MSS is a TCP option and is not the same as interface MTU or path MTU; this build does not infer a numeric PMTU from MSS alone."
