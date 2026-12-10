@@ -115,7 +115,7 @@ ProtocolFact 不应依赖 FastAPI/UI；业务状态和关联器消费事实，�
 ## 9. 参考来源
 - Wireshark README / license: https://github.com/wireshark/wireshark
 - TShark manual: https://www.wireshark.org/docs/man-pages/tshark.html
-- sngrep v1.10.0 / GPLv3: https://formulae.brew.sh/formula/sngrep ; https://patchwork.yoctoproject.org/project/oe/patch/20261127070038.2221538-1-khem.raj%40oss.qualcomm.com/ ; https://github.com/irontec/sngrep/releases
+- sngrep v1.10.0 / GPLv3: https://github.com/irontec/sngrep/releases/tag/v1.10.0 ; https://github.com/irontec/sngrep/blob/v1.10.0/LICENSE ; https://formulae.brew.sh/formula/sngrep
 - HOMER 11.0.367 / AGPLv3: https://github.com/sipcapture/homer/actions/workflows/release.yml ; https://github.com/sipcapture/homer/blob/homer11/LICENSE
 - VoIPmonitor Sniffer 2026.11.0: https://www.voipmonitor.org/download ; https://github.com/voipmonitor/sniffer
 - SIPp v3.8.0 / LICENSE.txt: https://github.com/SIPp/sipp/releases/tag/v3.8.0 ; https://github.com/SIPp/sipp/blob/master/LICENSE.txt
