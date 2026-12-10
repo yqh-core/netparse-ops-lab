@@ -1,0 +1,78 @@
+name: D1-B sngrep runtime comparison
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/d1b-sngrep-runtime.yml"
+      - "work/NetParse-Ops-Lab/tools/ims_sngrep_compare.py"
+      - "work/NetParse-Ops-Lab/tools/create_ims_d1b_corpus.py"
+      - "work/NetParse-Ops-Lab/tests/test_ims_sngrep_compare.py"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/d1b-sngrep-runtime.yml"
+      - "work/NetParse-Ops-Lab/tools/ims_sngrep_compare.py"
+      - "work/NetParse-Ops-Lab/tools/create_ims_d1b_corpus.py"
+      - "work/NetParse-Ops-Lab/tests/test_ims_sngrep_compare.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sngrep-runtime:
+    name: sngrep 1.10.0 offline D1-B comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: work/NetParse-Ops-Lab
+    steps:
+      - name: Checkout NetParse
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install sngrep build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            autoconf automake build-essential libncurses-dev libpcap-dev \
+            libpcre2-dev libssl-dev libtool pkg-config zlib1g-dev
+
+      - name: Fetch the pinned official sngrep source
+        env:
+          SNGREP_COMMIT: 3b5a62b27b1851784a9bd8d358828164f46d1793
+        run: |
+          git init "$RUNNER_TEMP/sngrep"
+          git -C "$RUNNER_TEMP/sngrep" fetch --depth 1 https://github.com/irontec/sngrep.git "$SNGREP_COMMIT"
+          git -C "$RUNNER_TEMP/sngrep" checkout --detach FETCH_HEAD
+          actual="$(git -C "$RUNNER_TEMP/sngrep" rev-parse HEAD)"
+          test "$actual" = "$SNGREP_COMMIT"
+          echo "Pinned sngrep source commit: $actual"
+
+      - name: Build sngrep from the pinned source commit
+        run: |
+          cd "$RUNNER_TEMP/sngrep"
+          ./bootstrap.sh
+          ./configure --with-pcre2
+          make -j2
+          ./src/sngrep -V
+
+      - name: Generate the public synthetic D1-B corpus
+        run: python tools/create_ims_d1b_corpus.py --output-dir "$RUNNER_TEMP/d1b-corpus"
+
+      - name: Run sngrep offline SIP/Dialog export and compare expected evidence
+        run: |
+          python tools/ims_sngrep_compare.py \
+            --sngrep "$RUNNER_TEMP/sngrep/src/sngrep" \
+            --input "$RUNNER_TEMP/d1b-corpus/all-scenarios.pcap" \
+            --manifest "$RUNNER_TEMP/d1b-corpus/manifest.json" \
+            --text-output "$RUNNER_TEMP/d1b-sngrep-export.txt" \
+            --report "$RUNNER_TEMP/d1b-sngrep-evidence.json" \
+            --expected-version 1.10.0
+          cat "$RUNNER_TEMP/d1b-sngrep-evidence.json" >> "$GITHUB_STEP_SUMMARY"

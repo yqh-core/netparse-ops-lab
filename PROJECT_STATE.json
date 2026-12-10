@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "PR39_MERGED_D1A_FIELD_PARITY_BLOCKED_D1B_RUNTIME_BLOCKED_ENVIRONMENT_D1C_ADAPTER_OPEN",
+        "status": "PR41_MERGED_D1B_SNGREP_RUNTIME_SLICE_IN_PROGRESS_D1A_FIELD_PARITY_BLOCKED",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -120,7 +120,8 @@
           "docs/37_有线调度IMS端到端分析实施计划与架构更新.md",
           "docs/conversations/2026-12-10_有线调度IMS架构增量复核与下一阶段路线.md",
           "docs/38_D1-B同语料工具对照执行计划与覆盖边界.md",
-          "docs/conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md"
+          "docs/conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md",
+          "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -207,7 +208,8 @@
           "pcapplusplus": "v26.07 (2026-07-23)",
           "sipp": "v3.8.0 (2026-10-13)",
           "production_engine": "NOT_SELECTED",
-          "runtime_status": "NOT_RUN_IN_CURRENT_EXECUTION_ENVIRONMENT"
+          "runtime_status": "NOT_RUN_IN_CURRENT_EXECUTION_ENVIRONMENT",
+          "sngrep_runtime_status": "IMPLEMENTED_IN_CI_PENDING_EXACT_HEAD_RUN"
         },
         "merge_status": {
           "pr_number": 30,
@@ -235,9 +237,9 @@
           "project_integrity": "SUCCESS",
           "tcp_mode_benchmark": "10 MiB SUCCESS",
           "scope": "PR #39 synthetic corpus/code CI only; PR #40 docs-only Project Integrity run 48574715556; no multi-tool runtime comparison or field-PCAP parity.",
-          "docs_sync_project_integrity": "PR #40 main docs run 48574715556 SUCCESS; PR #41 latest verified head bb2d771eb416e4d416b9e28b3cc6d0628bf63db1 Project Integrity run 48581058442 SUCCESS."
+          "docs_sync_project_integrity": "PR #41 merged at 657f899196e050aec06188489f7f6c8f533f3cf1; main Project Integrity run 48582135499 SUCCESS."
         },
-        "next_gate": "D1-B requires controlled actual runs of TShark/sngrep/VoIPmonitor/HOMER/SIPp; current execution environment has none installed. PR #39 corpus is Ethernet/IPv4/UDP-only SIP/media cases and does not cover SIP/TCP, SCTP/Diameter, VLAN/SLL2, multi-sensor or capture-boundary scenarios. D1-A remains blocked pending authorized sanitized IMS field PCAP.",
+        "next_gate": "A pinned sngrep v1.10.0 offline-runtime comparison has been implemented as a GitHub Actions workflow and is pending exact-head execution. Do not mark D1-B passed until the workflow demonstrates all five synthetic Call-IDs and required SIP transaction markers from the sngrep -T export. Remaining VoIPmonitor/HOMER and authorized D1-A field-PCAP parity are still open.",
         "reviewed_base_main_sha": "4191a64e60080a24ce91f3b46ff528733b4ea7a5"
       }
     }
@@ -331,8 +333,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D1 · authorized field evidence parity, mature-tool same-corpus runtime comparison and Decoder Adapter decision",
     "current_work_package": "DISPATCH-IMS-D1",
-    "current_work_package_status": "PR #39 code/corpus merged at 4191a64e60080a24ce91f3b46ff528733b4ea7a5; PR #40 docs sync merged at 03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a. PR #39 checks passed Python 3.10–3.13, TShark 5.0.0 synthetic IMS oracle, Project Integrity and TCP 10 MiB benchmark. PR #40 docs-only main push Project Integrity run 48574715556 passed. D1-A remains BLOCKED pending authorized sanitized field PCAP. D1-B source/version/role research is recorded but same-corpus runtime comparison is BLOCKED_ENVIRONMENT: current execution container has no tshark/sngrep/voipmonitor/homer/sipp binaries. PR #39 corpus covers Ethernet/IPv4/UDP SIP/media scenarios only; not SIP/TCP, TCP framing, SCTP/Diameter, VLAN/SLL2, IPv6/fragments or multi-sensor/capture-boundary cases. D1-C remains proposed and production decoder NOT_SELECTED. Current documentation synchronization is PR #41 (head 7b699e67b26bb667762eeb9e0b73595a3faa087d), exact-head Project Integrity is queued; do not mark this PR complete until it passes. PR #41 latest verified head bb2d771eb416e4d416b9e28b3cc6d0628bf63db1 Project Integrity run 48581058442 SUCCESS; PR remains OPEN pending merge.",
-    "next_action": "P0: provision a controlled, legally usable Windows/Linux comparison environment and run PR #39 by tool role. TShark/NetParse: strict frame/field/value/offset; sngrep: offline SIP ladder/Dialog; VoIPmonitor Sniffer: offline CDR/RTCP in isolated DB with recording disabled; HOMER: HEP ingest/query with actual tag/commit/image digest; SIPp: optional scenario generator only. Record input SHA-256, actual version/build and binary/image digest, OS, command/config, output, warnings, blind spots and regression IDs. Do not mark unavailable runs as passed. In parallel keep D1-A blocked until an authorized sanitized IMS field PCAP is available. After D1-A/D1-B evidence, revise ADR-36; keep production decoder NOT_SELECTED until license/distribution, Windows/Linux, privacy, resource, timeout/cancellation/cleanup and fallback gates pass. Then add deterministic fixtures for SIP/TCP framing, SCTP/Diameter, VLAN/SLL2, multi-sensor/capture boundary and media edge cases; validate existing 12 active KB rules before adding more. Preserve communications.py compatibility facade and extract one lifecycle responsibility per PR; do not rewrite wholesale.",
+    "current_work_package_status": "PR #39 code/corpus merged at 4191a64e60080a24ce91f3b46ff528733b4ea7a5; PR #40 architecture baseline merged at 03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a; PR #41 D1-B role-correct comparison plan merged at 657f899196e050aec06188489f7f6c8f533f3cf1. PR #41 main Project Integrity run 48582135499 passed. New D1-B sngrep 1.10.0 runtime comparison slice is implemented in branch feat/d1b-sngrep-runtime-evidence-2026-12-10 and awaits exact-head CI; it pins upstream commit 3b5a62b27b1851784a9bd8d358828164f46d1793, builds ephemerally and records -I/-T offline evidence without adding the binary/source to the product. D1-A remains blocked pending authorized sanitized IMS field PCAP; VoIPmonitor/HOMER runtime comparisons remain open; production decoder NOT_SELECTED.",
+    "next_action": "P0: verify the exact-head D1-B sngrep runtime workflow and Parser CI on the current feature PR. If it passes, archive the sngrep evidence summary and proceed to VoIPmonitor only when the Sniffer binary and license/DB boundary can be verified in an isolated environment; HOMER should be tested via HEP ingest/query rather than raw PCAP. Next add a SIP/TCP deterministic scenario into the shared D1-B manifest (existing parser tests already exercise TCP segmentation, stream gaps and duplicate retransmission); add SCTP/Diameter and capture-point boundaries as separate cases. D1-A still requires authorized sanitized field PCAP. Keep production decoder NOT_SELECTED until the adapter license/distribution/platform/privacy/resource/timeout/cancellation/fallback gates pass. Preserve communications.py facade and extract one lifecycle responsibility per PR.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -498,10 +500,10 @@
       "DISPATCH-IMS-01": "D0 ACCEPTED — authorized field capture review and protocol inventory documented. Field evidence is scoped to the analyzed sample; capture omissions are not negative network facts.",
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
-      "DISPATCH-IMS-D1": "IN_PROGRESS — D1-A authorized field parity BLOCKED; D1-B runtime comparison BLOCKED_ENVIRONMENT (five comparison tools unavailable in current environment); D1-C ADR-36 proposed and production decoder NOT_SELECTED. PR #39 corpus is Ethernet/IPv4/UDP SIP/media only; see docs/38 for SIP/TCP, SCTP/Diameter and capture-boundary gaps."
+      "DISPATCH-IMS-D1": "IN_PROGRESS — PR #41 plan merged; sngrep v1.10.0 offline runtime comparator added as an automated CI slice and pending exact-head checks. This does not complete D1-B; VoIPmonitor/HOMER runtime comparison remains open. D1-A authorized field parity remains blocked; D1-C proposed and production decoder NOT_SELECTED."
     },
-    "latest_session_memo": "docs/conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md",
-    "latest_sync_commit": "bb2d771eb416e4d416b9e28b3cc6d0628bf63db1",
+    "latest_session_memo": "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md",
+    "latest_sync_commit": "657f899196e050aec06188489f7f6c8f533f3cf1",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1075,7 +1077,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: Re-read live main after PR #40 and audited PR #39 corpus generator/tests. Confirmed five deterministic SIP/media cases are classic Ethernet/IPv4/UDP only, not full transport/core-network/capture-quality coverage. Current execution container has none of tshark, sngrep, voipmonitor, homer or sipp, so D1-B runtime comparison was not run and is explicitly BLOCKED_ENVIRONMENT. Added detailed role-correct D1-B procedure, coverage gaps, fault matrix, evidence manifest and next sequence. D1-A blocked pending authorized sanitized IMS PCAP; D1-C proposed; decoder NOT_SELECTED. Main docs commit 03746f7 Project Integrity run 48574715556 passed. PR #41 opened: https://github.com/yqh-core/netparse-ops-lab/pull/41 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 was queued at the first check. This is a docs-only PR. Exact-head Project Integrity for PR #41 initial docs head 7b699e67 was SUCCESS (run 48580933093); after state/PR-link sync, latest head bb2d771 was also SUCCESS (run 48581058442).",
+    "latest_session_result": "2026-12-10: PR #41 merged at 657f899; main Project Integrity 48582135499 SUCCESS. Audited main's existing tests and found SIP-over-TCP stream reassembly/framing, gap and duplicate-retransmission tests, plus SCTP/Diameter TSN reassembly and gap/stream isolation tests already exist. Main gap is shared cross-tool corpus and runtime evidence. Implemented a first D1-B sngrep 1.10.0 offline-runtime slice: pinned upstream source commit 3b5a62b27b1851784a9bd8d358828164f46d1793, ephemeral build in GitHub Actions, offline -I/-T export, five D1-B synthetic Call-ID/marker checks and hash/version/evidence JSON. Runtime result pending exact-head Actions; no sngrep source/binary is added to the product. D1-A remains blocked; VoIPmonitor/HOMER comparisons and production adapter ADR remain open.",
     "last_merged_pr": {
       "number": 30,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
@@ -1504,13 +1506,13 @@
     },
     "last_session": {
       "date": "2026-12-10",
-      "branch": "docs/dispatch-d1b-runtime-compare-plan-2026-12-10",
-      "base_main": "03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a",
-      "latest_merged_pr": 40,
-      "outcome": "Audited PR #39 corpus and D1-B execution environment; defined role-correct tool runtime comparison, corpus coverage gaps, D1-A/D1-C gates and simple operator output; synchronized docs and state.",
+      "branch": "feat/d1b-sngrep-runtime-evidence-2026-12-10",
+      "base_main": "657f899196e050aec06188489f7f6c8f533f3cf1",
+      "latest_merged_pr": 41,
+      "outcome": "Merged PR #41 baseline; audited existing SIP/TCP and SCTP/Diameter test coverage; implemented pinned sngrep 1.10.0 runtime comparison script and GitHub Actions workflow as the first D1-B execution slice.",
       "docs": [
         "docs/38_D1-B同语料工具对照执行计划与覆盖边界.md",
-        "docs/conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md",
+        "docs/conversations/2026-12-10_D1B-sngrep工具运行对照第一切片.md",
         "README.md",
         "README.en.md",
         "docs/README.md",
@@ -1518,19 +1520,13 @@
       ],
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
       "current_sync_pr": {
-        "number": 41,
-        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/41",
-        "status": "OPEN / latest exact-head Project Integrity SUCCESS; docs-only synchronization",
-        "branch": "docs/dispatch-d1b-runtime-compare-plan-2026-12-10",
-        "base_main": "03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a",
-        "initial_docs_head": "7b699e67b26bb667762eeb9e0b73595a3faa087d",
-        "latest_verified_head": "bb2d771eb416e4d416b9e28b3cc6d0628bf63db1",
-        "project_integrity_run": 48581058442,
-        "purpose": "D1-B tool comparison execution plan, corpus coverage boundaries, handoff and current environment blockers."
-      },
-      "initial_docs_commit": "7b699e67b26bb667762eeb9e0b73595a3faa087d",
-      "latest_verified_head": "bb2d771eb416e4d416b9e28b3cc6d0628bf63db1",
-      "project_integrity_run": 48581058442
+        "number": null,
+        "url": null,
+        "status": "PR creation pending",
+        "branch": "feat/d1b-sngrep-runtime-evidence-2026-12-10",
+        "base_main": "657f899196e050aec06188489f7f6c8f533f3cf1",
+        "purpose": "Add pinned sngrep offline runtime comparison, unit tests, GitHub Actions workflow and updated D1-B project handoff."
+      }
     },
     "superseded_pull_requests": [
       {
@@ -1545,7 +1541,7 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-10: Re-read live main after PR #40 and audited PR #39 corpus generator/tests. Confirmed five deterministic SIP/media cases are classic Ethernet/IPv4/UDP only, not full transport/core-network/capture-quality coverage. Current execution container has none of tshark, sngrep, voipmonitor, homer or sipp, so D1-B runtime comparison was not run and is explicitly BLOCKED_ENVIRONMENT. Added detailed role-correct D1-B procedure, coverage gaps, fault matrix, evidence manifest and next sequence. D1-A blocked pending authorized sanitized IMS PCAP; D1-C proposed; decoder NOT_SELECTED. Main docs commit 03746f7 Project Integrity run 48574715556 passed. PR #41 opened: https://github.com/yqh-core/netparse-ops-lab/pull/41 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 was queued at the first check. This is a docs-only PR. Exact-head Project Integrity for PR #41 initial docs head 7b699e67 was SUCCESS (run 48580933093); after state/PR-link sync, latest head bb2d771 was also SUCCESS (run 48581058442).",
+    "current_session_result": "2026-12-10: PR #41 merged at 657f899; main Project Integrity 48582135499 SUCCESS. Audited main's existing tests and found SIP-over-TCP stream reassembly/framing, gap and duplicate-retransmission tests, plus SCTP/Diameter TSN reassembly and gap/stream isolation tests already exist. Main gap is shared cross-tool corpus and runtime evidence. Implemented a first D1-B sngrep 1.10.0 offline-runtime slice: pinned upstream source commit 3b5a62b27b1851784a9bd8d358828164f46d1793, ephemeral build in GitHub Actions, offline -I/-T export, five D1-B synthetic Call-ID/marker checks and hash/version/evidence JSON. Runtime result pending exact-head Actions; no sngrep source/binary is added to the product. D1-A remains blocked; VoIPmonitor/HOMER comparisons and production adapter ADR remain open.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 41,
@@ -1657,7 +1653,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-10: main base 03746f7 (PR #40 merged). Current branch docs/dispatch-d1b-runtime-compare-plan-2026-12-10 adds docs/38 D1-B role-correct runtime plan and corpus coverage gaps. PR #39 cases are Ethernet/IPv4/UDP-only; SIP/TCP, SCTP/Diameter, VLAN/SLL2 and multi-sensor/capture-quality fixtures remain uncovered. Current execution container lacks tshark/sngrep/voipmonitor/homer/sipp; D1-B runtime BLOCKED_ENVIRONMENT. D1-A needs authorized sanitized IMS capture; D1-C proposed; decoder NOT_SELECTED. PR #41 is open on docs/dispatch-d1b-runtime-compare-plan-2026-12-10 (initial head 7b699e67b26bb667762eeb9e0b73595a3faa087d); Project Integrity run 48580933093 queued; exact latest head must be rechecked. PR #41 latest verified head bb2d771 Project Integrity run 48581058442 SUCCESS; PR remains open.",
+    "last_session_scope": "2026-12-10: PR #41 merged at 657f899; main Project Integrity 48582135499 SUCCESS. Current branch feat/d1b-sngrep-runtime-evidence-2026-12-10 adds sngrep v1.10.0 pinned-source runtime comparison in GitHub Actions. Existing main tests already include SIP/TCP framing/reassembly/gap/retransmission and SCTP/Diameter fragment/TSN cases; missing cross-tool corpus coverage remains. D1-A blocked pending authorized sanitized capture; VoIPmonitor/HOMER comparisons and D1-C remain open.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1901,15 +1897,15 @@
       "id": "DISPATCH-IMS-D1",
       "title": "Authorized field-PCAP / mature-tool parity and decoder adapter ADR",
       "priority": "P0",
-      "status": "OPEN — D1-A field parity BLOCKED / D1-B runtime comparison BLOCKED_ENVIRONMENT / D1-C adapter ADR proposed",
+      "status": "OPEN — D1-A field parity BLOCKED / D1-B sngrep slice implemented pending CI, VoIPmonitor/HOMER runtime still open / D1-C ADR proposed",
       "acceptance": "docs/35_有线调度通信运维全局复核与项目执行基线.md; docs/33_有线调度IMS合并后基线与D1执行计划.md",
-      "detail": "PR #39 merged at 4191a64e60080a24ce91f3b46ff528733b4ea7a5; PR #40 docs baseline merged at 03746f7cd0bf6e0d1b5d71c93ba4b2519480ff1a. D1-A requires authorized sanitized field PCAP. D1-B source audit complete but current environment lacks tshark/sngrep/voipmonitor/homer/sipp. PR #39 corpus is Ethernet/IPv4/UDP-only. See docs/38_D1-B同语料工具对照执行计划与覆盖边界.md."
+      "detail": "PR #41 plan merged at 657f899. First D1-B runtime slice pins sngrep v1.10.0 at commit 3b5a62b27b1851784a9bd8d358828164f46d1793 and builds it ephemerally in GitHub Actions against the PR #39 corpus. Exact-head result pending. D1-A still requires authorized sanitized IMS field PCAP; other tool roles and adapter ADR remain open."
     },
     {
       "id": "DISPATCH-D1-TOOL-SEMANTICS",
       "title": "Compare mature SIP/media troubleshooting workflows and define decoder adapter ADR",
-      "status": "OPEN — source/version/role audit complete; runtime same-corpus comparison BLOCKED_ENVIRONMENT",
-      "detail": "PR #39 deterministic SIP/media corpus is available, but current execution environment lacks tshark, sngrep, voipmonitor, homer and sipp. Run role-correct comparisons in a controlled legal environment; record actual build/version, binary/image digest, input hash, commands, outputs, limitations and regression IDs. HOMER requires HEP ingest/query; SIPp is a generator. See docs/38."
+      "status": "OPEN — sngrep 1.10.0 offline comparison automated; exact-head run pending; VoIPmonitor/HOMER runtime comparisons remain open",
+      "detail": "sngrep role is SIP call/Dialog and message-flow comparison, not a frame/offset or media-quality oracle. The workflow pins upstream commit 3b5a62b27b1851784a9bd8d358828164f46d1793, builds ephemerally and checks five Call-IDs and key SIP markers from -T export. Do not mark runtime passed until the exact-head Actions run is green. VoIPmonitor needs isolated offline DB/recording disabled; HOMER needs HEP ingest/query."
     }
   ]
 }
