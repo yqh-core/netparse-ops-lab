@@ -25,6 +25,7 @@ PARITY_KEYS = (
     "stream_gap_regions",
     "stream_overlap_bytes",
     "packet_detail_mode",
+    "protocol_counts",
 )
 
 
@@ -121,6 +122,12 @@ def main() -> int:
         for key in PARITY_KEYS
     }
     parity["same_input_sha256"] = observed_sha == generated["sha256"] == final_sha
+    head_fragment_summaries = [row.get("ip_fragment_analysis_summary", {}) for row in head]
+    parity["ip_fragment_analysis_deterministic"] = (
+        bool(head_fragment_summaries)
+        and all(item == head_fragment_summaries[0] for item in head_fragment_summaries)
+    )
+
     def core_report_components(row: dict) -> dict:
         components = dict(row.get("report_components") or {})
         # TCP capture-lifecycle metadata is intentionally additive. Its bytes
@@ -131,6 +138,9 @@ def main() -> int:
         # decoder capabilities/limitations. Keep that additive product surface
         # separate from unchanged TCP core packet/session components.
         components.pop("communication_analysis_property_json_bytes", None)
+        # D2 adds a dedicated IP-fragment evidence summary. It is additive to
+        # the pre-existing TCP report and is accounted separately below.
+        components.pop("ip_fragment_analysis_property_json_bytes", None)
         components.pop("capabilities_json_bytes", None)
         components.pop("capture_limitations_json_bytes", None)
         # These ratios use total report bytes as their denominator, so additive
@@ -168,6 +178,10 @@ def main() -> int:
         head[0]["report_components"].get("communication_analysis_property_json_bytes", 0)
         - baseline[0]["report_components"].get("communication_analysis_property_json_bytes", 0)
     )
+    ip_fragment_analysis_bytes_delta = int(
+        head[0]["report_components"].get("ip_fragment_analysis_property_json_bytes", 0)
+        - baseline[0]["report_components"].get("ip_fragment_analysis_property_json_bytes", 0)
+    )
     capabilities_bytes_delta = int(
         head[0]["report_components"].get("capabilities_json_bytes", 0)
         - baseline[0]["report_components"].get("capabilities_json_bytes", 0)
@@ -178,6 +192,7 @@ def main() -> int:
     )
     expected_additive_report_bytes_delta = (
         lifecycle_session_bytes_delta + communication_analysis_bytes_delta
+        + ip_fragment_analysis_bytes_delta
         + capabilities_bytes_delta + capture_limitations_bytes_delta
     )
     parity["report_metadata_size_is_accounted_for"] = (
@@ -205,6 +220,7 @@ def main() -> int:
             "report_bytes": head[0]["report_bytes"],
             "session_json_bytes": head[0]["report_components"].get("session_json_bytes"),
             "communication_analysis_property_json_bytes": head[0]["report_components"].get("communication_analysis_property_json_bytes"),
+            "ip_fragment_analysis_property_json_bytes": head[0]["report_components"].get("ip_fragment_analysis_property_json_bytes"),
             "capabilities_json_bytes": head[0]["report_components"].get("capabilities_json_bytes"),
             "capture_limitations_json_bytes": head[0]["report_components"].get("capture_limitations_json_bytes"),
         },
@@ -216,6 +232,7 @@ def main() -> int:
             "report_bytes_delta": report_bytes_delta,
             "session_json_bytes_delta": lifecycle_session_bytes_delta,
             "communication_analysis_property_json_bytes_delta": communication_analysis_bytes_delta,
+            "ip_fragment_analysis_property_json_bytes_delta": ip_fragment_analysis_bytes_delta,
             "capabilities_json_bytes_delta": capabilities_bytes_delta,
             "capture_limitations_json_bytes_delta": capture_limitations_bytes_delta,
             "expected_additive_report_bytes_delta": expected_additive_report_bytes_delta,
