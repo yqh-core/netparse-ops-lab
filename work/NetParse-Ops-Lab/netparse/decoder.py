@@ -301,8 +301,7 @@ def _decode_ipv4(data: bytes, off: int, out: ParsedPacket):
     out.ip={
         "version":4,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,
         "header_length":hlen,"total_length":totlen,"ttl":ttl,"protocol":proto,
-        "identification":ident,"df":df,"mf":mf,"fragment_offset":fragoff*8,
-        "fragmented":fragmented,"complete":complete,
+        "df":df,"mf":mf,"fragment_offset":fragoff*8,"complete":complete,
     }
     if fragment is not None:
         out.ip["fragment"]=fragment
@@ -422,7 +421,7 @@ def _decode_ipv6(data: bytes, off: int, out: ParsedPacket):
     out.ip={
         "version":6,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,
         "header_length":pos-off,"total_length":40+plen,"ttl":hop,"protocol":nh,
-        "complete":complete,"fragmented":fragmented,"fragment_offset":frag_offset,
+        "complete":complete,"fragment_offset":frag_offset,
     }
     if fragment is not None:
         out.ip["fragment"]=fragment
