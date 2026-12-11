@@ -99,10 +99,12 @@ class ParsedPacket:
     interface_id: int | None = None
     data_offset: int | None = None
     link_metadata: dict[str, Any] | None = None
+    timestamp_available: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         result = {
-            "index": self.index, "timestamp": self.timestamp,
+            "index": self.index, "timestamp": self.timestamp if self.timestamp_available else None,
+            "timestamp_available": self.timestamp_available,
             "captured_len": self.captured_len, "original_len": self.original_len,
             "link_type": self.link_type, "interface_id": self.interface_id, "data_offset": self.data_offset,
             "protocol_stack": self.protocol_stack,
@@ -145,6 +147,7 @@ class PacketSessionFact:
     interface_id: int | None
     data_offset: int | None
     link_metadata: dict[str, Any] | None = None
+    timestamp_available: bool = True
 
     @classmethod
     def from_parsed(cls, packet: ParsedPacket) -> "PacketSessionFact":
@@ -157,4 +160,5 @@ class PacketSessionFact:
             application=packet.application, payload_bytes=packet.payload_bytes, error=packet.error,
             interface_id=packet.interface_id, data_offset=packet.data_offset,
             link_metadata=packet.link_metadata,
+            timestamp_available=packet.timestamp_available,
         )
