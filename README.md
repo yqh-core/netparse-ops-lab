@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；D2.1.1 已合并，当前唯一代码工作包：DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）。** main merge commit：`3324bea4272c7b3faa24f0c2398aeb1b53cbe995`（PR #57 head `339f3a5636f4d0d6f88eaa8088ba947ebcce8d4f`）。
+**产品基线：v0.3.1 本地 Preview；D2.1.1 已合并，当前唯一代码工作包：DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）。** D2.1.1 merge：`3324bea4272c7b3faa24f0c2398aeb1b53cbe995`（PR #57 head `339f3a5636f4d0d6f88eaa8088ba947ebcce8d4f`）；PR #61 当前 base：`50f665dd705870192a9c89f7ecf0e3215f38d346`。
 
 - **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
 - **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
@@ -27,7 +27,7 @@
 
 ### D2.2 当前执行状态（2026-12-11）
 
-**PR #61 已开 draft，尚未验收，不在 main。** 分支 feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11，前一代码 head cc6b10fc；本轮修正 TShark 8-byte offset 语义和 CRLF fixture，仍待 CI091c2f8aeded2d421ab6aa81d7c4a8e4。本切片新增 IPv4/IPv6 分片事实与有界质量诊断，不执行 IP 重组；不完整 UDP/SCTP 分片不会进入 SIP/RTP/RTCP/Diameter 上层解析，分片 TCP 不进入 TCP 流重组。初始 Parser CI 暴露一次 decoder 分支覆盖问题，已修复，必须以最新 head 的 Parser CI 与 TShark 5.0.0 oracle 结果为准。见 [D2.2 接续纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)。
+**PR #61 仍为 draft，尚未验收，不在 main。** 分支 feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11，当前 HEAD `917139f6694a580a77dc4ed640d6b38c41345ef6`。本轮增加分片预算超限的 observed/analyzed/omitted 统计、遗漏帧样本、全局组限额汇总、截断总量统计，以及 IPv6 Fragment Header 保留字段告警与回归测试。当前 HEAD 查询无 Parser CI / TShark strict oracle / Project Integrity workflow run 或 commit status；GitHub 工具未提供 workflow_dispatch 触发动作，必须在 GitHub Actions UI 对该分支运行完整验收。保持 draft，不合并。功能仍不执行 IP 重组，不将不完整 UDP/SCTP 分片交给 SIP/SDP/RTP/RTCP/Diameter 上层分析，分片 TCP 不进入 TCP stream/session。见 [D2.2 最新审查与接续纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)。
 
 ## 有线调度端到端执行入口
 
