@@ -258,7 +258,7 @@ def _decode_ipv4(data: bytes, off: int, out: ParsedPacket):
         ("Total Length",2,16,data[off+2:off+4],totlen,"bytes","IPv4 datagram length including header"),
         ("Identification",4,16,data[off+4:off+6],ident,None,"Fragment reassembly identification"),
         ("Flags",6,3,data[off+6:off+8],flags,None,"Reserved, DF and MF flags"),
-        ("Fragment Offset",6,13,data[off+6:off+8],fragoff*8,"bytes","Fragment offset encoded in 8-byte units"),
+        ("Fragment Offset",6,13,data[off+6:off+8],fragoff,"8-byte units","Fragment offset encoded in 8-byte units; byte offset = value × 8"),
         ("TTL",8,8,data[off+8:off+9],ttl,"hops","Time To Live"),
         ("Protocol",9,8,data[off+9:off+10],f"{proto} ({IP_PROTOCOLS.get(proto,'Unknown')})",None,"Next protocol"),
         ("Header Checksum",10,16,data[off+10:off+12],f"0x{check:04X}",None,"IPv4 header checksum")]:
@@ -374,9 +374,9 @@ def _decode_ipv6(data: bytes, off: int, out: ParsedPacket):
             out.protocol_stack.append("IPv6 Fragment")
             add_field(out.fields,"Fragment Next Header","IPv6 Fragment",0,pos,8,data[pos:pos+1],next_nh,spec="RFC 8200")
             add_field(out.fields,"Fragment Reserved Octet","IPv6 Fragment",0,pos+1,8,data[pos+1:pos+2],reserved_octet,spec="RFC 8200")
-            add_field(out.fields,"Fragment Offset","IPv6 Fragment",0,pos+2,13,data[pos+2:pos+4],frag_offset,unit="bytes",spec="RFC 8200",bit_in_byte=3)
+            add_field(out.fields,"Fragment Offset","IPv6 Fragment",0,pos+2,13,data[pos+2:pos+4],offset_units,unit="8-byte units",description="Byte offset = field value × 8",spec="RFC 8200",bit_in_byte=3)
             add_field(out.fields,"Fragment Reserved Bits","IPv6 Fragment",0,pos+2,2,data[pos+2:pos+4],(offbits>>1)&0x3,spec="RFC 8200",bit_in_byte=1)
-            add_field(out.fields,"More Fragments","IPv6 Fragment",0,pos+3,1,data[pos+3:pos+4],more_fragments,spec="RFC 8200",bit_in_byte=7)
+            add_field(out.fields,"More Fragments","IPv6 Fragment",0,pos+2,1,data[pos+2:pos+4],more_fragments,spec="RFC 8200",bit_in_byte=15)
             add_field(out.fields,"Fragment Identification","IPv6 Fragment",0,pos+4,32,data[pos+4:pos+8],identification,spec="RFC 8200")
             nh=next_nh; pos+=8
             if frag_offset: break

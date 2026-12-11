@@ -385,8 +385,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; D2.2 implementation PR #61 open; final-head Parser CI/TShark validation pending",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "IMPLEMENTED_ON_FEATURE_BRANCH — PR #61 draft open; latest code head cc6b10f; Project State check passed; Parser CI/TShark oracle re-run pending. Do not merge until final-head gates pass.",
-    "next_action": "Read latest PR #61 head and Actions. Fix Parser CI/TShark 5.0.0 field/value/offset mismatches; expand missing cases (out-of-order, missing-first, tuple/sensor namespace, malformed/reserved fields, resource limits); then rerun Python 3.10–3.13 matrix, strict TShark 5.0.0 oracle, TCP regression/benchmark and Project Integrity. Keep PR #61 draft until all required checks pass. No IP fragment reassembly.",
+    "current_work_package_status": "IMPLEMENTED_ON_FEATURE_BRANCH — PR #61 draft open; cc6b10f exposed one IPv6 atomic-SIP fixture CRLF defect and five TShark 5.0.0 fragment-field mismatches. Correcting the fixture and field semantics (offset values in 8-byte units, IPv6 M bit against the 16-bit flags/offset field); latest re-run pending.",
+    "next_action": "Re-run final-head Parser CI and fixed TShark 5.0.0 oracle after the CRLF/offset-unit/M-field fixes. If green, add remaining out-of-order, missing-first, tuple/sensor namespace, malformed/reserved-field and resource-budget tests, then rerun full Project Integrity. Do not merge while draft or checks red.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -570,8 +570,8 @@
         "priority": "P0",
         "acceptance_reference": "docs/44_有线调度通信运维统一架构与协议诊断模型.md §7–§12; docs/43_D2抓包链路与承载层扩展计划.md; docs/conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md",
         "scope": "Decode IPv4 Identification, flags, fragment offset, total/header/payload lengths and IPv6 Fragment Header Identification, offset, M flag, next-header/payload metadata. Classify fragment roles and observed duplicate/overlap/gap/truncation facts within capture/sensor namespaces and bounded time/resource windows. Do not implement IP fragment reassembly and do not pass incomplete fragment payloads to upper-layer parsers.",
-        "current_session_result": "2026-12-11: PR #61 opened as draft on feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11. Commits: 71b78275 (facts-only module/service/session/test slice), f499873d (TShark 5.0.0 field resolver/corpus/CI), cc6b10fc (restore IPv4/IPv6 decoder changes after first Parser CI caught a stale-main overwrite). Current code adds IPv4 Identification/DF/MF/offset/payload capture facts; IPv6 Fragment Header ID/offset/M/Next Header/reserved/atomic facts; bounded per-capture/per-observation-point/per-PCAPNG-interface grouping; duplicate/overlap/gap/truncation/alignment diagnostics; no IP reassembly. Incomplete UDP fragments do not enter SIP/SDP/RTP/RTCP parsing; incomplete SCTP fragments do not enter SCTP/Diameter parsing; fragmented TCP packets are excluded from TCP stream/session analysis. Initial PR-head Parser CI on f499873 failed five new fragment tests on all Python versions because decoder.py had been fetched from main rather than the feature branch and its D2.2 changes were overwritten; corrected in cc6b10fc. Project State check on cc6b10fc succeeded; full Parser CI and TShark 5.0.0 oracle were still running at last check. Do not present as accepted or field-validated.",
-        "next_action": "On latest PR #61 head, inspect all Python 3.10–3.13 Parser CI jobs and TShark 5.0.0 oracle. Fix every failing assertion/mismatch, then add/verify out-of-order, missing-first, tuple collision, malformed/reserved fields, sensor namespace and resource-cap tests. Only after exact-head Parser CI + TShark oracle + Project Integrity all succeed may PR #61 be considered merge-ready. No fragment reassembly."
+        "current_session_result": "2026-12-11: PR #61 opened as draft on feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11. Commits: 71b78275 (facts-only module/service/session/test slice), f499873d (TShark 5.0.0 field resolver/corpus/CI), cc6b10fc (restore IPv4/IPv6 decoder changes after first Parser CI caught a stale-main overwrite). Current code adds IPv4 Identification/DF/MF/offset/payload capture facts; IPv6 Fragment Header ID/offset/M/Next Header/reserved/atomic facts; bounded per-capture/per-observation-point/per-PCAPNG-interface grouping; duplicate/overlap/gap/truncation/alignment diagnostics; no IP reassembly. Incomplete UDP fragments do not enter SIP/SDP/RTP/RTCP parsing; incomplete SCTP fragments do not enter SCTP/Diameter parsing; fragmented TCP packets are excluded from TCP stream/session analysis. Initial PR-head Parser CI on f499873 failed five new fragment tests on all Python versions because decoder.py had been fetched from main rather than the feature branch and its D2.2 changes were overwritten; corrected in cc6b10fc. Project State check on cc6b10fc succeeded; full Parser CI and TShark 5.0.0 oracle were still running at last check. Do not present as accepted or field-validated. Latest cc6b10f: Project State passed; Parser CI failed one IPv6 atomic SIP fixture because it contained literal double-escaped CRLF; TShark 5.0.0 oracle found five mismatches: offsets were emitted in bytes but Wireshark displays 8-byte units, and IPv6 M-flag extent differed from the 16-bit Fragment Offset/Flags field. Corrections are committed for another exact-head run; D2.2 remains unaccepted.",
+        "next_action": "Run latest-head Parser CI and strict TShark oracle after CRLF/offset-unit/M-field fixes; address all mismatches. Then add edge-case coverage and pass Project Integrity before removing draft."
       }
     ],
     "milestone_status": {
@@ -2252,8 +2252,8 @@
       "id": "DISPATCH-IMS-D2.2",
       "title": "IPv4/IPv6 fragment facts and capture-quality findings",
       "priority": "P0",
-      "status": "IN_PROGRESS — draft PR #61 open; latest head validation pending",
-      "detail": "Initial facts-only implementation exists on feature branch: IPv4/IPv6 Fragment Header facts, bounded per-observation-point/interface grouping, duplicate/overlap/gap/truncation diagnostics, and upper-layer safety guards. Initial Parser CI identified a stale-main overwrite, fixed in cc6b10fc. Final-head Parser CI, TShark 5.0.0 field/value/offset oracle, expanded edge-case coverage and Project Integrity must pass before merge. No IP reassembly; capture gaps do not prove network loss."
+      "status": "IN_PROGRESS — draft PR #61; second validation identified an IPv6 atomic-SIP CRLF test fixture defect and five TShark field mapping mismatches; fixes applied in latest feature commit, final re-run pending.",
+      "detail": "The cc6b10f Parser run found an IPv6 atomic SIP fixture with double-escaped CRLF. TShark 5.0.0 showed Fragment Offset display values use 8-byte units and the IPv6 M flag spans the 16-bit Fragment Offset/Flags field. Corrections were prepared on the feature branch; wait for exact-head Parser CI, TShark oracle, and Project Integrity before acceptance."
     }
   ],
   "last_session": {
@@ -2271,8 +2271,8 @@
       "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4"
     ],
     "latest_known_code_head": "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4",
-    "validation_status": "PENDING — Project State check passed on cc6b10fc; Parser CI and TShark 5.0.0 oracle were in progress at last check. Earlier f499873 run #639 failed fragment tests because decoder.py was overwritten with main-version content; fix is on cc6b10fc and needs revalidation.",
+    "validation_status": "cc6b10fc: Project State success; Parser CI failed one atomic IPv6 SIP test fixture due to double-escaped CRLF; strict TShark 5.0.0 oracle found Fragment Offset values should use 8-byte units and IPv6 M field width/offset should align to the 16-bit Fragment Offset/Flags field. Corrections applied in the current feature commit; new exact-head validation pending.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Check the latest PR #61 head and complete parser/TShark validation; fix all issues and add missing adversarial cases before marking the PR merge-ready."
+    "next_action": "Check the newest PR #61 head and complete Parser CI, fixed TShark 5.0.0 field/value/offset oracle, and Project Integrity; add remaining adversarial fragment cases before merge."
   }
 }

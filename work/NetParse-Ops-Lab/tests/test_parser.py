@@ -193,7 +193,7 @@ def _ipv6_fragment_packet(index, offset_units, more, payload, *, identification=
 
 
 def test_ipv4_first_fragment_does_not_parse_partial_sip():
-    sip=b"INVITE sip:dispatch@example.invalid SIP/2.0\\r\\n"
+    sip=b"INVITE sip:dispatch@example.invalid SIP/2.0\r\n"
     udp=struct.pack("!HHHH",5060,5060,8+len(sip),0)+sip
     packet=decode_packet(_ipv4_fragment_packet(1,0,True,udp[:16]))
     assert packet.ip["fragment"]["identification"]==0x4242
@@ -204,7 +204,7 @@ def test_ipv4_first_fragment_does_not_parse_partial_sip():
 
 
 def test_ipv6_first_fragment_does_not_parse_partial_sip_and_atomic_is_not_fragmented():
-    sip=b"OPTIONS sip:dispatch@example.invalid SIP/2.0\\r\\nVia: SIP/2.0/UDP host;branch=z9hG4bK-a\\r\\nFrom: <sip:a@example.invalid>;tag=a\\r\\nTo: <sip:b@example.invalid>\\r\\nCall-ID: atom-1\\r\\nCSeq: 1 OPTIONS\\r\\nContent-Length: 0\\r\\n\\r\\n"
+    sip=b"OPTIONS sip:dispatch@example.invalid SIP/2.0\r\nVia: SIP/2.0/UDP host;branch=z9hG4bK-a\r\nFrom: <sip:a@example.invalid>;tag=a\r\nTo: <sip:b@example.invalid>\r\nCall-ID: atom-1\r\nCSeq: 1 OPTIONS\r\nContent-Length: 0\r\n\r\n"
     udp=struct.pack("!HHHH",5060,5060,8+len(sip),0)+sip
     first=decode_packet(_ipv6_fragment_packet(1,0,True,udp[:16]))
     assert first.ip["fragment"]["identification"]==0x12345678

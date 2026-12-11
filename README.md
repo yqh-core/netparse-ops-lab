@@ -27,7 +27,7 @@
 
 ### D2.2 当前执行状态（2026-12-11）
 
-**PR #61 已开 draft，尚未验收，不在 main。** 分支 feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11，最近修复 head cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4。本切片新增 IPv4/IPv6 分片事实与有界质量诊断，不执行 IP 重组；不完整 UDP/SCTP 分片不会进入 SIP/RTP/RTCP/Diameter 上层解析，分片 TCP 不进入 TCP 流重组。初始 Parser CI 暴露一次 decoder 分支覆盖问题，已修复，必须以最新 head 的 Parser CI 与 TShark 5.0.0 oracle 结果为准。见 [D2.2 接续纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)。
+**PR #61 已开 draft，尚未验收，不在 main。** 分支 feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11，前一代码 head cc6b10fc；本轮修正 TShark 8-byte offset 语义和 CRLF fixture，仍待 CI091c2f8aeded2d421ab6aa81d7c4a8e4。本切片新增 IPv4/IPv6 分片事实与有界质量诊断，不执行 IP 重组；不完整 UDP/SCTP 分片不会进入 SIP/RTP/RTCP/Diameter 上层解析，分片 TCP 不进入 TCP 流重组。初始 Parser CI 暴露一次 decoder 分支覆盖问题，已修复，必须以最新 head 的 Parser CI 与 TShark 5.0.0 oracle 结果为准。见 [D2.2 接续纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)。
 
 ## 有线调度端到端执行入口
 
