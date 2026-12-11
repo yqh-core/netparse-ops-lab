@@ -138,7 +138,7 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
             if overlaps: reasons.append("overlap_candidate")
             if overflow: reasons.append("fragment_budget_exceeded")
             complete=not reasons
-            group={"group_id":group_id,"family":key[3],"source":selected[0][0].ip.get("src"),
+            group={"group_id":group_id,"family":key[4],"source":selected[0][0].ip.get("src"),
                    "destination":selected[0][0].ip.get("dst"),
                    "identification":int(selected[0][1].get("identification") or 0),
                    "protocol":int(selected[0][1].get("protocol") or 0),

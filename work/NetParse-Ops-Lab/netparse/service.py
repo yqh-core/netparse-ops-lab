@@ -108,7 +108,7 @@ def _packet_summary_dict(packet) -> dict:
     transport_summary = pick(packet.transport, transport_keys)
     tcp_summary = retain_in_place(packet.tcp, tcp_keys) if is_fact else pick(packet.tcp, tcp_keys)
     summary = {
-        "index": packet.index, "timestamp": packet.timestamp,
+        "index": packet.index, "timestamp": packet.timestamp if bool(getattr(packet, "timestamp_available", True)) else None,
         "captured_len": packet.captured_len, "original_len": packet.original_len,
         "link_type": packet.link_type, "interface_id": packet.interface_id,
         "section_index": getattr(packet, "section_index", None),
@@ -272,17 +272,18 @@ def analyze_capture(
     if hashing_reader is not None:
         capture_sha256 = hashing_reader.hexdigest()
     capture_observation = observation_builder.build(capture_sha256)
+    capture_scope_id = capture_observation.get("capture_id") or capture_sha256
     sessions=analyze_sessions(
         parsed, stream_mode=tcp_mode,
         batch_resource_ledger=batch_resource_ledger,
         capture_index=capture_index, capture_point=capture_point,
-        capture_id=capture_observation.get("capture_id"),
+        capture_id=capture_scope_id,
     )
     # Build communication-layer conclusions independently per capture
     # observation scope. A scope with any untimed packet is conservatively
     # prevented from time-dependent SIP/SDP/RTP association.
     communication_analysis = _build_scoped_communication_analysis(
-        parsed, sessions, capture_id=capture_observation.get("capture_id"),
+        parsed, sessions, capture_id=capture_scope_id,
         tcp_mode=tcp_mode,
     )
     # SCTP DATA bytes are needed transiently for association-level reassembly,

@@ -106,7 +106,7 @@ class ParsedPacket:
 
     def to_dict(self) -> dict[str, Any]:
         result = {
-            "index": self.index, "timestamp": self.timestamp,
+            "index": self.index, "timestamp": self.timestamp if self.timestamp_available else None,
             "timestamp_available": bool(self.timestamp_available),
             "section_index": self.section_index,
             "captured_len": self.captured_len, "original_len": self.original_len,

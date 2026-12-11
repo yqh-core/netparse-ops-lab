@@ -271,7 +271,7 @@ def test_complete_one_direction_metadata_creates_caveated_capture_finding():
 
 def test_spb_timestamp_availability_and_section_scope_survive_decode_and_compaction():
     raw = _pcapng_with_observation_metadata()
-    capture_packets = list(iter_capture(BytesIO(raw)))
+    capture_packets = list(iter_capture(raw))
     assert len(capture_packets) == 2
 
     decoded = [decode_packet(packet) for packet in capture_packets]

@@ -859,7 +859,7 @@ def analyze_sessions(
                     "reason": "TCP stream evidence is partial because a per-flow, per-analysis or multi-capture resource limit was reached. Header/session findings remain available.",
                 })
             result.append({
-                "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}",
+                "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}@section={scope[1]}:interface={scope[2]}",
                 "observation_scope":scope_info,
                 "timing_metrics_status":"available" if timing_available else "unavailable_timestamp_missing",
                 "endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},
