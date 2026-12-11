@@ -258,7 +258,8 @@ def _decode_ipv4(data: bytes, off: int, out: ParsedPacket):
         ("Total Length",2,16,data[off+2:off+4],totlen,"bytes","IPv4 datagram length including header"),
         ("Identification",4,16,data[off+4:off+6],ident,None,"Fragment reassembly identification"),
         ("Flags",6,3,data[off+6:off+8],flags,None,"Reserved, DF and MF flags"),
-        ("Fragment Offset",6,13,data[off+6:off+8],fragoff,"8-byte units","Fragment offset encoded in 8-byte units; byte offset = value × 8"),
+        # Display the encoded 8-byte units like TShark; structured IP metadata retains byte offsets.
+    ("Fragment Offset",6,13,data[off+6:off+8],fragoff,"8-byte units","Fragment offset encoded in 8-byte units; byte offset = value × 8"),
         ("TTL",8,8,data[off+8:off+9],ttl,"hops","Time To Live"),
         ("Protocol",9,8,data[off+9:off+10],f"{proto} ({IP_PROTOCOLS.get(proto,'Unknown')})",None,"Next protocol"),
         ("Header Checksum",10,16,data[off+10:off+12],f"0x{check:04X}",None,"IPv4 header checksum")]:
