@@ -6,7 +6,12 @@ import struct
 from pathlib import Path
 
 from netparse.capture_observation import CaptureObservationBuilder
+from netparse.decoder import decode_packet
+from netparse.models import CapturePacket, ParsedPacket, PacketSessionFact
 from netparse.pcap import iter_capture, read_capture
+from netparse.sessions import analyze_sessions
+from netparse.stream import analyze_direction
+from netparse.communications import _sequence_stats
 
 
 def _block(block_type: int, body: bytes) -> bytes:
@@ -264,3 +269,99 @@ def test_complete_one_direction_metadata_creates_caveated_capture_finding():
     )
     assert finding["observed"]["observed_direction"] == "inbound"
     assert "does not prove" in finding["caveat"]
+
+
+def test_timestamp_validity_propagates_through_decode_and_on_demand_fact():
+    capture_packet = CapturePacket(
+        index=7, timestamp=0.0, captured_len=0, original_len=0,
+        link_type=1, data=b"", timestamp_available=False,
+    )
+    parsed = decode_packet(capture_packet)
+    assert parsed.timestamp_available is False
+    assert parsed.to_dict()["timestamp"] is None
+    assert parsed.to_dict()["timestamp_available"] is False
+
+    fact = PacketSessionFact.from_parsed(parsed)
+    assert fact.timestamp_available is False
+    assert fact.to_dict()["timestamp"] is None
+    assert fact.to_dict()["timestamp_available"] is False
+
+
+def test_tcp_stream_uses_capture_frame_order_when_any_segment_has_no_timestamp():
+    result = analyze_direction(
+        "192.0.2.10:40000",
+        [
+            {"seq": 101, "index": 2, "timestamp": 0.0, "timestamp_available": False, "data": b"b"},
+            {"seq": 100, "index": 1, "timestamp": 9.0, "timestamp_available": True, "data": b"a"},
+        ],
+        99,
+    )
+    assert result["chronology_source"] == "capture_frame_order_fallback"
+    assert result["timestamp_completeness"] == "partial"
+    assert result["segments"] == [
+        {"packet_index": 1, "offset": 0, "length": 1, "flags": [], "timestamp": 9.0,
+         "timestamp_available": True, "sha256": hashlib.sha256(b"a").hexdigest()},
+        {"packet_index": 2, "offset": 1, "length": 1, "flags": [], "timestamp": None,
+         "timestamp_available": False, "sha256": hashlib.sha256(b"b").hexdigest()},
+    ]
+
+
+def _tcp_fact_packet(
+    index: int, timestamp: float, timestamp_available: bool,
+    src: str, dst: str, src_port: int, dst_port: int,
+    seq: int, ack: int, flags: list[str],
+) -> ParsedPacket:
+    flags_raw = sum({"FIN": 0x01, "SYN": 0x02, "RST": 0x04, "PSH": 0x08, "ACK": 0x10}.get(x, 0) for x in flags)
+    tcp = {
+        "src_port": src_port, "dst_port": dst_port, "seq": seq, "ack": ack,
+        "flags": flags, "flags_raw": flags_raw, "window_raw": 4096,
+        "payload_length": 0, "payload_hex": "", "payload_sha256": hashlib.sha256(b"").hexdigest(),
+        "options": [], "checksum_status": "not_checked", "header_length": 20,
+    }
+    ip = {
+        "src": src, "dst": dst, "version": 4, "total_length": 40,
+        "fragmented": False, "mf": False, "fragment_offset": 0, "protocol": 6,
+    }
+    return ParsedPacket(
+        index=index, timestamp=timestamp, captured_len=54, original_len=54,
+        link_type=1, protocol_stack=["Ethernet", "IPv4", "TCP"],
+        tcp=tcp, ip=ip, transport=tcp, timestamp_available=timestamp_available,
+    )
+
+
+def test_tcp_session_preserves_handshake_but_suppresses_rtt_and_duration_without_full_timestamps():
+    packets = [
+        _tcp_fact_packet(1, 10.0, True, "192.0.2.10", "192.0.2.20", 40000, 5060, 100, 0, ["SYN"]),
+        _tcp_fact_packet(2, 0.0, False, "192.0.2.20", "192.0.2.10", 5060, 40000, 200, 101, ["SYN", "ACK"]),
+        _tcp_fact_packet(3, 12.0, True, "192.0.2.10", "192.0.2.20", 40000, 5060, 101, 201, ["ACK"]),
+    ]
+    sessions = analyze_sessions(packets)
+    assert len(sessions) == 1
+    session = sessions[0]
+    assert session["handshake"] == "complete"
+    assert session["duration_seconds"] is None
+    assert session["handshake_rtt_ms"] is None
+    assert session["timestamp_completeness"] == "partial"
+    assert session["chronology_source"] == "capture_frame_order_fallback"
+    codes = {finding["code"] for finding in session["findings"]}
+    assert "TCP_HANDSHAKE_TIMING_UNAVAILABLE" in codes
+    assert "TCP_HANDSHAKE_RTT_OBSERVED" not in codes
+
+    facts = [PacketSessionFact.from_parsed(packet) for packet in packets]
+    fact_sessions = analyze_sessions(facts)
+    assert fact_sessions[0]["duration_seconds"] is None
+    assert fact_sessions[0]["handshake_rtt_ms"] is None
+
+
+def test_rtp_interarrival_is_unavailable_when_any_flow_packet_lacks_capture_timestamp():
+    items = [
+        {"rtp": {"sequence_number": 100}, "timestamp": 1.0, "wall_timestamp": 1.0, "timestamp_available": True},
+        {"rtp": {"sequence_number": 101}, "timestamp": 2.0, "wall_timestamp": None, "timestamp_available": False},
+        {"rtp": {"sequence_number": 102}, "timestamp": 3.0, "wall_timestamp": 3.0, "timestamp_available": True},
+    ]
+    stats = _sequence_stats(items)
+    assert stats["timestamp_completeness"] == "partial"
+    assert stats["timing_metrics_status"] == "unavailable_timestamp_missing"
+    assert stats["median_interarrival_ms"] is None
+    assert stats["first_timestamp"] is None
+    assert stats["last_timestamp"] is None
