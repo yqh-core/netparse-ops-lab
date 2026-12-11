@@ -22,7 +22,7 @@ class CaptureObservationBuilder:
         capture_point: str,
         capture_role: str,
     ):
-        self.filename = Path(filename or "capture.pcap").name
+        self.filename = (filename or "capture.pcap").replace(chr(92), "/").rsplit("/", 1)[-1]
         self.file_size_bytes = int(file_size_bytes)
         self.capture_point = capture_point or "Unspecified observation point"
         self.capture_role = capture_role or "unknown"
@@ -39,6 +39,7 @@ class CaptureObservationBuilder:
         self.timestamp_missing_count = 0
         self.timestamp_invalid_count = 0
         self.direction_counts: Counter[str] = Counter()
+        self.direction_metadata_observations = 0
         self.epb_dropcount_total = 0
         self.epb_dropcount_observations = 0
         self.epb_dropcount_samples: list[dict[str, Any]] = []
@@ -134,6 +135,10 @@ class CaptureObservationBuilder:
                         })
                 self._last_timestamp[key] = timestamp
 
+        packet_flags = getattr(packet, "packet_flags", None)
+        if isinstance(packet_flags, dict):
+            # Flags can be present while direction bits explicitly say unknown.
+            self.direction_metadata_observations += 1
         direction = getattr(packet, "packet_direction", None)
         if direction not in {"inbound", "outbound"}:
             direction = "unknown"
@@ -258,6 +263,7 @@ class CaptureObservationBuilder:
                     "unknown": self.direction_counts["unknown"],
                 },
                 "direction_metadata_coverage": direction_coverage,
+                "direction_metadata_observations": self.direction_metadata_observations,
                 "epb_dropcount_total": self.epb_dropcount_total,
                 "epb_dropcount_observations": self.epb_dropcount_observations,
                 "epb_dropcount_samples": self.epb_dropcount_samples,
@@ -271,10 +277,14 @@ class CaptureObservationBuilder:
                 "interface_metadata": "observed" if any(x.get("metadata_status") == "observed" for x in interface_rows) else "partially_available_or_not_recorded",
                 "snaplen": "observed" if any(x.get("snaplen") not in (None, 0) for x in interface_rows) else "not_recorded",
                 "capture_filter": "observed" if any(x.get("capture_filter", {}).get("present") for x in interface_rows) else "not_recorded",
-                "interface_drop_counters": "observed" if self.interface_statistics else "not_recorded",
+                "interface_drop_counters": "observed" if any(
+                    "interface_dropped" in snapshot.get("counters", {})
+                    or "os_dropped" in snapshot.get("counters", {})
+                    for snapshot in self.interface_statistics
+                ) else "not_recorded",
                 "packet_dropcount": "observed" if self.epb_dropcount_observations else "not_recorded",
-                "packet_direction": "observed" if known_direction_count else "not_recorded",
-                "timestamp_resolution": "observed" if any(x.get("timestamp_resolution_seconds") is not None for x in interface_rows) else "not_recorded",
+                "packet_direction": "observed" if self.direction_metadata_observations else "not_recorded",
+                "timestamp_resolution": "observed" if any("timestamp_resolution_seconds" in x for x in interface_rows) else "not_recorded",
                 "timestamp_accuracy": "not_encoded",
                 "capture_filter_expression": "redacted_from_report",
             },
