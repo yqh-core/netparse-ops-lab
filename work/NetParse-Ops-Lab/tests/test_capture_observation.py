@@ -13,6 +13,7 @@ from netparse.pcap import iter_capture, read_capture
 from netparse.sessions import analyze_sessions
 from netparse.service import _packet_summary_dict, analyze_capture
 from netparse.stream import analyze_direction
+from netparse.ip_fragments import analyze_ip_fragments
 from netparse.communications import _sequence_stats, _suppress_untrusted_wallclock_outputs
 
 
@@ -312,7 +313,8 @@ def test_tcp_stream_uses_capture_frame_order_when_any_segment_has_no_timestamp()
 def _tcp_fact_packet(
     index: int, timestamp: float, timestamp_available: bool,
     src: str, dst: str, src_port: int, dst_port: int,
-    seq: int, ack: int, flags: list[str],
+    seq: int, ack: int, flags: list[str], *,
+    section_index: int | None = None, interface_id: int | None = None,
 ) -> ParsedPacket:
     flags_raw = sum({"FIN": 0x01, "SYN": 0x02, "RST": 0x04, "PSH": 0x08, "ACK": 0x10}.get(x, 0) for x in flags)
     tcp = {
@@ -329,6 +331,7 @@ def _tcp_fact_packet(
         index=index, timestamp=timestamp, captured_len=54, original_len=54,
         link_type=1, protocol_stack=["Ethernet", "IPv4", "TCP"],
         tcp=tcp, ip=ip, transport=tcp, timestamp_available=timestamp_available,
+        section_index=section_index, interface_id=interface_id,
     )
 
 
@@ -449,3 +452,72 @@ def test_communication_protocol_builder_is_partitioned_by_section_and_interface(
     assert result["observation_count"] == 2
     assert seen == [[1], [2]]
     assert result["cross_scope_correlation"]["status"] == "not_performed"
+
+
+def test_tcp_same_four_tuple_isolated_by_pcapng_section_and_keeps_generation_suffix():
+    packets = []
+    for section, base in ((0, 100), (1, 500)):
+        packets.extend([
+            _tcp_fact_packet(
+                base // 100, 1.0, True, "192.0.2.10", "192.0.2.20",
+                40000, 5060, base, 0, ["SYN"],
+                section_index=section, interface_id=0,
+            ),
+            _tcp_fact_packet(
+                base // 100 + 1, 1.01, True, "192.0.2.20", "192.0.2.10",
+                5060, 40000, base + 100, base + 1, ["SYN", "ACK"],
+                section_index=section, interface_id=0,
+            ),
+            _tcp_fact_packet(
+                base // 100 + 2, 1.02, True, "192.0.2.10", "192.0.2.20",
+                40000, 5060, base + 1, base + 101, ["ACK"],
+                section_index=section, interface_id=0,
+            ),
+        ])
+    sessions = analyze_sessions(packets, capture_id="multi-section-capture")
+    assert len(sessions) == 2
+    assert {item["observation_scope"]["section_index"] for item in sessions} == {0, 1}
+    assert len({item["flow_key"] for item in sessions}) == 2
+    assert len({item["id"] for item in sessions}) == 2
+    assert all(item["id"].endswith("#1") for item in sessions)
+
+
+def _ip_fragment_packet(index, section, offset, more, timestamp_available=True):
+    fragment = {
+        "fragmented": True, "family": 4, "identification": 77,
+        "protocol": 17, "offset_bytes": offset, "more_fragments": more,
+        "declared_payload_length": 8, "captured_payload_length": 8,
+        "payload_sha256": hashlib.sha256(bytes([index])).hexdigest(),
+        "truncated": False,
+    }
+    return ParsedPacket(
+        index=index, timestamp=float(index), timestamp_available=timestamp_available,
+        captured_len=42, original_len=42, link_type=1,
+        protocol_stack=["Ethernet", "IPv4"], section_index=section, interface_id=0,
+        ip={"src": "192.0.2.1", "dst": "192.0.2.2", "version": 4, "fragment": fragment},
+    )
+
+
+def test_ip_fragment_facts_do_not_correlate_across_pcapng_sections():
+    packets = [
+        _ip_fragment_packet(1, 0, 0, True),
+        _ip_fragment_packet(2, 0, 8, False),
+        _ip_fragment_packet(3, 1, 0, True),
+        _ip_fragment_packet(4, 1, 8, False),
+    ]
+    result = analyze_ip_fragments(packets)
+    assert result["summary"]["fragment_groups"] == 2
+    assert {group["section_index"] for group in result["groups"]} == {0, 1}
+    assert all(group["fragment_count"] == 2 for group in result["groups"])
+
+
+def test_ip_fragment_facts_do_not_use_time_window_when_timestamp_missing():
+    packets = [
+        _ip_fragment_packet(1, 0, 0, True, timestamp_available=False),
+        _ip_fragment_packet(2, 0, 8, False, timestamp_available=True),
+    ]
+    result = analyze_ip_fragments(packets)
+    assert result["summary"]["fragment_groups"] == 2
+    assert all(group["timing_metrics_status"] == "unavailable_timestamp_missing"
+               for group in result["groups"])
+    assert all(group["fragment_count"] == 1 for group in result["groups"])
