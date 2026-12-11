@@ -14,22 +14,22 @@ PCAP_MAGICS = {
 }
 
 
-def iter_capture(data):
+def iter_capture(data, observation=None):
     """Yield packets from bytes or a seekable binary file without loading the capture.
 
     File-like inputs are rewound to byte zero for parsing and their original
     cursor is restored when iteration completes or is closed.
     """
     if hasattr(data, "read") and hasattr(data, "seek"):
-        yield from _iter_capture_stream(data)
+        yield from _iter_capture_stream(data, observation=observation)
         return
     if len(data) < 4:
         raise CaptureError("File is too small to be a PCAP/PCAPNG capture")
     if data[:4] == b"\x0a\x0d\x0d\x0a":
-        yield from _iter_pcapng(data)
+        yield from _iter_pcapng(data, observation=observation)
         return
     if data[:4] in PCAP_MAGICS:
-        yield from _iter_pcap(data)
+        yield from _iter_pcap(data, observation=observation)
         return
     raise CaptureError("Unrecognized capture format. Expected classic PCAP or PCAPNG.")
 
@@ -123,7 +123,7 @@ def _iter_pcapng(data: bytes):
 
 
 
-def _iter_capture_stream(stream):
+def _iter_capture_stream(stream, observation=None):
     """Read classic PCAP/PCAPNG one block at a time from a seekable file.
 
     Some upload-backed file objects implement working seek/tell operations
@@ -143,10 +143,10 @@ def _iter_capture_stream(stream):
         if len(magic) < 4:
             raise CaptureError("File is too small to be a PCAP/PCAPNG capture")
         if magic in PCAP_MAGICS:
-            yield from _iter_pcap_stream(stream)
+            yield from _iter_pcap_stream(stream, observation=observation)
             return
         if magic == b"\x0a\x0d\x0d\x0a":
-            yield from _iter_pcapng_stream(stream)
+            yield from _iter_pcapng_stream(stream, observation=observation)
             return
         raise CaptureError("Unrecognized capture format. Expected classic PCAP or PCAPNG.")
     finally:
@@ -154,7 +154,7 @@ def _iter_capture_stream(stream):
             stream.seek(original_position)
 
 
-def _iter_pcap_stream(stream):
+def _iter_pcap_stream(stream, observation=None):
     header = stream.read(24)
     if len(header) < 24:
         raise CaptureError("Truncated classic PCAP global header")
@@ -180,7 +180,7 @@ def _iter_pcap_stream(stream):
         idx += 1
 
 
-def _iter_pcapng_stream(stream):
+def _iter_pcapng_stream(stream, observation=None):
     offset, endian, interfaces, idx = 0, None, [], 1
     while True:
         header = stream.read(8)
