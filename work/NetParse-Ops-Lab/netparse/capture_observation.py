@@ -34,6 +34,7 @@ class CaptureObservationBuilder:
         self.captured_bytes = 0
         self.original_bytes = 0
         self.truncated_count = 0
+        self.truncated_samples: list[dict[str, Any]] = []
         self.original_length_anomaly_count = 0
         self.timestamp_missing_count = 0
         self.timestamp_invalid_count = 0
@@ -88,6 +89,15 @@ class CaptureObservationBuilder:
         if packet.original_len > packet.captured_len:
             self.truncated_count += 1
             self._interface_truncated[key] += 1
+            if len(self.truncated_samples) < 10:
+                self.truncated_samples.append({
+                    "frame": packet.index,
+                    "section_index": section_index,
+                    "interface_id": interface_id,
+                    "captured_len": packet.captured_len,
+                    "original_len": packet.original_len,
+                    "snaplen": (self.interfaces.get(key) or {}).get("snaplen"),
+                })
         elif packet.captured_len > packet.original_len:
             self.original_length_anomaly_count += 1
 
@@ -288,7 +298,7 @@ class CaptureObservationBuilder:
                 "confidence": "high",
                 "observed": {
                     "truncated_packet_count": self.truncated_count,
-                    "frame_samples": [],
+                    "frame_samples": self.truncated_samples,
                 },
                 "meaning": "Some captured records contain fewer bytes than their recorded original packet length.",
                 "caveat": "This establishes truncation in the saved capture, not where it occurred and not network packet loss.",
