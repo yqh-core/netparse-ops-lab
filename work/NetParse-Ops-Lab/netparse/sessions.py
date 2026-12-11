@@ -155,9 +155,21 @@ def _option_value(meta, kind):
     return None
 
 
+def _packet_timestamp_available(packet) -> bool:
+    return bool(getattr(packet, "timestamp_available", True))
+
+
+def _sort_session_items(items):
+    # When any frame in a flow has no timestamp, only packet-file order is
+    # available. Never mix a synthetic 0.0 placeholder with real timestamps.
+    if any(not _packet_timestamp_available(item[0]) for item in items):
+        return sorted(items, key=lambda item: int(item[0].index))
+    return sorted(items, key=lambda item: (float(item[0].timestamp), int(item[0].index)))
+
+
 def _split_flow_generations(items):
     """Split a canonical 4-tuple when a different initial SYN starts a new connection."""
-    ordered=sorted(items,key=lambda x:(x[0].timestamp,x[0].index))
+    ordered=_sort_session_items(items)
     generations=[]; current=[]; initial_syns=defaultdict(set)
     for item in ordered:
         _packet,src,dst,meta=item
@@ -198,6 +210,7 @@ def analyze_sessions(
     include_ack_decisions: bool | set[int] = False, stream_mode: str = "full",
     batch_resource_ledger=None, capture_index: int = 0,
     capture_point: str = "Unspecified observation point",
+    capture_id: str | None = None,
 ) -> list[dict]:
     if stream_mode not in {"full", "diagnostics_only"}:
         raise ValueError("stream_mode must be 'full' or 'diagnostics_only'")
@@ -216,13 +229,16 @@ def analyze_sessions(
             continue
         m=p.tcp
         a=_endpoint(p.ip["src"],m["src_port"]); b=_endpoint(p.ip["dst"],m["dst_port"])
-        flows[_flow_key(a,b)].append((p,a,b,m))
+        scope=(capture_id, getattr(p, "section_index", None), getattr(p, "interface_id", None))
+        flows[(scope, _flow_key(a,b))].append((p,a,b,m))
 
     result=[]
-    for key,items in flows.items():
+    for (scope, key),items in flows.items():
         for connection_generation,items in enumerate(_split_flow_generations(items),start=1):
-            items.sort(key=lambda x:(x[0].timestamp,x[0].index))
+            items=_sort_session_items(items)
             a,b=key
+            scope_info={"capture_id":scope[0],"section_index":scope[1],"interface_id":scope[2]}
+            scope_label=f"capture={scope[0] or 'current'};section={scope[1]};interface={scope[2]}"
             connection_fingerprint=_connection_fingerprint(items,connection_generation)
             syn_by_direction=defaultdict(list); ws={}; mss={}; sack_permitted={}
             seen={}; retrans=[]; zero_windows=[]; resets=[]; fins=[]; dupacks=[]
@@ -250,7 +266,7 @@ def analyze_sessions(
                     ip_fragment_packets.append(p.index)
 
                 if "SYN" in flags:
-                    syn_by_direction[direction].append({"packet":p.index,"timestamp":p.timestamp,"seq":m["seq"],"ack":m["ack"],"syn_ack":"ACK" in flags})
+                    syn_by_direction[direction].append({"packet":p.index,"timestamp":p.timestamp if _packet_timestamp_available(p) else None,"timestamp_available":_packet_timestamp_available(p),"seq":m["seq"],"ack":m["ack"],"syn_ack":"ACK" in flags})
                     if first_syn_time is None and "ACK" not in flags: first_syn_time=p.timestamp
                     if "ACK" in flags and first_synack_time is None: first_synack_time=p.timestamp
                     # Only SYN-bearing segments can negotiate these options (RFC 7323).
@@ -271,7 +287,7 @@ def analyze_sessions(
                 prior_next=next_seq_by_sender.get(src)
                 if (m["payload_length"]==0 and "ACK" in flags and not (flags & {"SYN","FIN","RST"})
                         and prior_next is not None and m["seq"]==((prior_next-1)&0xffffffff)):
-                    keepalive_candidates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","seq":m["seq"],"timestamp":p.timestamp,"response":False})
+                    keepalive_candidates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","seq":m["seq"],"timestamp":p.timestamp if _packet_timestamp_available(p) else None,"timestamp_available":_packet_timestamp_available(p),"response":False})
                 consumed=int(m["payload_length"])+int("SYN" in flags)+int("FIN" in flags)
                 if consumed:
                     current_next=(m["seq"]+consumed)&0xffffffff
@@ -285,17 +301,17 @@ def analyze_sessions(
                     prev=last_window.get(src)
                     current=int(m["window_raw"])
                     if current==0:
-                        zero_windows.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","time":p.timestamp})
+                        zero_windows.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","time":p.timestamp if _packet_timestamp_available(p) else None,"timestamp_available":_packet_timestamp_available(p)})
                     if prev == 0 and current > 0:
-                        window_updates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","time":p.timestamp,"window_raw":current})
+                        window_updates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","time":p.timestamp if _packet_timestamp_available(p) else None,"timestamp_available":_packet_timestamp_available(p),"window_raw":current})
                     last_window[src]=current
 
                 if "RST" in flags:
                     resets.append(p.index)
-                    rst_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","timestamp":p.timestamp,"seq":m["seq"],"ack":m["ack"]})
+                    rst_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","timestamp":p.timestamp if _packet_timestamp_available(p) else None,"timestamp_available":_packet_timestamp_available(p),"seq":m["seq"],"ack":m["ack"]})
                 if "FIN" in flags:
                     fins.append(p.index)
-                    fin_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","timestamp":p.timestamp,"seq":m["seq"],"fin_seq":(int(m["seq"])+int(m["payload_length"])+int("SYN" in flags))&0xffffffff})
+                    fin_events.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","timestamp":p.timestamp if _packet_timestamp_available(p) else None,"timestamp_available":_packet_timestamp_available(p),"seq":m["seq"],"fin_seq":(int(m["seq"])+int(m["payload_length"])+int("SYN" in flags))&0xffffffff})
 
                 # Exact duplicate segment signature; payload hash is computed over the full captured payload,
                 # not just the 256-byte UI preview.
@@ -330,9 +346,9 @@ def analyze_sessions(
 
                 # Candidate persist probe: one-byte sender payload after the opposite endpoint advertised 0.
                 if m["payload_length"]==1:
-                    peer_zero=next((z for z in reversed(zero_windows) if z["sender"]==f"{dst[0]}:{dst[1]}" and z["time"]<=p.timestamp),None)
+                    peer_zero=next((z for z in reversed(zero_windows) if z["sender"]==f"{dst[0]}:{dst[1]}" and z["packet"] < p.index),None)
                     if peer_zero:
-                        zero_window_probe_candidates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","after_zero_window_packet":peer_zero["packet"],"time":p.timestamp})
+                        zero_window_probe_candidates.append({"packet":p.index,"sender":f"{src[0]}:{src[1]}","after_zero_window_packet":peer_zero["packet"],"time":p.timestamp if _packet_timestamp_available(p) else None,"timestamp_available":_packet_timestamp_available(p)})
 
                 # RFC 5681 §2 duplicate-ACK evidence: pure ACK, no SYN/FIN/RST,
                 # ACK equals the greatest observed ACK and peer data remains
@@ -503,18 +519,24 @@ def analyze_sessions(
                             "reason":duplicate_reason,
                         })
                     last_ack[src]=sig_ack
-            for candidate in keepalive_candidates:
-                for p,src,dst,m in items:
-                    if src==_endpoint(candidate["sender"].rsplit(":",1)[0], int(candidate["sender"].rsplit(":",1)[1])):
-                        continue
-                    if p.timestamp < candidate["timestamp"]:
-                        continue
-                    if p.timestamp-candidate["timestamp"] > 5.0:
-                        break
-                    if m["ack"] == ((candidate["seq"]+1)&0xffffffff) and "ACK" in m["flags"]:
-                        candidate["response"] = True
-                        candidate["response_packet"] = p.index
-                        break
+            if any(not _packet_timestamp_available(item[0]) for item in items):
+                for candidate in keepalive_candidates:
+                    candidate["response"] = None
+                    candidate["response_status"] = "unavailable_timestamp_missing"
+            else:
+                for candidate in keepalive_candidates:
+                    for p,src,dst,m in items:
+                        if src==_endpoint(candidate["sender"].rsplit(":",1)[0], int(candidate["sender"].rsplit(":",1)[1])):
+                            continue
+                        if p.timestamp < candidate["timestamp"]:
+                            continue
+                        if p.timestamp-candidate["timestamp"] > 5.0:
+                            break
+                        if m["ack"] == ((candidate["seq"]+1)&0xffffffff) and "ACK" in m["flags"]:
+                            candidate["response"] = True
+                            candidate["response_packet"] = p.index
+                            candidate["response_status"] = "matched"
+                            break
 
             # Match the three-way handshake by sequence/acknowledgment numbers, not just timing.
             initiator=responder=None; first_syn=None; first_synack=None; final_ack_packet=None
@@ -542,7 +564,8 @@ def analyze_sessions(
             elif syn_by_direction:
                 handshake="partial handshake / incomplete capture"
 
-            duration=max(0,items[-1][0].timestamp-items[0][0].timestamp)
+            timing_available=all(_packet_timestamp_available(item[0]) for item in items)
+            duration=max(0,items[-1][0].timestamp-items[0][0].timestamp) if timing_available else None
             window_scaling_negotiated = initiator is not None and initiator in ws and responder in ws
             # A complete Window Scale negotiation requires both sides' SYN-bearing option advertisements.
             if not initiator:
@@ -587,8 +610,13 @@ def analyze_sessions(
                 findings.append(_finding("warning","TCP_HANDSHAKE_INCOMPLETE","TCP handshake is not fully observed",handshake+". This may be a real connection-establishment failure or an incomplete/asymmetric capture.","Capture both directions at client and server; verify SYN arrival, SYN/ACK return, final ACK and host/firewall session state.",syn_indices))
 
             if handshake=="complete" and first_syn and first_synack:
-                findings.append(_finding("info","TCP_HANDSHAKE_COMPLETE","Three-way handshake observed",f"A matching SYN / SYN-ACK / final ACK sequence was observed; SYN to SYN/ACK delta is {round((first_synack['timestamp']-first_syn['timestamp'])*1000,3)} ms.","Compare the observed handshake delay with the normal baseline and inspect whether application data follows the final ACK.",[first_syn["packet"],first_synack["packet"],final_ack_packet.index]))
-                findings.append(_finding("info","TCP_HANDSHAKE_RTT_OBSERVED","Handshake response time observed",f"Observed SYN-to-matching-SYN/ACK interval: {round((first_synack['timestamp']-first_syn['timestamp'])*1000,3)} ms.","Compare this observation with a healthy baseline and confirm capture clocks and observation points before attributing the delay to the network.",[first_syn["packet"],first_synack["packet"]]))
+                handshake_frames=[first_syn["packet"],first_synack["packet"],final_ack_packet.index]
+                if first_syn.get("timestamp_available") and first_synack.get("timestamp_available"):
+                    delta_ms=round((first_synack["timestamp"]-first_syn["timestamp"])*1000,3)
+                    findings.append(_finding("info","TCP_HANDSHAKE_COMPLETE","Three-way handshake observed",f"A matching SYN / SYN-ACK / final ACK sequence was observed; SYN to SYN/ACK delta is {delta_ms} ms.","Compare the observed handshake delay with the normal baseline and inspect whether application data follows the final ACK.",handshake_frames))
+                    findings.append(_finding("info","TCP_HANDSHAKE_RTT_OBSERVED","Handshake response time observed",f"Observed SYN-to-matching-SYN/ACK interval: {delta_ms} ms.","Compare this observation with a healthy baseline and confirm capture clocks and observation points before attributing the delay to the network.",[first_syn["packet"],first_synack["packet"]]))
+                else:
+                    findings.append(_finding("info","TCP_HANDSHAKE_COMPLETE","Three-way handshake observed","A matching SYN / SYN-ACK / final ACK sequence was observed. Handshake timing is unavailable because at least one relevant frame has no valid capture timestamp.","Use an observation with valid timestamps to measure handshake response time; the sequence/ACK evidence remains available.",handshake_frames))
 
             if window_scaling_negotiated:
                 shift_text = ", ".join(f"{ip}:{port} → shift {value}" for (ip,port),value in sorted(ws.items()))
@@ -694,7 +722,7 @@ def analyze_sessions(
                 "fin_senders": fin_senders,
                 "rst_senders": rst_senders,
                 "last_observed_packet_index": int(last_flow_packet[0].index),
-                "last_observed_packet_timestamp": float(last_flow_packet[0].timestamp),
+                "last_observed_packet_timestamp": float(last_flow_packet[0].timestamp) if _packet_timestamp_available(last_flow_packet[0]) else None,
                 "interpretation": lifecycle_meaning,
             }
 
@@ -751,7 +779,9 @@ def analyze_sessions(
                 findings.append(_finding("info","TCP_NO_OBVIOUS_SYMPTOM","No obvious TCP symptom detected in captured packets","The enabled session heuristics did not find an incomplete handshake, RST, zero window or repeated segment.","This is not a health guarantee; inspect application response, latency, path MTU, both directions and capture coverage.",[]))
 
             handshake_rtt_ms=None
-            if first_syn and first_synack and first_synack["timestamp"]>=first_syn["timestamp"]:
+            if (first_syn and first_synack and first_syn.get("timestamp_available")
+                    and first_synack.get("timestamp_available")
+                    and first_synack["timestamp"]>=first_syn["timestamp"]):
                 handshake_rtt_ms=round((first_synack["timestamp"]-first_syn["timestamp"])*1000,3)
 
             for p,src,dst,m in items:
@@ -776,7 +806,7 @@ def analyze_sessions(
             mss_by_sender={f"{ip}:{port}":val for (ip,port),val in mss.items()}
             ws_by_sender={f"{ip}:{port}":shift for (ip,port),shift in ws.items()}
             mss_limits={f"{sender[0]}:{sender[1]}":mss.get(peer) for sender,peer in ((a,b),(b,a))}
-            flow_budget_key = f"{a[0]}|{a[1]}|{b[0]}|{b[1]}#{connection_generation}"
+            flow_budget_key = f"{scope_label}|{a[0]}|{a[1]}|{b[0]}|{b[1]}#{connection_generation}"
             stream_result=analyze_streams(
                 items, mode=stream_mode, resource_budget=resource_budget,
                 flow_key=flow_budget_key, flow_generation=connection_generation,
@@ -829,8 +859,11 @@ def analyze_sessions(
                     "reason": "TCP stream evidence is partial because a per-flow, per-analysis or multi-capture resource limit was reached. Header/session findings remain available.",
                 })
             result.append({
-                "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}","endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},
-                "flow_key":f"{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}",
+                "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}",
+                "observation_scope":scope_info,
+                "timing_metrics_status":"available" if timing_available else "unavailable_timestamp_missing",
+                "endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},
+                "flow_key":f"{scope_label}|{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}",
                 "connection_generation":connection_generation,"connection_fingerprint":connection_fingerprint,
                 "packets":len(items),"duration_seconds":round(duration,6),"first_packet":items[0][0].index,"last_packet":items[-1][0].index,
                 "handshake":handshake,"handshake_rtt_ms":handshake_rtt_ms,"window_scaling_negotiated":window_scaling_negotiated,
@@ -853,7 +886,8 @@ def analyze_sessions(
                 "ip_fragment_packets":sorted(set(ip_fragment_packets)),
                 "packet_signatures":[{
                     "signature":"|".join((str(src[0]),str(src[1]),str(dst[0]),str(dst[1]),str(m["seq"]),str(m["ack"]),str(m["flags_raw"]),str(m["payload_length"]),str(m.get("payload_sha256","")))),
-                    "packet_index":p.index,"timestamp":p.timestamp,
+                    "packet_index":p.index,"timestamp":p.timestamp if _packet_timestamp_available(p) else None,
+                    "timestamp_available":_packet_timestamp_available(p),
                     "anchor_eligible":bool(m["payload_length"]>0 or any(flag in m["flags"] for flag in ("SYN","FIN","RST")))
                 } for p,src,dst,m in items],
                 "stream_analysis":stream_public,"issues":[f["code"] for f in findings if f["severity"] in ("warning","error")],"findings":findings,

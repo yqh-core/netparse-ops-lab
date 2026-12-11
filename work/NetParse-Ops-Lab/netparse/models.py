@@ -99,10 +99,16 @@ class ParsedPacket:
     interface_id: int | None = None
     data_offset: int | None = None
     link_metadata: dict[str, Any] | None = None
+    # Timestamp availability is separate from the numeric placeholder retained
+    # for backward compatibility; an unavailable timestamp is never an epoch time.
+    timestamp_available: bool = True
+    section_index: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         result = {
             "index": self.index, "timestamp": self.timestamp,
+            "timestamp_available": bool(self.timestamp_available),
+            "section_index": self.section_index,
             "captured_len": self.captured_len, "original_len": self.original_len,
             "link_type": self.link_type, "interface_id": self.interface_id, "data_offset": self.data_offset,
             "protocol_stack": self.protocol_stack,
@@ -145,6 +151,8 @@ class PacketSessionFact:
     interface_id: int | None
     data_offset: int | None
     link_metadata: dict[str, Any] | None = None
+    timestamp_available: bool = True
+    section_index: int | None = None
 
     @classmethod
     def from_parsed(cls, packet: ParsedPacket) -> "PacketSessionFact":
@@ -157,4 +165,6 @@ class PacketSessionFact:
             application=packet.application, payload_bytes=packet.payload_bytes, error=packet.error,
             interface_id=packet.interface_id, data_offset=packet.data_offset,
             link_metadata=packet.link_metadata,
+            timestamp_available=bool(getattr(packet, "timestamp_available", True)),
+            section_index=getattr(packet, "section_index", None),
         )

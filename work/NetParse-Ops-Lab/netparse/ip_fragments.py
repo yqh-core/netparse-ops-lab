@@ -40,7 +40,7 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
         if (fragment.get("more_fragments")
                 and int(fragment.get("declared_payload_length") or 0)%8):
             malformed_alignment_fragment_packets+=1
-        key=(capture_index,capture_point,getattr(packet,"interface_id",None),
+        key=(capture_index,capture_point,getattr(packet,"section_index",None),getattr(packet,"interface_id",None),
              int(fragment.get("family") or ip.get("version") or 0),
              ip.get("src"),ip.get("dst"),int(fragment.get("identification") or 0),
              int(fragment.get("protocol") or 0))
@@ -51,12 +51,19 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
     omitted_group_fragment_count=0
     omitted_group_frame_sample=[]
     for key,items in buckets.items():
-        items.sort(key=lambda x:(float(x[0].timestamp),int(x[0].index)))
-        windows=[]
-        for item in items:
-            if not windows or item[0].timestamp-windows[-1][-1][0].timestamp>CORRELATION_WINDOW_SECONDS:
-                windows.append([])
-            windows[-1].append(item)
+        timestamps_available=all(bool(getattr(packet, "timestamp_available", True)) for packet, _fragment in items)
+        if timestamps_available:
+            items.sort(key=lambda x:(float(x[0].timestamp),int(x[0].index)))
+            windows=[]
+            for item in items:
+                if not windows or item[0].timestamp-windows[-1][-1][0].timestamp>CORRELATION_WINDOW_SECONDS:
+                    windows.append([])
+                windows[-1].append(item)
+        else:
+            # With any untimed frame, do not apply the 60-second time window.
+            # Keep the fragment observations together within this explicit scope.
+            items.sort(key=lambda x:int(x[0].index))
+            windows=[items]
         for window in windows:
             if len(groups)>=MAX_FRAGMENT_GROUPS:
                 omitted_group_count+=1
@@ -137,8 +144,10 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
                    "protocol":int(selected[0][1].get("protocol") or 0),
                    "capture_index":capture_index,"capture_point":capture_point,
                    "interface_id":getattr(selected[0][0],"interface_id",None),
-                   "first_timestamp":float(selected[0][0].timestamp),
-                   "last_timestamp":float(selected[-1][0].timestamp),
+                   "section_index":getattr(selected[0][0],"section_index",None),
+                   "first_timestamp":float(selected[0][0].timestamp) if bool(getattr(selected[0][0],"timestamp_available",True)) else None,
+                   "last_timestamp":float(selected[-1][0].timestamp) if bool(getattr(selected[-1][0],"timestamp_available",True)) else None,
+                   "timing_metrics_status":"available" if timestamps_available else "unavailable_timestamp_missing",
                    "packet_indices":frames,"fragment_count":len(selected),
                    "observed_fragment_count":len(window),
                    "omitted_fragment_count":len(omitted),

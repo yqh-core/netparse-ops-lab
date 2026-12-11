@@ -6,6 +6,8 @@ import struct
 from pathlib import Path
 
 from netparse.capture_observation import CaptureObservationBuilder
+from netparse.decoder import decode_packet
+from netparse.models import PacketSessionFact
 from netparse.pcap import iter_capture, read_capture
 
 
@@ -264,3 +266,25 @@ def test_complete_one_direction_metadata_creates_caveated_capture_finding():
     )
     assert finding["observed"]["observed_direction"] == "inbound"
     assert "does not prove" in finding["caveat"]
+
+
+
+def test_spb_timestamp_availability_and_section_scope_survive_decode_and_compaction():
+    raw = _pcapng_with_observation_metadata()
+    capture_packets = list(iter_capture(BytesIO(raw)))
+    assert len(capture_packets) == 2
+
+    decoded = [decode_packet(packet) for packet in capture_packets]
+    assert decoded[0].timestamp_available is True
+    assert decoded[1].timestamp_available is False
+    assert decoded[0].section_index == 0
+    assert decoded[1].section_index == 0
+
+    compact = PacketSessionFact.from_parsed(decoded[1])
+    assert compact.timestamp_available is False
+    assert compact.section_index == 0
+    assert compact.interface_id == decoded[1].interface_id
+
+    full_dict = decoded[1].to_dict()
+    assert full_dict["timestamp_available"] is False
+    assert full_dict["section_index"] == 0
