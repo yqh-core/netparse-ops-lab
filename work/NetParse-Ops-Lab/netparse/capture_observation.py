@@ -57,6 +57,10 @@ class CaptureObservationBuilder:
         self._interface_direction_counts: dict[tuple[int, int | None], Counter[str]] = {}
         self._interface_direction_metadata_observations: Counter[tuple[int, int | None]] = Counter()
         self._interface_first_timestamp: dict[tuple[int, int | None], float] = {}
+        self._interface_first_frame: dict[tuple[int, int | None], int] = {}
+        self._interface_last_frame: dict[tuple[int, int | None], int] = {}
+        self._interface_first_frame_timestamp: dict[tuple[int, int | None], float | None] = {}
+        self._interface_last_frame_timestamp: dict[tuple[int, int | None], float | None] = {}
         self._interface_last_timestamp: dict[tuple[int, int | None], float] = {}
         self._interface_timestamp_min: dict[tuple[int, int | None], float] = {}
         self._interface_timestamp_max: dict[tuple[int, int | None], float] = {}
@@ -113,6 +117,7 @@ class CaptureObservationBuilder:
         if packet.link_type not in SUPPORTED_LINK_TYPES:
             self._interface_unsupported_linktype[key] += 1
 
+        frame_timestamp_raw = None
         if getattr(packet, "timestamp_available", True) is False:
             self.timestamp_missing_count += 1
             self._interface_timestamp_missing[key] += 1
@@ -124,6 +129,7 @@ class CaptureObservationBuilder:
                 if key not in self._interface_first_timestamp:
                     self._interface_first_timestamp[key] = timestamp
                 self._interface_last_timestamp[key] = timestamp
+                frame_timestamp_raw = timestamp
                 self._interface_timestamp_min[key] = min(
                     timestamp, self._interface_timestamp_min.get(key, timestamp)
                 )
@@ -142,6 +148,13 @@ class CaptureObservationBuilder:
                             "timestamp": timestamp,
                         })
                 self._last_timestamp[key] = timestamp
+
+        frame_number = int(getattr(packet, "index", 0) or 0)
+        if key not in self._interface_first_frame:
+            self._interface_first_frame[key] = frame_number
+            self._interface_first_frame_timestamp[key] = frame_timestamp_raw
+        self._interface_last_frame[key] = frame_number
+        self._interface_last_frame_timestamp[key] = frame_timestamp_raw
 
         packet_flags = getattr(packet, "packet_flags", None)
         if isinstance(packet_flags, dict):
@@ -182,7 +195,7 @@ class CaptureObservationBuilder:
                 "timestamp_offset_seconds": None,
             }
 
-    def build(self, input_sha256: str) -> dict[str, Any]:
+    def build(self, input_sha256: str, include_timeline: bool = False) -> dict[str, Any]:
         interface_rows = []
         for key, metadata in sorted(
             self.interfaces.items(),
@@ -200,6 +213,10 @@ class CaptureObservationBuilder:
                 "original_bytes": self._interface_original_bytes.get(key, 0),
                 "truncated_packet_count": self._interface_truncated.get(key, 0),
                 "timestamp_missing_count": self._interface_timestamp_missing.get(key, 0),
+                "first_frame_number": self._interface_first_frame.get(key),
+                "last_frame_number": self._interface_last_frame.get(key),
+                "first_frame_timestamp_raw": self._interface_first_frame_timestamp.get(key),
+                "last_frame_timestamp_raw": self._interface_last_frame_timestamp.get(key),
                 "timestamp_first_observed": self._interface_first_timestamp.get(key),
                 "timestamp_last_observed": self._interface_last_timestamp.get(key),
                 "timestamp_min_observed": self._interface_timestamp_min.get(key),
@@ -247,7 +264,7 @@ class CaptureObservationBuilder:
         }
         if self.capture_context is not None:
             observation_context["capture_context"] = self.capture_context.to_dict()
-        return {
+        result = {
             "schema_version": "capture-observation-1",
             "capture_id": input_sha256[:16] if input_sha256 else None,
             "input_sha256": input_sha256,
@@ -305,6 +322,10 @@ class CaptureObservationBuilder:
             "quality_status": "issues_observed" if findings else "no_issue_observed_in_available_metadata",
             "quality_scope_note": "This summary only evaluates evidence actually recorded in this file. Unrecorded counters, filters, direction flags or clock accuracy remain unknown, not zero. No finding from a single capture proves end-to-end network loss or proves that an unseen packet was never sent.",
         }
+        if include_timeline:
+            from .observation_timeline import build_observation_timeline
+            result["observation_timeline"] = build_observation_timeline(result)
+        return result
 
     def _quality_findings(
         self,
