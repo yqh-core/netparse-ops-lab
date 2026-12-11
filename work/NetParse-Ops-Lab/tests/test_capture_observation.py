@@ -466,12 +466,12 @@ def test_tcp_same_four_tuple_isolated_by_pcapng_section_and_keeps_generation_suf
             _tcp_fact_packet(
                 base // 100 + 1, 1.01, True, "192.0.2.20", "192.0.2.10",
                 5060, 40000, base + 100, base + 1, ["SYN", "ACK"],
-                section_index=section, interface_id=0,
+                section_index=section, interface_id=interface,
             ),
             _tcp_fact_packet(
                 base // 100 + 2, 1.02, True, "192.0.2.10", "192.0.2.20",
                 40000, 5060, base + 1, base + 101, ["ACK"],
-                section_index=section, interface_id=0,
+                section_index=section, interface_id=interface,
             ),
         ])
     sessions = analyze_sessions(packets, capture_id="multi-section-capture")
