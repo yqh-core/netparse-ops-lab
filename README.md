@@ -15,20 +15,20 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；当前唯一代码工作包：DISPATCH-IMS-D2.1.1。** main HEAD 为 `e5a65e371d299f7bec2de2662d90bb3eb9eef997`。PR #53 已合并；Parser CI run `48600353724` 和 Project Integrity run `48600353661` 均 SUCCESS。当前架构与协议分析标准见 [docs/44](docs/44_有线调度通信运维统一架构与协议诊断模型.md)。
+**产品基线：v0.3.1 本地 Preview；D2.1.1 已合并，当前唯一代码工作包：DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）。** main merge commit：`3324bea4272c7b3faa24f0c2398aeb1b53cbe995`（PR #57 head `339f3a5636f4d0d6f88eaa8088ba947ebcce8d4f`）。
 
-- **已有基础：** TCP/PCAP 共享底座；SIP/SDP/RTP/RTCP/SCTP/Diameter 初步解码与 DispatchCall 分析基础；分阶段知识库、风险模型和双语 UI。
-- **D1-B 工具对照：** sngrep、VoIPmonitor connected-call/RTP/RTCP、HOMER HEP ingest/query synthetic runtime 对照已合入；HOMER 不作为 raw PCAP parser。
-- **PR #53 / D2.1：** 已合并，完成 SLL v1 metadata/诊断和 VLAN/QinQ、SLL/SLL2 第一切片。专用 TShark LinkType field/offset oracle、Raw IP 与 PCAPNG multi-interface 回归尚待 D2.1.1。
-- **当前下一步：** D2.1.1 固定 TShark 5.0.0，逐字段和值/偏移对照 Ethernet/VLAN/QinQ/SLL/SLL2/Raw IP，并覆盖 PCAPNG 多接口。
-- **D1-A：** 授权脱敏现场 IMS PCAP frame/field/value/offset parity 仍 BLOCKED。
-- **D1-C：** 生产 decoder 仍 NOT_SELECTED，等待许可、分发、平台、隐私、资源和取消/清理/fallback 门禁。
-- **知识库：** v1.5.0 共 20 条（12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
-- **隐私：** 原始现场抓包含认证材料/SNMP community，不得进入公开仓库、CI artifacts、普通日志或外部 SaaS。
+- **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
+- **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
+- **验收：** PR Parser CI `48711257966`、PR Project Integrity `48711257923`、post-merge Parser CI `48712082632` 和 post-merge Project Integrity `48712082535` 均通过；Python 3.10–3.13、IMS/D1-B 对照、TShark 5.0.0、100 MiB TCP 分析/分页、PR 同轮 A/B、对抗性/高基数区间压力测试均通过。
+- **下一步 D2.2：** 只解析 IPv4/IPv6 fragment facts（ID、offset、MF/M、长度、重复、重叠候选、缺片、截断）；不做 IP fragment reassembly，不将不完整 payload 送入上层 parser。
+- **研究资产：** [有线调度开源工具与排障证据](docs/research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md)；公开个案不代表行业频率统计。
+- **并行阻塞：** D1-A 授权现场抓包 parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则全部 synthetic-only，field-confirmed=0、production-verified=0。
+- **隐私边界：** 不上传原始现场 PCAP、认证材料、SNMP community、音频或 subscriber identity。
 
 ## 有线调度端到端执行入口
 
 - [统一架构、协议阶段与故障诊断模型](docs/44_有线调度通信运维统一架构与协议诊断模型.md)
+- [架构复核、协议工作包和下一阶段执行基线](docs/45_有线调度通信运维架构复核与协议工作包执行基线.md)
 - [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
 - [D2 抓包链路、LinkType 与承载层路线](docs/43_D2抓包链路与承载层扩展计划.md)
 - [2026-12-11 全局架构复核与 D2.1.1 接续纪要](docs/conversations/2026-12-11_有线调度通信运维全局架构复核与D2.1.1接续纪要.md)
