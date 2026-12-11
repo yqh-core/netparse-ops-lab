@@ -209,3 +209,9 @@
 ## 2026-12-11 D2.1.1 完成
 
 - [D2.1.1 LinkType/TShark/PCAPNG 验收与 D2.2 接续纪要](conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md)：PR #57、精确 HEAD/Actions、8 captures/70 fields/0 mismatches、TCP 100 MiB 资源基准和 D2.2 fragment facts 验收边界。
+
+
+## 2026-12-11 D2.2 实现与精确 HEAD 验收
+
+- [D2.2 IPv4/IPv6 分片事实首切片与接续纪要](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：记录资源限额、IPv6 Fragment Header 边界、乱序/缺片测试、旧 PR #61 精确 HEAD CI 通过结果以及 clean-base 重跑要求。
+- 当前继续分支：`feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11`；它从最新 main 创建，旧 PR #61 因落后主线 9 个提交而不可合并，不将旧分支状态直接覆盖回 main。
