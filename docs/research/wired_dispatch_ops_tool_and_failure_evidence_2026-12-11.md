@@ -23,7 +23,7 @@
 | VoIPmonitor Sniffer troubleshooting | 页面于 2026-12-10 前后抓取，2026-12-11 复核 | 指出 SIP 可见但 RTP 仅单方向时，应检查 SPAN 是否镜像 ingress 与 egress；RTP 无法关联呼叫时，还应考虑 SIP/RTP 位于不同接口或 VLAN、NAT 映射、媒体端口被设备改写 | Capture Profile 必须记录 sensor/interface/VLAN/方向；先评估双向覆盖，再给 SIP/RTP 根因；SDP tuple 与 observed RTP tuple 并列展示 |
 | HOMER 11 官方文档 | 文档于 2026-12-11 可访问；HOMER 11.x 文档 | HOMER 定位为 HEP ingest、DuckLake 存储、Node 查询服务、Coordinator REST API；SIP call、registration、default 消息分表；响应按 CSeq method 路由；另有 RTP/RTCP 数据表 | HOMER 是 HEP ingest/query 对标，不是直接 raw PCAP parser；NetParse 的 SIP transaction / REGISTER binding / media objects 必须分型 |
 | Wireshark 官方 Display Filter Reference | IEEE 802.1ad 条目列出 S-VID/C-VID/PCP/DEI 等字段；官方索引覆盖至 5.0.0 | ieee8021ad.svid、ieee8021ad.cvid、ieee8021ad.priority、ieee8021ad.dei 与一般 802.1Q vlan.* 不能粗暴当作同一字段数组 | QinQ oracle 按外层 TPID 选择 802.1ad 字段；对 PCP/DEI 重复字段按标签次序比较；bit mask 与原始 TCI 承载宽度分开 |
-| SIPp 官方 GitHub Releases | 当前 Releases 页面显示 v3.7.9 为 Latest | 项目定位为 SIP 场景/负载发生器；发布记录显示小版本会修复解析、认证和构建等问题 | 测试场景应固定 SIPp tag/commit/hash；不要把 SIPp 当解码器或生产信令代理；用它覆盖 REGISTER challenge、100/180/183、PRACK、fork、ACK、CANCEL、re-INVITE、BYE 等序列 |
+| SIPp 官方 GitHub Releases | v3.8.0 官方 release 标记为 Latest，发布日期 2026-10-13 | 项目定位为 SIP 场景/负载发生器；v3.8.0 包含多 Dialog/transaction 场景、SIP over WebSocket、RTP 统计与媒体相关能力，并修复 TCP/TLS/SCTP/UDP/RTP 等问题 | 测试场景应固定 SIPp tag/commit/hash；不要把 SIPp 当解码器或生产信令代理；用它覆盖 REGISTER challenge、100/180/183、PRACK、fork、ACK、CANCEL、re-INVITE、BYE 等序列 |
 | Wireshark User’s Guide – Telephony | 官方使用指南持续维护 | 提供 VoIP Calls、RTP Streams、RTP Stream Analysis 等不同视图 | 借鉴主列表、呼叫梯形图、媒体统计三种互补视图；普通视图默认简化，字段/原始字节作为按需下钻 |
 | Asterisk issue #1847 | 2026-03-31 的公开 issue | RTP bind 地址与 NAT 组合可能造成媒体方向问题 | SDP 声明地址和实际媒体 tuple 需对照；没有 NAT/SBC translation 证据时只能列候选，不归因 |
 | Asterisk issue #1940 | 2026-05-20 提交，后续 2026-10 仍有讨论 | 多个 SDP m-line 情况下，若只监视单一媒体段，可能错误判断 RTP timeout | 每个 m-line/MID 独立维护 endpoint、协议、方向、PT/codec、活动窗口和流量 |
@@ -96,7 +96,7 @@
 
 ### 7.2 SIPp：修正官方版本快照
 
-通过 SIPp 官方 GitHub Releases API 复核，当前 release 标记为 **v3.8.0**，发布日期为 2026-10-13。此前本报告表格中“v3.7.9 为 Latest”的记录已过时，改用官方 release/tag 作为场景生成器版本基线。每次 CI/发布仍应固定 tag、commit 和构建 hash；升级后回放 REGISTER challenge、180/183、100rel/PRACK、fork、delayed offer、re-INVITE、CANCEL/BYE 等场景。
+通过 SIPp 官方 v3.8.0 release 页面及 GitHub Releases API 交叉复核，v3.8.0 页面标记为 **Latest**，发布日期为 2026-10-13；原先表格中的 v3.7.9 Latest 是缓存/旧快照，现已直接改正。v3.8.0 增加多 Dialog/transaction 场景及多项媒体测试能力，适合作为可重复场景发生器版本基线。每次 CI/发布仍应固定 tag、commit 和构建 hash；升级后回放 REGISTER challenge、180/183、100rel/PRACK、fork、delayed offer、re-INVITE、CANCEL/BYE 等场景。
 
 ### 7.3 Asterisk 公开问题对产品边界的补充
 
@@ -107,7 +107,7 @@
 
 ### 7.4 VoIPmonitor 与 HOMER 的使用边界
 
-VoIPmonitor 的排障资料提示：逻辑 bond/bridge 与物理接口的选择、SPAN ingress/egress 是否完整、网卡 offload、抓包顺序和镜像重排会影响媒体统计与故障判断。因此诊断顺序必须先做 capture quality，再判 SIP/RTP；不能先将 capture gap 认定成网络丢包。
+VoIPmonitor 的排障资料提示：逻辑 bond/bridge 与物理接口的选择、SPAN ingress/egress 是否完整、VLAN、snaplen、sensor ID、网卡 offload、接口 drops、内部 packet buffer 饱和和抓包顺序/镜像重排会影响媒体统计与故障判断。例如 SIP 包在 capture/PCAP 视图可见，但 sensor ID 缺失时可能无法进入 CDR/Call Flow；RTP 单向可见也可能是 SPAN 只镜像一个方向。因此诊断顺序必须先做 capture quality 和 sensor/ingest integrity，再判 SIP/RTP；不能先将 capture gap 认定成网络丢包。
 
 HOMER 11 的 HEP ingest/query 已有独立 synthetic runtime 对照。HOMER 作为 HEP 接入、存储和多观察点查询参考，不是 NetParse 的 raw-PCAP frame/offset decoder；RTP 包级 sequence/SSRC 统计仍由原始 PCAP 解析链路负责。
 

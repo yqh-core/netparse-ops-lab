@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前唯一代码工作包为 **DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）**；D2.1.1 已合并并通过精确 HEAD Parser CI 与 Project Integrity。D2.1.1 结果为 8 份 synthetic PCAP/PCAPNG、70 个 TShark 5.0.0 字段值/偏移比较、0 mismatch。D1-B 工具对照已合入；D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前唯一代码工作包为 **DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）**；D2.1.1 已合并并通过精确 HEAD Parser CI 与 Project Integrity。D2.1.1 结果为 8 份 synthetic PCAP/PCAPNG、70 个 TShark 5.0.0 字段值/偏移比较、0 mismatch。D1-B 工具对照已合入；D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，当前可执行细化计划见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)。
 
 ## 新接手者建议阅读顺序
 
@@ -33,7 +33,12 @@
 2. 实施 D2.2：IPv4/IPv6 fragment facts；先不实现 IP fragment reassembly。
 3. 每条 fragment Finding 显示采集完整度、证据帧、置信度和 1–3 项 next checks；禁止将单点缺片直接归因于网络丢包。
 
-新会话建议依次读取 [统一架构 docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[总控台 docs/11](11_长期研发总控台.md)、[D2 路线 docs/43](43_D2抓包链路与承载层扩展计划.md)、[研究证据](research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md) 与 [最新接续纪要](conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md)。
+新会话建议依次读取 [架构复核与执行基线 docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)、[统一架构 docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[总控台 docs/11](11_长期研发总控台.md)、[D2 路线 docs/43](43_D2抓包链路与承载层扩展计划.md)、[研究证据](research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md) 与 [最新接续纪要](conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md)。
+
+## 2026-12-11 架构复核与执行计划
+
+- [有线调度通信运维架构复核与协议工作包执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：归纳现有实现边界、注册到挂断的端到端协议流程、常见故障/风险/知识规则标准、成熟工具分工，以及 D2.2 后续验收路线。
+- [架构复核与市场调研接续纪要](conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md)：记录本次源码/工具核验、D2.2 唯一下一项工作和会话同步状态。
 
 ## 目录职责
 
