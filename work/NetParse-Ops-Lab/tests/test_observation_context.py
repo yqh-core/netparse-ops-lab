@@ -40,6 +40,8 @@ def test_clock_offset_convention_and_normalization_require_complete_evidence():
         clock_id="sensor-clock",
         source="ptp",
         reference_clock_id="reference-clock",
+        time_scale="UTC",
+        reference_time_scale="UTC",
         offset_seconds=2.0,
         uncertainty_seconds=0.001,
         sync_method="ptp-monitor-snapshot",
@@ -153,9 +155,13 @@ def test_clock_does_not_normalize_non_finite_packet_timestamp():
     clock = ClockEvidence(
         clock_id="sensor-clock",
         reference_clock_id="reference-clock",
+        time_scale="UTC",
+        reference_time_scale="UTC",
         offset_seconds=1.0,
         uncertainty_seconds=0.01,
         sync_method="ptp-monitor",
+        valid_from="2026-12-12T09:00:00Z",
+        valid_until="2026-12-12T11:00:00Z",
         evidence_refs=("evidence:ptp",),
         validity="verified",
     )
@@ -170,3 +176,63 @@ def test_correlation_rejects_non_finite_uncertainty():
             method="sip-transaction",
             uncertainty_seconds=float("inf"),
         )
+
+def test_clock_evidence_requires_a_bounded_validity_window_for_normalization():
+    clock = ClockEvidence(
+        clock_id="sensor-clock",
+        source="ptp",
+        reference_clock_id="reference-clock",
+        time_scale="UTC",
+        reference_time_scale="UTC",
+        offset_seconds=1.0,
+        uncertainty_seconds=0.001,
+        sync_method="ptp-monitor",
+        evidence_refs=("evidence:ptp-status",),
+        validity="verified",
+    )
+    assert not clock.is_usable("2026-12-12T10:00:00Z")
+    assert clock.to_reference_time(100.0, "2026-12-12T10:00:00Z") is None
+
+
+@pytest.mark.parametrize(("time_scale", "reference_time_scale"), [
+    ("UNKNOWN", "UNKNOWN"),
+    ("LOCAL", "LOCAL"),
+    ("PTP", "UTC"),
+    ("TAI", "UTC"),
+])
+def test_clock_evidence_rejects_unsupported_or_mismatched_time_scales(time_scale, reference_time_scale):
+    clock = ClockEvidence(
+        clock_id="sensor-clock",
+        source="ptp",
+        reference_clock_id="reference-clock",
+        time_scale=time_scale,
+        reference_time_scale=reference_time_scale,
+        offset_seconds=1.0,
+        uncertainty_seconds=0.001,
+        sync_method="ptp-monitor",
+        evidence_refs=("evidence:ptp-status",),
+        valid_from="2026-12-12T09:00:00Z",
+        valid_until="2026-12-12T11:00:00Z",
+        validity="verified",
+    )
+    assert not clock.is_usable("2026-12-12T10:00:00Z")
+    assert clock.to_reference_time(100.0, "2026-12-12T10:00:00Z") is None
+
+
+def test_clock_evidence_refuses_invalid_timestamp_input():
+    clock = ClockEvidence(
+        clock_id="sensor-clock",
+        source="ntp",
+        reference_clock_id="reference-clock",
+        time_scale="UTC",
+        reference_time_scale="UTC",
+        offset_seconds=1.0,
+        uncertainty_seconds=0.001,
+        sync_method="ntp-monitor",
+        evidence_refs=("evidence:ntp-status",),
+        valid_from="2026-12-12T09:00:00Z",
+        valid_until="2026-12-12T11:00:00Z",
+        validity="verified",
+    )
+    assert clock.to_reference_time("not-a-timestamp", "2026-12-12T10:00:00Z") is None
+
