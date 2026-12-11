@@ -212,14 +212,27 @@ def _resolve_field(
     else:
         vlan = re.fullmatch(r"VLAN \d+ (VID|PCP|DEI)", local_name)
         if vlan:
+            field_part = vlan.group(1)
             tag_type = None
+            outer_is_8021ad = (
+                frame_bytes is not None
+                and len(frame_bytes) >= 14
+                and int.from_bytes(frame_bytes[12:14], "big") == 0x88A8
+            )
             if frame_bytes is not None and byte_offset is not None and byte_offset >= 2:
                 tag_type = int.from_bytes(frame_bytes[byte_offset - 2:byte_offset], "big")
-            candidates = (
-                IEEE8021AD_FIELD_CANDIDATES[vlan.group(1)]
-                if tag_type == 0x88A8
-                else VLAN_FIELD_CANDIDATES[vlan.group(1)]
-            )
+            if outer_is_8021ad or tag_type == 0x88A8:
+                vlan_number = int(vlan.group(0).split()[1])
+                if field_part == "VID":
+                    candidates = (
+                        ("ieee8021ad.svid", "ieee8021ad.id")
+                        if vlan_number == 1
+                        else ("ieee8021ad.cvid",)
+                    )
+                else:
+                    candidates = IEEE8021AD_FIELD_CANDIDATES[field_part]
+            else:
+                candidates = VLAN_FIELD_CANDIDATES[field_part]
         else:
             candidates = FIELD_CANDIDATES.get(local_name, ())
     eligible = [
@@ -227,6 +240,20 @@ def _resolve_field(
         if name in available and (present_fields is None or name in present_fields)
     ]
     return eligible[0] if eligible else None
+
+
+def _field_occurrence(local_name: str, frame_bytes: bytes) -> int:
+    vlan = re.fullmatch(r"VLAN (\d+) (VID|PCP|DEI)", local_name)
+    if not vlan:
+        return 1
+    vlan_number = int(vlan.group(1))
+    is_8021ad_stack = (
+        len(frame_bytes) >= 14
+        and int.from_bytes(frame_bytes[12:14], "big") == 0x88A8
+    )
+    if is_8021ad_stack and vlan.group(2) == "VID":
+        return 1
+    return vlan_number
 
 
 def _local_field_value(field: Any, frame_bytes: bytes) -> Any:
@@ -291,10 +318,7 @@ def compare_capture(
                         "candidate_fields": FIELD_CANDIDATES.get(local_field.name, ()),
                     })
                 continue
-            occurrence = 1
-            vlan_match = re.fullmatch(r"VLAN (\d+) (VID|PCP|DEI)", local_field.name)
-            if vlan_match:
-                occurrence = int(vlan_match.group(1))
+            occurrence = _field_occurrence(local_field.name, capture_packet.data)
             tshark_items = remote_fields.get(resolved) or []
             remote_field = tshark_items[occurrence - 1] if len(tshark_items) >= occurrence else None
             if remote_field is None:
