@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from pathlib import Path
 from typing import Any
 
 
@@ -292,8 +291,8 @@ class CaptureObservationBuilder:
                 "capture_filter_expression": "redacted_from_report",
             },
             "quality_findings": findings,
-            "quality_status": "issues_observed" if findings else "no_quality_issue_observed",
-            "quality_scope_note": "No finding from a single capture proves end-to-end network loss or proves that an unseen packet was never sent.",
+            "quality_status": "issues_observed" if findings else "no_issue_observed_in_available_metadata",
+            "quality_scope_note": "This summary only evaluates evidence actually recorded in this file. Unrecorded counters, filters, direction flags or clock accuracy remain unknown, not zero. No finding from a single capture proves end-to-end network loss or proves that an unseen packet was never sent.",
         }
 
     def _quality_findings(
