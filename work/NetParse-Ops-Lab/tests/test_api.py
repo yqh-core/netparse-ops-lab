@@ -581,3 +581,62 @@ def test_server_report_store_enforces_ttl_and_per_analysis_storage_limit(monkeyp
             api_module.packet_report_store._entries[analysis_id].last_access=time.time()-10
         expired=client.get(f'/api/analysis/{analysis_id}/captures/0/packets')
         assert expired.status_code==404
+
+
+def test_single_capture_api_preserves_legacy_shape_and_accepts_explicit_context():
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    with TestClient(app) as client:
+        legacy=client.post('/api/analyze',files={'file':('legacy.pcap',data,'application/octet-stream')})
+        assert legacy.status_code==200, legacy.text
+        legacy_context=legacy.json()['capture_observation']['observation_context']
+        assert legacy_context == {
+            'capture_point':'Unspecified observation point',
+            'capture_point_source':'default_unknown',
+            'capture_role':'unknown',
+            'capture_role_source':'default_unknown',
+        }
+        assert 'capture_context' not in legacy_context
+
+        enriched=client.post('/api/analyze',
+            data={
+                'capture_point':'Client-side TAP',
+                'capture_role':'client',
+                'capture_context':'{"observation_id":"obs-1","sensor_id":"sensor-1","interface_scopes":["section:0/interface:0"],"clock":{"validity":"unknown"}}',
+            },
+            files={'file':('context.pcap',data,'application/octet-stream')})
+        assert enriched.status_code==200, enriched.text
+        observation=enriched.json()['capture_observation']
+        context=observation['observation_context']['capture_context']
+        assert context['capture_id']==observation['capture_id']
+        assert context['sensor_id']=='sensor-1'
+        assert context['observation_id']=='obs-1'
+        assert context['interface_scopes']==['section:0/interface:0']
+        assert context['clock']['validity']=='unknown'
+        assert context['clock']['offset_seconds'] is None
+
+        invalid=client.post('/api/analyze',
+            data={'capture_context':'["not-an-object"]'},
+            files={'file':('invalid-context.pcap',data,'application/octet-stream')})
+        assert invalid.status_code==400
+
+
+def test_batch_api_keeps_optional_context_bound_to_each_capture():
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    with TestClient(app) as client:
+        response=client.post('/api/analyze-batch',
+            data={
+                'capture_points':'["Client","SBC"]',
+                'capture_roles':'["client","sbc"]',
+                'capture_contexts':'[{"sensor_id":"sensor-client"},{"sensor_id":"sensor-sbc"}]',
+            },
+            files=[
+                ('files',('client.pcap',data,'application/octet-stream')),
+                ('files',('sbc.pcap',data,'application/octet-stream')),
+            ])
+        assert response.status_code==200, response.text
+        captures=response.json()['captures']
+        assert len(captures)==2
+        contexts=[item['capture_observation']['observation_context']['capture_context'] for item in captures]
+        assert [item['sensor_id'] for item in contexts]==['sensor-client','sensor-sbc']
+        assert [item['capture_id'] for item in contexts]==[item['capture_observation']['capture_id'] for item in captures]
+        assert all(item['clock']['validity']=='unknown' for item in contexts)
