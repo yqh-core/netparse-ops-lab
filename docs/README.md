@@ -19,21 +19,21 @@
 
 ## 当前执行顺序（2026-12-11）
 
-**唯一当前实施工作包：DISPATCH-IMS-D2.1.1。** main HEAD：`e5a65e371d299f7bec2de2662d90bb3eb9eef997`。
+**唯一当前代码工作包：DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）。** main merge commit：`3324bea4272c7b3faa24f0c2398aeb1b53cbe995`。PR #57 exact HEAD `339f3a5636f4d0d6f88eaa8088ba947ebcce8d4f` 已合并。
 
-- PR #53 已合并；Parser CI run `48600353724`、Project Integrity run `48600353661` 均 SUCCESS。
-- D2.1 首切片完成：SLL v1 metadata/诊断，VLAN/QinQ 与 SLL/SLL2 regression。
-- D2.1.1 待办：TShark 5.0.0 专用 LinkType/VLAN/SLL/SLL2 selected-field/byte-offset oracle、Raw IP 和 PCAPNG multi-interface regression。
-- D1-B sngrep/VoIPmonitor/HOMER synthetic runtime 对照已合入；HOMER 为 HEP ingest/query，不是 raw PCAP parser。
-- D1-A 授权现场 PCAP parity 继续 BLOCKED；D1-C production decoder 继续 NOT_SELECTED。
-- Knowledge v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
+- D2.1.1 已完成：8 deterministic PCAP/PCAPNG captures、70 TShark 5.0.0 selected-field/value/offset comparisons、0 mismatch。
+- PR Parser CI `48711257966` 与 Project Integrity `48711257923` 均 SUCCESS；包含 Python 3.10–3.13、IMS/D1-B oracle、100 MiB TCP analysis/paging、same-runner A/B、adversarial/high-cardinality interval gates。
+- PR #56 architecture、PR #58 public evidence research 均已合并；研究文档明确区分公开案例和故障频率证据。
+- D1-A authorized field-PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED。
+- KB v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
+- post-merge Parser CI `48712082632`：Python 3.10–3.13 与 TShark 5.0.0 oracle SUCCESS；TCP benchmark 在此状态快照时仍进行中。post-merge Project Integrity `48712082535` SUCCESS。
 
-执行顺序：
-1. 先完成 D2.1.1 deterministic corpus 和固定 TShark 字段/偏移对照，所有 exact-head gates 通过后合并。
-2. 再做 D2.2 IPv4/IPv6 fragment facts，不立即实现 IP fragment reassembly。
-3. D1-A 与 D1-C 作为独立验收轨持续记录，不把 synthetic 结果晋级成现场/生产结论。
+接续顺序：
+1. 先核对 post-merge CI `48712082632` 最终结果。
+2. 实施 D2.2：IPv4/IPv6 fragment facts；先不实现 IP fragment reassembly。
+3. 每条 fragment Finding 显示采集完整度、证据帧、置信度和 1–3 项 next checks；禁止将单点缺片直接归因于网络丢包。
 
-新会话建议先读 [统一架构 docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[总控台 docs/11](11_长期研发总控台.md)、[D2 路线 docs/43](43_D2抓包链路与承载层扩展计划.md) 和 [最新交接纪要](conversations/2026-12-11_有线调度通信运维全局架构复核与D2.1.1接续纪要.md)。
+新会话建议依次读取 [统一架构 docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[总控台 docs/11](11_长期研发总控台.md)、[D2 路线 docs/43](43_D2抓包链路与承载层扩展计划.md)、[研究证据](research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md) 与 [最新接续纪要](conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md)。
 
 ## 目录职责
 
@@ -199,3 +199,8 @@
 ## 2026-12-11 公开工具与故障证据增量
 
 - [有线调度通信运维：开源工具与真实排障证据复核](research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md)：整理 VoIPmonitor 采集质量排障、HOMER 11 HEP/SIP 数据分型、Wireshark 802.1ad 字段、SIPp 场景生成及 Asterisk RTP/NAT/m-line/socket 故障案例，明确公开样本不是故障频率统计。
+
+
+## 2026-12-11 D2.1.1 完成
+
+- [D2.1.1 LinkType/TShark/PCAPNG 验收与 D2.2 接续纪要](conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md)：PR #57、精确 HEAD/Actions、8 captures/70 fields/0 mismatches、TCP 100 MiB 资源基准和 D2.2 fragment facts 验收边界。
