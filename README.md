@@ -19,7 +19,7 @@
 
 - **D2.4 安全模型：** PR [#77](https://github.com/yqh-core/netparse-ops-lab/pull/77) 合并；CaptureContext/ClockEvidence/CorrelationEdge 合同、时钟证据边界和 NOT_COMPARABLE 语义已进入 main。
 - **D2.4.1 可选元数据接线：** PR #79 exact-head `8b1cee9874f6c065a4cb752412caf553277a7ab2`；Parser CI `48836444172`、Project Integrity `48836444190` SUCCESS。Python 3.10–3.13 每版 413 passed / 2 skipped；TShark 5.0.0 0 mismatch；TCP 10/100 MiB、分页/导出、same-run A/B、adversarial/high-cardinality 全通过。
-- **主线复验：** Parser CI `48838075360` 的 Python 四版本、TShark oracle 已 SUCCESS；Project Integrity `48838075308` SUCCESS。TCP push benchmark 的 10 MiB、inline/on-demand、100 MiB analysis、paging/export 已 SUCCESS；adversarial/high-cardinality 尾项在最近回读时仍运行。PR-only A/B 已在 PR exact head 通过，push run 按工作流预期跳过。
+- **主线复验：** Parser CI `48838075360` 与 Project Integrity `48838075308` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、10 MiB modes、100 MiB analysis、paging/export、adversarial/high-cardinality 均通过。PR-only same-run A/B 已在 PR exact head `48836444172` 通过，push run 按工作流预期跳过。
 - **已接入：** CaptureContext / ClockEvidence 仅在显式提供时进入 CaptureObservation/API/report；capture ID 绑定实际文件 SHA；legacy 响应不增加默认 null/空字段；batch 元数据逐文件隔离。
 - **下一唯一代码工作包：D2.4.2 Independent Observation Timelines。** 各 capture/PCAPNG Section/interface 独立显示，保留原始时间与 frame refs；未经验证的 clock evidence 不做时间归一化/跨点延迟，不以 Call-ID/tuple/近似时间强关联。
 - **研究与部署门槛：** [2026-12-12 市场/工具研究](docs/research/dispatch_market_signal_refresh_2026-12-12.md)。HOMER 11.0.391 是现场/公开部署前安全升级验证门槛；旧 11.0.367 只是历史测试基线。TShark 继续 pin 5.0.0，待 5.0.1 正式发布并完成对照后再评估。
