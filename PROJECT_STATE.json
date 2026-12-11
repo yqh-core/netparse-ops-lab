@@ -439,9 +439,9 @@
   },
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.2 COMPLETE and merged; proceed to D2.3 CaptureObservation and capture-quality/coverage",
-    "current_work_package": "DISPATCH-IMS-D2.3",
-    "current_work_package_status": "READY_P0 — D2.2 merged and post-merge main Parser CI/Project Integrity green. D2.3 begins with capture observation provenance and quality/coverage, before further protocol parser expansion.",
-    "next_action": "Start DISPATCH-IMS-D2.3 CaptureObservation and capture-quality/coverage first slice. Audit current PCAP/PCAPNG reader/model and mature capture workflow evidence (TShark/Wireshark, VoIPmonitor, HOMER HEP). Freeze an observation contract for file hash, capture format, link type, interface ID/name, timestamp resolution/accuracy, snaplen, captured/original lengths, capture interval, packet counts, interface/RX-drop metadata when available, capture point/role/direction, VLAN and filter provenance. Separate observed facts from unavailable metadata; do not infer network loss from absent packets or a single capture. Build synthetic positive/negative fixtures for single-sided SPAN, missing direction, truncation/snaplen, missing interface/sensor metadata, timestamp anomalies and unsupported metadata; attach evidence completeness/confidence and 1–3 next checks. Keep D2.4 multi-sensor clock alignment separate; no protocol expansion until CaptureObservation boundaries are stable.",
+    "current_work_package": "DISPATCH-IMS-D2.3.1",
+    "current_work_package_status": "IMPLEMENTED_IN_DRAFT_PR_VALIDATION_IN_PROGRESS — exact-head Python/TShark/Project Integrity passed; TCP A/B/performance gate pending.",
+    "next_action": "Inspect the latest PR #71 Parser CI tcp-mode-benchmark job 149909867952, especially same-run 100 MiB base-vs-PR A/B and subsequent adversarial/high-cardinality steps. Fix any measured report/RSS/parity failure; do not relax acceptance thresholds. Only after every required exact-head gate passes, merge PR #71 and rerun main post-merge Parser CI/Project Integrity. Next work package is D2.3.2 Capture Quality first-screen.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -643,6 +643,15 @@
         ],
         "current_session_result": "Planning baseline and implementation acceptance scope defined in the 2026-12-11 session handoff. Code has not started.",
         "next_action": "Start DISPATCH-IMS-D2.3 CaptureObservation and capture-quality/coverage first slice. Audit current PCAP/PCAPNG reader/model and mature capture workflow evidence (TShark/Wireshark, VoIPmonitor, HOMER HEP). Freeze an observation contract for file hash, capture format, link type, interface ID/name, timestamp resolution/accuracy, snaplen, captured/original lengths, capture interval, packet counts, interface/RX-drop metadata when available, capture point/role/direction, VLAN and filter provenance. Separate observed facts from unavailable metadata; do not infer network loss from absent packets or a single capture. Build synthetic positive/negative fixtures for single-sided SPAN, missing direction, truncation/snaplen, missing interface/sensor metadata, timestamp anomalies and unsupported metadata; attach evidence completeness/confidence and 1–3 next checks. Keep D2.4 multi-sensor clock alignment separate; no protocol expansion until CaptureObservation boundaries are stable."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.3.1",
+        "title": "Propagate timestamp validity and isolate capture observation scopes across wired-dispatch protocols",
+        "status": "IMPLEMENTED_IN_DRAFT_PR_VALIDATION_IN_PROGRESS",
+        "priority": "P0",
+        "acceptance_reference": "docs/47_有线调度通信运维架构复核与协议工作包执行基线.md; docs/48_有线调度通信运维全局架构与协议执行计划.md; PR #71",
+        "current_session_result": "Timestamp validity, Section/interface scope isolation and compact serialization fix are committed in PR #71; Python 3.10–3.13, TShark 5.0.0 oracle and Project Integrity passed on code HEAD 06e245a; TCP benchmark/A-B gates pending.",
+        "next_action": "Inspect the latest PR #71 Parser CI tcp-mode-benchmark job 149909867952, especially same-run 100 MiB base-vs-PR A/B and subsequent adversarial/high-cardinality steps. Fix any measured report/RSS/parity failure; do not relax acceptance thresholds. Only after every required exact-head gate passes, merge PR #71 and rerun main post-merge Parser CI/Project Integrity. Next work package is D2.3.2 Capture Quality first-screen."
       }
     ],
     "milestone_status": {
@@ -663,8 +672,8 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
-    "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md",
-    "latest_sync_commit": "42d48c6234e2ebbed35ab699b2261ff6d96da1d8",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.3.1性能门禁修复与全局架构计划交接.md",
+    "latest_sync_commit": "5af93e8301b33bd50442f96642aed74203f2f830",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2370,31 +2379,21 @@
   ],
   "last_session": {
     "date": "2026-12-11",
-    "current_work_package": "DISPATCH-IMS-D2.3",
-    "main_base": "50f665dd705870192a9c89f7ecf0e3215f38d346",
-    "merge_commit": "42d48c6234e2ebbed35ab699b2261ff6d96da1d8",
-    "merged_pr": 62,
-    "merged_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/62",
-    "merged_pr_head": "9dce0548ba883bc25b9e88ef1fc2f88d47f1fc33",
-    "completed_work": "2026-12-11: DISPATCH-IMS-D2.2 was merged to main via clean-base PR #62 at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8. Exact PR HEAD 9dce0548ba883bc25b9e88ef1fc2f88d47f1fc33 passed Parser CI #48724461689 (Python 3.10–3.13, TShark 5.0.0 IMS/D1-B/LinkType/PCAPNG/IPv4-IPv6 fragment oracle, 10 MiB TCP modes, 100 MiB analysis/paging, TCP A/B and adversarial/high-cardinality interval tests) and Project Integrity #48724461499. PR same-run 100 MiB A/B: all core/report parity true; additive fragment metadata 1,057 B fully accounted; RSS improved 2.3357%; elapsed +0.8455% within 15%. Main post-merge Parser CI #48725862761 and Project Integrity #48725862763 both SUCCESS. Main TCP push job passed 10 MiB, inline/on-demand, 100 MiB analysis/paging and adversarial/high-cardinality interval steps; PR-only same-run A/B correctly skipped on push because it had passed on exact PR head. Old PR #61 and duplicate PR #63 closed without merge as superseded by #62.",
-    "exact_pr_parser_ci_run": 48724461689,
-    "exact_pr_project_integrity_run": 48724461499,
-    "main_post_merge_parser_ci_run": 48725862761,
-    "main_post_merge_project_integrity_run": 48725862763,
-    "main_post_merge_status": "SUCCESS",
-    "old_superseded_prs": [
-      61,
-      63
-    ],
-    "validation_status": "D2.2 synthetic/tool-oracle acceptance and main post-merge CI complete. Python 3.10–3.13; Wireshark/TShark 5.0.0 IMS/D1-B/LinkType/PCAPNG/fragment oracle; TCP 10 MiB and 100 MiB analysis/paging; same-run 100 MiB A/B; adversarial/high-cardinality interval tests; Project Integrity all passed. PR A/B: RSS -2.3357%, elapsed +0.8455% (<15%), 1,057 B additive fragment metadata fully accounted, all core parity true. Main push run skips PR-only A/B by design; this A/B passed on PR exact head.",
+    "current_work_package": "DISPATCH-IMS-D2.3.1",
+    "main_head": "2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5",
+    "branch": "feat/dispatch-ims-d2.3.1-timestamp-validity-2026-12-11",
+    "pr": 71,
+    "code_head": "06e245a582e75c1974f23223ddcc653e6e6cdc61",
+    "completed_work": "Added docs/48 global architecture/protocol workflow plan; corrected PR #71 compact packet/stream metadata serialization after the original 100 MiB A/B report-size/RSS regression; added regression tests; updated docs index, control tower, roadmap and dated conversation memo.",
+    "validation_status": "On code HEAD 06e245a: Python 3.10–3.13 PASS; Wireshark/TShark 5.0.0 oracle PASS; Project Integrity run 48763561083 SUCCESS; Parser CI run 48763560943 / TCP benchmark job 149909867952 still IN_PROGRESS. A/B performance fix is not yet accepted.",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.3.1性能门禁修复与全局架构计划交接.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Start DISPATCH-IMS-D2.3 CaptureObservation and capture-quality/coverage first slice. Audit current PCAP/PCAPNG reader/model and mature capture workflow evidence (TShark/Wireshark, VoIPmonitor, HOMER HEP). Freeze an observation contract for file hash, capture format, link type, interface ID/name, timestamp resolution/accuracy, snaplen, captured/original lengths, capture interval, packet counts, interface/RX-drop metadata when available, capture point/role/direction, VLAN and filter provenance. Separate observed facts from unavailable metadata; do not infer network loss from absent packets or a single capture. Build synthetic positive/negative fixtures for single-sided SPAN, missing direction, truncation/snaplen, missing interface/sensor metadata, timestamp anomalies and unsupported metadata; attach evidence completeness/confidence and 1–3 next checks. Keep D2.4 multi-sensor clock alignment separate; no protocol expansion until CaptureObservation boundaries are stable.",
-    "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md"
+    "next_action": "Inspect the latest PR #71 Parser CI tcp-mode-benchmark job 149909867952, especially same-run 100 MiB base-vs-PR A/B and subsequent adversarial/high-cardinality steps. Fix any measured report/RSS/parity failure; do not relax acceptance thresholds. Only after every required exact-head gate passes, merge PR #71 and rerun main post-merge Parser CI/Project Integrity. Next work package is D2.3.2 Capture Quality first-screen."
   },
   "current_execution": {
     "updated_at": "2026-12-11",
-    "baseline_main": "b1808f68ad7f635d7cfde761277d7ba5ec4bbd69",
-    "global_plan": "docs/46_有线调度通信运维全局需求收敛与下一阶段执行计划.md",
+    "baseline_main": "2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5",
+    "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "global_plan_pr": "PR #65 merged at d80b7d0c9b452dc53c36aa9279f2aa26ff058a38",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -2409,22 +2408,32 @@
       "main_post_merge_project_integrity_status": "SUCCESS",
       "main_post_merge_parser_ci_status": "IN_PROGRESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.3.1 timestamp validity propagation and safe degradation",
-    "next_action": "Propagate CapturePacket.timestamp_available through ParsedPacket and PacketSessionFact. Ensure TCP/SIP/SDP/RTP/RTCP time-derived metrics are not computed from SPB placeholder timestamp 0.0; preserve protocol facts and use explicit frame-order fallback only where safe. Add SPB-only and mixed EPB/SPB regression corpus. D2.3 first slice is merged but not fully closed until this gap is fixed and the capture-quality first-screen summary is delivered.",
+    "current_code_work_package": "DISPATCH-IMS-D2.3.1 timestamp validity propagation, observation-scope isolation and compact serialization",
+    "next_action": "Inspect the latest PR #71 Parser CI tcp-mode-benchmark job 149909867952, especially same-run 100 MiB base-vs-PR A/B and subsequent adversarial/high-cardinality steps. Fix any measured report/RSS/parity failure; do not relax acceptance thresholds. Only after every required exact-head gate passes, merge PR #71 and rerun main post-merge Parser CI/Project Integrity. Next work package is D2.3.2 Capture Quality first-screen.",
     "known_quality_gaps": [
       {
-        "id": "D2.3.1-SPB-TIMESTAMP",
+        "id": "D2.3.1-PERFORMANCE-ACCEPTANCE",
         "severity": "P0",
-        "status": "OPEN",
-        "description": "PCAPNG SPB has no timestamp. CapturePacket records timestamp_available=false, but decoder does not propagate the flag to ParsedPacket/PacketSessionFact. TCP session and SIP/SDP/RTP analyses still consume packet.timestamp, whose SPB placeholder is 0.0; may distort ordering and create false temporal metrics.",
-        "evidence": "work/NetParse-Ops-Lab/netparse/pcap.py; netparse/decoder.py; netparse/models.py; netparse/sessions.py; netparse/communications.py",
-        "source": "IETF pcapng draft-06 dated 2026-09, Section 4.4"
+        "status": "IMPLEMENTED_AWAITING_EXACT_HEAD_GATES",
+        "description": "Timestamp-validity and observation-scope code is implemented in Draft PR #71; original same-run A/B found report-size and RSS regressions. Sparse default serialization is committed; exact-head benchmark/A-B/adversarial acceptance remains open."
       },
       {
         "id": "D2.3.2-CAPTURE-QUALITY-UI",
         "severity": "P1",
         "status": "OPEN",
-        "description": "CaptureObservation is available in API/report, but the compact first-screen capture-quality/coverage summary and drill-down presentation remain to be implemented."
+        "description": "CaptureObservation exists in API/report; operator-friendly first-screen capture quality and expert metadata drill-down remain to implement."
+      },
+      {
+        "id": "D1-A-FIELD-PCAP-PARITY",
+        "severity": "P0",
+        "status": "BLOCKED",
+        "description": "Authorized sanitized wired-dispatch field PCAP is not available in this working context; synthetic/tool-oracle success is not field parity."
+      },
+      {
+        "id": "D1-C-PRODUCTION-DECODER",
+        "severity": "P1",
+        "status": "NOT_SELECTED",
+        "description": "No production decoder/runtime selected before license, packaging, deployment, privacy, cancellation and performance gates."
       }
     ],
     "architecture_decisions": [
@@ -2433,7 +2442,8 @@
       "Keep UDP datagram, TCP byte stream and SCTP association/message semantics separate.",
       "Keep SIP transaction, Dialog/fork, SDP revision/m-line, RTP media leg and RTCP report as distinct objects.",
       "Separate Severity, Confidence and Capture completeness; label OBSERVED/DERIVED/HYPOTHESIS.",
-      "Never use timestamp=0.0 as a valid time when timestamp_available=false.",
+      "Never use timestamp=0.0 as valid wall time when timestamp_available=false.",
+      "Do not correlate across PCAPNG Section/interface or sensors absent trustworthy observation/time context.",
       "Keep production decoder NOT_SELECTED until parity, license, privacy, deployment and resource gates pass."
     ],
     "knowledge_base_evidence": {
@@ -2443,6 +2453,71 @@
       "field_confirmed": 0,
       "production_verified": 0,
       "active_validation": "synthetic_regression_only"
+    },
+    "d2_3_1": {
+      "status": "IMPLEMENTED_IN_DRAFT_PR_VALIDATION_IN_PROGRESS",
+      "branch": "feat/dispatch-ims-d2.3.1-timestamp-validity-2026-12-11",
+      "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/71",
+      "last_code_change_head": "06e245a582e75c1974f23223ddcc653e6e6cdc61",
+      "latest_architecture_doc": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
+      "validation": {
+        "parser_ci_pr_run": 48763560943,
+        "parser_ci_status": "IN_PROGRESS — Python 3.10/3.11/3.12/3.13 all PASS; TCP benchmark still running",
+        "project_integrity_pr_run": 48763561083,
+        "project_integrity_status": "SUCCESS",
+        "tshark_5_0_0_oracle": "PASS — IMS/D1-B/LinkType/IPv4/IPv6 fragment corpus",
+        "tcp_benchmark_job": 149909867952,
+        "tcp_benchmark_status": "IN_PROGRESS",
+        "tcp_steps": {
+          "10MiB_full_vs_diagnostics": "PASS",
+          "inline_vs_on_demand_details": "PENDING",
+          "100MiB_on_demand": "PENDING",
+          "100MiB_server_paging_and_export": "PENDING",
+          "same_run_base_vs_pr_AB": "PENDING",
+          "adversarial_interval": "PENDING",
+          "high_cardinality_reverse_shuffled": "PENDING"
+        },
+        "push_event_note": "Push-event Parser CI is not the required acceptance path for PR-only same-run A/B; a skipped A/B on push is not a pass."
+      },
+      "previous_failed_ab": {
+        "code_head": "de4a75ad76740c96dccec9db0cf90b4dc37d214c",
+        "input_sha256": "f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0",
+        "baseline_report_bytes": 98013406,
+        "pr_report_bytes": 103991631,
+        "report_bytes_delta": 5978225,
+        "accounted_additive_bytes": 2261957,
+        "unexplained_bytes": 3716268,
+        "baseline_peak_rss_bytes": 838991872,
+        "pr_peak_rss_bytes": 858411008,
+        "peak_rss_delta_bytes": 19419136,
+        "peak_rss_delta_pct": 2.3146,
+        "elapsed_delta_pct": 0.9737,
+        "status": "FAILED — fixed default metadata duplication in later code HEAD; recheck same-run A/B."
+      },
+      "performance_fix": {
+        "code_commits": [
+          "a801174664b8738105d60bacce5d5c01945fcedb",
+          "525b844c4abb66fe251422b661a02736fb916d82",
+          "f40c6184d017b571b90ebdccd567d41c9565f0bb",
+          "06e245a582e75c1974f23223ddcc653e6e6cdc61"
+        ],
+        "changes": [
+          "Omit timestamp_available=true from compact packet summaries; timestamp=null and timestamp_available=false remain explicit when missing.",
+          "Omit default Section 0 from packet summary and ParsedPacket.to_dict; preserve non-zero and unknown-null section values.",
+          "Omit timestamp_available=true from serialized TCP stream segment rows; preserve explicit false.",
+          "Add regression coverage for default omission and preservation of missing timestamps/non-zero Section."
+        ],
+        "status": "COMMITTED_ON_FEATURE_BRANCH; A/B VALIDATION PENDING"
+      },
+      "scope_isolation": {
+        "status": "IMPLEMENTED_IN_PR71",
+        "guarantees": [
+          "TCP flow generation and resource keys are scoped by capture, PCAPNG section and interface.",
+          "SIP/SDP/RTP/RTCP protocol correlation is partitioned by observation scope.",
+          "IP fragment grouping includes Section/interface and does not time-window correlate when timestamps are missing.",
+          "Same tuple/fragment ID across different scopes does not merge."
+        ]
+      }
     }
   }
 }
