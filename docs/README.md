@@ -209,3 +209,9 @@
 ## 2026-12-11 D2.1.1 完成
 
 - [D2.1.1 LinkType/TShark/PCAPNG 验收与 D2.2 接续纪要](conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md)：PR #57、精确 HEAD/Actions、8 captures/70 fields/0 mismatches、TCP 100 MiB 资源基准和 D2.2 fragment facts 验收边界。
+
+
+## 2026-12-11 D2.2 clean-base 实施与验收
+
+- [D2.2 IPv4/IPv6 分片事实与 clean-base 重建纪要](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：记录旧 PR #61 分支与 main 的 9-commit divergence、clean-main 重建、功能/测试移植清单和新分支验收门禁。
+- [D2.2 clean-base 实施与执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：记录代码边界、资源限额、IPv6 payload/capture bounds 和 D2.3 后续路线。

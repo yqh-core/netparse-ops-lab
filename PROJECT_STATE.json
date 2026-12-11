@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; proceed to D2.2 IPv4/IPv6 fragment facts",
+    "current_milestone": "DISPATCH-IMS-D2 · D2.2 clean-base PR #62; protocol/test oracles and 100 MiB analyze/paging passed at initial HEAD; TCP A/B failed and hot-path/report-ledger fixes committed; rerun pending",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "READY_P0 — requirements, architecture boundaries, deterministic corpus and exit gates detailed in docs/45; implementation has not yet started.",
-    "next_action": "Start DISPATCH-IMS-D2.2: add IPv4/IPv6 fragment header facts only (no IP fragment reassembly). First inspect decoder/capture models and existing D2.1.1 oracle fixtures; add deterministic first/middle/last, IPv6 Fragment Header/atomic, out-of-order, exact duplicate, conflicting/partial overlap, missing fragments, truncated/malformed, tuple collision, PCAPNG interface and sensor namespace tests. Preserve capture provenance and bounded grouping; do not feed incomplete fragment payloads to UDP/TCP/SCTP/SIP parsers. Compare selected TShark 5.0.0 frame/field/value/offset facts; keep D1-A field parity BLOCKED and D1-C production decoder NOT_SELECTED.",
+    "current_work_package_status": "PR #62 OPEN DRAFT, mergeable. Initial exact-head 65994a1b passed Python 3.10–3.13, TShark 5.0.0 IMS/D1-B/LinkType/fragment oracle, Project Integrity and 100 MiB analysis/paging. Same-run TCP A/B failed only report metadata accounting and RSS-improved gates: core parity passed, elapsed +0.3167%, RSS +0.9272%, report bytes +1,878,135 unaccounted. Fixes for sparse per-packet fragment metadata and explicit ip_fragment_analysis report byte accounting are committed on the branch; new exact-head CI pending. Do not merge or call D2.2 accepted until rerun passes.",
+    "next_action": "Re-run PR #62 exact-head Parser CI Python 3.10–3.13, TShark 5.0.0 strict oracles, Project Integrity, and TCP A/B after sparse hot-path fix and metadata byte ledger updates. Confirm report_components_except_additive_lifecycle_metadata=true, report_metadata_size_is_accounted_for=true, all core parity true, RSS improved and elapsed within 15%. If successful, complete adversarial/high-cardinality TCP interval tests, then mark PR ready and merge. Old PR #61 remains stale/merge-conflicted; close it only after #62 merge.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -621,12 +621,12 @@
       {
         "id": "DISPATCH-IMS-D2.2",
         "title": "IPv4/IPv6 fragment facts and bounded fragment-quality diagnostics (no reassembly)",
-        "status": "READY",
+        "status": "CLEAN_BASE_PR62_TCP_AB_FIXES_PENDING_REVALIDATION",
         "priority": "P0",
         "acceptance_reference": "docs/44_有线调度通信运维统一架构与协议诊断模型.md §7–§12; docs/43_D2抓包链路与承载层扩展计划.md; docs/conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md",
         "scope": "Decode IPv4 Identification, flags, fragment offset, total/header/payload lengths and IPv6 Fragment Header Identification, offset, M flag, next-header/payload metadata. Classify fragment roles and observed duplicate/overlap/gap/truncation facts within capture/sensor namespaces and bounded time/resource windows. Do not implement IP fragment reassembly and do not pass incomplete fragment payloads to upper-layer parsers.",
-        "current_session_result": "2026-12-11 architecture and requirements review completed; docs/45 defines the fragment facts-only contract, capture/transport boundaries, deterministic acceptance corpus and gates. Implementation remains pending; no IP reassembly.",
-        "next_action": "Inspect current IPv4/IPv6 decoders and capture models; create deterministic synthetic fragmented packets and TShark 5.0.0 selected-field oracle; implement one bounded facts-only slice with positive/negative/truncation/overlap/gap cases."
+        "current_session_result": "2026-12-11 latest PR #62 integration review: clean-base exact HEAD 65994a1b passed Python 3.10–3.13, TShark 5.0.0 IMS/D1-B/LinkType/IPv4-IPv6 fragment oracle, Project Integrity and 100 MiB on-demand analysis/paging. Same-run 100 MiB TCP session-facts A/B then failed: core packet/session/finding/stream parity passed; elapsed regression +0.3167% (within 15%); report bytes +1,878,135 unaccounted and RSS +0.9272% versus base. Root cause: D2.2 added per-packet IPv4 Identification/fragmented keys even for non-fragmented packets, and TCP A/B report profiler did not account for new ip_fragment_analysis top-level property. Fixes committed: decoder stores Identification/fragmented only under actual fragment metadata; compact rows no longer serialize per-frame ID; TCP report profiler and A/B script account for ip_fragment_analysis_property_json_bytes; tests ensure PacketSessionFact retains fragment facts and non-fragmented hot IP dict stays sparse. New HEAD has not yet run CI.",
+        "next_action": "Re-run PR #62 exact-head Parser CI Python 3.10–3.13, TShark 5.0.0 strict oracles, Project Integrity, and TCP A/B after sparse hot-path fix and metadata byte ledger updates. Confirm report_components_except_additive_lifecycle_metadata=true, report_metadata_size_is_accounted_for=true, all core parity true, RSS improved and elapsed within 15%. If successful, complete adversarial/high-cardinality TCP interval tests, then mark PR ready and merge. Old PR #61 remains stale/merge-conflicted; close it only after #62 merge."
       }
     ],
     "milestone_status": {
@@ -645,10 +645,10 @@
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
-      "DISPATCH-IMS-D2": "IN_PROGRESS — PR #49 D2 capture/link/transport roadmap merged at 105c95f. D2.1 clean-base implementation PR #53 open; exact-head Parser CI #618 and Project Integrity #796 running. Next: LinkType/VLAN/SLL/SLL2 regression; then Raw IP/PCAPNG multi-interface; then IPv4/IPv6 fragment facts. Reassembly and SCTP I-DATA remain gated."
+      "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 clean-base PR #62 exact initial head passed Python/5.0.0 oracle/Integrity/100MiB analyze+paging. Same-run TCP A/B exposed +0.9272% RSS and unaccounted 1.878MB report bytes though core facts parity/time gates pass. Hot-path sparse metadata/report ledger fixes are committed; rerun exact new HEAD before acceptance. No IP reassembly."
     },
-    "latest_session_memo": "docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md",
-    "latest_sync_commit": "85a3cbc61295e38a62ad3ef4fcb3c5ef66fb6e40",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md",
+    "latest_sync_commit": "b2ebaaa28630b54e2b40dd262bebb3b278f9a25c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -866,11 +866,11 @@
       ]
     },
     "latest_pr": {
-      "number": 30,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
-      "head": "968d8525cd980ff1ec6bfaf9143aabb9e981ae31",
-      "base": "main",
-      "status": "MERGED_TO_MAIN / POST_MERGE_CI_GREEN"
+      "number": 62,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/62",
+      "head": "b2ebaaa28630b54e2b40dd262bebb3b278f9a25c",
+      "base": "50f665dd705870192a9c89f7ecf0e3215f38d346",
+      "status": "OPEN_DRAFT_TCP_AB_FIXES_COMMITTED_EXACT_HEAD_VALIDATION_PENDING"
     },
     "tcp_packet_detail_2026_12_01": {
       "status": "MERGED",
@@ -2336,29 +2336,43 @@
       "id": "DISPATCH-IMS-D2.2",
       "title": "IPv4/IPv6 fragment facts and capture-quality findings",
       "priority": "P0",
-      "status": "READY_P0",
-      "detail": "Facts-only package, now execution-ready per docs/45: IPv4 ID/DF/MF/offset/IHL/total/payload length/protocol; IPv6 Fragment Header ID/offset/M/Next Header and atomic fragments; bounded correlation within capture/sensor namespace. Detect first/middle/last, exact duplicate, overlap candidate, gap/incomplete, truncation and malformed. Include ordered/out-of-order, collision, multi-interface and sensor tests with TShark 5.0.0 selected field/value/offset oracle. No IP fragment reassembly and no incomplete upper-layer parsing."
+      "status": "IN_PROGRESS — PR #62 clean-base; initial Python/oracle/Integrity/100MiB gates passed but TCP A/B exposed hot-path memory/report accounting regression; fixes committed, latest-head CI pending.",
+      "detail": "Initial clean-base HEAD 65994a1b: Python 3.10–3.13, TShark 5.0.0 strict IMS/D1-B/LinkType/fragment oracle, Project Integrity, 100 MiB analyze and paging passed. TCP A/B core packet/session/finding/stream parity true and elapsed +0.3167% within 15%; RSS was +0.9272% and report bytes +1,878,135 unaccounted. Fixes now keep Identification/fragmented keys only on actual fragment metadata, omit per-frame ID from compact rows, and explicitly account ip_fragment_analysis JSON bytes. New head b2ebaaa has not run CI. Re-run full matrix/TShark/Integrity/TCP A/B before merge."
     }
   ],
   "last_session": {
     "date": "2026-12-11",
-    "main_merge": "3324bea4272c7b3faa24f0c2398aeb1b53cbe995",
-    "sync_pr_number": 60,
-    "sync_branch": "docs/architecture-handoff-main-sync-2026-12-11",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "READY_P0",
-    "completed_work": "Reviewed current architecture, active SIP/SDP/RTP/RTCP/SCTP/Diameter modules, knowledge rule maturity, tests, and public tool/source evidence; added docs/45, updated research evidence, README, docs index, long-term control tower and this handoff. Corrected the SIPp release record to the official v3.8.0 release page and added sensor-id/snaplen/buffer capture-integrity evidence to the research note.",
-    "architecture_review_doc": "docs/45_有线调度通信运维架构复核与协议工作包执行基线.md",
-    "research_note": "docs/research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md",
-    "session_memo": "docs/conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md",
-    "product_code_changed": false,
-    "product_version_unchanged": true,
-    "main_parser_ci_run": 48712082632,
-    "main_project_integrity_run": 48712082535,
-    "current_docs_pr_checks": "Project Integrity run 48713835102 SUCCESS on prior exact head da70f65dd9edb1970f5cf064ed8dcdbf64bcc98c. This was the last observed successful head before the final state-sync commit; always query GitHub PR #60 and exact-head Actions for the current live result. No product code changed in this documentation-only session; prior Parser CI is not represented as a fresh run.",
+    "main_base": "50f665dd705870192a9c89f7ecf0e3215f38d346",
+    "old_pr": 61,
+    "old_pr_head": "5ca7ba43cab2c6c0173410555c883b6d7851e32c",
+    "old_pr_merge_status": "Superseded candidate; branch 9 commits behind main/32 ahead of merge-base; GitHub merge rejected due conflicts. Its passing CI applies only to that old head.",
+    "d2_2_branch": "feat/dispatch-ims-d2.2-clean-main-2026-12-11",
+    "d2_2_pr": 62,
+    "d2_2_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/62",
+    "d2_2_initial_validated_head": "65994a1b1bcc239f8c3dca5f6670aa42d39322a2",
+    "d2_2_latest_head": "b2ebaaa28630b54e2b40dd262bebb3b278f9a25c",
+    "initial_head_parser_ci": 48723165772,
+    "initial_head_project_integrity": 48723165743,
+    "initial_head_results": {
+      "python_matrix": "Python 3.10–3.13 SUCCESS",
+      "tshark_5_0_0": "IMS/D1-B/LinkType/PCAPNG/IPv4-IPv6 fragment strict oracle SUCCESS",
+      "project_integrity": "SUCCESS",
+      "on_demand_100_mib_analysis": "SUCCESS",
+      "on_demand_100_mib_paging": "SUCCESS",
+      "same_run_tcp_session_facts_ab": "FAILED — core packet/session/finding/stream parity true; elapsed +0.3167% within gate; RSS +0.9272%, report bytes +1,878,135 unexplained"
+    },
+    "completed_work": "2026-12-11 latest PR #62 integration review: clean-base exact HEAD 65994a1b passed Python 3.10–3.13, TShark 5.0.0 IMS/D1-B/LinkType/IPv4-IPv6 fragment oracle, Project Integrity and 100 MiB on-demand analysis/paging. Same-run 100 MiB TCP session-facts A/B then failed: core packet/session/finding/stream parity passed; elapsed regression +0.3167% (within 15%); report bytes +1,878,135 unaccounted and RSS +0.9272% versus base. Root cause: D2.2 added per-packet IPv4 Identification/fragmented keys even for non-fragmented packets, and TCP A/B report profiler did not account for new ip_fragment_analysis top-level property. Fixes committed: decoder stores Identification/fragmented only under actual fragment metadata; compact rows no longer serialize per-frame ID; TCP report profiler and A/B script account for ip_fragment_analysis_property_json_bytes; tests ensure PacketSessionFact retains fragment facts and non-fragmented hot IP dict stays sparse. New HEAD has not yet run CI.",
+    "latest_fix_commits": [
+      "3046721446cf8f6108e85945062bd77f316e283d",
+      "aaa7db49b24bdcbb91bbf7d08817b1ac752b6bfc",
+      "8e4d69e563a9bdc56137de03fe7d4d2a9f8f5ae9",
+      "5823e174b1eb92516b20d99ce0d2bd4f2a34648f",
+      "d9665e120f8ac98b7744b741667ee3c90fe5d38d"
+    ],
+    "validation_status": "Latest PR #62 HEAD b2ebaaa includes fixes but has not yet been checked by Actions. Old PR #61 and prior PR #62 HEAD results are not transferable to new head. Rerun full Parser CI, TShark and Project Integrity; A/B must demonstrate exact byte accounting, core parity, RSS improvement and elapsed <=15% regression.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Implement DISPATCH-IMS-D2.2 IPv4/IPv6 fragment facts only; no IP fragment reassembly, no incomplete upper-layer parsing, with deterministic TShark 5.0.0 oracle and capture-quality findings.",
-    "pr59_merge_commit": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
-    "research_correction": "Official SIPp v3.8.0 release page marked Latest (published 2026-10-13); stale 3.7.9 search-index snippet corrected. VoIPmonitor troubleshooting expanded with sensor id, snaplen, interface drops and packet-buffer saturation checks."
+    "next_action": "Re-run PR #62 exact-head Parser CI Python 3.10–3.13, TShark 5.0.0 strict oracles, Project Integrity, and TCP A/B after sparse hot-path fix and metadata byte ledger updates. Confirm report_components_except_additive_lifecycle_metadata=true, report_metadata_size_is_accounted_for=true, all core parity true, RSS improved and elapsed within 15%. If successful, complete adversarial/high-cardinality TCP interval tests, then mark PR ready and merge. Old PR #61 remains stale/merge-conflicted; close it only after #62 merge.",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md"
   }
 }

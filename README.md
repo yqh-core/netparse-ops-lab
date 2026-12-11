@@ -15,12 +15,12 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；D2.1.1 已合并，当前唯一代码工作包：DISPATCH-IMS-D2.2（READY_P0，IPv4/IPv6 fragment facts，不重组）。** main merge commit：`3324bea4272c7b3faa24f0c2398aeb1b53cbe995`（PR #57 head `339f3a5636f4d0d6f88eaa8088ba947ebcce8d4f`）。
+**产品基线：v0.3.1 本地 Preview；D2.1.1 已合并，当前唯一代码工作包：DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）。** 最新 main 基线：`50f665dd705870192a9c89f7ecf0e3215f38d346`（PR #60 合并后）。当前干净实现分支：`feat/dispatch-ims-d2.2-clean-main-2026-12-11`，由该 main 直接创建；旧 PR #61 因分支落后 main 9 个提交无法合并，保留为历史，新的 clean-base PR 重新验收。
 
 - **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
 - **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
 - **验收：** PR Parser CI `48711257966`、PR Project Integrity `48711257923`、post-merge Parser CI `48712082632` 和 post-merge Project Integrity `48712082535` 均通过；Python 3.10–3.13、IMS/D1-B 对照、TShark 5.0.0、100 MiB TCP 分析/分页、PR 同轮 A/B、对抗性/高基数区间压力测试均通过。
-- **下一步 D2.2：** 只解析 IPv4/IPv6 fragment facts（ID、offset、MF/M、长度、重复、重叠候选、缺片、截断）；不做 IP fragment reassembly，不将不完整 payload 送入上层 parser。
+- **D2.2 实现：** 已加入 IPv4/IPv6 fragment facts、受限分组、重复/重叠/缺口/截断/资源限额证据、IPv6 reserved/payload-boundary 检查和 TCP/UDP/SCTP 上层保护；新增乱序、缺首/末、tuple 隔离和窗口拆分测试。该 clean-base 分支将重新运行 Python 3.10–3.13、TShark 5.0.0 strict oracle 与 Project Integrity。不得做 IP fragment reassembly，不将不完整 payload 送入上层 parser。
 - **研究资产：** [有线调度开源工具与排障证据](docs/research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md)；公开个案不代表行业频率统计。
 - **并行阻塞：** D1-A 授权现场抓包 parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则全部 synthetic-only，field-confirmed=0、production-verified=0。
 - **隐私边界：** 不上传原始现场 PCAP、认证材料、SNMP community、音频或 subscriber identity。
@@ -216,6 +216,7 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 - [D1-B HOMER HEP 运行验收](docs/41_D1B_HOMER_HEP_ingest_query对照计划与验收.md) · [连接媒体与 HEP 状态](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)
 - [D2 抓包链路、分片与承载层计划](docs/43_D2抓包链路与承载层扩展计划.md)
 - [2026-12-11 社区/工具与运维证据研究](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) · [D2 成熟工具覆盖核验](docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md)
+- [D2.2 IPv4/IPv6 分片事实与 clean-base 重建纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)
 - [本会话架构复核与接续纪要](docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md)
 - [机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
 

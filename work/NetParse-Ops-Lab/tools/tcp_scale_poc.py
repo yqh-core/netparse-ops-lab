@@ -254,6 +254,10 @@ def profile_report_components(report: dict) -> dict:
         json_property_size_bytes("communication_analysis", report["communication_analysis"])
         if "communication_analysis" in report else 0
     )
+    ip_fragment_analysis_property_bytes = (
+        json_property_size_bytes("ip_fragment_analysis", report["ip_fragment_analysis"])
+        if "ip_fragment_analysis" in report else 0
+    )
 
     return {
         "packet_count": len(packets),
@@ -270,6 +274,7 @@ def profile_report_components(report: dict) -> dict:
         # the full capability/limitation objects as new data would double-count
         # bytes that already existed in the baseline.
         "communication_analysis_property_json_bytes": communication_analysis_property_bytes,
+        "ip_fragment_analysis_property_json_bytes": ip_fragment_analysis_property_bytes,
         "capabilities_json_bytes": json_size_bytes(report.get("capabilities", {})),
         "capture_limitations_json_bytes": json_size_bytes(report.get("capture_limitations", [])),
         "diagnostic_json_bytes": json_size_bytes(report.get("diagnostic_counts", {})),
