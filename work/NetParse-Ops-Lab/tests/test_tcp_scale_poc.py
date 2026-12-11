@@ -110,6 +110,11 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
         "sessions": [{"findings": []}],
         "diagnostic_counts": {"warning": 1},
         "protocol_counts": {"TCP": 1},
+        "ip_fragment_analysis": {
+            "status": "observed_fragment_facts_only",
+            "summary": {"fragmented_packets": 0, "fragment_groups": 0},
+            "groups": [],
+        },
     }
     profile = profile_report_components(report)
 
@@ -122,6 +127,7 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
     assert profile["payload_preview_bytes"] == 2
     assert profile["field_tree_json_bytes"] > 0
     assert profile["packet_metadata_without_fields_json_bytes"] > 0
+    assert profile["ip_fragment_analysis_property_json_bytes"] > 0
     assert 0 < profile["field_tree_share_of_report_ratio"] <= 1
 
 
