@@ -326,6 +326,7 @@ def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float,
         index=packet_index, timestamp=float(timestamp), captured_len=len(frame_data),
         original_len=original_len, link_type=link_type, data=frame_data,
         interface_id=interface_id, capture_warnings=list(capture_warnings or []),
+        timestamp_available=bool(timestamp_available),
     )
     preview_bytes = 4096 if tcp_mode == "full" else 256
     packet = decode_packet(source, frame_preview_bytes=preview_bytes)
