@@ -20,10 +20,11 @@
 - **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
 - **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
 - **验收：** PR Parser CI `48711257966`、PR Project Integrity `48711257923`、post-merge Parser CI `48712082632` 和 post-merge Project Integrity `48712082535` 均通过；Python 3.10–3.13、IMS/D1-B 对照、TShark 5.0.0、100 MiB TCP 分析/分页、PR 同轮 A/B、对抗性/高基数区间压力测试均通过。
-- **下一步 D2.2：** 只解析 IPv4/IPv6 fragment facts（ID、offset、MF/M、长度、重复、重叠候选、缺片、截断）；不做 IP fragment reassembly，不将不完整 payload 送入上层 parser。
+- **D2.2 已实现并完成旧分支精确 HEAD 合成验收：** PR #61 head `5ca7ba43cab2c6c0173410555c883b6d7851e32c` 的 Parser CI #48722372748、Project Integrity #48722372742 均成功；Python 3.10–3.13、IMS/D1-B、LinkType/PCAPNG、IPv4/IPv6 fragment TShark 5.0.0 strict oracle 全部通过。PR #61 因落后 main 9 个提交而 `mergeable=false`，正在将相同代码迁移到基于最新 main 的干净分支 `feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11`，该分支必须重新跑 CI 才能合并。
 - **研究资产：** [有线调度开源工具与排障证据](docs/research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md)；公开个案不代表行业频率统计。
 - **并行阻塞：** D1-A 授权现场抓包 parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则全部 synthetic-only，field-confirmed=0、production-verified=0。
 - **隐私边界：** 不上传原始现场 PCAP、认证材料、SNMP community、音频或 subscriber identity。
+- **现场/生产边界：** 上述 D2.2 结果为合成回归与工具对照，不是授权现场 PCAP parity；D1-A 仍 BLOCKED，D1-C 生产 decoder 仍 NOT_SELECTED。
 
 ## 有线调度端到端执行入口
 
