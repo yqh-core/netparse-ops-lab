@@ -215,3 +215,10 @@
 
 - [D2.2 IPv4/IPv6 分片事实与 clean-base 重建纪要](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：记录旧 PR #61 分支与 main 的 9-commit divergence、clean-main 重建、功能/测试移植清单和新分支验收门禁。
 - [D2.2 clean-base 实施与执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：记录代码边界、资源限额、IPv6 payload/capture bounds 和 D2.3 后续路线。
+
+
+## 2026-12-11 D2.2 完成 / D2.3 接续
+
+- D2.2 PR #62 已合并到 main：`42d48c6234e2ebbed35ab699b2261ff6d96da1d8`；post-merge Parser CI #48725862761 与 Project Integrity #48725862763 SUCCESS。
+- [D2.2 分片事实与最终验收纪要](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：精确 HEAD、TShark 5.0.0、100 MiB TCP A/B、资源保护与合并后的能力边界。
+- 下一工作包：DISPATCH-IMS-D2.3 CaptureObservation、采集质量与协议覆盖度；详细数据合同和验收顺序见 [docs/45 §17](45_有线调度通信运维架构复核与协议工作包执行基线.md)。
