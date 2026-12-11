@@ -301,10 +301,14 @@ def _decode_ipv4(data: bytes, off: int, out: ParsedPacket):
     out.ip={
         "version":4,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,
         "header_length":hlen,"total_length":totlen,"ttl":ttl,"protocol":proto,
-        "identification":ident,"df":df,"mf":mf,"fragment_offset":fragoff*8,
-        "fragmented":fragmented,"complete":complete,
+        "df":df,"mf":mf,"fragment_offset":fragoff*8,"complete":complete,
     }
+    # The Identification field remains in the IPv4 field tree for every packet.
+    # Keep the compact session/on-demand IP summary sparse: retain a top-level
+    # ID and fragmentation marker only when this datagram is actually fragmented.
     if fragment is not None:
+        out.ip["identification"]=ident
+        out.ip["fragmented"]=True
         out.ip["fragment"]=fragment
     _dispatch_l4(proto,payload,l4start,out,complete,fragoff*8,fragmented=fragmented)
 
