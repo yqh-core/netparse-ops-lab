@@ -383,10 +383,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; D2.2 implementation PR #61 open; final-head Parser CI/TShark validation pending",
+    "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; D2.2 draft PR #61 has implementation and review fixes; exact-head CI pending",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "IMPLEMENTED_ON_FEATURE_BRANCH — PR #61 remains draft. Corrected code is on branch; prior cc6b10f checks showed the issues now corrected, but the current PR head has no Actions run/check records yet. GitHub browser sign-in is required to manually dispatch the repository's Parser CI workflow on this branch. Do not merge until final-head Python 3.10–3.13, TShark 5.0.0 and Project Integrity pass.",
-    "next_action": "After GitHub is connected, manually run .github/workflows/ci.yml using workflow_dispatch on feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11. Inspect Python 3.10–3.13 parser-tests, fixed TShark 5.0.0 oracle (including fragment corpus), and Project Integrity. Fix any failures and rerun. Only after all final-head gates pass, add remaining out-of-order/missing-first/tuple+sensor namespace/reserved-field/resource-cap tests and decide whether to exit draft. No IP reassembly.",
+    "current_work_package_status": "IMPLEMENTED_WITH_REVIEW_FIXES_ON_FEATURE_BRANCH; PR #61 DRAFT; latest HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6; no Parser CI, TShark strict oracle or Project Integrity runs/checks exist for this head. Resource-cap omission accounting and IPv6 reserved-field diagnostics/tests were added but not run. Do not merge or mark accepted.",
+    "next_action": "In GitHub Actions UI, run .github/workflows/ci.yml workflow_dispatch on feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11. Verify Python 3.10–3.13, TShark 5.0.0 strict fragment oracle and Project Integrity at exact HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6. Keep PR #61 draft until green. Then add out-of-order arrival, missing first/last, same ID different tuple, capture/interface namespace, truncated IPv6 Fragment Header and adversarial high-cardinality cases. No IP reassembly.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -566,12 +566,12 @@
       {
         "id": "DISPATCH-IMS-D2.2",
         "title": "IPv4/IPv6 fragment facts and bounded fragment-quality diagnostics (no reassembly)",
-        "status": "IMPLEMENTED_PR_VALIDATION_PENDING",
+        "status": "IMPLEMENTED_WITH_REVIEW_FIXES_PR_VALIDATION_PENDING",
         "priority": "P0",
         "acceptance_reference": "docs/44_有线调度通信运维统一架构与协议诊断模型.md §7–§12; docs/43_D2抓包链路与承载层扩展计划.md; docs/conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md",
         "scope": "Decode IPv4 Identification, flags, fragment offset, total/header/payload lengths and IPv6 Fragment Header Identification, offset, M flag, next-header/payload metadata. Classify fragment roles and observed duplicate/overlap/gap/truncation facts within capture/sensor namespaces and bounded time/resource windows. Do not implement IP fragment reassembly and do not pass incomplete fragment payloads to upper-layer parsers.",
-        "current_session_result": "2026-12-11: PR #61 opened as draft on feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11. Commits: 71b78275 (facts-only module/service/session/test slice), f499873d (TShark 5.0.0 field resolver/corpus/CI), cc6b10fc (restore IPv4/IPv6 decoder changes after first Parser CI caught a stale-main overwrite). Current code adds IPv4 Identification/DF/MF/offset/payload capture facts; IPv6 Fragment Header ID/offset/M/Next Header/reserved/atomic facts; bounded per-capture/per-observation-point/per-PCAPNG-interface grouping; duplicate/overlap/gap/truncation/alignment diagnostics; no IP reassembly. Incomplete UDP fragments do not enter SIP/SDP/RTP/RTCP parsing; incomplete SCTP fragments do not enter SCTP/Diameter parsing; fragmented TCP packets are excluded from TCP stream/session analysis. Initial PR-head Parser CI on f499873 failed five new fragment tests on all Python versions because decoder.py had been fetched from main rather than the feature branch and its D2.2 changes were overwritten; corrected in cc6b10fc. Project State check on cc6b10fc succeeded; full Parser CI and TShark 5.0.0 oracle were still running at last check. Do not present as accepted or field-validated. Latest cc6b10f: Project State passed; Parser CI failed one IPv6 atomic SIP fixture because it contained literal double-escaped CRLF; TShark 5.0.0 oracle found five mismatches: offsets were emitted in bytes but Wireshark displays 8-byte units, and IPv6 M-flag extent differed from the 16-bit Fragment Offset/Flags field. Corrections are committed for another exact-head run; D2.2 remains unaccepted.",
-        "next_action": "Run latest-head Parser CI and strict TShark oracle after CRLF/offset-unit/M-field fixes; address all mismatches. Then add edge-case coverage and pass Project Integrity before removing draft."
+        "current_session_result": "2026-12-11 latest session: D2.2 remains draft PR #61, no merge. Audited decoder/service/session/fragment grouping and TShark oracle. Added explicit observed/analyzed/omitted counts, sample frame IDs and per-packet assessment for per-group (256) and global group (8192) limits; summary truncation/alignment counts now include fragments omitted from detailed group analysis. Added IPv6 Fragment Header reserved-octet/reserved-bits warning and regression plus TShark reserved-field resolver checks. Added budget-limit and truncated-omitted-fragment tests. Updated docs/45, docs/11, README and handoff. Latest HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6; exact-head Parser CI/TShark 5.0.0/Project Integrity have not run, so these code/tests remain unverified and D2.2 is not accepted.",
+        "next_action": "In GitHub Actions UI, run .github/workflows/ci.yml workflow_dispatch on feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11. Verify Python 3.10–3.13, TShark 5.0.0 strict fragment oracle and Project Integrity at exact HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6. Keep PR #61 draft until green. Then add out-of-order arrival, missing first/last, same ID different tuple, capture/interface namespace, truncated IPv6 Fragment Header and adversarial high-cardinality cases. No IP reassembly."
       }
     ],
     "milestone_status": {
@@ -590,10 +590,10 @@
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
-      "DISPATCH-IMS-D2": "D2.1.1 COMPLETE and merged (PR #57, 8 captures/70 selected-field comparisons/0 mismatches). D2.2 implementation exists on draft PR #61; validation pending on latest head. No IP fragment reassembly. D1-A field PCAP parity remains blocked; D1-C production decoder remains not selected."
+      "DISPATCH-IMS-D2": "D2.1.1 COMPLETE and merged. D2.2 code and review fixes on draft PR #61 HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6; exact-head Parser CI/TShark/Integrity pending. No IP fragment reassembly. D1-A field PCAP parity remains blocked; D1-C production decoder remains NOT_SELECTED."
     },
     "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md",
-    "latest_sync_commit": "8c5b2713b6e208af95849d292f53288e8bbf0133",
+    "latest_sync_commit": "0aaafa222f164fc980026f013d84645a9160bba5",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -811,11 +811,11 @@
       ]
     },
     "latest_pr": {
-      "number": 30,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
-      "head": "968d8525cd980ff1ec6bfaf9143aabb9e981ae31",
-      "base": "main",
-      "status": "MERGED_TO_MAIN / POST_MERGE_CI_GREEN"
+      "number": 61,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/61",
+      "head": "917139f6694a580a77dc4ed640d6b38c41345ef6",
+      "base": "50f665dd705870192a9c89f7ecf0e3215f38d346",
+      "status": "OPEN_DRAFT_VALIDATION_PENDING"
     },
     "tcp_packet_detail_2026_12_01": {
       "status": "MERGED",
@@ -1191,7 +1191,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-10: PR #41 merged at 657f899; main Project Integrity 48582135499 SUCCESS. Audited main's existing tests and found SIP-over-TCP stream reassembly/framing, gap and duplicate-retransmission tests, plus SCTP/Diameter TSN reassembly and gap/stream isolation tests already exist. Main gap is shared cross-tool corpus and runtime evidence. Implemented a first D1-B sngrep 1.10.0 offline-runtime slice: pinned upstream source commit 3b5a62b27b1851784a9bd8d358828164f46d1793, ephemeral build in GitHub Actions, offline -I/-T export, five D1-B synthetic Call-ID/marker checks and hash/version/evidence JSON. Runtime result pending exact-head Actions; no sngrep source/binary is added to the product. D1-A remains blocked; VoIPmonitor/HOMER comparisons and production adapter ADR remain open. PR #42 opened: https://github.com/yqh-core/netparse-ops-lab/pull/42; initial head 85a3cbc61295e38a62ad3ef4fcb3c5ef66fb6e40; exact-head Parser CI/Project Integrity/sngrep runtime workflow pending.",
+    "latest_session_result": "2026-12-11 latest session: D2.2 remains draft PR #61, no merge. Audited decoder/service/session/fragment grouping and TShark oracle. Added explicit observed/analyzed/omitted counts, sample frame IDs and per-packet assessment for per-group (256) and global group (8192) limits; summary truncation/alignment counts now include fragments omitted from detailed group analysis. Added IPv6 Fragment Header reserved-octet/reserved-bits warning and regression plus TShark reserved-field resolver checks. Added budget-limit and truncated-omitted-fragment tests. Updated docs/45, docs/11, README and handoff. Latest HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6; exact-head Parser CI/TShark 5.0.0/Project Integrity have not run, so these code/tests remain unverified and D2.2 is not accepted.",
     "last_merged_pr": {
       "number": 30,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
@@ -2252,14 +2252,14 @@
       "id": "DISPATCH-IMS-D2.2",
       "title": "IPv4/IPv6 fragment facts and capture-quality findings",
       "priority": "P0",
-      "status": "IN_PROGRESS — draft PR #61; second validation identified an IPv6 atomic-SIP CRLF test fixture defect and five TShark field mapping mismatches; fixes applied in latest feature commit, final re-run pending.",
-      "detail": "The cc6b10f Parser run found an IPv6 atomic SIP fixture with double-escaped CRLF. TShark 5.0.0 showed Fragment Offset display values use 8-byte units and the IPv6 M flag spans the 16-bit Fragment Offset/Flags field. Corrections were prepared on the feature branch; wait for exact-head Parser CI, TShark oracle, and Project Integrity before acceptance."
+      "status": "IN_PROGRESS — draft PR #61 HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6; resource-cap reporting and IPv6 reserved-field diagnostics/tests added; exact-head checks not run.",
+      "detail": "Latest HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6. Fragment analysis now distinguishes observed/analyzed/omitted packet and group counts under the 256-per-group and 8192-group limits, preserves truncation/alignment totals across omissions, and exposes sample skipped frame indices. IPv6 Fragment Header reserved octet/bits get a format warning. Regression tests were added but have not run. No Actions runs or commit status exist for this exact HEAD. Run Python 3.10–3.13 Parser CI, strict TShark 5.0.0 oracle and Project Integrity before acceptance. Do not merge before all gates pass."
     }
   ],
   "last_session": {
     "date": "2026-12-11",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "completed_work": "Architecture/status review; corrected baseline by merging PR #59; implemented first D2.2 IPv4/IPv6 fragment-facts slice on PR #61 feature branch; added bounded facts module, upper-layer safety guards, deterministic fragment tests, TShark 5.0.0 field mappings and synthetic oracle corpus generator.",
+    "completed_work": "2026-12-11 latest session: D2.2 remains draft PR #61, no merge. Audited decoder/service/session/fragment grouping and TShark oracle. Added explicit observed/analyzed/omitted counts, sample frame IDs and per-packet assessment for per-group (256) and global group (8192) limits; summary truncation/alignment counts now include fragments omitted from detailed group analysis. Added IPv6 Fragment Header reserved-octet/reserved-bits warning and regression plus TShark reserved-field resolver checks. Added budget-limit and truncated-omitted-fragment tests. Updated docs/45, docs/11, README and handoff. Latest HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6; exact-head Parser CI/TShark 5.0.0/Project Integrity have not run, so these code/tests remain unverified and D2.2 is not accepted.",
     "main_sync_merge_pr59": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
     "d2_1_1_pr57_merge": "3324bea4272c7b3faa24f0c2398aeb1b53cbe995",
     "d2_2_pr": 61,
@@ -2268,11 +2268,17 @@
     "d2_2_code_commits": [
       "71b78275fb6a5d7010c0bdb684e105b9796841d3",
       "f499873d9b00da0e095f92a64f96e9331f980cb6",
-      "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4"
+      "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4",
+      "4e036b511d363b48e8da7cce31bb5f8a4da8bbb8",
+      "06bf8f94363a310bc55e5a408c6678ca8b3b164f",
+      "fe52d1c451d0e0bc633644176c5850b981f7304c",
+      "91a00f7e97738a27a1d9531a67b99ee5de107c14",
+      "917139f6694a580a77dc4ed640d6b38c41345ef6"
     ],
-    "latest_known_code_head": "62142dc06952e9029e220cdeb17bc20947657247",
-    "validation_status": "Latest substantive code fix 62142dc corrected the known cc6b10f issues: Fragment Offset display in 8-byte units with byte metadata preserved, IPv6 M bit mapped to the 16-bit flags/offset field, and real CRLF in atomic SIP fixture. A follow-up comment commit and state-sync commit moved PR head to 5ac832d. GitHub returns no Actions runs/checks for that final head; repository workflow_dispatch is available, but GitHub browser sign-in is needed to trigger it. Therefore final validation is PENDING, not passed.",
+    "latest_known_code_head": "917139f6694a580a77dc4ed640d6b38c41345ef6",
+    "validation_status": "No pull_request/push workflow runs and no commit status were returned for exact HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6. New budget and IPv6 reserved-field code/tests have not been executed. GitHub connector does not expose workflow_dispatch; trigger Parser CI via GitHub Actions UI. Validation remains PENDING; PR #61 stays draft and unmerged.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Connect GitHub in the visible sign-in card, then dispatch Parser CI workflow_dispatch on the exact PR #61 branch and validate the current head. Keep PR draft until Python matrix, TShark 5.0.0 oracle and Project Integrity all pass."
+    "next_action": "In GitHub Actions UI, run .github/workflows/ci.yml workflow_dispatch on feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11. Verify Python 3.10–3.13, TShark 5.0.0 strict fragment oracle and Project Integrity at exact HEAD 917139f6694a580a77dc4ed640d6b38c41345ef6. Keep PR #61 draft until green. Then add out-of-order arrival, missing first/last, same ID different tuple, capture/interface namespace, truncated IPv6 Fragment Header and adversarial high-cardinality cases. No IP reassembly.",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md"
   }
 }
