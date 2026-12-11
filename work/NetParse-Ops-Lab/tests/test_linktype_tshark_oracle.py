@@ -92,3 +92,5 @@ def test_fragment_header_fields_resolve_to_tshark_5_0_fields():
     assert _resolve_field("Fragment Offset", available, "IPv6 Fragment") == "ipv6.fraghdr.offset"
     assert _resolve_field("More Fragments", available, "IPv6 Fragment") == "ipv6.fraghdr.more"
     assert _resolve_field("Fragment Next Header", available, "IPv6 Fragment") == "ipv6.fraghdr.nxt"
+    assert _resolve_field("Fragment Reserved Bits", available, "IPv6 Fragment") == "ipv6.fraghdr.reserved_bits"
+    assert _resolve_field("Fragment Reserved Octet", available, "IPv6 Fragment") == "ipv6.fraghdr.reserved_octet"
