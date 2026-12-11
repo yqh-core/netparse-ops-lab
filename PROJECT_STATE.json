@@ -2452,12 +2452,13 @@
     "current_work_package": "DISPATCH-IMS-D2.4",
     "main_head": "3bfe910ca0e88ff19a42cbbc1f8daafc528f0f79",
     "branch": "feat/dispatch-d2.4-observation-clock-model-2026-12-12",
-    "pr": null,
+    "pr": 77,
     "completed_work": "Recovered GitHub truth: D2.3.1 PR #72 merged; D2.3.2 PR #74 merged and exact-head/post-merge checks green; docs/evidence PR #76 merged at 3bfe910. Reviewed docs/48 §14 and current CaptureObservation/PacketSessionFact implementation. Created clean D2.4 branch and prepared the D2.4 design/acceptance contract.",
-    "validation_status": "Main Parser CI 48822807290 SUCCESS; Project Integrity 48823116023 SUCCESS for main 79116943; latest PR #76 Project Integrity 48824204213 SUCCESS; PR #76 merge commit 3bfe910. Current D2.4 branch is documentation/design only; no code behavior has been changed yet.",
+    "validation_status": "D2.4 first slice added: observation_context.py and 11 tests. Exact-head Parser CI 48825278685 queued/running and Project Integrity 48825278688 in progress; no pass claimed yet.",
     "latest_session_memo": "docs/conversations/2026-12-12_D2.4_multi_observation_clock_model_handoff.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "D2.4 first implement CaptureContext and ClockEvidence as explicit optional metadata, preserving old single-capture API defaults. Add tests first for unknown sensor/clock, same-clock observations, unsynchronized sensors, PCAPNG Section/interface scope, backward/missing timestamps, offset sign/uncertainty/validity expiry, and no confirmed correlation without evidence. Then implement only candidate correlation edges with evidence refs; no automatic cross-sensor time normalization until validated. Run full parser/TShark/performance/Project Integrity gates; update state and PR."
+    "next_action": "Wait for exact-head Parser CI 48825278685 and Project Integrity 48825278688. Fix any failing test on the exact branch. If green, extend CaptureObservation serialization with optional context only after compatibility fixtures prove no legacy JSON/API change; then implement independent multi-capture timelines and candidate-only correlation edges. Do not auto-normalize timestamps without valid ClockEvidence.",
+    "source_code_head": "a82d692cbd5c6b347abfc909140e3ee91d14a432"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -2475,7 +2476,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4 Multi-observation / clock model — architecture contract and first implementation slice",
+    "current_code_work_package": "DISPATCH-IMS-D2.4 Multi-observation / Clock Evidence — CaptureContext/ClockEvidence first slice",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2493,7 +2494,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "D2.4 first implement CaptureContext and ClockEvidence as explicit optional metadata, preserving old single-capture API defaults. Add tests first for unknown sensor/clock, same-clock observations, unsynchronized sensors, PCAPNG Section/interface scope, backward/missing timestamps, offset sign/uncertainty/validity expiry, and no confirmed correlation without evidence. Then implement only candidate correlation edges with evidence refs; no automatic cross-sensor time normalization until validated. Run full parser/TShark/performance/Project Integrity gates; update state and PR.",
+    "next_action": "Wait for exact-head Parser CI 48825278685 and Project Integrity 48825278688. Fix any failing test on the exact branch. If green, extend CaptureObservation serialization with optional context only after compatibility fixtures prove no legacy JSON/API change; then implement independent multi-capture timelines and candidate-only correlation edges. Do not auto-normalize timestamps without valid ClockEvidence.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2660,7 +2661,7 @@
       "quality_first_screen": "Per-capture summary, direction/timestamp/truncation/drop evidence, expert metadata and frame drilldown merged."
     },
     "d2_4": {
-      "status": "DESIGN_AND_EXECUTION_CONTRACT_IN_PROGRESS",
+      "status": "FIRST_MODEL_SLICE_COMMITTED_CI_IN_PROGRESS",
       "branch": "feat/dispatch-d2.4-observation-clock-model-2026-12-12",
       "base_main": "3bfe910ca0e88ff19a42cbbc1f8daafc528f0f79",
       "goal": "Prevent false cross-capture/cross-sensor correlation and wall-clock conclusions; preserve independent observation timelines unless clock relationship is evidenced.",
@@ -2689,7 +2690,22 @@
         "positive/negative/unknown multi-capture fixtures",
         "no confirmed edge without evidence and valid clock basis"
       ],
-      "implementation_status": "DESIGN PR ONLY; code implementation not yet claimed"
+      "implementation_status": "Added immutable CaptureContext, ClockEvidence and CorrelationEdge value objects plus 11 unit tests. No existing parser or API path has been changed yet.",
+      "head": "a82d692cbd5c6b347abfc909140e3ee91d14a432",
+      "pr": 77,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/77",
+      "parser_ci_run": 48825278685,
+      "parser_ci_status": "IN_PROGRESS",
+      "project_integrity_run": 48825278688,
+      "project_integrity_status": "IN_PROGRESS",
+      "implemented": [
+        "Unknown-preserving CaptureContext",
+        "ClockEvidence with explicit sensor-minus-reference offset convention",
+        "Clock validity/uncertainty/source/evidence refs/validity window checks",
+        "Safe opt-in timestamp normalization only when evidence is complete and in-window",
+        "Candidate-by-default CorrelationEdge; confirmed requires both evidence refs, method, scope proof, clock basis and uncertainty"
+      ],
+      "tests": "11 unit tests added; exact-head CI pending"
     }
   }
 }
