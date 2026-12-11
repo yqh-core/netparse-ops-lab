@@ -97,7 +97,7 @@ def _packet_summary_dict(packet) -> dict:
     )
     ip_keys = (
         "src", "dst", "version", "ttl", "protocol", "total_length",
-        "header_length", "identification", "flags", "fragment_offset",
+        "header_length", "flags", "fragment_offset",
     )
     transport_keys = ("src_port", "dst_port", "length", "payload_length", "checksum_status")
     # TCP decoder intentionally aliases packet.transport to packet.tcp. Build the
