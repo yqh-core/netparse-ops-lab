@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.3.1 merged and exact-head accepted; verify main post-merge CI; then D2.3.2 Capture Quality first-screen",
     "current_work_package": "DISPATCH-IMS-D2.3.2",
-    "current_work_package_status": "D2.3.1 PR #72 merged at 22e71a86. Exact PR-head Parser CI 48766432094 and Project Integrity 48766432111 passed. Main post-merge Project Integrity 48817512088 passed; Parser CI 48817512161 was IN_PROGRESS at last check. D2.3.2 design is docs/49 and is the next unique product package after post-merge Parser CI is green.",
-    "next_action": "Confirm main post-merge Parser CI run 48817512161. If SUCCESS, start a clean-base D2.3.2 branch from latest main; implement Capture Quality first-screen and expert evidence drilldown from docs/49, tests-first, preserving capture scopes and report-size/performance gates. If failure, fix exact failing check before any new feature.",
+    "current_work_package_status": "D2.3.1 PR #72 merged at 22e71a86. Exact PR-head Parser CI 48766432094 and Project Integrity 48766432111 passed. Main post-merge Parser CI 48817512161 and Project Integrity 48817512088 both SUCCESS, including Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, adversarial/high-cardinality and capture oracle checks. D2.3.2 design docs/49 is ready for implementation.",
+    "next_action": "Start a clean-base DISPATCH-IMS-D2.3.2 branch from latest main. Implement Capture Quality first-screen and expert evidence drilldown from docs/49 tests-first. Preserve unknown-vs-zero, scope, frame provenance, report-byte accounting and existing TCP 10/100 MiB A/B/adversarial gates. Open a PR, validate exact HEAD and merge only after Parser CI and Project Integrity pass.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -647,17 +647,17 @@
       {
         "id": "DISPATCH-IMS-D2.3.1",
         "title": "Timestamp validity, capture-scope isolation and compact serialization across wired-dispatch protocols",
-        "status": "MERGED_TO_MAIN_PR72_EXACT_HEAD_GATES_GREEN_POST_MERGE_PARSER_CI_PENDING",
+        "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
         "priority": "P0",
         "acceptance_reference": "docs/47_D2.3验收状态、时间戳有效性缺口与后续工作包.md; docs/48_有线调度通信运维全局架构与协议执行计划.md; clean-base PR from main",
-        "current_session_result": "PR #72 exact HEAD c07ed7244a5d27c89b3aca203b750f2c0274eead passed Parser CI 48766432094 (Python 3.10–3.13, TShark 5.0.0 oracle, 10/100 MiB, server paging/export, same-run A/B, adversarial and high-cardinality interval gates) and Project Integrity 48766432111. Merged 2026-12-11 at 22e71a86b73118b56ec49854c7941d77c5cc2817. Main post-merge Project Integrity 48817512088 SUCCESS; Parser CI 48817512161 IN_PROGRESS at last inspection.",
+        "current_session_result": "PR #72 merged at 22e71a86. Exact PR-head Parser CI 48766432094 and Integrity 48766432111 passed; main post-merge Parser CI 48817512161 and Project Integrity 48817512088 both SUCCESS.",
         "next_action": "Open a clean-base PR from latest main; run exact-head Python 3.10–3.13, TShark 5.0.0, Project Integrity, TCP 10/100 MiB, same-run base-vs-PR A/B and adversarial/high-cardinality gates. Fix measured failures without weakening gates. Only merge after every required check passes; close original dirty PR #71 after clean-base PR is accepted. Next package is D2.3.2 Capture Quality first-screen."
       },
       {
         "id": "DISPATCH-IMS-D2.3.2",
         "title": "Build operator-friendly Capture Quality first-screen and expert evidence drilldown",
         "priority": "P0",
-        "status": "READY_AFTER_D2_3_1_POSTMERGE_CI",
+        "status": "READY_P0",
         "acceptance_reference": "docs/49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md",
         "scope": "Summarize capture evidence completeness, direction, interface/Section scope, timestamp validity, truncation, snaplen, drop metadata provenance and filters; surface frame-linked findings and 1–3 plain-language next checks. Keep unknown separate from zero and never infer network loss from absent packets.",
         "non_goals": [
@@ -666,7 +666,7 @@
           "No production decoder selection",
           "No raw customer PCAP, credentials, subscriber identities, IPs or audio in public repo/CI"
         ],
-        "current_session_result": "Design and acceptance contract committed in docs/49. Begin code only after main post-merge Parser CI for PR #72 merge is green."
+        "current_session_result": "Design/acceptance contract docs/49 complete. D2.3.1 exact-head and post-merge Parser CI/Project Integrity all green; ready for clean-base implementation."
       }
     ],
     "milestone_status": {
@@ -688,7 +688,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-11_D2.3.1_merge_internal_call_case_and_D2.3.2_handoff.md",
-    "latest_sync_commit": "pending documentation PR merge",
+    "latest_sync_commit": "This documentation sync is being delivered in PR #73; update to merge SHA after merge.",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2412,8 +2412,15 @@
       "id": "DISPATCH-IMS-D2.3",
       "title": "CaptureObservation provenance, capture quality and coverage diagnostics",
       "priority": "P0",
-      "status": "FIRST_SLICE_MERGED_AND_ACCEPTED — D2.3.2 READY_AFTER_POSTMERGE_CI",
-      "detail": "CaptureObservation first slice merged; D2.3.1 timestamp validity and capture-scope isolation merged via PR #72. Continue with D2.3.2 Capture Quality first-screen using docs/49 after post-merge Parser CI is green."
+      "status": "FIRST_SLICE_MERGED_AND_ACCEPTED — D2.3.2 NEXT",
+      "detail": "D2.3 and D2.3.1 accepted; next code package D2.3.2 Capture Quality first-screen using docs/49."
+    },
+    {
+      "id": "DISPATCH-IMS-D2.3.2",
+      "title": "Implement Capture Quality first-screen and evidence drilldown",
+      "priority": "P0",
+      "status": "READY_P0",
+      "detail": "Design/acceptance in docs/49. Implement only after D2.3.1 post-merge Parser CI 48817512161 and Project Integrity 48817512088 passed. Tests-first; unknown-vs-zero; frame-linked evidence; TCP scale and oracle regression gates."
     }
   ],
   "last_session": {
@@ -2449,7 +2456,7 @@
     },
     "current_code_work_package": "DISPATCH-IMS-D2.3.2 Capture Quality first-screen and evidence drilldown (READY after D2.3.1 post-merge Parser CI)",
     "d2_3_1": {
-      "status": "MERGED_TO_MAIN_PR72_EXACT_HEAD_GATES_GREEN_POSTMERGE_PARSER_CI_PENDING",
+      "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
       "branch": "feat/dispatch-ims-d2.3.1-clean-main-2026-12-11",
       "base_main": "2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5",
@@ -2460,7 +2467,7 @@
       "project_integrity_pr_run": 48766432111,
       "project_integrity_pr_status": "SUCCESS",
       "post_merge_parser_ci_run": 48817512161,
-      "post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_INSPECTION",
+      "post_merge_parser_ci_status": "SUCCESS",
       "post_merge_project_integrity_run": 48817512088,
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
@@ -2470,13 +2477,13 @@
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
         "severity": "P0",
-        "status": "MERGED_PR_EXACT_HEAD_GATES_GREEN_POSTMERGE_PARSER_CI_PENDING",
-        "description": "D2.3.1 merged via PR #72 at 22e71a86. Exact PR Parser CI and Project Integrity passed; post-merge Project Integrity passed; post-merge Parser CI still running at last inspection."
+        "status": "CLOSED_ACCEPTED",
+        "description": "D2.3.1 merged via PR #72 at 22e71a86; exact-head Parser CI/Project Integrity and main post-merge Parser CI 48817512161 / Project Integrity 48817512088 all SUCCESS."
       },
       {
         "id": "D2.3.2-CAPTURE-QUALITY-UI",
         "severity": "P0",
-        "status": "READY_AFTER_D2_3_1_POSTMERGE_CI",
+        "status": "READY_P0",
         "description": "Design and acceptance contract docs/49 completed; next unique product implementation is operator-friendly Capture Quality first-screen and frame-linked expert drilldown."
       },
       {
