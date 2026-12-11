@@ -385,7 +385,7 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; proceed to D2.2 IPv4/IPv6 fragment facts",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "PLANNED_P0. D2.1.1 merged via PR #57 at 3324bea4272c7b3faa24f0c2398aeb1b53cbe995. Pre-merge exact-head Parser CI 48711257966 and Project Integrity 48711257923 SUCCESS. Post-merge Parser CI 48712082632 is still running at this handoff snapshot (Python 3.10–3.13 SUCCESS; TShark 5.0.0 and TCP benchmark in progress); post-merge Project Integrity 48712082535 SUCCESS.",
+    "current_work_package_status": "PLANNED_P0. D2.1.1 merged via PR #57 at 3324bea4272c7b3faa24f0c2398aeb1b53cbe995. Pre-merge exact-head Parser CI 48711257966 and Project Integrity 48711257923 SUCCESS. Post-merge Parser CI 48712082632: Python 3.10–3.13 SUCCESS, TShark 5.0.0 oracle SUCCESS; TCP benchmark still running with 10 MiB, on-demand, 100 MiB full-analysis checks passed and 100 MiB paging currently in progress. Post-merge Project Integrity 48712082535 SUCCESS.",
     "next_action": "P0: start DISPATCH-IMS-D2.2 with IPv4/IPv6 fragment facts only. Capture Identification, fragment offset, MF/DF flags, fragment header/total/payload lengths, next-header/protocol, observation point and timestamps; classify unfragmented/first/middle/last/atomic, duplicate, overlap candidate, gap/incomplete, malformed and truncated. Group only within capture/sensor namespace using family/src/dst/identification/protocol and bounded time/resource windows. Do not reassemble IP fragments or feed incomplete fragment payloads into UDP/TCP/SCTP/SIP parsers. Build deterministic positive/negative/truncated/out-of-order/overlap/duplicate/missing/multi-interface fixtures, compare selected facts with fixed TShark 5.0.0, and add capture-quality findings with evidence/false-positive limits. Keep D1-A BLOCKED and D1-C NOT_SELECTED as independent tracks.",
     "active_work_packages": [
       {
@@ -2179,10 +2179,16 @@
         "parser_run_id": 48712082632,
         "status": "in_progress_at_handoff_snapshot",
         "python_3_10_3_11_3_12_3_13": "success",
-        "tshark_job": "in_progress",
+        "tshark_job": "success",
         "tcp_benchmark_job": "in_progress",
         "project_integrity_run_id": 48712082535,
-        "project_integrity_status": "success"
+        "project_integrity_status": "success",
+        "tcp_completed_steps": [
+          "10 MiB full/diagnostics",
+          "inline/on-demand selected-frame details",
+          "100 MiB full TCP analysis"
+        ],
+        "tcp_in_progress_step": "100 MiB server-side paging and full export"
       }
     }
   },
@@ -2267,6 +2273,7 @@
     "post_merge_parser_ci_run": 48712082632,
     "post_merge_project_integrity_run": 48712082535,
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Implement D2.2 IPv4/IPv6 fragment facts only; no IP fragment reassembly."
+    "next_action": "Implement D2.2 IPv4/IPv6 fragment facts only; no IP fragment reassembly.",
+    "post_merge_parser_status": "Python matrix and TShark 5.0.0 SUCCESS; TCP benchmark 10 MiB, on-demand and 100 MiB full-analysis checks passed; paging/export in progress at sync snapshot."
   }
 }
