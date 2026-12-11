@@ -378,13 +378,13 @@
       "kind_count": 256,
       "snapshot_path": "work/NetParse-Ops-Lab/docs/TCP_OPTION_REGISTRY_2026-11-12.json"
     },
-    "product_strategy_status": "Wired-dispatch IMS POC is integrated. PR #50 merged HOMER HEP runtime to main at 06b8898; main Parser CI #616, HOMER HEP run #11 and Project Integrity #792 all SUCCESS. PR #49 merged the D2 capture/link/transport roadmap at 105c95f. D2.1 implementation slice is PR #53 (clean base) with tests pending. D1-A authorized field parity remains BLOCKED; D1-C production decoder NOT_SELECTED. Knowledge catalog v1.5.0 remains 20 rules (12 active / 8 planned), all active rules synthetic-only, field-confirmed=0 and production-verified=0."
+    "product_strategy_status": "Wired-dispatch IMS POC and D1-B sngrep/VoIPmonitor/HOMER synthetic runtime comparisons are merged. PR #53 is merged at e5a65e371d299f7bec2de2662d90bb3eb9eef997 with Parser CI run 48600353724 and Project Integrity run 48600353661 SUCCESS. D2.1 first slice accepted; D2.1.1 dedicated TShark LinkType/VLAN/SLL/SLL2 field-offset oracle plus Raw IP and PCAPNG multi-interface regression is next. D1-A authorized field parity remains BLOCKED; D1-C production decoder NOT_SELECTED. Knowledge v1.5.0 has 20 rules (12 active/8 planned); 12 active remain synthetic-only; field-confirmed=0 and production-verified=0."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D2 · D2.1 LinkType/VLAN/SLL/SLL2 capture metadata regression; D1-A field parity remains a parallel blocked acceptance item",
-    "current_work_package": "DISPATCH-IMS-D2.1",
-    "current_work_package_status": "Main HEAD 105c95f8d801c61d766e8c5ef0379dba5fac605e. PR #49 merged D2 capture/link/transport roadmap; PR #50 merged HOMER HEP runtime at 06b8898fc152796b3673de1ce33819c329b2c84e. Main post-merge Parser CI #616 (run 48597849501), HOMER HEP #11 (48597849682) and Project Integrity #792 (48597849591) all SUCCESS. PR #53 clean-base D2.1 SLL/VLAN implementation is open at 6dd791cb200ea379c2accdb267794b52f31f399d; Parser CI run 618 and Project Integrity run 796 were IN_PROGRESS at last read.",
-    "next_action": "P0: finish exact-head gates on PR #53 (Parser CI run 618, Project Integrity run 796); review SLL byte offsets, VLAN/QinQ fields, negative/truncation diagnostics and the no-false-MAC rule. Merge only when all required checks pass. Then add Raw IP and PCAPNG multi-interface regression; D2.2 should model IPv4/IPv6 fragment facts without reassembly. Do not start IP fragment reassembly or SCTP I-DATA without validated demand and bounded-resource contracts. Separately keep D1-A authorized field-PCAP parity BLOCKED until a sanitized authorized sample is supplied; D1-C production decoder remains NOT_SELECTED pending license/deployment/privacy/resource/cancellation/fallback ADR.",
+    "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 专用 LinkType/VLAN/SLL/SLL2 TShark 字段/偏移对照与 PCAPNG 多接口回归；D1-A 现场 parity 独立阻塞",
+    "current_work_package": "DISPATCH-IMS-D2.1.1",
+    "current_work_package_status": "Main HEAD e5a65e371d299f7bec2de2662d90bb3eb9eef997。PR #53 已合并；Parser CI run 48600353724 与 Project Integrity run 48600353661 均 SUCCESS。已完成 SLL v1 metadata、SLL/SLL2、VLAN/QinQ 第一切片。D2.1.1 专用 TShark 5.0.0 LinkType/VLAN/SLL/SLL2 field+byte-offset oracle、Raw IP 与 PCAPNG multi-interface regression 仍待实施。",
+    "next_action": "P0：实施 DISPATCH-IMS-D2.1.1。为 Ethernet、single VLAN、QinQ、truncated VLAN、SLL v1、SLL2 host/outgoing/loopback、Raw IPv4/IPv6 和 PCAPNG 多接口建立非敏感 deterministic corpus；固定 TShark 5.0.0 selected-field/byte-offset oracle，记录每个样本 hash、LinkType/interface、协议栈、字段值与偏移，并分类所有差异。精确 HEAD 上通过 Python 3.10–3.13、TShark oracle、TCP benchmark、Project Integrity 后合并；随后进入 D2.2 fragment facts（不重组）。D1-A 现场 parity 保持 BLOCKED；D1-C production decoder 保持 NOT_SELECTED。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -538,18 +538,28 @@
       {
         "id": "DISPATCH-IMS-D2.1",
         "title": "Complete D2.1 L2/LinkType metadata and deterministic regression coverage",
-        "status": "IN_PROGRESS",
+        "status": "COMPLETED_FIRST_SLICE; D2.1.1 PARITY REMAINS OPEN",
         "priority": "P0",
         "acceptance_reference": "docs/43_D2抓包链路与承载层扩展计划.md; PR #53",
-        "scope": "Linux SLL v1 metadata and diagnostics; VLAN/QinQ field/offset and truncation; SLL2/link metadata vs PCAPNG interface_id; synthetic-only fixtures.",
+        "scope": "Accepted first slice only: SLL v1 fields/diagnostics and deterministic VLAN/QinQ/SLL/SLL2 tests. Follow-up D2.1.1 adds fixed TShark LinkType/VLAN/SLL/SLL2 field/offset oracle, Raw IP, and PCAPNG multi-interface regressions.",
         "non_goals": [
           "No IPv4/IPv6 fragment reassembly",
           "No SCTP I-DATA reassembly",
           "No production decoder choice",
           "No field-confirmed claims"
         ],
-        "current_session_result": "PR #53 clean-base branch 6dd791cb200ea379c2accdb267794b52f31f399d; adds SLL v1 packet/hardware/address metadata and deterministic link-layer tests. Parser CI run 618 and Project Integrity run 796 were in progress at last read.",
+        "current_session_result": "PR #53 merged at e5a65e371d299f7bec2de2662d90bb3eb9eef997. Parser CI run 48600353724 and Project Integrity run 48600353661 SUCCESS. Delivered SLL v1 metadata/diagnostics and VLAN/QinQ/SLL/SLL2 regressions. Dedicated TShark LinkType/VLAN/SLL/SLL2 field+offset oracle and PCAPNG multi-interface/Raw IP corpus were explicitly not part of PR #53.",
         "next_action": "Complete CI; merge only after Parser, TShark, Project Integrity and TCP benchmark gates pass. Then add Raw IP and PCAPNG multi-interface tests."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.1.1",
+        "title": "Complete TShark-oracled LinkType/VLAN/SLL/SLL2, Raw IP and PCAPNG multi-interface regression",
+        "status": "PLANNED_CURRENT_P0",
+        "priority": "P0",
+        "acceptance_reference": "docs/44_有线调度通信运维统一架构与协议诊断模型.md §12; docs/43_D2抓包链路与承载层扩展计划.md; docs/conversations/2026-12-11_有线调度通信运维全局架构复核与D2.1.1接续纪要.md",
+        "scope": "Build deterministic synthetic captures across Ethernet, 802.1Q/QinQ, Linux SLL v1/v2, raw IPv4/IPv6 and PCAPNG multi-interface. Compare NetParse field values and byte/bit offsets with fixed TShark 5.0.0 selected fields; preserve interface_id vs SLL2 interface_index. Include positive, negative, truncation and unknown LinkType cases.",
+        "current_session_result": "Architecture and acceptance plan prepared in docs/44 and current handoff. Code work has not started in this work package.",
+        "next_action": "Inspect current capture_link_types tests and parser CI TShark install/oracle workflow; implement one deterministic D2.1.1 corpus and exact-head oracle."
       }
     ],
     "milestone_status": {
@@ -2129,10 +2139,13 @@
         "status": "success"
       },
       "d2_pr53": {
-        "head": "6dd791cb200ea379c2accdb267794b52f31f399d",
-        "parser_run_id": 48598691448,
-        "project_integrity_run_id": 48598691571,
-        "status": "in_progress"
+        "head": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+        "parser_run_id": 48600353724,
+        "parser_status": "success",
+        "project_integrity_run_id": 48600353661,
+        "project_integrity_status": "success",
+        "merge_commit": "e5a65e371d299f7bec2de2662d90bb3eb9eef997",
+        "status": "MERGED_FIRST_SLICE_D2_1_1_ORACLE_STILL_OPEN"
       }
     }
   },
@@ -2178,15 +2191,15 @@
     {
       "id": "DISPATCH-D1-TOOL-SEMANTICS",
       "title": "Compare mature SIP/media troubleshooting workflows and define decoder adapter ADR",
-      "status": "OPEN — sngrep 1.10.0 offline comparison automated; exact-head run pending; VoIPmonitor/HOMER runtime comparisons remain open",
-      "detail": "sngrep role is SIP call/Dialog and message-flow comparison, not a frame/offset or media-quality oracle. The workflow pins upstream commit 3b5a62b27b1851784a9bd8d358828164f46d1793, builds ephemerally and checks five Call-IDs and key SIP markers from -T export. Do not mark runtime passed until the exact-head Actions run is green. VoIPmonitor needs isolated offline DB/recording disabled; HOMER needs HEP ingest/query."
+      "status": "D1-B SYNTHETIC RUNTIME COMPARISONS MERGED; MAIN POST-MERGE CHECKS GREEN",
+      "detail": "sngrep, VoIPmonitor connected-call media and HOMER HEP ingest/query synthetic runtime checks are integrated on main. HOMER consumes HEP, not raw PCAP. D1-A authorized field-PCAP parity and D1-C production decoder selection remain separate open work."
     },
     {
       "id": "DISPATCH-IMS-D2.1",
       "title": "Complete LinkType/VLAN/SLL/SLL2 deterministic regression",
       "priority": "P0",
-      "status": "IN_PROGRESS — PR #53 open; exact-head CI pending",
-      "detail": "Clean-base PR #53 contains SLL v1 metadata, truncation/invalid address length diagnostics, QinQ VLAN offsets and SLL/SLL2 metadata tests. Merge only after exact-head Parser CI, TShark oracle, Project Integrity and benchmark gates pass."
+      "status": "PR #53 MERGED; FIRST D2.1 SLICE ACCEPTED; D2.1.1 PARITY STILL OPEN",
+      "detail": "PR #53 merged at e5a65e371d299f7bec2de2662d90bb3eb9eef997. Parser CI 48600353724 and Project Integrity 48600353661 passed. Delivered SLL v1 metadata/diagnostics and VLAN/QinQ plus SLL/SLL2 regressions. Dedicated TShark 5.0.0 LinkType/VLAN/SLL/SLL2 field+offset oracle, Raw IP and PCAPNG multi-interface regression remain open as DISPATCH-IMS-D2.1.1."
     }
   ]
 }
