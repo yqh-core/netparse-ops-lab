@@ -1,10 +1,8 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main baseline 3bfe910ca0e88ff19a42cbbc1f8daafc528f0f79；D2.3.1 与 D2.3.2 已合并并完成 post-merge Parser CI/Project Integrity。D2.4 由 Draft PR #77 推进，当前分支文档/状态 HEAD 79d151c72a37ffe821e4b099dd061cb8a5bec95b、功能代码 HEAD 386c87dab010c3a88628af33869bbd7b33459bb2。已建立 CaptureContext / ClockEvidence / CorrelationEdge 数据合同，并修复多点 raw timestamp spread 误读：跨观察点 TCP 指纹仍可关联身份，但未校准时 timestamp_spread_seconds=null、time_comparability=NOT_COMPARABLE。
+**最新项目状态（2026-12-12）：** main merge e97253c5b4f1019e2015631620da24090bfc0ba4，D2.4 PR #77 已合并。Exact-head Parser CI 48828873530 与 Project Integrity 48828873381 均成功；Python 3.10–3.13 每版 406 passed / 2 skipped；TShark 5.0.0；TCP 10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 全通过。Main post-merge Project Integrity 48833337024 SUCCESS；Parser CI 48833337137 的 Python/TShark jobs 已通过，TCP benchmark 最近检查时仍运行中。
 
-最新功能代码 exact-head：Python 3.10–3.13（每版 406 passed、2 skipped）PASS；TShark 5.0.0 oracle PASS；Project Integrity run 48826340238 SUCCESS。Parser CI 48826340298 仍进行中：10 MiB 两项已通过，100 MiB full analysis 正在运行；分页/export、same-run A/B、adversarial/high-cardinality 未完成。PR #77 保持 Draft。
-
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前主线是有线调度通信运维全链路诊断；全局生命周期、协议对象、故障知识库、成熟工具职责和阶段顺序见 docs/48；D2.4 时钟证据设计合同见 docs/50；机器状态以 PROJECT_STATE.json 为准。D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C 生产 decoder NOT_SELECTED；KB active 规则仍 synthetic-only。
+当前唯一代码工作包是 **D2.4.1 CaptureContext/ClockEvidence optional metadata 与 CaptureObservation/API/report 兼容性接入**。先做旧 JSON/API golden 和未知元数据测试，再实现，不破坏既有单抓包响应和 TCP 大文件预算。全局生命周期、协议对象、知识库、工具分工和阶段顺序见 docs/48；D2.4 设计见 docs/50；最新工具和社区问题复核见 [dispatch_market_signal_refresh_2026-12-12.md](research/dispatch_market_signal_refresh_2026-12-12.md)。D1-A field PCAP oracle 仍 BLOCKED；生产 decoder 仍未选；active KB 仍 synthetic-only。
 
 ## 当前工作入口
 
