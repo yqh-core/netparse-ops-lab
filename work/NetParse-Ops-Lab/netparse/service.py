@@ -1,6 +1,7 @@
 from __future__ import annotations
 from collections import defaultdict
 from dataclasses import replace
+from typing import Any
 from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
