@@ -350,7 +350,24 @@ def _decode_ipv6(data: bytes, off: int, out: ParsedPacket):
     ext_names={0:"Hop-by-Hop Options",43:"Routing",60:"Destination Options",135:"Mobility",139:"HIP",140:"Shim6"}
     while nh in ext_names or nh in (44,51):
         if nh==44:
-            if len(data)<pos+8: diag(out.diagnostics,"error","IPV6_FRAGMENT_HEADER_TRUNCATED","IPv6 Fragment header truncated","Fragment header needs 8 bytes."); return
+            declared_payload_end=off+40+plen if plen else len(data)
+            if pos+8>declared_payload_end:
+                diag(out.diagnostics,"error","IPV6_FRAGMENT_HEADER_EXCEEDS_PAYLOAD",
+                     "IPv6 Fragment header exceeds the declared IPv6 payload",
+                     f"Fragment header needs bytes through offset {pos+8-off-40}, but IPv6 Payload Length is {plen} bytes.",
+                     "Verify the IPv6 Payload Length and Fragment Header bytes in the original frame.",
+                     category="format",confidence="high",standard="RFC 8200",
+                     evidence=[f"frame {out.index}"])
+                return
+            if len(data)<pos+8:
+                diag(out.diagnostics,"error","IPV6_FRAGMENT_HEADER_TRUNCATED",
+                     "IPv6 Fragment header truncated in capture",
+                     f"Fragment header needs 8 bytes; only {max(0,len(data)-pos)} bytes are captured.",
+                     "Check snap length and compare the original frame at the same observation point.",
+                     category="capture_quality",confidence="high",standard="RFC 8200",
+                     evidence=[f"frame {out.index}"],
+                     caveats=["Capture truncation does not establish network packet loss."])
+                return
             next_nh=data[pos]
             reserved_octet=data[pos+1]
             offbits=struct.unpack("!H",data[pos+2:pos+4])[0]
