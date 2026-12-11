@@ -248,6 +248,9 @@ def analyze_capture(
         if packet_count > MAX_PACKETS:
             raise ValueError(f"Capture contains more than {MAX_PACKETS} packets; narrow the capture before analysis")
         packet = decode_packet(capture_packet, frame_preview_bytes=frame_preview_bytes)
+        # Capture-quality L2 facts must be collected before on-demand mode drops
+        # the decoded FieldNode tree used for VLAN visibility evidence.
+        observation_builder.observe_decoded_packet(packet)
         if tcp_mode == "diagnostics_only":
             packet.payload_bytes = b""
         if packet_detail_mode == "on_demand":
