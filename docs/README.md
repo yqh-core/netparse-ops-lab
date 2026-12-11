@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main merge e97253c5b4f1019e2015631620da24090bfc0ba4，D2.4 PR #77 已合并。Exact-head Parser CI 48828873530 与 Project Integrity 48828873381 均成功；Python 3.10–3.13 每版 406 passed / 2 skipped；TShark 5.0.0；TCP 10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 全通过。Main post-merge Project Integrity 48833337024 SUCCESS；Parser CI 48833337137 的 Python/TShark jobs 已通过，TCP benchmark 最近检查时仍运行中。
+**最新项目状态（2026-12-12）：** main merge e97253c5b4f1019e2015631620da24090bfc0ba4，D2.4 PR #77 已合并。Exact-head Parser CI 48828873530 与 Project Integrity 48828873381 均成功；Python 3.10–3.13 每版 406 passed / 2 skipped；TShark 5.0.0；TCP 10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 全通过。Main post-merge Parser CI 48833337137 与 Project Integrity 48833337024 均 SUCCESS，Python 3.10–3.13、TShark 5.0.0 和 TCP 10 MiB benchmark 全部通过。
 
 当前唯一代码工作包是 **D2.4.1 CaptureContext/ClockEvidence optional metadata 与 CaptureObservation/API/report 兼容性接入**。先做旧 JSON/API golden 和未知元数据测试，再实现，不破坏既有单抓包响应和 TCP 大文件预算。全局生命周期、协议对象、知识库、工具分工和阶段顺序见 docs/48；D2.4 设计见 docs/50；最新工具和社区问题复核见 [dispatch_market_signal_refresh_2026-12-12.md](research/dispatch_market_signal_refresh_2026-12-12.md)。D1-A field PCAP oracle 仍 BLOCKED；生产 decoder 仍未选；active KB 仍 synthetic-only。
 
