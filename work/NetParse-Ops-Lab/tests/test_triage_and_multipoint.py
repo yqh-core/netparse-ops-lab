@@ -98,6 +98,40 @@ def test_multi_point_comparison_reports_point_only_segments_as_candidates():
     assert result['correlation_limitations']
 
 
+def test_multi_point_identity_match_does_not_turn_raw_clock_spread_into_network_latency():
+    records = read_capture_file(ROOT / 'samples' / 'tcp_ops_lab.pcap')
+    full = _classic_pcap(records)
+
+    shifted_records = []
+    for item in records:
+        clone = type(item)(**item.__dict__)
+        clone.data = bytes(item.data)
+        clone.timestamp = float(item.timestamp) + 30.0
+        shifted_records.append(clone)
+    shifted = _classic_pcap(shifted_records)
+
+    result = analyze_capture_batch([
+        {'filename': 'sensor-a.pcap', 'data': full, 'capture_point': 'Client TAP', 'capture_role': 'client'},
+        {'filename': 'sensor-b.pcap', 'data': shifted, 'capture_point': 'Server TAP', 'capture_role': 'server'},
+    ])
+    flow = next(x for x in result['correlated_flows'] if x['same_tuple_seen_at_multiple_points'])
+    assert flow['observation_count'] == 2
+
+    common = next(
+        item for item in flow['segment_visibility']
+        if len(item['present_at']) == 2
+    )
+    # Keep unmodified source timestamps for experts, but do not report the
+    # 30-second difference as propagation delay without a trusted clock model.
+    raw_a = common['present_at'][0]['timestamps'][0]
+    raw_b = common['present_at'][1]['timestamps'][0]
+    assert raw_b - raw_a == pytest.approx(30.0)
+    assert common['timestamp_spread_seconds'] is None
+    assert flow['time_comparability']['status'] == 'NOT_COMPARABLE'
+    assert 'CLOCK_MODEL_NOT_PROVIDED' in flow['time_comparability']['reason_codes']
+    assert 'CLOCK_DOMAIN_UNKNOWN' in flow['time_comparability']['reason_codes']
+
+
 def test_rst_window_is_not_derived_as_an_effective_receive_window():
     records = read_capture_file(ROOT / 'samples' / 'tcp_ops_lab.pcap')
     parsed = [decode_packet(p) for p in records]
