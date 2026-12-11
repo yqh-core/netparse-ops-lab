@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-11）：** main `22e71a86b73118b56ec49854c7941d77c5cc2817`；D2.3.1 已由 PR #72 合并，精确 PR-head Parser CI/TShark/TCP 规模/A-B/Project Integrity 全通过；main post-merge Project Integrity 通过，Parser CI `48817512161` 最近核验仍运行中。下一唯一产品包为 D2.3.2 Capture Quality first-screen，设计见 [docs/49](49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)。真实内部互拨案例已匿名记录为 research-only，未帧级钉证，不作为 FIELD_CONFIRMED 规则。
+**最新项目状态（2026-12-11）：** main `22e71a86b73118b56ec49854c7941d77c5cc2817`；D2.3.1 已由 PR #72 合并，精确 PR-head Parser CI/TShark/TCP 规模/A-B/Project Integrity 全通过；main post-merge Parser CI `48817512161` 与 Project Integrity `48817512088` 均成功。下一唯一产品包为 D2.3.2 Capture Quality first-screen，设计见 [docs/49](49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)。真实内部互拨案例已匿名记录为 research-only，未帧级钉证，不作为 FIELD_CONFIRMED 规则。
 
 本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线是有线调度通信运维全链路诊断**，不再把产品限定为单协议或单一 TCP 工具。D2.3 CaptureObservation 第一切片已在 main 合并；当前唯一代码工作包为 D2.3.1（clean-base Draft PR #72 验收中），目标是保证缺失时间戳不会污染 TCP/SIP/SDP/RTP/RTCP 时序，并按 PCAPNG Section/interface 隔离不同观察范围。最新代码 HEAD 为 `6bb9f86c81e6527968a24ae6583872cc1be42898`：Python 3.10–3.13 四版本完整测试 PASS、TShark 5.0.0 oracle PASS、Project Integrity PASS；TCP 性能链路中 10 MiB 两项 PASS、100 MiB full 分析进行中。
 
