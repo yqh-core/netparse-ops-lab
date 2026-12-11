@@ -2414,15 +2414,18 @@
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/71",
       "exact_head": "1481b2cb8e129c5ecbb41f68b9535eed9cdac0e3",
       "validation": {
-        "python_matrix_on_prior_head": "PASS Python 3.10–3.13",
+        "python_matrix_on_exact_head": "PASS Python 3.10-3.13",
         "project_integrity_on_exact_head_run": 48759028115,
         "project_integrity_status": "SUCCESS",
         "parser_ci_exact_head_run": 48759028093,
         "parser_ci_status": "IN_PROGRESS",
-        "older_push_parser_ci_run": 48758710443,
-        "older_push_python_matrix": "PASS Python 3.10–3.13",
-        "older_push_tshark_and_tcp_gates": "IN_PROGRESS at last poll; PR-only A/B skipped by push event as designed",
-        "new_sanitizer_test_exact_head": "included in 1481b2c; exact-head Parser CI pending"
+        "tshark_5_0_0_oracle": "SUCCESS",
+        "tcp_10_mib_mode_and_detail_benchmarks": "SUCCESS",
+        "tcp_100_mib_on_demand_analysis": "SUCCESS",
+        "tcp_100_mib_server_paging": "SUCCESS",
+        "same_run_base_vs_pr_ab": "IN_PROGRESS",
+        "adversarial_interval_gate": "PENDING",
+        "high_cardinality_reverse_shuffled_gate": "PENDING"
       },
       "changes": [
         "timestamp_available carried CapturePacket→ParsedPacket→PacketSessionFact and exposed in inline/on-demand report summaries",
