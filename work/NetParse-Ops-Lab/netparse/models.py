@@ -70,6 +70,11 @@ class CapturePacket:
     interface_id: int | None = None
     capture_warnings: list[str] = field(default_factory=list)
     data_offset: int | None = None
+    section_index: int | None = None
+    timestamp_available: bool = True
+    packet_direction: str | None = None
+    packet_dropcount: int | None = None
+    packet_flags: dict[str, Any] | None = None
 
 @dataclass
 class ParsedPacket:
