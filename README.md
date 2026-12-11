@@ -33,7 +33,7 @@
 - [匿名内部互拨案例：号码查询未命中](docs/research/dispatch_case_2026-12-11_internal_extension_lookup_miss.md)
 - [工具链许可证与能力核验](docs/research/wired_dispatch_toolchain_verification_2026-12-11.md)
 
-## 有线调度端到端执行入口
+## 既有架构与执行资料
 
 - [统一架构、协议阶段与故障诊断模型](docs/44_有线调度通信运维统一架构与协议诊断模型.md)
 - [架构复核、协议工作包与执行基线](docs/45_有线调度通信运维架构复核与协议工作包执行基线.md)
