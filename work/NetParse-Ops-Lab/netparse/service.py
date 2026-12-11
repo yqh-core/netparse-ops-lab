@@ -224,6 +224,7 @@ def analyze_capture(
     tcp_mode: str="full", packet_detail_mode: str="inline", packet_summary_sink=None,
     batch_resource_ledger=None, capture_index: int = 0,
     capture_context: dict[str, Any] | None = None,
+    include_observation_timeline: bool = False,
 ) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
@@ -273,7 +274,9 @@ def analyze_capture(
         observation_builder.set_capture_context(
             replace(capture_context_template, capture_id=capture_sha256[:16])
         )
-    capture_observation = observation_builder.build(capture_sha256)
+    capture_observation = observation_builder.build(
+        capture_sha256, include_timeline=include_observation_timeline,
+    )
     missing_timestamp_frames = [
         int(packet.index) for packet in parsed
         if not bool(getattr(packet, "timestamp_available", True))
@@ -464,6 +467,7 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             packet_detail_mode=packet_detail_mode, packet_summary_sink=sink,
             batch_resource_ledger=batch_resource_ledger, capture_index=capture_index,
             capture_context=item.get("capture_context"),
+            include_observation_timeline=bool(item.get("include_observation_timeline", False)),
         )
         total_packets += report["packet_count"]
         if total_packets>MAX_BATCH_PACKETS:
