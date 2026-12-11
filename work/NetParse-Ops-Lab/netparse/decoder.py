@@ -372,6 +372,13 @@ def _decode_ipv6(data: bytes, off: int, out: ParsedPacket):
                 "truncated":off+40+plen>len(data),"atomic":atomic,"fragmented":fragmented,
                 "reserved_octet":reserved_octet,"reserved_bits":(offbits>>1)&0x3,
             }
+            if reserved_octet != 0 or (offbits & 0x0006):
+                diag(out.diagnostics,"warning","IPV6_FRAGMENT_RESERVED_BITS_NONZERO",
+                     "IPv6 Fragment header reserved bits are non-zero",
+                     f"Reserved octet={reserved_octet}; reserved offset/flags bits={(offbits >> 1) & 0x3}.",
+                     "Check the original frame and verify the IPv6 Fragment header fields against RFC 8200.",
+                     category="format",confidence="high",standard="RFC 8200",
+                     evidence=[f"frame {out.index}"])
             out.protocol_stack.append("IPv6 Fragment")
             add_field(out.fields,"Fragment Next Header","IPv6 Fragment",0,pos,8,data[pos:pos+1],next_nh,spec="RFC 8200")
             add_field(out.fields,"Fragment Reserved Octet","IPv6 Fragment",0,pos+1,8,data[pos+1:pos+2],reserved_octet,spec="RFC 8200")
