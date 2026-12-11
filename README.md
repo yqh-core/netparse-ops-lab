@@ -221,3 +221,13 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 - [本会话架构复核与接续纪要](docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md)
 - [机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
 
+
+
+## D2.3 CaptureObservation 当前实施（2026-12-11）
+
+当前唯一代码工作包：`DISPATCH-IMS-D2.3`，活动分支 `feat/dispatch-ims-d2.3-capture-observation-2026-12-11`。D2.2 已合并并通过 main post-merge CI；D2.3 正在实现 PCAP/PCAPNG 的采集来源、接口元数据、时间戳/方向覆盖度、snaplen/truncation 和可用 drop counters。
+
+首切片已新增 `capture-observation-1` manifest、PCAP/PCAPNG bytes/file-stream 统一观测收集器、服务报告接入和合成正反例。未记录的过滤器、方向、drop counters、时间精度明确保持 unknown/not_recorded；单点缺包或单侧观测不等于网络丢包。初轮 smoke 已过，但其后又新增了方向 bits unknown/one-sided 和 missing-filter 负例，最新 HEAD 的完整门禁待重跑；当前尚未建立 D2.3 PR，不得将实现写成已验收交付。
+
+- [D2.3 CaptureObservation 实施与验收纪要](docs/conversations/2026-12-11_D2.3_CaptureObservation首切片实施与验收纪要.md)
+- [D2 总体抓包链路计划](docs/43_D2抓包链路与承载层扩展计划.md) · [架构与协议工作包基线](docs/45_有线调度通信运维架构复核与协议工作包执行基线.md)
