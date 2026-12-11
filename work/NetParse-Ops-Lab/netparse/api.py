@@ -12,6 +12,36 @@ BASE=Path(__file__).resolve().parent.parent
 app=FastAPI(title="NetParse Ops Lab",version=__version__,description="Operations-focused PCAP/PCAPNG analysis with TCP diagnostics and wired dispatch IMS communication evidence (SIP/SDP/RTP/RTCP/SCTP/Diameter POC).")
 app.mount("/static",StaticFiles(directory=BASE/"web"),name="static")
 
+def _parse_capture_context_field(raw: str | None):
+    # Direct internal calls to this FastAPI endpoint receive the Form marker as
+    # the Python default; HTTP requests receive the decoded string value.
+    if not isinstance(raw, str) or raw == "":
+        return None
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid capture_context JSON: {exc}") from exc
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("capture_context must be a JSON object")
+    return value
+
+
+def _parse_capture_contexts_field(raw: str | None):
+    # Preserve direct Python callers used by the TCP paging benchmark. FastAPI
+    # replaces this marker with the submitted string for actual HTTP requests.
+    if not isinstance(raw, str) or raw == "":
+        return []
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid capture_contexts JSON: {exc}") from exc
+    if not isinstance(value, list):
+        raise ValueError("capture_contexts must be a JSON array")
+    return value
+
+
 @app.get("/",response_class=HTMLResponse)
 def index(): return (BASE/"web"/"index.html").read_text(encoding="utf-8")
 
@@ -27,7 +57,7 @@ def _has_tshark():
     return available()
 
 @app.post("/api/analyze")
-async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecified observation point"), capture_role: str=Form("unknown"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline")):
+async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecified observation point"), capture_role: str=Form("unknown"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_context: str=Form("")):
     filename=file.filename or "capture.pcap"
     try:
         file.file.seek(0, 2)
@@ -39,15 +69,17 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         raise HTTPException(413, f"Capture exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB limit")
     analysis_id = None
     try:
+        context_metadata = _parse_capture_context_field(capture_context)
         if packet_detail_mode == "on_demand":
             analysis_id = packet_report_store.create()
             report = analyze_capture(
                 file.file, filename, capture_point, capture_role,
                 tcp_mode=tcp_mode, packet_detail_mode=packet_detail_mode,
                 packet_summary_sink=lambda packet: packet_report_store.append_packet(analysis_id, 0, packet),
+                capture_context=context_metadata,
             )
             return JSONResponse(packet_report_store.save_report(analysis_id, report))
-        return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
+        return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,capture_context=context_metadata))
     except ValueError as e:
         if analysis_id:
             packet_report_store.delete(analysis_id)
@@ -58,14 +90,19 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         raise HTTPException(400,f"Could not parse capture: {e}")
 
 @app.post("/api/analyze-batch")
-async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline")):
+async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_contexts: str=Form("[]")):
     if len(files)>MAX_BATCH_FILES:
         raise HTTPException(413,f"At most {MAX_BATCH_FILES} capture files can be compared")
     try:
         points=json.loads(capture_points or "[]")
         roles=json.loads(capture_roles or "[]")
-        if not isinstance(points,list) or not isinstance(roles,list):
-            raise ValueError("capture_points and capture_roles must be JSON arrays")
+        contexts=_parse_capture_contexts_field(capture_contexts)
+        if not isinstance(points,list) or not isinstance(roles,list) or not isinstance(contexts,list):
+            raise ValueError("capture_points, capture_roles and capture_contexts must be JSON arrays")
+        if len(contexts) > len(files):
+            raise ValueError("capture_contexts cannot contain more entries than uploaded captures")
+        if any(item is not None and not isinstance(item, dict) for item in contexts):
+            raise ValueError("each capture_contexts entry must be a JSON object or null")
     except (json.JSONDecodeError,ValueError) as e:
         raise HTTPException(400,f"Invalid capture-point metadata: {e}")
     captures=[]; total=0
@@ -86,6 +123,7 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
             "data":upload.file,
             "capture_point":str(points[index] if index<len(points) and points[index] else f"Observation point {index+1}"),
             "capture_role":str(roles[index] if index<len(roles) and roles[index] else "unknown"),
+            "capture_context":contexts[index] if index<len(contexts) else None,
         })
     analysis_id = None
     try:

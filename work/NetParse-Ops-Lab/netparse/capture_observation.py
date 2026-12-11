@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
+from .observation_context import CaptureContext
+
 
 SUPPORTED_LINK_TYPES = {1, 12, 101, 113, 228, 229, 276}
 
@@ -27,6 +29,7 @@ class CaptureObservationBuilder:
         self.file_size_bytes = int(file_size_bytes)
         self.capture_point = capture_point or "Unspecified observation point"
         self.capture_role = capture_role or "unknown"
+        self.capture_context: CaptureContext | None = None
         self.capture_header: dict[str, Any] | None = None
         self.sections: list[dict[str, Any]] = []
         self.interfaces: dict[tuple[int, int | None], dict[str, Any]] = {}
@@ -59,6 +62,9 @@ class CaptureObservationBuilder:
         self._interface_timestamp_max: dict[tuple[int, int | None], float] = {}
         self._interface_non_monotonic: Counter[tuple[int, int | None]] = Counter()
         self._interface_unsupported_linktype: Counter[tuple[int, int | None]] = Counter()
+
+    def set_capture_context(self, context: CaptureContext | None) -> None:
+        self.capture_context = context
 
     def set_capture_header(self, metadata: dict[str, Any]) -> None:
         self.capture_header = dict(metadata)
@@ -233,6 +239,14 @@ class CaptureObservationBuilder:
         capture_format = (self.capture_header or {}).get("format", "unknown")
         capture_point_provided = self.capture_point != "Unspecified observation point"
         capture_role_provided = self.capture_role != "unknown"
+        observation_context = {
+            "capture_point": self.capture_point,
+            "capture_point_source": "user_input" if capture_point_provided else "default_unknown",
+            "capture_role": self.capture_role,
+            "capture_role_source": "user_input" if capture_role_provided else "default_unknown",
+        }
+        if self.capture_context is not None:
+            observation_context["capture_context"] = self.capture_context.to_dict()
         return {
             "schema_version": "capture-observation-1",
             "capture_id": input_sha256[:16] if input_sha256 else None,
@@ -244,12 +258,7 @@ class CaptureObservationBuilder:
             "sections": self.sections,
             "interfaces": interface_rows,
             "interface_statistics": self.interface_statistics,
-            "observation_context": {
-                "capture_point": self.capture_point,
-                "capture_point_source": "user_input" if capture_point_provided else "default_unknown",
-                "capture_role": self.capture_role,
-                "capture_role_source": "user_input" if capture_role_provided else "default_unknown",
-            },
+            "observation_context": observation_context,
             "packet_statistics": {
                 "packet_count": self.packet_count,
                 "captured_bytes": self.captured_bytes,

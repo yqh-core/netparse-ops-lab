@@ -5,6 +5,8 @@ import hashlib
 import struct
 from pathlib import Path
 
+import pytest
+
 from netparse.capture_observation import CaptureObservationBuilder
 from netparse.decoder import decode_packet
 from netparse.service import _build_scoped_communication_analysis
@@ -561,3 +563,38 @@ def test_ip_fragment_facts_do_not_use_time_window_when_timestamp_missing():
     assert all(group["timing_metrics_status"] == "unavailable_timestamp_missing"
                for group in result["groups"])
     assert all(group["fragment_count"] == 1 for group in result["groups"])
+
+
+def test_service_attaches_optional_capture_context_using_analyzed_content_identity():
+    sample = Path(__file__).resolve().parents[1] / "samples" / "tcp_ops_lab.pcap"
+    data = sample.read_bytes()
+    report = analyze_capture(
+        BytesIO(data),
+        filename="context-sample.pcap",
+        capture_point="authorized-TAP-A",
+        capture_role="client",
+        capture_context={
+            "observation_id": "observation-a",
+            "sensor_id": "sensor-a",
+            "interface_scopes": ["section:0/interface:0"],
+            "clock": {"validity": "unknown"},
+        },
+    )
+
+    observation = report["capture_observation"]
+    context = observation["observation_context"]["capture_context"]
+    assert context["capture_id"] == observation["capture_id"]
+    assert context["capture_id"] == hashlib.sha256(data).hexdigest()[:16]
+    assert context["observation_id"] == "observation-a"
+    assert context["sensor_id"] == "sensor-a"
+    assert context["sensor_role"] == "client"
+    assert context["capture_point"] == "authorized-TAP-A"
+    assert context["role_source"] == "user_input"
+    assert context["interface_scopes"] == ["section:0/interface:0"]
+    assert context["clock"]["validity"] == "unknown"
+    assert context["clock"]["offset_seconds"] is None
+
+
+def test_service_rejects_unknown_capture_context_fields_before_pcap_parsing():
+    with pytest.raises(ValueError, match="unsupported capture_context fields"):
+        analyze_capture(b"not a pcap", capture_context={"raw_secret": "must-not-be-accepted"})

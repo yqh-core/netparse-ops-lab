@@ -1,5 +1,7 @@
 from __future__ import annotations
 from collections import defaultdict
+from dataclasses import replace
+from typing import Any
 from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
@@ -12,6 +14,7 @@ from .resource_budget import ReassemblyBudgetLedger, DEFAULT_BATCH_LIMITS
 from .communications import build_communication_report
 from .ip_fragments import analyze_ip_fragments
 from .capture_observation import CaptureObservationBuilder
+from .observation_context import capture_context_from_metadata
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -220,11 +223,15 @@ def analyze_capture(
     capture_point: str="Unspecified observation point", capture_role: str="unknown",
     tcp_mode: str="full", packet_detail_mode: str="inline", packet_summary_sink=None,
     batch_resource_ledger=None, capture_index: int = 0,
+    capture_context: dict[str, Any] | None = None,
 ) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if packet_detail_mode not in {"inline", "on_demand"}:
         raise ValueError("packet_detail_mode must be 'inline' or 'on_demand'")
+    capture_context_template = capture_context_from_metadata(
+        "pending", capture_context, capture_point, capture_role,
+    )
     capture_size = _capture_size(data)
     if capture_size > MAX_CAPTURE_BYTES:
         raise ValueError(f"Capture exceeds the {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file prototype limit")
@@ -262,6 +269,10 @@ def analyze_capture(
 
     if hashing_reader is not None:
         capture_sha256 = hashing_reader.hexdigest()
+    if capture_context_template is not None:
+        observation_builder.set_capture_context(
+            replace(capture_context_template, capture_id=capture_sha256[:16])
+        )
     capture_observation = observation_builder.build(capture_sha256)
     missing_timestamp_frames = [
         int(packet.index) for packet in parsed
@@ -452,6 +463,7 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             item.get("capture_role","unknown"), tcp_mode=tcp_mode,
             packet_detail_mode=packet_detail_mode, packet_summary_sink=sink,
             batch_resource_ledger=batch_resource_ledger, capture_index=capture_index,
+            capture_context=item.get("capture_context"),
         )
         total_packets += report["packet_count"]
         if total_packets>MAX_BATCH_PACKETS:
