@@ -88,13 +88,23 @@ def test_full_vs_diagnostics_benchmark_worker_compares_same_capture_modes(tmp_pa
 
 
 def test_report_component_profiler_counts_nested_fields_without_losing_metadata():
-    from tools.tcp_scale_poc import profile_report_components
+    from tools.tcp_scale_poc import json_property_size_bytes, profile_report_components
 
     report = {
         "packets": [{
             "index": 1,
             "frame_hex": "aabbccdd",
             "payload_hex": "1122",
+            "ip": {
+                "src": "192.0.2.1",
+                "identification": 1234,
+                "fragment": {
+                    "family": 4,
+                    "identification": 1234,
+                    "offset_bytes": 0,
+                    "more_fragments": True,
+                },
+            },
             "fields": [{
                 "name": "TCP",
                 "description": "transport",
@@ -128,6 +138,11 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
     assert profile["field_tree_json_bytes"] > 0
     assert profile["packet_metadata_without_fields_json_bytes"] > 0
     assert profile["ip_fragment_analysis_property_json_bytes"] > 0
+    expected_ip_facts_bytes = (
+        json_property_size_bytes("identification", 1234)
+        + json_property_size_bytes("fragment", report["packets"][0]["ip"]["fragment"])
+    )
+    assert profile["ip_packet_fragment_facts_json_bytes"] == expected_ip_facts_bytes
     assert 0 < profile["field_tree_share_of_report_ratio"] <= 1
 
 
