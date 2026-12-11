@@ -95,7 +95,7 @@ def _iter_pcap(data, observation=None):
         "timestamp_offset_seconds": 0,
         "interface_name": None,
         "metadata_status": "observed",
-        "capture_filter": {"present": False, "type_code": None, "expression_redacted": True},
+        "capture_filter": {"present": None, "type_code": None, "metadata_status": "not_recorded", "expression_redacted": True},
     })
     offset, index = 24, 1
     while offset < len(data):
@@ -260,7 +260,7 @@ def _iter_pcap_stream(stream, observation=None):
         "timestamp_offset_seconds": 0,
         "interface_name": None,
         "metadata_status": "observed",
-        "capture_filter": {"present": False, "type_code": None, "expression_redacted": True},
+        "capture_filter": {"present": None, "type_code": None, "metadata_status": "not_recorded", "expression_redacted": True},
     })
     index = 1
     while True:
@@ -449,8 +449,9 @@ def _pcapng_interface_metadata(body: bytes, endian: str, section_index: int, int
     ts_offset = struct.unpack(endian + "q", offset_value)[0] if offset_value and len(offset_value) == 8 else 0
     filter_value = last(11)
     filter_metadata = {
-        "present": bool(filter_value),
+        "present": True if filter_value else None,
         "type_code": int(filter_value[0]) if filter_value else None,
+        "metadata_status": "observed" if filter_value else "not_recorded",
         "expression_redacted": True,
     }
     speed_value = last(8)
