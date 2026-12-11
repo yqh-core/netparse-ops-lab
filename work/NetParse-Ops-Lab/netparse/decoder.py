@@ -25,7 +25,10 @@ def _ip6(b: bytes) -> str: return str(ipaddress.IPv6Address(b))
 
 def decode_packet(packet: CapturePacket, *, frame_preview_bytes: int = 4096) -> ParsedPacket:
     out=ParsedPacket(packet.index,packet.timestamp,packet.captured_len,packet.original_len,packet.link_type,
-                     interface_id=packet.interface_id, data_offset=packet.data_offset)
+                     interface_id=packet.interface_id,
+                     section_index=getattr(packet, "section_index", None),
+                     data_offset=packet.data_offset,
+                     timestamp_available=packet.timestamp_available)
     out.diagnostics.extend([])
     if packet.original_len > packet.captured_len:
         diag(out.diagnostics,"warning","CAPTURE_TRUNCATED","Captured frame is shorter than original frame",f"Capture stored {packet.captured_len} bytes while original frame length is {packet.original_len} bytes.","Increase snaplen or capture full packets on the source device.")

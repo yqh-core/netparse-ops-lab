@@ -97,14 +97,17 @@ class ParsedPacket:
     frame_hex_truncated: bool = False
     error: str | None = None
     interface_id: int | None = None
+    section_index: int | None = None
     data_offset: int | None = None
     link_metadata: dict[str, Any] | None = None
+    timestamp_available: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         result = {
-            "index": self.index, "timestamp": self.timestamp,
+            "index": self.index, "timestamp": self.timestamp if self.timestamp_available else None,
             "captured_len": self.captured_len, "original_len": self.original_len,
-            "link_type": self.link_type, "interface_id": self.interface_id, "data_offset": self.data_offset,
+            "link_type": self.link_type, "interface_id": self.interface_id,
+            "data_offset": self.data_offset,
             "protocol_stack": self.protocol_stack,
             "summary": self.summary,
             "fields": [f.to_dict() for f in self.fields],
@@ -112,6 +115,14 @@ class ParsedPacket:
             "tcp": self.tcp, "ip": ({k: (v.hex() if isinstance(v, bytes) else v) for k, v in self.ip.items()} if self.ip else None), "transport": self.transport, "application": self.application,
             "payload_hex": self.payload_hex, "frame_hex": self.frame_hex, "frame_hex_truncated": self.frame_hex_truncated, "error": self.error,
         }
+        # Absence of timestamp_available means the timestamp is present;
+        # absence of section_index means the default Section 0. Emit only
+        # exceptional values so large packet arrays remain compact.
+        if not self.timestamp_available:
+            result["timestamp_available"] = False
+        if self.section_index != 0:
+            result["section_index"] = self.section_index
+
         # Link metadata is sparse (currently SLL/SLL2 only). Do not add a null
         # member to every Ethernet/TCP packet in large reports.
         if self.link_metadata:
@@ -119,7 +130,7 @@ class ParsedPacket:
         return result
 
 
-@dataclass
+@dataclass(slots=True)
 class PacketSessionFact:
     """Compact on-demand record shared by TCP session analysis and packet summaries.
 
@@ -145,6 +156,8 @@ class PacketSessionFact:
     interface_id: int | None
     data_offset: int | None
     link_metadata: dict[str, Any] | None = None
+    timestamp_available: bool = True
+    section_index: int | None = None
 
     @classmethod
     def from_parsed(cls, packet: ParsedPacket) -> "PacketSessionFact":
@@ -157,4 +170,6 @@ class PacketSessionFact:
             application=packet.application, payload_bytes=packet.payload_bytes, error=packet.error,
             interface_id=packet.interface_id, data_offset=packet.data_offset,
             link_metadata=packet.link_metadata,
+            timestamp_available=packet.timestamp_available,
+            section_index=getattr(packet, "section_index", None),
         )

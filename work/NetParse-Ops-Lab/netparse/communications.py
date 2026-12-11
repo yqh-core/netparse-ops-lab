@@ -16,6 +16,42 @@ def _packet_application(packet) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def _packet_has_timestamp(packet) -> bool:
+    return bool(getattr(packet, "timestamp_available", True))
+
+
+def _event_order_timestamp(packet, frame_order_fallback: bool) -> float:
+    return float(packet.index if frame_order_fallback else packet.timestamp)
+
+
+def _suppress_untrusted_wallclock_outputs(value: Any) -> Any:
+    """Keep frame-order correlations but never expose fallback indexes as wall time."""
+    if isinstance(value, list):
+        for item in value:
+            _suppress_untrusted_wallclock_outputs(item)
+        return value
+    if not isinstance(value, dict):
+        return value
+    if "frame" in value and "timestamp" in value:
+        wall = value.get("wall_timestamp")
+        value["timestamp"] = (
+            wall
+            if value.get("timestamp_available", True) and wall is not None
+            else None
+        )
+        value.pop("wall_timestamp", None)
+    for key in (
+        "started_at", "last_observed_at", "offer_timestamp", "answer_timestamp",
+        "effective_from", "effective_until",
+    ):
+        if key in value:
+            value[key] = None
+    for item in value.values():
+        _suppress_untrusted_wallclock_outputs(item)
+    value.pop("wall_timestamp", None)
+    return value
+
+
 def _message_label(message: dict[str, Any]) -> str:
     if message.get("message_type") == "response":
         return f"SIP/{message.get('status_code')} {message.get('reason') or ''}".strip()
@@ -255,7 +291,10 @@ def _looks_like_sip_prefix(data: bytes) -> bool:
     return any(signature.startswith(line) or line.startswith(signature) for signature in _SIP_METHOD_PREFIXES)
 
 
-def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]], tcp_mode: str) -> dict[str, Any]:
+def _extract_tcp_sip_messages(
+    packets: list[Any], sessions: list[dict[str, Any]], tcp_mode: str,
+    *, frame_order_fallback: bool = False,
+) -> dict[str, Any]:
     """Extract SIP from bounded, contiguous TCP runs; never expose stream bytes."""
     if tcp_mode != "full":
         return {
@@ -348,7 +387,9 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
                 by_direction[(str(packet.ip.get("src")), int(tcp.get("src_port", 0)))].append(packet)
 
         for (src_ip, src_port), direction_packets in by_direction.items():
-            direction_packets.sort(key=lambda packet: (packet.timestamp, packet.index))
+            direction_packets.sort(key=lambda packet: (
+                packet.index if frame_order_fallback else packet.timestamp, packet.index
+            ))
             direction_bytes = sum(len(bytes(getattr(packet, "payload_bytes", b"") or b"")) for packet in direction_packets)
             if direction_bytes > _MAX_SIP_TCP_DIRECTION_BYTES:
                 incomplete_streams.append({
@@ -368,7 +409,9 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
                 payload = bytes(getattr(packet, "payload_bytes", b"") or b"")
                 segments.append({
                     "seq": int(tcp.get("seq", 0)), "index": int(packet.index),
-                    "timestamp": float(packet.timestamp), "flags": flags, "data": payload,
+                    "timestamp": _event_order_timestamp(packet, frame_order_fallback),
+                    "timestamp_available": _packet_has_timestamp(packet),
+                    "flags": flags, "data": payload,
                 })
             if not segments:
                 continue
@@ -430,7 +473,17 @@ def _extract_tcp_sip_messages(packets: list[Any], sessions: list[dict[str, Any]]
                         message.update({
                             "frame": min(frame_indices) if frame_indices else min(run.get("packet_indices", [0])),
                             "frame_indices": frame_indices[:64],
-                            "timestamp": min((float(packet.timestamp) for packet in evidence_packets), default=0.0),
+                            "timestamp": (
+                                min((_event_order_timestamp(packet, frame_order_fallback) for packet in evidence_packets), default=0.0)
+                            ),
+                            "wall_timestamp": (
+                                min((float(packet.timestamp) for packet in evidence_packets), default=None)
+                                if evidence_packets and all(_packet_has_timestamp(packet) for packet in evidence_packets)
+                                else None
+                            ),
+                            "timestamp_available": bool(
+                                evidence_packets and all(_packet_has_timestamp(packet) for packet in evidence_packets)
+                            ),
                             "src_ip": src_ip,
                             "dst_ip": str(evidence_packets[0].ip.get("dst")) if evidence_packets and evidence_packets[0].ip else None,
                             "transport": "TCP",
@@ -476,7 +529,9 @@ def _sctp_serial_offset(tsn: int, anchor: int) -> int:
     return delta if delta < 0x80000000 else delta - 0x100000000
 
 
-def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
+def _extract_sctp_diameter_messages(
+    packets: list[Any], *, frame_order_fallback: bool = False,
+) -> dict[str, Any]:
     """Reassemble bounded classic SCTP DATA messages and decode Diameter PPID 46.
 
     Association identity is a capture-local candidate keyed by the unordered
@@ -513,7 +568,12 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
     global_budget_exhausted = False
 
     # Only order SCTP traffic; ordinary TCP/UDP captures need no full-list sort.
-    ordered_packets = sorted(sctp_packets, key=lambda packet: (float(packet.timestamp), int(packet.index)))
+    ordered_packets = sorted(
+        sctp_packets,
+        key=lambda packet: (
+            _event_order_timestamp(packet, frame_order_fallback), int(packet.index)
+        ),
+    )
     for packet in ordered_packets:
         app = _packet_application(packet)
         if not app or app.get("protocol") != "SCTP":
@@ -606,7 +666,9 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                         "unordered": bool(chunk.get("unordered")),
                         "data": b"",
                         "frame": int(packet.index),
-                        "timestamp": float(packet.timestamp),
+                        "timestamp": _event_order_timestamp(packet, frame_order_fallback),
+                        "wall_timestamp": float(packet.timestamp) if _packet_has_timestamp(packet) else None,
+                        "timestamp_available": _packet_has_timestamp(packet),
                         "src": src, "dst": dst,
                         "verification_tag": int(sctp.get("verification_tag", 0)),
                         "is_idata": True,
@@ -649,7 +711,9 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                 "unordered": bool(chunk.get("unordered")),
                 "data": data,
                 "frame": int(packet.index),
-                "timestamp": float(packet.timestamp),
+                "timestamp": _event_order_timestamp(packet, frame_order_fallback),
+                "wall_timestamp": float(packet.timestamp) if _packet_has_timestamp(packet) else None,
+                "timestamp_available": _packet_has_timestamp(packet),
                 "src": src, "dst": dst,
                 "verification_tag": int(sctp.get("verification_tag", 0)),
                 "is_idata": False,
@@ -769,6 +833,8 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                         "unordered": item["unordered"],
                         "src": item["src"], "dst": item["dst"],
                         "first_timestamp": item["timestamp"],
+                        "first_wall_timestamp": item.get("wall_timestamp"),
+                        "timestamp_available": bool(item.get("timestamp_available", True)),
                         "tsn_start": item["tsn"], "tsn_end": item["tsn"],
                     }
                     if item["ending"]:
@@ -788,6 +854,12 @@ def _extract_sctp_diameter_messages(packets: list[Any]) -> dict[str, Any]:
                     })
                     continue
                 active_item["chunks"].append(item)
+                active_item["timestamp_available"] = bool(
+                    active_item.get("timestamp_available", True)
+                    and item.get("timestamp_available", True)
+                )
+                if active_item["first_wall_timestamp"] is None:
+                    active_item["first_wall_timestamp"] = item.get("wall_timestamp")
                 active_item["frames"].update(item["frame_indices"])
                 active_item["tsn_end"] = item["tsn"]
                 if sum(len(part["data"]) for part in active_item["chunks"]) > _MAX_SCTP_USER_MESSAGE_BYTES:
@@ -893,6 +965,8 @@ def _complete_sctp_user_message(
             # sorted/min frame order can point at an E fragment captured earlier.
             "frame": first["frame"],
             "timestamp": message["first_timestamp"],
+            "wall_timestamp": message.get("first_wall_timestamp"),
+            "timestamp_available": bool(message.get("timestamp_available", False)),
             "src_ip": message["src"][0],
             "dst_ip": message["dst"][0],
             "src_port": message["src"][1],
@@ -935,7 +1009,11 @@ def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
         if delta >= 0x8000 and delta != 0:
             reordered += 1
         previous = current
-    timestamps = sorted(float(item["timestamp"]) for item in items)
+    timestamps_complete = all(bool(item.get("timestamp_available", True)) for item in items)
+    timestamps = (
+        sorted(float(item.get("wall_timestamp", item["timestamp"])) for item in items)
+        if timestamps_complete else []
+    )
     intervals_ms = [(b - a) * 1000 for a, b in zip(timestamps, timestamps[1:])]
     return {
         "packet_count": len(items),
@@ -944,8 +1022,10 @@ def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
         "sequence_gap_candidates": missing,
         "out_of_order_candidates": reordered,
         "median_interarrival_ms": round(median(intervals_ms), 3) if intervals_ms else None,
-        "first_timestamp": min(timestamps),
-        "last_timestamp": max(timestamps),
+        "first_timestamp": min(timestamps) if timestamps else None,
+        "last_timestamp": max(timestamps) if timestamps else None,
+        "timestamp_completeness": "complete" if timestamps_complete else "partial",
+        "timing_metrics_status": "available" if timestamps_complete else "unavailable_timestamp_missing",
         "first_sequence": sequences[0],
         "last_sequence": sequences[-1],
     }
@@ -953,12 +1033,18 @@ def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 def build_communication_report(packets: list[Any], *, sessions: list[dict[str, Any]] | None = None, tcp_mode: str = "full") -> dict[str, Any] | None:
     """Correlate decoded SIP, SDP, RTP and RTCP facts without guessing across Call-IDs."""
+    timestamps_complete = all(_packet_has_timestamp(packet) for packet in packets)
+    frame_order_fallback = not timestamps_complete
     sip_messages: list[dict[str, Any]] = []
-    tcp_sip = _extract_tcp_sip_messages(packets, sessions or [], tcp_mode)
+    tcp_sip = _extract_tcp_sip_messages(
+        packets, sessions or [], tcp_mode, frame_order_fallback=frame_order_fallback,
+    )
     sip_messages.extend(tcp_sip.get("messages", []))
     rtp_candidates: list[dict[str, Any]] = []
     rtcp_candidates: list[dict[str, Any]] = []
-    sctp_reassembly = _extract_sctp_diameter_messages(packets)
+    sctp_reassembly = _extract_sctp_diameter_messages(
+        packets, frame_order_fallback=frame_order_fallback,
+    )
     diameter_messages: list[dict[str, Any]] = list(sctp_reassembly.get("messages", []))
     sctp_packet_count = 0
     sctp_chunk_counts: Counter[str] = Counter()
@@ -970,7 +1056,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         protocol = app.get("protocol")
         item = {
             "frame": packet.index,
-            "timestamp": packet.timestamp,
+            "timestamp": _event_order_timestamp(packet, frame_order_fallback),
+            "wall_timestamp": float(packet.timestamp) if _packet_has_timestamp(packet) else None,
+            "timestamp_available": _packet_has_timestamp(packet),
             "src_ip": (packet.ip or {}).get("src") if getattr(packet, "ip", None) else None,
             "dst_ip": (packet.ip or {}).get("dst") if getattr(packet, "ip", None) else None,
             "src_port": (packet.transport or {}).get("src_port") if getattr(packet, "transport", None) else None,
@@ -1043,6 +1131,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             sdp_revisions.append({
                 "frame": message["frame"],
                 "timestamp": message["timestamp"],
+                "wall_timestamp": message.get("wall_timestamp"),
+                "timestamp_available": message.get("timestamp_available", True),
                 "call_id": call_id,
                 "message_type": message.get("message_type"),
                 "status_code": message.get("status_code"),
@@ -2742,6 +2832,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         "report_target_ssrc": block.get("ssrc"),
                         "frame": item.get("frame"),
                         "timestamp": item.get("timestamp"),
+                        "wall_timestamp": item.get("wall_timestamp"),
+                        "timestamp_available": item.get("timestamp_available", True),
                         "reporter_ip": item.get("src_ip"),
                         "reporter_port": item.get("src_port"),
                         "peer_ip": item.get("dst_ip"),
@@ -3887,8 +3979,21 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
 
     sip_responses = [m for m in sip_messages if m.get("message_type") == "response"]
     sip_requests = [m for m in sip_messages if m.get("message_type") == "request"]
-    return {
+    report = {
         "status": "analyzed",
+        "chronology": {
+            "source": "capture_timestamp" if timestamps_complete else "capture_frame_order_fallback",
+            "timestamp_completeness": "complete" if timestamps_complete else "partial",
+            "timing_metrics_status": "available" if timestamps_complete else "partial_or_unavailable",
+            "missing_timestamp_frames": [
+                int(packet.index) for packet in packets if not _packet_has_timestamp(packet)
+            ][:256],
+            "caveat": (
+                "All decoded packets have capture timestamps."
+                if timestamps_complete else
+                "Some capture records have no timestamp. Cross-protocol ordering uses capture-file frame order; wall-clock durations, transaction timing and media inter-arrival metrics are unavailable when their evidence is incomplete."
+            ),
+        },
         "scope": "SIP over observed UDP datagrams and bounded TCP stream runs; SDP/RTP/RTCP correlation",
         "sip": {
             "message_count": len(sip_messages),
@@ -3901,7 +4006,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "messages": [
                 {
                     "frame": m["frame"], "frame_indices": m.get("frame_indices", [m["frame"]]),
-                    "timestamp": m["timestamp"], "transport": m.get("transport", "UDP"),
+                    "timestamp": m["timestamp"],
+                    "wall_timestamp": m.get("wall_timestamp"),
+                    "timestamp_available": m.get("timestamp_available", True),
+                    "transport": m.get("transport", "UDP"),
                     "message": _message_label(m), "call_id": m.get("call_id"),
                     "cseq": m.get("cseq"), "from_uri": m.get("from_uri"), "to_uri": m.get("to_uri"),
                     "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag"),
@@ -3959,6 +4067,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "frame": message.get("frame"),
                     "frame_indices": message.get("frame_indices", []),
                     "timestamp": message.get("timestamp"),
+                    "wall_timestamp": message.get("wall_timestamp"),
+                    "timestamp_available": message.get("timestamp_available", True),
                     "transport": message.get("transport", "TCP"),
                     "message": _message_label(message),
                     "message_type": message.get("message_type"),
@@ -4043,3 +4153,6 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "Encrypted SIP/SRTP/IPsec content is not decrypted.",
         ],
     }
+    if frame_order_fallback:
+        _suppress_untrusted_wallclock_outputs(report)
+    return report

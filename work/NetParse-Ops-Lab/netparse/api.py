@@ -143,10 +143,11 @@ def close_analysis_report(analysis_id: str):
 
 @app.post("/api/packet-detail")
 async def packet_detail(frame: UploadFile=File(...), packet_index: int=Form(...),
-                        timestamp: float=Form(...), original_len: int=Form(...),
+                        timestamp: float | None=Form(None), original_len: int=Form(...),
                         link_type: int=Form(...), interface_id: int | None=Form(None),
                         capture_warnings: str=Form("[]"), tcp_mode: str=Form("full"),
-                        window_scale_shift: int | None=Form(None)):
+                        window_scale_shift: int | None=Form(None),
+                        timestamp_available: bool = Form(True)):
     """Decode one selected raw frame; never persist or cache the uploaded capture."""
     raw=await frame.read(MAX_PACKET_FRAME_BYTES+1)
     if len(raw)>MAX_PACKET_FRAME_BYTES:
@@ -159,6 +160,7 @@ async def packet_detail(frame: UploadFile=File(...), packet_index: int=Form(...)
             raw, packet_index, timestamp, original_len, link_type,
             tcp_mode=tcp_mode, interface_id=interface_id,
             capture_warnings=warnings, window_scale_shift=window_scale_shift,
+            timestamp_available=timestamp_available,
         ))
     except ValueError as e:
         raise HTTPException(400,str(e))

@@ -112,6 +112,14 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
             "schema_version": "capture-observation-1",
             "packet_statistics": {"packet_count": 1, "truncated_packet_count": 0},
         },
+        "timing_evidence": {
+            "timestamp_completeness": "partial",
+            "chronology_source": "capture_frame_order_fallback",
+            "timing_metrics_status": "unavailable",
+            "missing_timestamp_count": 1,
+            "missing_timestamp_frames": [2],
+            "caveat": "One packet has no capture timestamp.",
+        },
         "diagnostic_counts": {"warning": 1},
         "protocol_counts": {"TCP": 1},
     }
@@ -128,6 +136,9 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
     assert profile["packet_metadata_without_fields_json_bytes"] > 0
     assert profile["capture_observation_property_json_bytes"] == json_property_size_bytes(
         "capture_observation", report["capture_observation"]
+    )
+    assert profile["timing_evidence_property_json_bytes"] == json_property_size_bytes(
+        "timing_evidence", report["timing_evidence"]
     )
     assert 0 < profile["field_tree_share_of_report_ratio"] <= 1
 
