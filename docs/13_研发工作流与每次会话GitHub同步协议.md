@@ -19,7 +19,7 @@
 - 一次只推进一个主工作包；可记录并行阻塞项，但不把它们混成当前任务。
 - 先写需求和验收边界，再写测试和代码。优先整合成熟工具，不复制许可证不兼容代码。
 - 每个 PR 只处理一个清晰职责；必要时先 characterization tests，再改动实现。
-- 保持 API/JSON/Field schema/frame index/Gol den 的兼容要求；重构逐步进行，不做无证据整文件重写。
+- 保持 API/JSON/Field schema/frame index/Golden 的兼容要求；重构逐步进行，不做无证据整文件重写。
 - 真实 PCAP 必须有授权并在本地/受控环境脱敏；原始身份、认证信息、SNMP community、音频、媒体密钥不得进公开仓库、CI artifact、普通日志或第三方 SaaS。
 - 不使用 WSL；不在 Windows NTFS 工作树写入仓库。当前默认采用 GitHub 原生 branch/commit/PR 工作流。
 
