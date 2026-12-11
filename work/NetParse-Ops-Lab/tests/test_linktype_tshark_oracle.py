@@ -64,10 +64,13 @@ def test_linktype_oracle_resolves_supported_vlan_and_cooked_capture_fields():
         "66778899aabb00112233445588a8"
         "a064810060c8"
     ) + bytes(20)
-    assert _resolve_field("VLAN 1 VID", available, frame_bytes=qinq_8021ad, byte_offset=14) == "ieee8021ad.svid"
-    assert _resolve_field("VLAN 2 VID", available, frame_bytes=qinq_8021ad, byte_offset=18) == "ieee8021ad.cvid"
-    assert _resolve_field("VLAN 2 PCP", available, frame_bytes=qinq_8021ad, byte_offset=18) == "ieee8021ad.priority"
-    assert _field_occurrence("VLAN 1 PCP", qinq_8021ad) == 1
-    assert _field_occurrence("VLAN 2 PCP", qinq_8021ad) == 2
-    assert _field_occurrence("VLAN 2 VID", qinq_8021ad) == 1
+    assert _resolve_field("VLAN 1 VID", available, frame_bytes=qinq_8021ad, byte_offset=14) == "ieee8021ad.id"
+    assert _resolve_field("VLAN 2 VID", available, frame_bytes=qinq_8021ad, byte_offset=18) == "vlan.id"
+    assert _resolve_field("VLAN 1 PCP", available, frame_bytes=qinq_8021ad, byte_offset=14) == "ieee8021ad.priority"
+    assert _resolve_field("VLAN 2 PCP", available, frame_bytes=qinq_8021ad, byte_offset=18) == "vlan.priority"
+    assert _resolve_field("VLAN 1 DEI", available, frame_bytes=qinq_8021ad, byte_offset=14) == "ieee8021ad.dei"
+    assert _resolve_field("VLAN 2 DEI", available, frame_bytes=qinq_8021ad, byte_offset=18) == "vlan.dei"
+    assert _field_occurrence("VLAN 1 PCP", qinq_8021ad, "ieee8021ad.priority") == 1
+    assert _field_occurrence("VLAN 2 PCP", qinq_8021ad, "vlan.priority") == 1
+    assert _field_occurrence("VLAN 2 VID", qinq_8021ad, "vlan.id") == 1
     assert _resolve_field("Unknown Field", available) is None
