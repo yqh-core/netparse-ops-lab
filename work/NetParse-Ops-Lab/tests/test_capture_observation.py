@@ -27,26 +27,31 @@ def _option_end() -> bytes:
     return struct.pack("<HH", 0, 0)
 
 
-def _pcapng_with_observation_metadata() -> bytes:
+def _pcapng_with_observation_metadata(
+    direction_flags: int = 1,
+    include_spb: bool = True,
+    include_filter: bool = True,
+) -> bytes:
     # Section Header Block.
     shb = struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1)
 
     # Interface Description Block: Ethernet, snaplen 64, nanosecond clock,
-    # +2-second timestamp offset, interface name and a redacted capture filter.
-    idb_options = b"".join([
+    # +2-second timestamp offset, interface name and optional capture filter.
+    idb_options = [
         _option(2, b"eth-mirror0"),
         _option(9, b"\x09"),
         _option(14, struct.pack("<q", 2)),
-        _option(11, b"\x00udp port 5060"),
-        _option_end(),
-    ])
-    idb = struct.pack("<HHI", 1, 0, 64) + idb_options
+    ]
+    if include_filter:
+        idb_options.append(_option(11, b"\x00udp port 5060"))
+    idb_options.append(_option_end())
+    idb = struct.pack("<HHI", 1, 0, 64) + b"".join(idb_options)
 
     frame = b"0123456789AB"
     padded_frame = frame + (b"\x00" * ((-len(frame)) % 4))
     epb_options = b"".join([
-        _option(2, struct.pack("<I", 1)),  # interface-relative inbound
-        _option(4, struct.pack("<Q", 3)),  # packets dropped since prior packet
+        _option(2, struct.pack("<I", direction_flags)),
+        _option(4, struct.pack("<Q", 3)),
         _option_end(),
     ])
     epb = (
@@ -71,14 +76,15 @@ def _pcapng_with_observation_metadata() -> bytes:
     ])
     isb = struct.pack("<III", 0, 0, 4_000_000_000) + isb_options
 
-    return b"".join([
+    blocks = [
         _block(0x0A0D0D0A, shb),
         _block(1, idb),
         _block(6, epb),
-        _block(3, spb),
-        _block(5, isb),
-    ])
-
+    ]
+    if include_spb:
+        blocks.append(_block(3, spb))
+    blocks.append(_block(5, isb))
+    return b"".join(blocks)
 
 def _builder(filename: str, data: bytes, point: str = "SIPAG", role: str = "mirror"):
     return CaptureObservationBuilder(
@@ -221,3 +227,32 @@ def test_capture_service_report_exposes_observation_for_file_backed_input():
         "capture_role_source": "user_input",
     }
     assert observation["packet_statistics"]["packet_count"] == report["packet_count"]
+
+
+def test_direction_flags_present_but_unknown_are_not_treated_as_one_direction():
+    data = _pcapng_with_observation_metadata(direction_flags=0, include_spb=False)
+    builder = _builder("direction-unknown.pcapng", data)
+    list(iter_capture(data, observation=builder))
+    observation = builder.build(hashlib.sha256(data).hexdigest())
+
+    assert observation["packet_statistics"]["direction_metadata_observations"] == 1
+    assert observation["packet_statistics"]["direction_metadata_coverage"] == "partial"
+    assert observation["metadata_availability"]["packet_direction"] == "observed"
+    assert "CAPTURE_ONE_DIRECTION_OBSERVED" not in {
+        item["code"] for item in observation["quality_findings"]
+    }
+
+
+def test_complete_one_direction_metadata_creates_caveated_capture_finding():
+    data = _pcapng_with_observation_metadata(direction_flags=1, include_spb=False)
+    builder = _builder("one-direction.pcapng", data)
+    list(iter_capture(data, observation=builder))
+    observation = builder.build(hashlib.sha256(data).hexdigest())
+
+    assert observation["packet_statistics"]["direction_metadata_coverage"] == "complete"
+    finding = next(
+        item for item in observation["quality_findings"]
+        if item["code"] == "CAPTURE_ONE_DIRECTION_OBSERVED"
+    )
+    assert finding["observed"]["observed_direction"] == "inbound"
+    assert "does not prove" in finding["caveat"]
