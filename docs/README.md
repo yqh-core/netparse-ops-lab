@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。D2.3 CaptureObservation 第一切片已通过 PR #66 合并到 main（`b1808f68`）；PR 精确 HEAD 的 Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、paging、A/B、adversarial/high-cardinality 与 Project Integrity 全部通过。主线 post-merge Parser CI 正在执行，Project Integrity 已通过。D2.3 尚有 P0 后续：PCAPNG SPB 的 timestamp_available 尚未传递到 ParsedPacket/PacketSessionFact，下游时间分析仍可能使用占位 0.0；当前唯一代码工作包为 D2.3.1 时间戳有效性传播和安全降级。D1-A 现场 parity 仍 BLOCKED，D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，协议执行基线见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)，全局需求见 [docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)，D2.3 验收与下一工作包见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。D2.3 CaptureObservation 第一切片已通过 PR #66 合并到 main（`b1808f68`），PR 与 main post-merge 验收均已通过。当前唯一代码工作包 D2.3.1 正在 Draft PR #71：已实现 timestamp_available 从抓包读取贯穿 packet/session/API，并对 TCP/SIP/SDP/RTP/RTCP 的时间结论做安全降级。当前精确 HEAD `1481b2cb8e129c5ecbb41f68b9535eed9cdac0e3` 的 Python 3.10–3.13 与 Project Integrity 已通过，TShark 5.0.0 及 TCP 10/100 MiB、paging、同轮 A/B、adversarial/high-cardinality 门禁仍在运行；未通过前不合并。D1-A 现场 parity 仍 BLOCKED，D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，协议执行基线见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)，全局需求见 [docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)，D2.3/D2.3.1 验收与当前工作见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
 
 ## 新接手者建议阅读顺序
 
@@ -24,10 +24,13 @@
 - D2.2 IPv4/IPv6 fragment facts 已合并；暂不做 IP fragment reassembly。
 - D2.3 CaptureObservation 第一切片已通过 PR #66 合并，main commit `b1808f68ad7f635d7cfde761277d7ba5ec4bbd69`。
 - PR #66 exact HEAD `6c113f04a048e8f91535e15e7f838952ca60f470`：Parser CI run `48755523612` SUCCESS，Project Integrity run `48755523463` SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页、同轮 A/B、adversarial/high-cardinality 均 PASS，无 skipped steps。
-- Main post-merge Project Integrity run `48756715213` SUCCESS；Parser CI run `48756715174` 已启动，尚待完成。
-- 重要质量缺口：SPB 无时间戳；reader 标记 `timestamp_available=false`，但 decoder/models/session/communications 下游尚未传播该标志，可能把占位时间 `0.0` 当作真实时间。详见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
+- Main post-merge Project Integrity run `48756715213` SUCCESS；Parser CI run `48756715174` 现已 SUCCESS。
+- SPB 时间戳缺口已在 Draft PR #71 中修复：`timestamp_available` 贯穿解码、会话、API 与 on-demand UI；缺时间戳时按 frame order 关联并禁用时间指标。精确 HEAD `1481b2c` 的 Python 矩阵与 Project Integrity 已通过，TShark/性能门禁仍运行。详见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
 - D1-A authorized field-PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED。
 - KB v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
+
+
+- D2.3.1 Draft PR #71：[timestamp validity propagation](https://github.com/yqh-core/netparse-ops-lab/pull/71)。当前精确 HEAD `1481b2cb8e129c5ecbb41f68b9535eed9cdac0e3`；Python 3.10–3.13 PASS、Project Integrity `48759028115` PASS；Parser CI `48759028093` 仍运行，TShark 5.0.0、10/100 MiB、paging、same-run A/B、adversarial/high-cardinality 尚未全部收口。
 
 接续顺序：
 1. 完成 D2.3.1：timestamp availability 贯穿 ParsedPacket/PacketSessionFact/API；缺时间戳时，TCP/SIP/SDP/RTP/RTCP 的时间类指标降级为 unavailable，不得使用 0.0。
