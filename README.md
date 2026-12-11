@@ -220,3 +220,12 @@ Main post-merge CI for PR #19 was confirmed: Parser CI 47077318535 and Project I
 - [本会话架构复核与接续纪要](docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md)
 - [机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
 
+
+
+## D2.2 当前主线验收入口（2026-12-11）
+
+**当前规范 PR：[#63](https://github.com/yqh-core/netparse-ops-lab/pull/63)**，分支 `feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11`，从最新 main `50f665dd705870192a9c89f7ecf0e3215f38d346` 创建，compare 为 ahead 20 / behind 0、mergeable=true。
+
+同一代码内容在 clean-base exact commit `3879abd0555a9dc26a57b5cbf0d847271fe5ea34` 已通过 Parser CI #48723660285（Python 3.10–3.13 和 Windows TShark 5.0.0 全部成功）及 Project Integrity #48723660309。TShark fragment strict oracle mismatch_count=0。PR #63 创建后仍需完成 pull_request 事件下的 PR 专属基准/检查；以最终 PR HEAD 的 Actions 为合并依据。
+
+旧 PR #61 因相对最新 main 分叉（main ahead 9 / branch ahead 32）已被 #63 替代，不合并。D2.2 验证为 synthetic/tool-oracle，不等于现场 PCAP parity 或生产验收。
