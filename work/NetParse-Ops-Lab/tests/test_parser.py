@@ -816,3 +816,52 @@ def test_all_semantically_decoded_tcp_option_subfields_are_schema_registered():
         ("warning", "TCP_ACCECN_ON_SYN"),
         ("info", "TCP_OPTION_PADDING_NONZERO"),
     ]
+
+
+def test_ip_fragment_analysis_reports_per_group_budget_omissions():
+    import netparse.ip_fragments as fragment_module
+    previous=fragment_module.MAX_FRAGMENTS_PER_GROUP
+    fragment_module.MAX_FRAGMENTS_PER_GROUP=2
+    try:
+        packets=[
+            decode_packet(_ipv4_fragment_packet(1,0,True,b"A"*8,identification=90)),
+            decode_packet(_ipv4_fragment_packet(2,1,True,b"B"*8,identification=90)),
+            decode_packet(_ipv4_fragment_packet(3,2,False,b"C"*8,identification=90)),
+        ]
+        report=fragment_module.analyze_ip_fragments(packets)
+    finally:
+        fragment_module.MAX_FRAGMENTS_PER_GROUP=previous
+
+    group=report["groups"][0]
+    assert group["observed_fragment_count"]==3
+    assert group["fragment_count"]==2
+    assert group["omitted_fragment_count"]==1
+    assert group["omitted_frame_indices_sample"]==[3]
+    assert group["budget_limited"] is True
+    assert report["summary"]["fragmented_packets"]==3
+    assert report["summary"]["analyzed_fragment_packets"]==2
+    assert report["summary"]["omitted_fragment_packets"]==1
+    assert packets[2].ip["fragment"]["assessment"]["analysis_status"]=="omitted_resource_limit"
+
+
+def test_ip_fragment_analysis_reports_groups_skipped_by_global_group_limit():
+    import netparse.ip_fragments as fragment_module
+    previous=fragment_module.MAX_FRAGMENT_GROUPS
+    fragment_module.MAX_FRAGMENT_GROUPS=1
+    try:
+        packets=[
+            decode_packet(_ipv4_fragment_packet(4,0,True,b"A"*8,identification=91)),
+            decode_packet(_ipv4_fragment_packet(5,0,True,b"B"*8,identification=92)),
+        ]
+        report=fragment_module.analyze_ip_fragments(packets)
+    finally:
+        fragment_module.MAX_FRAGMENT_GROUPS=previous
+
+    assert report["summary"]["fragmented_packets"]==2
+    assert report["summary"]["analyzed_fragment_packets"]==1
+    assert report["summary"]["omitted_fragment_packets"]==1
+    assert report["summary"]["fragment_groups"]==1
+    assert report["summary"]["observed_candidate_fragment_groups"]==2
+    assert report["summary"]["omitted_fragment_groups"]==1
+    assert report["resource_limit_events"][0]["omitted_group_count"]==1
+    assert packets[1].ip["fragment"]["assessment"]["analysis_status"]=="not_analyzed_resource_limit"
