@@ -713,6 +713,31 @@
         "main_post_merge_project_integrity_run": 48838075308,
         "main_post_merge_project_integrity_status": "SUCCESS",
         "next_action": "Closed. Start DISPATCH-IMS-D2.4.2 independent observation timelines."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.4.2",
+        "title": "Independent Observation Timelines by capture, PCAPNG Section and interface scope",
+        "status": "READY_NEXT",
+        "priority": "P0",
+        "scope": "Implement independent timeline tracks for each capture and each PCAPNG Section/interface scope. Retain raw timestamps, capture IDs, sensor/role provenance, frame references and clock evidence. Keep unknown/expired clocks unaligned.",
+        "acceptance": [
+          "Stable ObservationTrack, TimelineScope and TimelineEvent typed contracts with deterministic serialization",
+          "Separate track per capture; PCAPNG Section/interface remains an isolated scope",
+          "Every event links capture_id, original frame number, raw timestamp and interface/Section provenance",
+          "Unknown role/sensor/clock remains explicit Unknown; no inferred synchronization",
+          "No cross-capture delay unless ClockEvidence is validated, time scales compatible and validity window covers the event",
+          "Positive, negative, unknown, same-timestamp-different-scope, repeated interface and expired-clock golden fixtures",
+          "Legacy single-capture JSON remains unchanged when no multi-observation metadata exists",
+          "Python 3.10–3.13, TShark 5.0.0, Project Integrity, TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates pass"
+        ],
+        "non_goals": [
+          "No D2.4.3 SIP transaction/Dialog/SDP/RTP candidate association",
+          "No automatic clock offset estimation or drift fitting",
+          "No inferring network loss from packet absence at one capture point",
+          "No protocol parser expansion or all-protocol UI expansion"
+        ],
+        "current_session_result": "Ready after D2.4.1 PR #79 merged and both exact-head and main post-merge CI/Project Integrity passed.",
+        "next_action": "Audit UI/report insertion point; define track/scope/event contract and golden fixtures before building the simple independent-timeline view."
       }
     ],
     "milestone_status": {
