@@ -640,3 +640,40 @@ def test_capture_quality_preserves_vlan_and_direction_evidence_per_interface_sco
         if finding["code"] == "CAPTURE_LENGTH_METADATA_INCONSISTENT"
     )
     assert length_finding["observed"]["frame_samples"][0]["frame"] == 3
+
+def test_capture_quality_does_not_infer_vlan_visibility_for_non_ethernet_linktype():
+    builder = CaptureObservationBuilder(
+        filename="linux-cooked.pcap",
+        file_size_bytes=16,
+        capture_point="host-NIC",
+        capture_role="host",
+    )
+    packet = CapturePacket(
+        index=1,
+        timestamp=1.0,
+        captured_len=16,
+        original_len=16,
+        link_type=113,
+        data=bytes(16),
+        interface_id=None,
+        section_index=0,
+    )
+    builder.observe_packet(packet)
+    builder.observe_decoded_packet(ParsedPacket(
+        index=1,
+        timestamp=1.0,
+        captured_len=16,
+        original_len=16,
+        link_type=113,
+        protocol_stack=["Linux cooked capture v1"],
+        section_index=0,
+        interface_id=None,
+    ))
+    observation = builder.build("b" * 64)
+    interface = observation["interfaces"][0]
+
+    assert interface["vlan_visibility_status"] == "not_visible_for_linktype"
+    assert interface["vlan_observation_packet_count"] == 0
+    assert interface["vlan_tagged_packet_count"] == 0
+    assert observation["metadata_availability"]["vlan_tags"] == "not_visible_for_linktype"
+
