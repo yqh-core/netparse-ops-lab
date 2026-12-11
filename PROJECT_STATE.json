@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "D1B_SNGREP_VOIPMONITOR_CONNECTED_CALL_AND_HOMER_HEP_RUNTIME_MERGED; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED; D2.2_FRAGMENT_FACTS_MERGED_AND_ACCEPTED; D2.3_CAPTURE_OBSERVATION_FIRST_SLICE_MERGED; D2.3.1_TIMESTAMP_VALIDITY_PR71_DRAFT_CI_IN_PROGRESS; D2.3.2_CAPTURE_QUALITY_UI_PENDING",
+        "status": "D2.3_CAPTURE_OBSERVATION_MERGED; D2.3.1_TIMESTAMP_VALIDITY_AND_SCOPE_ISOLATION_IN_DRAFT_PR71_CI_REVALIDATION; D2.3.2_CAPTURE_QUALITY_UI_PENDING; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -2415,18 +2415,17 @@
       "exact_head": "de4a75ad76740c96dccec9db0cf90b4dc37d214c",
       "validation": {
         "parser_ci_pr_run": 48761400001,
-        "parser_ci_push_run": 48761388764,
         "parser_ci_pr_status": "QUEUED",
+        "parser_ci_push_run": 48761388764,
         "parser_ci_push_status": "IN_PROGRESS",
+        "project_integrity_run": 48761388768,
+        "project_integrity_status": "SUCCESS",
         "python_matrix": "PENDING latest exact HEAD",
         "tshark_5_0_0_oracle": "PENDING latest exact HEAD",
-        "project_integrity_push_run": 48761388768,
-        "project_integrity_push_status": "SUCCESS",
         "tcp_10_100_mib_paging_ab_adversarial": "PENDING latest exact HEAD",
         "prior_failures_fixed": [
-          "session generation marker ordering: moved @section/interface scope before trailing #generation",
-          "TCP scope regression test: correct variable binding and consistent interface ID across SYN/SYN-ACK/ACK",
-          "latest test coverage includes three capture scopes and three fragment scopes"
+          "session generation suffix order adjusted to preserve trailing #generation",
+          "TCP scope regression loop now binds section and interface consistently on SYN/SYN-ACK/ACK"
         ]
       },
       "changes": [
@@ -2443,14 +2442,15 @@
         "canonical_pr": "https://github.com/yqh-core/netparse-ops-lab/pull/71",
         "superseded_pr70": "CLOSED_UNMERGED",
         "guarantees": [
-          "TCP flow generation and resource keys include capture/section/interface observation scope",
-          "SIP/SDP/RTP/RTCP correlation is partitioned by section/interface and uses per-scope timestamp completeness",
-          "IP fragment groups include section/interface; untimed fragments are not joined by time-window heuristics",
-          "same 4-tuple in distinct scopes retains separate session IDs while preserving trailing #generation suffix"
+          "TCP flow generation/resource keys are scoped by capture, PCAPNG section and interface",
+          "SIP/SDP/RTP/RTCP correlation is partitioned by observation scope",
+          "IP fragment grouping includes section/interface; untimed fragments are not joined by time-window heuristics",
+          "same 4-tuple and fragment identification across 3 capture scopes do not merge",
+          "TCP session IDs keep trailing #generation suffix"
         ]
       }
     },
-    "next_action": "Wait for exact-head PR Parser CI 48761400001 and Project Integrity. Inspect Python matrix, TShark oracle, TCP 10/100 MiB, paging, A/B, adversarial/high-cardinality gates. Fix any failures. Do not merge until every required PR-event gate passes with no skipped required steps. Then ready/merge PR #71, run main post-merge CI, and proceed to D2.3.2 Capture Quality first-screen UI.",
+    "next_action": "Wait for latest exact-head PR Parser CI 48761400001. Inspect Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging, same-run A/B, adversarial/high-cardinality. Fix all failures. Keep PR #71 Draft; do not merge until every required PR event gate passes with no skipped required steps. Then ready/merge, run main post-merge CI, and proceed to D2.3.2 Capture Quality first-screen UI.",
     "known_quality_gaps": [
       {
         "id": "D2.3.2-CAPTURE-QUALITY-UI",
