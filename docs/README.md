@@ -26,10 +26,10 @@
 - PR #56 architecture、PR #58 public evidence research 均已合并；研究文档明确区分公开案例和故障频率证据。
 - D1-A authorized field-PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED。
 - KB v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
-- post-merge Parser CI `48712082632`：Python 3.10–3.13 与 TShark 5.0.0 oracle SUCCESS；TCP benchmark 在此状态快照时仍进行中。post-merge Project Integrity `48712082535` SUCCESS。
+- post-merge main push Parser CI `48712082632` 所有 jobs SUCCESS：Python 3.10–3.13、TShark 5.0.0、TCP 10 MiB/100 MiB 分析/分页和 interval stress。Project Integrity `48712082535` SUCCESS；PR-only same-run A/B 在 PR run `48711257966` 通过，push event 中正确 skipped。
 
 接续顺序：
-1. 先核对 post-merge CI `48712082632` 最终结果。
+1. post-merge Parser CI `48712082632` 和 Project Integrity `48712082535` 已全部完成并通过。
 2. 实施 D2.2：IPv4/IPv6 fragment facts；先不实现 IP fragment reassembly。
 3. 每条 fragment Finding 显示采集完整度、证据帧、置信度和 1–3 项 next checks；禁止将单点缺片直接归因于网络丢包。
 
