@@ -10,6 +10,7 @@ from netparse.decoder import decode_packet
 from netparse.models import CapturePacket, ParsedPacket, PacketSessionFact
 from netparse.pcap import iter_capture, read_capture
 from netparse.sessions import analyze_sessions
+from netparse.service import _packet_summary_dict, analyze_capture
 from netparse.stream import analyze_direction
 from netparse.communications import _sequence_stats
 
@@ -283,8 +284,9 @@ def test_timestamp_validity_propagates_through_decode_and_on_demand_fact():
 
     fact = PacketSessionFact.from_parsed(parsed)
     assert fact.timestamp_available is False
-    assert fact.to_dict()["timestamp"] is None
-    assert fact.to_dict()["timestamp_available"] is False
+    fact_summary = _packet_summary_dict(fact)
+    assert fact_summary["timestamp"] is None
+    assert fact_summary["timestamp_available"] is False
 
 
 def test_tcp_stream_uses_capture_frame_order_when_any_segment_has_no_timestamp():
@@ -365,3 +367,38 @@ def test_rtp_interarrival_is_unavailable_when_any_flow_packet_lacks_capture_time
     assert stats["median_interarrival_ms"] is None
     assert stats["first_timestamp"] is None
     assert stats["last_timestamp"] is None
+
+
+def test_service_report_and_on_demand_summary_keep_spb_timestamp_unavailable():
+    data = _pcapng_with_observation_metadata()
+    inline = analyze_capture(
+        data, filename="mixed-timestamps.pcapng", packet_detail_mode="inline"
+    )
+    assert inline["timing_evidence"]["timestamp_completeness"] == "partial"
+    assert inline["timing_evidence"]["chronology_source"] == "capture_frame_order_fallback"
+    assert inline["timing_evidence"]["timing_metrics_status"] == "unavailable_or_partial"
+    assert inline["timing_evidence"]["missing_timestamp_count"] == 1
+    missing_frame = inline["timing_evidence"]["missing_timestamp_frames"][0]
+    missing_inline = next(packet for packet in inline["packets"] if packet["index"] == missing_frame)
+    assert missing_inline["timestamp"] is None
+    assert missing_inline["timestamp_available"] is False
+
+    on_demand = analyze_capture(
+        data, filename="mixed-timestamps.pcapng", packet_detail_mode="on_demand"
+    )
+    missing_summary = next(
+        packet for packet in on_demand["packets"] if packet["index"] == missing_frame
+    )
+    assert missing_summary["timestamp"] is None
+    assert missing_summary["timestamp_available"] is False
+
+
+def test_selected_frame_detail_can_preserve_missing_timestamp_semantics():
+    from netparse.service import analyze_packet_frame
+
+    detail = analyze_packet_frame(
+        b"", packet_index=3, timestamp=None, original_len=0, link_type=1,
+        timestamp_available=False,
+    )
+    assert detail["timestamp"] is None
+    assert detail["timestamp_available"] is False
