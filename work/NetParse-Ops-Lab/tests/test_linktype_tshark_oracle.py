@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from tools.linktype_tshark_oracle import (
+    _field_occurrence,
     _resolve_field,
     normalize_value,
     parse_pdml,
@@ -54,8 +55,11 @@ def test_linktype_oracle_resolves_supported_vlan_and_cooked_capture_fields():
     assert _resolve_field("SLL Protocol", available, present_fields={"sll.etype"}) == "sll.etype"
     assert _resolve_field("SLL2 Protocol", available, present_fields={"sll.etype"}) == "sll.etype"
     assert _resolve_field("SLL2 Interface Index", available) == "sll.ifindex"
-    outer_8021ad = bytes.fromhex("88a8") + bytes(20)
-    inner_8021q = bytes.fromhex("8100") + bytes(20)
-    assert _resolve_field("VLAN 1 VID", available, frame_bytes=outer_8021ad, byte_offset=2) == "ieee8021ad.id"
-    assert _resolve_field("VLAN 2 VID", available, frame_bytes=inner_8021q, byte_offset=2) == "vlan.id"
+    qinq_8021ad = bytes.fromhex("88a881000000") + bytes(20)
+    assert _resolve_field("VLAN 1 VID", available, frame_bytes=qinq_8021ad, byte_offset=2) == "ieee8021ad.svid"
+    assert _resolve_field("VLAN 2 VID", available, frame_bytes=qinq_8021ad, byte_offset=6) == "ieee8021ad.cvid"
+    assert _resolve_field("VLAN 2 PCP", available, frame_bytes=qinq_8021ad, byte_offset=6) == "ieee8021ad.priority"
+    assert _field_occurrence("VLAN 1 PCP", qinq_8021ad) == 1
+    assert _field_occurrence("VLAN 2 PCP", qinq_8021ad) == 2
+    assert _field_occurrence("VLAN 2 VID", qinq_8021ad) == 1
     assert _resolve_field("Unknown Field", available) is None
