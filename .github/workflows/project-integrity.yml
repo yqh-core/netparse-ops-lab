@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/dispatch-ims-d2.2-clean-main-2026-12-11
+      - feat/dispatch-ims-d2.3-clean-main-2026-12-11
   pull_request:
     branches: [main]
   workflow_dispatch:

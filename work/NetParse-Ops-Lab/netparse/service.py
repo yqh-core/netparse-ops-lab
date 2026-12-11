@@ -10,6 +10,7 @@ from .models import CapturePacket, FieldNode, PacketSessionFact
 from .resource_budget import ReassemblyBudgetLedger, DEFAULT_BATCH_LIMITS
 from .communications import build_communication_report
 from .ip_fragments import analyze_ip_fragments
+from .capture_observation import CaptureObservationBuilder
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -159,9 +160,13 @@ def analyze_capture(
     # list API remains available to existing callers, but the service does not
     # materialize a second list containing every raw frame.
     frame_preview_bytes = (4096 if tcp_mode == "full" else 256) if packet_detail_mode == "inline" else 0
+    observation_builder = CaptureObservationBuilder(
+        filename=filename, file_size_bytes=capture_size,
+        capture_point=capture_point, capture_role=capture_role,
+    )
     parsed=[]
     packet_count=0
-    for capture_packet in iter_capture(capture_source):
+    for capture_packet in iter_capture(capture_source, observation=observation_builder):
         packet_count += 1
         if packet_count > MAX_PACKETS:
             raise ValueError(f"Capture contains more than {MAX_PACKETS} packets; narrow the capture before analysis")
@@ -180,6 +185,7 @@ def analyze_capture(
 
     if hashing_reader is not None:
         capture_sha256 = hashing_reader.hexdigest()
+    capture_observation = observation_builder.build(capture_sha256)
     sessions=analyze_sessions(
         parsed, stream_mode=tcp_mode,
         batch_resource_ledger=batch_resource_ledger,
@@ -229,6 +235,7 @@ def analyze_capture(
         "filename":filename,"capture_point":capture_point,"capture_role":capture_role,
         "capture_sha256":capture_sha256,"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
         "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
+        "capture_observation":capture_observation,
         "packet_count":packet_count,"session_count":len(sessions),
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),

@@ -1,10 +1,12 @@
 name: Parser CI
+# D2.3 CaptureObservation is validated on a clean branch based on the current main.
 
 on:
   push:
     branches:
       - main
       - feat/dispatch-ims-d2.2-clean-main-2026-12-11
+      - feat/dispatch-ims-d2.3-clean-main-2026-12-11
     paths:
       - "work/NetParse-Ops-Lab/**"
       - "src/NetParse-Ops-Lab-v*/**"
