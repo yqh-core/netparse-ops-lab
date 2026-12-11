@@ -15,18 +15,25 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；D2.2 已合并并完成 main post-merge 验收。** 当前 main：`42d48c6234e2ebbed35ab699b2261ff6d96da1d8`；D2.2 clean-base PR [#62](https://github.com/yqh-core/netparse-ops-lab/pull/62) 已合并，旧 PR #61 与重复 PR #63 已关闭且未合并。
+**产品基线：v0.3.1 本地 Preview；D2.3 CaptureObservation 与 D2.3.1 timestamp/scope safety 已合并。** 当前 main：`22e71a86b73118b56ec49854c7941d77c5cc2817`。D2.3.1 clean-base PR [#72](https://github.com/yqh-core/netparse-ops-lab/pull/72) 已合并，旧脏 PR #71 已关闭且未合并。PR 精确 HEAD `c07ed724` 的 Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/A-B/对抗门禁和 Project Integrity 全通过；main post-merge Parser CI `48817512161` 与 Project Integrity `48817512088` 均成功。
 
 - **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
 - **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
 - **D2.2 已完成：** IPv4/IPv6 fragment facts、受限分组、重复/重叠/缺口/截断/资源限额诊断、IPv6 reserved/payload/capture-boundary 检查；不做 IP fragment reassembly，不完整 UDP/SCTP 不进入应用 parser，fragmented TCP 不进入 TCP stream/session。
 - **D2.2 精确验收：** PR HEAD `9dce0548ba883bc25b9e88ef1fc2f88d47b1fc33` 的 Parser CI [#48724461689](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48724461689) 与 Project Integrity [#48724461499](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48724461499) 全部成功；合并后 main Parser CI [#48725862761](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48725862761) 与 Project Integrity [#48725862763](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48725862763) 也全部成功。
 - **TCP 性能守护：** 100 MiB 同机 base/PR A/B 核心事实/报告 parity 全通过；fragment metadata 额外报告 1,057 B 完整记账；peak RSS 下降 2.3357%，耗时增加 0.8455%（低于 15% 门槛）；对抗性与高基数区间测试通过。main push 的 PR-only A/B 按设计跳过，合并前 PR A/B 已通过。
-- **当前唯一代码工作包：D2.3 CaptureObservation / 抓包质量与覆盖度。** 先记录采集点、接口/LinkType、方向、VLAN、snaplen、captured/original length、时间戳、capture filter 和可用的接口 drop/error 计数，再判定后续协议结论是否有足够证据。多 sensor 时间对齐留给 D2.4。
+- **下一唯一产品工作包：D2.3.2 Capture Quality 首屏（已具备实施设计与验收合同）。** D2.3.1 时间戳有效性与 Section/interface 作用域隔离已合并；接下来把 capture quality/coverage 做成普通运维可读的首页和专家证据下钻。详细设计见 [docs/49](docs/49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)。D2.4 多 sensor/clock alignment 单独排期。
 - **并行阻塞：** D1-A 授权现场抓包 parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则全部 synthetic-only，field-confirmed=0、production-verified=0。
 - **隐私边界：** 不上传原始现场 PCAP、认证材料、SNMP community、音频或 subscriber identity。
 
 ## 有线调度端到端执行入口
+
+- [全局产品架构、协议分析与执行计划](docs/48_有线调度通信运维全局架构与协议执行计划.md)
+- [D2.3.2 Capture Quality 首屏与证据下钻实施设计](docs/49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)
+- [匿名内部互拨案例：号码查询未命中](docs/research/dispatch_case_2026-12-11_internal_extension_lookup_miss.md)
+- [工具链许可证与能力核验](docs/research/wired_dispatch_toolchain_verification_2026-12-11.md)
+
+## 既有架构与执行资料
 
 - [统一架构、协议阶段与故障诊断模型](docs/44_有线调度通信运维统一架构与协议诊断模型.md)
 - [架构复核、协议工作包与执行基线](docs/45_有线调度通信运维架构复核与协议工作包执行基线.md)
