@@ -133,7 +133,9 @@
           "docs/conversations/2026-12-11_D1B-HOMER-HEP运行对照与接续纪要.md",
           "docs/43_D2抓包链路与承载层扩展计划.md",
           "docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md",
-          "docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md"
+          "docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md",
+          "docs/45_有线调度通信运维架构复核与协议工作包执行基线.md",
+          "docs/conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md"
         ],
         "field_capture_confirmed_protocols": [
           "Linux SLL2 (LinkType 276; mixed Loopback and Ethernet observations)",
@@ -218,12 +220,25 @@
           "homer": "11.0.367 (official release 2026-10-20); HOMER HEP runtime PASS on PR #48 code head 7db471ca4b6c08c818c8e477dd4b6ef3218e83e2 using heplify 2.1.2 (2026-11-25)",
           "voipmonitor_sniffer": "2026.11.0 (2026-11-06; PR #43 and #46 offline runtime; #46 connected-call CDR gate SUCCESS)",
           "pcapplusplus": "v26.07 (2026-07-23)",
-          "sipp": "v3.8.0 (2026-10-13; deterministic scenario generator only)",
+          "sipp": "v3.8.0 (official GitHub release 2026-10-13; deterministic scenario generator only; re-check at build time)",
           "production_engine": "NOT_SELECTED",
           "runtime_status": "TShark 5.0.0 synthetic oracle SUCCESS; sngrep 1.10.0 runtime SUCCESS on main; VoIPmonitor 2026.11.0 connected-call CDR runtime SUCCESS on main; HOMER 11.0.367 + heplify 2.1.2 HEP ingest/query runtime SUCCESS on main merge 06b8898 (run #11); main Parser CI #616 SUCCESS; Project Integrity #792 SUCCESS. Synthetic workflow evidence only; not field parity or production acceptance.",
           "sngrep_runtime_status": "COMPLETE_MERGED_TO_MAIN; post-merge main run 48593152153 SUCCESS",
           "voipmonitor_runtime_status": "COMPLETE_MERGED_TO_MAIN; PR #46 runtime SUCCESS; 5 CDR / 1 connected / 3 RTP streams / 2 RTCP nonzero rows; connected duration 4.0 s; synthetic only; post-merge main run 48593152158 SUCCESS",
-          "homer_runtime_status": "PR #50 merged to main at 06b8898fc152796b3673de1ce33819c329b2c84e. Main post-merge HEP workflow run #11 / 48597849682 SUCCESS (HOMER 11.0.367 + heplify 2.1.2; deterministic synthetic PCAP -> HEP -> local HOMER DuckLake queries; privacy cleanup passed). Parser CI #616 / 48597849501 SUCCESS across Python 3.10–3.13, TShark 5.0.0 oracle and TCP 10 MiB benchmark; Project Integrity #792 / 48597849591 SUCCESS. HEP counters from the earlier identical comparator run: SIP call rows 7, INVITE 200=1, BYE=2, REGISTER=4, RTCP=6; keep these as synthetic comparator evidence, not field proof."
+          "homer_runtime_status": "PR #50 merged to main at 06b8898fc152796b3673de1ce33819c329b2c84e. Main post-merge HEP workflow run #11 / 48597849682 SUCCESS (HOMER 11.0.367 + heplify 2.1.2; deterministic synthetic PCAP -> HEP -> local HOMER DuckLake queries; privacy cleanup passed). Parser CI #616 / 48597849501 SUCCESS across Python 3.10–3.13, TShark 5.0.0 oracle and TCP 10 MiB benchmark; Project Integrity #792 / 48597849591 SUCCESS. HEP counters from the earlier identical comparator run: SIP call rows 7, INVITE 200=1, BYE=2, REGISTER=4, RTCP=6; keep these as synthetic comparator evidence, not field proof.",
+          "sngrep_source_review": {
+            "version": "1.10.0",
+            "source_commit": "3b5a62b27b1851784a9bd8d358828164f46d1793",
+            "source_commit_date": "2026-11-25",
+            "public_todo_areas": [
+              "IP fragment reassembly ordering/memory",
+              "TCP SIP message framing and multiple messages per segment",
+              "long-run memory",
+              "RTP direction association",
+              "RTCP parsing/presentation"
+            ],
+            "boundary": "Useful call-flow comparator; not a defect-free parser oracle."
+          }
         },
         "merge_status": {
           "pr_number": 30,
@@ -290,7 +305,40 @@
           }
         },
         "next_gate": "D2.1 PR #53 exact-head gates: Python 3.10–3.13, TShark link-layer oracle, Project Integrity/plaintext guard and TCP/10 MiB regression. PR #53 branch is clean-based on main 105c95f; do not merge until all required checks pass. Then complete raw-IP and PCAPNG multi-interface corpus; next D2.2 adds IPv4/IPv6 fragment facts only (no reassembly yet). In parallel, D1-A stays BLOCKED until an authorized sanitized field PCAP is available; D1-C stays NOT_SELECTED until license/distribution/platform/privacy/resource/cancel/fallback ADR.",
-        "reviewed_base_main_sha": "5cef7c60c2ee52d789930d603f41810cdd4a217a"
+        "reviewed_base_main_sha": "5cef7c60c2ee52d789930d603f41810cdd4a217a",
+        "architecture_review_2026_12_11": {
+          "status": "REVIEWED_AND_BASELINED; NEXT_CODE_PACKAGE_D2_2_READY_P0",
+          "reference": "docs/45_有线调度通信运维架构复核与协议工作包执行基线.md",
+          "code_snapshot": {
+            "communications_py_bytes_approx": 226312,
+            "communications_py_shape": "Large aggregation/facade module; incrementally extract transaction, dialog, registration, SDP, media, correlation and diagnostics only after contract-preserving tests; no wholesale rewrite.",
+            "separate_protocol_modules": [
+              "SIP",
+              "SDP",
+              "RTP",
+              "RTCP",
+              "SCTP",
+              "Diameter"
+            ],
+            "sctp_i_data": "Interleaving remains explicitly unsupported; do not misdecode as complete user message."
+          },
+          "knowledge_base": {
+            "version": "1.5.0",
+            "total_rules": 20,
+            "active": 12,
+            "planned_or_draft": 8,
+            "active_validation": "synthetic_regression_only",
+            "field_confirmed": 0,
+            "production_verified": 0,
+            "policy": "Do not promote rules without explicit independent evidence and negative/boundary cases."
+          },
+          "evidence_boundaries": [
+            "PCAP visibility is not proof of kernel socket receipt, application consumption/decode or endpoint playback.",
+            "A one-sided capture or missing packet is not proof of remote non-transmission or network device loss.",
+            "Public issues and tool TODO items are engineering signals, not market-frequency statistics."
+          ],
+          "next_code_package": "DISPATCH-IMS-D2.2"
+        }
       }
     }
   },
@@ -385,8 +433,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; proceed to D2.2 IPv4/IPv6 fragment facts",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "PLANNED_P0. D2.1.1 merged via PR #57 at 3324bea4272c7b3faa24f0c2398aeb1b53cbe995. Pre-merge exact-head Parser CI 48711257966 and Project Integrity 48711257923 SUCCESS. Post-merge main push Parser CI 48712082632 ALL JOBS SUCCESS: Python 3.10–3.13, TShark 5.0.0, TCP 10 MiB/100 MiB analysis and paging, adversarial and high-cardinality tests. Post-merge Project Integrity 48712082535 SUCCESS. Same-run base/PR A/B is a pull_request-only step and was correctly skipped on push; PR exact-head run completed it successfully.",
-    "next_action": "P0: start DISPATCH-IMS-D2.2 with IPv4/IPv6 fragment facts only. Capture Identification, fragment offset, MF/DF flags, fragment header/total/payload lengths, next-header/protocol, observation point and timestamps; classify unfragmented/first/middle/last/atomic, duplicate, overlap candidate, gap/incomplete, malformed and truncated. Group only within capture/sensor namespace using family/src/dst/identification/protocol and bounded time/resource windows. Do not reassemble IP fragments or feed incomplete fragment payloads into UDP/TCP/SCTP/SIP parsers. Build deterministic positive/negative/truncated/out-of-order/overlap/duplicate/missing/multi-interface fixtures, compare selected facts with fixed TShark 5.0.0, and add capture-quality findings with evidence/false-positive limits. Keep D1-A BLOCKED and D1-C NOT_SELECTED as independent tracks.",
+    "current_work_package_status": "READY_P0 — requirements, architecture boundaries, deterministic corpus and exit gates detailed in docs/45; implementation has not yet started.",
+    "next_action": "Start DISPATCH-IMS-D2.2: add IPv4/IPv6 fragment header facts only (no IP fragment reassembly). First inspect decoder/capture models and existing D2.1.1 oracle fixtures; add deterministic first/middle/last, IPv6 Fragment Header/atomic, out-of-order, exact duplicate, conflicting/partial overlap, missing fragments, truncated/malformed, tuple collision, PCAPNG interface and sensor namespace tests. Preserve capture provenance and bounded grouping; do not feed incomplete fragment payloads to UDP/TCP/SCTP/SIP parsers. Compare selected TShark 5.0.0 frame/field/value/offset facts; keep D1-A field parity BLOCKED and D1-C production decoder NOT_SELECTED.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -566,11 +614,11 @@
       {
         "id": "DISPATCH-IMS-D2.2",
         "title": "IPv4/IPv6 fragment facts and bounded fragment-quality diagnostics (no reassembly)",
-        "status": "PLANNED_CURRENT_P0",
+        "status": "READY",
         "priority": "P0",
         "acceptance_reference": "docs/44_有线调度通信运维统一架构与协议诊断模型.md §7–§12; docs/43_D2抓包链路与承载层扩展计划.md; docs/conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md",
         "scope": "Decode IPv4 Identification, flags, fragment offset, total/header/payload lengths and IPv6 Fragment Header Identification, offset, M flag, next-header/payload metadata. Classify fragment roles and observed duplicate/overlap/gap/truncation facts within capture/sensor namespaces and bounded time/resource windows. Do not implement IP fragment reassembly and do not pass incomplete fragment payloads to upper-layer parsers.",
-        "current_session_result": "Planning baseline only. D2.1.1 is merged with exact-head Parser CI and Project Integrity gates successful.",
+        "current_session_result": "2026-12-11 architecture and requirements review completed; docs/45 defines the fragment facts-only contract, capture/transport boundaries, deterministic acceptance corpus and gates. Implementation remains pending; no IP reassembly.",
         "next_action": "Inspect current IPv4/IPv6 decoders and capture models; create deterministic synthetic fragmented packets and TShark 5.0.0 selected-field oracle; implement one bounded facts-only slice with positive/negative/truncation/overlap/gap cases."
       }
     ],
@@ -1819,7 +1867,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-11: main 5cef7c60c2ee52d789930d603f41810cdd4a217a; PR #43/#46/#47 merged. Main code gates Python matrix, TShark, sngrep, VoIPmonitor, TCP 10 MiB and Project Integrity SUCCESS; docs-only HEAD Project Integrity run 48594292657 SUCCESS. HOMER 11.0.367 + heplify 2.1.2 runtime passed on PR #48 code head 7db471c with SIP7/INVITE200=1/BYE2/REGISTER4/RTCP6, query retry due Parquet flush. PR #48 subsequent state sync conflicted with main docs; implementation moved to clean-base branch feat/d1b-homer-hep-runtime-rebased-2026-12-11, pending exact-head rerun. D1-A blocked; D1-C not selected.",
+    "last_session_scope": "2026-12-11: PR #59 merged docs/45 and updated research; exact main readback then identified final post-merge state/index/readme writes still on closed branch. PR #60 carries final PROJECT_STATE, README, docs index, control tower and corrected handoff. D2.2 READY_P0; docs-only session; no product code changed.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -1829,7 +1877,7 @@
       "integrity_run_id": 46909791607,
       "integrity_conclusion": "success"
     },
-    "current_work_package": "DISPATCH-IMS-D1",
+    "current_work_package": "DISPATCH-IMS-D2.2",
     "current_pr16": {
       "number": 16,
       "status": "MERGED",
@@ -1859,7 +1907,7 @@
       "final_head": "ee48fa078047d8d1b8caf6b2f0c43c1fb550bbe9",
       "status": "FIRST_SLICE_ACCEPTED_MERGED / TCP_LIFECYCLE_01_REMAINS_IN_PROGRESS"
     },
-    "latest_session_memo": "docs/conversations/2026-12-11_D1B-HOMER-HEP运行对照与接续纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md",
     "merged_pr30": {
       "number": 30,
       "status": "MERGED",
@@ -1877,12 +1925,12 @@
       "acceptance_boundary": "POC integration accepted only. Authorized field-PCAP frame/value/offset parity, mature-tool semantic comparison, adapter license/privacy/deployment ADR, field-confirmed KB rules and production acceptance remain open."
     },
     "current_sync_pr": {
-      "number": 40,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/40",
-      "status": "PR #40 exact-head Project Integrity SUCCESS; GitHub PR timeline is the authority for the merge lifecycle.",
-      "branch": "docs/dispatch-plan-refresh-2026-12-10",
-      "base_main": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
-      "purpose": "Refresh the PR #39-based wired-dispatch lifecycle analysis architecture, protocol-stage troubleshooting plan, risk/KB model, bilingual entry points and dated handoff."
+      "number": 60,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/60",
+      "status": "OPEN_PENDING_EXACT_HEAD_PROJECT_INTEGRITY",
+      "branch": "docs/architecture-handoff-main-sync-2026-12-11",
+      "base_main": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
+      "purpose": "Complete post-merge state/README/docs index/control-tower/session-memo synchronization after PR #59 was merged before the final state updates."
     },
     "current_pr43": {
       "number": 43,
@@ -1922,7 +1970,25 @@
       "homer_runtime_job": 149323061281,
       "evidence": "HOMER 11.0.367 + heplify 2.1.2; SIP7 / INVITE200 1 / BYE2 / REGISTER4 / RTCP6; attempts2 / transient1. Later status-doc commits conflict with merged PR47 base. Do not merge directly."
     },
-    "current_clean_base_homer_branch": "feat/d1b-homer-hep-runtime-rebased-2026-12-11"
+    "current_clean_base_homer_branch": "feat/d1b-homer-hep-runtime-rebased-2026-12-11",
+    "previous_sync_pr40": {
+      "number": 40,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/40",
+      "status": "PR #40 exact-head Project Integrity SUCCESS; GitHub PR timeline is the authority for the merge lifecycle.",
+      "branch": "docs/dispatch-plan-refresh-2026-12-10",
+      "base_main": "4191a64e60080a24ce91f3b46ff528733b4ea7a5",
+      "purpose": "Refresh the PR #39-based wired-dispatch lifecycle analysis architecture, protocol-stage troubleshooting plan, risk/KB model, bilingual entry points and dated handoff."
+    },
+    "previous_sync_pr59": {
+      "number": 59,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/59",
+      "status": "MERGED",
+      "merge_commit": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
+      "head_at_merge": "e6ad81272ef85e53ffad4b8336ff744b71a0e94a",
+      "project_integrity_run": 48713440094,
+      "project_integrity_conclusion": "success",
+      "scope": "docs/45 architecture baseline, research evidence refresh and session handoff initial commit"
+    }
   },
   "known_risks": [
     {
@@ -2252,32 +2318,28 @@
       "id": "DISPATCH-IMS-D2.2",
       "title": "IPv4/IPv6 fragment facts and capture-quality findings",
       "priority": "P0",
-      "status": "PLANNED",
-      "detail": "Facts-only package: IPv4 ID/offset/MF/DF/length and IPv6 Fragment Header ID/offset/M/next-header; detect observed duplicates, overlaps, gaps, truncation and malformed headers with confidence/completeness limits. No IP fragment reassembly; do not parse incomplete upper-layer payloads."
+      "status": "READY_P0",
+      "detail": "Facts-only package, now execution-ready per docs/45: IPv4 ID/DF/MF/offset/IHL/total/payload length/protocol; IPv6 Fragment Header ID/offset/M/Next Header and atomic fragments; bounded correlation within capture/sensor namespace. Detect first/middle/last, exact duplicate, overlap candidate, gap/incomplete, truncation and malformed. Include ordered/out-of-order, collision, multi-interface and sensor tests with TShark 5.0.0 selected field/value/offset oracle. No IP fragment reassembly and no incomplete upper-layer parsing."
     }
   ],
   "last_session": {
     "date": "2026-12-11",
     "main_merge": "3324bea4272c7b3faa24f0c2398aeb1b53cbe995",
-    "merged_prs": [
-      56,
-      58,
-      57
-    ],
-    "latest_merged_pr": 57,
+    "sync_pr_number": 60,
+    "sync_branch": "docs/architecture-handoff-main-sync-2026-12-11",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "completed_work": "D2.1.1 deterministic LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG multi-interface corpus and TShark 5.0.0 field/value/offset oracle; updated public tool/fault research evidence and architecture/session handoff.",
-    "parser_ci_run": 48711257966,
-    "project_integrity_run": 48711257923,
-    "tshark_5_0_0_oracle": {
-      "captures": 8,
-      "field_comparisons": 70,
-      "mismatches": 0
-    },
-    "post_merge_parser_ci_run": 48712082632,
-    "post_merge_project_integrity_run": 48712082535,
+    "current_work_package_status": "READY_P0",
+    "completed_work": "Reviewed current architecture, active SIP/SDP/RTP/RTCP/SCTP/Diameter modules, knowledge rule maturity, tests, and public tool/source evidence; added docs/45, updated research evidence, README, docs index, long-term control tower and this handoff.",
+    "architecture_review_doc": "docs/45_有线调度通信运维架构复核与协议工作包执行基线.md",
+    "research_note": "docs/research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md",
+    "session_memo": "docs/conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md",
+    "product_code_changed": false,
+    "product_version_unchanged": true,
+    "main_parser_ci_run": 48712082632,
+    "main_project_integrity_run": 48712082535,
+    "current_docs_pr_checks": "PR #59 merged with Project Integrity success on its exact merged head. PR #60 exact-head Project Integrity is the remaining gate; verify its conclusion and merged main readback before declaring SYNCED.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Implement D2.2 IPv4/IPv6 fragment facts only; no IP fragment reassembly.",
-    "post_merge_parser_status": "Parser push run 48712082632 SUCCESS including Python 3.10–3.13, TShark 5.0.0, TCP 10 MiB/100 MiB analysis/paging and adversarial/high-cardinality checks; Project Integrity 48712082535 SUCCESS. Push workflow correctly skips PR-only same-run base/PR A/B, which passed on exact PR HEAD in run 48711257966."
+    "next_action": "Implement DISPATCH-IMS-D2.2 IPv4/IPv6 fragment facts only; no IP fragment reassembly, no incomplete upper-layer parsing, with deterministic TShark 5.0.0 oracle and capture-quality findings.",
+    "pr59_merge_commit": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64"
   }
 }
