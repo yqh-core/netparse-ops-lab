@@ -27,7 +27,7 @@
 
 ### D2.2 当前执行状态（2026-12-11）
 
-**PR #61 仍为 draft，尚未验收，不在 main。** 分支 feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11，最近一次功能代码提交为 `917139f6694a580a77dc4ed640d6b38c41345ef6`；其后已在同分支完成文档/状态同步，实际 PR tip 请在 GitHub 实时核对。本轮增加分片预算超限的 observed/analyzed/omitted 统计、遗漏帧样本、全局组限额汇总、截断总量统计，以及 IPv6 Fragment Header 保留字段告警与回归测试。当前 HEAD 查询无 Parser CI / TShark strict oracle / Project Integrity workflow run 或 commit status；GitHub 工具未提供 workflow_dispatch 触发动作，必须在 GitHub Actions UI 对该分支运行完整验收。保持 draft，不合并。功能仍不执行 IP 重组，不将不完整 UDP/SCTP 分片交给 SIP/SDP/RTP/RTCP/Diameter 上层分析，分片 TCP 不进入 TCP stream/session。见 [D2.2 最新审查与接续纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)。
+**PR #61 仍为 draft，尚未验收，不在 main。** 分支 feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11。最近功能代码提交：`dd48ce8a7891d71f96dec222563ab646cf7a7b7e`（IPv6 Fragment Header 8-byte/payload boundary guard）、`8a2fbca638f1c4604867357b605c2ec291e26ad5`（截断、声明长度、乱序、缺片、tuple 和时间窗测试）。之前已有资源限额 omitted 计数、IPv6 reserved bits 告警。已查明 Parser CI 和 Project Integrity 的 push 均只监听 main；本分支现将加入受限 push trigger，以自动验证当前功能分支。工作流完成前仍保持 draft，不合并。验收包括 Python 3.10–3.13、TShark 5.0.0 strict fragment oracle、Project Integrity。功能不执行 IP 重组，不将不完整 UDP/SCTP fragment 交给上层应用 parser，fragmented TCP 不进入 TCP stream/session。见 [D2.2 最新审查与接续纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)。
 
 ## 有线调度端到端执行入口
 
