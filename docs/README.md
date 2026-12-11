@@ -215,3 +215,9 @@
 
 - [D2.2 IPv4/IPv6 分片事实与 clean-base 重建纪要](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：记录旧 PR #61 分支与 main 的 9-commit divergence、clean-main 重建、功能/测试移植清单和新分支验收门禁。
 - [D2.2 clean-base 实施与执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：记录代码边界、资源限额、IPv6 payload/capture bounds 和 D2.3 后续路线。
+
+
+## 2026-12-11 D2.2 主线验收完成与 D2.3 启动
+
+- [D2.2 clean-base 合并与验收记录](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：PR #62、main merge commit、exact-head Parser CI/Project Integrity、100 MiB A/B 与 post-merge CI。
+- [D2.3 CaptureObservation / 抓包质量与覆盖度执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：PCAP/PCAPNG 观察事实、外部采集元数据、方向/截断/时间/接口覆盖、风险提示和验收语料。
