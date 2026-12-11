@@ -955,3 +955,22 @@ def test_ip_fragment_grouping_separates_tuple_and_observation_window():
     split=analyze_ip_fragments([first1,last1,first2,last2])
     assert split["summary"]["fragment_groups"]==2
     assert all(group["complete_candidate"] for group in split["groups"])
+
+
+def test_ipv4_identification_is_kept_in_compact_ip_summary_only_for_fragments():
+    ordinary=decode_packet(_ipv4_fragment_packet(
+        1,0,False,b"ordinary-payload",identification=0x1234
+    ))
+    assert ordinary.ip["src"]=="192.0.2.10"
+    assert "identification" not in ordinary.ip
+    assert "fragmented" not in ordinary.ip
+    identification_fields=[f for f in ordinary.fields if f.name=="Identification"]
+    assert len(identification_fields)==1
+    assert identification_fields[0].value==0x1234
+
+    fragment=decode_packet(_ipv4_fragment_packet(
+        2,0,True,b"fragment-payload",identification=0x5678
+    ))
+    assert fragment.ip["identification"]==0x5678
+    assert fragment.ip["fragmented"] is True
+    assert fragment.ip["fragment"]["identification"]==0x5678
