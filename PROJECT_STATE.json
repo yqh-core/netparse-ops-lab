@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D2 · D2.3.1 accepted; D2.3.2 Capture Quality first-screen implementation PR #74",
-    "current_work_package": "DISPATCH-IMS-D2.3.2",
-    "current_work_package_status": "IN_PROGRESS_PR74_EXACT_HEAD_VALIDATION. Latest feature HEAD dc70dcd025fee282d94f0bd608f708ba6589009e includes per-capture quality summary, expert interface/drop counter evidence, severity/confidence/caveats and API/UI contract assertions. Python 3.10–3.13 plus browser JS syntax passed on preceding source-identical commits; final-head Parser CI 48820664219 is queued and Project Integrity 48820664198 is running.",
-    "next_action": "Wait for final HEAD dc70dcd025fee282d94f0bd608f708ba6589009e Parser CI 48820664219 and Project Integrity 48820664198. If any exact-head gate fails, inspect logs and make a targeted fix. If all green, mark PR #74 ready, confirm mergeability, squash merge, then verify main post-merge Parser CI and Project Integrity and update every project status pointer with the merge SHA and final run IDs.",
+    "current_milestone": "DISPATCH-IMS-D2 · D2.3.2 Capture Quality 首屏已合并；现场内部互拨案例已逐帧人工定位；下一项 D2.4 Multi-observation / clock model",
+    "current_work_package": "DISPATCH-IMS-D2.4",
+    "current_work_package_status": "D2.3.2 Capture Quality first-screen and expert evidence drilldown merged in PR #74 (88abe566368b14c5ae9da903cbaa40998bad99a1). Exact-head Parser CI 48820776827 and Project Integrity 48820776685 both SUCCESS; main post-merge Project Integrity 48822807187 SUCCESS. Main Parser CI 48822807290 on code merge 88abe is still IN_PROGRESS at last check; PR #75 docs-only case evidence update was merged at 79116943 and its Project Integrity 48823116023 SUCCESS. The case note is now CASE_FRAME_PINNED_MANUAL_PARSE, not TShark-oracle or production-root-cause verified.",
+    "next_action": "Finish/verify main Parser CI 48822807290 for D2.3.2 merge (code SHA 88abe566368b14c5ae9da903cbaa40998bad99a1). Then start clean-base D2.4 Multi-observation / clock model from current main 79116943: define capture/sensor/interface/clock provenance, timestamp validity/accuracy and safe cross-observation correlation, with synthetic fixtures for shared/different clocks and unknown offsets. Keep SIP/SDP/RTP business correlation scoped by capture and interface until time/context is trustworthy. Do not claim end-to-end multi-point causality from unsynchronized captures.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -657,7 +657,7 @@
         "id": "DISPATCH-IMS-D2.3.2",
         "title": "Build operator-friendly Capture Quality first-screen and expert evidence drilldown",
         "priority": "P0",
-        "status": "IN_PROGRESS_PR74_FINAL_HEAD_CI_QUEUED",
+        "status": "CLOSED_ACCEPTED_MERGED_PR74_EXACT_HEAD_ALL_GATES_GREEN",
         "acceptance_reference": "docs/49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md",
         "scope": "Summarize capture evidence completeness, direction, interface/Section scope, timestamp validity, truncation, snaplen, drop metadata provenance and filters; surface frame-linked findings and 1–3 plain-language next checks. Keep unknown separate from zero and never infer network loss from absent packets.",
         "non_goals": [
@@ -666,8 +666,23 @@
           "No production decoder selection",
           "No raw customer PCAP, credentials, subscriber identities, IPs or audio in public repo/CI"
         ],
-        "current_session_result": "Code HEAD dc70dcd025fee282d94f0bd608f708ba6589009e: Capture Quality per-capture summary, expert Section/interface/LinkType/snaplen metadata and interface drop counter values, direction count, missing/invalid/backward timestamp counts, finding severity/confidence/caveats/next checks and frame jump links. API/UI tests assert capture_observation schema and quality panel/unknown semantics. Previous source-identical exact heads passed Python 3.10–3.13 and JS syntax checks; final-head Parser CI 48820664219 queued, Project Integrity 48820664198 in progress.",
+        "current_session_result": "PR #74 merged at 88abe566368b14c5ae9da903cbaa40998bad99a1. Exact-head Parser CI 48820776827 and Project Integrity 48820776685 succeeded. Python 3.10–3.13, TShark 5.0.0, 10/100 MiB TCP, paging/export, same-run A/B, adversarial/high-cardinality intervals all passed. A/B: baseline RSS 829,630,464 B; head RSS 828,327,936 B; reduction 1,302,528 B (0.1570%); elapsed +0.2177%; report byte delta 0 and all parity true. Main post-merge Project Integrity 48822807187 succeeded; main Parser CI 48822807290 was still in progress at last check.",
         "next_action": "Accept only final-head run 48820664219 and 48820664198; then mark ready and merge if all required checks pass. Verify post-merge main checks."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.4",
+        "title": "Multi-observation capture, sensor/interface provenance and clock model",
+        "priority": "P0",
+        "status": "READY_AFTER_D2_3_2_MAIN_PARSER_CI_CONFIRMATION",
+        "acceptance_reference": "docs/48_有线调度通信运维全局架构与协议执行计划.md §14",
+        "scope": "Model capture_id, sensor_id, interface/Section, interface role, clock source/accuracy/offset provenance, timestamp availability and safe inter-capture correlation. Preserve untrusted/unknown clock state and avoid cross-capture protocol correlation without explicit trusted context.",
+        "non_goals": [
+          "No inferred clock synchronization from traffic alone without confidence bounds",
+          "No cross-capture SIP Call-ID correlation without sensor/time/provenance scope",
+          "No protocol expansion in the same work package",
+          "No raw customer captures or identifiers in public fixtures"
+        ],
+        "current_session_result": "D2.3.2 Capture Quality first-screen merged via PR #74; design next slice from docs/48 §14 after main Parser CI run 48822807290 succeeds."
       }
     ],
     "milestone_status": {
@@ -688,8 +703,8 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
-    "latest_session_memo": "docs/conversations/2026-12-11_D2.3.2_Capture_Quality首屏首切片与验收.md",
-    "latest_sync_commit": "d68036465444d151c05ac831d8429d619979a0f7 (PR #73 merged; PR #74 is active feature branch)",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.3.2_merge_and_internal_call_frame_evidence_2026-12-11.md",
+    "latest_sync_commit": "79116943bcad90d4fd1a63b667b2f54e38693fd7 (PR #75 merged; docs sync PR pending)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2420,26 +2435,30 @@
       "id": "DISPATCH-IMS-D2.3.2",
       "title": "Implement Capture Quality first-screen and evidence drilldown",
       "priority": "P0",
-      "status": "IN_PROGRESS — PR #74 final-head CI queued",
-      "detail": "Final feature head dc70dcd025fee282d94f0bd608f708ba6589009e. Parser CI 48820664219 queued; Project Integrity 48820664198 running. Full implementation slice and constraints documented in docs/49 §12 and D2.3.2 handoff memo."
+      "status": "CLOSED_ACCEPTED — PR #74 merged 88abe566; exact-head gates green",
+      "detail": "Capture Quality first-screen and expert frame-evidence drilldown implemented; Python 3.10–3.13, TShark 5.0.0, TCP scale, paging/export, A/B, adversarial/high-cardinality and Project Integrity passed. See docs/49 §12."
+    },
+    {
+      "id": "DISPATCH-IMS-D2.4",
+      "title": "Multi-observation capture, sensor/interface provenance and clock model",
+      "priority": "P0",
+      "status": "READY_AFTER_MAIN_PARSER_CI_48822807290",
+      "detail": "Design scope: capture_id/sensor_id/Section/interface/role, clock source/accuracy/offset provenance and safe cross-observation correlation. Never merge across clocks/scopes without trustworthy context. See docs/48 §14."
     }
   ],
   "last_session": {
     "date": "2026-12-11",
-    "current_work_package": "DISPATCH-IMS-D2.3.2",
-    "main_head": "d68036465444d151c05ac831d8429d619979a0f7",
-    "branch": "feat/dispatch-d2.3.2-capture-quality-first-screen-2026-12-11",
-    "pr": 74,
-    "source_code_head": "dc70dcd025fee282d94f0bd608f708ba6589009e",
-    "completed_work": "D2.3.2 first UI/API slice implemented; added Capture Quality per-file summary, direction/timestamp/truncation/drop statistics, expert metadata and counter provenance, severity/confidence/caveats/next checks and evidence frame links. Updated API/UI tests and project docs/state.",
-    "validation_status": "Previous source-identical PR heads passed Python 3.10–3.13 and browser JS syntax. Final exact-head Parser CI 48820664219 is QUEUED; final Project Integrity 48820664198 is IN_PROGRESS. No merge until both final-head checks succeed.",
-    "latest_session_memo": "docs/conversations/2026-12-11_D2.3.2_Capture_Quality首屏首切片与验收.md",
+    "current_work_package": "DISPATCH-IMS-D2.4",
+    "main_head": "79116943bcad90d4fd1a63b667b2f54e38693fd7",
+    "completed_work": "D2.3.2 Capture Quality first-screen merged via PR #74 (88abe566), exact-head Parser CI and Project Integrity passed, including TShark 5.0.0, Python 3.10–3.13 and TCP 10/100 MiB/paging/A-B/adversarial gates. PR #75 merged anonymized frame-pinned manual parse of the 9001→8001 internal call (79116943).",
+    "validation_status": "PR #74 exact-head Parser CI 48820776827 SUCCESS; Project Integrity 48820776685 SUCCESS. A/B RSS reduced 1,302,528 B (0.157%), elapsed +0.2177%, report bytes delta 0 and parity true. Main post-merge Project Integrity 48822807187 SUCCESS; main post-merge Parser CI 48822807290 was IN_PROGRESS at last check. PR #75 docs-only Project Integrity 48822225186 SUCCESS; main push Project Integrity 48823116023 SUCCESS.",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.3.2_merge_and_internal_call_frame_evidence_2026-12-11.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Wait for final HEAD dc70dcd025fee282d94f0bd608f708ba6589009e Parser CI 48820664219 and Project Integrity 48820664198. If any exact-head gate fails, inspect logs and make a targeted fix. If all green, mark PR #74 ready, confirm mergeability, squash merge, then verify main post-merge Parser CI and Project Integrity and update every project status pointer with the merge SHA and final run IDs."
+    "next_action": "Finish/verify main Parser CI 48822807290 for D2.3.2 merge (code SHA 88abe566368b14c5ae9da903cbaa40998bad99a1). Then start clean-base D2.4 Multi-observation / clock model from current main 79116943: define capture/sensor/interface/clock provenance, timestamp validity/accuracy and safe cross-observation correlation, with synthetic fixtures for shared/different clocks and unknown offsets. Keep SIP/SDP/RTP business correlation scoped by capture and interface until time/context is trustworthy. Do not claim end-to-end multi-point causality from unsynchronized captures."
   },
   "current_execution": {
     "updated_at": "2026-12-11",
-    "baseline_main": "d68036465444d151c05ac831d8429d619979a0f7",
+    "baseline_main": "79116943bcad90d4fd1a63b667b2f54e38693fd7",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -2453,7 +2472,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.3.2 Capture Quality first-screen and expert evidence drilldown — PR #74",
+    "current_code_work_package": "DISPATCH-IMS-D2.4 Multi-observation capture and clock model (ready after main Parser CI 48822807290)",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2471,7 +2490,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Wait for final HEAD dc70dcd025fee282d94f0bd608f708ba6589009e Parser CI 48820664219 and Project Integrity 48820664198. If any exact-head gate fails, inspect logs and make a targeted fix. If all green, mark PR #74 ready, confirm mergeability, squash merge, then verify main post-merge Parser CI and Project Integrity and update every project status pointer with the merge SHA and final run IDs.",
+    "next_action": "Finish/verify main Parser CI 48822807290 for D2.3.2 merge (code SHA 88abe566368b14c5ae9da903cbaa40998bad99a1). Then start clean-base D2.4 Multi-observation / clock model from current main 79116943: define capture/sensor/interface/clock provenance, timestamp validity/accuracy and safe cross-observation correlation, with synthetic fixtures for shared/different clocks and unknown offsets. Keep SIP/SDP/RTP business correlation scoped by capture and interface until time/context is trustworthy. Do not claim end-to-end multi-point causality from unsynchronized captures.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2482,14 +2501,14 @@
       {
         "id": "D2.3.2-CAPTURE-QUALITY-UI",
         "severity": "P0",
-        "status": "IN_PROGRESS_PR74_FINAL_HEAD_CI_QUEUED",
-        "description": "PR #74 final feature head dc70dcd0... implements Capture Quality first-screen and expert evidence drilldown. Final Parser CI 48820664219 queued and Project Integrity 48820664198 running."
+        "status": "CLOSED_ACCEPTED",
+        "description": "PR #74 merged at 88abe566; exact-head Parser CI 48820776827 and Project Integrity 48820776685 passed. Main post-merge Project Integrity 48822807187 passed; Parser CI 48822807290 was running at last check."
       },
       {
         "id": "D1-A-FIELD-PCAP-PARITY",
         "severity": "P0",
         "status": "BLOCKED",
-        "description": "Authorized sanitized field PCAP frame/field/value/offset parity remains incomplete. The newly documented internal-call case has no frame-pinned evidence and does not close D1-A."
+        "description": "The 2026-12-11 internal-call case is now manually frame-pinned (PR #75) but not yet field decoder oracle parity. D1-A remains BLOCKED until TShark 5.0.0 field/value/offset parity and authorized sanitization workflow are completed."
       },
       {
         "id": "D1-C-PRODUCTION-DECODER",
@@ -2565,33 +2584,97 @@
     },
     "case_study": {
       "path": "docs/research/dispatch_case_2026-12-11_internal_extension_lookup_miss.md",
-      "status": "CASE_TRIAGE_NOT_FRAME_PINNED",
+      "status": "CASE_FRAME_PINNED_MANUAL_PARSE_ROOT_CAUSE_UNCONFIRMED",
+      "evidence_frames": {
+        "initial_invite": 4354,
+        "normalized_identity": 4364,
+        "redis_miss": [
+          4379,
+          4380
+        ],
+        "mysql_empty_impu": [
+          4385,
+          4386,
+          4398,
+          4399
+        ],
+        "repeat_redis": [
+          4400,
+          4401
+        ],
+        "user_not_found_announcement": 4414,
+        "mrfc_q850_cause_1": 4419,
+        "caller_180": 4429,
+        "caller_final_200": 4447,
+        "caller_ack": 4448,
+        "rtp_mrfc_to_groupas": [
+          4521,
+          13732
+        ],
+        "rtp_groupas_to_caller": [
+          4522,
+          13733
+        ],
+        "rtcp_sample": 13291,
+        "caller_bye": 13579,
+        "bye_200": 13746
+      },
       "kb_rule_candidate": "KB-IMS-ROUTE-USER-LOOKUP-MISS",
-      "maturity": "DRAFT_RESEARCH_ONLY",
-      "privacy": "No raw capture, phone numbers, IPs, Call-IDs, credentials or subscriber identifiers committed."
+      "maturity": "DRAFT_MANUAL_FRAME_PINNED_NOT_TSHARK_ORACLE_NOT_ROOT_CAUSE_VERIFIED",
+      "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/75",
+      "merge_commit": "79116943bcad90d4fd1a63b667b2f54e38693fd7",
+      "parser_ci": "NOT_REQUIRED_DOCS_ONLY",
+      "project_integrity_run": 48822225186,
+      "project_integrity_status": "SUCCESS",
+      "limitations": [
+        "No REGISTER captured",
+        "No 183 observed",
+        "No interface-name/role map for SLL2 interface indexes",
+        "No drop/filter metadata",
+        "Four tiny timestamp backsteps",
+        "Only one RTCP compound packet; no sustained MOS/quality trend",
+        "No third-party trunk INVITE observed only within this capture scope",
+        "Not TShark 5.0.0 field/value/offset verified",
+        "No device provisioning/number-plan/registration configuration confirmation"
+      ],
+      "privacy": "Only anonymized frame numbers and protocol categories committed; no real identifiers, private addresses, credentials, audio or raw PCAP."
     },
     "d2_3_2": {
-      "status": "IN_PROGRESS_PR74_FINAL_HEAD_CI_QUEUED",
+      "status": "CLOSED_ACCEPTED_MERGED_PR74_EXACT_HEAD_AND_POSTMERGE_INTEGRITY_GREEN_PARSER_PENDING",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/74",
       "branch": "feat/dispatch-d2.3.2-capture-quality-first-screen-2026-12-11",
       "base_main": "d68036465444d151c05ac831d8429d619979a0f7",
-      "code_head": "dc70dcd025fee282d94f0bd608f708ba6589009e",
-      "parser_ci_run": 48820664219,
-      "parser_ci_status": "QUEUED_AT_STATE_SYNC",
-      "project_integrity_run": 48820664198,
-      "project_integrity_status": "IN_PROGRESS_AT_STATE_SYNC",
-      "previous_source_identical_validation": "Python 3.10–3.13 full suites and inline browser JS syntax checks succeeded on earlier source-identical PR heads; final exact-head confirmation remains required.",
+      "exact_head": "274d8c748b5fa3aead16c29e812ed8f64cf48573",
+      "merge_commit": "88abe566368b14c5ae9da903cbaa40998bad99a1",
+      "parser_ci_pr_run": 48820776827,
+      "parser_ci_pr_status": "SUCCESS",
+      "project_integrity_pr_run": 48820776685,
+      "project_integrity_pr_status": "SUCCESS",
+      "main_post_merge_parser_ci_run": 48822807290,
+      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_CHECK",
+      "main_post_merge_project_integrity_run": 48822807187,
+      "main_post_merge_project_integrity_status": "SUCCESS",
+      "performance_ab": {
+        "baseline_peak_rss_bytes": 829630464,
+        "head_peak_rss_bytes": 828327936,
+        "peak_rss_reduction_bytes": 1302528,
+        "peak_rss_reduction_ratio": 0.00157,
+        "elapsed_increase_ratio": 0.002177,
+        "report_bytes_delta": 0,
+        "all_parity": true,
+        "accepted": true
+      },
       "implemented": [
-        "Per-capture Capture Quality first-screen, reusing capture_observation.",
-        "Coverage state, packet/interface/Section counts, truncation, timestamp missing/invalid/backward counts.",
-        "Direction coverage and inbound/outbound/unknown counts.",
-        "Drop counter reporting that distinguishes observed non-zero values from missing metadata; missing is not zero.",
-        "Expert Section/interface, LinkType, snaplen, timestamp resolution and metadata availability view.",
-        "Interface drop counter provenance/value rows.",
-        "Finding severity, confidence, caveat, next checks and frame-jump buttons.",
-        "API/UI regression assertions for schema, panel, frame hook, caveat and unknown-counter semantics."
+        "Per-capture Capture Quality first-screen reusing capture_observation",
+        "Coverage state, packet/interface/Section counts, truncation and timestamp counts",
+        "Direction flag coverage with inbound/outbound/unknown counts",
+        "Drop counters distinguish observed values from unreported metadata; missing is not zero",
+        "Expert Section/interface/LinkType/snaplen/timestamp-resolution/metadata-availability view",
+        "Interface drop counter provenance and value rows",
+        "Finding severity/confidence, explanation caveats, next checks and frame-jump controls",
+        "API/UI contract regression assertions"
       ],
-      "privacy": "No raw PCAP, subscriber identities, real extension numbers, addresses, Call-IDs, credentials, Digest, SNMP community or audio committed."
+      "privacy": "No raw PCAP, subscriber identifiers, real extension numbers, addresses, Call-IDs, credentials, Digest, SNMP community or audio committed."
     }
   }
 }
