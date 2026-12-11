@@ -43,11 +43,19 @@ def test_linktype_oracle_normalizes_numeric_enum_boolean_and_ip_values():
 def test_linktype_oracle_resolves_supported_vlan_and_cooked_capture_fields():
     available = {
         "eth.src", "vlan.id", "vlan.priority", "vlan.dei",
-        "sll.pkttype", "sll.hatype", "sll.halen", "sll.ifindex", "sll.ltype",
+        "ieee8021ad.id", "ieee8021ad.priority", "ieee8021ad.dei",
+        "sll.pkttype", "sll.hatype", "sll.halen", "sll.ifindex",
+        "sll.ltype", "sll.etype",
     }
     assert _resolve_field("Source MAC", available) == "eth.src"
     assert _resolve_field("VLAN 2 VID", available) == "vlan.id"
     assert _resolve_field("VLAN 1 PCP", available) == "vlan.priority"
     assert _resolve_field("SLL Packet Type", available) == "sll.pkttype"
+    assert _resolve_field("SLL Protocol", available, present_fields={"sll.etype"}) == "sll.etype"
+    assert _resolve_field("SLL2 Protocol", available, present_fields={"sll.etype"}) == "sll.etype"
     assert _resolve_field("SLL2 Interface Index", available) == "sll.ifindex"
+    outer_8021ad = bytes.fromhex("88a8") + bytes(20)
+    inner_8021q = bytes.fromhex("8100") + bytes(20)
+    assert _resolve_field("VLAN 1 VID", available, frame_bytes=outer_8021ad, byte_offset=2) == "ieee8021ad.id"
+    assert _resolve_field("VLAN 2 VID", available, frame_bytes=inner_8021q, byte_offset=2) == "vlan.id"
     assert _resolve_field("Unknown Field", available) is None
