@@ -475,10 +475,13 @@ def test_tcp_same_four_tuple_isolated_by_pcapng_section_and_keeps_generation_suf
             ),
         ])
     sessions = analyze_sessions(packets, capture_id="multi-section-capture")
-    assert len(sessions) == 2
-    assert {item["observation_scope"]["section_index"] for item in sessions} == {0, 1}
-    assert len({item["flow_key"] for item in sessions}) == 2
-    assert len({item["id"] for item in sessions}) == 2
+    assert len(sessions) == 3
+    assert {
+        (item["observation_scope"]["section_index"], item["observation_scope"]["interface_id"])
+        for item in sessions
+    } == {(0, 0), (1, 0), (1, 1)}
+    assert len({item["flow_key"] for item in sessions}) == 3
+    assert len({item["id"] for item in sessions}) == 3
     assert all(item["id"].endswith("#1") for item in sessions)
 
 
