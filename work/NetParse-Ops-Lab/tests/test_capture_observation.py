@@ -12,7 +12,7 @@ from netparse.pcap import iter_capture, read_capture
 from netparse.sessions import analyze_sessions
 from netparse.service import _packet_summary_dict, analyze_capture
 from netparse.stream import analyze_direction
-from netparse.communications import _sequence_stats
+from netparse.communications import _sequence_stats, _suppress_untrusted_wallclock_outputs
 
 
 def _block(block_type: int, body: bytes) -> bytes:
@@ -402,3 +402,23 @@ def test_selected_frame_detail_can_preserve_missing_timestamp_semantics():
     )
     assert detail["timestamp"] is None
     assert detail["timestamp_available"] is False
+
+
+def test_communication_timeline_uses_wall_timestamps_only_when_valid():
+    report = {
+        "sip": {
+            "messages": [
+                {"frame": 1, "timestamp": 1.0, "wall_timestamp": 1700000000.5, "timestamp_available": True},
+                {"frame": 2, "timestamp": 2.0, "wall_timestamp": None, "timestamp_available": False},
+            ],
+        },
+        "calls": {"groups": [{"started_at": 1.0, "last_observed_at": 2.0}]},
+        "sdp": {"revisions": [{"frame": 2, "timestamp": 2.0, "timestamp_available": False}]},
+    }
+    _suppress_untrusted_wallclock_outputs(report)
+    assert report["sip"]["messages"][0]["timestamp"] == 1700000000.5
+    assert report["sip"]["messages"][1]["timestamp"] is None
+    assert "wall_timestamp" not in report["sip"]["messages"][0]
+    assert report["sdp"]["revisions"][0]["timestamp"] is None
+    assert report["calls"]["groups"][0]["started_at"] is None
+    assert report["calls"]["groups"][0]["last_observed_at"] is None
