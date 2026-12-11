@@ -135,3 +135,38 @@ def test_clock_rejects_reversed_validity_window():
 def test_capture_context_rejects_empty_capture_id():
     with pytest.raises(ValueError, match="capture_id"):
         CaptureContext(capture_id=" ")
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"offset_seconds": float("nan"), "reference_clock_id": "reference"},
+    {"offset_seconds": float("inf"), "reference_clock_id": "reference"},
+    {"uncertainty_seconds": float("nan")},
+    {"uncertainty_seconds": float("inf")},
+    {"timestamp_resolution_seconds": float("nan")},
+])
+def test_clock_rejects_non_finite_numeric_evidence(kwargs):
+    with pytest.raises(ValueError):
+        ClockEvidence(**kwargs)
+
+
+def test_clock_does_not_normalize_non_finite_packet_timestamp():
+    clock = ClockEvidence(
+        clock_id="sensor-clock",
+        reference_clock_id="reference-clock",
+        offset_seconds=1.0,
+        uncertainty_seconds=0.01,
+        sync_method="ptp-monitor",
+        evidence_refs=("evidence:ptp",),
+        validity="verified",
+    )
+    assert clock.to_reference_time(float("nan"), "2026-12-12T10:00:00Z") is None
+
+
+def test_correlation_rejects_non_finite_uncertainty():
+    with pytest.raises(ValueError, match="finite"):
+        CorrelationEdge(
+            left_evidence_ref="capture-a:frame:1",
+            right_evidence_ref="capture-b:frame:2",
+            method="sip-transaction",
+            uncertainty_seconds=float("inf"),
+        )

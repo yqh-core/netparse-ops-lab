@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from math import isfinite
 from typing import Any
 
 
@@ -44,10 +45,14 @@ class ClockEvidence:
     def __post_init__(self) -> None:
         if self.validity not in CLOCK_VALIDITIES:
             raise ValueError(f"unsupported clock validity: {self.validity}")
-        if self.timestamp_resolution_seconds is not None and self.timestamp_resolution_seconds <= 0:
-            raise ValueError("timestamp resolution must be positive")
-        if self.uncertainty_seconds is not None and self.uncertainty_seconds < 0:
-            raise ValueError("clock uncertainty must be non-negative")
+        if self.timestamp_resolution_seconds is not None:
+            if not isfinite(self.timestamp_resolution_seconds) or self.timestamp_resolution_seconds <= 0:
+                raise ValueError("timestamp resolution must be finite and positive")
+        if self.offset_seconds is not None and not isfinite(self.offset_seconds):
+            raise ValueError("clock offset must be finite")
+        if self.uncertainty_seconds is not None:
+            if not isfinite(self.uncertainty_seconds) or self.uncertainty_seconds < 0:
+                raise ValueError("clock uncertainty must be finite and non-negative")
         start, end = _parse_time(self.valid_from), _parse_time(self.valid_until)
         if start is not None and end is not None and start > end:
             raise ValueError("clock validity window starts after it ends")
@@ -76,7 +81,7 @@ class ClockEvidence:
 
     def to_reference_time(self, sensor_timestamp: float, at: str) -> float | None:
         """Return a normalized value only when the clock evidence is usable."""
-        if not self.is_usable(at):
+        if not self.is_usable(at) or not isfinite(float(sensor_timestamp)):
             return None
         assert self.offset_seconds is not None
         return float(sensor_timestamp) - self.offset_seconds
@@ -150,8 +155,9 @@ class CorrelationEdge:
             raise ValueError("correlation edge requires both evidence references")
         if self.status not in CORRELATION_STATUSES:
             raise ValueError(f"unsupported correlation status: {self.status}")
-        if self.uncertainty_seconds is not None and self.uncertainty_seconds < 0:
-            raise ValueError("correlation uncertainty must be non-negative")
+        if self.uncertainty_seconds is not None:
+            if not isfinite(self.uncertainty_seconds) or self.uncertainty_seconds < 0:
+                raise ValueError("correlation uncertainty must be finite and non-negative")
         if self.status == "confirmed":
             if not self.method or not self.scope_proof or not self.clock_basis:
                 raise ValueError("confirmed correlation requires method, scope proof and clock basis")
