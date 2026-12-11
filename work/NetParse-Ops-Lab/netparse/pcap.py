@@ -93,17 +93,20 @@ def _iter_pcap(data: bytes):
         idx += 1
 
 
-def _iter_pcapng(data: bytes):
-    offset, endian, interfaces, idx = 0, None, [], 1
+def _iter_pcapng(data: bytes, observation=None):
+    offset, endian, interfaces, idx, section_index = 0, None, [], 1, -1
     while offset + 12 <= len(data):
         block_type_raw = data[offset:offset+4]
-        if block_type_raw == b"\x0a\x0d\x0d\x0a":
+        if block_type_raw == b"\\x0a\\x0d\\x0d\\x0a":
             if offset + 28 > len(data):
                 raise CaptureError("Truncated PCAPNG section header block")
             bom = data[offset+8:offset+12]
-            if bom == b"\x4d\x3c\x2b\x1a": endian = "<"
-            elif bom == b"\x1a\x2b\x3c\x4d": endian = ">"
-            else: raise CaptureError("Invalid PCAPNG byte-order magic")
+            if bom == b"\\x4d\\x3c\\x2b\\x1a":
+                endian = "<"
+            elif bom == b"\\x1a\\x2b\\x3c\\x4d":
+                endian = ">"
+            else:
+                raise CaptureError("Invalid PCAPNG byte-order magic")
         if endian is None:
             raise CaptureError("PCAPNG section header missing")
         block_type, block_len = struct.unpack(endian + "II", data[offset:offset+8])
@@ -113,41 +116,67 @@ def _iter_pcapng(data: bytes):
         if struct.unpack(endian + "I", block[-4:])[0] != block_len:
             raise CaptureError(f"PCAPNG block length trailer mismatch at offset {offset}")
         body = block[8:-4]
-        if block_type == 0x0A0D0D0A:  # Section Header Block
+        if block_type == 0x0A0D0D0A:
+            section_index += 1
             interfaces = []
-        elif block_type == 1:  # Interface Description Block
-            if len(body) < 8: raise CaptureError("Malformed PCAPNG interface block")
-            link_type, reserved, snaplen = struct.unpack(endian + "HHI", body[:8])
-            ts_resolution = 1e-6
-            ts_offset = 0
-            for code, val in _ng_options(body[8:], endian):
-                if code == 9 and val:  # if_tsresol
-                    b = val[0]
-                    ts_resolution = (2.0 ** -(b & 0x7f)) if b & 0x80 else (10.0 ** -b)
-                elif code == 14 and len(val) == 8:  # if_tsoffset
-                    ts_offset = struct.unpack(endian + "q", val)[0]
-            interfaces.append((link_type, ts_resolution, ts_offset))
-        elif block_type == 6:  # Enhanced Packet Block
-            if len(body) < 20: raise CaptureError("Malformed PCAPNG enhanced packet block")
+            section = _pcapng_section_metadata(body, endian, section_index)
+            if observation is not None:
+                if section_index == 0:
+                    observation.set_capture_header({"format": "pcapng", "metadata_status": "observed"})
+                observation.add_section(section)
+        elif block_type == 1:
+            interface = _pcapng_interface_metadata(body, endian, section_index, len(interfaces))
+            interfaces.append(interface)
+            _notify_observation(observation, "add_interface", interface)
+        elif block_type == 6:
+            if len(body) < 20:
+                raise CaptureError("Malformed PCAPNG enhanced packet block")
             iface, tsh, tsl, caplen, origlen = struct.unpack(endian + "IIIII", body[:20])
-            if iface >= len(interfaces): raise CaptureError(f"PCAPNG packet references missing interface {iface}")
+            if iface >= len(interfaces):
+                raise CaptureError(f"PCAPNG packet references missing interface {iface}")
             padded = (caplen + 3) & ~3
-            if 20 + padded > len(body): raise CaptureError("Truncated PCAPNG enhanced packet data")
+            if 20 + padded > len(body):
+                raise CaptureError("Truncated PCAPNG enhanced packet data")
             frame = body[20:20+caplen]
-            link_type, res, tso = interfaces[iface]
-            ts = ((tsh << 32) | tsl) * res + tso
-            yield CapturePacket(idx, ts, caplen, origlen, link_type, frame, iface, data_offset=offset+28)
+            interface = interfaces[iface]
+            timestamp_units = (tsh << 32) | tsl
+            timestamp = (
+                timestamp_units * interface["timestamp_resolution_seconds"]
+                + interface["timestamp_offset_seconds"]
+            )
+            packet_flags, packet_direction, packet_dropcount = _pcapng_epb_metadata(
+                body[20+padded:], endian
+            )
+            packet = CapturePacket(
+                idx, timestamp, caplen, origlen, interface["link_type"], frame, iface,
+                data_offset=offset+28, section_index=section_index,
+                timestamp_available=True, packet_direction=packet_direction,
+                packet_dropcount=packet_dropcount, packet_flags=packet_flags or None,
+            )
+            if observation is not None:
+                observation.observe_packet(packet)
+            yield packet
             idx += 1
-        elif block_type == 3:  # Simple Packet Block; no timestamp
+        elif block_type == 3:
             if len(body) >= 4 and interfaces:
                 origlen = struct.unpack(endian + "I", body[:4])[0]
-                caplen = min(origlen, len(body)-4)
-                link_type, _, _ = interfaces[0]
-                yield CapturePacket(idx, 0.0, caplen, origlen, link_type, body[4:4+caplen], 0, ["PCAPNG Simple Packet Block has no timestamp; timestamp shown as 0"], data_offset=offset+12)
+                interface = interfaces[0]
+                snaplen = int(interface.get("snaplen") or origlen)
+                caplen = min(origlen, snaplen, max(0, len(body)-4))
+                packet = CapturePacket(
+                    idx, 0.0, caplen, origlen, interface["link_type"], body[4:4+caplen], 0,
+                    ["PCAPNG Simple Packet Block has no timestamp"],
+                    data_offset=offset+12, section_index=section_index,
+                    timestamp_available=False,
+                )
+                if observation is not None:
+                    observation.observe_packet(packet)
+                yield packet
                 idx += 1
+        elif block_type == 5:
+            statistics = _pcapng_isb_metadata(body, endian, section_index, interfaces)
+            _notify_observation(observation, "add_interface_statistics", statistics)
         offset += block_len
-
-
 
 
 def _iter_capture_stream(stream, observation=None):
