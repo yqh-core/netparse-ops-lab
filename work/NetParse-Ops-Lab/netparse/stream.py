@@ -109,7 +109,11 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
         item["data"] = bytes(data)
         item["seq"] = int(item["seq"]) % SEQ_MOD
         item["index"] = int(item["index"])
-        item["timestamp"] = float(item.get("timestamp") or 0.0)
+        item["timestamp_available"] = bool(item.get("timestamp_available", True))
+        item["timestamp"] = (
+            float(item.get("timestamp") or 0.0)
+            if item["timestamp_available"] else None
+        )
         segs.append(item)
 
     result: dict[str, Any] = {
@@ -147,10 +151,21 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
         "issues": [],
         "findings": [],
     }
+    timestamps_complete = all(item["timestamp_available"] for item in segs)
+    result["timestamp_completeness"] = "complete" if timestamps_complete else "partial"
+    result["chronology_source"] = (
+        "capture_timestamp" if timestamps_complete else "capture_frame_order_fallback"
+    )
     if not segs:
         return result
 
-    arrival = sorted(segs, key=lambda s: (s["timestamp"], s["index"]))
+    arrival = sorted(
+        segs,
+        key=lambda s: (
+            s["timestamp"] if timestamps_complete else s["index"],
+            s["index"],
+        ),
+    )
     base = (int(isn) + 1) % SEQ_MOD if isn is not None else arrival[0]["seq"]
 
     def rel(seq: int) -> tuple[int, bool]:
@@ -270,7 +285,9 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
         offset, _ = rel(s["seq"])
         ordered_segments.append({
             "packet_index": s["index"], "offset": offset, "length": len(s["data"]),
-            "flags": list(s.get("flags") or []), "timestamp": s.get("timestamp"),
+            "flags": list(s.get("flags") or []),
+            "timestamp": s.get("timestamp") if s.get("timestamp_available", True) else None,
+            "timestamp_available": s.get("timestamp_available", True),
             "sha256": hashlib.sha256(s["data"]).hexdigest(),
         })
 
@@ -472,7 +489,11 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
             "seq": int(source["seq"]) % SEQ_MOD,
             "length": length,
             "index": int(source["index"]),
-            "timestamp": float(source.get("timestamp") or 0.0),
+            "timestamp_available": bool(source.get("timestamp_available", True)),
+            "timestamp": (
+                float(source.get("timestamp") or 0.0)
+                if source.get("timestamp_available", True) else None
+            ),
             "flags": list(source.get("flags") or []),
         })
 
@@ -516,10 +537,21 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
         "issues": [],
         "findings": [],
     }
+    timestamps_complete = all(item["timestamp_available"] for item in segs)
+    result["timestamp_completeness"] = "complete" if timestamps_complete else "partial"
+    result["chronology_source"] = (
+        "capture_timestamp" if timestamps_complete else "capture_frame_order_fallback"
+    )
     if not segs:
         return result
 
-    arrival = sorted(segs, key=lambda x: (x["timestamp"], x["index"]))
+    arrival = sorted(
+        segs,
+        key=lambda x: (
+            x["timestamp"] if timestamps_complete else x["index"],
+            x["index"],
+        ),
+    )
     base = (int(isn) + 1) % SEQ_MOD if isn is not None else arrival[0]["seq"]
 
     def rel(seq: int) -> tuple[int, bool]:
@@ -621,7 +653,8 @@ def analyze_direction_diagnostics(direction_key: str, segments: list[dict], isn:
             "offset": offset,
             "length": segment["length"],
             "flags": segment["flags"],
-            "timestamp": segment["timestamp"],
+            "timestamp": segment["timestamp"] if segment["timestamp_available"] else None,
+            "timestamp_available": segment["timestamp_available"],
         })
 
     covered = _merge_intervals([(x["start"], x["end"]) for x in accepted])
@@ -805,7 +838,9 @@ def analyze_streams(
             continue
         segment = {
             "seq": int(meta["seq"]), "index": packet.index,
-            "flags": list(meta.get("flags", [])), "timestamp": packet.timestamp,
+            "flags": list(meta.get("flags", [])),
+            "timestamp": packet.timestamp,
+            "timestamp_available": bool(getattr(packet, "timestamp_available", True)),
         }
         if mode == "diagnostics_only":
             segment["length"] = length
