@@ -243,6 +243,13 @@ def compare_capture(
         for local_field in decoded.fields:
             resolved = _resolve_field(local_field.name, available)
             if resolved is None:
+                if local_field.name in FIELD_CANDIDATES or local_field.name.startswith("VLAN "):
+                    mismatches.append({
+                        "kind": "tshark_field_unavailable",
+                        "frame": frame_number,
+                        "local_field": local_field.name,
+                        "candidate_fields": FIELD_CANDIDATES.get(local_field.name, ()),
+                    })
                 continue
             occurrence = 1
             vlan_match = re.fullmatch(r"VLAN (\d+) (VID|PCP|DEI)", local_field.name)
