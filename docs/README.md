@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前唯一代码工作包为 **DISPATCH-IMS-D2.3（CaptureObservation 首切片 clean-base integration）**；D2.2 IPv4/IPv6 fragment facts 已合并。D2.3 旧分支已有实现和部分 CI 通过，但相对 main diverged 30 ahead / 7 behind，不可直接合并；必须从最新 main 干净集成并重跑完整门禁。D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，协议工作包基线见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)，全局需求/下一阶段计划见 [docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前唯一代码工作包为 **DISPATCH-IMS-D2.3（CaptureObservation 首切片 clean-base integration）**；D2.2 IPv4/IPv6 fragment facts 已合并。D2.3 原始分支相对 main diverged 30 ahead / 11 behind，不可直接合并。已从 main 建立干净集成分支 `feat/dispatch-ims-d2.3-clean-main-2026-12-11`，仅移植 CaptureObservation 相关代码/测试/性能记账，PR #66 已打开；精确 HEAD `6c113f04a048e8f91535e15e7f838952ca60f470` 的 Project Integrity SUCCESS，Parser CI 尚在运行。D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，协议工作包基线见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)，全局需求/下一阶段计划见 [docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)。
 
 ## 新接手者建议阅读顺序
 
@@ -23,7 +23,7 @@
 
 - D2.2 IPv4/IPv6 fragment facts 已完成合并；暂不做 IP fragment reassembly。
 - D2.3 旧分支 `feat/dispatch-ims-d2.3-capture-observation-2026-12-11` HEAD `5c43b72e8d327fae4473ba1eb0eaa4efd76298ec`；Parser CI `48729910136` Python 3.10–3.13 与 TShark 5.0.0 jobs SUCCESS，但 TCP 10 MiB benchmark skipped。
-- 旧 D2.3 分支相对当前 main diverged 30 ahead / 7 behind；不可直接开 PR/合并。下一步从最新 main 创建干净分支，只移植 CaptureObservation 最小变更，并审查 `models.py`、`pcap.py`、`service.py` 三方差异。
+- 旧 D2.3 分支相对 main diverged 30 ahead / 11 behind；不可直接合并。干净分支 PR #66 已建立：`https://github.com/yqh-core/netparse-ops-lab/pull/66`。当前 exact HEAD `6c113f04a048e8f91535e15e7f838952ca60f470`；Project Integrity run `48755516703` SUCCESS；Parser CI runs `48755517102` / `48755523612` 尚待最终结果。
 - D1-A authorized field-PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED。
 - KB v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
 
