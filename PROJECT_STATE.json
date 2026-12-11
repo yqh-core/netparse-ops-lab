@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "D1B_SNGREP_VOIPMONITOR_CONNECTED_CALL_AND_HOMER_HEP_RUNTIME_MERGED; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED; D2.2_FRAGMENT_FACTS_MERGED_AND_ACCEPTED; D2.3_CAPTURE_OBSERVATION_PR66_OPEN_EXACT_HEAD_CI_IN_PROGRESS",
+        "status": "D1B_SNGREP_VOIPMONITOR_CONNECTED_CALL_AND_HOMER_HEP_RUNTIME_MERGED; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED; D2.2_FRAGMENT_FACTS_MERGED_AND_ACCEPTED; D2.3_CAPTURE_OBSERVATION_FIRST_SLICE_MERGED; D2.3.1_TIMESTAMP_VALIDITY_GAP_OPEN; D2.3.2_QUALITY_UI_PENDING",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -2393,26 +2393,47 @@
   },
   "current_execution": {
     "updated_at": "2026-12-11",
-    "baseline_main": "970eb1505d2af6ed5d5816c0e65b66793982b6fe",
+    "baseline_main": "b1808f68ad7f635d7cfde761277d7ba5ec4bbd69",
     "global_plan": "docs/46_有线调度通信运维全局需求收敛与下一阶段执行计划.md",
-    "global_plan_pr": "PR #65 merged",
-    "current_code_work_package": "DISPATCH-IMS-D2.3 CaptureObservation",
-    "clean_integration_branch": "feat/dispatch-ims-d2.3-clean-main-2026-12-11",
-    "exact_head": "6c113f04a048e8f91535e15e7f838952ca60f470",
-    "pull_request": "https://github.com/yqh-core/netparse-ops-lab/pull/66",
-    "validation": {
-      "parser_ci": "IN_PROGRESS on exact HEAD 6c113f04a048e8f91535e15e7f838952ca60f470; runs 48755517102 and 48755523612",
-      "project_integrity": "SUCCESS on exact HEAD; run 48755516703",
-      "tcp_scale_and_ab_gates": "PENDING exact-head review"
+    "global_plan_pr": "PR #65 merged at d80b7d0c9b452dc53c36aa9279f2aa26ff058a38",
+    "d2_3": {
+      "status": "FIRST_SLICE_MERGED",
+      "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/66",
+      "merge_commit": "b1808f68ad7f635d7cfde761277d7ba5ec4bbd69",
+      "exact_validated_head": "6c113f04a048e8f91535e15e7f838952ca60f470",
+      "parser_ci_pr_run": 48755523612,
+      "project_integrity_pr_run": 48755523463,
+      "validation_summary": "PR exact-head Parser CI and Project Integrity SUCCESS; Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging, same-run A/B, adversarial and high-cardinality gates passed with no skipped steps.",
+      "main_post_merge_parser_ci_run": 48756715174,
+      "main_post_merge_project_integrity_run": 48756715213,
+      "main_post_merge_project_integrity_status": "SUCCESS",
+      "main_post_merge_parser_ci_status": "IN_PROGRESS"
     },
-    "old_branch_status": "feat/dispatch-ims-d2.3-capture-observation-2026-12-11 remains diverged 30 ahead / 11 behind; do not merge directly.",
-    "next_action": "Wait for exact-head Parser CI; inspect TCP benchmark, TShark oracle, test matrix and Project Integrity. Resolve any failures; ensure 10/100 MiB and same-run A/B gates are not skipped. Only then mark PR #66 ready and merge.",
+    "current_code_work_package": "DISPATCH-IMS-D2.3.1 timestamp validity propagation and safe degradation",
+    "next_action": "Propagate CapturePacket.timestamp_available through ParsedPacket and PacketSessionFact. Ensure TCP/SIP/SDP/RTP/RTCP time-derived metrics are not computed from SPB placeholder timestamp 0.0; preserve protocol facts and use explicit frame-order fallback only where safe. Add SPB-only and mixed EPB/SPB regression corpus. D2.3 first slice is merged but not fully closed until this gap is fixed and the capture-quality first-screen summary is delivered.",
+    "known_quality_gaps": [
+      {
+        "id": "D2.3.1-SPB-TIMESTAMP",
+        "severity": "P0",
+        "status": "OPEN",
+        "description": "PCAPNG SPB has no timestamp. CapturePacket records timestamp_available=false, but decoder does not propagate the flag to ParsedPacket/PacketSessionFact. TCP session and SIP/SDP/RTP analyses still consume packet.timestamp, whose SPB placeholder is 0.0; may distort ordering and create false temporal metrics.",
+        "evidence": "work/NetParse-Ops-Lab/netparse/pcap.py; netparse/decoder.py; netparse/models.py; netparse/sessions.py; netparse/communications.py",
+        "source": "IETF pcapng draft-06 dated 2026-09, Section 4.4"
+      },
+      {
+        "id": "D2.3.2-CAPTURE-QUALITY-UI",
+        "severity": "P1",
+        "status": "OPEN",
+        "description": "CaptureObservation is available in API/report, but the compact first-screen capture-quality/coverage summary and drill-down presentation remain to be implemented."
+      }
+    ],
     "architecture_decisions": [
       "Keep TCP/PCAP shared foundation; do not rewrite communications.py wholesale.",
       "Capture quality precedes application root-cause claims.",
       "Keep UDP datagram, TCP byte stream and SCTP association/message semantics separate.",
       "Keep SIP transaction, Dialog/fork, SDP revision/m-line, RTP media leg and RTCP report as distinct objects.",
       "Separate Severity, Confidence and Capture completeness; label OBSERVED/DERIVED/HYPOTHESIS.",
+      "Never use timestamp=0.0 as a valid time when timestamp_available=false.",
       "Keep production decoder NOT_SELECTED until parity, license, privacy, deployment and resource gates pass."
     ],
     "knowledge_base_evidence": {
