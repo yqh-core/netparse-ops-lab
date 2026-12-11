@@ -37,6 +37,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert capture_observation['packet_statistics']['packet_count']==10
         assert 'interface_drop_counters' in capture_observation['metadata_availability']
         assert 'packet_direction' in capture_observation['metadata_availability']
+        assert 'vlan_tags' in capture_observation['metadata_availability']
+        assert all('scope_key' in row and 'vlan_visibility_status' in row
+                   for row in capture_observation['interfaces'])
         assert 'unknown, not zero' in capture_observation['quality_scope_note']
         # The default remains full byte-stream analysis and keeps the original schema.
         default_session=uploaded.json()['sessions'][0]
@@ -103,6 +106,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert 'function renderCaptureQuality()' in page.text
         assert 'data-quality-frame' in page.text
         assert 'quality-caveat' in page.text
+        assert 'vlan_tagged_packet_count' in page.text
+        assert 'direction_frame_samples' in page.text
+        assert 'frame evidence' in page.text or 'Frame evidence' in page.text
         assert 'Confidence:' in page.text
         assert '未报告（不等于 0）' in page.text
         assert 'id="communicationPanel"' in page.text
