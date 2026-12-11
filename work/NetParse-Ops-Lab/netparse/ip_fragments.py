@@ -22,6 +22,7 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
                          capture_point: str="Unspecified observation point") -> dict[str, Any]:
     """Summarize observed IP fragment facts only; never reconstruct datagrams."""
     atomic=0
+    total_fragment_packets=0
     buckets: dict[tuple[Any,...],list[tuple[Any,dict[str,Any]]]]=defaultdict(list)
     for packet in packets:
         ip=getattr(packet,"ip",None) or {}
@@ -32,6 +33,7 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
             fragment["assessment"]={"role":"ATOMIC","grouped":False}
             continue
         if not fragment.get("fragmented"): continue
+        total_fragment_packets+=1
         key=(capture_index,capture_point,getattr(packet,"interface_id",None),
              int(fragment.get("family") or ip.get("version") or 0),
              ip.get("src"),ip.get("dst"),int(fragment.get("identification") or 0),
@@ -39,6 +41,9 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
         buckets[key].append((packet,fragment))
 
     groups=[]; limit_events=[]
+    omitted_group_count=0
+    omitted_group_fragment_count=0
+    omitted_group_frame_sample=[]
     for key,items in buckets.items():
         items.sort(key=lambda x:(float(x[0].timestamp),int(x[0].index)))
         windows=[]
@@ -48,10 +53,26 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
             windows[-1].append(item)
         for window in windows:
             if len(groups)>=MAX_FRAGMENT_GROUPS:
-                limit_events.append({"kind":"group_limit","limit":MAX_FRAGMENT_GROUPS})
-                break
+                omitted_group_count+=1
+                omitted_group_fragment_count+=len(window)
+                for packet,fragment in window:
+                    fragment["assessment"]={
+                        "role":_role(fragment),"grouped":False,
+                        "analysis_status":"not_analyzed_resource_limit",
+                        "reason":"max_fragment_groups",
+                    }
+                    if len(omitted_group_frame_sample)<20:
+                        omitted_group_frame_sample.append(int(packet.index))
+                continue
             selected=window[:MAX_FRAGMENTS_PER_GROUP]
+            omitted=window[MAX_FRAGMENTS_PER_GROUP:]
             frames=[int(p.index) for p,_ in selected]
+            for packet,fragment in omitted:
+                fragment["assessment"]={
+                    "role":_role(fragment),"grouped":True,
+                    "analysis_status":"omitted_resource_limit",
+                    "reason":"max_fragments_per_group",
+                }
             seed=repr(key)+"|"+str(frames[0])+"|"+str(len(groups))
             group_id="ipfrag-"+hashlib.sha256(seed.encode()).hexdigest()[:16]
             ranges=[]; truncated=[]; malformed=[]; duplicates=[]; overlaps=[]; first_hashes=set()
@@ -63,7 +84,8 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
                 digest=str(fragment.get("payload_sha256") or "")
                 role=_role(fragment)
                 fragment["assessment"]={"role":role,"group_id":group_id,"grouped":True,
-                                        "payload_complete":not bool(fragment.get("truncated"))}
+                                        "payload_complete":not bool(fragment.get("truncated")),
+                                        "analysis_status":"analyzed"}
                 if start==0: first_hashes.add(digest)
                 is_truncated=bool(fragment.get("truncated") or captured<declared)
                 if is_truncated: truncated.append(int(packet.index))
@@ -112,6 +134,9 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
                    "first_timestamp":float(selected[0][0].timestamp),
                    "last_timestamp":float(selected[-1][0].timestamp),
                    "packet_indices":frames,"fragment_count":len(selected),
+                   "observed_fragment_count":len(window),
+                   "omitted_fragment_count":len(omitted),
+                   "omitted_frame_indices_sample":[int(p.index) for p,_ in omitted[:20]],
                    "fragment_roles":[x["role"] for x in ranges],
                    "duplicate_candidate_frames":sorted(set(duplicates)),
                    "overlap_candidates":overlaps,"gap_ranges":gaps,
@@ -168,11 +193,25 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
                          "Check ID reuse, multiple datagrams and duplicate capture paths.",
                          category="capture_quality",confidence="low",standard="RFC 791 / RFC 8200",evidence=evidence)
     incomplete=sum(not g["complete_candidate"] for g in groups)
+    if omitted_group_count:
+        limit_events.append({
+            "kind":"group_limit","limit":MAX_FRAGMENT_GROUPS,
+            "omitted_group_count":omitted_group_count,
+            "omitted_fragment_count":omitted_group_fragment_count,
+            "sample_frame_indices":omitted_group_frame_sample,
+        })
+    analyzed_fragment_packets=sum(g["fragment_count"] for g in groups)
+    omitted_per_group=sum(g["omitted_fragment_count"] for g in groups)
     return {"status":"observed_fragment_facts_only","scope":"single_capture_and_interface_namespace",
             "reassembly_performed":False,"correlation_window_seconds":CORRELATION_WINDOW_SECONDS,
             "resource_limits":{"max_fragment_groups":MAX_FRAGMENT_GROUPS,"max_fragments_per_group":MAX_FRAGMENTS_PER_GROUP},
-            "summary":{"fragmented_packets":sum(g["fragment_count"] for g in groups),
-                       "fragment_groups":len(groups),"complete_candidate_groups":len(groups)-incomplete,
+            "summary":{"fragmented_packets":total_fragment_packets,
+                       "analyzed_fragment_packets":analyzed_fragment_packets,
+                       "omitted_fragment_packets":omitted_per_group+omitted_group_fragment_count,
+                       "fragment_groups":len(groups),
+                       "observed_candidate_fragment_groups":len(groups)+omitted_group_count,
+                       "omitted_fragment_groups":omitted_group_count,
+                       "complete_candidate_groups":len(groups)-incomplete,
                        "incomplete_groups":incomplete,"atomic_ipv6_fragments":atomic,
                        "duplicate_candidate_fragments":sum(len(g["duplicate_candidate_frames"]) for g in groups),
                        "overlap_candidate_pairs":sum(len(g["overlap_candidates"]) for g in groups),
