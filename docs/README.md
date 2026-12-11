@@ -8,6 +8,8 @@
 
 ## 当前工作入口
 
+- [D2.4 Multi-observation / Clock Evidence 设计与实施计划](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)
+
 - [D2.3.2 Capture Quality 首屏与证据下钻实施设计](49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)
 - [匿名内部互拨案例](research/dispatch_case_2026-12-11_internal_extension_lookup_miss.md)
 - [成熟工具链与许可证核验](research/wired_dispatch_toolchain_verification_2026-12-11.md)
