@@ -107,13 +107,13 @@ def _packet_summary_dict(packet) -> dict:
     # otherwise in-place TCP compaction would erase the transport-only length.
     transport_summary = pick(packet.transport, transport_keys)
     tcp_summary = retain_in_place(packet.tcp, tcp_keys) if is_fact else pick(packet.tcp, tcp_keys)
+    timestamp_available = bool(getattr(packet, "timestamp_available", True))
+    section_index = getattr(packet, "section_index", None)
     summary = {
         "index": packet.index,
-        "timestamp": packet.timestamp if bool(getattr(packet, "timestamp_available", True)) else None,
-        "timestamp_available": bool(getattr(packet, "timestamp_available", True)),
+        "timestamp": packet.timestamp if timestamp_available else None,
         "captured_len": packet.captured_len, "original_len": packet.original_len,
         "link_type": packet.link_type, "interface_id": packet.interface_id,
-        "section_index": getattr(packet, "section_index", None),
         "data_offset": packet.data_offset,
         "protocol_stack": packet.protocol_stack if is_fact else list(packet.protocol_stack),
         "summary": packet.summary,
@@ -127,6 +127,14 @@ def _packet_summary_dict(packet) -> dict:
         "error": packet.error, "capture_warnings": capture_warnings,
         "detail_available": True, "details_loaded": False,
     }
+    # These are the compact serialization defaults: a non-null timestamp
+    # means it is available, and PCAP/PCAPNG Section 0 is the default scope.
+    # Emit only exceptional values to avoid repeating them in every large report.
+    if not timestamp_available:
+        summary["timestamp_available"] = False
+    if section_index != 0:
+        summary["section_index"] = section_index
+
     # Link metadata is sparse (SLL/SLL2 only); avoid adding null metadata to
     # every Ethernet/TCP row in large PCAP reports.
     link_metadata = getattr(packet, "link_metadata", None)
