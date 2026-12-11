@@ -9,6 +9,7 @@ from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .models import CapturePacket, FieldNode, PacketSessionFact
 from .resource_budget import ReassemblyBudgetLedger, DEFAULT_BATCH_LIMITS
 from .communications import build_communication_report
+from .ip_fragments import analyze_ip_fragments
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -175,6 +176,8 @@ def analyze_capture(
         parsed.append(packet)
         capture_packet.data = b""
 
+    ip_fragment_analysis=analyze_ip_fragments(parsed,capture_index=capture_index,capture_point=capture_point)
+
     if hashing_reader is not None:
         capture_sha256 = hashing_reader.hexdigest()
     sessions=analyze_sessions(
@@ -230,6 +233,7 @@ def analyze_capture(
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "sessions":sessions,
+        "ip_fragment_analysis": ip_fragment_analysis,
         "communication_analysis": communication_analysis,
         "packet_detail_mode":packet_detail_mode,
         "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,

@@ -4,6 +4,7 @@ import struct
 from netparse.pcap import read_capture, read_capture_file, iter_capture, CaptureError
 from netparse.decoder import decode_packet
 from netparse.sessions import analyze_sessions
+from netparse.ip_fragments import analyze_ip_fragments
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -163,6 +164,103 @@ def test_non_initial_ipv4_fragment_is_not_misparsed_as_tcp_header():
     assert p.protocol_stack[-1]=='TCP Fragment Payload'
     assert 'NON_INITIAL_FRAGMENT_NOT_DECODED' in [d.code for d in p.diagnostics]
 
+
+
+def _ipv4_fragment_packet(index, offset_units, more, payload, *, identification=0x4242,
+                          interface_id=None, declared_payload_length=None):
+    from netparse.models import CapturePacket
+    from netparse.protocols.common import checksum16
+    import ipaddress
+    src=ipaddress.IPv4Address("192.0.2.10").packed
+    dst=ipaddress.IPv4Address("192.0.2.20").packed
+    declared=len(payload) if declared_payload_length is None else declared_payload_length
+    header=struct.pack("!BBHHHBBH4s4s",0x45,0,20+declared,identification,
+                       (0x2000 if more else 0)|offset_units,64,17,0,src,dst)
+    header=header[:10]+struct.pack("!H",checksum16(header))+header[12:]
+    frame=bytes.fromhex("66778899aabb0011223344550800")+header+payload
+    return CapturePacket(index,float(index),len(frame),len(frame)+max(0,declared-len(payload)),1,frame,interface_id=interface_id)
+
+
+def _ipv6_fragment_packet(index, offset_units, more, payload, *, identification=0x12345678):
+    from netparse.models import CapturePacket
+    import ipaddress
+    src=ipaddress.IPv6Address("2001:db8::10").packed
+    dst=ipaddress.IPv6Address("2001:db8::20").packed
+    fh=bytes([17,0])+struct.pack("!H",(offset_units<<3)|int(bool(more)))+struct.pack("!I",identification)
+    ipv6=struct.pack("!IHBB16s16s",6<<28,len(fh)+len(payload),44,64,src,dst)
+    frame=bytes.fromhex("66778899aabb00112233445586dd")+ipv6+fh+payload
+    return CapturePacket(index,float(index),len(frame),len(frame),1,frame)
+
+
+def test_ipv4_first_fragment_does_not_parse_partial_sip():
+    sip=b"INVITE sip:dispatch@example.invalid SIP/2.0\\r\\n"
+    udp=struct.pack("!HHHH",5060,5060,8+len(sip),0)+sip
+    packet=decode_packet(_ipv4_fragment_packet(1,0,True,udp[:16]))
+    assert packet.ip["fragment"]["identification"]==0x4242
+    assert packet.ip["fragment"]["offset_bytes"]==0
+    assert packet.transport["ip_fragmented"] is True
+    assert packet.application is None
+    assert "SIP" not in packet.protocol_stack
+
+
+def test_ipv6_first_fragment_does_not_parse_partial_sip_and_atomic_is_not_fragmented():
+    sip=b"OPTIONS sip:dispatch@example.invalid SIP/2.0\\r\\nVia: SIP/2.0/UDP host;branch=z9hG4bK-a\\r\\nFrom: <sip:a@example.invalid>;tag=a\\r\\nTo: <sip:b@example.invalid>\\r\\nCall-ID: atom-1\\r\\nCSeq: 1 OPTIONS\\r\\nContent-Length: 0\\r\\n\\r\\n"
+    udp=struct.pack("!HHHH",5060,5060,8+len(sip),0)+sip
+    first=decode_packet(_ipv6_fragment_packet(1,0,True,udp[:16]))
+    assert first.ip["fragment"]["identification"]==0x12345678
+    assert first.ip["fragment"]["protocol"]==17
+    assert first.application is None
+    atomic=decode_packet(_ipv6_fragment_packet(2,0,False,udp))
+    assert atomic.ip["fragment"]["atomic"] is True
+    assert atomic.ip["fragmented"] is False
+    assert atomic.ip["complete"] is True
+    assert atomic.application["protocol"]=="SIP"
+
+
+def test_ip_fragment_analysis_detects_complete_duplicate_overlap_and_gap_candidates():
+    a=bytes(range(16)); b=bytes(range(16,32))
+    complete=[decode_packet(_ipv4_fragment_packet(1,0,True,a,identification=10)),
+              decode_packet(_ipv4_fragment_packet(2,2,False,b,identification=10))]
+    result=analyze_ip_fragments(complete,capture_point="edge")
+    assert result["groups"][0]["complete_candidate"] is True
+    assert result["groups"][0]["fragment_roles"]==["FIRST","LAST"]
+    repeated=[decode_packet(_ipv4_fragment_packet(1,0,True,a,identification=11)),
+              decode_packet(_ipv4_fragment_packet(2,0,True,a,identification=11)),
+              decode_packet(_ipv4_fragment_packet(3,2,False,b,identification=11))]
+    duplicate=analyze_ip_fragments(repeated)["groups"][0]
+    assert duplicate["duplicate_candidate_frames"]==[2]
+    assert duplicate["complete_candidate"] is True
+    overlap=[decode_packet(_ipv4_fragment_packet(1,0,True,a,identification=12)),
+             decode_packet(_ipv4_fragment_packet(2,1,False,b,identification=12))]
+    assert analyze_ip_fragments(overlap)["groups"][0]["overlap_candidates"]
+    gap=[decode_packet(_ipv4_fragment_packet(1,0,True,a,identification=13)),
+         decode_packet(_ipv4_fragment_packet(2,3,False,b[:8],identification=13))]
+    assert analyze_ip_fragments(gap)["groups"][0]["gap_ranges"]==[[16,24]]
+
+
+def test_ip_fragment_analysis_separates_interfaces_and_marks_capture_truncation():
+    a=decode_packet(_ipv4_fragment_packet(1,0,True,b"A"*16,identification=21,interface_id=0))
+    b=decode_packet(_ipv4_fragment_packet(2,2,False,b"B"*16,identification=21,interface_id=1))
+    assert analyze_ip_fragments([a,b])["summary"]["fragment_groups"]==2
+    truncated=decode_packet(_ipv4_fragment_packet(3,0,True,b"C"*8,identification=22,declared_payload_length=24))
+    report=analyze_ip_fragments([truncated])
+    assert report["summary"]["truncated_fragments"]==1
+    assert "IP_FRAGMENT_TRUNCATED" in [x.code for x in truncated.diagnostics]
+
+
+def test_fragmented_tcp_first_packet_is_not_admitted_to_tcp_sessions():
+    from netparse.models import CapturePacket
+    from netparse.protocols.common import checksum16
+    import ipaddress
+    src=ipaddress.IPv4Address("192.0.2.10").packed
+    dst=ipaddress.IPv4Address("192.0.2.20").packed
+    tcp=struct.pack("!HHIIBBHHH",5060,5060,100,0,0x50,0x18,4096,0,0)+b"fragment-data"
+    iph=struct.pack("!BBHHHBBH4s4s",0x45,0,20+len(tcp),33,0x2000,64,6,0,src,dst)
+    iph=iph[:10]+struct.pack("!H",checksum16(iph))+iph[12:]
+    frame=bytes.fromhex("66778899aabb0011223344550800")+iph+tcp
+    packet=decode_packet(CapturePacket(1,1.0,len(frame),len(frame),1,frame))
+    assert packet.tcp is not None and packet.ip["fragmented"] is True
+    assert analyze_sessions([packet])==[]
 
 def test_tcp_port_hint_is_explicitly_heuristic_not_decoder():
     p=packets()[0]

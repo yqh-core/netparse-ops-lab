@@ -209,6 +209,11 @@ def analyze_sessions(
     flows=defaultdict(list)
     for p in packets:
         if not p.tcp or not p.ip: continue
+        fragment=(p.ip or {}).get("fragment") or {}
+        if fragment.get("fragmented") or (p.ip or {}).get("fragmented"):
+            # The visible TCP header is a packet fact, not a complete TCP segment.
+            # Keep it out of sequence-space and stream reconstruction.
+            continue
         m=p.tcp
         a=_endpoint(p.ip["src"],m["src_port"]); b=_endpoint(p.ip["dst"],m["dst_port"])
         flows[_flow_key(a,b)].append((p,a,b,m))
