@@ -159,6 +159,7 @@ async def packet_detail(frame: UploadFile=File(...), packet_index: int=Form(...)
             raw, packet_index, timestamp, original_len, link_type,
             tcp_mode=tcp_mode, interface_id=interface_id,
             capture_warnings=warnings, window_scale_shift=window_scale_shift,
+            timestamp_available=timestamp_available,
         ))
     except ValueError as e:
         raise HTTPException(400,str(e))
