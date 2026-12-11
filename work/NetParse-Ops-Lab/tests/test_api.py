@@ -1,6 +1,8 @@
 from pathlib import Path
+
+from fastapi import Form
 from fastapi.testclient import TestClient
-from netparse.api import app
+from netparse.api import app, _parse_capture_context_field, _parse_capture_contexts_field
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -640,3 +642,10 @@ def test_batch_api_keeps_optional_context_bound_to_each_capture():
         assert [item['sensor_id'] for item in contexts]==['sensor-client','sensor-sbc']
         assert [item['capture_id'] for item in contexts]==[item['capture_observation']['capture_id'] for item in captures]
         assert all(item['clock']['validity']=='unknown' for item in contexts)
+
+
+def test_optional_context_form_defaults_work_for_direct_endpoint_callers():
+    # The TCP paging/scale tools call endpoint functions directly rather than
+    # through ASGI, so FastAPI's Form marker is not replaced with its default.
+    assert _parse_capture_context_field(Form("") ) is None
+    assert _parse_capture_contexts_field(Form("[]")) == []
