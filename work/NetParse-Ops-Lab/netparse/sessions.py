@@ -493,7 +493,8 @@ def analyze_sessions(
                     if include_ack_decisions is True or (include_ack_decisions and p.index in include_ack_decisions):
                         duplicate_ack_decisions.append({
                             "packet":p.index,
-                            "timestamp":p.timestamp,
+                            "timestamp":p.timestamp if _packet_timestamp_available(p) else None,
+                            "timestamp_available":_packet_timestamp_available(p),
                             "receiver":f"{src[0]}:{src[1]}",
                             "sender":f"{dst[0]}:{dst[1]}",
                             "seq":m["seq"],

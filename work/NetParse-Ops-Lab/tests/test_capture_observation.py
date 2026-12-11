@@ -8,7 +8,9 @@ from pathlib import Path
 from netparse.capture_observation import CaptureObservationBuilder
 from netparse.decoder import decode_packet
 from netparse.models import PacketSessionFact
+from netparse.service import _build_scoped_communication_analysis, _packet_summary_dict
 from netparse.pcap import iter_capture, read_capture
+from types import SimpleNamespace
 
 
 def _block(block_type: int, body: bytes) -> bytes:
@@ -286,5 +288,29 @@ def test_spb_timestamp_availability_and_section_scope_survive_decode_and_compact
     assert compact.interface_id == decoded[1].interface_id
 
     full_dict = decoded[1].to_dict()
+    assert full_dict["timestamp"] is None
     assert full_dict["timestamp_available"] is False
     assert full_dict["section_index"] == 0
+
+    compact_summary = _packet_summary_dict(compact)
+    assert compact_summary["timestamp"] is None
+    assert compact_summary["timestamp_available"] is False
+    assert compact_summary["section_index"] == 0
+
+
+def test_communication_analysis_is_partitioned_by_section_and_blocks_untimed_scopes():
+    packets = [
+        SimpleNamespace(index=1, timestamp=0.0, timestamp_available=False, section_index=0, interface_id=0),
+        SimpleNamespace(index=2, timestamp=0.0, timestamp_available=False, section_index=1, interface_id=0),
+    ]
+    result = _build_scoped_communication_analysis(
+        packets, [], capture_id="capture-scope-test", tcp_mode="diagnostics_only",
+    )
+
+    assert result["status"] == "scope_partitioned"
+    assert result["observation_count"] == 2
+    assert result["cross_scope_correlation"]["status"] == "not_performed"
+    assert {
+        item["observation_scope"]["section_index"] for item in result["observations"]
+    } == {0, 1}
+    assert all(item["analysis"]["status"] == "timing_unavailable" for item in result["observations"])

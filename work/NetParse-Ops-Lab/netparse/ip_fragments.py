@@ -60,10 +60,11 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
                     windows.append([])
                 windows[-1].append(item)
         else:
-            # With any untimed frame, do not apply the 60-second time window.
-            # Keep the fragment observations together within this explicit scope.
+            # With any untimed frame, neither a 60-second window nor an IP-ID
+            # reuse boundary can be established. Keep each fragment as an
+            # independent observation rather than joining unrelated datagrams.
             items.sort(key=lambda x:int(x[0].index))
-            windows=[items]
+            windows=[[item] for item in items]
         for window in windows:
             if len(groups)>=MAX_FRAGMENT_GROUPS:
                 omitted_group_count+=1
