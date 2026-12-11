@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；D2.1.1 已合并，当前唯一代码工作包：DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）。** main merge commit：`3324bea4272c7b3faa24f0c2398aeb1b53cbe995`（PR #57 head `339f3a5636f4d0d6f88eaa8088ba947ebcce8d4f`）。
+**产品基线：v0.3.1 本地 Preview；D2.1.1 已合并，当前唯一代码工作包：DISPATCH-IMS-D2.2（READY_P0，IPv4/IPv6 fragment facts，不重组）。** main merge commit：`3324bea4272c7b3faa24f0c2398aeb1b53cbe995`（PR #57 head `339f3a5636f4d0d6f88eaa8088ba947ebcce8d4f`）。
 
 - **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
 - **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
@@ -28,10 +28,11 @@
 ## 有线调度端到端执行入口
 
 - [统一架构、协议阶段与故障诊断模型](docs/44_有线调度通信运维统一架构与协议诊断模型.md)
+- [架构复核、协议工作包与执行基线](docs/45_有线调度通信运维架构复核与协议工作包执行基线.md)
 - [架构复核、协议工作包和下一阶段执行基线](docs/45_有线调度通信运维架构复核与协议工作包执行基线.md)
 - [产品化收敛与下一阶段执行基线](docs/39_有线调度通信运维产品化收敛与下一阶段执行基线.md)
 - [D2 抓包链路、LinkType 与承载层路线](docs/43_D2抓包链路与承载层扩展计划.md)
-- [2026-12-11 全局架构复核与 D2.1.1 接续纪要](docs/conversations/2026-12-11_有线调度通信运维全局架构复核与D2.1.1接续纪要.md)
+- [2026-12-11 架构复核、协议工作包与市场调研纪要](docs/conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md)
 - [每次会话 GitHub 同步协议](docs/13_研发工作流与每次会话GitHub同步协议.md)
 - [市场/工具/现场运维证据更新](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md)
 
