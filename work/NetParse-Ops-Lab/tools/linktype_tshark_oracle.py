@@ -241,7 +241,7 @@ def compare_capture(
 
         remote_fields = remote["fields"]
         for local_field in decoded.fields:
-            resolved = _resolve_field(local_field.name, available)
+            resolved = _resolve_field(local_field.name, available, local_field.layer)
             if resolved is None:
                 if local_field.name in FIELD_CANDIDATES or local_field.name.startswith("VLAN "):
                     mismatches.append({
