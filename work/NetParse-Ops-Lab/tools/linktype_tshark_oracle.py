@@ -166,6 +166,10 @@ def normalize_value(value: Any) -> Any:
     if not text:
         return None
     lowered = text.casefold()
+    if lowered in ("true", "yes"):
+        return 1
+    if lowered in ("false", "no"):
+        return 0
     if lowered in ENUM_VALUES:
         return ENUM_VALUES[lowered]
     # Dissector labels commonly append the numeric value in parentheses.
@@ -266,17 +270,23 @@ def compare_capture(
             width_ok = remote_size == expected_size
             local_value = _local_field_value(local_field, capture_packet.data)
             remote_value = normalize_value(remote_show)
-            if remote_value is None and remote_raw:
+            if remote_raw and (
+                remote_value is None
+                or (isinstance(local_value, int) and not isinstance(remote_value, int))
+            ):
                 try:
-                    remote_value = int(remote_raw, 16)
-                    if len(local_raw) < 8:
-                        bit_start = local_field.bit_offset % 8
-                        mask = (1 << local_field.bit_length) - 1
-                        remote_value = (int.from_bytes(local_raw, "big") >> (
-                            len(local_raw) * 8 - bit_start - local_field.bit_length
-                        )) & mask
+                    raw_integer = int(remote_raw, 16)
+                    bit_start = local_field.bit_offset % 8
+                    mask = (1 << local_field.bit_length) - 1
+                    if len(local_raw) * 8 >= bit_start + local_field.bit_length:
+                        remote_value = (
+                            raw_integer
+                            >> (len(local_raw) * 8 - bit_start - local_field.bit_length)
+                        ) & mask
+                    else:
+                        remote_value = raw_integer
                 except ValueError:
-                    remote_value = None
+                    pass
             value_ok = (
                 remote_value == local_value
                 if remote_value is not None and local_value is not None
