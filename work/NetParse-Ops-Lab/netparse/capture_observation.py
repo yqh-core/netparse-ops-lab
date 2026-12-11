@@ -195,7 +195,10 @@ class CaptureObservationBuilder:
                 "timestamp_offset_seconds": None,
             }
 
-    def build(self, input_sha256: str, include_timeline: bool = False) -> dict[str, Any]:
+    def build(
+        self, input_sha256: str, include_timeline: bool = False,
+        observation_index: int = 0,
+    ) -> dict[str, Any]:
         interface_rows = []
         for key, metadata in sorted(
             self.interfaces.items(),
@@ -327,7 +330,9 @@ class CaptureObservationBuilder:
         }
         if include_timeline:
             from .observation_timeline import build_observation_timeline
-            result["observation_timeline"] = build_observation_timeline(result)
+            result["observation_timeline"] = build_observation_timeline(
+                result, observation_index=observation_index,
+            )
         return result
 
     def _quality_findings(
