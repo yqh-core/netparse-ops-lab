@@ -562,7 +562,12 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
                     "capture_point":observation["capture_point"],
                     "capture_role":observation["capture_role"],
                     "packet_indices":[x["packet_index"] for x in packet_occurrences],
-                    "timestamps":[x["timestamp"] for x in packet_occurrences],
+                    # Preserve raw capture-file timestamps as evidence. They are
+                    # not normalized across sensors and cannot imply propagation
+                    # delay without a trusted clock-domain model.
+                    "timestamps":[x.get("timestamp") if x.get("timestamp_available", False) else None for x in packet_occurrences],
+                    "timestamp_basis":"raw_capture_timestamp",
+                    "timestamp_available":[bool(x.get("timestamp_available", False)) for x in packet_occurrences],
                 })
         visibility=[]
         for signature, occurrences in signatures.items():
@@ -572,7 +577,9 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
                     "signature":signature,
                     "present_at":[{k:v for k,v in x.items() if k!="observation_index"} for x in occurrences],
                     "missing_from":[{"capture_file":o["capture_file"],"capture_point":o["capture_point"],"capture_role":o["capture_role"]} for i,o in enumerate(observations) if i not in present_indices],
-                    "timestamp_spread_seconds":round(max((t for x in occurrences for t in x["timestamps"]),default=0)-min((t for x in occurrences for t in x["timestamps"]),default=0),6) if len(occurrences)>1 else None,
+                    # Backwards-compatible legacy field. Raw timestamps from
+                    # separate observations are not directly comparable.
+                    "timestamp_spread_seconds":None,
                 })
         visibility.sort(key=lambda x:(len(x["missing_from"]),-len(x["present_at"]),x["signature"]))
         common_signatures=sum(1 for x in visibility if not x["missing_from"] and len(x["present_at"])>1)
@@ -589,11 +596,34 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             correlation_method = "exact_4tuple_and_simultaneous_open_syns" if any(str(x).startswith("simultaneous-open=") for x in observed_fingerprints) else "exact_4tuple_and_initial_syn_isn"
         else:
             correlation_method = "midstream_exact_segment_overlap"
+        observations_have_complete_timestamps = all(
+            bool(packet.get("timestamp_available", False)) and packet.get("timestamp") is not None
+            for observation in observations
+            for packet in observation.get("packet_signatures", [])
+        )
+        time_reason_codes = []
+        if len(observations) > 1:
+            time_reason_codes.extend(["CLOCK_DOMAIN_UNKNOWN", "CLOCK_MODEL_NOT_PROVIDED"])
+            if not observations_have_complete_timestamps:
+                time_reason_codes.append("TIMESTAMP_UNAVAILABLE")
+            time_status = "NOT_COMPARABLE"
+        else:
+            time_reason_codes.append("SINGLE_OBSERVATION")
+            time_status = "NOT_APPLICABLE"
+
         correlated.append({
             "flow_key":f"{base_key}|{observations[0].get('connection_fingerprint','')}",
             "endpoint_a":observations[0]["endpoint_a"],"endpoint_b":observations[0]["endpoint_b"],
             "observation_count":len(observations),"distinct_capture_points":len(points),
             "same_tuple_seen_at_multiple_points":len(points)>1,
+            "time_comparability":{
+                "status":time_status,
+                "reason_codes":time_reason_codes,
+                "reference_clock_domain_id":None,
+                "normalized_timestamp_spread_seconds":None,
+                "combined_uncertainty_seconds":None,
+                "required_tolerance_seconds":None,
+            },
             "correlation_method":correlation_method,
             "common_segment_count":common_signatures,
             "segment_visibility_count":len(visibility),
@@ -639,6 +669,7 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             "Cross-point matching prefers the same 4-tuple and initial-SYN fingerprint; mid-stream fallback requires a unique exact sequence-bearing segment (payload or SYN/FIN/RST). Pure ACK overlap is insufficient, and ambiguous reused-tuple matches are not merged.",
             "Automatic cross-point correlation requires the same source and destination IP addresses and TCP ports. NAT, proxies and load balancers may change the tuple.",
             "Capture timestamps are not clock-normalized. For latency comparison, synchronize capture clocks (e.g. NTP/PTP) and account for timestamp precision.",
+            "Cross-observation raw capture timestamps are preserved as evidence only; time_comparability is NOT_COMPARABLE and timestamp_spread_seconds is null until clock domains, calibration model, validity and uncertainty are verified.",
             "A packet absent from one capture is not proof of a network drop unless capture filters, interface direction, snaplen and capture-drop counters are verified."
         ]
     }

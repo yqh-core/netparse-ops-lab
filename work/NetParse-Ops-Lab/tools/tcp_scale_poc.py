@@ -219,6 +219,46 @@ def json_property_size_bytes(key: str, value) -> int:
     return max(0, json_size_bytes({key: value}) - 2 + 1)
 
 
+def correlated_flow_semantic_projection(flows: list[dict]) -> list[dict]:
+    """Remove only D2.4 clock-interpretation metadata before semantic A/B parity."""
+    projected = []
+    for flow in flows:
+        item = dict(flow)
+        item.pop("time_comparability", None)
+        visibility = []
+        for segment in flow.get("segment_visibility", []) or []:
+            segment_copy = dict(segment)
+            segment_copy.pop("timestamp_spread_seconds", None)
+            present_at = []
+            for occurrence in segment.get("present_at", []) or []:
+                occurrence_copy = dict(occurrence)
+                occurrence_copy.pop("timestamp_basis", None)
+                occurrence_copy.pop("timestamp_available", None)
+                present_at.append(occurrence_copy)
+            segment_copy["present_at"] = present_at
+            visibility.append(segment_copy)
+        item["segment_visibility"] = visibility
+        projected.append(item)
+    return projected
+
+
+def batch_metadata_without_captures_json_bytes(api_report: dict) -> int:
+    """Count all top-level batch metadata except the separately profiled captures array."""
+    metadata = {key: value for key, value in api_report.items() if key != "captures"}
+    # Exclude the object's braces; they are unchanged between baseline and PR.
+    return max(0, json_size_bytes(metadata) - 2)
+
+
+def correlated_flow_semantic_sha256(flows: list[dict]) -> str:
+    canonical = json.dumps(
+        correlated_flow_semantic_projection(flows),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def profile_report_components(report: dict) -> dict:
     """Estimate JSON component sizes without materializing another giant JSON string."""
     packets = report.get("packets", [])
@@ -335,7 +375,12 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
         measured_peak_rss = peak_rss_bytes()
         profile_started = time.perf_counter()
         report_components = profile_report_components(report)
-        correlated_flow_json_bytes = json_size_bytes(api_report.get("correlated_flows", []))
+        correlated_flows = api_report.get("correlated_flows", [])
+        correlated_flow_json_bytes = json_size_bytes(correlated_flows)
+        correlated_flow_semantic_sha256_value = correlated_flow_semantic_sha256(correlated_flows)
+        report_components["batch_metadata_without_captures_json_bytes"] = (
+            batch_metadata_without_captures_json_bytes(api_report)
+        )
         component_profile_seconds = round(time.perf_counter() - profile_started, 6)
         result = {
             "packet_count": report["packet_count"],
@@ -349,6 +394,7 @@ def worker(engine: str, path: Path, timeout: int, packet_detail_mode: str = "inl
             "stream_finding_counts": stream_codes,
             "report_bytes": report_bytes,
             "correlated_flow_json_bytes": correlated_flow_json_bytes,
+            "correlated_flow_semantic_sha256": correlated_flow_semantic_sha256_value,
             "report_components": report_components,
             "component_profile_seconds": component_profile_seconds,
             "stream_gap_regions": sum(x.get("gap_regions", 0) or 0 for x in stream_summaries),

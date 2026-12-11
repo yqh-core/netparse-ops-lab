@@ -143,6 +143,67 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
     assert 0 < profile["field_tree_share_of_report_ratio"] <= 1
 
 
+def test_batch_metadata_profiler_accounts_all_top_level_fields_except_captures():
+    from tools.tcp_scale_poc import batch_metadata_without_captures_json_bytes, json_size_bytes
+
+    api_report = {
+        "analysis_mode": "multi-point-capture-comparison",
+        "captures": [{"packet_count": 1}],
+        "correlated_flows": [{"time_comparability": {"status": "NOT_COMPARABLE"}}],
+        "correlation_limitations": ["raw timestamps are not cross-clock comparable"],
+        "multi_point_flow_count": 1,
+    }
+    expected = json_size_bytes({
+        key: value for key, value in api_report.items() if key != "captures"
+    }) - 2
+    assert batch_metadata_without_captures_json_bytes(api_report) == expected
+
+
+def test_correlated_flow_semantic_projection_ignores_only_clock_metadata():
+    from tools.tcp_scale_poc import correlated_flow_semantic_projection
+
+    baseline = [{
+        "flow_key": "tcp-flow-a",
+        "correlation_method": "exact_4tuple_and_initial_syn_isn",
+        "time_comparability": None,
+        "segment_visibility": [{
+            "signature": "segment-a",
+            "timestamp_spread_seconds": 30.0,
+            "present_at": [{
+                "capture_file": "a.pcap",
+                "capture_point": "client",
+                "timestamps": [10.0],
+            }],
+        }],
+    }]
+    current = [{
+        "flow_key": "tcp-flow-a",
+        "correlation_method": "exact_4tuple_and_initial_syn_isn",
+        "time_comparability": {
+            "status": "NOT_COMPARABLE",
+            "reason_codes": ["CLOCK_DOMAIN_UNKNOWN", "CLOCK_MODEL_NOT_PROVIDED"],
+        },
+        "segment_visibility": [{
+            "signature": "segment-a",
+            "timestamp_spread_seconds": None,
+            "present_at": [{
+                "capture_file": "a.pcap",
+                "capture_point": "client",
+                "timestamps": [10.0],
+                "timestamp_basis": "raw_capture_timestamp",
+                "timestamp_available": [True],
+            }],
+        }],
+    }]
+    assert correlated_flow_semantic_projection(current) == correlated_flow_semantic_projection(baseline)
+
+    changed = [{
+        **current[0],
+        "correlation_method": "ambiguous_candidate",
+    }]
+    assert correlated_flow_semantic_projection(changed) != correlated_flow_semantic_projection(baseline)
+
+
 def test_inline_and_on_demand_packet_details_preserve_tcp_evidence_and_reduce_report():
     from pathlib import Path
     from tools.tcp_scale_poc import worker

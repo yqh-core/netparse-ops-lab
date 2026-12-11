@@ -21,7 +21,7 @@ PARITY_KEYS = (
     "finding_count",
     "non_stream_finding_counts",
     "stream_finding_counts",
-    "correlated_flow_json_bytes",
+    "correlated_flow_semantic_sha256",
     "stream_gap_regions",
     "stream_overlap_bytes",
     "packet_detail_mode",
@@ -141,6 +141,10 @@ def main() -> int:
         # D2.3.1 adds explicit timestamp completeness and chronology evidence;
         # account for that top-level JSON property as additive lifecycle metadata.
         components.pop("timing_evidence_property_json_bytes", None)
+        # D2.4 adds top-level observation correlation/time-comparability metadata.
+        # Its exact bytes are accounted separately; semantic flow parity uses a
+        # projection that excludes only these additive clock-interpretation fields.
+        components.pop("batch_metadata_without_captures_json_bytes", None)
         components.pop("capabilities_json_bytes", None)
         components.pop("capture_limitations_json_bytes", None)
         # These ratios use total report bytes as their denominator, so additive
@@ -190,6 +194,10 @@ def main() -> int:
         head[0]["report_components"].get("timing_evidence_property_json_bytes", 0)
         - baseline[0]["report_components"].get("timing_evidence_property_json_bytes", 0)
     )
+    batch_metadata_bytes_delta = int(
+        head[0]["report_components"].get("batch_metadata_without_captures_json_bytes", 0)
+        - baseline[0]["report_components"].get("batch_metadata_without_captures_json_bytes", 0)
+    )
     capabilities_bytes_delta = int(
         head[0]["report_components"].get("capabilities_json_bytes", 0)
         - baseline[0]["report_components"].get("capabilities_json_bytes", 0)
@@ -201,7 +209,8 @@ def main() -> int:
     expected_additive_report_bytes_delta = (
         lifecycle_session_bytes_delta + communication_analysis_bytes_delta
         + ip_fragment_analysis_bytes_delta + capture_observation_bytes_delta
-        + timing_evidence_bytes_delta + capabilities_bytes_delta + capture_limitations_bytes_delta
+        + timing_evidence_bytes_delta + batch_metadata_bytes_delta
+        + capabilities_bytes_delta + capture_limitations_bytes_delta
     )
     parity["report_metadata_size_is_accounted_for"] = (
         report_bytes_delta == expected_additive_report_bytes_delta
@@ -231,6 +240,9 @@ def main() -> int:
             "ip_fragment_analysis_property_json_bytes": head[0]["report_components"].get("ip_fragment_analysis_property_json_bytes"),
             "capture_observation_property_json_bytes": head[0]["report_components"].get("capture_observation_property_json_bytes"),
             "timing_evidence_property_json_bytes": head[0]["report_components"].get("timing_evidence_property_json_bytes"),
+            "batch_metadata_without_captures_json_bytes": head[0]["report_components"].get("batch_metadata_without_captures_json_bytes"),
+            "correlated_flow_json_bytes": head[0].get("correlated_flow_json_bytes"),
+            "correlated_flow_semantic_sha256": head[0].get("correlated_flow_semantic_sha256"),
             "capabilities_json_bytes": head[0]["report_components"].get("capabilities_json_bytes"),
             "capture_limitations_json_bytes": head[0]["report_components"].get("capture_limitations_json_bytes"),
         },
@@ -245,6 +257,8 @@ def main() -> int:
             "ip_fragment_analysis_property_json_bytes_delta": ip_fragment_analysis_bytes_delta,
             "capture_observation_property_json_bytes_delta": capture_observation_bytes_delta,
             "timing_evidence_property_json_bytes_delta": timing_evidence_bytes_delta,
+            "batch_metadata_without_captures_json_bytes_delta": batch_metadata_bytes_delta,
+            "correlated_flow_json_bytes_delta": int(head[0].get("correlated_flow_json_bytes", 0) - baseline[0].get("correlated_flow_json_bytes", 0)),
             "capabilities_json_bytes_delta": capabilities_bytes_delta,
             "capture_limitations_json_bytes_delta": capture_limitations_bytes_delta,
             "expected_additive_report_bytes_delta": expected_additive_report_bytes_delta,

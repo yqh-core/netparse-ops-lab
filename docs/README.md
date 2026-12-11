@@ -1,12 +1,14 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-11）：** main `79116943bcad90d4fd1a63b667b2f54e38693fd7`。D2.3.2 Capture Quality first-screen 已由 PR #74 合并（`88abe566`），exact-head Parser CI `48820776827` 与 Project Integrity `48820776685` 全绿；主线 post-merge Parser CI `48822807290` 与 Project Integrity `48822807187` 均成功。PR #75 已将内部互拨案例升级为匿名逐帧人工分析并合并（`79116943`），Project Integrity `48822225186` 及 main Project Integrity `48823116023` 成功。案例仍不是 TShark oracle/生产根因验证，D1-A 保持 BLOCKED。下一工作包 D2.4 Multi-observation / clock model，禁止跨未知时钟/接口作用域强关联。
+**最新项目状态（2026-12-12）：** main baseline 3bfe910ca0e88ff19a42cbbc1f8daafc528f0f79；D2.3.1 与 D2.3.2 已合并并完成 post-merge Parser CI/Project Integrity。D2.4 由 Draft PR #77 推进，当前分支文档/状态 HEAD 79d151c72a37ffe821e4b099dd061cb8a5bec95b、功能代码 HEAD 386c87dab010c3a88628af33869bbd7b33459bb2。已建立 CaptureContext / ClockEvidence / CorrelationEdge 数据合同，并修复多点 raw timestamp spread 误读：跨观察点 TCP 指纹仍可关联身份，但未校准时 timestamp_spread_seconds=null、time_comparability=NOT_COMPARABLE。
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线是有线调度通信运维全链路诊断**，不再把产品限定为单协议或单一 TCP 工具。D2.3 CaptureObservation 与 D2.3.1 时间戳有效性/观察范围隔离已合并 main，当前 main HEAD 为 `79116943bcad90d4fd1a63b667b2f54e38693fd7`。D2.3.1 PR #72 exact-head Parser CI / TShark 5.0.0 / TCP 10-100 MiB / A-B / Project Integrity，以及 main post-merge Parser CI `48817512161` 和 Project Integrity `48817512088` 均成功。D2.3.2 Capture Quality first-screen 已由 PR #74 合并至 main，merge `88abe566`；exact-head Parser CI 与 Project Integrity 均通过。
+最新功能代码 exact-head：Python 3.10–3.13（每版 406 passed、2 skipped）PASS；TShark 5.0.0 oracle PASS；Project Integrity run 48826340238 SUCCESS。Parser CI 48826340298 仍进行中：10 MiB 两项已通过，100 MiB full analysis 正在运行；分页/export、same-run A/B、adversarial/high-cardinality 未完成。PR #77 保持 Draft。
 
-全局产品架构、SIP/SDP/RTP/RTCP 与承载层流程、知识库模型、开源工具对标和阶段执行顺序，以 [docs/48](48_有线调度通信运维全局架构与协议执行计划.md) 为统一补充基线；机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准。既有架构/阶段决策见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)、[docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)、[docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则仍全部 synthetic-only；active 知识规则不得标记为现场/生产确认。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前主线是有线调度通信运维全链路诊断；全局生命周期、协议对象、故障知识库、成熟工具职责和阶段顺序见 docs/48；D2.4 时钟证据设计合同见 docs/50；机器状态以 PROJECT_STATE.json 为准。D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C 生产 decoder NOT_SELECTED；KB active 规则仍 synthetic-only。
 
 ## 当前工作入口
+
+- [D2.4 Multi-observation / Clock Evidence 设计与实施计划](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)
 
 - [D2.3.2 Capture Quality 首屏与证据下钻实施设计](49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)
 - [匿名内部互拨案例](research/dispatch_case_2026-12-11_internal_extension_lookup_miss.md)
