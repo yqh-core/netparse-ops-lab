@@ -34,7 +34,11 @@ def _suppress_untrusted_wallclock_outputs(value: Any) -> Any:
         return value
     if "frame" in value and "timestamp" in value:
         wall = value.get("wall_timestamp")
-        value["timestamp"] = wall if wall is not None else None
+        value["timestamp"] = (
+            wall
+            if value.get("timestamp_available", True) and wall is not None
+            else None
+        )
         value.pop("wall_timestamp", None)
     for key in (
         "started_at", "last_observed_at", "offer_timestamp", "answer_timestamp",
