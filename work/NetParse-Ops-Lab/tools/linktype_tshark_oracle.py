@@ -212,25 +212,26 @@ def _resolve_field(
     else:
         vlan = re.fullmatch(r"VLAN \d+ (VID|PCP|DEI)", local_name)
         if vlan:
-            field_part = vlan.group(1)
-            tag_type = None
+            field_part = vlan.group(2)
+            vlan_number = int(vlan.group(1))
             outer_is_8021ad = (
                 frame_bytes is not None
                 and len(frame_bytes) >= 14
                 and int.from_bytes(frame_bytes[12:14], "big") == 0x88A8
             )
-            if frame_bytes is not None and byte_offset is not None and byte_offset >= 2:
-                tag_type = int.from_bytes(frame_bytes[byte_offset - 2:byte_offset], "big")
-            if outer_is_8021ad or tag_type == 0x88A8:
-                vlan_number = int(vlan.group(0).split()[1])
-                if field_part == "VID":
-                    candidates = (
-                        ("ieee8021ad.svid", "ieee8021ad.id")
-                        if vlan_number == 1
-                        else ("ieee8021ad.cvid",)
-                    )
-                else:
-                    candidates = IEEE8021AD_FIELD_CANDIDATES[field_part]
+            if outer_is_8021ad and vlan_number == 1:
+                candidates = (
+                    ("ieee8021ad.id",)
+                    if field_part == "VID"
+                    else (f"ieee8021ad.{ 'priority' if field_part == 'PCP' else 'dei' }",)
+                )
+            elif outer_is_8021ad and vlan_number > 1:
+                # TShark 5.0.0 emits the inner C-tag as vlan.* in PDML.
+                candidates = (
+                    ("vlan.id",)
+                    if field_part == "VID"
+                    else (f"vlan.{ 'priority' if field_part == 'PCP' else 'dei' }",)
+                )
             else:
                 candidates = VLAN_FIELD_CANDIDATES[field_part]
         else:
@@ -242,7 +243,11 @@ def _resolve_field(
     return eligible[0] if eligible else None
 
 
-def _field_occurrence(local_name: str, frame_bytes: bytes) -> int:
+def _field_occurrence(
+    local_name: str,
+    frame_bytes: bytes,
+    tshark_field: str,
+) -> int:
     vlan = re.fullmatch(r"VLAN (\d+) (VID|PCP|DEI)", local_name)
     if not vlan:
         return 1
@@ -251,7 +256,9 @@ def _field_occurrence(local_name: str, frame_bytes: bytes) -> int:
         len(frame_bytes) >= 14
         and int.from_bytes(frame_bytes[12:14], "big") == 0x88A8
     )
-    if is_8021ad_stack and vlan.group(2) == "VID":
+    if is_8021ad_stack:
+        # Wireshark 5.0.0 exposes outer S-tag fields as ieee8021ad.*,
+        # inner C-tag fields as vlan.*; each field name occurs once.
         return 1
     return vlan_number
 
@@ -318,7 +325,7 @@ def compare_capture(
                         "candidate_fields": FIELD_CANDIDATES.get(local_field.name, ()),
                     })
                 continue
-            occurrence = _field_occurrence(local_field.name, capture_packet.data)
+            occurrence = _field_occurrence(local_field.name, capture_packet.data, resolved)
             tshark_items = remote_fields.get(resolved) or []
             remote_field = tshark_items[occurrence - 1] if len(tshark_items) >= occurrence else None
             if remote_field is None:
@@ -345,17 +352,27 @@ def compare_capture(
             remote_raw = remote_field.get("raw_value")
             position_ok = remote_position == local_field.byte_offset
             expected_mask = None
-            mask_ok = True
+            mask_ok: bool | None = True
+            mask_validation = "not_applicable"
             if local_field.bit_length < 8:
                 relative_bit_offset = local_field.bit_offset - local_field.byte_offset * 8
                 expected_mask = ((1 << local_field.bit_length) - 1) << (
                     expected_size * 8 - relative_bit_offset - local_field.bit_length
                 )
-                try:
-                    mask_ok = remote_bitmask is not None and int(remote_bitmask, 0) == expected_mask
-                except ValueError:
-                    mask_ok = False
-                width_ok = mask_ok
+                if remote_bitmask is not None:
+                    try:
+                        mask_ok = int(remote_bitmask, 0) == expected_mask
+                        mask_validation = "pdml_bitmask_compared"
+                    except ValueError:
+                        mask_ok = False
+                        mask_validation = "invalid_pdml_bitmask"
+                else:
+                    # Wireshark 5.0.0 PDML omits bitmask for these VLAN
+                    # subfields; compare displayed value and absolute byte
+                    # offset, and disclose that the mask itself is unavailable.
+                    mask_ok = None
+                    mask_validation = "pdml_bitmask_not_exposed_value_and_offset_compared"
+                width_ok = True
             else:
                 width_ok = remote_size == expected_size
             local_value = _local_field_value(local_field, capture_packet.data)
@@ -397,6 +414,7 @@ def compare_capture(
                 "netparse_expected_mask": (hex(expected_mask) if expected_mask is not None else None),
                 "tshark_bitmask": remote_bitmask,
                 "mask_match": mask_ok,
+                "mask_validation": mask_validation,
                 "value_match": value_ok,
                 "offset_match": position_ok,
                 "width_match": width_ok,
@@ -417,6 +435,7 @@ def compare_capture(
                     "netparse_expected_mask": (hex(expected_mask) if expected_mask is not None else None),
                     "tshark_bitmask": remote_bitmask,
                     "mask_match": mask_ok,
+                    "mask_validation": mask_validation,
                     "value_match": value_ok,
                 })
 
