@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前实施主线为 **DISPATCH-IMS-D2.1 抓包链路/LinkType 回归**；D1-B 工具运行对照已合入 main，D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；当前产品化基线见 [docs/39](39_有线调度通信运维产品化收敛与下一阶段执行基线.md)，最新 D2 路线见 [docs/43](43_D2抓包链路与承载层扩展计划.md)。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前唯一代码工作包为 **DISPATCH-IMS-D2.1.1**；PR #53 已合并，D2.1 首切片已验收，D2.1.1 专用 TShark LinkType field/offset oracle 和 PCAPNG multi-interface/Raw IP 回归待实施。D1-B synthetic 工具运行对照已合入；D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)。
 
 ## 新接手者建议阅读顺序
 
@@ -19,22 +19,21 @@
 
 ## 当前执行顺序（2026-12-11）
 
-**唯一当前实施工作包：DISPATCH-IMS-D2.1。** main HEAD：`105c95f8d801c61d766e8c5ef0379dba5fac605e`。
+**唯一当前实施工作包：DISPATCH-IMS-D2.1.1。** main HEAD：`e5a65e371d299f7bec2de2662d90bb3eb9eef997`。
 
-- PR #50 合并 HOMER HEP runtime（commit `06b8898fc152796b3673de1ce33819c329b2c84e`）；main HOMER run #11、Parser CI #616、Project Integrity #792 全部 SUCCESS。
-- PR #49 合并 D2 抓包链路与承载层路线（commit `105c95f8d801c61d766e8c5ef0379dba5fac605e`）。
-- PR #53 为 clean-base D2.1 代码 PR，当前只修改 decoder.py 与新增 test_capture_link_types.py；Parser CI #618、Project Integrity #796 在最后回读仍运行中。
-- D1-A 授权现场 PCAP parity 继续 BLOCKED；D1-C 生产 decoder 继续 NOT_SELECTED。
-- 知识库 v1.5.0：20 条（12 active / 8 planned）；12 条 active 均 synthetic-only，field-confirmed=0、production-verified=0。
+- PR #53 已合并；Parser CI run `48600353724`、Project Integrity run `48600353661` 均 SUCCESS。
+- D2.1 首切片完成：SLL v1 metadata/诊断，VLAN/QinQ 与 SLL/SLL2 regression。
+- D2.1.1 待办：TShark 5.0.0 专用 LinkType/VLAN/SLL/SLL2 selected-field/byte-offset oracle、Raw IP 和 PCAPNG multi-interface regression。
+- D1-B sngrep/VoIPmonitor/HOMER synthetic runtime 对照已合入；HOMER 为 HEP ingest/query，不是 raw PCAP parser。
+- D1-A 授权现场 PCAP parity 继续 BLOCKED；D1-C production decoder 继续 NOT_SELECTED。
+- Knowledge v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
 
 执行顺序：
-1. 完成 PR #53 的精确 HEAD 门禁；未全部成功不得合并。
-2. D2.1 后续补 Raw IP / PCAPNG multi-interface 回归。
-3. D2.2 只建立 IPv4/IPv6 fragment facts 与不完整证据；不立即实现 fragment reassembly。
-4. 只有真实问题证据与资源预算明确后，分别评估有界 IP fragment reassembly 和 SCTP I-DATA。
-5. D1-A 与 D1-C 保持独立验收，不把 synthetic 结果升级成现场/生产结论。
+1. 先完成 D2.1.1 deterministic corpus 和固定 TShark 字段/偏移对照，所有 exact-head gates 通过后合并。
+2. 再做 D2.2 IPv4/IPv6 fragment facts，不立即实现 IP fragment reassembly。
+3. D1-A 与 D1-C 作为独立验收轨持续记录，不把 synthetic 结果晋级成现场/生产结论。
 
-最新会话接续：[架构复核与 D2 接续纪要](conversations/2026-12-11_通信运维工具架构与D2接续纪要.md)。
+新会话建议先读 [统一架构 docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[总控台 docs/11](11_长期研发总控台.md)、[D2 路线 docs/43](43_D2抓包链路与承载层扩展计划.md) 和 [最新交接纪要](conversations/2026-12-11_有线调度通信运维全局架构复核与D2.1.1接续纪要.md)。
 
 ## 目录职责
 
