@@ -15,16 +15,17 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；D2.2 已合并并完成 main post-merge 验收。** 当前 main：`42d48c6234e2ebbed35ab699b2261ff6d96da1d8`；D2.2 clean-base PR [#62](https://github.com/yqh-core/netparse-ops-lab/pull/62) 已合并，旧 PR #61 与重复 PR #63 已关闭且未合并。
+**产品基线：v0.3.1 本地 Preview；D2.2 已验收；D2.3 CaptureObservation 首切片已合并。当前唯一工作包转为 D2.3.1。** 当前 main：`a2ffda8678b6745e143baed46f4d2d36e885ea1b`；D2.2 clean-base PR [#62](https://github.com/yqh-core/netparse-ops-lab/pull/62) 已合并，旧 PR #61 与重复 PR #63 已关闭且未合并。
 
 - **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
 - **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
 - **D2.2 已完成：** IPv4/IPv6 fragment facts、受限分组、重复/重叠/缺口/截断/资源限额诊断、IPv6 reserved/payload/capture-boundary 检查；不做 IP fragment reassembly，不完整 UDP/SCTP 不进入应用 parser，fragmented TCP 不进入 TCP stream/session。
 - **D2.2 精确验收：** PR HEAD `9dce0548ba883bc25b9e88ef1fc2f88d47b1fc33` 的 Parser CI [#48724461689](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48724461689) 与 Project Integrity [#48724461499](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48724461499) 全部成功；合并后 main Parser CI [#48725862761](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48725862761) 与 Project Integrity [#48725862763](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48725862763) 也全部成功。
 - **TCP 性能守护：** 100 MiB 同机 base/PR A/B 核心事实/报告 parity 全通过；fragment metadata 额外报告 1,057 B 完整记账；peak RSS 下降 2.3357%，耗时增加 0.8455%（低于 15% 门槛）；对抗性与高基数区间测试通过。main push 的 PR-only A/B 按设计跳过，合并前 PR A/B 已通过。
-- **当前唯一代码工作包：D2.3 CaptureObservation / 抓包质量与覆盖度。** 先记录采集点、接口/LinkType、方向、VLAN、snaplen、captured/original length、时间戳、capture filter 和可用的接口 drop/error 计数，再判定后续协议结论是否有足够证据。多 sensor 时间对齐留给 D2.4。
+- **当前唯一代码工作包：D2.3.1 时间戳有效性 + observation scope 贯穿。** PR #66 已合并到 `b1808f68`；Project Integrity #48756715213 成功，main Parser CI #48756715174 最后检查仍在运行。下一步禁止 SPB 的 `0.0` 占位值进入时间结论，并按 `(capture_id, section_index, interface_id)` 隔离 TCP/SIP/SDP/RTP/RTCP 关联；多 sensor 时钟对齐留给 D2.4。
 - **并行阻塞：** D1-A 授权现场抓包 parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则全部 synthetic-only，field-confirmed=0、production-verified=0。
 - **隐私边界：** 不上传原始现场 PCAP、认证材料、SNMP community、音频或 subscriber identity。
+- **新会话接续：** 从 `PROJECT_STATE.json`、docs/47、docs/48 和当前 main PR/Actions 恢复。
 
 ## 有线调度端到端执行入口
 

@@ -19,13 +19,14 @@
 
 ## 当前执行顺序（2026-12-11 更新）
 
-**唯一当前代码工作包：DISPATCH-IMS-D2.3.1 timestamp validity propagation and safe degradation。**
+**唯一当前代码工作包：DISPATCH-IMS-D2.3.1 timestamp validity + observation-scope propagation and safe degradation。**
 
 - D2.2 IPv4/IPv6 fragment facts 已合并；暂不做 IP fragment reassembly。
 - D2.3 CaptureObservation 第一切片已通过 PR #66 合并，main commit `b1808f68ad7f635d7cfde761277d7ba5ec4bbd69`。
 - PR #66 exact HEAD `6c113f04a048e8f91535e15e7f838952ca60f470`：Parser CI run `48755523612` SUCCESS，Project Integrity run `48755523463` SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页、同轮 A/B、adversarial/high-cardinality 均 PASS，无 skipped steps。
 - Main post-merge Project Integrity run `48756715213` SUCCESS；Parser CI run `48756715174` 已启动，尚待完成。
-- 重要质量缺口：SPB 无时间戳；reader 标记 `timestamp_available=false`，但 decoder/models/session/communications 下游尚未传播该标志，可能把占位时间 `0.0` 当作真实时间。详见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
+- 重要质量缺口 A：SPB 无时间戳；reader 标记 `timestamp_available=false`，但 decoder/models/session/communications 下游尚未传播该标志，可能把占位时间 `0.0` 当作真实时间。详见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
+- 重要质量缺口 B：TCP flow 与 SIP transaction/Dialog、SDP/RTP/RTCP correlation 尚未按 `(capture_id, section_index, interface_id)` 隔离，多接口/多 Section 重复 tuple 或 Call-ID 可能被误合并。详见 [docs/48](48_D2.3_CaptureObservation数据合同与观察范围隔离验收基线.md)。
 - D1-A authorized field-PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED。
 - KB v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
 
@@ -35,7 +36,7 @@
 3. 上述两个单 capture 质量门禁通过后，才实施 D2.4 多观察点/时钟模型；不得跨 sensor 自动拼接数据。
 4. 后续才进入 UDP/TCP/SCTP Finding、SIP/SDP/RTP/RTCP 端到端产品化与知识库现场验证。
 
-新会话从 `PROJECT_STATE.json`、[docs/11](11_长期研发总控台.md)、[docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)、[docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)、[docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md) 与最新 conversation memo 恢复。
+新会话从 `PROJECT_STATE.json`、[docs/11](11_长期研发总控台.md)、[docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)、[docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)、[docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)、[docs/48](48_D2.3_CaptureObservation数据合同与观察范围隔离验收基线.md) 与最新 conversation memo 恢复。
 
 ## 目录职责
 
@@ -224,3 +225,7 @@
 
 - [D2.2 clean-base 合并与验收记录](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：PR #62、main merge commit、exact-head Parser CI/Project Integrity、100 MiB A/B 与 post-merge CI。
 - [D2.3 CaptureObservation / 抓包质量与覆盖度执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：PCAP/PCAPNG 观察事实、外部采集元数据、方向/截断/时间/接口覆盖、风险提示和验收语料。
+
+
+- [D2.3 CaptureObservation 数据合同与观察范围隔离验收基线](48_D2.3_CaptureObservation数据合同与观察范围隔离验收基线.md)
+- [D2.3 成熟工具与现场运维证据调研](research/capture_observation_mature_tool_and_operator_evidence_2026-12-11.md)
