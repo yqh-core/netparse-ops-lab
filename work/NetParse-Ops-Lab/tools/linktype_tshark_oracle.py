@@ -27,8 +27,8 @@ FIELD_CANDIDATES: dict[str, tuple[str, ...]] = {
     "SLL Packet Type": ("sll.pkttype", "sll2.pkttype"),
     "SLL Hardware Type": ("sll.hatype", "sll2.hatype"),
     "SLL Address Length": ("sll.halen", "sll2.halen"),
-    "SLL Protocol": ("sll.ltype", "sll.etype", "sll2.protocol"),
-    "SLL2 Protocol": ("sll2.protocol", "sll.ltype", "sll.etype"),
+    "SLL Protocol": ("sll.etype", "sll.ltype", "sll.gretype"),
+    "SLL2 Protocol": ("sll.etype", "sll.ltype", "sll.gretype"),
     "SLL2 Interface Index": ("sll.ifindex", "sll2.if_index", "sll2.ifindex"),
     "SLL2 Hardware Type": ("sll2.hatype", "sll.hatype"),
     "SLL2 Packet Type": ("sll2.pkttype", "sll.pkttype"),
@@ -38,6 +38,11 @@ VLAN_FIELD_CANDIDATES = {
     "VID": ("vlan.id",),
     "PCP": ("vlan.priority",),
     "DEI": ("vlan.dei",),
+}
+IEEE8021AD_FIELD_CANDIDATES = {
+    "VID": ("ieee8021ad.id", "ieee8021ad.svid", "ieee8021ad.cvid"),
+    "PCP": ("ieee8021ad.priority",),
+    "DEI": ("ieee8021ad.dei",),
 }
 ENUM_VALUES = {
     "host": 0,
@@ -194,6 +199,9 @@ def _resolve_field(
     local_name: str,
     available: set[str],
     layer: str | None = None,
+    present_fields: set[str] | None = None,
+    frame_bytes: bytes | None = None,
+    byte_offset: int | None = None,
 ) -> str | None:
     if local_name in ("Source Address", "Destination Address") and layer == "IPv6":
         suffix = "src" if local_name == "Source Address" else "dst"
@@ -203,8 +211,22 @@ def _resolve_field(
         candidates = (f"ip.{suffix}",)
     else:
         vlan = re.fullmatch(r"VLAN \d+ (VID|PCP|DEI)", local_name)
-        candidates = VLAN_FIELD_CANDIDATES[vlan.group(1)] if vlan else FIELD_CANDIDATES.get(local_name, ())
-    return next((name for name in candidates if name in available), None)
+        if vlan:
+            tag_type = None
+            if frame_bytes is not None and byte_offset is not None and byte_offset >= 2:
+                tag_type = int.from_bytes(frame_bytes[byte_offset - 2:byte_offset], "big")
+            candidates = (
+                IEEE8021AD_FIELD_CANDIDATES[vlan.group(1)]
+                if tag_type == 0x88A8
+                else VLAN_FIELD_CANDIDATES[vlan.group(1)]
+            )
+        else:
+            candidates = FIELD_CANDIDATES.get(local_name, ())
+    eligible = [
+        name for name in candidates
+        if name in available and (present_fields is None or name in present_fields)
+    ]
+    return eligible[0] if eligible else None
 
 
 def _local_field_value(field: Any, frame_bytes: bytes) -> Any:
@@ -252,7 +274,14 @@ def compare_capture(
 
         remote_fields = remote["fields"]
         for local_field in decoded.fields:
-            resolved = _resolve_field(local_field.name, available, local_field.layer)
+            resolved = _resolve_field(
+                local_field.name,
+                available,
+                local_field.layer,
+                set(remote_fields),
+                capture_packet.data,
+                local_field.byte_offset,
+            )
             if resolved is None:
                 if local_field.name in FIELD_CANDIDATES or re.fullmatch(r"VLAN \d+ (VID|PCP|DEI)", local_field.name):
                     mismatches.append({
