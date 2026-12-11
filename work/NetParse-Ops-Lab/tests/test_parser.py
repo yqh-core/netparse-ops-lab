@@ -865,3 +865,20 @@ def test_ip_fragment_analysis_reports_groups_skipped_by_global_group_limit():
     assert report["summary"]["omitted_fragment_groups"]==1
     assert report["resource_limit_events"][0]["omitted_group_count"]==1
     assert packets[1].ip["fragment"]["assessment"]["analysis_status"]=="not_analyzed_resource_limit"
+
+
+def test_ipv6_fragment_nonzero_reserved_fields_are_reported():
+    raw=_ipv6_fragment_packet(1,0,False,b"12345678")
+    frame=bytearray(raw.data)
+    fragment_header_offset=14+40
+    frame[fragment_header_offset+1]=1
+    frame[fragment_header_offset+2:fragment_header_offset+4]=struct.pack("!H",0x0002)
+    raw.data=bytes(frame)
+    packet=decode_packet(raw)
+    diagnostics=[item for item in packet.diagnostics
+                 if item.code=="IPV6_FRAGMENT_RESERVED_BITS_NONZERO"]
+    assert len(diagnostics)==1
+    assert diagnostics[0].severity=="warning"
+    fields={item.name:item for item in packet.fields}
+    assert fields["Fragment Reserved Octet"].value==1
+    assert fields["Fragment Reserved Bits"].value==1
