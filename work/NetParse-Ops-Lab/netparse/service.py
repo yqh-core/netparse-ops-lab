@@ -304,10 +304,11 @@ def analyze_capture(
     return report
 
 
-def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float, original_len: int,
+def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float | None, original_len: int,
                          link_type: int, tcp_mode: str = "full", interface_id: int | None = None,
                          capture_warnings: list[str] | None = None,
-                         window_scale_shift: int | None = None) -> dict:
+                         window_scale_shift: int | None = None,
+                         timestamp_available: bool = True) -> dict:
     """Decode a single selected frame; the API never stores the original capture."""
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
@@ -323,7 +324,7 @@ def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float,
         raise ValueError("window_scale_shift must be between 0 and 14")
 
     source = CapturePacket(
-        index=packet_index, timestamp=float(timestamp), captured_len=len(frame_data),
+        index=packet_index, timestamp=float(timestamp or 0.0), captured_len=len(frame_data),
         original_len=original_len, link_type=link_type, data=frame_data,
         interface_id=interface_id, capture_warnings=list(capture_warnings or []),
         timestamp_available=bool(timestamp_available),
