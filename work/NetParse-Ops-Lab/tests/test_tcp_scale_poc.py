@@ -88,7 +88,7 @@ def test_full_vs_diagnostics_benchmark_worker_compares_same_capture_modes(tmp_pa
 
 
 def test_report_component_profiler_counts_nested_fields_without_losing_metadata():
-    from tools.tcp_scale_poc import profile_report_components
+    from tools.tcp_scale_poc import json_property_size_bytes, profile_report_components
 
     report = {
         "packets": [{
@@ -108,6 +108,10 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
             }],
         }],
         "sessions": [{"findings": []}],
+        "capture_observation": {
+            "schema_version": "capture-observation-1",
+            "packet_statistics": {"packet_count": 1, "truncated_packet_count": 0},
+        },
         "diagnostic_counts": {"warning": 1},
         "protocol_counts": {"TCP": 1},
     }
@@ -122,6 +126,9 @@ def test_report_component_profiler_counts_nested_fields_without_losing_metadata(
     assert profile["payload_preview_bytes"] == 2
     assert profile["field_tree_json_bytes"] > 0
     assert profile["packet_metadata_without_fields_json_bytes"] > 0
+    assert profile["capture_observation_property_json_bytes"] == json_property_size_bytes(
+        "capture_observation", report["capture_observation"]
+    )
     assert 0 < profile["field_tree_share_of_report_ratio"] <= 1
 
 
