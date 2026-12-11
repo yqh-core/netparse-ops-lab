@@ -130,7 +130,7 @@ class ParsedPacket:
         return result
 
 
-@dataclass
+@dataclass(slots=True)
 class PacketSessionFact:
     """Compact on-demand record shared by TCP session analysis and packet summaries.
 

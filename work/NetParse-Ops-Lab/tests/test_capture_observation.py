@@ -286,6 +286,9 @@ def test_timestamp_validity_propagates_through_decode_and_on_demand_fact():
 
     fact = PacketSessionFact.from_parsed(parsed)
     assert fact.timestamp_available is False
+    assert not hasattr(fact, "__dict__")
+    assert fact.section_index is None
+    assert fact.interface_id is None
     fact_summary = _packet_summary_dict(fact)
     assert fact_summary["timestamp"] is None
     assert fact_summary["timestamp_available"] is False
