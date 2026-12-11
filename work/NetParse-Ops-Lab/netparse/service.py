@@ -1,4 +1,5 @@
 from __future__ import annotations
+from collections import defaultdict
 from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
@@ -106,8 +107,11 @@ def _packet_summary_dict(packet) -> dict:
     # otherwise in-place TCP compaction would erase the transport-only length.
     transport_summary = pick(packet.transport, transport_keys)
     tcp_summary = retain_in_place(packet.tcp, tcp_keys) if is_fact else pick(packet.tcp, tcp_keys)
+    timestamp_available = bool(getattr(packet, "timestamp_available", True))
+    section_index = getattr(packet, "section_index", None)
     summary = {
-        "index": packet.index, "timestamp": packet.timestamp,
+        "index": packet.index,
+        "timestamp": packet.timestamp if timestamp_available else None,
         "captured_len": packet.captured_len, "original_len": packet.original_len,
         "link_type": packet.link_type, "interface_id": packet.interface_id,
         "data_offset": packet.data_offset,
@@ -123,6 +127,14 @@ def _packet_summary_dict(packet) -> dict:
         "error": packet.error, "capture_warnings": capture_warnings,
         "detail_available": True, "details_loaded": False,
     }
+    # These are the compact serialization defaults: a non-null timestamp
+    # means it is available, and PCAP/PCAPNG Section 0 is the default scope.
+    # Emit only exceptional values to avoid repeating them in every large report.
+    if not timestamp_available:
+        summary["timestamp_available"] = False
+    if section_index != 0:
+        summary["section_index"] = section_index
+
     # Link metadata is sparse (SLL/SLL2 only); avoid adding null metadata to
     # every Ethernet/TCP row in large PCAP reports.
     link_metadata = getattr(packet, "link_metadata", None)
@@ -136,6 +148,71 @@ def _packet_summary_dict(packet) -> dict:
     if isinstance(application, dict) and application:
         summary["application"] = application
     return summary
+
+
+
+
+def _packet_observation_scope(packet):
+    return (
+        getattr(packet, "section_index", None),
+        getattr(packet, "interface_id", None),
+    )
+
+
+def _scope_report_identity(scope, capture_id):
+    return {
+        "capture_id": capture_id,
+        "section_index": scope[0],
+        "interface_id": scope[1],
+    }
+
+
+def _build_scoped_communication_analysis(packets, sessions, *, capture_id, tcp_mode):
+    """Build communication analysis independently for each Section/interface scope."""
+    groups = defaultdict(list)
+    for packet in packets:
+        groups[_packet_observation_scope(packet)].append(packet)
+
+    observations = []
+    for scope in sorted(
+        groups,
+        key=lambda value: (
+            value[0] is None, value[0] if value[0] is not None else -1,
+            value[1] is None, value[1] if value[1] is not None else -1,
+        ),
+    ):
+        scoped_packets = groups[scope]
+        scoped_sessions = [
+            session for session in sessions
+            if (
+                (session.get("observation_scope") or {}).get("section_index"),
+                (session.get("observation_scope") or {}).get("interface_id"),
+            ) == scope
+        ]
+        analysis = build_communication_report(
+            scoped_packets, sessions=scoped_sessions, tcp_mode=tcp_mode,
+        )
+        if isinstance(analysis, dict):
+            analysis["observation_scope"] = _scope_report_identity(scope, capture_id)
+        observations.append({
+            "observation_scope": _scope_report_identity(scope, capture_id),
+            "packet_count": len(scoped_packets),
+            "analysis": analysis,
+        })
+
+    if not observations:
+        return None
+    if len(observations) == 1:
+        return observations[0]["analysis"]
+    return {
+        "status": "scope_partitioned",
+        "observation_count": len(observations),
+        "observations": observations,
+        "cross_scope_correlation": {
+            "status": "not_performed",
+            "reason": "Different PCAPNG Section/interface observations remain separate. Matching tuples, Call-IDs, SSRCs or timestamp proximity are insufficient evidence to merge them.",
+        },
+    }
 
 
 def analyze_capture(
@@ -186,16 +263,33 @@ def analyze_capture(
     if hashing_reader is not None:
         capture_sha256 = hashing_reader.hexdigest()
     capture_observation = observation_builder.build(capture_sha256)
+    missing_timestamp_frames = [
+        int(packet.index) for packet in parsed
+        if not bool(getattr(packet, "timestamp_available", True))
+    ]
+    timestamps_complete = not missing_timestamp_frames
+    timing_evidence = {
+        "timestamp_completeness": "complete" if timestamps_complete else "partial",
+        "chronology_source": "capture_timestamp" if timestamps_complete else "capture_frame_order_fallback",
+        "timing_metrics_status": "available" if timestamps_complete else "unavailable_or_partial",
+        "missing_timestamp_count": len(missing_timestamp_frames),
+        "missing_timestamp_frames": missing_timestamp_frames[:256],
+        "caveat": (
+            "Capture timestamps are available for all decoded frames."
+            if timestamps_complete else
+            "One or more capture records have no timestamp. Protocol facts remain available; cross-packet ordering falls back to capture-file frame order and wall-clock timing conclusions must be treated as unavailable unless their own evidence frames are all timestamped."
+        ),
+    }
+    capture_scope_id = f"{capture_sha256}:{capture_index}"
     sessions=analyze_sessions(
         parsed, stream_mode=tcp_mode,
         batch_resource_ledger=batch_resource_ledger,
         capture_index=capture_index, capture_point=capture_point,
+        capture_id=capture_scope_id,
     )
-    # Build communication-layer conclusions before on-demand mode releases
-    # packet payloads. The SIP-over-TCP extractor consumes only bounded,
-    # contiguous reassembled byte runs and never returns those bytes to the API.
-    communication_analysis = build_communication_report(
-        parsed, sessions=sessions, tcp_mode=tcp_mode,
+    # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
+    communication_analysis = _build_scoped_communication_analysis(
+        parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
     )
     # SCTP DATA bytes are needed transiently for association-level reassembly,
     # but must never be serialized inside packet.application or UI/API summaries.
@@ -236,6 +330,7 @@ def analyze_capture(
         "capture_sha256":capture_sha256,"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
         "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
         "capture_observation":capture_observation,
+        "timing_evidence": timing_evidence,
         "packet_count":packet_count,"session_count":len(sessions),
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),
@@ -284,10 +379,11 @@ def analyze_capture(
     return report
 
 
-def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float, original_len: int,
+def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float | None, original_len: int,
                          link_type: int, tcp_mode: str = "full", interface_id: int | None = None,
                          capture_warnings: list[str] | None = None,
-                         window_scale_shift: int | None = None) -> dict:
+                         window_scale_shift: int | None = None,
+                         timestamp_available: bool = True) -> dict:
     """Decode a single selected frame; the API never stores the original capture."""
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
@@ -303,9 +399,10 @@ def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float,
         raise ValueError("window_scale_shift must be between 0 and 14")
 
     source = CapturePacket(
-        index=packet_index, timestamp=float(timestamp), captured_len=len(frame_data),
+        index=packet_index, timestamp=float(timestamp or 0.0), captured_len=len(frame_data),
         original_len=original_len, link_type=link_type, data=frame_data,
         interface_id=interface_id, capture_warnings=list(capture_warnings or []),
+        timestamp_available=bool(timestamp_available),
     )
     preview_bytes = 4096 if tcp_mode == "full" else 256
     packet = decode_packet(source, frame_preview_bytes=preview_bytes)
