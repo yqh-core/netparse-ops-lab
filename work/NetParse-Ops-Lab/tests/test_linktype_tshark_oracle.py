@@ -74,3 +74,21 @@ def test_linktype_oracle_resolves_supported_vlan_and_cooked_capture_fields():
     assert _field_occurrence("VLAN 2 PCP", qinq_8021ad, "vlan.priority") == 1
     assert _field_occurrence("VLAN 2 VID", qinq_8021ad, "vlan.id") == 1
     assert _resolve_field("Unknown Field", available) is None
+
+
+
+def test_fragment_header_fields_resolve_to_tshark_5_0_fields():
+    available = {
+        "ip.id", "ip.frag_offset", "ip.flags.mf", "ip.flags.df",
+        "ipv6.fraghdr.ident", "ipv6.fraghdr.offset", "ipv6.fraghdr.more",
+        "ipv6.fraghdr.nxt", "ipv6.fraghdr.reserved_bits",
+        "ipv6.fraghdr.reserved_octet",
+    }
+    assert _resolve_field("Identification", available, "IPv4") == "ip.id"
+    assert _resolve_field("Fragment Offset", available, "IPv4") == "ip.frag_offset"
+    assert _resolve_field("More Fragments (MF)", available, "IPv4") == "ip.flags.mf"
+    assert _resolve_field("Don't Fragment (DF)", available, "IPv4") == "ip.flags.df"
+    assert _resolve_field("Fragment Identification", available, "IPv6 Fragment") == "ipv6.fraghdr.ident"
+    assert _resolve_field("Fragment Offset", available, "IPv6 Fragment") == "ipv6.fraghdr.offset"
+    assert _resolve_field("More Fragments", available, "IPv6 Fragment") == "ipv6.fraghdr.more"
+    assert _resolve_field("Fragment Next Header", available, "IPv6 Fragment") == "ipv6.fraghdr.nxt"

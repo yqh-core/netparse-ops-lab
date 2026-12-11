@@ -170,3 +170,7 @@ jobs:
         run: python tools/create_linktype_oracle_corpus.py --output-dir "$env:RUNNER_TEMP\linktype-oracle-corpus"
       - name: Compare LinkType fields and byte offsets with TShark 5.0.0
         run: python tools/linktype_tshark_oracle.py "$env:RUNNER_TEMP\linktype-oracle-corpus" --tshark "$env:TSHARK_PATH" --expected-version 5.0.0 --strict --output "$env:RUNNER_TEMP\linktype-tshark-5.0.0-summary.json"
+      - name: Generate deterministic IPv4/IPv6 fragment facts corpus
+        run: python tools/create_ip_fragment_oracle_corpus.py --output-dir "$env:RUNNER_TEMP\\ip-fragment-oracle-corpus"
+      - name: Compare IPv4/IPv6 fragment fields with TShark 5.0.0
+        run: python tools/linktype_tshark_oracle.py "$env:RUNNER_TEMP\\ip-fragment-oracle-corpus" --tshark "$env:TSHARK_PATH" --expected-version 5.0.0 --strict --output "$env:RUNNER_TEMP\\ip-fragment-tshark-5.0.0-summary.json"

@@ -209,6 +209,26 @@ def _resolve_field(
     elif local_name in ("Source Address", "Destination Address") and layer == "IPv4":
         suffix = "src" if local_name == "Source Address" else "dst"
         candidates = (f"ip.{suffix}",)
+    elif local_name == "Fragment Offset" and layer == "IPv4":
+        candidates = ("ip.frag_offset",)
+    elif local_name == "Fragment Offset" and layer == "IPv6 Fragment":
+        candidates = ("ipv6.fraghdr.offset",)
+    elif local_name == "More Fragments" and layer == "IPv6 Fragment":
+        candidates = ("ipv6.fraghdr.more",)
+    elif local_name == "More Fragments (MF)" and layer == "IPv4":
+        candidates = ("ip.flags.mf",)
+    elif local_name == "Don't Fragment (DF)" and layer == "IPv4":
+        candidates = ("ip.flags.df",)
+    elif local_name == "Identification" and layer == "IPv4":
+        candidates = ("ip.id",)
+    elif local_name == "Fragment Identification" and layer == "IPv6 Fragment":
+        candidates = ("ipv6.fraghdr.ident",)
+    elif local_name == "Fragment Next Header" and layer == "IPv6 Fragment":
+        candidates = ("ipv6.fraghdr.nxt",)
+    elif local_name == "Fragment Reserved Bits" and layer == "IPv6 Fragment":
+        candidates = ("ipv6.fraghdr.reserved_bits",)
+    elif local_name == "Fragment Reserved Octet" and layer == "IPv6 Fragment":
+        candidates = ("ipv6.fraghdr.reserved_octet",)
     else:
         vlan = re.fullmatch(r"VLAN (\d+) (VID|PCP|DEI)", local_name)
         if vlan:
