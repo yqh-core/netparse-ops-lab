@@ -13,7 +13,9 @@ app=FastAPI(title="NetParse Ops Lab",version=__version__,description="Operations
 app.mount("/static",StaticFiles(directory=BASE/"web"),name="static")
 
 def _parse_capture_context_field(raw: str | None):
-    if raw is None or raw == "":
+    # Direct internal calls to this FastAPI endpoint receive the Form marker as
+    # the Python default; HTTP requests receive the decoded string value.
+    if not isinstance(raw, str) or raw == "":
         return None
     try:
         value = json.loads(raw)
@@ -23,6 +25,20 @@ def _parse_capture_context_field(raw: str | None):
         return None
     if not isinstance(value, dict):
         raise ValueError("capture_context must be a JSON object")
+    return value
+
+
+def _parse_capture_contexts_field(raw: str | None):
+    # Preserve direct Python callers used by the TCP paging benchmark. FastAPI
+    # replaces this marker with the submitted string for actual HTTP requests.
+    if not isinstance(raw, str) or raw == "":
+        return []
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid capture_contexts JSON: {exc}") from exc
+    if not isinstance(value, list):
+        raise ValueError("capture_contexts must be a JSON array")
     return value
 
 
@@ -80,7 +96,7 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
     try:
         points=json.loads(capture_points or "[]")
         roles=json.loads(capture_roles or "[]")
-        contexts=json.loads(capture_contexts or "[]")
+        contexts=_parse_capture_contexts_field(capture_contexts)
         if not isinstance(points,list) or not isinstance(roles,list) or not isinstance(contexts,list):
             raise ValueError("capture_points, capture_roles and capture_contexts must be JSON arrays")
         if len(contexts) > len(files):
