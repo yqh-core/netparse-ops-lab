@@ -142,12 +142,14 @@ function renderCaptureQuality(){
   const dc=ps.direction_counts||{},count=Number(ps.packet_count||0),truncated=Number(ps.truncated_packet_count||0);
   const directionCoverage=ps.direction_metadata_coverage||'not_encoded_or_unavailable';
   const directionDetail=label('入站 ','Inbound ')+fmt(dc.inbound||0)+' / '+label('出站 ','Outbound ')+fmt(dc.outbound||0)+' / '+label('未知 ','Unknown ')+fmt(dc.unknown||0);
-  const directionText=directionCoverage==='complete'?(dc.inbound>0&&dc.outbound>0?label('已观察到双向方向标记','Both direction flags observed'):label('方向字段仅覆盖一个方向','Direction flags cover one direction')):(av.packet_direction==='observed'?label('方向字段仅部分可用','Direction metadata is partial'):label('未记录方向字段（方向未知）','Direction flags not reported (unknown)'))+' · '+directionDetail;
+  const directionLabel=directionCoverage==='complete'?(dc.inbound>0&&dc.outbound>0?label('已观察到双向方向标记','Both direction flags observed'):label('方向字段仅覆盖一个方向','Direction flags cover one direction')):(av.packet_direction==='observed'?label('方向字段仅部分可用','Direction metadata is partial'):label('未记录方向字段（方向未知）','Direction flags not reported (unknown)'));
+  const directionText=directionLabel+' · '+directionDetail;
   const timeMissing=Number(ps.timestamp_missing_count||0),timeInvalid=Number(ps.timestamp_invalid_count||0),timeBackwards=Number(ps.timestamp_non_monotonic_count||0);
   const timeText=timeMissing||timeInvalid||timeBackwards?label('时间证据不完整','Timing evidence is incomplete'):(ps.timestamp_first_observed!==null&&ps.timestamp_first_observed!==undefined?label('报文时间戳可用；准确度未标注','Timestamps present; accuracy not encoded'):label('时间戳未知','Timestamp availability unknown'));
   const dropKnown=av.interface_drop_counters==='observed'||av.packet_dropcount==='observed';
   const dropTotal=Number(ps.epb_dropcount_total||0);
-  const dropText=dropKnown?(dropTotal>0?label('观察到非零计数：'+fmt(dropTotal),'Non-zero reported count: '+fmt(dropTotal)):label('计数器元数据已提供','Counter metadata is present')):label('未报告（不等于 0）','Not reported (not zero)');
+  const interfaceDropNonZero=(obs.interface_statistics||[]).some(row=>Object.entries(row.counters||{}).some(([name,value])=>name.toLowerCase().includes('drop')&&Number(value)>0));
+  const dropText=dropKnown?((dropTotal>0||interfaceDropNonZero)?label('观察到非零计数（详见专家视图）','Non-zero counter observed (see expert view)'):label('计数器元数据已提供，当前记录为零','Counter metadata is present; current recorded values are zero')):label('未报告（不等于 0）','Not reported (not zero)');
   const roleText=(ctx.capture_role_source==='user_input'?roleName(ctx.capture_role):label('未指定','Not specified'))+' / '+(ctx.capture_point_source==='user_input'?(ctx.capture_point||''):label('观察点未知','Observation point unknown'));
   const gaps=!dropKnown||av.packet_direction!=='observed'||ctx.capture_role_source!=='user_input'||ctx.capture_point_source!=='user_input'||av.interface_metadata!=='observed'||av.snaplen!=='observed'||av.timestamp_resolution!=='observed'||timeMissing>0||timeInvalid>0||timeBackwards>0||truncated>0;
   const hardIssue=findings.some(f=>f.severity==='warning'||f.severity==='error');
