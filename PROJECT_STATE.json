@@ -1934,7 +1934,7 @@
     "current_sync_pr": {
       "number": 60,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/60",
-      "status": "OPEN_PENDING_FINAL_HEAD_PROJECT_INTEGRITY",
+      "status": "TRACKED_BY_GITHUB_PR_60; query GitHub PR and Actions for live merge/check state; this JSON does not assume the PR remains open.",
       "branch": "docs/architecture-handoff-main-sync-2026-12-11",
       "base_main": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
       "purpose": "Complete post-merge state/README/docs index/control-tower/session-memo synchronization after PR #59 was merged before the final state updates.",
@@ -2269,6 +2269,15 @@
         "tcp_in_progress_step": "100 MiB server-side paging and full export",
         "tcp_same_run_base_pr_ab": "skipped_on_push_event; successful on PR exact-head run 48711257966"
       }
+    },
+    "dispatch_architecture_handoff_sync": {
+      "pr_number": 60,
+      "branch": "docs/architecture-handoff-main-sync-2026-12-11",
+      "previous_exact_head": "da70f65dd9edb1970f5cf064ed8dcdbf64bcc98c",
+      "previous_project_integrity_run": 48713835102,
+      "previous_project_integrity_conclusion": "success",
+      "scope": "Docs/state-only final handoff, no parser code changes.",
+      "live_status_source": "GitHub PR #60 and Actions exact-head check runs."
     }
   },
   "open_items": [
@@ -2346,7 +2355,7 @@
     "product_version_unchanged": true,
     "main_parser_ci_run": 48712082632,
     "main_project_integrity_run": 48712082535,
-    "current_docs_pr_checks": "PR #60 previous head 429ce16126e01ad88baadf17b724b0f2db69b571 Project Integrity run 48713694672 SUCCESS; research correction added afterward, so require a fresh exact-head Project Integrity run for the final state commit.",
+    "current_docs_pr_checks": "Project Integrity run 48713835102 SUCCESS on prior exact head da70f65dd9edb1970f5cf064ed8dcdbf64bcc98c. This was the last observed successful head before the final state-sync commit; always query GitHub PR #60 and exact-head Actions for the current live result. No product code changed in this documentation-only session; prior Parser CI is not represented as a fresh run.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "Implement DISPATCH-IMS-D2.2 IPv4/IPv6 fragment facts only; no IP fragment reassembly, no incomplete upper-layer parsing, with deterministic TShark 5.0.0 oracle and capture-quality findings.",
     "pr59_merge_commit": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
