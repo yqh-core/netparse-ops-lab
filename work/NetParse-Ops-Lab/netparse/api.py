@@ -1,5 +1,6 @@
 from __future__ import annotations
 from pathlib import Path
+from typing import Any
 import json
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
@@ -26,6 +27,15 @@ def _parse_capture_context_field(raw: str | None):
     if not isinstance(value, dict):
         raise ValueError("capture_context must be a JSON object")
     return value
+
+
+def _parse_include_observation_timeline(raw: Any) -> bool:
+    """Treat an omitted FastAPI Form marker as false for direct callers."""
+    if isinstance(raw, bool):
+        return raw
+    if not isinstance(raw, str):
+        return False
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _parse_capture_contexts_field(raw: str | None):
@@ -57,7 +67,7 @@ def _has_tshark():
     return available()
 
 @app.post("/api/analyze")
-async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecified observation point"), capture_role: str=Form("unknown"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_context: str=Form("")):
+async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecified observation point"), capture_role: str=Form("unknown"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_context: str=Form(""), include_observation_timeline: bool=Form(False)):
     filename=file.filename or "capture.pcap"
     try:
         file.file.seek(0, 2)
@@ -70,6 +80,7 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
     analysis_id = None
     try:
         context_metadata = _parse_capture_context_field(capture_context)
+        include_timeline = _parse_include_observation_timeline(include_observation_timeline)
         if packet_detail_mode == "on_demand":
             analysis_id = packet_report_store.create()
             report = analyze_capture(
@@ -77,9 +88,10 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
                 tcp_mode=tcp_mode, packet_detail_mode=packet_detail_mode,
                 packet_summary_sink=lambda packet: packet_report_store.append_packet(analysis_id, 0, packet),
                 capture_context=context_metadata,
+                include_observation_timeline=include_timeline,
             )
             return JSONResponse(packet_report_store.save_report(analysis_id, report))
-        return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,capture_context=context_metadata))
+        return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,capture_context=context_metadata,include_observation_timeline=include_timeline))
     except ValueError as e:
         if analysis_id:
             packet_report_store.delete(analysis_id)
@@ -90,13 +102,14 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         raise HTTPException(400,f"Could not parse capture: {e}")
 
 @app.post("/api/analyze-batch")
-async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_contexts: str=Form("[]")):
+async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_contexts: str=Form("[]"), include_observation_timeline: bool=Form(False)):
     if len(files)>MAX_BATCH_FILES:
         raise HTTPException(413,f"At most {MAX_BATCH_FILES} capture files can be compared")
     try:
         points=json.loads(capture_points or "[]")
         roles=json.loads(capture_roles or "[]")
         contexts=_parse_capture_contexts_field(capture_contexts)
+        include_timeline = _parse_include_observation_timeline(include_observation_timeline)
         if not isinstance(points,list) or not isinstance(roles,list) or not isinstance(contexts,list):
             raise ValueError("capture_points, capture_roles and capture_contexts must be JSON arrays")
         if len(contexts) > len(files):
@@ -124,6 +137,7 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
             "capture_point":str(points[index] if index<len(points) and points[index] else f"Observation point {index+1}"),
             "capture_role":str(roles[index] if index<len(roles) and roles[index] else "unknown"),
             "capture_context":contexts[index] if index<len(contexts) else None,
+            "include_observation_timeline":include_timeline,
         })
     analysis_id = None
     try:
