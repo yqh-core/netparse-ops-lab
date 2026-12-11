@@ -210,7 +210,7 @@ def _resolve_field(
         suffix = "src" if local_name == "Source Address" else "dst"
         candidates = (f"ip.{suffix}",)
     else:
-        vlan = re.fullmatch(r"VLAN \d+ (VID|PCP|DEI)", local_name)
+        vlan = re.fullmatch(r"VLAN (\d+) (VID|PCP|DEI)", local_name)
         if vlan:
             field_part = vlan.group(2)
             vlan_number = int(vlan.group(1))
