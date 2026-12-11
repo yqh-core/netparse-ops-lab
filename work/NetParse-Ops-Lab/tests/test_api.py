@@ -32,6 +32,12 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert uploaded.status_code==200
         assert uploaded.json()['filename']=='field-test.pcap'
         assert uploaded.json()['packet_count']==10
+        capture_observation=uploaded.json()['capture_observation']
+        assert capture_observation['schema_version']=='capture-observation-1'
+        assert capture_observation['packet_statistics']['packet_count']==10
+        assert 'interface_drop_counters' in capture_observation['metadata_availability']
+        assert 'packet_direction' in capture_observation['metadata_availability']
+        assert 'unknown, not zero' in capture_observation['quality_scope_note']
         # The default remains full byte-stream analysis and keeps the original schema.
         default_session=uploaded.json()['sessions'][0]
         assert 'summary' in default_session['stream_analysis']
@@ -92,6 +98,13 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert page.status_code==200
         assert 'NetParse' in page.text
         assert 'TCP Operations Analyzer' in page.text
+        assert 'id="captureQualityPanel"' in page.text
+        assert 'id="captureQualityList"' in page.text
+        assert 'function renderCaptureQuality()' in page.text
+        assert 'data-quality-frame' in page.text
+        assert 'quality-caveat' in page.text
+        assert 'Confidence:' in page.text
+        assert '未报告（不等于 0）' in page.text
         assert 'id="communicationPanel"' in page.text
         assert 'commSipTcpIncomplete' in page.text
         assert 'commInitiatorDirection' in page.text
