@@ -19,27 +19,25 @@
 
 ## 当前执行顺序（2026-12-11 更新）
 
-**唯一当前代码工作包：DISPATCH-IMS-D2.3 CaptureObservation clean-base integration。** main 最新基线为 `d80b7d0c9b452dc53c36aa9279f2aa26ff058a38`；全局计划 PR #65 已合并。
+**唯一当前代码工作包：DISPATCH-IMS-D2.3 CaptureObservation；PR #66 保持 Draft，两个跨层阻塞未关闭。** 最新 main：`c2a3f69668e217487dee1aeb7c7ce1a7f151b85b`；PR #65 全局架构/需求计划已合并。
 
-- D2.2 IPv4/IPv6 fragment facts 已完成合并；暂不做 IP fragment reassembly。
-- D2.3 旧分支 `feat/dispatch-ims-d2.3-capture-observation-2026-12-11` HEAD `5c43b72e8d327fae4473ba1eb0eaa4efd76298ec`；Parser CI `48729910136` Python 3.10–3.13 与 TShark 5.0.0 jobs SUCCESS，但 TCP 10 MiB benchmark skipped。
-- 旧 D2.3 分支相对 main diverged 30 ahead / 11 behind；不可直接合并。干净分支 PR #66 已建立：`https://github.com/yqh-core/netparse-ops-lab/pull/66`。当前 exact HEAD `6c113f04a048e8f91535e15e7f838952ca60f470`；Project Integrity run `48755516703` SUCCESS；Parser CI runs `48755517102` / `48755523612` 尚待最终结果。
-- D1-A authorized field-PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED。
-- KB v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
+- D2.2 IPv4/IPv6 fragment facts 已合并验收；不做 IP fragment reassembly。
+- 当前代码 PR #66：`feat/dispatch-ims-d2.3-clean-main-2026-12-11`，exact HEAD `6c113f04a048e8f91535e15e7f838952ca60f470`。Project Integrity #48755523463 SUCCESS；Parser CI #48755523612 的 Python 3.10–3.13 与 TShark 5.0.0 jobs SUCCESS；TCP 10 MiB/high-cardinality job最后检查仍 IN_PROGRESS。
+- **合并阻塞 A：** SPB 无时间戳状态没有穿过 ParsedPacket / PacketSessionFact；不得把 timestamp=0.0 当真实时间进入 TCP RTT/duration、SIP/SDP/RTP 时序关联。
+- **合并阻塞 B：** TCP flow key、SIP transaction/Dialog、SDP/RTP correlation 需要按 PCAPNG `(section_index, interface_id)` scope 隔离；不能把多接口/多 Section 重复观察合成一条连接/一次通话。
+- SLL/SLL2 cooked direction 当前未纳入 CaptureObservationBuilder；不得宣称完整 direction coverage，须明确 unsupported 或实现完整 packet-type 语义。
+- 详细合同与验收案例：[docs/47 D2.3 CaptureObservation 合同](47_D2.3_CaptureObservation数据合同与执行计划.md)；公开工具/运维证据：[D2.3 research](research/capture_observation_mature_tool_and_operator_evidence_2026-12-11.md)。
+- PR #66 审查意见在 discussion comment 7616334023。PR #67 因基线落后关闭未合并；有效文档已转移至当前 main 的新 PR #68。
+- D1-A authorized field-PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active rules 仍全部 synthetic-only（field-confirmed=0、production-verified=0）。
 
 接续顺序：
-1. 以 main 最新提交创建干净 D2.3 集成分支，不覆盖 D2.2 及 main 后续修改。
-2. 复核 bytes/file-stream 一致、PCAPNG section/interface namespace、timestamp 缺失/offset、direction unknown、drop counters、truncation、filter/path 脱敏。
-3. 在精确 HEAD 重跑 Python 3.10–3.13、TShark 5.0.0、Project Integrity、TCP 10/100 MiB、same-run A/B 和 adversarial/high-cardinality gates；跳过项不得记为通过。
-4. 所有门禁通过后创建 PR；合并后重跑 main post-merge CI。
-5. D2.3 完成后才启动 D2.4 多观察点/时钟模型。
+1. 只继续修复现有 PR #66，不开始新的协议扩展。
+2. 贯穿 timestamp availability 与 observation scope 至 ParsedPacket、PacketSessionFact、TCP sessions、SIP transactions/dialogs、SDP/RTP/RTCP。
+3. 增加 SPB end-to-end 时间反例、两个 Sections 复用 interface_id=0 的同 tuple/Call-ID 隔离测试、多接口/重复 ISB/zero-vs-missing/mixed resolution fixtures。
+4. exact-head 重跑 Project Integrity、Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、same-run A/B 与 adversarial/high-cardinality；跳过项不计通过。
+5. 所有阻塞和门禁通过后才转 Ready/合并；合并后重跑 main post-merge CI。
 
-新会话建议依次读取 [架构复核与执行基线 docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)、[统一架构 docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[总控台 docs/11](11_长期研发总控台.md)、[D2 路线 docs/43](43_D2抓包链路与承载层扩展计划.md)、[研究证据](research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md) 与 [最新接续纪要](conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md)。
-
-## 2026-12-11 架构复核与执行计划
-
-- [有线调度通信运维架构复核与协议工作包执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：归纳现有实现边界、注册到挂断的端到端协议流程、常见故障/风险/知识规则标准、成熟工具分工，以及 D2.2 后续验收路线。
-- [架构复核与市场调研接续纪要](conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md)：记录本次源码/工具核验、D2.2 唯一下一项工作和会话同步状态。
+新会话恢复：读取 `PROJECT_STATE.json`、[docs/47](47_D2.3_CaptureObservation数据合同与执行计划.md)、[全局需求计划 docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)、docs/44、docs/45、最新 research 和接续纪要，再核对 main/PR/Actions。触发语：“按 GitHub 的项目计划和工作方法进行推进。”
 
 ## 目录职责
 
