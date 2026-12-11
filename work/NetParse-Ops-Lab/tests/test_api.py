@@ -102,6 +102,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert 'id="captureQualityList"' in page.text
         assert 'function renderCaptureQuality()' in page.text
         assert 'data-quality-frame' in page.text
+        assert 'quality-caveat' in page.text
+        assert 'Confidence:' in page.text
+        assert '未报告（不等于 0）' in page.text
         assert 'id="communicationPanel"' in page.text
         assert 'commSipTcpIncomplete' in page.text
         assert 'commInitiatorDirection' in page.text
