@@ -304,6 +304,11 @@ def compare_capture(
                     "local_field": local_field.name,
                     "tshark_field": resolved,
                     "occurrence": occurrence,
+                    "tshark_protocols": remote.get("protocols", []),
+                    "tshark_pdml_vlan_fields": sorted(
+                        name for name in remote_fields
+                        if name.startswith(("vlan.", "ieee8021ad."))
+                    ),
                 })
                 continue
 
@@ -311,10 +316,24 @@ def compare_capture(
             local_raw = bytes.fromhex(local_field.raw_hex.replace(" ", ""))
             remote_position = remote_field.get("byte_offset")
             remote_size = remote_field.get("byte_length")
+            remote_bitmask = remote_field.get("bitmask")
             remote_show = remote_field.get("show")
             remote_raw = remote_field.get("raw_value")
             position_ok = remote_position == local_field.byte_offset
-            width_ok = remote_size == expected_size
+            expected_mask = None
+            mask_ok = True
+            if local_field.bit_length < 8:
+                relative_bit_offset = local_field.bit_offset - local_field.byte_offset * 8
+                expected_mask = ((1 << local_field.bit_length) - 1) << (
+                    expected_size * 8 - relative_bit_offset - local_field.bit_length
+                )
+                try:
+                    mask_ok = remote_bitmask is not None and int(remote_bitmask, 0) == expected_mask
+                except ValueError:
+                    mask_ok = False
+                width_ok = mask_ok
+            else:
+                width_ok = remote_size == expected_size
             local_value = _local_field_value(local_field, capture_packet.data)
             remote_value = normalize_value(remote_show)
             if remote_raw and (
@@ -350,6 +369,10 @@ def compare_capture(
                 "tshark_offset": remote_position,
                 "netparse_width": expected_size,
                 "tshark_width": remote_size,
+                "netparse_bit_length": local_field.bit_length,
+                "netparse_expected_mask": (hex(expected_mask) if expected_mask is not None else None),
+                "tshark_bitmask": remote_bitmask,
+                "mask_match": mask_ok,
                 "value_match": value_ok,
                 "offset_match": position_ok,
                 "width_match": width_ok,
@@ -366,6 +389,10 @@ def compare_capture(
                     "tshark_offset": remote_position,
                     "netparse_width": expected_size,
                     "tshark_width": remote_size,
+                    "netparse_bit_length": local_field.bit_length,
+                    "netparse_expected_mask": (hex(expected_mask) if expected_mask is not None else None),
+                    "tshark_bitmask": remote_bitmask,
+                    "mask_match": mask_ok,
                     "value_match": value_ok,
                 })
 
