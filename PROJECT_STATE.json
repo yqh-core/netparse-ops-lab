@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.3.1 accepted; D2.3.2 Capture Quality first-screen implementation PR #74",
     "current_work_package": "DISPATCH-IMS-D2.3.2",
-    "current_work_package_status": "IN_PROGRESS_PR74. UI/API first slice reuses capture_observation; status cards, timestamp/direction/truncation/drop metadata and expert Section/interface drilldown with frame links. Python 3.10–3.13 and inline browser JS syntax checks passed on code HEAD a30a0bf1a92b456cc1b713191caea4cd6c6851dc. Project Integrity 48819794902 SUCCESS. Parser CI 48819794999 running (TShark 5.0.0 oracle, TCP 10/100 MiB, paging/export, same-run A/B and adversarial gates).",
-    "next_action": "Finish exact-head Parser CI 48819794999 on current code HEAD; if any gate fails, inspect exact logs and fix without weakening tests. Re-run after final code commit if docs/state commits advance the PR HEAD. Then mark PR #74 ready, wait for all exact-head Parser CI and Project Integrity checks, merge only when both green; verify main post-merge checks and sync PROJECT_STATE, README, docs index, control tower and dated handoff with merge SHA.",
+    "current_work_package_status": "IN_PROGRESS_PR74_EXACT_HEAD_VALIDATION. Latest feature HEAD dc70dcd025fee282d94f0bd608f708ba6589009e includes per-capture quality summary, expert interface/drop counter evidence, severity/confidence/caveats and API/UI contract assertions. Python 3.10–3.13 plus browser JS syntax passed on preceding source-identical commits; final-head Parser CI 48820664219 is queued and Project Integrity 48820664198 is running.",
+    "next_action": "Wait for final HEAD dc70dcd025fee282d94f0bd608f708ba6589009e Parser CI 48820664219 and Project Integrity 48820664198. If any exact-head gate fails, inspect logs and make a targeted fix. If all green, mark PR #74 ready, confirm mergeability, squash merge, then verify main post-merge Parser CI and Project Integrity and update every project status pointer with the merge SHA and final run IDs.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -657,7 +657,7 @@
         "id": "DISPATCH-IMS-D2.3.2",
         "title": "Build operator-friendly Capture Quality first-screen and expert evidence drilldown",
         "priority": "P0",
-        "status": "IN_PROGRESS_PR74_EXACT_HEAD_CI_RUNNING",
+        "status": "IN_PROGRESS_PR74_FINAL_HEAD_CI_QUEUED",
         "acceptance_reference": "docs/49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md",
         "scope": "Summarize capture evidence completeness, direction, interface/Section scope, timestamp validity, truncation, snaplen, drop metadata provenance and filters; surface frame-linked findings and 1–3 plain-language next checks. Keep unknown separate from zero and never infer network loss from absent packets.",
         "non_goals": [
@@ -666,8 +666,8 @@
           "No production decoder selection",
           "No raw customer PCAP, credentials, subscriber identities, IPs or audio in public repo/CI"
         ],
-        "current_session_result": "Implemented per-capture quality summary and expert Section/interface/linktype/snaplen/metadata drilldown in web/index.html; reuses capture_observation. Added API/UI assertions in tests/test_api.py. Python 3.10–3.13 and inline JavaScript syntax checks pass on code commit a30a0bf1a92b456cc1b713191caea4cd6c6851dc; Project Integrity 48819794902 SUCCESS; Parser CI 48819794999 still running.",
-        "next_action": "Complete Parser CI exact-head gates including TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run base-vs-PR A/B and adversarial/high-cardinality tests. Fix measured failures; then ready/merge under the existing PR rules."
+        "current_session_result": "Code HEAD dc70dcd025fee282d94f0bd608f708ba6589009e: Capture Quality per-capture summary, expert Section/interface/LinkType/snaplen metadata and interface drop counter values, direction count, missing/invalid/backward timestamp counts, finding severity/confidence/caveats/next checks and frame jump links. API/UI tests assert capture_observation schema and quality panel/unknown semantics. Previous source-identical exact heads passed Python 3.10–3.13 and JS syntax checks; final-head Parser CI 48820664219 queued, Project Integrity 48820664198 in progress.",
+        "next_action": "Accept only final-head run 48820664219 and 48820664198; then mark ready and merge if all required checks pass. Verify post-merge main checks."
       }
     ],
     "milestone_status": {
@@ -689,7 +689,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-11_D2.3.2_Capture_Quality首屏首切片与验收.md",
-    "latest_sync_commit": "d68036465444d151c05ac831d8429d619979a0f7 (PR #73 documentation baseline; PR #74 is active feature work)",
+    "latest_sync_commit": "d68036465444d151c05ac831d8429d619979a0f7 (PR #73 merged; PR #74 is active feature branch)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2420,8 +2420,8 @@
       "id": "DISPATCH-IMS-D2.3.2",
       "title": "Implement Capture Quality first-screen and evidence drilldown",
       "priority": "P0",
-      "status": "IN_PROGRESS — PR #74 exact-head validation",
-      "detail": "Feature PR #74; per-capture quality summary and expert metadata/evidence drilldown added. Python 3.10–3.13 and JS syntax pass, Project Integrity 48819794902 success; Parser CI 48819794999 in progress. See docs/49 §12."
+      "status": "IN_PROGRESS — PR #74 final-head CI queued",
+      "detail": "Final feature head dc70dcd025fee282d94f0bd608f708ba6589009e. Parser CI 48820664219 queued; Project Integrity 48820664198 running. Full implementation slice and constraints documented in docs/49 §12 and D2.3.2 handoff memo."
     }
   ],
   "last_session": {
@@ -2430,12 +2430,12 @@
     "main_head": "d68036465444d151c05ac831d8429d619979a0f7",
     "branch": "feat/dispatch-d2.3.2-capture-quality-first-screen-2026-12-11",
     "pr": 74,
-    "source_code_head": "a30a0bf1a92b456cc1b713191caea4cd6c6851dc",
-    "completed_work": "Added Capture Quality first-screen and expert evidence drilldown by reusing per-capture capture_observation. Added API/UI regression assertions. Updated docs/49, docs/48, README, docs index, control tower and project state.",
-    "validation_status": "Python 3.10–3.13 full suites and inline browser JS syntax checks passed on code HEAD a30a0bf1. Project Integrity 48819794902 SUCCESS. Parser CI 48819794999 in progress; TShark 5.0.0 oracle and TCP 10/100 MiB, paging/export, same-run A/B/adversarial gates still pending.",
+    "source_code_head": "dc70dcd025fee282d94f0bd608f708ba6589009e",
+    "completed_work": "D2.3.2 first UI/API slice implemented; added Capture Quality per-file summary, direction/timestamp/truncation/drop statistics, expert metadata and counter provenance, severity/confidence/caveats/next checks and evidence frame links. Updated API/UI tests and project docs/state.",
+    "validation_status": "Previous source-identical PR heads passed Python 3.10–3.13 and browser JS syntax. Final exact-head Parser CI 48820664219 is QUEUED; final Project Integrity 48820664198 is IN_PROGRESS. No merge until both final-head checks succeed.",
     "latest_session_memo": "docs/conversations/2026-12-11_D2.3.2_Capture_Quality首屏首切片与验收.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Finish exact-head Parser CI 48819794999 on current code HEAD; if any gate fails, inspect exact logs and fix without weakening tests. Re-run after final code commit if docs/state commits advance the PR HEAD. Then mark PR #74 ready, wait for all exact-head Parser CI and Project Integrity checks, merge only when both green; verify main post-merge checks and sync PROJECT_STATE, README, docs index, control tower and dated handoff with merge SHA."
+    "next_action": "Wait for final HEAD dc70dcd025fee282d94f0bd608f708ba6589009e Parser CI 48820664219 and Project Integrity 48820664198. If any exact-head gate fails, inspect logs and make a targeted fix. If all green, mark PR #74 ready, confirm mergeability, squash merge, then verify main post-merge Parser CI and Project Integrity and update every project status pointer with the merge SHA and final run IDs."
   },
   "current_execution": {
     "updated_at": "2026-12-11",
@@ -2453,7 +2453,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.3.2 Capture Quality first-screen and evidence drilldown — PR #74 in progress",
+    "current_code_work_package": "DISPATCH-IMS-D2.3.2 Capture Quality first-screen and expert evidence drilldown — PR #74",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2471,7 +2471,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Finish exact-head Parser CI 48819794999 on current code HEAD; if any gate fails, inspect exact logs and fix without weakening tests. Re-run after final code commit if docs/state commits advance the PR HEAD. Then mark PR #74 ready, wait for all exact-head Parser CI and Project Integrity checks, merge only when both green; verify main post-merge checks and sync PROJECT_STATE, README, docs index, control tower and dated handoff with merge SHA.",
+    "next_action": "Wait for final HEAD dc70dcd025fee282d94f0bd608f708ba6589009e Parser CI 48820664219 and Project Integrity 48820664198. If any exact-head gate fails, inspect logs and make a targeted fix. If all green, mark PR #74 ready, confirm mergeability, squash merge, then verify main post-merge Parser CI and Project Integrity and update every project status pointer with the merge SHA and final run IDs.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2482,8 +2482,8 @@
       {
         "id": "D2.3.2-CAPTURE-QUALITY-UI",
         "severity": "P0",
-        "status": "IN_PROGRESS_PR74_EXACT_HEAD_CI_RUNNING",
-        "description": "PR #74 adds capture-quality summary and expert frame-evidence drilldown. Python 3.10–3.13 and JS syntax pass; Project Integrity 48819794902 SUCCESS; Parser CI 48819794999 running."
+        "status": "IN_PROGRESS_PR74_FINAL_HEAD_CI_QUEUED",
+        "description": "PR #74 final feature head dc70dcd0... implements Capture Quality first-screen and expert evidence drilldown. Final Parser CI 48820664219 queued and Project Integrity 48820664198 running."
       },
       {
         "id": "D1-A-FIELD-PCAP-PARITY",
@@ -2520,15 +2520,15 @@
       "number": 74,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/74",
       "branch": "feat/dispatch-d2.3.2-capture-quality-first-screen-2026-12-11",
-      "head": "a30a0bf1a92b456cc1b713191caea4cd6c6851dc",
+      "head": "dc70dcd025fee282d94f0bd608f708ba6589009e",
       "base_main": "d68036465444d151c05ac831d8429d619979a0f7",
       "status": "OPEN_DRAFT_MERGEABLE",
-      "parser_ci_run": 48819794999,
-      "parser_ci_status": "IN_PROGRESS",
-      "project_integrity_run": 48819794902,
-      "project_integrity_status": "SUCCESS",
-      "latest_code_commit": "a30a0bf1a92b456cc1b713191caea4cd6c6851dc",
-      "latest_code_change": "Capture Quality first-screen with per-capture status and coverage metrics, bilingual direction/timestamp/drop/truncation explanations, expert Section/interface/LinkType/snaplen/metadata availability, finding caveats and frame jump links; API/UI assertions added."
+      "parser_ci_run": 48820664219,
+      "parser_ci_status": "QUEUED",
+      "project_integrity_run": 48820664198,
+      "project_integrity_status": "IN_PROGRESS",
+      "latest_code_commit": "dc70dcd025fee282d94f0bd608f708ba6589009e",
+      "latest_code_change": "Capture Quality evidence panel with severity/confidence, direction counts, timestamp categories, capture/Section/interface facts, drop-counter provenance, unknown-vs-zero and evidence frame links; API/UI checks updated."
     },
     "superseded_source_pr": {
       "number": 71,
@@ -2536,7 +2536,7 @@
       "head": "b2c5289acc1e72099ba79ae2c77efc76ae41df6a",
       "status": "CLOSED_UNMERGED_SUPERSEDED_BY_PR72",
       "mergeable_state": "dirty",
-      "action": "No further action; retain closed for traceability."
+      "action": "No further action; retained closed for traceability."
     },
     "previous_failed_ab_latest": {
       "source_head": "06e245a582e75c1974f23223ddcc653e6e6cdc61",
@@ -2571,23 +2571,27 @@
       "privacy": "No raw capture, phone numbers, IPs, Call-IDs, credentials or subscriber identifiers committed."
     },
     "d2_3_2": {
-      "status": "IN_PROGRESS_PR74_EXACT_HEAD_CI_RUNNING",
+      "status": "IN_PROGRESS_PR74_FINAL_HEAD_CI_QUEUED",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/74",
       "branch": "feat/dispatch-d2.3.2-capture-quality-first-screen-2026-12-11",
       "base_main": "d68036465444d151c05ac831d8429d619979a0f7",
-      "code_head": "a30a0bf1a92b456cc1b713191caea4cd6c6851dc",
-      "project_integrity_run": 48819794902,
-      "project_integrity_status": "SUCCESS",
-      "parser_ci_run": 48819794999,
-      "parser_ci_status": "IN_PROGRESS",
+      "code_head": "dc70dcd025fee282d94f0bd608f708ba6589009e",
+      "parser_ci_run": 48820664219,
+      "parser_ci_status": "QUEUED_AT_STATE_SYNC",
+      "project_integrity_run": 48820664198,
+      "project_integrity_status": "IN_PROGRESS_AT_STATE_SYNC",
+      "previous_source_identical_validation": "Python 3.10–3.13 full suites and inline browser JS syntax checks succeeded on earlier source-identical PR heads; final exact-head confirmation remains required.",
       "implemented": [
-        "Per-capture Capture Quality first-screen reused from capture_observation",
-        "Packet/interface/Section/truncation/timestamp/direction/capture-point/drop metadata summary",
-        "Expert Section/interface/LinkType/snaplen/time-resolution/metadata availability view",
-        "Known quality finding explanations, caveats, 1–2 next checks and evidence-frame jump buttons",
-        "API/UI contract regression assertions"
+        "Per-capture Capture Quality first-screen, reusing capture_observation.",
+        "Coverage state, packet/interface/Section counts, truncation, timestamp missing/invalid/backward counts.",
+        "Direction coverage and inbound/outbound/unknown counts.",
+        "Drop counter reporting that distinguishes observed non-zero values from missing metadata; missing is not zero.",
+        "Expert Section/interface, LinkType, snaplen, timestamp resolution and metadata availability view.",
+        "Interface drop counter provenance/value rows.",
+        "Finding severity, confidence, caveat, next checks and frame-jump buttons.",
+        "API/UI regression assertions for schema, panel, frame hook, caveat and unknown-counter semantics."
       ],
-      "privacy": "No raw PCAP, subscriber identities, real extension numbers, addresses, credentials, Digest, SNMP community or audio committed."
+      "privacy": "No raw PCAP, subscriber identities, real extension numbers, addresses, Call-IDs, credentials, Digest, SNMP community or audio committed."
     }
   }
 }
