@@ -15,13 +15,14 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；D2.1.1 已合并，当前唯一代码工作包：DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）。** 最新 main 基线：`50f665dd705870192a9c89f7ecf0e3215f38d346`（PR #60 合并后）。当前干净实现分支：`feat/dispatch-ims-d2.2-clean-main-2026-12-11`，由该 main 直接创建；旧 PR #61 因分支落后 main 9 个提交无法合并，保留为历史，新的 clean-base PR 重新验收。
+**产品基线：v0.3.1 本地 Preview；D2.1.1 与 D2.2 均已合并。** D2.2 merge commit：`42d48c6234e2ebbed35ab699b2261ff6d96da1d8`（PR #62，已合并）；精确验证 PR HEAD：`9dce0548ba883bc25b9e88ef1fc2f88d47b1fc33`。当前下一代码工作包：`DISPATCH-IMS-D2.3`（CaptureObservation、抓包质量与覆盖度），不是继续扩展 IP 分片或直接跳到 SIP 新规则。
 
 - **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
 - **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
-- **验收：** PR Parser CI `48711257966`、PR Project Integrity `48711257923`、post-merge Parser CI `48712082632` 和 post-merge Project Integrity `48712082535` 均通过；Python 3.10–3.13、IMS/D1-B 对照、TShark 5.0.0、100 MiB TCP 分析/分页、PR 同轮 A/B、对抗性/高基数区间压力测试均通过。
-- **D2.2 实现：** 已加入 IPv4/IPv6 fragment facts、受限分组、重复/重叠/缺口/截断/资源限额证据、IPv6 reserved/payload-boundary 检查和 TCP/UDP/SCTP 上层保护；新增乱序、缺首/末、tuple 隔离和窗口拆分测试。该 clean-base 分支将重新运行 Python 3.10–3.13、TShark 5.0.0 strict oracle 与 Project Integrity。不得做 IP fragment reassembly，不将不完整 payload 送入上层 parser。
+- **D2.2 验收：** PR #62 合并提交记录 Python 3.10–3.13、TShark 5.0.0 IMS/D1-B/LinkType/PCAPNG/IPv4+IPv6 fragment strict oracle、100 MiB TCP 分析/分页、同轮 base/PR A/B、对抗性/高基数区间压力测试全部通过；post-merge Parser CI `48725862761` 和 Project Integrity `48725862763` 均 SUCCESS。
+- **D2.2 已合并：** 已加入 IPv4/IPv6 fragment facts、受限分组、重复/重叠/缺口/截断/资源限额证据、IPv6 reserved/payload-boundary 检查和 TCP/UDP/SCTP 上层保护；新增乱序、缺首/末、tuple 隔离和窗口拆分测试。严格不做 IP fragment reassembly；不将不完整 payload 送入上层 parser。合成/TShark 对照验收不等于现场/生产验证。
 - **研究资产：** [有线调度开源工具与排障证据](docs/research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md)；公开个案不代表行业频率统计。
+- **下一步 D2.3：** 建立 CaptureObservation、抓包来源/方向/接口/snaplen/过滤/截断/drop/时钟事实与协议覆盖度门；先判断抓包是否足以支撑结论，再运行 SIP/SDP/RTP 等业务诊断，不凭单点抓包缺失认定网络故障。
 - **并行阻塞：** D1-A 授权现场抓包 parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则全部 synthetic-only，field-confirmed=0、production-verified=0。
 - **隐私边界：** 不上传原始现场 PCAP、认证材料、SNMP community、音频或 subscriber identity。
 
