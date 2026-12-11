@@ -275,7 +275,9 @@ def analyze_capture(
             replace(capture_context_template, capture_id=capture_sha256[:16])
         )
     capture_observation = observation_builder.build(
-        capture_sha256, include_timeline=include_observation_timeline,
+        capture_sha256,
+        include_timeline=include_observation_timeline,
+        observation_index=capture_index,
     )
     missing_timestamp_frames = [
         int(packet.index) for packet in parsed
