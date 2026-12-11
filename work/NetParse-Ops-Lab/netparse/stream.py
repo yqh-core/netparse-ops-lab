@@ -283,13 +283,15 @@ def analyze_direction(direction_key: str, segments: list[dict], isn: int | None,
         all_offsets.append((offset, offset + len(s["data"])))
     for s in sorted(segs, key=lambda x: (rel(x["seq"])[0], x["index"])):
         offset, _ = rel(s["seq"])
-        ordered_segments.append({
+        segment = {
             "packet_index": s["index"], "offset": offset, "length": len(s["data"]),
             "flags": list(s.get("flags") or []),
             "timestamp": s.get("timestamp") if s.get("timestamp_available", True) else None,
-            "timestamp_available": s.get("timestamp_available", True),
             "sha256": hashlib.sha256(s["data"]).hexdigest(),
-        })
+        }
+        if not s.get("timestamp_available", True):
+            segment["timestamp_available"] = False
+        ordered_segments.append(segment)
 
     covered = _merge_intervals([(x["start"], x["end"]) for x in accepted])
     unique_bytes = sum(e - s for s, e in covered)
