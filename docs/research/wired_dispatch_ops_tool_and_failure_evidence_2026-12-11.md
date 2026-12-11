@@ -76,3 +76,8 @@
 | QinQ | 外层 S-VID、内层 C-VID，PCP/DEI 按 tag 分层 | 802.1Q 单标签与 802.1ad/QinQ 不能混用字段族 |
 | PCAPNG 多接口 | interface_id 与每接口 LinkType 分别保留 | SLL2 interface_index 与 PCAPNG interface_id 不可互换 |
 
+
+
+## 6. 固定 TShark 5.0.0 的 QinQ 运行时核验补充
+
+静态 Display Filter Reference 列出的字段不应直接等同于某一版本、某一封包的 PDML 输出。本项目 D2.1.1 使用固定 TShark 5.0.0 对合成 QinQ 抓包做实际字段/偏移对照，观察到外层 802.1ad S-tag 在 PDML 中使用 `ieee8021ad.id`、`ieee8021ad.priority`、`ieee8021ad.dei`，内层 C-tag 使用 `vlan.id`、`vlan.priority`、`vlan.dei`。部分 PCP/DEI 子字段的 PDML 不提供 bitmask，因此本项目 oracle 将该项标注为 unavailable，并继续严格检查 decoded value 和 absolute byte offset。8 份合成 PCAP/PCAPNG 样本共比较 70 个字段，0 个值/偏移差异。该结果只对固定版本及本次合成语料成立；任何 Wireshark 升级均需重新运行。
