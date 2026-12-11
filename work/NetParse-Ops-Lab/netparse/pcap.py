@@ -51,6 +51,27 @@ def _iter_pcap(data: bytes):
     network = network_info & 0xFFFF  # LinkType occupies the low 16 bits; upper bits carry additional information.
     if major != 2:
         raise CaptureError(f"Unsupported PCAP major version: {major}")
+    _notify_observation(observation, "set_capture_header", {
+        "format": "pcap",
+        "byte_order": "little" if endian == "<" else "big",
+        "version_major": major,
+        "version_minor": minor,
+        "global_snaplen": snaplen,
+        "link_type": network,
+        "timestamp_resolution_seconds": resolution,
+        "timestamp_resolution_source": "classic_pcap_magic",
+        "timezone_correction_raw_seconds": thiszone,
+        "sigfigs_raw": sigfigs,
+        "metadata_status": "observed",
+    })
+    _notify_observation(observation, "add_interface", {
+        "section_index": 0, "interface_id": None, "link_type": network,
+        "snaplen": snaplen, "timestamp_resolution_seconds": resolution,
+        "timestamp_resolution_source": "classic_pcap_magic",
+        "timestamp_offset_seconds": 0, "interface_name": None,
+        "metadata_status": "observed",
+        "capture_filter": {"present": False, "type_code": None, "expression_redacted": True},
+    })
     offset, idx = 24, 1
     while offset < len(data):
         if len(data) - offset < 16:
@@ -62,7 +83,13 @@ def _iter_pcap(data: bytes):
         frame_offset = offset
         frame = data[offset:offset+incl_len]
         offset += incl_len
-        yield CapturePacket(idx, ts_sec + ts_frac * resolution, incl_len, orig_len, network, frame, data_offset=frame_offset)
+        packet = CapturePacket(
+            idx, ts_sec + ts_frac * resolution, incl_len, orig_len, network, frame,
+            data_offset=frame_offset, section_index=0,
+        )
+        if observation is not None:
+            observation.observe_packet(packet)
+        yield packet
         idx += 1
 
 
@@ -163,6 +190,27 @@ def _iter_pcap_stream(stream, observation=None):
     network = network_info & 0xFFFF
     if major != 2:
         raise CaptureError(f"Unsupported PCAP major version: {major}")
+    _notify_observation(observation, "set_capture_header", {
+        "format": "pcap",
+        "byte_order": "little" if endian == "<" else "big",
+        "version_major": major,
+        "version_minor": minor,
+        "global_snaplen": snaplen,
+        "link_type": network,
+        "timestamp_resolution_seconds": resolution,
+        "timestamp_resolution_source": "classic_pcap_magic",
+        "timezone_correction_raw_seconds": thiszone,
+        "sigfigs_raw": sigfigs,
+        "metadata_status": "observed",
+    })
+    _notify_observation(observation, "add_interface", {
+        "section_index": 0, "interface_id": None, "link_type": network,
+        "snaplen": snaplen, "timestamp_resolution_seconds": resolution,
+        "timestamp_resolution_source": "classic_pcap_magic",
+        "timestamp_offset_seconds": 0, "interface_name": None,
+        "metadata_status": "observed",
+        "capture_filter": {"present": False, "type_code": None, "expression_redacted": True},
+    })
     idx = 1
     while True:
         packet_header = stream.read(16)
@@ -175,8 +223,13 @@ def _iter_pcap_stream(stream, observation=None):
         frame = stream.read(incl_len)
         if len(frame) < incl_len:
             raise CaptureError(f"Truncated PCAP packet data at packet {idx}: expected {incl_len} bytes")
-        yield CapturePacket(idx, ts_sec + ts_frac * resolution, incl_len, orig_len,
-                            network, frame, data_offset=frame_offset)
+        packet = CapturePacket(
+            idx, ts_sec + ts_frac * resolution, incl_len, orig_len, network, frame,
+            data_offset=frame_offset, section_index=0,
+        )
+        if observation is not None:
+            observation.observe_packet(packet)
+        yield packet
         idx += 1
 
 
