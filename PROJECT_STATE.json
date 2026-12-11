@@ -385,8 +385,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; D2.2 implementation PR #61 open; final-head Parser CI/TShark validation pending",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "IMPLEMENTED_ON_FEATURE_BRANCH — PR #61 draft open; cc6b10f exposed one IPv6 atomic-SIP fixture CRLF defect and five TShark 5.0.0 fragment-field mismatches. Correcting the fixture and field semantics (offset values in 8-byte units, IPv6 M bit against the 16-bit flags/offset field); latest re-run pending.",
-    "next_action": "Re-run final-head Parser CI and fixed TShark 5.0.0 oracle after the CRLF/offset-unit/M-field fixes. If green, add remaining out-of-order, missing-first, tuple/sensor namespace, malformed/reserved-field and resource-budget tests, then rerun full Project Integrity. Do not merge while draft or checks red.",
+    "current_work_package_status": "IMPLEMENTED_ON_FEATURE_BRANCH — PR #61 draft; final code head updated through Contents API to trigger PR validation; last observed cc6b10f Parser/TShark failures have been corrected, but the new final-head checks have not yet completed.",
+    "next_action": "Inspect Actions for the latest PR #61 head. Require Python 3.10–3.13 Parser CI, strict TShark 5.0.0 field/value/offset oracle, and Project Integrity; if any fail, fix on this feature branch and rerun. Keep draft until all checks pass. Do not merge or claim D2.2 complete before exact-head green checks.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -593,7 +593,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE and merged (PR #57, 8 captures/70 selected-field comparisons/0 mismatches). D2.2 implementation exists on draft PR #61; validation pending on latest head. No IP fragment reassembly. D1-A field PCAP parity remains blocked; D1-C production decoder remains not selected."
     },
     "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md",
-    "latest_sync_commit": "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4",
+    "latest_sync_commit": "8c5b2713b6e208af95849d292f53288e8bbf0133",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2270,8 +2270,8 @@
       "f499873d9b00da0e095f92a64f96e9331f980cb6",
       "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4"
     ],
-    "latest_known_code_head": "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4",
-    "validation_status": "cc6b10fc: Project State success; Parser CI failed one atomic IPv6 SIP test fixture due to double-escaped CRLF; strict TShark 5.0.0 oracle found Fragment Offset values should use 8-byte units and IPv6 M field width/offset should align to the 16-bit Fragment Offset/Flags field. Corrections applied in the current feature commit; new exact-head validation pending.",
+    "latest_known_code_head": "8c5b2713b6e208af95849d292f53288e8bbf0133",
+    "validation_status": "cc6b10f failures diagnosed and corrected: atomic SIP fixture now has real CRLF; IPv4/IPv6 Fragment Offset display values are 8-byte units while metadata remains bytes; IPv6 M field covers the original 16-bit Fragment Offset/Flags extent. A new final-head check is required; no pass is claimed yet.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "Check the newest PR #61 head and complete Parser CI, fixed TShark 5.0.0 field/value/offset oracle, and Project Integrity; add remaining adversarial fragment cases before merge."
   }
