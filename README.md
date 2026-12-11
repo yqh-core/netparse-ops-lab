@@ -15,18 +15,22 @@
 
 ## 当前阶段（2026-12-11）
 
-**产品基线：v0.3.1 本地 Preview；D2.3 CaptureObservation 与 D2.3.1 timestamp/scope safety 已合并。** 当前 main：`d68036465444d151c05ac831d8429d619979a0f7`。D2.3.1 clean-base PR [#72](https://github.com/yqh-core/netparse-ops-lab/pull/72) 已合并，旧脏 PR #71 已关闭且未合并。PR 精确 HEAD `c07ed724` 的 Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/A-B/对抗门禁和 Project Integrity 全通过；main post-merge Parser CI `48817512161` 与 Project Integrity `48817512088` 均成功。
+**产品基线：v0.3.1 本地 Preview；D2.3 CaptureObservation 与 D2.3.1 timestamp/scope safety 已合并。** 当前 main：`79116943bcad90d4fd1a63b667b2f54e38693fd7`。D2.3.1 clean-base PR [#72](https://github.com/yqh-core/netparse-ops-lab/pull/72) 已合并，旧脏 PR #71 已关闭且未合并。PR 精确 HEAD `c07ed724` 的 Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/A-B/对抗门禁和 Project Integrity 全通过；main post-merge Parser CI `48817512161` 与 Project Integrity `48817512088` 均成功。
 
 - **端到端架构：** `docs/44` 定义抓包可信度→L2/L3→UDP/TCP/SCTP→SIP 注册/事务/Dialog→SDP revision/m-line→RTP/RTCP→释放的统一流程。
 - **D2.1.1 已完成：** 固定 TShark 5.0.0 LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG 多接口对照；8 份合成抓包、70 字段比较、0 值/偏移不一致。
 - **D2.2 已完成：** IPv4/IPv6 fragment facts、受限分组、重复/重叠/缺口/截断/资源限额诊断、IPv6 reserved/payload/capture-boundary 检查；不做 IP fragment reassembly，不完整 UDP/SCTP 不进入应用 parser，fragmented TCP 不进入 TCP stream/session。
 - **D2.2 精确验收：** PR HEAD `9dce0548ba883bc25b9e88ef1fc2f88d47b1fc33` 的 Parser CI [#48724461689](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48724461689) 与 Project Integrity [#48724461499](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48724461499) 全部成功；合并后 main Parser CI [#48725862761](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48725862761) 与 Project Integrity [#48725862763](https://github.com/yqh-core/netparse-ops-lab/actions/runs/48725862763) 也全部成功。
 - **TCP 性能守护：** 100 MiB 同机 base/PR A/B 核心事实/报告 parity 全通过；fragment metadata 额外报告 1,057 B 完整记账；peak RSS 下降 2.3357%，耗时增加 0.8455%（低于 15% 门槛）；对抗性与高基数区间测试通过。main push 的 PR-only A/B 按设计跳过，合并前 PR A/B 已通过。
-- **当前唯一产品工作包：D2.3.2 Capture Quality 首屏（PR #74 验收中）。** 已在结果首屏增加质量覆盖摘要和专家证据下钻，复用 `capture_observation`，含中英双语解释、未报告计数器的 Unknown 语义及帧跳转。分支 HEAD `a30a0bf1`；Python 3.10–3.13 已通过，TShark/性能/Project Integrity 按当前 PR 结果更新。设计合同见 [docs/49](docs/49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)。D2.4 多 sensor/clock alignment 单独排期。
-- **并行阻塞：** D1-A 授权现场抓包 parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则全部 synthetic-only，field-confirmed=0、production-verified=0。
+- **D2.3.2 Capture Quality 首屏：已合并。** PR [#74](https://github.com/yqh-core/netparse-ops-lab/pull/74)，merge `88abe566368b14c5ae9da903cbaa40998bad99a1`。Python 3.10–3.13、TShark 5.0.0、Project Integrity、TCP 10/100 MiB、paging/export、同轮 A/B、对抗性与高基数区间门禁全部通过；A/B RSS 中位数下降 1,302,528 B（0.1570%），耗时增加 0.2177%，报告字节差 0、核心 parity 全通过。首屏复用 `capture_observation`，显示质量覆盖、方向/时间/截断/drop metadata、专家元数据下钻、finding 严重度/置信度/风险边界和帧跳转。详细合同见 [docs/49](docs/49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)。
+- **当前下一工作包：D2.4 Multi-observation / clock model。** 在跨抓包/跨传感器关联前，先明确 capture_id、sensor/interface/Section、接口角色、时钟源/精度/偏移可信度；未知时钟不做强关联。D2.5 再做 UDP/TCP/SCTP Finding，随后完善 SIP/SDP/RTP/RTCP 生命周期诊断与 KB。
+- **现场案例：** [PR #75](https://github.com/yqh-core/netparse-ops-lab/pull/75) 已合并，加入 9001→8001 内部互拨人工逐帧证据（匿名 frame refs）。当前状态 `CASE_FRAME_PINNED_MANUAL_PARSE`；未完成 TShark 字段/值/偏移对照及设备配置核验，最终根因仍未证实。
+- **并行阻塞：** D1-A 生产字段/值/偏移 parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；KB v1.5.0 的 12 条 active 规则仍 synthetic-only，field-confirmed=0、production-verified=0。
 - **隐私边界：** 不上传原始现场 PCAP、认证材料、SNMP community、音频或 subscriber identity。
 
 ## 有线调度端到端执行入口
+
+- [2026-12-11 D2.3.2 合并与内部互拨逐帧案例纪要](docs/conversations/2026-12-11_D2.3.2_merge_and_internal_call_frame_evidence_2026-12-11.md)
 
 - [全局产品架构、协议分析与执行计划](docs/48_有线调度通信运维全局架构与协议执行计划.md)
 - [D2.3.2 Capture Quality 首屏与证据下钻实施设计](docs/49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)
