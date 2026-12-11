@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前唯一代码工作包为 **DISPATCH-IMS-D2.1.1**；PR #53 已合并，D2.1 首切片已验收，D2.1.1 专用 TShark LinkType field/offset oracle 和 PCAPNG multi-interface/Raw IP 回归待实施。D1-B synthetic 工具运行对照已合入；D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前唯一代码工作包为 **DISPATCH-IMS-D2.2（IPv4/IPv6 fragment facts，不重组）**；D2.1.1 已合并并通过精确 HEAD Parser CI 与 Project Integrity。D2.1.1 结果为 8 份 synthetic PCAP/PCAPNG、70 个 TShark 5.0.0 字段值/偏移比较、0 mismatch。D1-B 工具对照已合入；D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)。
 
 ## 新接手者建议阅读顺序
 
