@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.3.2 Capture Quality 首屏已合并；现场内部互拨案例已逐帧人工定位；下一项 D2.4 Multi-observation / clock model",
     "current_work_package": "DISPATCH-IMS-D2.4",
-    "current_work_package_status": "D2.3.2 Capture Quality first-screen and expert evidence drilldown merged in PR #74 (88abe566368b14c5ae9da903cbaa40998bad99a1). Exact-head Parser CI 48820776827 and Project Integrity 48820776685 both SUCCESS; main post-merge Project Integrity 48822807187 SUCCESS. Main Parser CI 48822807290 on code merge 88abe is still IN_PROGRESS at last check; PR #75 docs-only case evidence update was merged at 79116943 and its Project Integrity 48823116023 SUCCESS. The case note is now CASE_FRAME_PINNED_MANUAL_PARSE, not TShark-oracle or production-root-cause verified.",
-    "next_action": "Finish/verify main Parser CI 48822807290 for D2.3.2 merge (code SHA 88abe566368b14c5ae9da903cbaa40998bad99a1). Then start clean-base D2.4 Multi-observation / clock model from current main 79116943: define capture/sensor/interface/clock provenance, timestamp validity/accuracy and safe cross-observation correlation, with synthetic fixtures for shared/different clocks and unknown offsets. Keep SIP/SDP/RTP business correlation scoped by capture and interface until time/context is trustworthy. Do not claim end-to-end multi-point causality from unsynchronized captures.",
+    "current_work_package_status": "D2.3.2 PR #74 merged at 88abe566368b14c5ae9da903cbaa40998bad99a1. Exact-head Parser CI 48820776827 and Project Integrity 48820776685 passed; main post-merge Parser CI 48822807290 and Project Integrity 48822807187 both SUCCESS. PR #75 frame-pinned case note merged at 79116943; PR Integrity 48822225186 and main Project Integrity 48823116023 SUCCESS. D2.3.2 closed accepted; D2.4 is ready.",
+    "next_action": "Start a clean-base D2.4 Multi-observation / clock model branch from current main 79116943bcad90d4fd1a63b667b2f54e38693fd7. First inspect capture_observation, timestamp_validity and current capture/interface identity. Define typed capture/sensor/interface/clock provenance and correlation-evidence model. Add tests first for known shared clock, unknown offsets, different sensors/interfaces, PCAPNG sections, timestamp missing/backward, repeated Call-ID across dialogs/B2BUA/forks, same 5-tuple across captures, stale offset validity and partial observation coverage. Keep unknown time/correlation explicitly unknown and candidate-only; do not merge cross-capture calls/RTP or infer network delay until the evidence model proves scope and clock bounds. Full plan: docs/48 §14. Run Python 3.10–3.13, TShark 5.0.0, Project Integrity and existing TCP scale/A-B/adversarial gates; sync state and handoff after the PR.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -673,7 +673,7 @@
         "id": "DISPATCH-IMS-D2.4",
         "title": "Multi-observation capture, sensor/interface provenance and clock model",
         "priority": "P0",
-        "status": "READY_AFTER_D2_3_2_MAIN_PARSER_CI_CONFIRMATION",
+        "status": "READY",
         "acceptance_reference": "docs/48_有线调度通信运维全局架构与协议执行计划.md §14",
         "scope": "Model capture_id, sensor_id, interface/Section, interface role, clock source/accuracy/offset provenance, timestamp availability and safe inter-capture correlation. Preserve untrusted/unknown clock state and avoid cross-capture protocol correlation without explicit trusted context.",
         "non_goals": [
@@ -682,7 +682,8 @@
           "No protocol expansion in the same work package",
           "No raw customer captures or identifiers in public fixtures"
         ],
-        "current_session_result": "D2.3.2 Capture Quality first-screen merged via PR #74; design next slice from docs/48 §14 after main Parser CI run 48822807290 succeeds."
+        "current_session_result": "D2.3.2 Capture Quality first-screen accepted via PR #74; main post-merge Parser CI 48822807290 and Project Integrity 48822807187 both SUCCESS. PR #75 case record accepted via Project Integrity 48822225186 and main Project Integrity 48823116023. Ready for clean-base implementation.",
+        "next_action": "Start a clean-base D2.4 Multi-observation / clock model branch from current main 79116943bcad90d4fd1a63b667b2f54e38693fd7. First inspect capture_observation, timestamp_validity and current capture/interface identity. Define typed capture/sensor/interface/clock provenance and correlation-evidence model. Add tests first for known shared clock, unknown offsets, different sensors/interfaces, PCAPNG sections, timestamp missing/backward, repeated Call-ID across dialogs/B2BUA/forks, same 5-tuple across captures, stale offset validity and partial observation coverage. Keep unknown time/correlation explicitly unknown and candidate-only; do not merge cross-capture calls/RTP or infer network delay until the evidence model proves scope and clock bounds. Full plan: docs/48 §14. Run Python 3.10–3.13, TShark 5.0.0, Project Integrity and existing TCP scale/A-B/adversarial gates; sync state and handoff after the PR."
       }
     ],
     "milestone_status": {
@@ -704,7 +705,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-11_D2.3.2_merge_and_internal_call_frame_evidence_2026-12-11.md",
-    "latest_sync_commit": "79116943bcad90d4fd1a63b667b2f54e38693fd7 (PR #75 merged; docs sync PR pending)",
+    "latest_sync_commit": "79116943bcad90d4fd1a63b667b2f54e38693fd7 (PR #74/#75 merged; docs sync PR #76 pending)",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2435,15 +2436,15 @@
       "id": "DISPATCH-IMS-D2.3.2",
       "title": "Implement Capture Quality first-screen and evidence drilldown",
       "priority": "P0",
-      "status": "CLOSED_ACCEPTED — PR #74 merged 88abe566; exact-head gates green",
-      "detail": "Capture Quality first-screen and expert frame-evidence drilldown implemented; Python 3.10–3.13, TShark 5.0.0, TCP scale, paging/export, A/B, adversarial/high-cardinality and Project Integrity passed. See docs/49 §12."
+      "status": "CLOSED_ACCEPTED — exact-head and main post-merge gates green",
+      "detail": "PR #74 merged at 88abe566. Python 3.10–3.13, TShark 5.0.0, TCP scale, paging/export, A/B, adversarial/high-cardinality and Project Integrity all passed. Main post-merge Parser CI 48822807290 and Project Integrity 48822807187 succeeded."
     },
     {
       "id": "DISPATCH-IMS-D2.4",
       "title": "Multi-observation capture, sensor/interface provenance and clock model",
       "priority": "P0",
-      "status": "READY_AFTER_MAIN_PARSER_CI_48822807290",
-      "detail": "Design scope: capture_id/sensor_id/Section/interface/role, clock source/accuracy/offset provenance and safe cross-observation correlation. Never merge across clocks/scopes without trustworthy context. See docs/48 §14."
+      "status": "READY",
+      "detail": "Next code work package. Define capture/sensor/interface/Section/clock provenance and safe cross-observation correlation. Keep unknown clocks and unproven correlations separate. Acceptance in docs/48 §14."
     }
   ],
   "last_session": {
@@ -2451,10 +2452,10 @@
     "current_work_package": "DISPATCH-IMS-D2.4",
     "main_head": "79116943bcad90d4fd1a63b667b2f54e38693fd7",
     "completed_work": "D2.3.2 Capture Quality first-screen merged via PR #74 (88abe566), exact-head Parser CI and Project Integrity passed, including TShark 5.0.0, Python 3.10–3.13 and TCP 10/100 MiB/paging/A-B/adversarial gates. PR #75 merged anonymized frame-pinned manual parse of the 9001→8001 internal call (79116943).",
-    "validation_status": "PR #74 exact-head Parser CI 48820776827 SUCCESS; Project Integrity 48820776685 SUCCESS. A/B RSS reduced 1,302,528 B (0.157%), elapsed +0.2177%, report bytes delta 0 and parity true. Main post-merge Project Integrity 48822807187 SUCCESS; main post-merge Parser CI 48822807290 was IN_PROGRESS at last check. PR #75 docs-only Project Integrity 48822225186 SUCCESS; main push Project Integrity 48823116023 SUCCESS.",
+    "validation_status": "PR #74 exact-head Parser CI 48820776827 SUCCESS and Project Integrity 48820776685 SUCCESS. Main post-merge Parser CI 48822807290 SUCCESS and Project Integrity 48822807187 SUCCESS. A/B: baseline RSS 829630464 B; head RSS 828327936 B; reduction 1302528 B (0.1570%), elapsed +0.2177%, report bytes delta 0, all parity true. PR #75 docs-only case note exact-head Project Integrity 48822225186 SUCCESS; main Project Integrity 48823116023 SUCCESS.",
     "latest_session_memo": "docs/conversations/2026-12-11_D2.3.2_merge_and_internal_call_frame_evidence_2026-12-11.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Finish/verify main Parser CI 48822807290 for D2.3.2 merge (code SHA 88abe566368b14c5ae9da903cbaa40998bad99a1). Then start clean-base D2.4 Multi-observation / clock model from current main 79116943: define capture/sensor/interface/clock provenance, timestamp validity/accuracy and safe cross-observation correlation, with synthetic fixtures for shared/different clocks and unknown offsets. Keep SIP/SDP/RTP business correlation scoped by capture and interface until time/context is trustworthy. Do not claim end-to-end multi-point causality from unsynchronized captures."
+    "next_action": "Start a clean-base D2.4 Multi-observation / clock model branch from current main 79116943bcad90d4fd1a63b667b2f54e38693fd7. First inspect capture_observation, timestamp_validity and current capture/interface identity. Define typed capture/sensor/interface/clock provenance and correlation-evidence model. Add tests first for known shared clock, unknown offsets, different sensors/interfaces, PCAPNG sections, timestamp missing/backward, repeated Call-ID across dialogs/B2BUA/forks, same 5-tuple across captures, stale offset validity and partial observation coverage. Keep unknown time/correlation explicitly unknown and candidate-only; do not merge cross-capture calls/RTP or infer network delay until the evidence model proves scope and clock bounds. Full plan: docs/48 §14. Run Python 3.10–3.13, TShark 5.0.0, Project Integrity and existing TCP scale/A-B/adversarial gates; sync state and handoff after the PR."
   },
   "current_execution": {
     "updated_at": "2026-12-11",
@@ -2472,7 +2473,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4 Multi-observation capture and clock model (ready after main Parser CI 48822807290)",
+    "current_code_work_package": "DISPATCH-IMS-D2.4 Multi-observation / clock model — READY",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2490,7 +2491,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Finish/verify main Parser CI 48822807290 for D2.3.2 merge (code SHA 88abe566368b14c5ae9da903cbaa40998bad99a1). Then start clean-base D2.4 Multi-observation / clock model from current main 79116943: define capture/sensor/interface/clock provenance, timestamp validity/accuracy and safe cross-observation correlation, with synthetic fixtures for shared/different clocks and unknown offsets. Keep SIP/SDP/RTP business correlation scoped by capture and interface until time/context is trustworthy. Do not claim end-to-end multi-point causality from unsynchronized captures.",
+    "next_action": "Start a clean-base D2.4 Multi-observation / clock model branch from current main 79116943bcad90d4fd1a63b667b2f54e38693fd7. First inspect capture_observation, timestamp_validity and current capture/interface identity. Define typed capture/sensor/interface/clock provenance and correlation-evidence model. Add tests first for known shared clock, unknown offsets, different sensors/interfaces, PCAPNG sections, timestamp missing/backward, repeated Call-ID across dialogs/B2BUA/forks, same 5-tuple across captures, stale offset validity and partial observation coverage. Keep unknown time/correlation explicitly unknown and candidate-only; do not merge cross-capture calls/RTP or infer network delay until the evidence model proves scope and clock bounds. Full plan: docs/48 §14. Run Python 3.10–3.13, TShark 5.0.0, Project Integrity and existing TCP scale/A-B/adversarial gates; sync state and handoff after the PR.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2502,13 +2503,13 @@
         "id": "D2.3.2-CAPTURE-QUALITY-UI",
         "severity": "P0",
         "status": "CLOSED_ACCEPTED",
-        "description": "PR #74 merged at 88abe566; exact-head Parser CI 48820776827 and Project Integrity 48820776685 passed. Main post-merge Project Integrity 48822807187 passed; Parser CI 48822807290 was running at last check."
+        "description": "PR #74 merged at 88abe566; exact-head Parser CI 48820776827 / Integrity 48820776685 and main post-merge Parser CI 48822807290 / Integrity 48822807187 all SUCCESS."
       },
       {
         "id": "D1-A-FIELD-PCAP-PARITY",
         "severity": "P0",
         "status": "BLOCKED",
-        "description": "The 2026-12-11 internal-call case is now manually frame-pinned (PR #75) but not yet field decoder oracle parity. D1-A remains BLOCKED until TShark 5.0.0 field/value/offset parity and authorized sanitization workflow are completed."
+        "description": "The 2026-12-11 internal-call case is manually frame-pinned (PR #75) but not yet TShark oracle parity. D1-A remains BLOCKED until TShark 5.0.0 field/value/offset parity and authorized sanitized corpus validation are completed."
       },
       {
         "id": "D1-C-PRODUCTION-DECODER",
@@ -2637,10 +2638,11 @@
         "Not TShark 5.0.0 field/value/offset verified",
         "No device provisioning/number-plan/registration configuration confirmation"
       ],
-      "privacy": "Only anonymized frame numbers and protocol categories committed; no real identifiers, private addresses, credentials, audio or raw PCAP."
+      "privacy": "Only anonymized frame numbers and protocol categories committed; no real identifiers, private addresses, credentials, audio or raw PCAP.",
+      "main_project_integrity_run": 48823116023
     },
     "d2_3_2": {
-      "status": "CLOSED_ACCEPTED_MERGED_PR74_EXACT_HEAD_AND_POSTMERGE_INTEGRITY_GREEN_PARSER_PENDING",
+      "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/74",
       "branch": "feat/dispatch-d2.3.2-capture-quality-first-screen-2026-12-11",
       "base_main": "d68036465444d151c05ac831d8429d619979a0f7",
@@ -2651,7 +2653,7 @@
       "project_integrity_pr_run": 48820776685,
       "project_integrity_pr_status": "SUCCESS",
       "main_post_merge_parser_ci_run": 48822807290,
-      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_CHECK",
+      "main_post_merge_parser_ci_status": "SUCCESS",
       "main_post_merge_project_integrity_run": 48822807187,
       "main_post_merge_project_integrity_status": "SUCCESS",
       "performance_ab": {
