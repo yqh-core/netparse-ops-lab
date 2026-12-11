@@ -220,7 +220,7 @@
           "homer": "11.0.367 (official release 2026-10-20); HOMER HEP runtime PASS on PR #48 code head 7db471ca4b6c08c818c8e477dd4b6ef3218e83e2 using heplify 2.1.2 (2026-11-25)",
           "voipmonitor_sniffer": "2026.11.0 (2026-11-06; PR #43 and #46 offline runtime; #46 connected-call CDR gate SUCCESS)",
           "pcapplusplus": "v26.07 (2026-07-23)",
-          "sipp": "v3.8.0 (official GitHub release 2026-10-13; deterministic scenario generator only; re-check at build time)",
+          "sipp": "v3.8.0 (official GitHub release page marked Latest; published 2026-10-13; direct release-page verification completed 2026-12-11; deterministic scenario generator only)",
           "production_engine": "NOT_SELECTED",
           "runtime_status": "TShark 5.0.0 synthetic oracle SUCCESS; sngrep 1.10.0 runtime SUCCESS on main; VoIPmonitor 2026.11.0 connected-call CDR runtime SUCCESS on main; HOMER 11.0.367 + heplify 2.1.2 HEP ingest/query runtime SUCCESS on main merge 06b8898 (run #11); main Parser CI #616 SUCCESS; Project Integrity #792 SUCCESS. Synthetic workflow evidence only; not field parity or production acceptance.",
           "sngrep_runtime_status": "COMPLETE_MERGED_TO_MAIN; post-merge main run 48593152153 SUCCESS",
@@ -238,6 +238,13 @@
               "RTCP parsing/presentation"
             ],
             "boundary": "Useful call-flow comparator; not a defect-free parser oracle."
+          },
+          "source_review_notes": {
+            "as_of": "2026-12-11",
+            "sngrep": "1.10.0 source commit 3b5a62b27b1851784a9bd8d358828164f46d1793; public TODO still notes IP fragmentation ordering, TCP SIP framing, long-run memory, RTP direction and RTCP display issues.",
+            "sipp": "Official v3.8.0 release page verified as Latest on 2026-12-11; search-index result showing v3.7.9 was stale.",
+            "voipmonitor": "Capture troubleshooting calls out mirrored ingress/egress, VLAN/snaplen, sensor id, bond/physical interfaces, offload, drops and packet ordering as diagnostic prerequisites.",
+            "evidence_boundary": "These public cases and TODO items are design evidence, not representative frequency or market-share statistics."
           }
         },
         "merge_status": {
@@ -1927,10 +1934,12 @@
     "current_sync_pr": {
       "number": 60,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/60",
-      "status": "OPEN_PENDING_EXACT_HEAD_PROJECT_INTEGRITY",
+      "status": "OPEN_PENDING_FINAL_HEAD_PROJECT_INTEGRITY",
       "branch": "docs/architecture-handoff-main-sync-2026-12-11",
       "base_main": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
-      "purpose": "Complete post-merge state/README/docs index/control-tower/session-memo synchronization after PR #59 was merged before the final state updates."
+      "purpose": "Complete post-merge state/README/docs index/control-tower/session-memo synchronization after PR #59 was merged before the final state updates.",
+      "previous_head_project_integrity_run": 48713694672,
+      "previous_head_project_integrity_conclusion": "success"
     },
     "current_pr43": {
       "number": 43,
@@ -2329,7 +2338,7 @@
     "sync_branch": "docs/architecture-handoff-main-sync-2026-12-11",
     "current_work_package": "DISPATCH-IMS-D2.2",
     "current_work_package_status": "READY_P0",
-    "completed_work": "Reviewed current architecture, active SIP/SDP/RTP/RTCP/SCTP/Diameter modules, knowledge rule maturity, tests, and public tool/source evidence; added docs/45, updated research evidence, README, docs index, long-term control tower and this handoff.",
+    "completed_work": "Reviewed current architecture, active SIP/SDP/RTP/RTCP/SCTP/Diameter modules, knowledge rule maturity, tests, and public tool/source evidence; added docs/45, updated research evidence, README, docs index, long-term control tower and this handoff. Corrected the SIPp release record to the official v3.8.0 release page and added sensor-id/snaplen/buffer capture-integrity evidence to the research note.",
     "architecture_review_doc": "docs/45_有线调度通信运维架构复核与协议工作包执行基线.md",
     "research_note": "docs/research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md",
     "session_memo": "docs/conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md",
@@ -2337,9 +2346,10 @@
     "product_version_unchanged": true,
     "main_parser_ci_run": 48712082632,
     "main_project_integrity_run": 48712082535,
-    "current_docs_pr_checks": "PR #59 merged with Project Integrity success on its exact merged head. PR #60 exact-head Project Integrity is the remaining gate; verify its conclusion and merged main readback before declaring SYNCED.",
+    "current_docs_pr_checks": "PR #60 previous head 429ce16126e01ad88baadf17b724b0f2db69b571 Project Integrity run 48713694672 SUCCESS; research correction added afterward, so require a fresh exact-head Project Integrity run for the final state commit.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "Implement DISPATCH-IMS-D2.2 IPv4/IPv6 fragment facts only; no IP fragment reassembly, no incomplete upper-layer parsing, with deterministic TShark 5.0.0 oracle and capture-quality findings.",
-    "pr59_merge_commit": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64"
+    "pr59_merge_commit": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
+    "research_correction": "Official SIPp v3.8.0 release page marked Latest (published 2026-10-13); stale 3.7.9 search-index snippet corrected. VoIPmonitor troubleshooting expanded with sensor id, snaplen, interface drops and packet-buffer saturation checks."
   }
 }
