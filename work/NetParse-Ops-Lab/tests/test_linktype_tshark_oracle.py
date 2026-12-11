@@ -17,6 +17,7 @@ def test_linktype_oracle_parses_absolute_pdml_offsets_and_interface_id():
         <proto name="sll">
           <field name="sll.pkttype" show="Outgoing" value="0004" pos="0" size="2"/>
           <field name="sll.ifindex" show="42" value="0000002a" pos="4" size="4"/>
+          <field name="vlan.priority" show="5" value="a000" pos="14" size="1" bitmask="0xe000"/>
         </proto>
         <proto name="frame">
           <field name="frame.interface_id" show="1" value="00000001" pos="0" size="0"/>
@@ -29,6 +30,7 @@ def test_linktype_oracle_parses_absolute_pdml_offsets_and_interface_id():
     assert result[1]["fields"]["sll.pkttype"][0]["byte_offset"] == 0
     assert result[1]["fields"]["sll.pkttype"][0]["byte_length"] == 2
     assert result[1]["fields"]["sll.ifindex"][0]["byte_offset"] == 4
+    assert result[1]["fields"]["vlan.priority"][0]["bitmask"] == "0xe000"
 
 
 def test_linktype_oracle_normalizes_numeric_enum_boolean_and_ip_values():
@@ -44,7 +46,8 @@ def test_linktype_oracle_normalizes_numeric_enum_boolean_and_ip_values():
 def test_linktype_oracle_resolves_supported_vlan_and_cooked_capture_fields():
     available = {
         "eth.src", "vlan.id", "vlan.priority", "vlan.dei",
-        "ieee8021ad.id", "ieee8021ad.priority", "ieee8021ad.dei",
+        "ieee8021ad.id", "ieee8021ad.svid", "ieee8021ad.cvid",
+        "ieee8021ad.priority", "ieee8021ad.dei",
         "sll.pkttype", "sll.hatype", "sll.halen", "sll.ifindex",
         "sll.ltype", "sll.etype",
     }
