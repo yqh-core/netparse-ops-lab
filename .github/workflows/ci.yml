@@ -166,3 +166,7 @@ jobs:
         run: python tools/create_ims_d1b_corpus.py --output-dir "$env:RUNNER_TEMP\ims-d1b-corpus"
       - name: Compare complete D1-B corpus with the fixed TShark 5.0.0 dissector
         run: python tools/ims_tshark_oracle.py "$env:RUNNER_TEMP\ims-d1b-corpus\all-scenarios.pcap" --tshark "$env:TSHARK_PATH" --expected-version 5.0.0 --strict --output "$env:RUNNER_TEMP\ims-d1b-tshark-5.0.0-summary.json"
+      - name: Generate deterministic LinkType and PCAPNG regression corpus
+        run: python tools/create_linktype_oracle_corpus.py --output-dir "$env:RUNNER_TEMP\linktype-oracle-corpus"
+      - name: Compare LinkType fields and byte offsets with TShark 5.0.0
+        run: python tools/linktype_tshark_oracle.py "$env:RUNNER_TEMP\linktype-oracle-corpus" --tshark "$env:TSHARK_PATH" --expected-version 5.0.0 --strict --output "$env:RUNNER_TEMP\linktype-tshark-5.0.0-summary.json"
