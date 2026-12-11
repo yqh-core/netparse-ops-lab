@@ -705,7 +705,12 @@ def test_batch_timeline_keeps_each_capture_track_identity_separate():
         assert len(captures)==2
         tracks=[item['capture_observation']['observation_timeline']['tracks'] for item in captures]
         assert all(items for items in tracks)
-        assert tracks[0][0]['capture_id'] != tracks[1][0]['capture_id']
+        # Identical bytes retain the same content identity, while the timeline
+        # track ID includes the upload instance index so both observations stay separate.
+        assert tracks[0][0]['capture_id'] == tracks[1][0]['capture_id']
+        assert tracks[0][0]['observation_index'] == 0
+        assert tracks[1][0]['observation_index'] == 1
+        assert tracks[0][0]['track_id'] != tracks[1][0]['track_id']
         assert tracks[0][0]['capture_point']=='Client TAP'
         assert tracks[1][0]['capture_point']=='SBC mirror'
         assert all(item['cross_capture_comparison']=='not_performed' for item in [
