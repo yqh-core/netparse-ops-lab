@@ -51,6 +51,7 @@ class CaptureObservationBuilder:
         self._interface_truncated: Counter[tuple[int, int | None]] = Counter()
         self._interface_timestamp_missing: Counter[tuple[int, int | None]] = Counter()
         self._interface_direction_counts: dict[tuple[int, int | None], Counter[str]] = {}
+        self._interface_direction_metadata_observations: Counter[tuple[int, int | None]] = Counter()
         self._interface_first_timestamp: dict[tuple[int, int | None], float] = {}
         self._interface_last_timestamp: dict[tuple[int, int | None], float] = {}
         self._interface_timestamp_min: dict[tuple[int, int | None], float] = {}
@@ -139,6 +140,7 @@ class CaptureObservationBuilder:
         if isinstance(packet_flags, dict):
             # Flags can be present while direction bits explicitly say unknown.
             self.direction_metadata_observations += 1
+            self._interface_direction_metadata_observations[key] += 1
         direction = getattr(packet, "packet_direction", None)
         if direction not in {"inbound", "outbound"}:
             direction = "unknown"
@@ -183,6 +185,7 @@ class CaptureObservationBuilder:
             directions = self._interface_direction_counts.get(key, Counter())
             packet_count = self._interface_packet_count.get(key, 0)
             known_direction_count = directions.get("inbound", 0) + directions.get("outbound", 0)
+            direction_metadata_observations = self._interface_direction_metadata_observations.get(key, 0)
             row = dict(metadata)
             row.update({
                 "packet_count": packet_count,
@@ -203,7 +206,7 @@ class CaptureObservationBuilder:
                 },
                 "direction_metadata_coverage": (
                     "complete" if packet_count and known_direction_count == packet_count
-                    else "partial" if known_direction_count
+                    else "partial" if direction_metadata_observations or known_direction_count
                     else "not_encoded_or_unavailable"
                 ),
             })
@@ -212,7 +215,7 @@ class CaptureObservationBuilder:
         known_direction_count = self.direction_counts["inbound"] + self.direction_counts["outbound"]
         direction_coverage = (
             "complete" if self.packet_count and known_direction_count == self.packet_count
-            else "partial" if known_direction_count
+            else "partial" if self.direction_metadata_observations or known_direction_count
             else "not_encoded_or_unavailable"
         )
         interface_drop_snapshots = []
@@ -275,7 +278,7 @@ class CaptureObservationBuilder:
                 "capture_point": "provided" if capture_point_provided else "not_provided",
                 "capture_role": "provided" if capture_role_provided else "not_provided",
                 "interface_metadata": "observed" if any(x.get("metadata_status") == "observed" for x in interface_rows) else "partially_available_or_not_recorded",
-                "snaplen": "observed" if any(x.get("snaplen") not in (None, 0) for x in interface_rows) else "not_recorded",
+                "snaplen": "observed" if any("snaplen" in x and x.get("snaplen") is not None for x in interface_rows) else "not_recorded",
                 "capture_filter": "observed" if any(x.get("capture_filter", {}).get("present") for x in interface_rows) else "not_recorded",
                 "interface_drop_counters": "observed" if any(
                     "interface_dropped" in snapshot.get("counters", {})
