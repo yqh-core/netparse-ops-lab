@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线是有线调度通信运维全链路诊断**，不再把产品限定为单协议或单一 TCP 工具。D2.3 CaptureObservation 第一切片已在 main 合并；当前唯一代码工作包为 D2.3.1（clean-base PR 验收中），目标是保证缺失时间戳不会污染 TCP/SIP/SDP/RTP/RTCP 时序，并按 PCAPNG Section/interface 隔离不同观察范围。最新代码变更来自 `b2c5289acc1e72099ba79ae2c77efc76ae41df6a`：Python 3.10–3.13、Wireshark/TShark 5.0.0 oracle、Project Integrity 已通过；TCP same-run A/B 与 adversarial/high-cardinality 必须在 clean-base exact HEAD 重新验收。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线是有线调度通信运维全链路诊断**，不再把产品限定为单协议或单一 TCP 工具。D2.3 CaptureObservation 第一切片已在 main 合并；当前唯一代码工作包为 D2.3.1（clean-base Draft PR #72 验收中），目标是保证缺失时间戳不会污染 TCP/SIP/SDP/RTP/RTCP 时序，并按 PCAPNG Section/interface 隔离不同观察范围。最新代码变更来自 `b2c5289acc1e72099ba79ae2c77efc76ae41df6a`：Python 3.10–3.13、Wireshark/TShark 5.0.0 oracle、Project Integrity 已通过；TCP same-run A/B 与 adversarial/high-cardinality 必须在 clean-base exact HEAD 重新验收。
 
 全局产品架构、SIP/SDP/RTP/RTCP 与承载层流程、知识库模型、开源工具对标和阶段执行顺序，以 [docs/48](48_有线调度通信运维全局架构与协议执行计划.md) 为统一补充基线；机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准。既有架构/阶段决策见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)、[docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)、[docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C 生产 decoder 仍 NOT_SELECTED；active 知识规则不得标记为现场/生产确认。
 
@@ -27,7 +27,7 @@
 - D2.2 IPv4/IPv6 fragment facts 已合并；不把 fragment facts 误称为 IP fragment reassembly。
 - D2.3 CaptureObservation 第一切片已合并（PR #66 / merge `b1808f68ad7f635d7cfde761277d7ba5ec4bbd69`）。
 - 原 PR #71 与 main 基线发生文档/状态冲突（GitHub mergeable_state=dirty），不强推、不直接合并；D2.3.1 已从最新 main 重建 clean-base 分支，原 PR 仅作为移植源，待 clean-base PR 全门禁验收后关闭。
-- clean-base 分支：`feat/dispatch-ims-d2.3.1-clean-main-2026-12-11`，基于 main `2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5`。
+- clean-base 分支：`feat/dispatch-ims-d2.3.1-clean-main-2026-12-11`，PR [#72](https://github.com/yqh-core/netparse-ops-lab/pull/72)，基于 main `2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5`；PR #71 已确认 dirty，仅作为旧分支来源。
 - 来源代码 HEAD `b2c5289acc1e72099ba79ae2c77efc76ae41df6a` 的 Python 3.10–3.13、TShark 5.0.0 oracle 和 Project Integrity 已通过；这些结果来源于原分支同一代码提交，clean-base 必须重新执行 exact-head 验收。
 - clean-base exact-head 必须重新通过 Python 3.10–3.13、TShark 5.0.0、Project Integrity、TCP 10/100 MiB、same-run A/B、adversarial/high-cardinality；required skipped 不算通过。
 - 原 HEAD `de4a75a` 的 A/B 报告膨胀与 RSS 回归已定位为默认字段重复序列化；稀疏序列化修复已移植，最终是否有效以 clean-base same-run A/B 为准。

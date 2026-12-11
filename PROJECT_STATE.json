@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.2 COMPLETE and merged; proceed to D2.3 CaptureObservation and capture-quality/coverage",
     "current_work_package": "DISPATCH-IMS-D2.3.1",
-    "current_work_package_status": "IMPLEMENTED_ON_CLEAN_BASE_BRANCH — exact-head validation pending.",
-    "next_action": "Open a clean-base PR from latest main; run exact-head Python 3.10–3.13, TShark 5.0.0, Project Integrity, TCP 10/100 MiB, same-run base-vs-PR A/B and adversarial/high-cardinality gates. Fix measured failures without weakening gates. Only merge after every required check passes; close original dirty PR #71 after clean-base PR is accepted. Next package is D2.3.2 Capture Quality first-screen.",
+    "current_work_package_status": "CLEAN_BASE PR #72 OPEN — exact-head Parser CI and Project Integrity in progress; source-head A/B failed on 258 unexplained report bytes and 0.1554% RSS regression.",
+    "next_action": "Inspect PR #72 current exact-head Parser CI/Project Integrity and benchmark. Confirm same-run A/B report size accounting (the source run had +258 unexplained bytes), RSS improvement (source run +1,304,576 B), core parity and elapsed <=15%, then adversarial and high-cardinality steps. Fix any measured failures without weakening gates. Only after all exact-head checks succeed, merge PR #72 and verify main post-merge Parser CI/Integrity; then close old dirty PR #71 as superseded. Next package: D2.3.2 Capture Quality first-screen.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -1863,6 +1863,30 @@
       },
       "conclusion": "This tiny model-generated TCP/DNS fixture is not field evidence and cannot validate SIP/SDP/RTP/RTCP/SCTP/Diameter semantics. Do not run or report it as D1-A field parity.",
       "next_action": "Run D1-A only in an authorized controlled environment when an authorized sanitized wired-dispatch IMS capture covering the intended call lifecycle is available. Do not commit raw PCAP or secrets."
+    },
+    "clean_base_pr": {
+      "number": 72,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
+      "branch": "feat/dispatch-ims-d2.3.1-clean-main-2026-12-11",
+      "head": "5952f34dbec682060713af9b045a3dff6d7557a6",
+      "base_main": "2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5",
+      "status": "OPEN_DRAFT_MERGEABLE",
+      "parser_ci_run": 48764778513,
+      "parser_ci_status": "IN_PROGRESS",
+      "project_integrity_run": 48764778835,
+      "project_integrity_status": "IN_PROGRESS",
+      "push_parser_ci_run": 48764753946,
+      "push_parser_ci_status": "IN_PROGRESS",
+      "push_project_integrity_run": 48764754104,
+      "push_project_integrity_status": "SUCCESS"
+    },
+    "superseded_source_pr": {
+      "number": 71,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/71",
+      "head": "b2c5289acc1e72099ba79ae2c77efc76ae41df6a",
+      "status": "OPEN_DRAFT_DIRTY_SOURCE_ONLY",
+      "mergeable_state": "dirty",
+      "action": "Close as superseded only after PR #72 exact-head acceptance is complete."
     }
   },
   "project_controls": {
@@ -2382,14 +2406,16 @@
     "current_work_package": "DISPATCH-IMS-D2.3.1",
     "main_head": "2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5",
     "branch": "feat/dispatch-ims-d2.3.1-clean-main-2026-12-11",
-    "source_branch": "feat/dispatch-ims-d2.3.1-timestamp-validity-2026-12-11",
+    "pr": 72,
+    "clean_base_head": "5952f34dbec682060713af9b045a3dff6d7557a6",
     "source_pr": 71,
-    "source_code_head": "b2c5289acc1e72099ba79ae2c77efc76ae41df6a",
-    "completed_work": "Prepared clean-base D2.3.1 port from latest main, preserving updated main docs/state; architecture plan, protocol flow/KB structure, timestamp validity, capture scope isolation and sparse serialization regression are included.",
-    "validation_status": "Source code head 06e245a passed Python 3.10–3.13, TShark 5.0.0 oracle and Project Integrity. TCP benchmark A/B and adversarial/high-cardinality incomplete at last check. Clean-base exact-head gates must rerun.",
+    "source_branch": "feat/dispatch-ims-d2.3.1-timestamp-validity-2026-12-11",
+    "source_code_head": "06e245a582e75c1974f23223ddcc653e6e6cdc61",
+    "completed_work": "Clean-base PR #72 opened from latest main; D2.3.1 timestamp validity, observation scope isolation, sparse serialization, tests and global architecture plan ported. Project state/index/control tower/roadmap/memo updated.",
+    "validation_status": "PR #72 Parser CI run 48764778513 and Project Integrity run 48764778835 in progress; push Project Integrity 48764754104 success. Source-head Python/TShark/Integrity passed but A/B failed: +258 unexplained report bytes, RSS +1,304,576 B (+0.1554%), elapsed +0.54%; clean-base exact-head gates pending.",
     "latest_session_memo": "docs/conversations/2026-12-11_D2.3.1_clean-main移植与架构计划交接.md",
-    "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进.",
-    "next_action": "Open a clean-base PR from latest main; run exact-head Python 3.10–3.13, TShark 5.0.0, Project Integrity, TCP 10/100 MiB, same-run base-vs-PR A/B and adversarial/high-cardinality gates. Fix measured failures without weakening gates. Only merge after every required check passes; close original dirty PR #71 after clean-base PR is accepted. Next package is D2.3.2 Capture Quality first-screen."
+    "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
+    "next_action": "Inspect PR #72 current exact-head Parser CI/Project Integrity and benchmark. Confirm same-run A/B report size accounting (the source run had +258 unexplained bytes), RSS improvement (source run +1,304,576 B), core parity and elapsed <=15%, then adversarial and high-cardinality steps. Fix any measured failures without weakening gates. Only after all exact-head checks succeed, merge PR #72 and verify main post-merge Parser CI/Integrity; then close old dirty PR #71 as superseded. Next package: D2.3.2 Capture Quality first-screen."
   },
   "current_execution": {
     "updated_at": "2026-12-11",
@@ -2409,7 +2435,7 @@
     },
     "current_code_work_package": "DISPATCH-IMS-D2.3.1 timestamp validity propagation, observation-scope isolation and compact serialization",
     "d2_3_1": {
-      "status": "IMPLEMENTED_ON_CLEAN_BASE_BRANCH_VALIDATION_PENDING",
+      "status": "CLEAN_BASE_PR_OPEN_VALIDATION_IN_PROGRESS",
       "source_pr": "https://github.com/yqh-core/netparse-ops-lab/pull/71",
       "source_branch": "feat/dispatch-ims-d2.3.1-timestamp-validity-2026-12-11",
       "clean_base_branch": "feat/dispatch-ims-d2.3.1-clean-main-2026-12-11",
@@ -2424,7 +2450,14 @@
         "source_head_project_integrity_run": 48763561083,
         "source_head_tcp_benchmark_job": 149909867952,
         "source_head_benchmark_status": "IN_PROGRESS at last source-head inspection; 10 MiB, inline/on-demand, 100 MiB on-demand and paging/export passed; same-run A/B and adversarial/high-cardinality pending.",
-        "clean_base_exact_head": "PENDING — all code and required checks must rerun on new clean-base PR."
+        "clean_base_exact_head": "PENDING — all code and required checks must rerun on new clean-base PR.",
+        "clean_base_parser_ci_run": 48764778513,
+        "clean_base_parser_ci_status": "IN_PROGRESS",
+        "clean_base_project_integrity_run": 48764778835,
+        "clean_base_project_integrity_status": "IN_PROGRESS",
+        "clean_base_push_parser_ci_run": 48764753946,
+        "clean_base_push_project_integrity_run": 48764754104,
+        "clean_base_push_project_integrity_status": "SUCCESS"
       },
       "previous_failed_ab": {
         "code_head": "de4a75ad76740c96dccec9db0cf90b4dc37d214c",
@@ -2465,9 +2498,11 @@
           "IP fragment grouping includes Section/interface and does not time-window correlate when timestamps are missing.",
           "Same tuple/fragment ID across scopes does not merge."
         ]
-      }
+      },
+      "clean_base_pr": 72,
+      "clean_base_head": "5952f34dbec682060713af9b045a3dff6d7557a6"
     },
-    "next_action": "Open a clean-base PR from latest main; run exact-head Python 3.10–3.13, TShark 5.0.0, Project Integrity, TCP 10/100 MiB, same-run base-vs-PR A/B and adversarial/high-cardinality gates. Fix measured failures without weakening gates. Only merge after every required check passes; close original dirty PR #71 after clean-base PR is accepted. Next package is D2.3.2 Capture Quality first-screen.",
+    "next_action": "Inspect PR #72 current exact-head Parser CI/Project Integrity and benchmark. Confirm same-run A/B report size accounting (the source run had +258 unexplained bytes), RSS improvement (source run +1,304,576 B), core parity and elapsed <=15%, then adversarial and high-cardinality steps. Fix any measured failures without weakening gates. Only after all exact-head checks succeed, merge PR #72 and verify main post-merge Parser CI/Integrity; then close old dirty PR #71 as superseded. Next package: D2.3.2 Capture Quality first-screen.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2511,6 +2546,52 @@
       "field_confirmed": 0,
       "production_verified": 0,
       "active_validation": "synthetic_regression_only"
+    },
+    "clean_base_pr": {
+      "number": 72,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
+      "branch": "feat/dispatch-ims-d2.3.1-clean-main-2026-12-11",
+      "head": "5952f34dbec682060713af9b045a3dff6d7557a6",
+      "base_main": "2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5",
+      "status": "OPEN_DRAFT_MERGEABLE",
+      "parser_ci_run": 48764778513,
+      "parser_ci_status": "IN_PROGRESS",
+      "project_integrity_run": 48764778835,
+      "project_integrity_status": "IN_PROGRESS",
+      "push_parser_ci_run": 48764753946,
+      "push_parser_ci_status": "IN_PROGRESS",
+      "push_project_integrity_run": 48764754104,
+      "push_project_integrity_status": "SUCCESS"
+    },
+    "superseded_source_pr": {
+      "number": 71,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/71",
+      "head": "b2c5289acc1e72099ba79ae2c77efc76ae41df6a",
+      "status": "OPEN_DRAFT_DIRTY_SOURCE_ONLY",
+      "mergeable_state": "dirty",
+      "action": "Close as superseded only after PR #72 exact-head acceptance is complete."
+    },
+    "previous_failed_ab_latest": {
+      "source_head": "06e245a582e75c1974f23223ddcc653e6e6cdc61",
+      "input_sha256": "f6935daff3167caf3d41614a6e19ced7b188d8ba0f1913802b572fbcec50e9c0",
+      "baseline_report_bytes": 98013406,
+      "source_report_bytes": 98046258,
+      "report_bytes_delta": 32852,
+      "session_json_bytes_delta": 32594,
+      "unexplained_report_bytes_delta": 258,
+      "baseline_peak_rss_bytes": 839235584,
+      "source_peak_rss_bytes": 840540160,
+      "peak_rss_delta_bytes": 1304576,
+      "peak_rss_delta_ratio": 0.001554,
+      "baseline_elapsed_seconds": 21.726762,
+      "source_elapsed_seconds": 21.844169,
+      "elapsed_increase_ratio": 0.005404,
+      "core_report_component_parity": true,
+      "capture_lifecycle_metadata_deterministic": true,
+      "report_metadata_size_is_accounted_for": false,
+      "rss_improved": false,
+      "elapsed_regression_within_15_percent": true,
+      "status": "FAILED — all required A/B gates not satisfied; new clean-base PR must rerun after code port."
     }
   }
 }
