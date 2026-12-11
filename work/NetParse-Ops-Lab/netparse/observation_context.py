@@ -200,3 +200,96 @@ class CorrelationEdge:
             "confidence": self.confidence,
             "limitations": list(self.limitations),
         }
+
+
+def capture_context_from_metadata(
+    capture_id: str,
+    metadata: dict[str, Any] | None,
+    capture_point: str,
+    capture_role: str,
+) -> CaptureContext | None:
+    """Build a capture context from explicitly supplied, bounded metadata.
+
+    The capture identity is always derived from the bytes actually analyzed.
+    Client metadata can describe provenance and scope, but cannot override the
+    content hash or silently declare a synchronized clock.
+    """
+    if metadata is None:
+        return None
+    if not isinstance(metadata, dict):
+        raise ValueError("capture_context must be a JSON object")
+    if not metadata:
+        return None
+
+    allowed_fields = {
+        "observation_id", "sensor_id", "sensor_role", "role_source",
+        "interface_scopes", "clock",
+    }
+    unknown_fields = sorted(set(metadata) - allowed_fields)
+    if unknown_fields:
+        raise ValueError(f"unsupported capture_context fields: {', '.join(unknown_fields)}")
+
+    def optional_text(name: str) -> str | None:
+        value = metadata.get(name)
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"capture_context.{name} must be a non-empty string")
+        return value.strip()
+
+    scopes = metadata.get("interface_scopes", ())
+    if not isinstance(scopes, (list, tuple)):
+        raise ValueError("capture_context.interface_scopes must be an array of strings")
+    if any(not isinstance(scope, str) or not scope.strip() for scope in scopes):
+        raise ValueError("capture_context.interface_scopes must contain non-empty strings")
+
+    clock_data = metadata.get("clock")
+    if clock_data is None:
+        clock = ClockEvidence()
+    else:
+        if not isinstance(clock_data, dict):
+            raise ValueError("capture_context.clock must be a JSON object")
+        clock_fields = {
+            "clock_id", "source", "reference_clock_id", "timezone", "time_scale",
+            "reference_time_scale", "timestamp_resolution_seconds", "offset_seconds",
+            "uncertainty_seconds", "sync_method", "evidence_refs", "valid_from",
+            "valid_until", "validity",
+        }
+        unknown_clock_fields = sorted(set(clock_data) - clock_fields)
+        if unknown_clock_fields:
+            raise ValueError(
+                "unsupported capture_context.clock fields: "
+                + ", ".join(unknown_clock_fields)
+            )
+        clock_values = dict(clock_data)
+        evidence_refs = clock_values.get("evidence_refs", ())
+        if not isinstance(evidence_refs, (list, tuple)) or any(
+            not isinstance(ref, str) or not ref.strip() for ref in evidence_refs
+        ):
+            raise ValueError("capture_context.clock.evidence_refs must contain non-empty strings")
+        clock_values["evidence_refs"] = tuple(evidence_refs)
+        try:
+            clock = ClockEvidence(**clock_values)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"invalid capture_context.clock: {exc}") from exc
+
+    role_source = metadata.get("role_source")
+    if role_source is None:
+        role_source = (
+            "user_input"
+            if metadata.get("sensor_role") or capture_role not in {"", "unknown"}
+            else "unknown"
+        )
+    sensor_role = optional_text("sensor_role") or (capture_role or "unknown")
+    point = capture_point if capture_point not in {"", "Unspecified observation point"} else None
+
+    return CaptureContext(
+        capture_id=capture_id,
+        observation_id=optional_text("observation_id"),
+        sensor_id=optional_text("sensor_id"),
+        sensor_role=sensor_role,
+        capture_point=point,
+        role_source=role_source,
+        interface_scopes=tuple(scope.strip() for scope in scopes),
+        clock=clock,
+    )
