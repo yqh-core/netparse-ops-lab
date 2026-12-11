@@ -10,6 +10,8 @@ SUPPORTED_LINK_TYPES = {1, 12, 101, 113, 228, 229, 276}
 class CaptureObservationBuilder:
     """Collect capture provenance/coverage while the packet reader streams once.
 
+    D2.3 keeps this manifest capture-scoped; it does not infer cross-sensor loss.
+
     This records what the file actually contains. Missing metadata remains
     unavailable; the builder never infers network loss or an unseen direction.
     """
