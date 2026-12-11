@@ -107,7 +107,9 @@ def _packet_summary_dict(packet) -> dict:
     transport_summary = pick(packet.transport, transport_keys)
     tcp_summary = retain_in_place(packet.tcp, tcp_keys) if is_fact else pick(packet.tcp, tcp_keys)
     summary = {
-        "index": packet.index, "timestamp": packet.timestamp,
+        "index": packet.index,
+        "timestamp": packet.timestamp if bool(getattr(packet, "timestamp_available", True)) else None,
+        "timestamp_available": bool(getattr(packet, "timestamp_available", True)),
         "captured_len": packet.captured_len, "original_len": packet.original_len,
         "link_type": packet.link_type, "interface_id": packet.interface_id,
         "data_offset": packet.data_offset,
@@ -186,6 +188,23 @@ def analyze_capture(
     if hashing_reader is not None:
         capture_sha256 = hashing_reader.hexdigest()
     capture_observation = observation_builder.build(capture_sha256)
+    missing_timestamp_frames = [
+        int(packet.index) for packet in parsed
+        if not bool(getattr(packet, "timestamp_available", True))
+    ]
+    timestamps_complete = not missing_timestamp_frames
+    timing_evidence = {
+        "timestamp_completeness": "complete" if timestamps_complete else "partial",
+        "chronology_source": "capture_timestamp" if timestamps_complete else "capture_frame_order_fallback",
+        "timing_metrics_status": "available" if timestamps_complete else "unavailable_or_partial",
+        "missing_timestamp_count": len(missing_timestamp_frames),
+        "missing_timestamp_frames": missing_timestamp_frames[:256],
+        "caveat": (
+            "Capture timestamps are available for all decoded frames."
+            if timestamps_complete else
+            "One or more capture records have no timestamp. Protocol facts remain available; cross-packet ordering falls back to capture-file frame order and wall-clock timing conclusions must be treated as unavailable unless their own evidence frames are all timestamped."
+        ),
+    }
     sessions=analyze_sessions(
         parsed, stream_mode=tcp_mode,
         batch_resource_ledger=batch_resource_ledger,
@@ -236,6 +255,7 @@ def analyze_capture(
         "capture_sha256":capture_sha256,"parser_engine":"stdlib-reference-decoder","parser_version":__version__,
         "field_schema_version":TCP_FIELD_SCHEMA_VERSION,
         "capture_observation":capture_observation,
+        "timing_evidence": timing_evidence,
         "packet_count":packet_count,"session_count":len(sessions),
         "protocol_counts":dict(sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))),
         "diagnostic_counts":dict(sorted(diagnostic_counts.items(),key=lambda kv:(-kv[1],kv[0]))),
