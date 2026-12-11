@@ -1,5 +1,5 @@
 from __future__ import annotations
-import ipaddress, struct
+import ipaddress, struct, hashlib
 from .models import ParsedPacket, CapturePacket
 from .protocols.common import add_field, diag, checksum16, hx
 from .protocols.tcp import decode_tcp
@@ -285,9 +285,27 @@ def _decode_ipv4(data: bytes, off: int, out: ParsedPacket):
     ip_end=min(len(data),off+totlen)
     l4start=off+hlen
     payload=data[l4start:ip_end] if l4start<=ip_end else b""
-    complete=(off+totlen<=len(data) and not mf and fragoff==0)
-    out.ip={"version":4,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,"header_length":hlen,"total_length":totlen,"ttl":ttl,"protocol":proto,"df":df,"mf":mf,"fragment_offset":fragoff*8,"complete":complete}
-    _dispatch_l4(proto,payload,l4start,out,complete,fragoff)
+    fragmented=bool(mf or fragoff)
+    fragment=None
+    if fragmented:
+        fragment={
+            "family":4,"identification":ident,"offset_bytes":fragoff*8,
+            "more_fragments":mf,"dont_fragment":df,"protocol":proto,
+            "declared_payload_length":max(0,totlen-hlen),
+            "captured_payload_length":len(payload),
+            "payload_sha256":hashlib.sha256(payload).hexdigest(),
+            "truncated":off+totlen>len(data),"atomic":False,"fragmented":True,
+        }
+    complete=(off+totlen<=len(data) and not fragmented)
+    out.ip={
+        "version":4,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,
+        "header_length":hlen,"total_length":totlen,"ttl":ttl,"protocol":proto,
+        "identification":ident,"df":df,"mf":mf,"fragment_offset":fragoff*8,
+        "fragmented":fragmented,"complete":complete,
+    }
+    if fragment is not None:
+        out.ip["fragment"]=fragment
+    _dispatch_l4(proto,payload,l4start,out,complete,fragoff*8,fragmented=fragmented)
 
 
 def _parse_ipv4_options(options: bytes, abs_off: int, out: ParsedPacket):
@@ -327,15 +345,39 @@ def _decode_ipv6(data: bytes, off: int, out: ParsedPacket):
     if plen==0:
         diag(out.diagnostics,"info","IPV6_JUMBOGRAM_UNSUPPORTED","IPv6 payload length is zero","Could be an IPv6 jumbogram; Jumbo Payload option parsing is not implemented in this prototype.")
     ip_end=min(len(data),off+40+plen) if plen else len(data)
-    pos=off+40; nh=next_header; frag_offset=0; fragmented=False
+    pos=off+40; nh=next_header; frag_offset=0; fragmented=False; fragment=None
     ext_names={0:"Hop-by-Hop Options",43:"Routing",60:"Destination Options",135:"Mobility",139:"HIP",140:"Shim6"}
     while nh in ext_names or nh in (44,51):
         if nh==44:
             if len(data)<pos+8: diag(out.diagnostics,"error","IPV6_FRAGMENT_HEADER_TRUNCATED","IPv6 Fragment header truncated","Fragment header needs 8 bytes."); return
-            next_nh=data[pos]; offbits=struct.unpack("!H",data[pos+2:pos+4])[0]; frag_offset=((offbits>>3)&0x1fff)*8; fragmented=True
+            next_nh=data[pos]
+            reserved_octet=data[pos+1]
+            offbits=struct.unpack("!H",data[pos+2:pos+4])[0]
+            offset_units=(offbits>>3)&0x1fff
+            frag_offset=offset_units*8
+            more_fragments=bool(offbits&1)
+            identification=struct.unpack("!I",data[pos+4:pos+8])[0]
+            atomic=(frag_offset==0 and not more_fragments)
+            fragmented=not atomic
+            fragment_start=pos+8
+            fragment_end=min(len(data),ip_end)
+            fragment_payload=data[fragment_start:fragment_end] if fragment_start<=fragment_end else b""
+            fragment={
+                "family":6,"identification":identification,"offset_bytes":frag_offset,
+                "more_fragments":more_fragments,"dont_fragment":None,"protocol":next_nh,
+                "declared_payload_length":max(0,off+40+plen-fragment_start),
+                "captured_payload_length":len(fragment_payload),
+                "payload_sha256":hashlib.sha256(fragment_payload).hexdigest(),
+                "truncated":off+40+plen>len(data),"atomic":atomic,"fragmented":fragmented,
+                "reserved_octet":reserved_octet,"reserved_bits":(offbits>>1)&0x3,
+            }
             out.protocol_stack.append("IPv6 Fragment")
+            add_field(out.fields,"Fragment Next Header","IPv6 Fragment",0,pos,8,data[pos:pos+1],next_nh,spec="RFC 8200")
+            add_field(out.fields,"Fragment Reserved Octet","IPv6 Fragment",0,pos+1,8,data[pos+1:pos+2],reserved_octet,spec="RFC 8200")
             add_field(out.fields,"Fragment Offset","IPv6 Fragment",0,pos+2,13,data[pos+2:pos+4],frag_offset,unit="bytes",spec="RFC 8200",bit_in_byte=3)
-            add_field(out.fields,"More Fragments","IPv6 Fragment",0,pos+3,1,data[pos+3:pos+4],bool(offbits&1),spec="RFC 8200",bit_in_byte=7)
+            add_field(out.fields,"Fragment Reserved Bits","IPv6 Fragment",0,pos+2,2,data[pos+2:pos+4],(offbits>>1)&0x3,spec="RFC 8200",bit_in_byte=1)
+            add_field(out.fields,"More Fragments","IPv6 Fragment",0,pos+3,1,data[pos+3:pos+4],more_fragments,spec="RFC 8200",bit_in_byte=7)
+            add_field(out.fields,"Fragment Identification","IPv6 Fragment",0,pos+4,32,data[pos+4:pos+8],identification,spec="RFC 8200")
             nh=next_nh; pos+=8
             if frag_offset: break
             continue
@@ -352,11 +394,17 @@ def _decode_ipv6(data: bytes, off: int, out: ParsedPacket):
     if pos>ip_end: pos=ip_end
     payload=data[pos:ip_end]
     complete=(off+40+plen<=len(data) and not fragmented and plen>0)
-    out.ip={"version":6,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,"header_length":pos-off,"total_length":40+plen,"ttl":hop,"protocol":nh,"complete":complete,"fragmented":fragmented,"fragment_offset":frag_offset}
-    _dispatch_l4(nh,payload,pos,out,complete,frag_offset)
+    out.ip={
+        "version":6,"src":srcs,"dst":dsts,"src_packed":src,"dst_packed":dst,
+        "header_length":pos-off,"total_length":40+plen,"ttl":hop,"protocol":nh,
+        "complete":complete,"fragmented":fragmented,"fragment_offset":frag_offset,
+    }
+    if fragment is not None:
+        out.ip["fragment"]=fragment
+    _dispatch_l4(nh,payload,pos,out,complete,frag_offset,fragmented=fragmented)
 
 
-def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, complete: bool, fragment_offset: int):
+def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, complete: bool, fragment_offset: int, fragmented: bool = False):
     name=IP_PROTOCOLS.get(proto,f"IP Protocol {proto}")
     if fragment_offset > 0:
         out.protocol_stack.append(f"{name} Fragment Payload")
@@ -370,6 +418,10 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
         if meta is None:
             out.protocol_stack[-1]=tcp_label
         out.tcp=meta; out.transport=meta
+        if fragmented and meta:
+            meta["ip_fragmented"]=True
+            meta["payload_complete"]=False
+            out.transport=meta
         if meta:
             out.summary=f"{out.ip['src']}:{meta['src_port']} → {out.ip['dst']}:{meta['dst_port']} [ {' '.join(meta['flags']) or 'no flags'} ] {meta['payload_length']} bytes"
             out.payload_hex=meta["payload_hex"]
@@ -390,10 +442,21 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
             add_field(out.fields,n,"UDP",0,abs_off+o,b,r,v,unit=u,description=d,spec="RFC 768")
         udp_payload=payload[8:min(len(payload),ln)] if ln>=8 else b""
         if ln<8: diag(out.diagnostics,"error","UDP_LENGTH_LT8","Invalid UDP length",f"UDP Length is {ln}; minimum is 8.")
-        if ln>len(payload): diag(out.diagnostics,"warning","UDP_TRUNCATED","UDP datagram truncated",f"UDP Length is {ln}, captured transport payload is {len(payload)}.")
+        if ln>len(payload) and not fragmented: diag(out.diagnostics,"warning","UDP_TRUNCATED","UDP datagram truncated",f"UDP Length is {ln}, captured transport payload is {len(payload)}.")
         out.transport={"src_port":src,"dst_port":dst,"length":ln,"checksum":cs,"payload_length":len(udp_payload)}
         out.summary=f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} UDP {len(udp_payload)} bytes"
         out.payload_hex=hx(udp_payload[:256])
+        if fragmented:
+            out.transport.update({"ip_fragmented":True,"payload_complete":False})
+            out.protocol_stack.append("IP Fragment – application payload pending")
+            out.summary=f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} UDP first fragment ({len(udp_payload)} captured payload bytes)"
+            diag(out.diagnostics,"info","IP_FRAGMENT_UPPER_LAYER_NOT_DECODED",
+                 "Incomplete IP fragment not passed to application decoder",
+                 "The UDP header is visible, but this IP fragment does not contain the complete original datagram. SIP/SDP/RTP/RTCP interpretation is intentionally withheld.",
+                 "Collect the full fragment set and compare the observation-point capture before making an application-layer diagnosis.",
+                 category="capture_quality",confidence="high",standard="RFC 791 / RFC 8200",
+                 evidence=[f"frame {out.index}"],caveats=["No IP fragment reassembly is performed."])
+            return
         sip_message = parse_sip_datagram(udp_payload)
         if sip_message is not None:
             out.application = {"protocol": "SIP", "message": sip_message}
@@ -499,6 +562,16 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
                 p=hint.get(dst) or hint.get(src)
                 out.protocol_stack.append(f"{p} (identified by port; payload decoder pending)")
     elif proto==132:
+        if fragmented:
+            out.protocol_stack.append("SCTP Fragment – association payload pending")
+            out.transport={"protocol":"SCTP","ip_fragmented":True,"payload_complete":False}
+            diag(out.diagnostics,"info","IP_FRAGMENT_UPPER_LAYER_NOT_DECODED",
+                 "Incomplete IP fragment not passed to SCTP decoder",
+                 "The SCTP common header and chunks may be split across IP fragments. Association and Diameter analysis is withheld until complete datagram visibility is available.",
+                 "Collect the complete fragment set and confirm the same capture interface and observation point.",
+                 category="capture_quality",confidence="high",standard="RFC 791 / RFC 8200",
+                 evidence=[f"frame {out.index}"],caveats=["No IP fragment reassembly is performed."])
+            return
         sctp = parse_sctp_packet(payload)
         if sctp is None:
             out.protocol_stack.append("SCTP")
