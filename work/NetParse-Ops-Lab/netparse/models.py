@@ -105,10 +105,9 @@ class ParsedPacket:
     def to_dict(self) -> dict[str, Any]:
         result = {
             "index": self.index, "timestamp": self.timestamp if self.timestamp_available else None,
-            "timestamp_available": self.timestamp_available,
             "captured_len": self.captured_len, "original_len": self.original_len,
             "link_type": self.link_type, "interface_id": self.interface_id,
-            "section_index": self.section_index, "data_offset": self.data_offset,
+            "data_offset": self.data_offset,
             "protocol_stack": self.protocol_stack,
             "summary": self.summary,
             "fields": [f.to_dict() for f in self.fields],
@@ -116,6 +115,14 @@ class ParsedPacket:
             "tcp": self.tcp, "ip": ({k: (v.hex() if isinstance(v, bytes) else v) for k, v in self.ip.items()} if self.ip else None), "transport": self.transport, "application": self.application,
             "payload_hex": self.payload_hex, "frame_hex": self.frame_hex, "frame_hex_truncated": self.frame_hex_truncated, "error": self.error,
         }
+        # Absence of timestamp_available means the timestamp is present;
+        # absence of section_index means the default Section 0. Emit only
+        # exceptional values so large packet arrays remain compact.
+        if not self.timestamp_available:
+            result["timestamp_available"] = False
+        if self.section_index != 0:
+            result["section_index"] = self.section_index
+
         # Link metadata is sparse (currently SLL/SLL2 only). Do not add a null
         # member to every Ethernet/TCP packet in large reports.
         if self.link_metadata:
