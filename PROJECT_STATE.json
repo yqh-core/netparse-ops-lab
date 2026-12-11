@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-11",
+  "last_updated": "2026-12-12",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -2453,12 +2453,13 @@
     "main_head": "3bfe910ca0e88ff19a42cbbc1f8daafc528f0f79",
     "branch": "feat/dispatch-d2.4-observation-clock-model-2026-12-12",
     "pr": 77,
-    "source_code_head": "386c87dab010c3a88628af33869bbd7b33459bb2",
-    "completed_work": "D2.4 design contract and first immutable CaptureContext/ClockEvidence/CorrelationEdge slice. Added clock source/time-scale/reference/offset/uncertainty/evidence/validity-window checks, finite numeric validation and safe opt-in normalization. Fixed multipoint TCP report so raw timestamps from separate captures remain evidence only and timestamp_spread_seconds stays null without a trusted clock model; emits NOT_COMPARABLE reason codes. Added regression tests.",
-    "validation_status": "Exact head 386c87d: Python 3.10–3.13 all SUCCESS, 406 passed/2 skipped each; TShark 5.0.0 oracle SUCCESS; Project Integrity 48826340238 SUCCESS. TCP benchmark run 48826340298: 10 MiB full-vs-diagnostics and inline-vs-on-demand SUCCESS; 100 MiB full on-demand still running, paging/export/A-B/adversarial/high-cardinality pending.",
+    "branch_head": "79d151c72a37ffe821e4b099dd061cb8a5bec95b",
+    "code_head": "386c87dab010c3a88628af33869bbd7b33459bb2",
+    "completed_work": "D2.4 docs/50 design and standards update; CaptureContext/ClockEvidence/CorrelationEdge contracts; finite and bounded clock validation; explicit UTC/PTP/TAI time-scale gate; cross-observation timestamp spread safety; 30-second shifted-clock regression; README/roadmap/state/handoff sync.",
+    "validation_status": "Latest code HEAD 386c87da: Python 3.10–3.13 pass (406 passed, 2 skipped each), TShark 5.0.0 PASS, Project Integrity run 48826340238 SUCCESS. Parser CI 48826340298: 10 MiB full/diagnostics and inline/on-demand pass; 100 MiB full on-demand in progress; paging/export/A-B/adversarial/high-cardinality pending.",
     "latest_session_memo": "docs/conversations/2026-12-12_D2.4_multi_observation_clock_model_handoff.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Wait for exact-head Parser CI 48826340298. Python 3.10–3.13 full suites (406 passed, 2 skipped each) and TShark 5.0.0 oracle have passed; Project Integrity 48826340238 passed. TCP 10 MiB full/diagnostics and inline/on-demand steps passed; 100 MiB on-demand analysis is running, followed by paging/export, same-run A/B, adversarial interval and high-cardinality checks. Do not merge until all performance gates pass. After green, integrate optional CaptureContext/ClockEvidence into capture_observation with legacy API compatibility tests; keep cross-capture timelines NOT_COMPARABLE until verified clock evidence is explicitly supplied."
+    "next_action": "Complete exact-head Parser CI 48826340298: 100 MiB full, server-side paging/export, same-run base-vs-PR A/B, adversarial interval, high-cardinality reverse/shuffled. Keep PR Draft until every required check passes. Then integrate optional CaptureContext/ClockEvidence metadata into CaptureObservation/API/report with legacy JSON/API compatibility golden tests; preserve independent timelines until verified clock evidence is supplied."
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -2476,7 +2477,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4 Multi-observation / Clock Evidence — first implementation slice",
+    "current_code_work_package": "DISPATCH-IMS-D2.4 Multi-observation / Clock Evidence — bounded ClockEvidence model and cross-observation time-comparability guard",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2494,7 +2495,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Wait for exact-head Parser CI 48826340298. Python 3.10–3.13 full suites (406 passed, 2 skipped each) and TShark 5.0.0 oracle have passed; Project Integrity 48826340238 passed. TCP 10 MiB full/diagnostics and inline/on-demand steps passed; 100 MiB on-demand analysis is running, followed by paging/export, same-run A/B, adversarial interval and high-cardinality checks. Do not merge until all performance gates pass. After green, integrate optional CaptureContext/ClockEvidence into capture_observation with legacy API compatibility tests; keep cross-capture timelines NOT_COMPARABLE until verified clock evidence is explicitly supplied.",
+    "next_action": "Complete exact-head Parser CI 48826340298: 100 MiB full, server-side paging/export, same-run base-vs-PR A/B, adversarial interval, high-cardinality reverse/shuffled. Keep PR Draft until every required check passes. Then integrate optional CaptureContext/ClockEvidence metadata into CaptureObservation/API/report with legacy JSON/API compatibility golden tests; preserve independent timelines until verified clock evidence is supplied.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2661,7 +2662,7 @@
       "quality_first_screen": "Per-capture summary, direction/timestamp/truncation/drop evidence, expert metadata and frame drilldown merged."
     },
     "d2_4": {
-      "status": "FIRST_MODEL_AND_CROSS_CAPTURE_CLOCK_SAFETY_SLICE_CI_IN_PROGRESS",
+      "status": "CLOCK_SAFETY_AND_MODEL_SLICE_COMMITTED_LATEST_EXACT_HEAD_CI_IN_PROGRESS",
       "branch": "feat/dispatch-d2.4-observation-clock-model-2026-12-12",
       "base_main": "3bfe910ca0e88ff19a42cbbc1f8daafc528f0f79",
       "goal": "Prevent false cross-capture/cross-sensor correlation and wall-clock conclusions; preserve independent observation timelines unless clock relationship is evidenced.",
@@ -2690,12 +2691,12 @@
         "positive/negative/unknown multi-capture fixtures",
         "no confirmed edge without evidence and valid clock basis"
       ],
-      "implementation_status": "CaptureContext, ClockEvidence, CorrelationEdge immutable/slotted contracts added; multi-capture raw timestamp spread suppressed and time_comparability explicitly NOT_COMPARABLE until trusted clock evidence is integrated. No CaptureObservation API/UI integration yet.",
+      "implementation_status": "CaptureContext / ClockEvidence / CorrelationEdge immutable/slotted models and tests are committed. Cross-observation raw timestamp spread suppressed without a model. Optional context API/UI integration is not yet implemented.",
       "head": "386c87dab010c3a88628af33869bbd7b33459bb2",
       "pr": 77,
       "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/77",
       "parser_ci_run": 48826340298,
-      "parser_ci_status": "IN_PROGRESS — Python 3.10/3.11/3.12/3.13 full suites SUCCESS (406 passed, 2 skipped each); TShark 5.0.0 oracle SUCCESS; TCP 10 MiB modes SUCCESS; 100 MiB full on-demand running.",
+      "parser_ci_status": "IN_PROGRESS — Python 3.10/3.11/3.12/3.13 PASS (406 passed / 2 skipped each); TShark 5.0.0 PASS; 10 MiB full/diagnostics and inline/on-demand PASS; 100 MiB full on-demand IN_PROGRESS; paging/export, same-run A/B, adversarial/high-cardinality pending.",
       "project_integrity_run": 48826340238,
       "project_integrity_status": "SUCCESS",
       "implemented": [
@@ -2706,7 +2707,53 @@
         "Candidate-by-default CorrelationEdge; confirmed requires both evidence refs, method, scope proof, clock basis and uncertainty"
       ],
       "tests": "17 observation-context test functions; complete parser matrix 406 passed, 2 skipped on all four Python versions.",
-      "intermediate_failures": "Commit 19a0be3 exposed existing cross-capture timestamp_spread_seconds=30s despite no clock model; fixed in d0c9df8. Commit 73e04823 initially failed a clock time-scale fixture; corrected in 386c87d by declaring explicit UTC time scales. Current exact-head Python matrix passes."
-    }
+      "intermediate_failures": "Commit 19a0be3 exposed existing cross-capture timestamp_spread_seconds=30s despite no clock model; fixed in d0c9df8. Commit 73e04823 initially failed a clock time-scale fixture; corrected in 386c87d by declaring explicit UTC time scales. Current exact-head Python matrix passes.",
+      "branch_head": "79d151c72a37ffe821e4b099dd061cb8a5bec95b",
+      "code_head": "386c87dab010c3a88628af33869bbd7b33459bb2",
+      "clock_evidence_gate": {
+        "offset_convention": "sensor_clock_minus_reference_clock",
+        "normalization_formula": "reference_time = sensor_time - offset_seconds",
+        "supported_scales": [
+          "UTC",
+          "PTP",
+          "TAI"
+        ],
+        "require_same_time_scale": true,
+        "require_finite_offset": true,
+        "require_finite_nonnegative_uncertainty": true,
+        "require_evidence_refs": true,
+        "require_sync_method": true,
+        "require_source": true,
+        "require_valid_from_and_valid_until": true,
+        "reject_nonfinite_packet_timestamps": true,
+        "no_drift_fitting": true,
+        "no_cross_scale_conversion": true,
+        "no_extrapolation": true
+      },
+      "cross_observation_guard": {
+        "preserve_raw_timestamps": true,
+        "raw_timestamp_basis": "raw_capture_timestamp",
+        "timestamp_spread_seconds": null,
+        "time_comparability_status": "NOT_COMPARABLE",
+        "reason_codes": [
+          "CLOCK_DOMAIN_UNKNOWN",
+          "CLOCK_MODEL_NOT_PROVIDED"
+        ],
+        "identity_correlation_can_succeed": true,
+        "absence_at_one_point_is_not_automatically_network_drop": true
+      },
+      "earlier_failures": {
+        "19a0be3": {
+          "status": "SUPERSEDED_FAILURE",
+          "reason": "Test committed before service guard; raw 30s timestamp spread remained numeric. Fixed by d0c9df87."
+        },
+        "73e04823": {
+          "status": "SUPERSEDED_FAILURE",
+          "reason": "Time-scale fixture lacked explicit reference scale; corrected in 386c87da."
+        }
+      },
+      "next_action": "Complete exact-head Parser CI 48826340298: 100 MiB full, server-side paging/export, same-run base-vs-PR A/B, adversarial interval, high-cardinality reverse/shuffled. Keep PR Draft until every required check passes. Then integrate optional CaptureContext/ClockEvidence metadata into CaptureObservation/API/report with legacy JSON/API compatibility golden tests; preserve independent timelines until verified clock evidence is supplied."
+    },
+    "current_work_package_status": "D2.4 PR #77 Draft; Python 3.10–3.13 PASS; TShark 5.0.0 PASS; Project Integrity PASS; TCP 100 MiB and follow-on performance gates running."
   }
 }
