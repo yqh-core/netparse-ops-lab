@@ -204,3 +204,7 @@
 ## 2026-12-11 D2.1.1 完成
 
 - [D2.1.1 LinkType/TShark/PCAPNG 验收与 D2.2 接续纪要](conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md)：PR #57、精确 HEAD/Actions、8 captures/70 fields/0 mismatches、TCP 100 MiB 资源基准和 D2.2 fragment facts 验收边界。
+
+## 2026-12-11 D2.2 分片事实首切片
+
+- [D2.2 IPv4/IPv6 分片事实首切片与接续纪要](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：PR #61 draft、实现提交、首轮 CI 问题与修复、当前验收状态和后续边界。

@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "D1B_SNGREP_VOIPMONITOR_CONNECTED_CALL_AND_HOMER_HEP_RUNTIME_MERGED; HOMER_HEP_RUNTIME_AND_PROJECT_INTEGRITY_MAIN_PASS; MAIN_PARSER_CI_PASS; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED; D2_CAPTURE_LINK_AND_TRANSPORT_ACTIVE",
+        "status": "D1B_SNGREP_VOIPMONITOR_CONNECTED_CALL_AND_HOMER_HEP_RUNTIME_MERGED; HOMER_HEP_RUNTIME_AND_PROJECT_INTEGRITY_MAIN_PASS; MAIN_PARSER_CI_PASS; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED; D2_CAPTURE_LINK_AND_TRANSPORT_ACTIVE; D2.2_FRAGMENT_FACTS_PR61_VALIDATION_PENDING",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -383,10 +383,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; proceed to D2.2 IPv4/IPv6 fragment facts",
+    "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; D2.2 implementation PR #61 open; final-head Parser CI/TShark validation pending",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "PLANNED_P0. D2.1.1 merged via PR #57 at 3324bea4272c7b3faa24f0c2398aeb1b53cbe995. Pre-merge exact-head Parser CI 48711257966 and Project Integrity 48711257923 SUCCESS. Post-merge main push Parser CI 48712082632 ALL JOBS SUCCESS: Python 3.10–3.13, TShark 5.0.0, TCP 10 MiB/100 MiB analysis and paging, adversarial and high-cardinality tests. Post-merge Project Integrity 48712082535 SUCCESS. Same-run base/PR A/B is a pull_request-only step and was correctly skipped on push; PR exact-head run completed it successfully.",
-    "next_action": "P0: start DISPATCH-IMS-D2.2 with IPv4/IPv6 fragment facts only. Capture Identification, fragment offset, MF/DF flags, fragment header/total/payload lengths, next-header/protocol, observation point and timestamps; classify unfragmented/first/middle/last/atomic, duplicate, overlap candidate, gap/incomplete, malformed and truncated. Group only within capture/sensor namespace using family/src/dst/identification/protocol and bounded time/resource windows. Do not reassemble IP fragments or feed incomplete fragment payloads into UDP/TCP/SCTP/SIP parsers. Build deterministic positive/negative/truncated/out-of-order/overlap/duplicate/missing/multi-interface fixtures, compare selected facts with fixed TShark 5.0.0, and add capture-quality findings with evidence/false-positive limits. Keep D1-A BLOCKED and D1-C NOT_SELECTED as independent tracks.",
+    "current_work_package_status": "IMPLEMENTED_ON_FEATURE_BRANCH — PR #61 draft open; latest code head cc6b10f; Project State check passed; Parser CI/TShark oracle re-run pending. Do not merge until final-head gates pass.",
+    "next_action": "Read latest PR #61 head and Actions. Fix Parser CI/TShark 5.0.0 field/value/offset mismatches; expand missing cases (out-of-order, missing-first, tuple/sensor namespace, malformed/reserved fields, resource limits); then rerun Python 3.10–3.13 matrix, strict TShark 5.0.0 oracle, TCP regression/benchmark and Project Integrity. Keep PR #61 draft until all required checks pass. No IP fragment reassembly.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -566,12 +566,12 @@
       {
         "id": "DISPATCH-IMS-D2.2",
         "title": "IPv4/IPv6 fragment facts and bounded fragment-quality diagnostics (no reassembly)",
-        "status": "PLANNED_CURRENT_P0",
+        "status": "IMPLEMENTED_PR_VALIDATION_PENDING",
         "priority": "P0",
         "acceptance_reference": "docs/44_有线调度通信运维统一架构与协议诊断模型.md §7–§12; docs/43_D2抓包链路与承载层扩展计划.md; docs/conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md",
         "scope": "Decode IPv4 Identification, flags, fragment offset, total/header/payload lengths and IPv6 Fragment Header Identification, offset, M flag, next-header/payload metadata. Classify fragment roles and observed duplicate/overlap/gap/truncation facts within capture/sensor namespaces and bounded time/resource windows. Do not implement IP fragment reassembly and do not pass incomplete fragment payloads to upper-layer parsers.",
-        "current_session_result": "Planning baseline only. D2.1.1 is merged with exact-head Parser CI and Project Integrity gates successful.",
-        "next_action": "Inspect current IPv4/IPv6 decoders and capture models; create deterministic synthetic fragmented packets and TShark 5.0.0 selected-field oracle; implement one bounded facts-only slice with positive/negative/truncation/overlap/gap cases."
+        "current_session_result": "2026-12-11: PR #61 opened as draft on feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11. Commits: 71b78275 (facts-only module/service/session/test slice), f499873d (TShark 5.0.0 field resolver/corpus/CI), cc6b10fc (restore IPv4/IPv6 decoder changes after first Parser CI caught a stale-main overwrite). Current code adds IPv4 Identification/DF/MF/offset/payload capture facts; IPv6 Fragment Header ID/offset/M/Next Header/reserved/atomic facts; bounded per-capture/per-observation-point/per-PCAPNG-interface grouping; duplicate/overlap/gap/truncation/alignment diagnostics; no IP reassembly. Incomplete UDP fragments do not enter SIP/SDP/RTP/RTCP parsing; incomplete SCTP fragments do not enter SCTP/Diameter parsing; fragmented TCP packets are excluded from TCP stream/session analysis. Initial PR-head Parser CI on f499873 failed five new fragment tests on all Python versions because decoder.py had been fetched from main rather than the feature branch and its D2.2 changes were overwritten; corrected in cc6b10fc. Project State check on cc6b10fc succeeded; full Parser CI and TShark 5.0.0 oracle were still running at last check. Do not present as accepted or field-validated.",
+        "next_action": "On latest PR #61 head, inspect all Python 3.10–3.13 Parser CI jobs and TShark 5.0.0 oracle. Fix every failing assertion/mismatch, then add/verify out-of-order, missing-first, tuple collision, malformed/reserved fields, sensor namespace and resource-cap tests. Only after exact-head Parser CI + TShark oracle + Project Integrity all succeed may PR #61 be considered merge-ready. No fragment reassembly."
       }
     ],
     "milestone_status": {
@@ -590,10 +590,10 @@
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
-      "DISPATCH-IMS-D2": "IN_PROGRESS — PR #49 D2 capture/link/transport roadmap merged at 105c95f. D2.1 clean-base implementation PR #53 open; exact-head Parser CI #618 and Project Integrity #796 running. Next: LinkType/VLAN/SLL/SLL2 regression; then Raw IP/PCAPNG multi-interface; then IPv4/IPv6 fragment facts. Reassembly and SCTP I-DATA remain gated."
+      "DISPATCH-IMS-D2": "D2.1.1 COMPLETE and merged (PR #57, 8 captures/70 selected-field comparisons/0 mismatches). D2.2 implementation exists on draft PR #61; validation pending on latest head. No IP fragment reassembly. D1-A field PCAP parity remains blocked; D1-C production decoder remains not selected."
     },
-    "latest_session_memo": "docs/conversations/2026-12-11_通信运维工具架构与D2接续纪要.md",
-    "latest_sync_commit": "85a3cbc61295e38a62ad3ef4fcb3c5ef66fb6e40",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md",
+    "latest_sync_commit": "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1986,7 +1986,7 @@
       "D6": "Every session reads latest main/PR head, changed files and Actions, and syncs PROJECT_STATE + handoff before closeout."
     },
     "reference_document": "docs/22_仓库明文与WSL工作纪律.md",
-    "latest_feature_branch": "feat/tcp-resource-01-2026-12-02",
+    "latest_feature_branch": "feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11",
     "latest_feature_branch_base": "81f1db04bb6f9101fe1c1d36856c8473c535690a",
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained."
   },
@@ -2252,32 +2252,27 @@
       "id": "DISPATCH-IMS-D2.2",
       "title": "IPv4/IPv6 fragment facts and capture-quality findings",
       "priority": "P0",
-      "status": "PLANNED",
-      "detail": "Facts-only package: IPv4 ID/offset/MF/DF/length and IPv6 Fragment Header ID/offset/M/next-header; detect observed duplicates, overlaps, gaps, truncation and malformed headers with confidence/completeness limits. No IP fragment reassembly; do not parse incomplete upper-layer payloads."
+      "status": "IN_PROGRESS — draft PR #61 open; latest head validation pending",
+      "detail": "Initial facts-only implementation exists on feature branch: IPv4/IPv6 Fragment Header facts, bounded per-observation-point/interface grouping, duplicate/overlap/gap/truncation diagnostics, and upper-layer safety guards. Initial Parser CI identified a stale-main overwrite, fixed in cc6b10fc. Final-head Parser CI, TShark 5.0.0 field/value/offset oracle, expanded edge-case coverage and Project Integrity must pass before merge. No IP reassembly; capture gaps do not prove network loss."
     }
   ],
   "last_session": {
     "date": "2026-12-11",
-    "main_merge": "3324bea4272c7b3faa24f0c2398aeb1b53cbe995",
-    "merged_prs": [
-      56,
-      58,
-      57
-    ],
-    "latest_merged_pr": 57,
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "completed_work": "D2.1.1 deterministic LinkType/VLAN/QinQ/SLL/SLL2/Raw IP/PCAPNG multi-interface corpus and TShark 5.0.0 field/value/offset oracle; updated public tool/fault research evidence and architecture/session handoff.",
-    "parser_ci_run": 48711257966,
-    "project_integrity_run": 48711257923,
-    "tshark_5_0_0_oracle": {
-      "captures": 8,
-      "field_comparisons": 70,
-      "mismatches": 0
-    },
-    "post_merge_parser_ci_run": 48712082632,
-    "post_merge_project_integrity_run": 48712082535,
+    "completed_work": "Architecture/status review; corrected baseline by merging PR #59; implemented first D2.2 IPv4/IPv6 fragment-facts slice on PR #61 feature branch; added bounded facts module, upper-layer safety guards, deterministic fragment tests, TShark 5.0.0 field mappings and synthetic oracle corpus generator.",
+    "main_sync_merge_pr59": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
+    "d2_1_1_pr57_merge": "3324bea4272c7b3faa24f0c2398aeb1b53cbe995",
+    "d2_2_pr": 61,
+    "d2_2_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/61",
+    "d2_2_branch": "feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11",
+    "d2_2_code_commits": [
+      "71b78275fb6a5d7010c0bdb684e105b9796841d3",
+      "f499873d9b00da0e095f92a64f96e9331f980cb6",
+      "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4"
+    ],
+    "latest_known_code_head": "cc6b10fc091c2f8aeded2d421ab6aa81d7c4a8e4",
+    "validation_status": "PENDING — Project State check passed on cc6b10fc; Parser CI and TShark 5.0.0 oracle were in progress at last check. Earlier f499873 run #639 failed fragment tests because decoder.py was overwritten with main-version content; fix is on cc6b10fc and needs revalidation.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Implement D2.2 IPv4/IPv6 fragment facts only; no IP fragment reassembly.",
-    "post_merge_parser_status": "Parser push run 48712082632 SUCCESS including Python 3.10–3.13, TShark 5.0.0, TCP 10 MiB/100 MiB analysis/paging and adversarial/high-cardinality checks; Project Integrity 48712082535 SUCCESS. Push workflow correctly skips PR-only same-run base/PR A/B, which passed on exact PR HEAD in run 48711257966."
+    "next_action": "Check the latest PR #61 head and complete parser/TShark validation; fix all issues and add missing adversarial cases before marking the PR merge-ready."
   }
 }
