@@ -456,7 +456,7 @@ def test_communication_protocol_builder_is_partitioned_by_section_and_interface(
 
 def test_tcp_same_four_tuple_isolated_by_pcapng_section_and_keeps_generation_suffix():
     packets = []
-    for section, base in ((0, 100), (1, 500)):
+    for (section, interface), base in (((0, 0), 100), ((1, 0), 500), ((1, 1), 900)):
         packets.extend([
             _tcp_fact_packet(
                 base // 100, 1.0, True, "192.0.2.10", "192.0.2.20",
