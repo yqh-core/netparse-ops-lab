@@ -859,14 +859,20 @@ def analyze_sessions(
                     "resource_limit_events": resource_events,
                     "reason": "TCP stream evidence is partial because a per-flow, per-analysis or multi-capture resource limit was reached. Header/session findings remain available.",
                 })
+            session_id=f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}"
+            if scope[1] is not None or scope[2] is not None:
+                session_id += f"@section={scope[1]}:interface={scope[2]}"
+            flow_public_key=f"{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}"
+            if scope[1] is not None or scope[2] is not None:
+                flow_public_key=f"{scope_label}|{flow_public_key}"
             result.append({
-                "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}@section={scope[1]}:interface={scope[2]}",
+                "id":session_id,
                 "observation_scope":scope_info,
                 "timing_metrics_status":"available" if timing_available else "unavailable_timestamp_missing",
                 "endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},
-                "flow_key":f"{scope_label}|{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}",
+                "flow_key":flow_public_key,
                 "connection_generation":connection_generation,"connection_fingerprint":connection_fingerprint,
-                "packets":len(items),"duration_seconds":round(duration,6),"first_packet":items[0][0].index,"last_packet":items[-1][0].index,
+                "packets":len(items),"duration_seconds":round(duration,6) if duration is not None else None,"first_packet":items[0][0].index,"last_packet":items[-1][0].index,
                 "handshake":handshake,"handshake_rtt_ms":handshake_rtt_ms,"window_scaling_negotiated":window_scaling_negotiated,
                 "window_scale_by_sender":ws_by_sender,"mss_by_sender":mss_by_sender,"mss_limit_by_sender":mss_limits,
                 "directional_counters":{f"{ip}:{port}":v for (ip,port),v in directional.items()},
