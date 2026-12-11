@@ -826,7 +826,7 @@ def test_ip_fragment_analysis_reports_per_group_budget_omissions():
         packets=[
             decode_packet(_ipv4_fragment_packet(1,0,True,b"A"*8,identification=90)),
             decode_packet(_ipv4_fragment_packet(2,1,True,b"B"*8,identification=90)),
-            decode_packet(_ipv4_fragment_packet(3,2,False,b"C"*8,identification=90)),
+            decode_packet(_ipv4_fragment_packet(3,2,False,b"C"*8,identification=90,declared_payload_length=16)),
         ]
         report=fragment_module.analyze_ip_fragments(packets)
     finally:
@@ -841,6 +841,7 @@ def test_ip_fragment_analysis_reports_per_group_budget_omissions():
     assert report["summary"]["fragmented_packets"]==3
     assert report["summary"]["analyzed_fragment_packets"]==2
     assert report["summary"]["omitted_fragment_packets"]==1
+    assert report["summary"]["truncated_fragments"]==1
     assert packets[2].ip["fragment"]["assessment"]["analysis_status"]=="omitted_resource_limit"
 
 
