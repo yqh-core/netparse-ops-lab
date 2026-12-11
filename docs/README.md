@@ -215,3 +215,8 @@
 
 - [D2.2 IPv4/IPv6 分片事实首切片与接续纪要](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：记录资源限额、IPv6 Fragment Header 边界、乱序/缺片测试、旧 PR #61 精确 HEAD CI 通过结果以及 clean-base 重跑要求。
 - 当前继续分支：`feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11`；它从最新 main 创建，旧 PR #61 因落后主线 9 个提交而不可合并，不将旧分支状态直接覆盖回 main。
+
+## D2.2 clean-main 技术验收与 PR
+
+- [PR #63 · clean-base IPv4/IPv6 分片事实](https://github.com/yqh-core/netparse-ops-lab/pull/63)：从最新 main 创建，ahead 20 / behind 0；Parser CI #48723660285 与 Project Integrity #48723660309 已在 clean-main HEAD 成功。PR pull_request 事件专属门禁仍须以 GitHub 当前 HEAD 的实际 Actions 结果核验。
+- [D2.2 最新交接纪要](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：含旧 PR #61 分叉原因、clean-base 迁移、TShark fragment strict 0 mismatch 和后续接续顺序。
