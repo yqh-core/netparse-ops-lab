@@ -855,11 +855,14 @@ def analyze_sessions(
                     "resource_limit_events": resource_events,
                     "reason": "TCP stream evidence is partial because a per-flow, per-analysis or multi-capture resource limit was reached. Header/session findings remain available.",
                 })
-            session_id=f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}"
+            session_id=f"{a[0]}:{a[1]}-{b[0]}:{b[1]}"
             public_flow_key=f"{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}"
             if scope[1] is not None or scope[2] is not None:
                 session_id += f"@section={scope[1]}:interface={scope[2]}"
                 public_flow_key = f"{scope_label}|{public_flow_key}"
+            # Keep the historical connection-generation suffix stable for
+            # callers that identify reused tuples by the trailing #N marker.
+            session_id += f"#{connection_generation}"
             result.append({
                 "id":session_id,
                 "observation_scope":scope_info,
