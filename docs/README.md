@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-11）：** main `79116943bcad90d4fd1a63b667b2f54e38693fd7`。D2.3.2 Capture Quality first-screen 已由 PR #74 合并（`88abe566`），exact-head Parser CI `48820776827` 与 Project Integrity `48820776685` 全绿；主线 post-merge Project Integrity `48822807187` 成功，Parser CI `48822807290` 在最近核验时仍运行。PR #75 已将内部互拨案例升级为匿名逐帧人工分析并合并（`79116943`），Project Integrity `48822225186` 及 main Project Integrity `48823116023` 成功。案例仍不是 TShark oracle/生产根因验证，D1-A 保持 BLOCKED。下一工作包 D2.4 Multi-observation / clock model，禁止跨未知时钟/接口作用域强关联。
+**最新项目状态（2026-12-11）：** main `79116943bcad90d4fd1a63b667b2f54e38693fd7`。D2.3.2 Capture Quality first-screen 已由 PR #74 合并（`88abe566`），exact-head Parser CI `48820776827` 与 Project Integrity `48820776685` 全绿；主线 post-merge Parser CI `48822807290` 与 Project Integrity `48822807187` 均成功。PR #75 已将内部互拨案例升级为匿名逐帧人工分析并合并（`79116943`），Project Integrity `48822225186` 及 main Project Integrity `48823116023` 成功。案例仍不是 TShark oracle/生产根因验证，D1-A 保持 BLOCKED。下一工作包 D2.4 Multi-observation / clock model，禁止跨未知时钟/接口作用域强关联。
 
 本文件是项目接手、持续开发和 AI/人工交接的统一入口。**当前主线是有线调度通信运维全链路诊断**，不再把产品限定为单协议或单一 TCP 工具。D2.3 CaptureObservation 与 D2.3.1 时间戳有效性/观察范围隔离已合并 main，当前 main HEAD 为 `79116943bcad90d4fd1a63b667b2f54e38693fd7`。D2.3.1 PR #72 exact-head Parser CI / TShark 5.0.0 / TCP 10-100 MiB / A-B / Project Integrity，以及 main post-merge Parser CI `48817512161` 和 Project Integrity `48817512088` 均成功。D2.3.2 Capture Quality first-screen 已由 PR #74 合并至 main，merge `88abe566`；exact-head Parser CI 与 Project Integrity 均通过。
 
@@ -31,12 +31,12 @@
 
 ## 当前执行顺序（2026-12-11 最新复核）
 
-**当前唯一代码工作包：DISPATCH-IMS-D2.4 Multi-observation / clock model（等待 D2.3.2 main Parser CI 最终确认）。**
+**当前唯一代码工作包：DISPATCH-IMS-D2.4 Multi-observation / clock model。** D2.3.2 exact-head 与 main post-merge Parser CI/Project Integrity 均已成功。
 
 - D2.3 CaptureObservation 和 D2.3.1 timestamp validity / scope isolation 已合并 main。
 - PR #72 exact-head Parser CI 48766432094、Project Integrity 48766432111 成功；main post-merge Parser CI 48817512161 与 Project Integrity 48817512088 均成功。
 - PR #74 exact-head Parser CI 48820776827 与 Project Integrity 48820776685 全通过；A/B RSS -1,302,528 B，elapsed +0.2177%，report delta 0，parity true。
-- 接续：D2.3.2 → D2.4 多观察点 namespace/clock model → D2.5 UDP/TCP/SCTP Finding → SIP/SDP/RTP/RTCP 生命周期诊断和 KB → D6 工作台/报告。
+- 接续：D2.4 多观察点 namespace/clock model → D2.5 UDP/TCP/SCTP Finding → SIP/SDP/RTP/RTCP 生命周期诊断和 KB → D6 工作台/报告。
 - D1-A 授权现场 PCAP parity 仍 BLOCKED；D1-C 生产 decoder NOT_SELECTED；12 条 active KB 规则仍 synthetic-only。
 - 真实内部互拨案例 PR #75 已逐帧人工定位并合并，状态 CASE_FRAME_PINNED_MANUAL_PARSE；未通过 TShark 5.0.0 field/value/offset oracle，未完成设备配置核验，不作为 FIELD_CONFIRMED 规则。
 
