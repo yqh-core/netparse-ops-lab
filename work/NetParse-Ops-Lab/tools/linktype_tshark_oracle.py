@@ -190,9 +190,20 @@ def normalize_value(value: Any) -> Any:
     return lowered.replace("-", ":")
 
 
-def _resolve_field(local_name: str, available: set[str]) -> str | None:
-    vlan = re.fullmatch(r"VLAN \d+ (VID|PCP|DEI)", local_name)
-    candidates = VLAN_FIELD_CANDIDATES[vlan.group(1)] if vlan else FIELD_CANDIDATES.get(local_name, ())
+def _resolve_field(
+    local_name: str,
+    available: set[str],
+    layer: str | None = None,
+) -> str | None:
+    if local_name in ("Source Address", "Destination Address") and layer == "IPv6":
+        suffix = "src" if local_name == "Source Address" else "dst"
+        candidates = (f"ipv6.{suffix}",)
+    elif local_name in ("Source Address", "Destination Address") and layer == "IPv4":
+        suffix = "src" if local_name == "Source Address" else "dst"
+        candidates = (f"ip.{suffix}",)
+    else:
+        vlan = re.fullmatch(r"VLAN \d+ (VID|PCP|DEI)", local_name)
+        candidates = VLAN_FIELD_CANDIDATES[vlan.group(1)] if vlan else FIELD_CANDIDATES.get(local_name, ())
     return next((name for name in candidates if name in available), None)
 
 
