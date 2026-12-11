@@ -15,6 +15,32 @@
 .stream-preview{font-family:ui-monospace,Consolas,monospace;font-size:11px;opacity:.8;word-break:break-all}
 
 .comm-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:8px;margin-bottom:12px}.comm-metric{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fbfcfe}.comm-metric span{display:block;color:var(--muted);font-size:10px}.comm-metric b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.comm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:9px;margin-top:9px}.comm-box{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}.comm-box h3{font-size:12px;margin:0 0 7px}.comm-call{border:1px solid var(--line);border-radius:9px;padding:10px;margin:8px 0}.comm-call-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.comm-call-title{font-size:12px;font-weight:800}.comm-event{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid #eef1f5;font-size:10px}.comm-table-wrap{overflow-x:auto}.comm-table{width:100%;border-collapse:collapse;font-size:10px}.comm-table th,.comm-table td{padding:6px 7px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}.comm-table th{color:var(--muted);font-weight:700;background:#f8f9fb}.comm-findings{display:grid;gap:6px}.comm-finding{border:1px solid var(--line);border-left:3px solid #7190cb;border-radius:8px;padding:8px 10px}.comm-finding.warning{border-left-color:#d18a20}.comm-finding.error{border-left-color:#c83e33}.comm-finding strong{font-size:11px}.comm-finding p{margin:4px 0;color:#526078;font-size:10px}.comm-evidence{display:flex;gap:5px;flex-wrap:wrap}.comm-evidence .btn{font-size:10px;padding:3px 6px}.comm-empty{color:var(--muted);font-size:10px;padding:7px 0}
+
+.quality-card{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:8px 0;background:#fff}
+.quality-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.quality-card-title{font-size:12px;font-weight:850;overflow-wrap:anywhere}
+.quality-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px;margin:8px 0}
+.quality-metric{border:1px solid var(--line);border-radius:8px;background:#fbfcfe;padding:7px 9px;min-width:0}
+.quality-metric span{display:block;color:var(--muted);font-size:10px}
+.quality-metric strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.quality-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px}
+.quality-item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #edf0f4;padding:5px 2px;font-size:10px}
+.quality-item span{color:var(--muted)}
+.quality-item b{text-align:right;overflow-wrap:anywhere}
+.quality-finding{border:1px solid var(--line);border-left:3px solid #d18a20;border-radius:8px;padding:8px 10px;margin-top:7px}
+.quality-finding.info{border-left-color:#4f76d5}
+.quality-finding.error{border-left-color:#c83e33}
+.quality-finding strong{font-size:11px}
+.quality-finding p{font-size:10px;color:#526078;margin:4px 0}
+.quality-finding ul{font-size:10px;color:#526078;margin:4px 0 2px;padding-left:17px}
+.quality-frame{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 7px;font-size:10px;margin:3px 4px 0 0}
+.quality-expert{margin-top:8px;border-top:1px solid #edf0f4;padding-top:7px}
+.quality-expert summary{font-size:10px;color:var(--accent);font-weight:750;cursor:pointer}
+.quality-table{width:100%;border-collapse:collapse;font-size:10px;margin-top:6px}
+.quality-table th,.quality-table td{text-align:left;padding:5px;border-bottom:1px solid #edf0f4;vertical-align:top}
+.quality-table th{color:var(--muted);font-weight:700}
+.quality-note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:8px}
+
 </style>
 </head>
 <body>
@@ -54,6 +80,12 @@
       <div class="metric"><label data-i18n="metricMulti">多点匹配流</label><strong id="mMulti">0</strong></div>
     </div>
 
+
+    <section class="panel sessions" id="captureQualityPanel">
+      <div class="panel-h"><strong>抓包质量与证据覆盖 / Capture quality & evidence coverage</strong><span class="field-meta">先确认抓包能证明什么，再判断协议故障</span></div>
+      <div class="panel-body"><div id="captureQualityList"></div><div class="quality-note">本面板只评价当前文件实际提供的采集证据。未报告的方向、drop counter、filter 或时间准确度均保持未知；单点未观察到报文不能证明网络丢包或远端未发送。</div></div>
+    </section>
+
     <section class="panel sessions hidden" id="communicationPanel"><div class="panel-h"><strong data-i18n="communicationTitle">通信业务分析</strong><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="field-meta" data-i18n="communicationScope">注册 · 呼叫 · 媒体 · 释放</span><select id="communicationScenarioFilter" class="control" style="max-width:190px"><option value="all" data-i18n="commAllScenarios">全部通信场景</option><option value="registration" data-i18n="commRegistrationScenario">注册</option><option value="call" data-i18n="commCallScenario">呼叫建立与释放</option><option value="media" data-i18n="commMediaScenario">媒体传输</option><option value="diameter" data-i18n="commDiameterScenario">Diameter</option></select></div></div><div class="panel-body"><div class="notice" data-i18n="communicationPrivacyNotice">本地分析结果可能包含 SIP URI、Call-ID、内部 IP、端口和 SSRC；分享报告前请先脱敏。</div><div id="communicationSummary"></div><div id="communicationFindings"></div><div id="communicationCalls"></div></div></section>
 
     <section class="panel sessions"><div class="panel-h"><strong data-i18n="sessionDiagnosis">TCP 会话诊断与运维建议</strong><span class="field-meta" data-i18n="confidenceNote">每条结论均附置信度、依据和复核建议</span></div><div class="panel-body"><div id="sessionList" class="session-list"></div></div></section>
@@ -92,7 +124,57 @@ $('scenario').addEventListener('change',()=>{updateScenarioDescription();if(anal
 function wrapReport(data){if(data.captures)return data;return {analysis_id:data.analysis_id,file_count:1,total_packets:data.packet_count,total_sessions_per_capture:data.session_count,multi_point_flow_count:0,captures:[data],correlated_flows:[],correlation_limitations:[],scenarios:data.scenarios||[]}}
 function closeServerReport(id){if(id)fetch('/api/analysis/'+encodeURIComponent(id),{method:'DELETE',keepalive:true}).catch(()=>{});}
 function showReport(data){const preferredScenario=$('scenario').value||'all';const previousId=analysis?.analysis_id;analysis=wrapReport(data);if(previousId&&previousId!==analysis.analysis_id)closeServerReport(previousId);activeCapture=0;activePacket=0;packetPage=0;packetRequestToken++;$('results').classList.remove('hidden');$('export').disabled=false;renderScenarioOptions(preferredScenario);renderAll()}
-function renderAll(){if(!analysis)return;const packets=analysis.total_packets??analysis.captures.reduce((n,x)=>n+x.packet_count,0);const sessions=analysis.total_sessions_per_capture??analysis.captures.reduce((n,x)=>n+x.session_count,0);let findings=0;for(const cap of analysis.captures)for(const s of cap.sessions)findings+=(s.findings||[]).filter(f=>f.severity==='warning'||f.severity==='error').length;$('mPackets').textContent=packets;$('mSessions').textContent=sessions;$('mIssues').textContent=findings;$('mMulti').textContent=analysis.multi_point_flow_count||0;renderCommunication();renderSessions();renderCompare();renderCaptureTabs();renderPackets();}
+function renderAll(){if(!analysis)return;const packets=analysis.total_packets??analysis.captures.reduce((n,x)=>n+x.packet_count,0);const sessions=analysis.total_sessions_per_capture??analysis.captures.reduce((n,x)=>n+x.session_count,0);let findings=0;for(const cap of analysis.captures)for(const s of cap.sessions)findings+=(s.findings||[]).filter(f=>f.severity==='warning'||f.severity==='error').length;$('mPackets').textContent=packets;$('mSessions').textContent=sessions;$('mIssues').textContent=findings;$('mMulti').textContent=analysis.multi_point_flow_count||0;renderCaptureQuality();renderCommunication();renderSessions();renderCompare();renderCaptureTabs();renderPackets();}
+function renderCaptureQuality(){
+ const root=$('captureQualityList');
+ if(!root||!analysis)return;
+ const captures=analysis.captures||[];
+ const fmt=value=>Number.isFinite(Number(value))?Number(value).toLocaleString(): '—';
+ const label=(zh,en)=>lang==='zh'?zh:en;
+ const metric=(name,value)=>'<div class="quality-metric"><span>'+esc(name)+'</span><strong>'+esc(value)+'</strong></div>';
+ const item=(name,value)=>'<div class="quality-item"><span>'+esc(name)+'</span><b>'+esc(value)+'</b></div>';
+ const statusText={SUFFICIENT:label('证据覆盖较完整','Evidence coverage appears sufficient'),LIMITED:label('证据覆盖有限','Evidence coverage is limited'),INSUFFICIENT:label('证据不足','Insufficient capture evidence'),UNKNOWN:label('未知','Unknown')};
+ const statusClass={SUFFICIENT:'ok',LIMITED:'warning',INSUFFICIENT:'error',UNKNOWN:'info'};
+ root.innerHTML=captures.map((cap,index)=>{
+  const obs=cap.capture_observation;
+  if(!obs)return '<article class="quality-card"><div class="quality-card-head"><strong class="quality-card-title">'+esc(cap.filename||('Capture '+(index+1)))+'</strong><span class="status info">'+statusText.UNKNOWN+'</span></div><div class="quality-note">'+label('当前报告没有 CaptureObservation，不能评估采集覆盖。','CaptureObservation is absent; capture coverage cannot be assessed.')+'</div></article>';
+  const ps=obs.packet_statistics||{},av=obs.metadata_availability||{},ctx=obs.observation_context||{},ifs=obs.interfaces||[],findings=obs.quality_findings||[];
+  const dc=ps.direction_counts||{},count=Number(ps.packet_count||0),truncated=Number(ps.truncated_packet_count||0);
+  const directionCoverage=ps.direction_metadata_coverage||'not_encoded_or_unavailable';
+  const directionText=directionCoverage==='complete'?(dc.inbound>0&&dc.outbound>0?label('方向字段显示双向均有报文','Direction flags show both sides'):label('方向字段只显示一个方向','Direction flags show one direction')):(av.packet_direction==='observed'?label('方向字段部分可用','Direction metadata is partial'):label('未记录方向字段','Direction metadata not reported'));
+  const timeMissing=Number(ps.timestamp_missing_count||0),timeInvalid=Number(ps.timestamp_invalid_count||0),timeBackwards=Number(ps.timestamp_non_monotonic_count||0);
+  const timeText=timeMissing||timeInvalid||timeBackwards?label('时间证据不完整','Timing evidence is incomplete'):(ps.timestamp_first_observed!==null&&ps.timestamp_first_observed!==undefined?label('报文时间戳可用；准确度未标注','Timestamps present; accuracy not encoded'):label('时间戳未知','Timestamp availability unknown'));
+  const dropKnown=av.interface_drop_counters==='observed'||av.packet_dropcount==='observed';
+  const dropTotal=Number(ps.epb_dropcount_total||0);
+  const dropText=dropKnown?(dropTotal>0?label('观察到非零计数：'+fmt(dropTotal),'Non-zero reported count: '+fmt(dropTotal)):label('计数器元数据已提供','Counter metadata is present')):label('未报告（不等于 0）','Not reported (not zero)');
+  const roleText=(ctx.capture_role_source==='user_input'?roleName(ctx.capture_role):label('未指定','Not specified'))+' / '+(ctx.capture_point_source==='user_input'?(ctx.capture_point||''):label('观察点未知','Observation point unknown'));
+  const gaps=!dropKnown||av.packet_direction!=='observed'||ctx.capture_role_source!=='user_input'||av.capture_point==='not_provided'||timeMissing>0||timeInvalid>0||timeBackwards>0||truncated>0;
+  const hardIssue=findings.some(f=>f.severity==='warning'||f.severity==='error');
+  const status=count===0||ifs.length===0?'INSUFFICIENT':(hardIssue||findings.length>0||gaps?'LIMITED':'SUFFICIENT');
+  const title=cap.capture_point||ctx.capture_point||cap.filename||('Capture '+(index+1));
+  const dropCountStatus=dropText;
+  const interfaceRows=ifs.map(it=>'<tr><td>'+esc('S'+(it.section_index??0)+' / '+(it.interface_id??'—'))+'</td><td>'+esc(it.interface_name||'—')+'</td><td>'+esc(it.link_type??'—')+'</td><td>'+esc(it.snaplen??label('未知','Unknown'))+'</td><td>'+esc(it.timestamp_resolution_seconds??label('未知','Unknown'))+'</td></tr>').join('');
+  const codeTitle={CAPTURE_TRUNCATED:label('报文截断','Captured packets are truncated'),CAPTURE_DROP_COUNTERS_NONZERO:label('采集侧计数器报告丢包','Capture-side drop counter is non-zero'),CAPTURE_ONE_DIRECTION_OBSERVED:label('只观察到一个方向','Only one direction is observed'),CAPTURE_TIMESTAMP_MISSING:label('部分报文没有时间戳','Some packets have no timestamp'),CAPTURE_TIMESTAMP_NON_MONOTONIC:label('时间戳出现倒退','Timestamps move backwards'),CAPTURE_LENGTH_METADATA_INCONSISTENT:label('长度元数据不一致','Packet length metadata is inconsistent')};
+  const recommendations={CAPTURE_TRUNCATED:[label('检查抓包 snaplen 是否覆盖 SIP/SDP 与媒体报文完整长度。','Check snaplen against full SIP/SDP and media packet sizes.'),label('核对抓包软件的截断设置，并检查相关证据帧。','Review capture truncation settings and affected frames.')],CAPTURE_DROP_COUNTERS_NONZERO:[label('确认计数器来自哪块接口和哪层采集流程。','Identify the interface and capture stage that owns the counter.'),label('对比接口、操作系统与抓包程序计数器。','Compare interface, OS and capture-application counters.')],CAPTURE_ONE_DIRECTION_OBSERVED:[label('检查 SPAN/TAP 是否同时镜像 ingress 与 egress。','Check whether SPAN/TAP mirrors both ingress and egress.'),label('确认当前抓包点相对业务端点的方向定义。','Confirm direction semantics at this observation point.')],CAPTURE_TIMESTAMP_MISSING:[label('缺少时间戳的报文保留帧序，但不用于时延计算。','Keep frame order but exclude untimestamped packets from latency calculations.')],CAPTURE_TIMESTAMP_NON_MONOTONIC:[label('检查采集主机时钟源、校时记录和每个接口的时间顺序。','Check capture-host clock source, clock adjustments and per-interface order.')],CAPTURE_LENGTH_METADATA_INCONSISTENT:[label('回看原始记录并用独立解析器对照长度字段。','Inspect raw records and compare length fields with an independent parser.')]};
+  const findingHtml=findings.length?findings.map(f=>{
+   const obsf=f.observed||{},samples=obsf.frame_samples||obsf.epb_dropcount_samples||[],frames=[...new Set(samples.map(x=>Number(x.frame)).filter(x=>Number.isInteger(x)&&x>0))].slice(0,6);
+   const recs=recommendations[f.code]||[label('回到证据帧核对原始采集元数据，再判断后续协议结论。','Inspect the source frames and capture metadata before drawing protocol conclusions.')];
+   const severity=f.severity==='error'?'error':f.severity==='info'?'info':'warning';
+   return '<div class="quality-finding '+severity+'"><strong>'+esc(codeTitle[f.code]||f.code||label('质量提示','Quality finding'))+'</strong><p>'+esc((f.code==='CAPTURE_TRUNCATED'?label('部分报文保存长度小于原始长度，相关字段或负载可能不可见。','Some captured records are shorter than their original length; fields or payload may be unavailable.'):f.code==='CAPTURE_DROP_COUNTERS_NONZERO'?label('抓包元数据报告了非零采集侧计数器；这不定位网络链路上的丢包位置。','Capture metadata reports non-zero capture-side counters; this does not locate network-path loss.'):f.code==='CAPTURE_ONE_DIRECTION_OBSERVED'?label('所有带方向标记的报文都被标记为同一接口方向。','All packets carrying direction flags are marked with one interface-relative direction.'):f.code==='CAPTURE_TIMESTAMP_MISSING'?label('部分报文记录没有时间戳，不能用于逐包时延结论。','Some packet records lack timestamps and cannot support packet-level latency conclusions.'):f.code==='CAPTURE_TIMESTAMP_NON_MONOTONIC'?label('同一采集接口内的报文时间戳出现倒退。','Packet timestamps move backwards within a capture interface.'):f.code==='CAPTURE_LENGTH_METADATA_INCONSISTENT'?label('部分记录的 captured length 大于 original length。','Some records report captured length greater than original length.'):f.meaning||''))+'</p><ul>'+recs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(frames.length?'<div>'+frames.map(fno=>'<button class="quality-frame" data-quality-frame="'+fno+'" data-quality-capture="'+index+'">'+esc(label('打开报文 #','Open frame #'))+fno+'</button>').join('')+'</div>':'')+'</div>';
+  }).join(''):'<div class="notice">'+label('在当前已记录的元数据中没有发现质量告警；这不等于已经证明采集完整或网络健康。','No quality finding was generated from the available metadata; this does not prove complete capture or network health.')+'</div>';
+  const metadataLabels=[['capture_point',label('观察点','Capture point')],['capture_role',label('观察点角色','Capture role')],['packet_direction',label('方向字段','Direction flags')],['interface_drop_counters',label('接口丢包计数','Interface drop counters')],['packet_dropcount',label('报文 dropcount','Packet dropcount')],['snaplen',label('Snaplen','Snaplen')],['capture_filter',label('过滤器元数据','Capture-filter metadata')],['timestamp_accuracy',label('时间准确度','Timestamp accuracy')]];
+  const metaHtml=metadataLabels.map(([key,name])=>item(name,av[key]||label('未知','Unknown'))).join('');
+  return '<article class="quality-card"><div class="quality-card-head"><strong class="quality-card-title">'+esc(title)+'</strong><span class="status '+statusClass[status]+'">'+esc(statusText[status])+'</span></div>'+
+   '<div class="quality-metrics">'+metric(label('报文数','Packets'),fmt(count))+metric(label('接口 / Section','Interfaces / Sections'),fmt(ifs.length)+' / '+fmt((obs.sections||[]).length))+metric(label('截断报文','Truncated'),fmt(truncated)+' / '+fmt(count))+metric(label('时间戳缺失','Missing timestamps'),fmt(timeMissing))+ '</div>'+
+   '<div class="quality-grid">'+item(label('方向覆盖','Direction coverage'),directionText)+item(label('时间证据','Timing evidence'),timeText)+item(label('采集丢包计数','Capture drop counters'),dropCountStatus)+item(label('观察点/角色','Point / role'),roleText)+'</div>'+
+   '<div class="quality-note">'+esc(obs.quality_scope_note||label('仅评估当前文件中的已记录证据。','Only evidence recorded in this file is evaluated.'))+'</div>'+
+   '<details class="quality-expert"><summary>'+label('专家视图：接口、元数据来源与证据帧','Expert view: interfaces, metadata provenance and evidence frames')+'</summary>'+
+    '<div class="quality-grid">'+metaHtml+'</div>'+
+    '<div class="comm-table-wrap"><table class="quality-table"><thead><tr><th>'+label('Section / 接口','Section / interface')+'</th><th>'+label('接口名称','Interface name')+'</th><th>LinkType</th><th>Snaplen</th><th>'+label('时间戳分辨率（秒）','Timestamp resolution (s)')+'</th></tr></thead><tbody>'+(interfaceRows||'<tr><td colspan="5">'+label('无接口元数据','No interface metadata')+'</td></tr>')+'</tbody></table></div>'+
+    findingHtml+'</details></article>';
+ }).join('');
+ root.querySelectorAll('[data-quality-frame]').forEach(button=>button.addEventListener('click',()=>jumpToCommunicationFrame(Number(button.dataset.qualityCapture),Number(button.dataset.qualityFrame))));
+}
 function jumpToCommunicationFrame(captureIndex,frame){
   const cap=analysis&&analysis.captures&&analysis.captures[captureIndex],number=Number(frame);
   if(!cap||!Number.isInteger(number)||number<1)return;
