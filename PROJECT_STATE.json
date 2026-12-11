@@ -2424,9 +2424,9 @@
         "tshark_5_0_0_oracle": "PASS on exact PR HEAD",
         "tcp_10_mib_full_vs_diagnostics": "PASS",
         "tcp_inline_vs_on_demand": "PASS",
-        "tcp_100_mib_on_demand": "IN_PROGRESS",
-        "tcp_100_mib_paging": "PENDING",
-        "same_run_base_vs_pr_ab": "PENDING",
+        "tcp_100_mib_on_demand": "PASS",
+        "tcp_100_mib_paging": "PASS",
+        "same_run_base_vs_pr_ab": "IN_PROGRESS",
         "adversarial_interval_gate": "PENDING",
         "high_cardinality_reverse_shuffled_gate": "PENDING"
       },
