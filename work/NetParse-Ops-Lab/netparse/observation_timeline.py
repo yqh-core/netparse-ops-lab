@@ -3,7 +3,9 @@ from __future__ import annotations
 from typing import Any
 
 
-def build_observation_timeline(capture_observation: dict[str, Any]) -> dict[str, Any]:
+def build_observation_timeline(
+    capture_observation: dict[str, Any], observation_index: int = 0,
+) -> dict[str, Any]:
     """Build independent raw-time tracks for each capture Section/interface.
 
     This view intentionally performs no cross-capture alignment or correlation.
@@ -44,8 +46,9 @@ def build_observation_timeline(capture_observation: dict[str, Any]) -> dict[str,
             })
 
         tracks.append({
-            "track_id": f"{capture_id}:{scope_key}",
+            "track_id": f"{capture_id}:observation:{int(observation_index)}:{scope_key}",
             "capture_id": capture_id,
+            "observation_index": int(observation_index),
             "section_index": section_index,
             "interface_id": interface_id,
             "scope_key": scope_key,
@@ -81,6 +84,7 @@ def build_observation_timeline(capture_observation: dict[str, Any]) -> dict[str,
     ))
     return {
         "schema_version": "observation-timeline-1",
+        "observation_index": int(observation_index),
         "time_basis": "raw_capture_timestamp",
         "scope_policy": "capture_section_interface_isolated",
         "cross_capture_comparison": "not_performed",
