@@ -18,7 +18,7 @@
 **产品基线：v0.3.1 本地 Preview；D2.4 第一切片已合入 main。** main merge commit：e97253c5b4f1019e2015631620da24090bfc0ba4（PR [#77](https://github.com/yqh-core/netparse-ops-lab/pull/77)）。
 
 - **D2.4 exact-head:** c34e1f74dc0d26dd5b1dfececc994b07f693da73。PR Parser CI 48828873530、Project Integrity 48828873381 SUCCESS；Python 3.10–3.13 每版 406 passed / 2 skipped；TShark 5.0.0；TCP 10/100 MiB、server paging/export、same-run A/B、adversarial/high-cardinality 全通过。
-- **主线复验：** main post-merge Parser CI 48833337137 的 Python 3.10–3.13 和 TShark jobs 已通过，TCP 10 MiB benchmark 最近检查时仍运行；Project Integrity 48833337024 SUCCESS。
+- **主线复验：** main post-merge Parser CI 48833337137 与 Project Integrity 48833337024 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0 和 TCP 10 MiB benchmark 全部通过。
 - **已合入的能力：** CaptureContext / ClockEvidence / CorrelationEdge 安全数据合同；跨 capture raw timestamps 保留为证据，未有校准模型时 timestamp_spread_seconds=null、time_comparability=NOT_COMPARABLE。
 - **下一唯一代码工作包：** D2.4.1，将可选 CaptureContext/ClockEvidence metadata 接入 CaptureObservation/API/report；先写旧 JSON/API golden 兼容测试，未知字段不制造虚假默认值，不给大 TCP 报告增加默认 null。
 - **开源与工具升级注意：** HOMER 11.0.391 于 2026-12-11 发布安全版本；历史 11.0.367 不可作为现场/对外部署基线。升级前做隔离兼容性、权限、HEP、query、隐私与资源回归。TShark 继续 pin 5.0.0，等 5.0.1 正式发布再评估。
