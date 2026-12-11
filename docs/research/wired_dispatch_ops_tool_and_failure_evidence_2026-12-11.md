@@ -81,3 +81,51 @@
 ## 6. 固定 TShark 5.0.0 的 QinQ 运行时核验补充
 
 静态 Display Filter Reference 列出的字段不应直接等同于某一版本、某一封包的 PDML 输出。本项目 D2.1.1 使用固定 TShark 5.0.0 对合成 QinQ 抓包做实际字段/偏移对照，观察到外层 802.1ad S-tag 在 PDML 中使用 `ieee8021ad.id`、`ieee8021ad.priority`、`ieee8021ad.dei`，内层 C-tag 使用 `vlan.id`、`vlan.priority`、`vlan.dei`。部分 PCP/DEI 子字段的 PDML 不提供 bitmask，因此本项目 oracle 将该项标注为 unavailable，并继续严格检查 decoded value 和 absolute byte offset。8 份合成 PCAP/PCAPNG 样本共比较 70 个字段，0 个值/偏移差异。该结果只对固定版本及本次合成语料成立；任何 Wireshark 升级均需重新运行。
+
+
+## 7. 2026-12-11 增量源码与发行版复核
+
+本节是基于官方 GitHub API、仓库源码/TODO 和公开 issue 的定向补充。它用于校准工具边界，不作为故障发生率或市场规模统计。
+
+### 7.1 sngrep：SIP 梯形图价值明确，但不能当作无缺陷 oracle
+
+- 官方仓库当前可读取的版本提交为 `3b5a62b27b1851784a9bd8d358828164f46d1793`，提交信息为 `pkg: version bump to 1.10.0`，时间为 2026-11-25。
+- 项目 TODO 仍记录：IP 分片和 TCP segment 只有按序到达时才处理，未完成片段可能一直占用内存；TCP 组装不能只依赖 PSH 来判断消息边界，一个组装数据段里可能包含多条 SIP 消息；长时间运行内存占用需要改进；RTP stream 关联需要纳入方向；RTCP 展示/解析仍需完善。
+- issue #466 记录单个 TCP segment 可能承载多条 SIP 消息、而工具只展示第一条的情况；#499 是 IPv4 分片后续片缺少传输端口的案例线索；#510 是 SCTP 支持请求。
+- 对 NetParse 的要求：SIP/TCP 必须以完整 TCP byte stream + SIP Content-Length/消息 framing 为边界；TCP PSH 不等于 SIP message boundary；一段数据允许含多条 SIP 消息；fragment 缺片不进入上层应用 parser；媒体按方向/m-line 分开。以上要求需要自己的确定性正反例测试，并用固定工具版本做对照，不以 sngrep 输出作为唯一真值。
+
+### 7.2 SIPp：修正官方版本快照
+
+通过 SIPp 官方 GitHub Releases API 复核，当前 release 标记为 **v3.8.0**，发布日期为 2026-10-13。此前本报告表格中“v3.7.9 为 Latest”的记录已过时，改用官方 release/tag 作为场景生成器版本基线。每次 CI/发布仍应固定 tag、commit 和构建 hash；升级后回放 REGISTER challenge、180/183、100rel/PRACK、fork、delayed offer、re-INVITE、CANCEL/BYE 等场景。
+
+### 7.3 Asterisk 公开问题对产品边界的补充
+
+- #1847（2026-03-31，当前公开 issue）：RTP socket bind 地址与 endpoint transport 自动选择及 NAT 组合出现的互通线索。产品应并列展示 SDP 端点和观察到的 RTP tuple；没有 NAT/conntrack/相邻观察点证据时只列候选。
+- #1940（2026-05-20，后续讨论至 2026-10）：多个 SDP audio/media stream 情况下，只追踪首个媒体流可能误触发 RTP timeout。产品必须逐 m-line/MID/方向维护媒体状态。
+- #2065（2026-08-05，当前公开 issue）：tcpdump/内核 socket 可见 RTP，但应用进程没有读取/消费的线索。产品必须分清 capture-visible、kernel receive、application read/decode 和 endpoint playback；PCAP 只能证明采集点可见。
+- 以上是具体实现/故障类型的公开线索，不说明任何一种问题的行业发生比例。
+
+### 7.4 VoIPmonitor 与 HOMER 的使用边界
+
+VoIPmonitor 的排障资料提示：逻辑 bond/bridge 与物理接口的选择、SPAN ingress/egress 是否完整、网卡 offload、抓包顺序和镜像重排会影响媒体统计与故障判断。因此诊断顺序必须先做 capture quality，再判 SIP/RTP；不能先将 capture gap 认定成网络丢包。
+
+HOMER 11 的 HEP ingest/query 已有独立 synthetic runtime 对照。HOMER 作为 HEP 接入、存储和多观察点查询参考，不是 NetParse 的 raw-PCAP frame/offset decoder；RTP 包级 sequence/SSRC 统计仍由原始 PCAP 解析链路负责。
+
+### 7.5 研究证据转化
+
+本次增量实际落为以下设计/测试约束，而不是新增长协议数量：
+1. TCP/SIP framing 不以 PSH 判定完整 SIP 消息；测试一个 TCP stream 含多条 SIP message。
+2. IP fragment 事实层先于 UDP/TCP/SCTP/SIP 上层；D2.2 暂不做 fragment reassembly。
+3. RTP/RTCP 按 m-line/MID、方向、SSRC 和 epoch 分开统计。
+4. 抓包观察、内核接收、应用消费、端点播放明确分层。
+5. 工具版本固定并记录 release/tag/commit/hash；公开 issue 只作为 case evidence，不做市场频率推断。
+
+**公开来源：**
+- sngrep 1.10.0 commit: https://github.com/irontec/sngrep/commit/3b5a62b27b1851784a9bd8d358828164f46d1793
+- sngrep TODO: https://github.com/irontec/sngrep/blob/master/TODO
+- sngrep issue #466: https://github.com/irontec/sngrep/issues/466
+- sngrep issue #499: https://github.com/irontec/sngrep/issues/499
+- sngrep issue #510: https://github.com/irontec/sngrep/issues/510
+- SIPp v3.8.0: https://github.com/SIPp/sipp/releases/tag/v3.8.0
+- Asterisk issues: https://github.com/asterisk/asterisk/issues/1847 ; https://github.com/asterisk/asterisk/issues/1940 ; https://github.com/asterisk/asterisk/issues/2065
+- VoIPmonitor capture troubleshooting: https://www.voipmonitor.org/doc/Sniffer_troubleshooting
