@@ -196,14 +196,24 @@ def _ipv6_fragment_packet(index, offset_units, more, payload, *, identification=
 
 
 def test_ipv4_first_fragment_does_not_parse_partial_sip():
-    sip=b"INVITE sip:dispatch@example.invalid SIP/2.0\r\n"
+    from netparse.models import PacketSessionFact
+    sip=b"INVITE sip:dispatch@example.invalid SIP/2.0\\r\\n"
     udp=struct.pack("!HHHH",5060,5060,8+len(sip),0)+sip
     packet=decode_packet(_ipv4_fragment_packet(1,0,True,udp[:16]))
     assert packet.ip["fragment"]["identification"]==0x4242
     assert packet.ip["fragment"]["offset_bytes"]==0
     assert packet.transport["ip_fragmented"] is True
+    assert "identification" not in packet.ip
+    assert "fragmented" not in packet.ip
     assert packet.application is None
     assert "SIP" not in packet.protocol_stack
+
+    # On-demand mode transfers the IP dictionary by reference; fragment facts
+    # must remain available after ParsedPacket becomes a compact PacketSessionFact.
+    fact=PacketSessionFact.from_parsed(packet)
+    report=analyze_ip_fragments([fact])
+    assert report["summary"]["fragmented_packets"]==1
+    assert report["groups"][0]["identification"]==0x4242
 
 
 def test_ipv6_first_fragment_does_not_parse_partial_sip_and_atomic_is_not_fragmented():
@@ -215,7 +225,8 @@ def test_ipv6_first_fragment_does_not_parse_partial_sip_and_atomic_is_not_fragme
     assert first.application is None
     atomic=decode_packet(_ipv6_fragment_packet(2,0,False,udp))
     assert atomic.ip["fragment"]["atomic"] is True
-    assert atomic.ip["fragmented"] is False
+    assert atomic.ip["fragment"]["fragmented"] is False
+    assert "fragmented" not in atomic.ip
     assert atomic.ip["complete"] is True
     assert atomic.application["protocol"]=="SIP"
 
@@ -262,7 +273,8 @@ def test_fragmented_tcp_first_packet_is_not_admitted_to_tcp_sessions():
     iph=iph[:10]+struct.pack("!H",checksum16(iph))+iph[12:]
     frame=bytes.fromhex("66778899aabb0011223344550800")+iph+tcp
     packet=decode_packet(CapturePacket(1,1.0,len(frame),len(frame),1,frame))
-    assert packet.tcp is not None and packet.ip["fragmented"] is True
+    assert packet.tcp is not None and packet.ip["fragment"]["fragmented"] is True
+    assert "fragmented" not in packet.ip
     assert analyze_sessions([packet])==[]
 
 def test_tcp_port_hint_is_explicitly_heuristic_not_decoder():
@@ -955,3 +967,11 @@ def test_ip_fragment_grouping_separates_tuple_and_observation_window():
     split=analyze_ip_fragments([first1,last1,first2,last2])
     assert split["summary"]["fragment_groups"]==2
     assert all(group["complete_candidate"] for group in split["groups"])
+
+
+def test_non_fragmented_ipv4_packet_keeps_fragment_metadata_out_of_hot_ip_dict():
+    packet=packets()[0]
+    assert packet.ip is not None
+    assert "identification" not in packet.ip
+    assert "fragmented" not in packet.ip
+    assert packet.ip["fragment_offset"]==0
