@@ -200,6 +200,10 @@ def test_classic_pcap_observation_keeps_global_header_and_unknown_direction_unkn
     assert observation["metadata_availability"]["packet_direction"] == "not_recorded"
     assert observation["metadata_availability"]["interface_drop_counters"] == "not_recorded"
     assert observation["metadata_availability"]["packet_dropcount"] == "not_recorded"
+    assert observation["metadata_availability"]["capture_filter"] == "not_recorded"
+    assert observation["interfaces"][0]["capture_filter"]["present"] is None
+    assert "unknown, not zero" in observation["quality_scope_note"]
+    assert observation["quality_status"] == "no_issue_observed_in_available_metadata"
     assert not observation["quality_findings"]
 
 
@@ -230,7 +234,9 @@ def test_capture_service_report_exposes_observation_for_file_backed_input():
 
 
 def test_direction_flags_present_but_unknown_are_not_treated_as_one_direction():
-    data = _pcapng_with_observation_metadata(direction_flags=0, include_spb=False)
+    data = _pcapng_with_observation_metadata(
+        direction_flags=0, include_spb=False, include_filter=False
+    )
     builder = _builder("direction-unknown.pcapng", data)
     list(iter_capture(data, observation=builder))
     observation = builder.build(hashlib.sha256(data).hexdigest())
@@ -238,6 +244,8 @@ def test_direction_flags_present_but_unknown_are_not_treated_as_one_direction():
     assert observation["packet_statistics"]["direction_metadata_observations"] == 1
     assert observation["packet_statistics"]["direction_metadata_coverage"] == "partial"
     assert observation["metadata_availability"]["packet_direction"] == "observed"
+    assert observation["metadata_availability"]["capture_filter"] == "not_recorded"
+    assert observation["interfaces"][0]["capture_filter"]["present"] is None
     assert "CAPTURE_ONE_DIRECTION_OBSERVED" not in {
         item["code"] for item in observation["quality_findings"]
     }
