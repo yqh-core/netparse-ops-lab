@@ -41,6 +41,14 @@
 .quality-table th{color:var(--muted);font-weight:700}
 .quality-note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:8px}
 
+
+.observation-timeline{margin-top:9px;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--panel)}
+.observation-timeline-head,.observation-track-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:10px}
+.observation-timeline-head{justify-content:space-between;margin-bottom:7px}
+.observation-track{border-top:1px solid var(--line);padding:7px 0}
+.observation-track-head strong{font-size:11px}
+.observation-track-meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:4px}
+.observation-track-actions{margin-top:2px}
 </style>
 </head>
 <body>
@@ -170,10 +178,30 @@ function renderCaptureQuality(){
   const metaHtml=metadataLabels.map(([key,name])=>item(name,availabilityText(av[key]))).join('');
   const dropEvidence=(obs.interface_statistics||[]).flatMap(row=>Object.entries(row.counters||{}).filter(([name,value])=>name.toLowerCase().includes('drop')&&value!==null&&value!==undefined).map(([name,value])=>({section:row.section_index??0,iface:row.interface_id??'—',name,value}))).slice(0,12);
   const dropEvidenceHtml=dropEvidence.length?'<div class="finding-section"><b>'+label('接口侧计数器原始记录','Interface counter observations')+'</b><ul>'+dropEvidence.map(x=>'<li>'+esc('S'+x.section+' / '+x.iface+' · '+x.name+' = '+fmt(x.value))+'</li>').join('')+'</ul></div>':'<div class="quality-note">'+label('没有接口侧 drop counter 记录；这不等于计数为 0。','No interface drop-counter record is available; this is not a zero count.')+'</div>';
+  const timeline=obs.observation_timeline||{};
+  const rawTime=value=>value===null||value===undefined?label('无时间戳','No timestamp'):String(value)+' s';
+  const timelineTracks=(timeline.tracks||[]).map(track=>{
+   const scope=label('Section ','Section ')+(track.section_index??0)+' / '+label('接口 ','interface ')+(track.interface_id??label('隐式','implicit'));
+   const frames=(track.first_frame_number?' <button class="quality-frame" data-quality-frame="'+track.first_frame_number+'" data-quality-capture="'+index+'">'+label('首帧 #','First #')+track.first_frame_number+'</button>':'')+
+    (track.last_frame_number&&track.last_frame_number!==track.first_frame_number?' <button class="quality-frame" data-quality-frame="'+track.last_frame_number+'" data-quality-capture="'+index+'">'+label('末帧 #','Last #')+track.last_frame_number+'</button>':'');
+   const point=(track.capture_point&&track.capture_point!=='Unspecified observation point'?track.capture_point:title);
+   const role=track.capture_role&&track.capture_role!=='unknown'?roleName(track.capture_role):label('角色未知','Role unknown');
+   const first=rawTime(track.timestamp_first_observed_raw),last=rawTime(track.timestamp_last_observed_raw);
+   const timeRange=first+' → '+last;
+   const clock=track.clock_validity||'unknown';
+   return '<div class="observation-track"><div class="observation-track-head"><strong>'+esc(point)+'</strong><span>'+esc(role)+'</span><span class="pill">'+esc(scope)+'</span></div>'+
+    '<div class="observation-track-meta"><span>'+label('报文 ','Packets ')+esc(fmt(track.packet_count))+'</span><span>'+label('原始时间 ','Raw time ')+esc(timeRange)+'</span><span>'+label('时钟 ','Clock ')+esc(clock)+'</span></div>'+
+    '<div class="observation-track-meta"><span>'+label('缺少时间戳 ','Missing timestamps ')+esc(fmt(track.timestamp_missing_count))+'</span><span>'+label('时间倒退 ','Backward timestamps ')+esc(fmt(track.timestamp_non_monotonic_count))+'</span><span>'+label('首末帧 ','Frame range ')+esc((track.first_frame_number??'—')+' – '+(track.last_frame_number??'—'))+'</span></div>'+
+    '<div class="observation-track-actions">'+frames+'</div></div>';
+  }).join('');
+  const timelineHtml=timeline.schema_version?'<section class="observation-timeline"><div class="observation-timeline-head"><strong>'+label('采集时间线（独立观察范围）','Capture timelines (independent scopes)')+'</strong><span class="pill">RAW · '+label('不跨点对齐','not aligned')+'</span></div>'+
+   (timelineTracks||'<div class="quality-note">'+label('当前抓包没有可显示的接口时间轨道。','No interface timeline track is available in this capture.')+'</div>')+
+   '<div class="quality-note">'+label('时间戳按本抓包原始记录显示；不同抓包与接口不自动对齐，也不据此计算网络时延。','Timestamps are shown in each capture’s original time base. Captures and interfaces are not automatically aligned; no network delay is inferred.')+'</div></section>':'';
   return '<article class="quality-card"><div class="quality-card-head"><strong class="quality-card-title">'+esc(title)+'</strong><span class="status '+statusClass[status]+'">'+esc(statusText[status])+'</span></div>'+
    '<div class="quality-metrics">'+metric(label('报文数','Packets'),fmt(count))+metric(label('接口 / Section','Interfaces / Sections'),fmt(ifs.length)+' / '+fmt((obs.sections||[]).length))+metric(label('截断报文','Truncated'),fmt(truncated)+' / '+fmt(count))+metric(label('时间戳缺失','Missing timestamps'),fmt(timeMissing))+metric(label('时间异常：缺失/无效/倒退','Timing: missing/invalid/backward'),fmt(timeMissing)+' / '+fmt(timeInvalid)+' / '+fmt(timeBackwards))+ '</div>'+
    '<div class="quality-grid">'+item(label('方向覆盖','Direction coverage'),directionText)+item(label('时间证据','Timing evidence'),timeText)+item(label('采集丢包计数','Capture drop counters'),dropCountStatus)+item(label('观察点/角色','Point / role'),roleText)+'</div>'+
    '<div class="quality-note">'+esc(label('本摘要只评估当前抓包文件实际记录的证据。未报告的计数器、方向字段、过滤条件或时钟准确度均保持未知，不等于 0；单点抓包不能证明端到端丢包，也不能证明未观察到的报文从未发送。','This summary evaluates only evidence recorded in this capture. Unreported counters, direction flags, filters or clock accuracy remain unknown, not zero; a single capture cannot prove end-to-end loss or that an unseen packet was never sent.'))+'</div>'+
+   timelineHtml+
    '<details class="quality-expert"><summary>'+label('专家视图：接口、元数据来源与证据帧','Expert view: interfaces, metadata provenance and evidence frames')+'</summary>'+
     '<div class="quality-grid">'+metaHtml+'</div>'+
     '<div class="comm-table-wrap"><table class="quality-table"><thead><tr><th>'+label('Section / 接口','Section / interface')+'</th><th>'+label('接口名称','Interface name')+'</th><th>LinkType</th><th>Snaplen</th><th>'+label('时间戳分辨率（秒）','Timestamp resolution (s)')+'</th></tr></thead><tbody>'+(interfaceRows||'<tr><td colspan="5">'+label('无接口元数据','No interface metadata')+'</td></tr>')+'</tbody></table></div>'+
@@ -636,7 +664,7 @@ if(p.tcp){const win=p.tcp.window_effective===undefined||p.tcp.window_effective==
 if(p.payload_hex)html+=`<div class="section-title">${esc(t('payload'))} <span class="field-meta">Preview limited to 256 bytes</span></div><div class="hex">${p.payload_hex.split(' ').map(b=>`<span class="byte">${b}</span>`).join('')}</div>`;
 $('detail').innerHTML=html;document.querySelectorAll('[data-field]').forEach(row=>row.addEventListener('click',()=>highlightField(p.fields[Number(row.dataset.field)])));}
 function highlightField(f){document.querySelectorAll('#hex .byte').forEach(x=>x.classList.remove('hit'));if(!f||f.status==='derived'||f.status==='unavailable')return;const first=Math.floor(f.bit_offset/8),last=Math.ceil((f.bit_offset+f.bit_length)/8);for(let i=first;i<last;i++){const el=document.querySelector(`#hex [data-byte="${i}"]`);if(el)el.classList.add('hit')}}
-async function analyze(){if(!selectedFiles.length)return;document.body.classList.add('busy');$('analyze').disabled=true;$('analyze').textContent=t('loading');try{const fd=new FormData();selectedFiles.forEach(x=>fd.append('files',x.file));fd.append('capture_points',JSON.stringify(selectedFiles.map(x=>x.point)));fd.append('capture_roles',JSON.stringify(selectedFiles.map(x=>x.role)));fd.append('tcp_mode',$('tcpMode').value);fd.append('packet_detail_mode','on_demand');lastAnalyzedTcpMode=$('tcpMode').value;const r=await fetch('/api/analyze-batch',{method:'POST',body:fd});if(!r.ok){let msg=await r.text();try{msg=JSON.parse(msg).detail||msg}catch{}throw new Error(msg)}showReport(await r.json())}catch(e){alert(t('loadError')+': '+e.message)}finally{document.body.classList.remove('busy');$('analyze').disabled=selectedFiles.length===0;$('analyze').textContent=t('analyze')}}
+async function analyze(){if(!selectedFiles.length)return;document.body.classList.add('busy');$('analyze').disabled=true;$('analyze').textContent=t('loading');try{const fd=new FormData();selectedFiles.forEach(x=>fd.append('files',x.file));fd.append('capture_points',JSON.stringify(selectedFiles.map(x=>x.point)));fd.append('capture_roles',JSON.stringify(selectedFiles.map(x=>x.role)));fd.append('tcp_mode',$('tcpMode').value);fd.append('packet_detail_mode','on_demand');fd.append('include_observation_timeline','true');lastAnalyzedTcpMode=$('tcpMode').value;const r=await fetch('/api/analyze-batch',{method:'POST',body:fd});if(!r.ok){let msg=await r.text();try{msg=JSON.parse(msg).detail||msg}catch{}throw new Error(msg)}showReport(await r.json())}catch(e){alert(t('loadError')+': '+e.message)}finally{document.body.classList.remove('busy');$('analyze').disabled=selectedFiles.length===0;$('analyze').textContent=t('analyze')}}
 async function sample(){lastAnalyzedTcpMode=$('tcpMode').value;document.body.classList.add('busy');try{const r=await fetch('/api/sample?tcp_mode='+encodeURIComponent($('tcpMode').value));if(!r.ok)throw new Error(await r.text());const data=await r.json();selectedFiles=[];renderSelectedFiles();showReport(data)}catch(e){alert(t('loadError')+': '+e.message)}finally{document.body.classList.remove('busy')}}
 async function exportReport(){if(!analysis)return;if(analysis.analysis_id){try{const response=await fetch('/api/analysis/'+encodeURIComponent(analysis.analysis_id)+'/export');if(!response.ok)throw new Error((await response.text()).slice(0,1000));const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='netparse-ops-analysis.json';a.click();URL.revokeObjectURL(url)}catch(error){alert(t('loadError')+': '+(error.message||String(error)))}return;}const exported=JSON.parse(JSON.stringify(analysis));const blob=new Blob([JSON.stringify(exported,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='netparse-ops-analysis.json';a.click();URL.revokeObjectURL(url)}
 $('langToggle').addEventListener('click',()=>setLanguage(lang==='zh'?'en':'zh'));$('tcpMode').addEventListener('change',updateTcpModeHelp);$('communicationScenarioFilter').addEventListener('change',()=>renderCommunication());updateTcpModeHelp();$('analyze').addEventListener('click',analyze);$('sample').addEventListener('click',sample);$('export').addEventListener('click',exportReport);$('search').addEventListener('input',()=>{packetPage=0;activePacket=0;renderPackets()});$('protoFilter').addEventListener('change',()=>{packetPage=0;activePacket=0;renderPackets()});
