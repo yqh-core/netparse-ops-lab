@@ -2,7 +2,9 @@ name: Parser CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - feat/dispatch-ims-d2.2-ip-fragment-facts-2026-12-11
     paths:
       - "work/NetParse-Ops-Lab/**"
       - "src/NetParse-Ops-Lab-v*/**"
