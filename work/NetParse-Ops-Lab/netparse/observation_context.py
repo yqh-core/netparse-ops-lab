@@ -7,6 +7,8 @@ from typing import Any
 
 
 CLOCK_VALIDITIES = {"verified", "estimated", "expired", "unknown"}
+TIME_SCALES = {"UTC", "PTP", "TAI", "LOCAL", "UNKNOWN"}
+NORMALIZABLE_TIME_SCALES = {"UTC", "PTP", "TAI"}
 CORRELATION_STATUSES = {"candidate", "confirmed", "rejected"}
 
 
@@ -33,6 +35,8 @@ class ClockEvidence:
     source: str = "unknown"
     reference_clock_id: str | None = None
     timezone: str | None = None
+    time_scale: str = "UNKNOWN"
+    reference_time_scale: str = "UNKNOWN"
     timestamp_resolution_seconds: float | None = None
     offset_seconds: float | None = None
     uncertainty_seconds: float | None = None
@@ -45,6 +49,8 @@ class ClockEvidence:
     def __post_init__(self) -> None:
         if self.validity not in CLOCK_VALIDITIES:
             raise ValueError(f"unsupported clock validity: {self.validity}")
+        if self.time_scale not in TIME_SCALES or self.reference_time_scale not in TIME_SCALES:
+            raise ValueError("unsupported clock time scale")
         if self.timestamp_resolution_seconds is not None:
             if not isfinite(self.timestamp_resolution_seconds) or self.timestamp_resolution_seconds <= 0:
                 raise ValueError("timestamp resolution must be finite and positive")
@@ -68,9 +74,19 @@ class ClockEvidence:
             return False
         if not self.clock_id or not self.reference_clock_id:
             return False
+        # Do not silently convert between UTC, PTP, TAI or local civil time.
+        # A separate, evidenced scale-conversion model is required for that.
+        if self.time_scale not in NORMALIZABLE_TIME_SCALES:
+            return False
+        if self.reference_time_scale != self.time_scale:
+            return False
         if self.offset_seconds is None or self.uncertainty_seconds is None:
             return False
-        if not self.evidence_refs or not self.sync_method:
+        if self.source == "unknown" or not self.evidence_refs or not self.sync_method:
+            return False
+        # A clock correction is never extrapolated indefinitely; both ends of
+        # the calibration validity window must be explicitly supplied.
+        if not self.valid_from or not self.valid_until:
             return False
         start, end = _parse_time(self.valid_from), _parse_time(self.valid_until)
         if start is not None and instant < start:
@@ -81,10 +97,16 @@ class ClockEvidence:
 
     def to_reference_time(self, sensor_timestamp: float, at: str) -> float | None:
         """Return a normalized value only when the clock evidence is usable."""
-        if not self.is_usable(at) or not isfinite(float(sensor_timestamp)):
+        if not self.is_usable(at):
+            return None
+        try:
+            timestamp = float(sensor_timestamp)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not isfinite(timestamp):
             return None
         assert self.offset_seconds is not None
-        return float(sensor_timestamp) - self.offset_seconds
+        return timestamp - self.offset_seconds
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -92,6 +114,8 @@ class ClockEvidence:
             "source": self.source,
             "reference_clock_id": self.reference_clock_id,
             "timezone": self.timezone,
+            "time_scale": self.time_scale,
+            "reference_time_scale": self.reference_time_scale,
             "timestamp_resolution_seconds": self.timestamp_resolution_seconds,
             "offset_seconds": self.offset_seconds,
             "offset_convention": "sensor_clock_minus_reference_clock",
