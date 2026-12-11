@@ -232,8 +232,23 @@ def profile_report_components(report: dict) -> dict:
     payload_preview_bytes = 0
     packet_metadata_bytes = 2
     field_tree_bytes = 2
+    ip_packet_fragment_facts_bytes = 0
 
     for index, packet in enumerate(packets):
+        # D2.2 adds IPv4 Identification and an IPv4/IPv6 fragment-facts object
+        # to the lightweight IP summary. Measure these additive properties
+        # separately so the TCP A/B can keep the pre-existing packet metadata
+        # byte-for-byte comparable without hiding the new IP evidence cost.
+        ip_summary = packet.get("ip") or {}
+        if isinstance(ip_summary, dict):
+            if "identification" in ip_summary:
+                ip_packet_fragment_facts_bytes += json_property_size_bytes(
+                    "identification", ip_summary["identification"]
+                )
+            if "fragment" in ip_summary:
+                ip_packet_fragment_facts_bytes += json_property_size_bytes(
+                    "fragment", ip_summary["fragment"]
+                )
         fields = packet.get("fields", [])
         total_fields_per_packet += len(fields)
         max_fields_per_packet = max(max_fields_per_packet, len(fields))
@@ -275,6 +290,7 @@ def profile_report_components(report: dict) -> dict:
         # bytes that already existed in the baseline.
         "communication_analysis_property_json_bytes": communication_analysis_property_bytes,
         "ip_fragment_analysis_property_json_bytes": ip_fragment_analysis_property_bytes,
+        "ip_packet_fragment_facts_json_bytes": ip_packet_fragment_facts_bytes,
         "capabilities_json_bytes": json_size_bytes(report.get("capabilities", {})),
         "capture_limitations_json_bytes": json_size_bytes(report.get("capture_limitations", [])),
         "diagnostic_json_bytes": json_size_bytes(report.get("diagnostic_counts", {})),
