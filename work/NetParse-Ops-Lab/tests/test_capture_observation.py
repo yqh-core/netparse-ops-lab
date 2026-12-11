@@ -461,7 +461,7 @@ def test_tcp_same_four_tuple_isolated_by_pcapng_section_and_keeps_generation_suf
             _tcp_fact_packet(
                 base // 100, 1.0, True, "192.0.2.10", "192.0.2.20",
                 40000, 5060, base, 0, ["SYN"],
-                section_index=section, interface_id=0,
+                section_index=section, interface_id=interface,
             ),
             _tcp_fact_packet(
                 base // 100 + 1, 1.01, True, "192.0.2.20", "192.0.2.10",
@@ -485,7 +485,7 @@ def test_tcp_same_four_tuple_isolated_by_pcapng_section_and_keeps_generation_suf
     assert all(item["id"].endswith("#1") for item in sessions)
 
 
-def _ip_fragment_packet(index, section, offset, more, timestamp_available=True):
+def _ip_fragment_packet(index, section, offset, more, timestamp_available=True, interface_id=0):
     fragment = {
         "fragmented": True, "family": 4, "identification": 77,
         "protocol": 17, "offset_bytes": offset, "more_fragments": more,
@@ -496,7 +496,7 @@ def _ip_fragment_packet(index, section, offset, more, timestamp_available=True):
     return ParsedPacket(
         index=index, timestamp=float(index), timestamp_available=timestamp_available,
         captured_len=42, original_len=42, link_type=1,
-        protocol_stack=["Ethernet", "IPv4"], section_index=section, interface_id=0,
+        protocol_stack=["Ethernet", "IPv4"], section_index=section, interface_id=interface_id,
         ip={"src": "192.0.2.1", "dst": "192.0.2.2", "version": 4, "fragment": fragment},
     )
 
@@ -507,10 +507,14 @@ def test_ip_fragment_facts_do_not_correlate_across_pcapng_sections():
         _ip_fragment_packet(2, 0, 8, False),
         _ip_fragment_packet(3, 1, 0, True),
         _ip_fragment_packet(4, 1, 8, False),
+        _ip_fragment_packet(5, 1, 0, True, interface_id=1),
+        _ip_fragment_packet(6, 1, 8, False, interface_id=1),
     ]
     result = analyze_ip_fragments(packets)
-    assert result["summary"]["fragment_groups"] == 2
-    assert {group["section_index"] for group in result["groups"]} == {0, 1}
+    assert result["summary"]["fragment_groups"] == 3
+    assert {
+        (group["section_index"], group["interface_id"]) for group in result["groups"]
+    } == {(0, 0), (1, 0), (1, 1)}
     assert all(group["fragment_count"] == 2 for group in result["groups"])
 
 
