@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。当前唯一代码工作包为 **DISPATCH-IMS-D2.3（CaptureObservation 首切片 clean-base integration）**；D2.2 IPv4/IPv6 fragment facts 已合并。D2.3 原始分支相对 main diverged 30 ahead / 11 behind，不可直接合并。已从 main 建立干净集成分支 `feat/dispatch-ims-d2.3-clean-main-2026-12-11`，仅移植 CaptureObservation 相关代码/测试/性能记账，PR #66 已打开；精确 HEAD `6c113f04a048e8f91535e15e7f838952ca60f470` 的 Project Integrity SUCCESS，Parser CI 尚在运行。D1-A 现场 parity 仍阻塞、D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，协议工作包基线见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)，全局需求/下一阶段计划见 [docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。D2.3 CaptureObservation 第一切片已通过 PR #66 合并到 main（`b1808f68`）；PR 精确 HEAD 的 Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、paging、A/B、adversarial/high-cardinality 与 Project Integrity 全部通过。主线 post-merge Parser CI 正在执行，Project Integrity 已通过。D2.3 尚有 P0 后续：PCAPNG SPB 的 timestamp_available 尚未传递到 ParsedPacket/PacketSessionFact，下游时间分析仍可能使用占位 0.0；当前唯一代码工作包为 D2.3.1 时间戳有效性传播和安全降级。D1-A 现场 parity 仍 BLOCKED，D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，协议执行基线见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)，全局需求见 [docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)，D2.3 验收与下一工作包见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
 
 ## 新接手者建议阅读顺序
 
@@ -19,27 +19,23 @@
 
 ## 当前执行顺序（2026-12-11 更新）
 
-**唯一当前代码工作包：DISPATCH-IMS-D2.3 CaptureObservation clean-base integration。** main 最新基线为 `d80b7d0c9b452dc53c36aa9279f2aa26ff058a38`；全局计划 PR #65 已合并。
+**唯一当前代码工作包：DISPATCH-IMS-D2.3.1 timestamp validity propagation and safe degradation。**
 
-- D2.2 IPv4/IPv6 fragment facts 已完成合并；暂不做 IP fragment reassembly。
-- D2.3 旧分支 `feat/dispatch-ims-d2.3-capture-observation-2026-12-11` HEAD `5c43b72e8d327fae4473ba1eb0eaa4efd76298ec`；Parser CI `48729910136` Python 3.10–3.13 与 TShark 5.0.0 jobs SUCCESS，但 TCP 10 MiB benchmark skipped。
-- 旧 D2.3 分支相对 main diverged 30 ahead / 11 behind；不可直接合并。干净分支 PR #66 已建立：`https://github.com/yqh-core/netparse-ops-lab/pull/66`。当前 exact HEAD `6c113f04a048e8f91535e15e7f838952ca60f470`；Project Integrity run `48755516703` SUCCESS；Parser CI runs `48755517102` / `48755523612` 尚待最终结果。
+- D2.2 IPv4/IPv6 fragment facts 已合并；暂不做 IP fragment reassembly。
+- D2.3 CaptureObservation 第一切片已通过 PR #66 合并，main commit `b1808f68ad7f635d7cfde761277d7ba5ec4bbd69`。
+- PR #66 exact HEAD `6c113f04a048e8f91535e15e7f838952ca60f470`：Parser CI run `48755523612` SUCCESS，Project Integrity run `48755523463` SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页、同轮 A/B、adversarial/high-cardinality 均 PASS，无 skipped steps。
+- Main post-merge Project Integrity run `48756715213` SUCCESS；Parser CI run `48756715174` 已启动，尚待完成。
+- 重要质量缺口：SPB 无时间戳；reader 标记 `timestamp_available=false`，但 decoder/models/session/communications 下游尚未传播该标志，可能把占位时间 `0.0` 当作真实时间。详见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
 - D1-A authorized field-PCAP parity 仍 BLOCKED；D1-C production decoder 仍 NOT_SELECTED。
 - KB v1.5.0：20 条（12 active / 8 planned），active 12 全 synthetic-only；field-confirmed=0、production-verified=0。
 
 接续顺序：
-1. 以 main 最新提交创建干净 D2.3 集成分支，不覆盖 D2.2 及 main 后续修改。
-2. 复核 bytes/file-stream 一致、PCAPNG section/interface namespace、timestamp 缺失/offset、direction unknown、drop counters、truncation、filter/path 脱敏。
-3. 在精确 HEAD 重跑 Python 3.10–3.13、TShark 5.0.0、Project Integrity、TCP 10/100 MiB、same-run A/B 和 adversarial/high-cardinality gates；跳过项不得记为通过。
-4. 所有门禁通过后创建 PR；合并后重跑 main post-merge CI。
-5. D2.3 完成后才启动 D2.4 多观察点/时钟模型。
+1. 完成 D2.3.1：timestamp availability 贯穿 ParsedPacket/PacketSessionFact/API；缺时间戳时，TCP/SIP/SDP/RTP/RTCP 的时间类指标降级为 unavailable，不得使用 0.0。
+2. 完成 D2.3.2：实现普通运维首页的 Capture Quality/Completeness 首屏摘要及专家详情下钻。
+3. 上述两个单 capture 质量门禁通过后，才实施 D2.4 多观察点/时钟模型；不得跨 sensor 自动拼接数据。
+4. 后续才进入 UDP/TCP/SCTP Finding、SIP/SDP/RTP/RTCP 端到端产品化与知识库现场验证。
 
-新会话建议依次读取 [架构复核与执行基线 docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)、[统一架构 docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)、[总控台 docs/11](11_长期研发总控台.md)、[D2 路线 docs/43](43_D2抓包链路与承载层扩展计划.md)、[研究证据](research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md) 与 [最新接续纪要](conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md)。
-
-## 2026-12-11 架构复核与执行计划
-
-- [有线调度通信运维架构复核与协议工作包执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：归纳现有实现边界、注册到挂断的端到端协议流程、常见故障/风险/知识规则标准、成熟工具分工，以及 D2.2 后续验收路线。
-- [架构复核与市场调研接续纪要](conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md)：记录本次源码/工具核验、D2.2 唯一下一项工作和会话同步状态。
+新会话从 `PROJECT_STATE.json`、[docs/11](11_长期研发总控台.md)、[docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)、[docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)、[docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md) 与最新 conversation memo 恢复。
 
 ## 目录职责
 
@@ -75,7 +71,8 @@
 ## 2026-12-11 全局需求收敛与下一阶段计划
 
 - [有线调度通信运维全局需求收敛与下一阶段执行计划](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)：统一端到端协议流程、常见故障、知识库/风险模型、成熟工具分工、D2.3 当前分支风险和后续唯一执行顺序。
-- [全局需求架构复核与 D2.3 执行交接](conversations/2026-12-11_全局需求架构复核与D2.3执行交接.md)：本轮 GitHub 核查、研究结论、精确 CI 状态和下一工作包。
+- [全局需求架构复核与 D2.3 执行交接](conversations/2026-12-11_全局需求架构复核与D2.3执行交接.md)：全局架构、D2.3 clean-base 移植和历史 CI 交接。
+- [D2.3 验收状态、时间戳有效性缺口与后续工作包](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)：PR #66 合并验收、SPB 无时间戳语义风险和唯一下一工作包。
 
 ## 项目状态
 以仓库根目录 PROJECT_STATE.json 为机器可读状态，以 docs/11_长期研发总控台.md 为详细计划。每次会话的输出与基线更新遵循 docs/13。
