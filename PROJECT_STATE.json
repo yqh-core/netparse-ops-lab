@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D2 · D2.1.1 accepted; D2.2 implementation passed exact-head synthetic CI on PR #61; clean-main revalidation in progress",
+    "current_milestone": "DISPATCH-IMS-D2 · D2.2 implemented; clean-main push Parser CI and Project Integrity green; PR #63 PR-event gates pending",
     "current_work_package": "DISPATCH-IMS-D2.2",
-    "current_work_package_status": "IMPLEMENTED_AND_SYNTHETICALLY_VALIDATED_ON_PR61_HEAD; clean-main port feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11; new exact-head Parser CI/Project Integrity pending. Old PR #61 is diverged/mergeable=false and must not be merged.",
-    "next_action": "Finish syncing PROJECT_STATE/README/control tower/handoff on clean-main branch feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11. Add only this branch to push filters in Parser CI and Project Integrity; then verify both runs at the final exact HEAD: Python 3.10–3.13 parser suite, Windows TShark 5.0.0 IMS/D1-B/LinkType/IPv4+IPv6 fragment strict oracles, and Project Integrity. Create a clean-base PR only after these pass, then merge after GitHub reports mergeable. Do not merge old PR #61. D1-A field PCAP parity and D1-C production decoder ADR remain independent blockers. No IP reassembly.",
+    "current_work_package_status": "IMPLEMENTED_CLEAN_MAIN; push Parser CI #48723660285 SUCCESS and Project Integrity #48723660309 SUCCESS on code head 3879abd0555a9dc26a57b5cbf0d847271fe5ea34; PR #63 ready/mergeable=true at docs-sync head 89594815aa7c956094c7638225f809226bde8144; PR-event verification/benchmarks pending.",
+    "next_action": "Check PR #63 latest head 89594815aa7c956094c7638225f809226bde8144 for pull_request Parser CI and Project Integrity. Require Python 3.10–3.13, Windows TShark 5.0.0 strict oracle, TCP 10 MiB/100 MiB benchmark, PR base-vs-PR A/B and adversarial checks if the pull_request workflow runs them. Close PR #61 as superseded by #63. Only merge #63 after all required PR-event checks pass and GitHub remains mergeable. Then verify main post-merge CI/Integrity, update state to D2.2 merged, and proceed to D2.3 CaptureObservation/capture-quality. No IP reassembly. Keep D1-A field parity BLOCKED and D1-C production decoder NOT_SELECTED.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -621,12 +621,12 @@
       {
         "id": "DISPATCH-IMS-D2.2",
         "title": "IPv4/IPv6 fragment facts and bounded fragment-quality diagnostics (no reassembly)",
-        "status": "IMPLEMENTED_PREVIOUS_HEAD_CI_GREEN_CLEAN_MAIN_REVALIDATION_PENDING",
+        "status": "IMPLEMENTED_CLEAN_MAIN_PUSH_GATES_GREEN_PR_EVENT_GATES_PENDING",
         "priority": "P0",
         "acceptance_reference": "docs/44_有线调度通信运维统一架构与协议诊断模型.md §7–§12; docs/43_D2抓包链路与承载层扩展计划.md; docs/conversations/2026-12-11_D2.1.1_LinkType_TShark_PCAPNG验收与D2.2接续纪要.md",
         "scope": "Decode IPv4 Identification, flags, fragment offset, total/header/payload lengths and IPv6 Fragment Header Identification, offset, M flag, next-header/payload metadata. Classify fragment roles and observed duplicate/overlap/gap/truncation facts within capture/sensor namespaces and bounded time/resource windows. Do not implement IP fragment reassembly and do not pass incomplete fragment payloads to upper-layer parsers.",
-        "current_session_result": "D2.2 implementation and synthetic acceptance completed on previous PR #61 exact head 5ca7ba43cab2c6c0173410555c883b6d7851e32c: Parser CI #48722372748 SUCCESS (Python 3.10–3.13 all pass; Python 3.10 log 360 passed/2 skipped); Windows TShark 5.0.0 IMS, D1-B, LinkType/PCAPNG and IPv4/IPv6 fragment strict oracle SUCCESS with fragment mismatch_count=0; Project Integrity #48722372742 SUCCESS. The TCP 10 MiB benchmark was skipped by its existing push-event condition, so no new TCP benchmark claim. PR #61 cannot merge because it diverged from main after PR #60 (main ahead 9, PR ahead 32; mergeable=false). A clean branch was created from current main 50f665dd705870192a9c89f7ecf0e3215f38d346 and the same D2.2 implementation/tests/docs were ported while preserving current main research/state. Revalidation on clean branch is pending.",
-        "next_action": "Finish syncing PROJECT_STATE/README/control tower/handoff on clean-main branch feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11. Add only this branch to push filters in Parser CI and Project Integrity; then verify both runs at the final exact HEAD: Python 3.10–3.13 parser suite, Windows TShark 5.0.0 IMS/D1-B/LinkType/IPv4+IPv6 fragment strict oracles, and Project Integrity. Create a clean-base PR only after these pass, then merge after GitHub reports mergeable. Do not merge old PR #61. D1-A field PCAP parity and D1-C production decoder ADR remain independent blockers. No IP reassembly."
+        "current_session_result": "D2.2 code migrated cleanly onto latest main without losing PR #60 updates. Clean-main product/code head 3879abd0555a9dc26a57b5cbf0d847271fe5ea34 passed Parser CI push run #48723660285 (Python 3.10–3.13 all success; Windows Wireshark/TShark 5.0.0 IMS, D1-B, LinkType/PCAPNG and IPv4/IPv6 fragment strict oracles success; fragment mismatch_count=0) and Project Integrity #48723660309 success. Subsequent commits through 89594815aa7c956094c7638225f809226bde8144 only synchronize README/docs/control-tower/architecture/handoff/project-state; code and tests are unchanged. Replacement PR #63 is open, ready, based on main 50f665dd705870192a9c89f7ecf0e3215f38d346, compare ahead 20 / behind 0, mergeable=true. PR-specific workflow runs must still be checked, especially TCP benchmark and base-vs-PR A/B. Old PR #61 is diverged/mergeable=false and must be closed as superseded.",
+        "next_action": "Check PR #63 latest head 89594815aa7c956094c7638225f809226bde8144 for pull_request Parser CI and Project Integrity. Require Python 3.10–3.13, Windows TShark 5.0.0 strict oracle, TCP 10 MiB/100 MiB benchmark, PR base-vs-PR A/B and adversarial checks if the pull_request workflow runs them. Close PR #61 as superseded by #63. Only merge #63 after all required PR-event checks pass and GitHub remains mergeable. Then verify main post-merge CI/Integrity, update state to D2.2 merged, and proceed to D2.3 CaptureObservation/capture-quality. No IP reassembly. Keep D1-A field parity BLOCKED and D1-C production decoder NOT_SELECTED."
       }
     ],
     "milestone_status": {
@@ -645,10 +645,10 @@
       "DISPATCH-IMS-02": "COMPLETED — PR #30 merged to main at e94898f087950bc507730e3f1e73ec4db68daf53. PR-head Parser CI 48547575016 / Project Integrity 48547575059 passed; post-merge Parser CI 48548833393 / Project Integrity 48548833267 passed. This is an integrated POC, not field parity or production IMS acceptance.",
       "DISPATCH-IMS-03": "COMPLETED — canonical architecture, protocol matrix and evidence-based KB baseline merged via PR #26; maintained by docs/26–28.",
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
-      "DISPATCH-IMS-D2": "D2.1.1 COMPLETE and merged. D2.2 implementation passed PR #61 exact-head synthetic CI: Parser CI #48722372748 and Project Integrity #48722372742 success; fragment TShark 5.0.0 strict oracle mismatch_count=0. PR #61 diverged from latest main after PR #60 and is mergeable=false; do not merge. Same code/docs ported to clean-main branch feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11; revalidation pending. No IP fragment reassembly."
+      "DISPATCH-IMS-D2": "D2.1.1 COMPLETE and merged. D2.2 implementation on clean-main code head 3879abd0555a9dc26a57b5cbf0d847271fe5ea34 passed Parser CI #48723660285 and Project Integrity #48723660309; TShark 5.0.0 IPv4/IPv6 fragment strict oracle mismatch_count=0. Clean-base PR #63 is open and mergeable=true; PR-event benchmark/base-vs-PR checks pending. Old PR #61 is superseded due divergence."
     },
     "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md",
-    "latest_sync_commit": "00ae6d0ec6417c8c64c01acf52e47d851958e416",
+    "latest_sync_commit": "89594815aa7c956094c7638225f809226bde8144",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -866,11 +866,12 @@
       ]
     },
     "latest_pr": {
-      "number": 61,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/61",
-      "head": "5ca7ba43cab2c6c0173410555c883b6d7851e32c",
+      "number": 63,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/63",
+      "head": "89594815aa7c956094c7638225f809226bde8144",
+      "tested_code_head": "3879abd0555a9dc26a57b5cbf0d847271fe5ea34",
       "base": "50f665dd705870192a9c89f7ecf0e3215f38d346",
-      "status": "OPEN_READY_FOR_REVIEW_BUT_DIVERGED_MERGEABLE_FALSE; DO_NOT_MERGE; clean-base replacement branch active"
+      "status": "OPEN_READY_MERGEABLE_TRUE; PUSH_GATES_GREEN; PR_EVENT_GATES_PENDING"
     },
     "tcp_packet_detail_2026_12_01": {
       "status": "MERGED",
@@ -1246,7 +1247,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "D2.2 implementation and synthetic acceptance completed on previous PR #61 exact head 5ca7ba43cab2c6c0173410555c883b6d7851e32c: Parser CI #48722372748 SUCCESS (Python 3.10–3.13 all pass; Python 3.10 log 360 passed/2 skipped); Windows TShark 5.0.0 IMS, D1-B, LinkType/PCAPNG and IPv4/IPv6 fragment strict oracle SUCCESS with fragment mismatch_count=0; Project Integrity #48722372742 SUCCESS. The TCP 10 MiB benchmark was skipped by its existing push-event condition, so no new TCP benchmark claim. PR #61 cannot merge because it diverged from main after PR #60 (main ahead 9, PR ahead 32; mergeable=false). A clean branch was created from current main 50f665dd705870192a9c89f7ecf0e3215f38d346 and the same D2.2 implementation/tests/docs were ported while preserving current main research/state. Revalidation on clean branch is pending.",
+    "latest_session_result": "D2.2 code migrated cleanly onto latest main without losing PR #60 updates. Clean-main product/code head 3879abd0555a9dc26a57b5cbf0d847271fe5ea34 passed Parser CI push run #48723660285 (Python 3.10–3.13 all success; Windows Wireshark/TShark 5.0.0 IMS, D1-B, LinkType/PCAPNG and IPv4/IPv6 fragment strict oracles success; fragment mismatch_count=0) and Project Integrity #48723660309 success. Subsequent commits through 89594815aa7c956094c7638225f809226bde8144 only synchronize README/docs/control-tower/architecture/handoff/project-state; code and tests are unchanged. Replacement PR #63 is open, ready, based on main 50f665dd705870192a9c89f7ecf0e3215f38d346, compare ahead 20 / behind 0, mergeable=true. PR-specific workflow runs must still be checked, especially TCP benchmark and base-vs-PR A/B. Old PR #61 is diverged/mergeable=false and must be closed as superseded.",
     "last_merged_pr": {
       "number": 30,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/30",
@@ -2338,8 +2339,8 @@
       "id": "DISPATCH-IMS-D2.2",
       "title": "IPv4/IPv6 fragment facts and capture-quality findings",
       "priority": "P0",
-      "status": "IMPLEMENTED — PR #61 exact-head synthetic gates GREEN; clean-main replacement branch awaiting revalidation",
-      "detail": "PR #61 exact head 5ca7ba43cab2c6c0173410555c883b6d7851e32c passed Parser CI #48722372748 and Project Integrity #48722372742; Python 3.10–3.13 all passed, TShark 5.0.0 IMS/D1-B/LinkType/PCAPNG/fragment strict comparisons passed, fragment mismatch_count=0. This is synthetic regression/tool-oracle evidence only. PR #61 is divergent/mergeable=false after PR #60 and must not be merged. Code/tests/docs copied to clean-main branch feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11 based on 50f665dd705870192a9c89f7ecf0e3215f38d346; re-run exact-head CI and integrity there. Field-PCAP parity remains separate."
+      "status": "IMPLEMENTED_CLEAN_MAIN; push validation GREEN; PR #63 PR-event gates pending",
+      "detail": "Clean-main product/code head 3879abd0555a9dc26a57b5cbf0d847271fe5ea34 passed Parser CI #48723660285 and Project Integrity #48723660309. Python 3.10–3.13 all pass. Windows TShark 5.0.0 IMS/D1-B/LinkType/PCAPNG/IPv4+IPv6 fragment strict comparisons pass, fragment mismatch_count=0. PR #63 is clean-based on main, ahead 20/behind 0, mergeable=true; latest PR head 89594815aa7c956094c7638225f809226bde8144 adds docs/state synchronization only, with code unchanged. Verify pull_request event gates (TCP benchmarks/A-B where configured) before merge. Old PR #61 is superseded. Field PCAP/production acceptance remains separate."
     }
   ],
   "last_session": {
@@ -2349,7 +2350,7 @@
     "sync_branch": "docs/architecture-handoff-main-sync-2026-12-11",
     "current_work_package": "DISPATCH-IMS-D2.2",
     "current_work_package_status": "READY_P0",
-    "completed_work": "D2.2 implementation and synthetic acceptance completed on previous PR #61 exact head 5ca7ba43cab2c6c0173410555c883b6d7851e32c: Parser CI #48722372748 SUCCESS (Python 3.10–3.13 all pass; Python 3.10 log 360 passed/2 skipped); Windows TShark 5.0.0 IMS, D1-B, LinkType/PCAPNG and IPv4/IPv6 fragment strict oracle SUCCESS with fragment mismatch_count=0; Project Integrity #48722372742 SUCCESS. The TCP 10 MiB benchmark was skipped by its existing push-event condition, so no new TCP benchmark claim. PR #61 cannot merge because it diverged from main after PR #60 (main ahead 9, PR ahead 32; mergeable=false). A clean branch was created from current main 50f665dd705870192a9c89f7ecf0e3215f38d346 and the same D2.2 implementation/tests/docs were ported while preserving current main research/state. Revalidation on clean branch is pending.",
+    "completed_work": "D2.2 code migrated cleanly onto latest main without losing PR #60 updates. Clean-main product/code head 3879abd0555a9dc26a57b5cbf0d847271fe5ea34 passed Parser CI push run #48723660285 (Python 3.10–3.13 all success; Windows Wireshark/TShark 5.0.0 IMS, D1-B, LinkType/PCAPNG and IPv4/IPv6 fragment strict oracles success; fragment mismatch_count=0) and Project Integrity #48723660309 success. Subsequent commits through 89594815aa7c956094c7638225f809226bde8144 only synchronize README/docs/control-tower/architecture/handoff/project-state; code and tests are unchanged. Replacement PR #63 is open, ready, based on main 50f665dd705870192a9c89f7ecf0e3215f38d346, compare ahead 20 / behind 0, mergeable=true. PR-specific workflow runs must still be checked, especially TCP benchmark and base-vs-PR A/B. Old PR #61 is diverged/mergeable=false and must be closed as superseded.",
     "architecture_review_doc": "docs/45_有线调度通信运维架构复核与协议工作包执行基线.md",
     "research_note": "docs/research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md",
     "session_memo": "docs/conversations/2026-12-11_有线调度通信运维架构复核_协议工作包与市场调研纪要.md",
@@ -2359,7 +2360,7 @@
     "main_project_integrity_run": 48712082535,
     "current_docs_pr_checks": "Project Integrity run 48713835102 SUCCESS on prior exact head da70f65dd9edb1970f5cf064ed8dcdbf64bcc98c. This was the last observed successful head before the final state-sync commit; always query GitHub PR #60 and exact-head Actions for the current live result. No product code changed in this documentation-only session; prior Parser CI is not represented as a fresh run.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Finish syncing PROJECT_STATE/README/control tower/handoff on clean-main branch feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11. Add only this branch to push filters in Parser CI and Project Integrity; then verify both runs at the final exact HEAD: Python 3.10–3.13 parser suite, Windows TShark 5.0.0 IMS/D1-B/LinkType/IPv4+IPv6 fragment strict oracles, and Project Integrity. Create a clean-base PR only after these pass, then merge after GitHub reports mergeable. Do not merge old PR #61. D1-A field PCAP parity and D1-C production decoder ADR remain independent blockers. No IP reassembly.",
+    "next_action": "Check PR #63 latest head 89594815aa7c956094c7638225f809226bde8144 for pull_request Parser CI and Project Integrity. Require Python 3.10–3.13, Windows TShark 5.0.0 strict oracle, TCP 10 MiB/100 MiB benchmark, PR base-vs-PR A/B and adversarial checks if the pull_request workflow runs them. Close PR #61 as superseded by #63. Only merge #63 after all required PR-event checks pass and GitHub remains mergeable. Then verify main post-merge CI/Integrity, update state to D2.2 merged, and proceed to D2.3 CaptureObservation/capture-quality. No IP reassembly. Keep D1-A field parity BLOCKED and D1-C production decoder NOT_SELECTED.",
     "pr59_merge_commit": "4b20b21e79548ede2ed84f78c4ddd55d2c8ccf64",
     "research_correction": "Official SIPp v3.8.0 release page marked Latest (published 2026-10-13); stale 3.7.9 search-index snippet corrected. VoIPmonitor troubleshooting expanded with sensor id, snaplen, interface drops and packet-buffer saturation checks.",
     "previous_pr61": {
@@ -2370,15 +2371,15 @@
       "parser_ci_conclusion": "success",
       "project_integrity_run": 48722372742,
       "project_integrity_conclusion": "success",
-      "python_matrix": "3.10–3.13 all success; Python 3.10 log 360 passed / 2 skipped",
-      "tshark_5_0_0": "IMS, D1-B, LinkType/PCAPNG and IPv4/IPv6 fragment strict oracle success; fragment mismatch_count=0",
-      "tcp_mode_benchmark": "skipped by existing push-event condition; no new benchmark claim",
-      "mergeability": "diverged from main: main ahead 9 commits, PR ahead 32 commits; mergeable=false; do not merge"
+      "mergeability": "diverged after PR #60; superseded by clean-base PR #63; do not merge"
     },
     "active_feature_branch": "feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11",
     "active_feature_branch_base": "50f665dd705870192a9c89f7ecf0e3215f38d346",
-    "latest_known_code_head": "5ca7ba43cab2c6c0173410555c883b6d7851e32c",
-    "validation_status": "PR #61 exact head 5ca7ba43cab2c6c0173410555c883b6d7851e32c passed Parser CI #48722372748 and Project Integrity #48722372742. Clean-main branch feat/dispatch-ims-d2.2-ip-fragment-facts-mainline-2026-12-11 contains the same implementation/tests but has not yet run its own CI. Re-run all gates on the clean branch exact HEAD before opening/merging a replacement PR.",
-    "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md"
+    "latest_known_code_head": "3879abd0555a9dc26a57b5cbf0d847271fe5ea34",
+    "validation_status": "Clean-main product/code head 3879abd0555a9dc26a57b5cbf0d847271fe5ea34 passed Parser CI #48723660285 and Project Integrity #48723660309. Subsequent commits through 89594815aa7c956094c7638225f809226bde8144 are docs/state synchronization only; product source/tests are unchanged. PR #63 mergeable=true. Pull_request event-specific Parser CI/benchmarks and integrity still need verification on the latest PR head before merge.",
+    "latest_session_memo": "docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md",
+    "current_pr": 63,
+    "current_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/63",
+    "current_pr_head": "89594815aa7c956094c7638225f809226bde8144"
   }
 }
