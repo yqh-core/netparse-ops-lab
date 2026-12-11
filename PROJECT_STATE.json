@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.2 COMPLETE and merged; proceed to D2.3 CaptureObservation and capture-quality/coverage",
     "current_work_package": "DISPATCH-IMS-D2.3.1",
-    "current_work_package_status": "PR #72 Draft, HEAD 65af018c. Python 3.10–3.13 PASS; PR Project Integrity PASS; TShark oracle IN_PROGRESS; TCP benchmark queued.",
-    "next_action": "Inspect exact-head PR #72 Parser CI run 48765404055 and 10/100 MiB benchmark chain. Confirm timing_evidence_property_json_bytes exactly covers the prior 258 B, all core/report parity true, RSS now improves with PacketSessionFact slots, elapsed <=15%, then run adversarial interval and high-cardinality reverse/shuffled checks. Do not weaken gates. Merge only after all required PR exact-head checks pass; verify main post-merge Parser CI/Integrity, then close old dirty PR #71. Next package D2.3.2 Capture Quality first-screen.",
+    "current_work_package_status": "PR #72 当前代码提交 6bb9f86c；Python 3.10/3.11/3.12/3.13、TShark 5.0.0 oracle 与 Project Integrity 已通过；10 MiB 两项已通过，100 MiB full TCP 分析运行中，后续分页/A-B/压力步骤未完成。",
+    "next_action": "Continue PR #72 exact-head run 48765880591 / benchmark job 149917621887. Confirm 100 MiB analysis and paging/export PASS, timing_evidence_property_json_bytes accounts all report delta, core parity true, RSS improves after PacketSessionFact slots, elapsed <=15%, then adversarial insertion and high-cardinality reverse/shuffled checks PASS. Do not merge until all gates pass; verify main post-merge Parser CI/Integrity and close old dirty PR #71 as superseded. Next package D2.3.2 Capture Quality first-screen.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -2407,14 +2407,14 @@
     "main_head": "2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5",
     "branch": "feat/dispatch-ims-d2.3.1-clean-main-2026-12-11",
     "pr": 72,
-    "clean_base_head": "65af018c6cb581fb47ee5dc7b96d92a7bb7f15ec",
+    "clean_base_head": "6bb9f86c81e6527968a24ae6583872cc1be42898",
     "source_pr": 71,
     "source_code_head": "06e245a582e75c1974f23223ddcc653e6e6cdc61",
-    "completed_work": "Added timing_evidence exact byte accounting to the TCP A/B profiler/comparator; changed PacketSessionFact to dataclass slots and added regression; updated architecture, roadmap and project state.",
-    "validation_status": "PR #72 exact HEAD 65af018: Python 3.10/3.11/3.12/3.13 full tests PASS; Project Integrity PR run 48765403948 SUCCESS and push run 48765394983 SUCCESS; Wireshark/TShark 5.0.0 oracle still IN_PROGRESS; TCP 10 MiB benchmark job 149915952091 queued; 100 MiB A/B/adversarial/high-cardinality pending.",
+    "completed_work": "Added timing_evidence exact byte accounting to profiler and comparator; added a unit regression for the measured timing_evidence property; changed PacketSessionFact to dataclass slots and added compactness regression; refreshed architecture, roadmap, state and handoff.",
+    "validation_status": "Current PR code HEAD 6bb9f86: Python 3.10/3.11/3.12/3.13 PASS; TShark 5.0.0 oracle PASS; PR Project Integrity 48765880647 SUCCESS. TCP benchmark PR run 48765880591 job 149917621887: 10 MiB full-vs-diagnostics and inline/on-demand PASS; 100 MiB full analysis IN_PROGRESS; paging/A-B/adversarial/high-cardinality pending. The latest push run is successful, but its PR-only A/B job is intentionally skipped; acceptance follows the PR event.",
     "latest_session_memo": "docs/conversations/2026-12-11_D2.3.1_clean-main移植与架构计划交接.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Inspect exact-head PR #72 Parser CI run 48765404055 and 10/100 MiB benchmark chain. Confirm timing_evidence_property_json_bytes exactly covers the prior 258 B, all core/report parity true, RSS now improves with PacketSessionFact slots, elapsed <=15%, then run adversarial interval and high-cardinality reverse/shuffled checks. Do not weaken gates. Merge only after all required PR exact-head checks pass; verify main post-merge Parser CI/Integrity, then close old dirty PR #71. Next package D2.3.2 Capture Quality first-screen."
+    "next_action": "Continue PR #72 exact-head run 48765880591 / benchmark job 149917621887. Confirm 100 MiB analysis and paging/export PASS, timing_evidence_property_json_bytes accounts all report delta, core parity true, RSS improves after PacketSessionFact slots, elapsed <=15%, then adversarial insertion and high-cardinality reverse/shuffled checks PASS. Do not merge until all gates pass; verify main post-merge Parser CI/Integrity and close old dirty PR #71 as superseded. Next package D2.3.2 Capture Quality first-screen."
   },
   "current_execution": {
     "updated_at": "2026-12-11",
@@ -2434,7 +2434,7 @@
     },
     "current_code_work_package": "DISPATCH-IMS-D2.3.1 timestamp validity, observation-scope isolation, byte-ledger correction and PacketSessionFact memory optimization",
     "d2_3_1": {
-      "status": "CLEAN_BASE_PR72_OPEN_EXACT_HEAD_VALIDATION_IN_PROGRESS",
+      "status": "CLEAN_BASE_PR72_OPEN_PERFORMANCE_GATES_IN_PROGRESS",
       "source_pr": "https://github.com/yqh-core/netparse-ops-lab/pull/71",
       "source_branch": "feat/dispatch-ims-d2.3.1-timestamp-validity-2026-12-11",
       "clean_base_branch": "feat/dispatch-ims-d2.3.1-clean-main-2026-12-11",
@@ -2451,20 +2451,25 @@
         "source_head_benchmark_status": "IN_PROGRESS at last source-head inspection; 10 MiB, inline/on-demand, 100 MiB on-demand and paging/export passed; same-run A/B and adversarial/high-cardinality pending.",
         "clean_base_exact_head": "PENDING — all code and required checks must rerun on new clean-base PR.",
         "clean_base_parser_ci_run": 48764778513,
-        "clean_base_parser_ci_status": "IN_PROGRESS — four Python matrices PASS; TShark oracle IN_PROGRESS; TCP benchmark queued.",
+        "clean_base_parser_ci_status": "IN_PROGRESS — four Python versions PASS; TShark 5.0.0 PASS; TCP benchmark at 100 MiB full analysis after 10 MiB modes PASS.",
         "clean_base_project_integrity_run": 48764778835,
         "clean_base_project_integrity_status": "SUCCESS",
         "clean_base_push_parser_ci_run": 48764753946,
         "clean_base_push_project_integrity_run": 48764754104,
         "clean_base_push_project_integrity_status": "SUCCESS",
-        "clean_base_parser_ci_pr_run": 48765404055,
-        "clean_base_project_integrity_pr_run": 48765403948,
+        "clean_base_parser_ci_pr_run": 48765880591,
+        "clean_base_project_integrity_pr_run": 48765880647,
         "clean_base_tcp_10mib_job": 149915952091,
         "clean_base_tcp_10mib_status": "QUEUED",
-        "clean_base_push_parser_run": 48765394916,
-        "clean_base_push_integrity_run": 48765394983,
+        "clean_base_push_parser_run": 48765871817,
+        "clean_base_push_integrity_run": 48765871841,
         "clean_base_push_integrity_status": "SUCCESS",
-        "latest_code_head": "65af018c6cb581fb47ee5dc7b96d92a7bb7f15ec"
+        "latest_code_head": "65af018c6cb581fb47ee5dc7b96d92a7bb7f15ec",
+        "latest_exact_head": "6bb9f86c81e6527968a24ae6583872cc1be42898",
+        "clean_base_tcp_benchmark_run": 48765880591,
+        "clean_base_tcp_benchmark_job": 149917621887,
+        "clean_base_tcp_benchmark_status": "10 MiB full/diagnostics and inline/on-demand PASS; 100 MiB full analysis IN_PROGRESS; server paging/A-B/adversarial/high-cardinality not yet complete.",
+        "clean_base_push_parser_status": "SUCCESS — PR-only A/B skipped by design on push event"
       },
       "previous_failed_ab": {
         "code_head": "de4a75ad76740c96dccec9db0cf90b4dc37d214c",
@@ -2507,9 +2512,9 @@
         ]
       },
       "clean_base_pr": 72,
-      "clean_base_head": "65af018c6cb581fb47ee5dc7b96d92a7bb7f15ec"
+      "clean_base_head": "6bb9f86c81e6527968a24ae6583872cc1be42898"
     },
-    "next_action": "Inspect exact-head PR #72 Parser CI run 48765404055 and 10/100 MiB benchmark chain. Confirm timing_evidence_property_json_bytes exactly covers the prior 258 B, all core/report parity true, RSS now improves with PacketSessionFact slots, elapsed <=15%, then run adversarial interval and high-cardinality reverse/shuffled checks. Do not weaken gates. Merge only after all required PR exact-head checks pass; verify main post-merge Parser CI/Integrity, then close old dirty PR #71. Next package D2.3.2 Capture Quality first-screen.",
+    "next_action": "Continue PR #72 exact-head run 48765880591 / benchmark job 149917621887. Confirm 100 MiB analysis and paging/export PASS, timing_evidence_property_json_bytes accounts all report delta, core parity true, RSS improves after PacketSessionFact slots, elapsed <=15%, then adversarial insertion and high-cardinality reverse/shuffled checks PASS. Do not merge until all gates pass; verify main post-merge Parser CI/Integrity and close old dirty PR #71 as superseded. Next package D2.3.2 Capture Quality first-screen.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2558,18 +2563,18 @@
       "number": 72,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
       "branch": "feat/dispatch-ims-d2.3.1-clean-main-2026-12-11",
-      "head": "65af018c6cb581fb47ee5dc7b96d92a7bb7f15ec",
+      "head": "6bb9f86c81e6527968a24ae6583872cc1be42898",
       "base_main": "2f6832aa1791f441fccaa2d38d54b7e61d3a6dc5",
       "status": "OPEN_DRAFT_MERGEABLE",
-      "parser_ci_pr_run": 48765404055,
-      "parser_ci_status": "IN_PROGRESS — Python 3.10/3.11/3.12/3.13 passed; Wireshark/TShark 5.0.0 oracle in progress; TCP 10 MiB benchmark queued.",
-      "project_integrity_pr_run": 48765403948,
+      "parser_ci_pr_run": 48765880591,
+      "parser_ci_status": "IN_PROGRESS — Python 3.10/3.11/3.12/3.13 PASS; TShark 5.0.0 oracle PASS; benchmark job 149917621887 passed 10 MiB modes and is running 100 MiB full analysis.",
+      "project_integrity_pr_run": 48765880647,
       "project_integrity_status": "SUCCESS",
-      "parser_ci_push_run": 48765394916,
-      "parser_ci_push_status": "IN_PROGRESS",
-      "project_integrity_push_run": 48765394983,
+      "parser_ci_push_run": 48765871817,
+      "parser_ci_push_status": "SUCCESS — note PR-only A/B is intentionally skipped on push",
+      "project_integrity_push_run": 48765871841,
       "project_integrity_push_status": "SUCCESS",
-      "latest_code_commit": "65af018c6cb581fb47ee5dc7b96d92a7bb7f15ec",
+      "latest_code_commit": "6bb9f86c81e6527968a24ae6583872cc1be42898",
       "latest_code_change": "Added timing_evidence_property_json_bytes to profiler and comparator; made PacketSessionFact a slotted dataclass; added regression asserting no instance __dict__ and preservation of capture metadata."
     },
     "superseded_source_pr": {
@@ -2594,7 +2599,7 @@
       "status": "FAILED — exact 258 B root cause was missing timing_evidence property from byte ledger; RSS still +0.1554%. Latest HEAD accounts timing_evidence and slots PacketSessionFact; new A/B pending."
     },
     "performance_fix": {
-      "code_head": "65af018c6cb581fb47ee5dc7b96d92a7bb7f15ec",
+      "code_head": "6bb9f86c81e6527968a24ae6583872cc1be42898",
       "changes": [
         "Keep timestamp_available=true omitted from packet summaries; preserve false/null when timestamp missing.",
         "Omit default Section 0 while preserving nonzero/unknown values.",
@@ -2603,7 +2608,7 @@
         "Use @dataclass(slots=True) for fixed-shape PacketSessionFact objects to reduce per-packet resident overhead.",
         "Add regression test that PacketSessionFact has no instance __dict__ while preserving missing timestamp and scope metadata."
       ],
-      "status": "COMMITTED_ON_CLEAN_BASE_PR72; NEW A/B VALIDATION IN PROGRESS"
+      "status": "COMMITTED_ON_PR72; timing-evidence exact accounting and slotted PacketSessionFact covered by Python 3.10–3.13 tests; A/B runtime validation pending."
     }
   }
 }
