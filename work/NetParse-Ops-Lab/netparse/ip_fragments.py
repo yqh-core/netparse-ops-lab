@@ -23,6 +23,8 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
     """Summarize observed IP fragment facts only; never reconstruct datagrams."""
     atomic=0
     total_fragment_packets=0
+    truncated_fragment_packets=0
+    malformed_alignment_fragment_packets=0
     buckets: dict[tuple[Any,...],list[tuple[Any,dict[str,Any]]]]=defaultdict(list)
     for packet in packets:
         ip=getattr(packet,"ip",None) or {}
@@ -34,6 +36,10 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
             continue
         if not fragment.get("fragmented"): continue
         total_fragment_packets+=1
+        if fragment.get("truncated"): truncated_fragment_packets+=1
+        if (fragment.get("more_fragments")
+                and int(fragment.get("declared_payload_length") or 0)%8):
+            malformed_alignment_fragment_packets+=1
         key=(capture_index,capture_point,getattr(packet,"interface_id",None),
              int(fragment.get("family") or ip.get("version") or 0),
              ip.get("src"),ip.get("dst"),int(fragment.get("identification") or 0),
@@ -215,8 +221,10 @@ def analyze_ip_fragments(packets: list[Any], *, capture_index: int=0,
                        "incomplete_groups":incomplete,"atomic_ipv6_fragments":atomic,
                        "duplicate_candidate_fragments":sum(len(g["duplicate_candidate_frames"]) for g in groups),
                        "overlap_candidate_pairs":sum(len(g["overlap_candidates"]) for g in groups),
-                       "truncated_fragments":sum(len(g["truncated_frames"]) for g in groups),
-                       "budget_limited_groups":sum(bool(g["budget_limited"]) for g in groups)},
+                       "truncated_fragments":truncated_fragment_packets,
+                       "malformed_alignment_fragments":malformed_alignment_fragment_packets,
+                       "budget_limited_groups":sum(bool(g["budget_limited"]) for g in groups)+omitted_group_count,
+                       "unassessed_fragment_groups":omitted_group_count},
             "groups":groups,"resource_limit_events":limit_events,
             "limitations":["No IP fragment reassembly is performed.",
                            "Correlation never crosses capture files, capture points or PCAPNG interface IDs.",
