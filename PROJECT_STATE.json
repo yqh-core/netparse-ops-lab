@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "D1B_SNGREP_VOIPMONITOR_CONNECTED_CALL_AND_HOMER_HEP_RUNTIME_MERGED; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED; D2.2_FRAGMENT_FACTS_MERGED_AND_ACCEPTED; D2.3_CAPTURE_OBSERVATION_BRANCH_CI_PASS_BUT_NOT_MERGED; GLOBAL_PLAN_DOCS_46_MERGED",
+        "status": "D1B_SNGREP_VOIPMONITOR_CONNECTED_CALL_AND_HOMER_HEP_RUNTIME_MERGED; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED; D2.2_FRAGMENT_FACTS_MERGED_AND_ACCEPTED; D2.3_CAPTURE_OBSERVATION_PR66_OPEN_EXACT_HEAD_CI_IN_PROGRESS",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -2393,11 +2393,20 @@
   },
   "current_execution": {
     "updated_at": "2026-12-11",
-    "baseline_main": "d80b7d0c9b452dc53c36aa9279f2aa26ff058a38",
+    "baseline_main": "970eb1505d2af6ed5d5816c0e65b66793982b6fe",
     "global_plan": "docs/46_有线调度通信运维全局需求收敛与下一阶段执行计划.md",
-    "current_code_work_package": "DISPATCH-IMS-D2.3",
-    "current_code_status": "CaptureObservation first slice exists on feat/dispatch-ims-d2.3-capture-observation-2026-12-11 at 5c43b72e8d327fae4473ba1eb0eaa4efd76298ec; Parser CI run 48729910136 success for Python 3.10-3.13 and TShark 5.0.0; TCP 10 MiB benchmark skipped; branch diverged from main by 30 ahead / 7 behind; not safe to merge directly.",
-    "next_action": "Create a clean integration branch from current main, review and port only D2.3 CaptureObservation changes without overwriting D2.2/main updates, then rerun exact-head Parser CI, Project Integrity, TCP scale and A/B gates before PR.",
+    "global_plan_pr": "PR #65 merged",
+    "current_code_work_package": "DISPATCH-IMS-D2.3 CaptureObservation",
+    "clean_integration_branch": "feat/dispatch-ims-d2.3-clean-main-2026-12-11",
+    "exact_head": "6c113f04a048e8f91535e15e7f838952ca60f470",
+    "pull_request": "https://github.com/yqh-core/netparse-ops-lab/pull/66",
+    "validation": {
+      "parser_ci": "IN_PROGRESS on exact HEAD 6c113f04a048e8f91535e15e7f838952ca60f470; runs 48755517102 and 48755523612",
+      "project_integrity": "SUCCESS on exact HEAD; run 48755516703",
+      "tcp_scale_and_ab_gates": "PENDING exact-head review"
+    },
+    "old_branch_status": "feat/dispatch-ims-d2.3-capture-observation-2026-12-11 remains diverged 30 ahead / 11 behind; do not merge directly.",
+    "next_action": "Wait for exact-head Parser CI; inspect TCP benchmark, TShark oracle, test matrix and Project Integrity. Resolve any failures; ensure 10/100 MiB and same-run A/B gates are not skipped. Only then mark PR #66 ready and merge.",
     "architecture_decisions": [
       "Keep TCP/PCAP shared foundation; do not rewrite communications.py wholesale.",
       "Capture quality precedes application root-cause claims.",
@@ -2413,7 +2422,6 @@
       "field_confirmed": 0,
       "production_verified": 0,
       "active_validation": "synthetic_regression_only"
-    },
-    "current_documentation_pr": "PR #65 merged; merge commit d80b7d0c9b452dc53c36aa9279f2aa26ff058a38"
+    }
   }
 }
