@@ -194,3 +194,8 @@
 
 - [D1-B 同语料工具对照与协议覆盖边界计划](38_D1-B同语料工具对照执行计划与覆盖边界.md)：按工具真实角色定义比较方法，记录 PR #39 UDP-only 语料边界、未覆盖传输/核心网/采集场景、工具运行证据清单和 D1-A/D1-B/D1-C 门禁。
 - [D1-B 工具运行对照与下一阶段执行交接](conversations/2026-12-10_D1-B工具运行对照与下一阶段执行交接.md)：本轮环境检查、实际阻塞、PR 基线与下一会话执行次序。
+
+
+## 2026-12-11 公开工具与故障证据增量
+
+- [有线调度通信运维：开源工具与真实排障证据复核](research/wired_dispatch_ops_tool_and_failure_evidence_2026-12-11.md)：整理 VoIPmonitor 采集质量排障、HOMER 11 HEP/SIP 数据分型、Wireshark 802.1ad 字段、SIPp 场景生成及 Asterisk RTP/NAT/m-line/socket 故障案例，明确公开样本不是故障频率统计。
