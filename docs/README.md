@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-本文件是项目接手、持续开发和 AI/人工交接的统一入口。D2.3 CaptureObservation 第一切片已通过 PR #66 合并到 main（`b1808f68`），PR 与 main post-merge 验收均已通过。当前唯一代码工作包 D2.3.1 正在 Draft PR #71：已实现 timestamp_available 从抓包读取贯穿 packet/session/API，并对 TCP/SIP/SDP/RTP/RTCP 的时间结论做安全降级。当前精确 HEAD `1481b2cb8e129c5ecbb41f68b9535eed9cdac0e3` 的 Python 3.10–3.13 与 Project Integrity 已通过，TShark 5.0.0 及 TCP 10/100 MiB、paging、同轮 A/B、adversarial/high-cardinality 门禁仍在运行；未通过前不合并。D1-A 现场 parity 仍 BLOCKED，D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，协议执行基线见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)，全局需求见 [docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)，D2.3/D2.3.1 验收与当前工作见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
+本文件是项目接手、持续开发和 AI/人工交接的统一入口。D2.3 CaptureObservation 第一切片已通过 PR #66 合并到 main（`b1808f68`），PR 与 main post-merge 验收均已通过。当前唯一代码工作包 D2.3.1 正在 Draft PR #71，精确 HEAD 为 `de4a75ad76740c96dccec9db0cf90b4dc37d214c`。实现包含 timestamp validity 传播、TCP/业务时序安全降级，以及按 capture/PCAPNG Section/interface 的 TCP、SIP/SDP/RTP/RTCP、IP fragment 作用域隔离。并行 PR #70 已关闭未合并，设计已整合到 #71。最新 HEAD CI 正在重跑：PR Parser CI `48761400001` QUEUED，push Parser CI `48761388764` IN_PROGRESS，Project Integrity `48761388768` SUCCESS；此前两次测试回归错误已定位并修正，未通过最新门禁前不合并。D1-A 现场 parity 仍 BLOCKED，D1-C 生产 decoder 未选型。机器状态以 [PROJECT_STATE.json](../PROJECT_STATE.json) 为准；统一架构见 [docs/44](44_有线调度通信运维统一架构与协议诊断模型.md)，协议执行基线见 [docs/45](45_有线调度通信运维架构复核与协议工作包执行基线.md)，全局需求见 [docs/46](46_有线调度通信运维全局需求收敛与下一阶段执行计划.md)，D2.3/D2.3.1 验收与当前工作见 [docs/47](47_D2.3验收状态、时间戳有效性缺口与后续工作包.md)。
 
 ## 新接手者建议阅读顺序
 
