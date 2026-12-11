@@ -7,11 +7,15 @@ CLIENT = ("192.0.2.10", 51514)
 SERVER = ("198.51.100.20", 443)
 
 
-def packet(index, timestamp, src, dst, seq, ack=0, flags=(), payload=b"", window=64240, options=()):
+def packet(index, timestamp, src, dst, seq, ack=0, flags=(), payload=b"", window=64240, options=(),
+           section_index=None, interface_id=None, timestamp_available=True):
     flags = list(flags)
     return SimpleNamespace(
         index=index,
         timestamp=float(timestamp),
+        timestamp_available=bool(timestamp_available),
+        section_index=section_index,
+        interface_id=interface_id,
         ip={"src": src[0], "dst": dst[0], "total_length": 40 + len(payload), "fragmented": False, "mf": False, "fragment_offset": 0},
         fields=[],
         diagnostics=[],
@@ -290,3 +294,27 @@ def test_capture_lifecycle_prioritizes_observed_rst_over_fin_metadata():
     assert lifecycle["status"] == "reset_observed"
     assert lifecycle["rst_senders"] == [f"{SERVER[0]}:{SERVER[1]}"]
     assert lifecycle["fin_senders"] == [f"{CLIENT[0]}:{CLIENT[1]}"]
+
+
+
+def test_same_tcp_tuple_in_different_pcapng_sections_isolated_by_observation_scope():
+    first = [
+        packet(1, 1.00, CLIENT, SERVER, 1000, flags=("SYN",), section_index=0, interface_id=0),
+        packet(2, 1.01, SERVER, CLIENT, 9000, 1001, flags=("SYN", "ACK"), section_index=0, interface_id=0),
+        packet(3, 1.02, CLIENT, SERVER, 1001, 9001, flags=("ACK",), section_index=0, interface_id=0),
+    ]
+    second = [
+        packet(4, 1.00, CLIENT, SERVER, 1000, flags=("SYN",), section_index=1, interface_id=0),
+        packet(5, 1.01, SERVER, CLIENT, 9000, 1001, flags=("SYN", "ACK"), section_index=1, interface_id=0),
+        packet(6, 1.02, CLIENT, SERVER, 1001, 9001, flags=("ACK",), section_index=1, interface_id=0),
+    ]
+    sessions = analyze_sessions(first + second, capture_id="same-file")
+    assert len(sessions) == 2
+    scopes = {
+        (item["observation_scope"]["capture_id"], item["observation_scope"]["section_index"],
+         item["observation_scope"]["interface_id"])
+        for item in sessions
+    }
+    assert scopes == {("same-file", 0, 0), ("same-file", 1, 0)}
+    assert sessions[0]["id"] != sessions[1]["id"]
+    assert sessions[0]["flow_key"] != sessions[1]["flow_key"]

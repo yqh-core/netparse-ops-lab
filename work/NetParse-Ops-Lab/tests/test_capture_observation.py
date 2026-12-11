@@ -7,6 +7,7 @@ from pathlib import Path
 
 from netparse.capture_observation import CaptureObservationBuilder
 from netparse.decoder import decode_packet
+from netparse.service import _build_scoped_communication_analysis
 from netparse.models import CapturePacket, ParsedPacket, PacketSessionFact
 from netparse.pcap import iter_capture, read_capture
 from netparse.sessions import analyze_sessions
@@ -422,3 +423,29 @@ def test_communication_timeline_uses_wall_timestamps_only_when_valid():
     assert report["sdp"]["revisions"][0]["timestamp"] is None
     assert report["calls"]["groups"][0]["started_at"] is None
     assert report["calls"]["groups"][0]["last_observed_at"] is None
+
+
+
+def test_communication_protocol_builder_is_partitioned_by_section_and_interface(monkeypatch):
+    from types import SimpleNamespace
+    import netparse.service as service
+
+    seen = []
+
+    def fake_builder(packets, *, sessions, tcp_mode):
+        packet_indexes = [packet.index for packet in packets]
+        seen.append(packet_indexes)
+        return {"packet_indexes": packet_indexes}
+
+    monkeypatch.setattr(service, "build_communication_report", fake_builder)
+    packets = [
+        SimpleNamespace(index=1, section_index=0, interface_id=0, timestamp=1.0, timestamp_available=True),
+        SimpleNamespace(index=2, section_index=1, interface_id=0, timestamp=1.0, timestamp_available=True),
+    ]
+    result = _build_scoped_communication_analysis(
+        packets, [], capture_id="capture-x", tcp_mode="diagnostics_only",
+    )
+    assert result["status"] == "scope_partitioned"
+    assert result["observation_count"] == 2
+    assert seen == [[1], [2]]
+    assert result["cross_scope_correlation"]["status"] == "not_performed"

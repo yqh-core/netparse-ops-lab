@@ -214,6 +214,7 @@ def analyze_sessions(
     include_ack_decisions: bool | set[int] = False, stream_mode: str = "full",
     batch_resource_ledger=None, capture_index: int = 0,
     capture_point: str = "Unspecified observation point",
+    capture_id: str | None = None,
 ) -> list[dict]:
     if stream_mode not in {"full", "diagnostics_only"}:
         raise ValueError("stream_mode must be 'full' or 'diagnostics_only'")
@@ -232,14 +233,17 @@ def analyze_sessions(
             continue
         m=p.tcp
         a=_endpoint(p.ip["src"],m["src_port"]); b=_endpoint(p.ip["dst"],m["dst_port"])
-        flows[_flow_key(a,b)].append((p,a,b,m))
+        scope=(capture_id, getattr(p, "section_index", None), getattr(p, "interface_id", None))
+        flows[(scope,_flow_key(a,b))].append((p,a,b,m))
 
     result=[]
-    for key,items in flows.items():
+    for (scope,key),items in flows.items():
         for connection_generation,items in enumerate(_split_flow_generations(items),start=1):
             timestamps_complete = all(_timestamp_available(item[0]) for item in items)
             items.sort(key=lambda x:_packet_order_key(x[0], timestamps_complete))
             a,b=key
+            scope_info={"capture_id":scope[0],"section_index":scope[1],"interface_id":scope[2]}
+            scope_label=f"capture={scope[0] or 'current'};section={scope[1]};interface={scope[2]}"
             connection_fingerprint=_connection_fingerprint(items,connection_generation)
             syn_by_direction=defaultdict(list); ws={}; mss={}; sack_permitted={}
             seen={}; retrans=[]; zero_windows=[]; resets=[]; fins=[]; dupacks=[]
@@ -799,7 +803,7 @@ def analyze_sessions(
             mss_by_sender={f"{ip}:{port}":val for (ip,port),val in mss.items()}
             ws_by_sender={f"{ip}:{port}":shift for (ip,port),shift in ws.items()}
             mss_limits={f"{sender[0]}:{sender[1]}":mss.get(peer) for sender,peer in ((a,b),(b,a))}
-            flow_budget_key = f"{a[0]}|{a[1]}|{b[0]}|{b[1]}#{connection_generation}"
+            flow_budget_key = f"{scope_label}|{a[0]}|{a[1]}|{b[0]}|{b[1]}#{connection_generation}"
             stream_result=analyze_streams(
                 items, mode=stream_mode, resource_budget=resource_budget,
                 flow_key=flow_budget_key, flow_generation=connection_generation,
@@ -851,9 +855,16 @@ def analyze_sessions(
                     "resource_limit_events": resource_events,
                     "reason": "TCP stream evidence is partial because a per-flow, per-analysis or multi-capture resource limit was reached. Header/session findings remain available.",
                 })
+            session_id=f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}"
+            public_flow_key=f"{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}"
+            if scope[1] is not None or scope[2] is not None:
+                session_id += f"@section={scope[1]}:interface={scope[2]}"
+                public_flow_key = f"{scope_label}|{public_flow_key}"
             result.append({
-                "id":f"{a[0]}:{a[1]}-{b[0]}:{b[1]}#{connection_generation}","endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},
-                "flow_key":f"{a[0]}|{a[1]}|{b[0]}|{b[1]}|{connection_fingerprint}",
+                "id":session_id,
+                "observation_scope":scope_info,
+                "endpoint_a":{"ip":a[0],"port":a[1]},"endpoint_b":{"ip":b[0],"port":b[1]},
+                "flow_key":public_flow_key,
                 "connection_generation":connection_generation,"connection_fingerprint":connection_fingerprint,
                 "packets":len(items),"duration_seconds":round(duration,6) if duration is not None else None,"first_packet":items[0][0].index,"last_packet":items[-1][0].index,
                 "handshake":handshake,"handshake_rtt_ms":handshake_rtt_ms,

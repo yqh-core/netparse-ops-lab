@@ -97,6 +97,7 @@ class ParsedPacket:
     frame_hex_truncated: bool = False
     error: str | None = None
     interface_id: int | None = None
+    section_index: int | None = None
     data_offset: int | None = None
     link_metadata: dict[str, Any] | None = None
     timestamp_available: bool = True
@@ -106,7 +107,8 @@ class ParsedPacket:
             "index": self.index, "timestamp": self.timestamp if self.timestamp_available else None,
             "timestamp_available": self.timestamp_available,
             "captured_len": self.captured_len, "original_len": self.original_len,
-            "link_type": self.link_type, "interface_id": self.interface_id, "data_offset": self.data_offset,
+            "link_type": self.link_type, "interface_id": self.interface_id,
+            "section_index": self.section_index, "data_offset": self.data_offset,
             "protocol_stack": self.protocol_stack,
             "summary": self.summary,
             "fields": [f.to_dict() for f in self.fields],
@@ -148,6 +150,7 @@ class PacketSessionFact:
     data_offset: int | None
     link_metadata: dict[str, Any] | None = None
     timestamp_available: bool = True
+    section_index: int | None = None
 
     @classmethod
     def from_parsed(cls, packet: ParsedPacket) -> "PacketSessionFact":
@@ -161,4 +164,5 @@ class PacketSessionFact:
             interface_id=packet.interface_id, data_offset=packet.data_offset,
             link_metadata=packet.link_metadata,
             timestamp_available=packet.timestamp_available,
+            section_index=getattr(packet, "section_index", None),
         )

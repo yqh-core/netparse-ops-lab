@@ -1,4 +1,5 @@
 from __future__ import annotations
+from collections import defaultdict
 from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
@@ -112,6 +113,7 @@ def _packet_summary_dict(packet) -> dict:
         "timestamp_available": bool(getattr(packet, "timestamp_available", True)),
         "captured_len": packet.captured_len, "original_len": packet.original_len,
         "link_type": packet.link_type, "interface_id": packet.interface_id,
+        "section_index": getattr(packet, "section_index", None),
         "data_offset": packet.data_offset,
         "protocol_stack": packet.protocol_stack if is_fact else list(packet.protocol_stack),
         "summary": packet.summary,
@@ -138,6 +140,71 @@ def _packet_summary_dict(packet) -> dict:
     if isinstance(application, dict) and application:
         summary["application"] = application
     return summary
+
+
+
+
+def _packet_observation_scope(packet):
+    return (
+        getattr(packet, "section_index", None),
+        getattr(packet, "interface_id", None),
+    )
+
+
+def _scope_report_identity(scope, capture_id):
+    return {
+        "capture_id": capture_id,
+        "section_index": scope[0],
+        "interface_id": scope[1],
+    }
+
+
+def _build_scoped_communication_analysis(packets, sessions, *, capture_id, tcp_mode):
+    """Build communication analysis independently for each Section/interface scope."""
+    groups = defaultdict(list)
+    for packet in packets:
+        groups[_packet_observation_scope(packet)].append(packet)
+
+    observations = []
+    for scope in sorted(
+        groups,
+        key=lambda value: (
+            value[0] is None, value[0] if value[0] is not None else -1,
+            value[1] is None, value[1] if value[1] is not None else -1,
+        ),
+    ):
+        scoped_packets = groups[scope]
+        scoped_sessions = [
+            session for session in sessions
+            if (
+                (session.get("observation_scope") or {}).get("section_index"),
+                (session.get("observation_scope") or {}).get("interface_id"),
+            ) == scope
+        ]
+        analysis = build_communication_report(
+            scoped_packets, sessions=scoped_sessions, tcp_mode=tcp_mode,
+        )
+        if isinstance(analysis, dict):
+            analysis["observation_scope"] = _scope_report_identity(scope, capture_id)
+        observations.append({
+            "observation_scope": _scope_report_identity(scope, capture_id),
+            "packet_count": len(scoped_packets),
+            "analysis": analysis,
+        })
+
+    if not observations:
+        return None
+    if len(observations) == 1:
+        return observations[0]["analysis"]
+    return {
+        "status": "scope_partitioned",
+        "observation_count": len(observations),
+        "observations": observations,
+        "cross_scope_correlation": {
+            "status": "not_performed",
+            "reason": "Different PCAPNG Section/interface observations remain separate. Matching tuples, Call-IDs, SSRCs or timestamp proximity are insufficient evidence to merge them.",
+        },
+    }
 
 
 def analyze_capture(
@@ -205,16 +272,16 @@ def analyze_capture(
             "One or more capture records have no timestamp. Protocol facts remain available; cross-packet ordering falls back to capture-file frame order and wall-clock timing conclusions must be treated as unavailable unless their own evidence frames are all timestamped."
         ),
     }
+    capture_scope_id = f"{capture_sha256}:{capture_index}"
     sessions=analyze_sessions(
         parsed, stream_mode=tcp_mode,
         batch_resource_ledger=batch_resource_ledger,
         capture_index=capture_index, capture_point=capture_point,
+        capture_id=capture_scope_id,
     )
-    # Build communication-layer conclusions before on-demand mode releases
-    # packet payloads. The SIP-over-TCP extractor consumes only bounded,
-    # contiguous reassembled byte runs and never returns those bytes to the API.
-    communication_analysis = build_communication_report(
-        parsed, sessions=sessions, tcp_mode=tcp_mode,
+    # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
+    communication_analysis = _build_scoped_communication_analysis(
+        parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
     )
     # SCTP DATA bytes are needed transiently for association-level reassembly,
     # but must never be serialized inside packet.application or UI/API summaries.
