@@ -263,7 +263,7 @@ def _iter_pcap_stream(stream, observation=None):
 
 
 def _iter_pcapng_stream(stream, observation=None):
-    offset, endian, interfaces, idx = 0, None, [], 1
+    offset, endian, interfaces, idx, section_index = 0, None, [], 1, -1
     while True:
         header = stream.read(8)
         if not header:
@@ -272,13 +272,13 @@ def _iter_pcapng_stream(stream, observation=None):
             raise CaptureError(f"Truncated PCAPNG block header at offset {offset}")
         block_type_raw = header[:4]
         bom = b""
-        if block_type_raw == b"\x0a\x0d\x0d\x0a":
+        if block_type_raw == b"\\x0a\\x0d\\x0d\\x0a":
             bom = stream.read(4)
             if len(bom) < 4:
                 raise CaptureError("Truncated PCAPNG section header block")
-            if bom == b"\x4d\x3c\x2b\x1a":
+            if bom == b"\\x4d\\x3c\\x2b\\x1a":
                 endian = "<"
-            elif bom == b"\x1a\x2b\x3c\x4d":
+            elif bom == b"\\x1a\\x2b\\x3c\\x4d":
                 endian = ">"
             else:
                 raise CaptureError("Invalid PCAPNG byte-order magic")
@@ -302,20 +302,17 @@ def _iter_pcapng_stream(stream, observation=None):
         block_type = struct.unpack(endian + "I", block[:4])[0]
         body = block[8:-4]
         if block_type == 0x0A0D0D0A:
+            section_index += 1
             interfaces = []
+            section = _pcapng_section_metadata(body, endian, section_index)
+            if observation is not None:
+                if section_index == 0:
+                    observation.set_capture_header({"format": "pcapng", "metadata_status": "observed"})
+                observation.add_section(section)
         elif block_type == 1:
-            if len(body) < 8:
-                raise CaptureError("Malformed PCAPNG interface block")
-            link_type, reserved, snaplen = struct.unpack(endian + "HHI", body[:8])
-            ts_resolution = 1e-6
-            ts_offset = 0
-            for code, val in _ng_options(body[8:], endian):
-                if code == 9 and val:
-                    value = val[0]
-                    ts_resolution = (2.0 ** -(value & 0x7f)) if value & 0x80 else (10.0 ** -value)
-                elif code == 14 and len(val) == 8:
-                    ts_offset = struct.unpack(endian + "q", val)[0]
-            interfaces.append((link_type, ts_resolution, ts_offset))
+            interface = _pcapng_interface_metadata(body, endian, section_index, len(interfaces))
+            interfaces.append(interface)
+            _notify_observation(observation, "add_interface", interface)
         elif block_type == 6:
             if len(body) < 20:
                 raise CaptureError("Malformed PCAPNG enhanced packet block")
@@ -326,182 +323,45 @@ def _iter_pcapng_stream(stream, observation=None):
             if 20 + padded > len(body):
                 raise CaptureError("Truncated PCAPNG enhanced packet data")
             frame = body[20:20 + caplen]
-            link_type, resolution, ts_offset = interfaces[iface]
-            timestamp = ((tsh << 32) | tsl) * resolution + ts_offset
-            yield CapturePacket(idx, timestamp, caplen, origlen, link_type, frame,
-                                iface, data_offset=offset + 28)
+            interface = interfaces[iface]
+            timestamp_units = (tsh << 32) | tsl
+            timestamp = (
+                timestamp_units * interface["timestamp_resolution_seconds"]
+                + interface["timestamp_offset_seconds"]
+            )
+            packet_flags, packet_direction, packet_dropcount = _pcapng_epb_metadata(
+                body[20+padded:], endian
+            )
+            packet = CapturePacket(
+                idx, timestamp, caplen, origlen, interface["link_type"], frame, iface,
+                data_offset=offset + 28, section_index=section_index,
+                timestamp_available=True, packet_direction=packet_direction,
+                packet_dropcount=packet_dropcount, packet_flags=packet_flags or None,
+            )
+            if observation is not None:
+                observation.observe_packet(packet)
+            yield packet
             idx += 1
         elif block_type == 3:
             if len(body) >= 4 and interfaces:
                 origlen = struct.unpack(endian + "I", body[:4])[0]
-                caplen = min(origlen, len(body) - 4)
-                link_type, _, _ = interfaces[0]
-                frame = body[4:4 + caplen]
-                yield CapturePacket(idx, 0.0, caplen, origlen, link_type, frame, 0,
-                                    ["PCAPNG Simple Packet Block has no timestamp; timestamp shown as 0"],
-                                    data_offset=offset + 12)
+                interface = interfaces[0]
+                snaplen = int(interface.get("snaplen") or origlen)
+                caplen = min(origlen, snaplen, max(0, len(body)-4))
+                packet = CapturePacket(
+                    idx, 0.0, caplen, origlen, interface["link_type"], body[4:4+caplen], 0,
+                    ["PCAPNG Simple Packet Block has no timestamp"],
+                    data_offset=offset + 12, section_index=section_index,
+                    timestamp_available=False,
+                )
+                if observation is not None:
+                    observation.observe_packet(packet)
+                yield packet
                 idx += 1
+        elif block_type == 5:
+            statistics = _pcapng_isb_metadata(body, endian, section_index, interfaces)
+            _notify_observation(observation, "add_interface_statistics", statistics)
         offset += block_len
-
-
-def _notify_observation(observation, method: str, metadata: dict):
-    if observation is None:
-        return
-    callback = getattr(observation, method, None)
-    if callable(callback):
-        callback(metadata)
-
-
-def _option_text(value: bytes) -> str:
-    return value.rstrip(b"\\x00").decode("utf-8", errors="replace")
-
-
-def _ng_option_map(data: bytes, endian: str) -> dict[int, list[bytes]]:
-    values: dict[int, list[bytes]] = {}
-    for code, value in _ng_options(data, endian):
-        values.setdefault(code, []).append(value)
-    return values
-
-
-def _pcapng_section_metadata(body: bytes, endian: str, section_index: int) -> dict:
-    if len(body) < 16:
-        raise CaptureError("Malformed PCAPNG section header block")
-    major, minor = struct.unpack(endian + "HH", body[4:8])
-    section_length = struct.unpack(endian + "q", body[8:16])[0]
-    options = _ng_option_map(body[16:], endian)
-    def text_option(code):
-        values = options.get(code, [])
-        return _option_text(values[-1]) if values else None
-    return {
-        "section_index": section_index,
-        "byte_order": "little" if endian == "<" else "big",
-        "version_major": major,
-        "version_minor": minor,
-        "section_length": None if section_length == -1 else section_length,
-        "hardware": text_option(2),
-        "operating_system": text_option(3),
-        "user_application": text_option(4),
-        "metadata_status": "observed",
-    }
-
-
-def _pcapng_interface_metadata(body: bytes, endian: str, section_index: int, interface_id: int) -> dict:
-    if len(body) < 8:
-        raise CaptureError("Malformed PCAPNG interface block")
-    link_type, reserved, snaplen = struct.unpack(endian + "HHI", body[:8])
-    options = _ng_option_map(body[8:], endian)
-    def last(code):
-        values = options.get(code, [])
-        return values[-1] if values else None
-    ts_value = last(9)
-    if ts_value:
-        raw_resolution = ts_value[0]
-        resolution = (2.0 ** -(raw_resolution & 0x7f)) if raw_resolution & 0x80 else (10.0 ** -raw_resolution)
-        resolution_source = "pcapng_if_tsresol"
-    else:
-        raw_resolution = None
-        resolution = 1e-6
-        resolution_source = "pcapng_default_10^-6"
-    offset_value = last(14)
-    ts_offset = struct.unpack(endian + "q", offset_value)[0] if offset_value and len(offset_value) == 8 else 0
-    filter_value = last(11)
-    if filter_value:
-        filter_metadata = {
-            "present": True,
-            "type_code": int(filter_value[0]),
-            "expression_redacted": True,
-        }
-    else:
-        filter_metadata = {"present": False, "type_code": None, "expression_redacted": True}
-    speed_value = last(8)
-    return {
-        "section_index": section_index,
-        "interface_id": interface_id,
-        "link_type": link_type,
-        "snaplen": snaplen,
-        "interface_name": _option_text(last(2)) if last(2) is not None else None,
-        "interface_description": _option_text(last(3)) if last(3) is not None else None,
-        "interface_speed_bits_per_second": struct.unpack(endian + "Q", speed_value)[0] if speed_value and len(speed_value) == 8 else None,
-        "timestamp_resolution_seconds": resolution,
-        "timestamp_resolution_raw": raw_resolution,
-        "timestamp_resolution_source": resolution_source,
-        "timestamp_offset_seconds": ts_offset,
-        "filter_metadata": filter_metadata,
-        "operating_system": _option_text(last(12)) if last(12) is not None else None,
-        "hardware": _option_text(last(15)) if last(15) is not None else None,
-        "fcs_length_bytes": last(13)[0] if last(13) else None,
-        "metadata_status": "observed",
-    }
-
-
-def _pcapng_epb_metadata(options_data: bytes, endian: str) -> tuple[dict, str | None, int | None]:
-    options = _ng_option_map(options_data, endian)
-    flags_value = options.get(2, [])
-    flags = struct.unpack(endian + "I", flags_value[-1])[0] if flags_value and len(flags_value[-1]) == 4 else None
-    direction_bits = (flags & 0x3) if flags is not None else 0
-    direction = "inbound" if direction_bits == 1 else "outbound" if direction_bits == 2 else None
-    reception_bits = ((flags >> 2) & 0x7) if flags is not None else None
-    packet_flags = None
-    if flags is not None:
-        packet_flags = {
-            "raw": flags,
-            "direction": direction or "not_available",
-            "direction_bits": direction_bits,
-            "reception_type": {
-                1: "unicast", 2: "multicast", 3: "broadcast", 4: "promiscuous",
-            }.get(reception_bits, "not_specified"),
-            "fcs_length_bytes": (flags >> 5) & 0x0f,
-            "checksum_not_ready": bool(flags & (1 << 9)),
-            "checksum_valid": bool(flags & (1 << 10)),
-            "tcp_segmentation_offloaded": bool(flags & (1 << 11)),
-            "reserved_bits": (flags >> 12) & 0x0f,
-            "link_layer_error_bits": (flags >> 16) & 0xffff,
-        }
-    drop_values = options.get(4, [])
-    dropcount = struct.unpack(endian + "Q", drop_values[-1])[0] if drop_values and len(drop_values[-1]) == 8 else None
-    return packet_flags or {}, direction, dropcount
-
-
-def _pcapng_isb_metadata(body: bytes, endian: str, section_index: int, interfaces: list[dict]) -> dict:
-    if len(body) < 12:
-        raise CaptureError("Malformed PCAPNG interface statistics block")
-    interface_id, timestamp_high, timestamp_low = struct.unpack(endian + "III", body[:12])
-    if interface_id >= len(interfaces):
-        raise CaptureError(f"PCAPNG statistics reference missing interface {interface_id}")
-    interface = interfaces[interface_id]
-    timestamp_units = (timestamp_high << 32) | timestamp_low
-    resolution = interface["timestamp_resolution_seconds"]
-    timestamp = timestamp_units * resolution + interface["timestamp_offset_seconds"]
-    options = _ng_option_map(body[12:], endian)
-    names = {
-        2: "capture_start_timestamp",
-        3: "capture_end_timestamp",
-        4: "interface_received",
-        5: "interface_dropped",
-        6: "filter_accepted",
-        7: "os_dropped",
-        8: "user_delivered",
-    }
-    values = {}
-    for code, name in names.items():
-        raw_values = options.get(code, [])
-        if not raw_values:
-            continue
-        raw = raw_values[-1]
-        if len(raw) != 8:
-            continue
-        number = struct.unpack(endian + "Q", raw)[0]
-        if code in (2, 3):
-            values[name] = number * resolution + interface["timestamp_offset_seconds"]
-        else:
-            values[name] = number
-    return {
-        "section_index": section_index,
-        "interface_id": interface_id,
-        "statistics_timestamp": timestamp,
-        "counters": values,
-        "metadata_status": "observed",
-    }
 
 
 def _ng_options(data: bytes, endian: str):
