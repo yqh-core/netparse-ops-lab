@@ -1,4 +1,5 @@
 name: Parser CI
+# D2.3 CaptureObservation: run the full parser, TShark and TCP regression matrix on the clean feature branch.
 
 on:
   push:
