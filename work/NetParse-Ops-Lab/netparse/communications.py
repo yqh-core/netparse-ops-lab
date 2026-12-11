@@ -2828,6 +2828,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         "report_target_ssrc": block.get("ssrc"),
                         "frame": item.get("frame"),
                         "timestamp": item.get("timestamp"),
+                        "wall_timestamp": item.get("wall_timestamp"),
+                        "timestamp_available": item.get("timestamp_available", True),
                         "reporter_ip": item.get("src_ip"),
                         "reporter_port": item.get("src_port"),
                         "peer_ip": item.get("dst_ip"),
@@ -4000,7 +4002,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "messages": [
                 {
                     "frame": m["frame"], "frame_indices": m.get("frame_indices", [m["frame"]]),
-                    "timestamp": m["timestamp"], "transport": m.get("transport", "UDP"),
+                    "timestamp": m["timestamp"],
+                    "wall_timestamp": m.get("wall_timestamp"),
+                    "timestamp_available": m.get("timestamp_available", True),
+                    "transport": m.get("transport", "UDP"),
                     "message": _message_label(m), "call_id": m.get("call_id"),
                     "cseq": m.get("cseq"), "from_uri": m.get("from_uri"), "to_uri": m.get("to_uri"),
                     "from_tag": m.get("from_tag"), "to_tag": m.get("to_tag"),
@@ -4058,6 +4063,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "frame": message.get("frame"),
                     "frame_indices": message.get("frame_indices", []),
                     "timestamp": message.get("timestamp"),
+                    "wall_timestamp": message.get("wall_timestamp"),
+                    "timestamp_available": message.get("timestamp_available", True),
                     "transport": message.get("transport", "TCP"),
                     "message": _message_label(message),
                     "message_type": message.get("message_type"),
@@ -4142,3 +4149,6 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "Encrypted SIP/SRTP/IPsec content is not decrypted.",
         ],
     }
+    if frame_order_fallback:
+        _suppress_untrusted_wallclock_outputs(report)
+    return report
