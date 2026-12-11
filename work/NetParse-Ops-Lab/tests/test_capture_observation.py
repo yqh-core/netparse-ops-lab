@@ -304,7 +304,7 @@ def test_tcp_stream_uses_capture_frame_order_when_any_segment_has_no_timestamp()
     assert result["timestamp_completeness"] == "partial"
     assert result["segments"] == [
         {"packet_index": 1, "offset": 0, "length": 1, "flags": [], "timestamp": 9.0,
-         "timestamp_available": True, "sha256": hashlib.sha256(b"a").hexdigest()},
+         "sha256": hashlib.sha256(b"a").hexdigest()},
         {"packet_index": 2, "offset": 1, "length": 1, "flags": [], "timestamp": None,
          "timestamp_available": False, "sha256": hashlib.sha256(b"b").hexdigest()},
     ]
@@ -333,6 +333,36 @@ def _tcp_fact_packet(
         tcp=tcp, ip=ip, transport=tcp, timestamp_available=timestamp_available,
         section_index=section_index, interface_id=interface_id,
     )
+
+
+def test_packet_serialization_omits_only_default_timestamp_and_section_metadata():
+    complete = _tcp_fact_packet(
+        1, 10.0, True, "192.0.2.10", "192.0.2.20", 40000, 5060, 100, 0, ["SYN"],
+        section_index=0,
+    )
+    summary = _packet_summary_dict(complete)
+    assert summary["timestamp"] == 10.0
+    assert "timestamp_available" not in summary
+    assert "section_index" not in summary
+
+    packet_dict = complete.to_dict()
+    assert packet_dict["timestamp"] == 10.0
+    assert "timestamp_available" not in packet_dict
+    assert "section_index" not in packet_dict
+
+    exceptional = _tcp_fact_packet(
+        2, 0.0, False, "192.0.2.10", "192.0.2.20", 40000, 5060, 200, 0, ["SYN"],
+        section_index=1,
+    )
+    exceptional_summary = _packet_summary_dict(exceptional)
+    assert exceptional_summary["timestamp"] is None
+    assert exceptional_summary["timestamp_available"] is False
+    assert exceptional_summary["section_index"] == 1
+
+    exceptional_dict = exceptional.to_dict()
+    assert exceptional_dict["timestamp"] is None
+    assert exceptional_dict["timestamp_available"] is False
+    assert exceptional_dict["section_index"] == 1
 
 
 def test_tcp_session_preserves_handshake_but_suppresses_rtt_and_duration_without_full_timestamps():
