@@ -561,3 +561,82 @@ def test_ip_fragment_facts_do_not_use_time_window_when_timestamp_missing():
     assert all(group["timing_metrics_status"] == "unavailable_timestamp_missing"
                for group in result["groups"])
     assert all(group["fragment_count"] == 1 for group in result["groups"])
+
+def test_capture_quality_preserves_vlan_and_direction_evidence_per_interface_scope():
+    data = b""
+    builder = CaptureObservationBuilder(
+        filename="scoped-vlan.pcapng",
+        file_size_bytes=0,
+        capture_point="authorized-TAP",
+        capture_role="tap",
+    )
+
+    def packet(index, interface_id, frame, direction, flags, *, original_len=None):
+        capture_packet = CapturePacket(
+            index=index,
+            timestamp=float(index),
+            captured_len=len(frame),
+            original_len=len(frame) if original_len is None else original_len,
+            link_type=1,
+            data=frame,
+            interface_id=interface_id,
+            section_index=0,
+            packet_direction=direction,
+            packet_flags={"direction": flags},
+        )
+        builder.observe_packet(capture_packet)
+        builder.observe_decoded_packet(decode_packet(capture_packet))
+
+    def ethernet_frame(vlan_id=None):
+        macs = bytes.fromhex("00112233445566778899aabb")
+        if vlan_id is None:
+            return macs + struct.pack("!H", 0x88B5) + b"untagged"
+        tci = vlan_id & 0x0FFF
+        return (
+            macs
+            + struct.pack("!H", 0x8100)
+            + struct.pack("!HH", tci, 0x88B5)
+            + b"tagged"
+        )
+
+    packet(1, 0, ethernet_frame(100), "inbound", 1)
+    packet(2, 0, ethernet_frame(), "outbound", 2)
+    packet(3, 1, ethernet_frame(200), "inbound", 1, original_len=1)
+
+    observation = builder.build("a" * 64)
+    interfaces = {
+        row["interface_id"]: row
+        for row in observation["interfaces"]
+    }
+
+    assert interfaces[0]["scope_key"].endswith("section:0:interface:0")
+    assert interfaces[1]["scope_key"].endswith("section:0:interface:1")
+    assert interfaces[0]["vlan_visibility_status"] == "observed"
+    assert interfaces[0]["vlan_tagged_packet_count"] == 1
+    assert interfaces[0]["vlan_ids"] == [100]
+    assert interfaces[1]["vlan_visibility_status"] == "observed"
+    assert interfaces[1]["vlan_tagged_packet_count"] == 1
+    assert interfaces[1]["vlan_ids"] == [200]
+
+    assert interfaces[0]["direction_counts"] == {
+        "inbound": 1, "outbound": 1, "unknown": 0,
+    }
+    assert interfaces[1]["direction_counts"] == {
+        "inbound": 1, "outbound": 0, "unknown": 0,
+    }
+    assert interfaces[1]["direction_frame_samples"]["inbound"][0]["frame"] == 3
+
+    one_direction = [
+        finding for finding in observation["quality_findings"]
+        if finding["code"] == "CAPTURE_ONE_DIRECTION_OBSERVED"
+    ]
+    assert len(one_direction) == 1
+    assert one_direction[0]["observed"]["section_index"] == 0
+    assert one_direction[0]["observed"]["interface_id"] == 1
+    assert one_direction[0]["observed"]["frame_samples"][0]["frame"] == 3
+
+    length_finding = next(
+        finding for finding in observation["quality_findings"]
+        if finding["code"] == "CAPTURE_LENGTH_METADATA_INCONSISTENT"
+    )
+    assert length_finding["observed"]["frame_samples"][0]["frame"] == 3
