@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import struct
 
 from netparse.decoder import decode_packet
@@ -172,3 +173,95 @@ def test_linux_sll_v2_truncated_header_has_explicit_diagnostic():
         item.code for item in packet.diagnostics
     ]
     assert "DECODER_INTERNAL_ERROR" not in [item.code for item in packet.diagnostics]
+
+
+
+def _ipv6_udp_payload() -> bytes:
+    udp = struct.pack("!HHHH", 5060, 5060, 8, 0)
+    header = struct.pack(
+        "!IHBB16s16s",
+        6 << 28, len(udp), 17, 64,
+        ipaddress.ip_address("2001:db8::1").packed,
+        ipaddress.ip_address("2001:db8::2").packed,
+    )
+    return header + udp
+
+
+def _pcapng_block(block_type: int, body: bytes) -> bytes:
+    total_length = 12 + len(body)
+    return (
+        struct.pack("<II", block_type, total_length)
+        + body
+        + struct.pack("<I", total_length)
+    )
+
+
+def _pcapng_multi_interface(frames: list[tuple[int, bytes]]) -> bytes:
+    section = _pcapng_block(
+        0x0A0D0D0A,
+        struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1),
+    )
+    interfaces = b"".join(
+        _pcapng_block(1, struct.pack("<HHI", link_type, 0, 65535))
+        for link_type in (1, 276)
+    )
+    packets = bytearray()
+    for index, (interface_id, frame) in enumerate(frames, start=1):
+        padding = bytes((-len(frame)) % 4)
+        body = (
+            struct.pack(
+                "<IIIII", interface_id, 0, index * 1000000,
+                len(frame), len(frame),
+            )
+            + frame
+            + padding
+        )
+        packets.extend(_pcapng_block(6, body))
+    return section + interfaces + bytes(packets)
+
+
+def test_raw_ip_linktype_variants_decode_ipv4_and_ipv6():
+    cases = [
+        (12, _ipv4_udp_payload(), "IPv4", "192.0.2.10"),
+        (101, _ipv4_udp_payload(), "IPv4", "192.0.2.10"),
+        (228, _ipv4_udp_payload(), "IPv4", "192.0.2.10"),
+        (12, _ipv6_udp_payload(), "IPv6", "2001:db8::1"),
+        (101, _ipv6_udp_payload(), "IPv6", "2001:db8::1"),
+        (229, _ipv6_udp_payload(), "IPv6", "2001:db8::1"),
+    ]
+
+    for index, (link_type, frame, network_layer, expected_source) in enumerate(cases, start=1):
+        packet = decode_packet(
+            CapturePacket(index, 1.0, len(frame), len(frame), link_type, frame)
+        )
+        fields = _field_map(packet)
+
+        assert packet.protocol_stack[0] == network_layer
+        assert fields["Source Address"].value == expected_source
+        assert "LINKTYPE_NOT_SUPPORTED" not in {
+            item.code for item in packet.diagnostics
+        }
+
+
+def test_pcapng_multiple_interfaces_preserve_linktype_and_sll2_interface_index():
+    ethernet_frame = _ethernet(0x0800, _ipv4_udp_payload())
+    sll2_frame = _sll_v2(
+        _ipv4_udp_payload(), interface_index=42, packet_type=0
+    )
+    capture = _pcapng_multi_interface([
+        (0, ethernet_frame),
+        (1, sll2_frame),
+    ])
+
+    packets = read_capture(capture)
+    assert [packet.interface_id for packet in packets] == [0, 1]
+    assert [packet.link_type for packet in packets] == [1, 276]
+
+    decoded = [decode_packet(packet) for packet in packets]
+    assert decoded[0].protocol_stack[:2] == ["Ethernet II", "IPv4"]
+    assert decoded[1].protocol_stack[:2] == [
+        "Linux cooked capture (SLL2)", "IPv4"
+    ]
+    assert decoded[1].interface_id == 1
+    assert decoded[1].link_metadata["sll2"]["interface_index"] == 42
+    assert decoded[1].interface_id != decoded[1].link_metadata["sll2"]["interface_index"]
