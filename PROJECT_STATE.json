@@ -2415,18 +2415,20 @@
       "exact_head": "de4a75ad76740c96dccec9db0cf90b4dc37d214c",
       "validation": {
         "parser_ci_pr_run": 48761400001,
-        "parser_ci_pr_status": "QUEUED",
+        "parser_ci_pr_status": "IN_PROGRESS",
         "parser_ci_push_run": 48761388764,
-        "parser_ci_push_status": "IN_PROGRESS",
-        "project_integrity_run": 48761388768,
+        "parser_ci_push_status": "SUCCESS_WITH_TCP_BENCHMARK_SKIPPED_BY_PUSH_EVENT",
+        "project_integrity_pr_run": 48761400112,
         "project_integrity_status": "SUCCESS",
-        "python_matrix": "PENDING latest exact HEAD",
-        "tshark_5_0_0_oracle": "PENDING latest exact HEAD",
-        "tcp_10_100_mib_paging_ab_adversarial": "PENDING latest exact HEAD",
-        "prior_failures_fixed": [
-          "session generation suffix order adjusted to preserve trailing #generation",
-          "TCP scope regression loop now binds section and interface consistently on SYN/SYN-ACK/ACK"
-        ]
+        "python_matrix": "PASS Python 3.10-3.13 on exact PR HEAD",
+        "tshark_5_0_0_oracle": "PASS on exact PR HEAD",
+        "tcp_10_mib_full_vs_diagnostics": "PASS",
+        "tcp_inline_vs_on_demand": "PASS",
+        "tcp_100_mib_on_demand": "IN_PROGRESS",
+        "tcp_100_mib_paging": "PENDING",
+        "same_run_base_vs_pr_ab": "PENDING",
+        "adversarial_interval_gate": "PENDING",
+        "high_cardinality_reverse_shuffled_gate": "PENDING"
       },
       "changes": [
         "timestamp_available carried CapturePacket→ParsedPacket→PacketSessionFact and exposed in inline/on-demand report summaries",
