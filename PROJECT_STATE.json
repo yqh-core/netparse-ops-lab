@@ -440,7 +440,7 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2 · D2.4 observation/clock safety model merged; next D2.4.1 backward-compatible CaptureContext/ClockEvidence metadata integration",
     "current_work_package": "DISPATCH-IMS-D2.4.1",
-    "current_work_package_status": "D2.4 PR #77 merged. Exact-head Parser CI 48828873530, Project Integrity 48828873381, main post-merge Parser CI 48833337137 and main Project Integrity 48833337024 all SUCCESS. Next: D2.4.1 legacy JSON/API golden tests then optional CaptureContext/ClockEvidence metadata integration.",
+    "current_work_package_status": "D2.4 PR #77 merged at e97253c5b4f1019e2015631620da24090bfc0ba4. Exact-head Parser CI 48828873530 and Project Integrity 48828873381 passed; main post-merge Parser CI 48833337137 and Project Integrity 48833337024 also both SUCCESS, including Python 3.10–3.13, TShark 5.0.0 and TCP 10 MiB benchmark. Next: D2.4.1 compatibility-first optional metadata integration.",
     "next_action": "Create a clean D2.4.1 branch from main. Add legacy single-capture JSON/API golden tests, unknown metadata tests and PCAPNG Section/interface-scope compatibility tests before optional CaptureContext/ClockEvidence integration. Preserve old output when metadata omitted; no default null fields or TCP large-report byte/RSS regressions.",
     "active_work_packages": [
       {
@@ -721,7 +721,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_通信运维总体架构复核与研发接续纪要.md",
-    "latest_sync_commit": "11d9cf9da9bd99f1a10b10b1617120a7cbf73e3e",
+    "latest_sync_commit": "e640f774f07bf39f2e9572fcfecdc3062391a24d",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2491,15 +2491,15 @@
     "current_work_package": "DISPATCH-IMS-D2.4.1",
     "main_head": "e97253c5b4f1019e2015631620da24090bfc0ba4",
     "branch": "docs/dispatch-research-and-state-sync-2026-12-12",
-    "docs_sync_branch_head_before_state_commit": "11d9cf9da9bd99f1a10b10b1617120a7cbf73e3e",
+    "docs_sync_branch_head_before_state_commit": "e640f774f07bf39f2e9572fcfecdc3062391a24d",
     "pr": 77,
     "pr_status": "MERGED",
     "code_head": "e97253c5b4f1019e2015631620da24090bfc0ba4",
     "completed_work": "Re-read live repository state; completed D2.4 multi-observation/ClockEvidence slice; exact-head full test/performance/TShark/Project Integrity gates passed; PR #77 merged; refreshed official tool versions and operator-community issue signals; added research and dated handoff; updated global architecture, roadmap, control tower, README, docs index, D2.4 design and machine state.",
-    "validation_status": "PR exact-head Parser CI 48828873530 and Project Integrity 48828873381 SUCCESS; main post-merge Parser CI 48833337137 and Project Integrity 48833337024 SUCCESS, including all Python matrix, TShark 5.0.0, and TCP 10 MiB benchmark.",
+    "validation_status": "PR exact-head Parser CI 48828873530 and Project Integrity 48828873381 SUCCESS; main post-merge Parser CI 48833337137 and Project Integrity 48833337024 SUCCESS, including all Python matrix, TShark 5.0.0 and TCP 10 MiB benchmark. Documentation PR exact-head Project Integrity is the current final gate.",
     "latest_session_memo": "docs/conversations/2026-12-12_通信运维总体架构复核与研发接续纪要.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Start D2.4.1 from latest main: add legacy JSON/API golden tests first, then compatibility-preserving optional CaptureContext/ClockEvidence integration."
+    "next_action": "Complete Project Integrity on docs PR #78; then merge the handoff/docs sync. Start D2.4.1 from latest clean main with legacy JSON/API golden tests first, followed by compatibility-preserving optional CaptureContext/ClockEvidence integration."
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -2702,7 +2702,7 @@
       "quality_first_screen": "Per-capture summary, direction/timestamp/truncation/drop evidence, expert metadata and frame drilldown merged."
     },
     "d2_4": {
-      "status": "FIRST_SLICE_MERGED_PR_GATES_GREEN_MAIN_POST_MERGE_PARSER_BENCH_PENDING",
+      "status": "FIRST_SLICE_MERGED_ALL_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
       "branch": "feat/dispatch-d2.4-observation-clock-model-2026-12-12",
       "base_main": "3bfe910ca0e88ff19a42cbbc1f8daafc528f0f79",
       "goal": "Prevent false cross-capture/cross-sensor correlation and wall-clock conclusions; preserve independent observation timelines unless clock relationship is evidenced.",
@@ -2820,7 +2820,7 @@
       },
       "next_slice": "D2.4.1 backward-compatible optional CaptureContext/ClockEvidence metadata integration. Add legacy JSON/API golden tests and unknown/PCAPNG scope tests first; omit defaults when metadata absent."
     },
-    "current_work_package_status": "D2.4 PR #77 merged at e97253c5b4f1019e2015631620da24090bfc0ba4. Exact-head Parser CI 48828873530 and Project Integrity 48828873381 passed; main post-merge Parser CI 48833337137 and Project Integrity 48833337024 also both SUCCESS. Next: D2.4.1 compatibility-first optional metadata integration.",
+    "current_work_package_status": "D2.4 PR #77 merged at e97253c5b4f1019e2015631620da24090bfc0ba4. Exact-head Parser CI 48828873530 and Project Integrity 48828873381 passed; main post-merge Parser CI 48833337137 and Project Integrity 48833337024 also both SUCCESS, including Python 3.10–3.13, TShark 5.0.0 and TCP 10 MiB benchmark. Next: D2.4.1 compatibility-first optional metadata integration.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
