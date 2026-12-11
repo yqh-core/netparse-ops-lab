@@ -213,10 +213,6 @@ class CaptureObservationBuilder:
                 "original_bytes": self._interface_original_bytes.get(key, 0),
                 "truncated_packet_count": self._interface_truncated.get(key, 0),
                 "timestamp_missing_count": self._interface_timestamp_missing.get(key, 0),
-                "first_frame_number": self._interface_first_frame.get(key),
-                "last_frame_number": self._interface_last_frame.get(key),
-                "first_frame_timestamp_raw": self._interface_first_frame_timestamp.get(key),
-                "last_frame_timestamp_raw": self._interface_last_frame_timestamp.get(key),
                 "timestamp_first_observed": self._interface_first_timestamp.get(key),
                 "timestamp_last_observed": self._interface_last_timestamp.get(key),
                 "timestamp_min_observed": self._interface_timestamp_min.get(key),
@@ -234,6 +230,13 @@ class CaptureObservationBuilder:
                     else "not_encoded_or_unavailable"
                 ),
             })
+            if include_timeline:
+                row.update({
+                    "first_frame_number": self._interface_first_frame.get(key),
+                    "last_frame_number": self._interface_last_frame.get(key),
+                    "first_frame_timestamp_raw": self._interface_first_frame_timestamp.get(key),
+                    "last_frame_timestamp_raw": self._interface_last_frame_timestamp.get(key),
+                })
             interface_rows.append(row)
 
         known_direction_count = self.direction_counts["inbound"] + self.direction_counts["outbound"]
