@@ -4559,3 +4559,16 @@ def test_sdp_bundle_group_cannot_include_rejected_zero_port_media():
     assert group["status"] == "invalid_rejected_media"
     assert parsed["media"][1]["active"] is False
     assert parsed["media"][1]["mid"] == "video"
+
+
+def test_sdp_bundle_only_port_zero_is_valid_bundle_membership():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio"]),
+        ("video", 0, ["a=mid:video", "a=bundle-only"]),
+    ], ["a=group:BUNDLE audio video"]))
+
+    group = parsed["group_analysis"]["groups"][0]
+    assert group["status"] == "active"
+    assert parsed["media"][1]["active"] is False
+    assert parsed["media"][1]["bundle_only"] is True
+    assert parsed["media"][1]["mid"] == "video"
