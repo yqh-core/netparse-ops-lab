@@ -44,6 +44,8 @@
 - [2026-12-03 TCP resource benchmark and product workflow handoff](2026-12-03_TCP_resource_benchmark_and_product_workflow_handoff.md)：PR #16 exact-head benchmark evidence, competitor resource contracts, next TCP budget implementation and user-facing troubleshooting workflow requirements.
 
 ## 整理过的会话纪要（非原始逐字稿）
+- [2026-12-13 B3-2 RTP 方向诊断纠偏与开源社区研究交接](2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md)：PR #126 修正/双门禁验收、PR #130 社区研究、完整架构边界和 B3-2 后续执行顺序。
+
 - [2026-12-10 通信运维项目规划复核与 PR 精确验收](2026-12-10_通信运维项目规划复核与PR精确验收.md)：记录 PR #36 strict TShark oracle 失败字段、PR #37 文档同步、新版工具版本来源纠偏及下一会话执行顺序。
 - 本纪要追加了 2026-12-10 官方排障工作流补充研究：采集点/双向镜像优先、SDP 与 RTP tuple 关联、CANCEL 200 与 REGISTER 2xx 语义、RTCP 证据边界。
 
