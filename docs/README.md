@@ -1,8 +1,8 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main HEAD `7456c7f7cc57e6292f94d969dd87572eb2709afc`；PR #89 的 D2.4.3-B1.1 已合并，exact-head Parser CI `48930827883` 与 Project Integrity `48930827904` SUCCESS。PR #89 main post-merge Project Integrity `48931585834` SUCCESS；Parser CI `48931585818` 正在执行 TShark 5.0.0 oracle 与 TCP 10 MiB benchmark，Python 3.10–3.13 已成功。
+**最新项目状态（2026-12-12）：** main HEAD `7456c7f7cc57e6292f94d969dd87572eb2709afc`；D2.4.3-B1.1 PR #89 已合并。exact-head Parser CI `48930827883` / Project Integrity `48930827904` 全通过；main post-merge Parser CI `48931585818` / Project Integrity `48931585834` 也全通过（含 Python 3.10–3.13、TShark 5.0.0 与 TCP 100 MiB/paging benchmark）。
 
-**当前路线：** B1.1 已交付 PCAPNG Section/interface 证据隔离、SIP-over-TCP contributing-frame provenance、弱/缺失身份及同观察点歧义拒绝、候选输出上限和默认关闭的双语候选视图。下一阶段顺序为 D2.5-A 基础 UDP/TCP/SCTP Findings → B2 SIP Dialog/fork → B3 SDP revision/m-line 与 RTP/RTCP media-leg → B4 完整呼叫阶段视图 → D2.5-B 跨协议诊断与知识库。详见 [本轮上游 GitHub 问题和工具研究](research/dispatch_github_issue_signal_refresh_2026-12-12.md) 与 [本轮研究/架构接续纪要](conversations/2026-12-12_upstream_research_architecture_review_and_handoff.md)。
+**当前路线：** B1.1 已完成 PCAPNG Section/interface 证据隔离、SIP-over-TCP contributing-frame provenance、弱/缺失身份与同观察点歧义拒绝、候选输出限额和默认关闭的双语候选视图。下一工作包是 D2.5-A 基础 UDP/TCP/SCTP Findings；其设计合同已写入 [D2.5-A Transport Findings Contract and Test Plan](53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md)。其后才是 B2 SIP Dialog/fork → B3 SDP/RTP/RTCP → B4 呼叫阶段视图 → D2.5-B 跨协议诊断与知识库。
 
 - [2026-12-12 GitHub 上游工具/问题研究](research/dispatch_github_issue_signal_refresh_2026-12-12.md)：sngrep QinQ/Call List、HOMER 11.0.391 安全升级、SIPp 场景生成、VoIPmonitor 单向 RTP 采集边界。
 ## 当前工作入口
@@ -33,7 +33,7 @@
 12. [有线调度通信运维全局架构与协议执行计划](48_有线调度通信运维全局架构与协议执行计划.md)：端到端协议流程、协议分析对象、故障知识规则、工具对标和阶段顺序。
 
 
-## 当前执行顺序（2026-12-11 最新复核）
+## 历史执行顺序（2026-12-11；已被 2026-12-12 路线取代）
 
 **当前唯一代码工作包：DISPATCH-IMS-D2.4 Multi-observation / clock model。** D2.3.2 exact-head 与 main post-merge Parser CI/Project Integrity 均已成功。
 
