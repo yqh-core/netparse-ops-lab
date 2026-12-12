@@ -19,7 +19,7 @@
 
 - **B2-A：** 已交付跨观察点 SIP Dialog/fork 候选关联，带唯一 initial INVITE root、五字段 retransmission 去重、fork 分离和 contributing-frame evidence；API 独立默认关闭。
 - **B2-B：** 已交付默认关闭、双语、独立 Dialog/Fork 运维面板；显示 fingerprint、fork、两端 observation/scope、local Dialog state、消息/证据数量、截断提示和原始帧跳转；与 B1 transaction panel 分开。候选仍为 candidate / medium / NOT_COMPARABLE，不表示确认路径、时延或根因。
-- **当前下一步：** 核验 main post-merge Parser CI `48946857666`；通过后进入 B3（SDP revision/m-line/MID 与 RTP/RTCP media-leg 证据关联），再 B4（REGISTER→INVITE→early media→200/ACK→media→re-INVITE/hold→BYE 生命周期视图），之后 D2.5-A UDP/TCP/SCTP transport Findings 与 D2.5-B 跨协议诊断/知识库。
+- **当前下一步：** 补强 B2-B 非空 synthetic Dialog-edge UI 正例回归（DOM 渲染、fork、全部 contributing frames、HTML escaping、truncation、双语与长列表限额），随后进入 B3（SDP revision/m-line/MID 与 RTP/RTCP media-leg 证据关联），再 B4 呼叫生命周期视图，之后 D2.5-A UDP/TCP/SCTP transport Findings 与 D2.5-B 跨协议诊断/知识库。
 - **未关闭边界：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 安全兼容验证需单独完成。
 
 - [2026-12-12 全局架构复核与会话接续纪要](docs/conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)
