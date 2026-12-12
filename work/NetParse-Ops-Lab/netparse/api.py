@@ -158,13 +158,13 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
                 captures, tcp_mode=tcp_mode, packet_detail_mode=packet_detail_mode,
                 packet_summary_sink=lambda capture_index, packet: packet_report_store.append_packet(analysis_id, capture_index, packet),
                 include_sip_correlations=include_sip_links,
-            include_sip_dialog_correlations=include_sip_dialog_links,
                 include_sip_dialog_correlations=include_sip_dialog_links,
             )
             return JSONResponse(packet_report_store.save_report(analysis_id, report))
         return JSONResponse(analyze_capture_batch(
             captures,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,
             include_sip_correlations=include_sip_links,
+            include_sip_dialog_correlations=include_sip_dialog_links,
         ))
     except ValueError as e:
         if analysis_id:
