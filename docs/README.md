@@ -1,28 +1,18 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源；当前 B3-1 MID/BUNDLE 子切片由 PR #115 跟踪。PR #108/#110 和全局架构基线 PR #114 已合并。PR #110 合并后的 Parser CI `48979341724`、Project Integrity `48979341726` SUCCESS。
+**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源。当前 main `dafa6c075a133955b22bd3d4df411be9760b73f6`；PR #115、#118、#119 均已合并，开放 PR 为 0。Parser CI #830（48985601648）与 Project Integrity #1218（48985601636）均 SUCCESS。
 
-**当前代码工作包：** PR #115（`870f600b061c7dd552fab8c516ec41190a8919e7`，Draft/open）。Python 3.10–3.13 完整测试 SUCCESS；Project Integrity `48980898704` SUCCESS；TShark 5.0.0 LinkType/PCAPNG 字段与 offset 对照 IN_PROGRESS；TCP 10 MiB benchmark IN_PROGRESS，on-demand/100 MiB/paging-export/same-run A/B/adversarial/high-cardinality 尚未完成。不可提前 merge。
+**当前代码工作包：** `DISPATCH-IMS-D2.4.3-B3-2`（READY，代码尚未开始）。B3-1 的 SDP m-line、MID/BUNDLE、完整 media section、direction negotiation 与 section-aware RTP/RTCP 匹配已合并。下一步把既有 packet/media flow 证据投影为 observation/scope、direction、SSRC/PT epoch 明确的 RTP MediaLeg。
 
-**架构基线：** L0 capture/observation quality → L1 link/network → L2 transport → L3 protocol facts → L4 business objects → L5 Findings/KB → L6 operator workbench。单协议精细分析与跨协议呼叫全过程分析共用证据层；Severity、Confidence、Completeness 与 observation visibility 分开。
-
-**当前接续入口：** [全局架构基线](57_全局架构基线与协议诊断路线_2026-12-12.md) · [B3-1 MID/BUNDLE 与 PR #115 交接](conversations/2026-12-12_B3-1_MID_BUNDLE精细化校验与PR115交接纪要.md) · [B3-1 SDP/MediaSection/MediaLeg 合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)。
+**架构入口：** [最新全局接续基线与 B3-2 计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md) · [全局架构与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md) · [B3 实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)。
 
 ## 当前工作入口
 
+- [B3-2 RTP MediaLeg 执行计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md#8-下一工作包b3-2-rtp-medialeg)
 - [D2.4.3-B3 SDP Revision / MediaSection / RTP-RTCP MediaLeg 关联实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
-- [本轮 PR #105 合并、B3-0 字段审计与 B3-1 接续纪要](conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md)
-- [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
-- [B3-1 PR #108 实施与自动化验证交接](conversations/2026-12-12_通信运维B3-1_PR108实施与验证交接.md)
-- [D2.4.3-B1.1 closeout 与 B2 handoff](conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md)
-- [D2.4.3-B2-B 实施与验收交接](conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md)
-- [D2.4.3-B2-A implementation handoff（core CI green；TCP benchmark in progress）](conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md)
-- [D2.4.3-B1 merge 与 B1.1 handoff](conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md)
-- [D2.4.3-B1 首个实现与验收交接](conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md)
-- [D2.4.3-A2 合并与 B1 接续纪要](conversations/2026-12-12_D2.4.3-A2_merge_and_D2.4.3-B_start.md)
-- [D2.4.2 合并与 D2.4.3 接续纪要](conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md)
-- [D2.4 Multi-observation / Clock Evidence 设计与实施计划](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)
-- [最新市场研究](research/dispatch_market_signal_refresh_2026-12-12.md)
+- [本轮全局架构复核与 PR #119 接续纪要](conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md)
+- [2026-12-12 市场研究刷新](research/dispatch_market_signal_refresh_2026-12-12.md)
+- [GitHub issue/PR 市场信号](research/dispatch_github_issue_signal_refresh_2026-12-12.md)
 
 ## 新接手者建议阅读顺序
 
