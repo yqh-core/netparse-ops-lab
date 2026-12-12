@@ -1460,6 +1460,70 @@ def test_sip_transaction_strong_identity_requires_top_via_sent_by():
     assert partial["correlation_quality"] == "partial"
 
 
+def test_sip_transaction_cseq_method_conflict_does_not_cross_match():
+    call_id = "transaction-cseq-method-conflict"
+    from_header = "From: <sip:operator@example.invalid>;tag=operator"
+    to_header = "To: <sip:dispatch@example.invalid>;tag=dispatch"
+    shared_via = "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-method-conflict"
+
+    request = _sip("OPTIONS sip:dispatch@example.invalid SIP/2.0", [
+        shared_via, from_header, to_header, f"Call-ID: {call_id}", "CSeq: 7 OPTIONS",
+    ])
+    matching_response = _sip("SIP/2.0 200 OK", [
+        shared_via, from_header, to_header, f"Call-ID: {call_id}", "CSeq: 7 OPTIONS",
+    ])
+    conflicting_response = _sip("SIP/2.0 200 OK", [
+        shared_via, from_header, to_header, f"Call-ID: {call_id}", "CSeq: 7 INVITE",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, matching_response),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, conflicting_response),
+    ]))["communication_analysis"]
+    transactions = communication["sip"]["transactions"]
+    options = next(item for item in transactions if item["method"] == "OPTIONS")
+    invite = next(item for item in transactions if item["method"] == "INVITE")
+
+    assert options["request_frames"] == [1]
+    assert options["response_frames"] == [2]
+    assert options["final_response_code"] == 200
+    assert invite["request_frames"] == []
+    assert invite["response_frames"] == [3]
+    assert invite["state"] == "response_without_request_observed"
+
+
+def test_sip_transaction_via_sent_by_conflict_does_not_cross_match():
+    call_id = "transaction-sent-by-conflict"
+    from_header = "From: <sip:operator@example.invalid>;tag=operator"
+    to_header = "To: <sip:dispatch@example.invalid>;tag=dispatch"
+    request = _sip("OPTIONS sip:dispatch@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-sent-by-conflict",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 9 OPTIONS",
+    ])
+    response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.254:5060;branch=z9hG4bK-sent-by-conflict",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 9 OPTIONS",
+    ])
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response),
+    ]))["communication_analysis"]
+    transactions = communication["sip"]["transactions"]
+    request_transaction = next(item for item in transactions if item["request_frames"])
+    response_transaction = next(item for item in transactions if not item["request_frames"])
+
+    assert request_transaction["via_sent_by"] == "10.0.0.1:5060"
+    assert request_transaction["request_frames"] == [1]
+    assert request_transaction["response_frames"] == []
+    assert request_transaction["state"] == "request_without_response_observed"
+    assert response_transaction["via_sent_by"] == "10.0.0.254:5060"
+    assert response_transaction["request_frames"] == []
+    assert response_transaction["response_frames"] == [2]
+    assert response_transaction["state"] == "response_without_request_observed"
+
+
 def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_success():
     call_id = "register-refresh-lifecycle"
     from_header = "From: <sip:1001@ims.example>;tag=ue"
