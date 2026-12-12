@@ -1,9 +1,10 @@
 # NetParse Ops Lab · 文档与项目入口
-
+**最新项目状态（2026-12-12）：** main HEAD `ce7bdb91d6083e8400314ed1710d940c8f9fa9cf`；D2.4.3-B1.1 已合并且 exact-head/main post-merge Parser CI 与 Project Integrity 全绿。当前唯一代码工作包为 **D2.4.3-B2 SIP Dialog/fork candidate relations**，详情见 [B1.1 closeout 与 B2 handoff](conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md)。
 **最新项目状态（2026-12-12）：** main `7456c7f7cc57e6292f94d969dd87572eb2709afc`；D2.4.3-B1.1 已通过 PR #89 合并。Exact-head `c3abd0b1772b335855db2764e492505ca097f86d` 的 Parser CI `48930827883` 与 Project Integrity `48930827904` SUCCESS；Python 四版本、TShark 5.0.0、TCP 10/100 MiB、paging/export、同轮 A/B、adversarial 与 high-cardinality 全绿。Main post-merge Parser CI `48931585818` 与 Project Integrity `48931585834` 也均 SUCCESS。
-
+**后续路线：** B2 Dialog/fork → B3 SDP revision/m-line 与 RTP/RTCP media-leg → B4 呼叫阶段流程视图 → D2.5 UDP/TCP/SCTP findings → D2.5-B 跨协议诊断、知识库与工作台。D2.5-A 的未来设计合同见 [Transport Findings Contract and Test Plan](53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md)，不改变当前 B2 优先级。
 **当前工作包：D2.4.3-B2 Dialog/fork candidate relations。** 复用现有 calls/groups/dialogs；Call-ID + initiating/responding tag 完整且角色可信才考虑关联。不同 To-tag 的 fork 分开，B2BUA 改写 legs 不自动合并。候选保留双方证据，默认 candidate-only / NOT_COMPARABLE。
 
+- [2026-12-12 GitHub 上游工具/问题研究](research/dispatch_github_issue_signal_refresh_2026-12-12.md)：sngrep QinQ/Call List CSV、HOMER 11.0.391 安全升级、SIPp 场景生成、VoIPmonitor 单向 RTP 采集边界。
 ## 当前工作入口
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
