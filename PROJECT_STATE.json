@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "D2.4.3-B3-1: RFC 3264 answer m-line validation merged; BUNDLE section-aware RTP/RTCP matching and RTCP section-scoped report target fixed in PR #110; final exact-head TCP A/B and adversarial gates pending.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
-    "current_work_package_status": "PR #108 merged at f906be3fe06696fc1ae0eab27488350cad98cba1; main post-merge Parser CI 48977630382 and Project Integrity 48977630412 SUCCESS. PR #110 latest exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0: Python 3.10–3.13, TShark 5.0.0, Project State, Project Integrity, 10 MiB full/diagnostics, on-demand details, 100 MiB analysis and paging/export SUCCESS. Parser CI 48978631410 remains IN_PROGRESS because same-run base-vs-PR A/B is running; adversarial interval and high-cardinality reverse/shuffled steps are pending. Project Integrity 48978631439 SUCCESS. Keep PR draft until all exact-head steps pass.",
-    "next_action": "PR #110 最新 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0。Python 3.10–3.13、TShark 5.0.0 oracle、Project State、Project Integrity 全部 SUCCESS；10 MiB full-vs-diagnostics、inline-vs-on-demand、100 MiB analysis、100 MiB paging/export 已 SUCCESS。Parser CI run 48978631410 仍 IN_PROGRESS：same-run base-vs-PR A/B 正运行，adversarial interval 与 high-cardinality reverse/shuffled 尚待执行；Project Integrity run 48978631439 SUCCESS。继续读取 TCP benchmark job 150646056095，所有步骤通过前不 Ready/merge。完成后以 expected head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0 merge 并检查 main post-merge Parser CI/Project Integrity。随后 B3-1 test-first 校验 duplicate/empty/missing/truncated MID、BUNDLE group membership / dangling/duplicate MID tokens、port=0/inactive/non-RTP/missing connection section 和 evidence-cap 边界；当前 SDP parser 会对重复 a=mid 覆盖写入，BUNDLE group 仅保留有界原始文本，须先添加正反例再做最小实现。接着 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 REGISTER-to-release 呼叫生命周期；业务对象稳定后再做 D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B 跨协议 KB。",
+    "current_work_package_status": "PR #110 merged at a6d89166b7cb212c48c6c6a7262402e284f91c76 from exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0. Exact-head Python 3.10–3.13, TShark 5.0.0 oracle, Project Integrity, TCP 10/100 MiB, paging/export, same-run A/B, adversarial interval and high-cardinality all SUCCESS. Main post-merge Project Integrity run 48979341726 SUCCESS; Parser CI run 48979341724 IN_PROGRESS. Await post-merge Parser CI before closing current B3-1 slice.",
+    "next_action": "核对 main post-merge Parser CI run 48979341724；Project Integrity run 48979341726 已成功。两项 main 验收全部通过后，关闭 B3-1 当前 slice。随后 test-first 补齐 duplicate/empty/missing/truncated MID、BUNDLE group membership/dangling/duplicate MID、port=0/inactive/non-RTP/missing connection section 和 evidence-cap 边界；再按 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 REGISTER-to-release 生命周期视图顺序执行，业务对象稳定后进入 D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B 跨协议知识库。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -2234,7 +2234,23 @@
     },
     "last_session_date": "2026-12-12",
     "latest_sync_branch": "docs/dispatch-b3-1-pr108-session-handoff-2026-12-12",
-    "baseline_main": "f9bdeea225970dc12a96cedc131c3246eebb42f3"
+    "baseline_main": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
+    "architecture_control_plane": {
+      "document": "docs/57_全局架构基线与协议诊断路线_2026-12-12.md",
+      "status": "PR114_OPEN_PROJECT_INTEGRITY_SUCCESS",
+      "branch": "docs/dispatch-global-architecture-baseline-sync-2026-12-12",
+      "focus": [
+        "dual analysis entrypoints",
+        "L0-L6 data model",
+        "protocol-specific state machines",
+        "capture visibility",
+        "risk/KB governance",
+        "B3-B4-D2.5 execution order"
+      ],
+      "pr": 114,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/114"
+    },
+    "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2864,8 +2880,8 @@
     "main_post_merge_tshark_5_0_0": "SUCCESS",
     "main_post_merge_project_state": "SUCCESS",
     "main_post_merge_project_integrity": "SUCCESS",
-    "main_post_merge_parser_ci_run": 48953672104,
-    "main_post_merge_parser_ci_status": "SUCCESS",
+    "main_post_merge_parser_ci_run": 48979341724,
+    "main_post_merge_parser_ci_status": "IN_PROGRESS",
     "completed_docs_pr106": 106,
     "docs_pr106_merge": "253ae8e020ce3aec09e04504912f7ce36de75798",
     "docs_branch": "docs/dispatch-b3-0-field-audit-2026-12-12",
@@ -2875,9 +2891,9 @@
     "b3_0_status": "SOURCE_FIELD_AUDIT_COMPLETE_DOCS_ONLY",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "PR #110 最新 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0。Python 3.10–3.13、TShark 5.0.0 oracle、Project State、Project Integrity 全部 SUCCESS；10 MiB full-vs-diagnostics、inline-vs-on-demand、100 MiB analysis、100 MiB paging/export 已 SUCCESS。Parser CI run 48978631410 仍 IN_PROGRESS：same-run base-vs-PR A/B 正运行，adversarial interval 与 high-cardinality reverse/shuffled 尚待执行；Project Integrity run 48978631439 SUCCESS。继续读取 TCP benchmark job 150646056095，所有步骤通过前不 Ready/merge。完成后以 expected head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0 merge 并检查 main post-merge Parser CI/Project Integrity。随后 B3-1 test-first 校验 duplicate/empty/missing/truncated MID、BUNDLE group membership / dangling/duplicate MID tokens、port=0/inactive/non-RTP/missing connection section 和 evidence-cap 边界；当前 SDP parser 会对重复 a=mid 覆盖写入，BUNDLE group 仅保留有界原始文本，须先添加正反例再做最小实现。接着 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 REGISTER-to-release 呼叫生命周期；业务对象稳定后再做 D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B 跨协议 KB。",
-    "latest_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md",
+    "latest_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md",
     "pr105_merge_commit": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
-    "main_post_merge_project_integrity_run": 48953672082,
+    "main_post_merge_project_integrity_run": 48979341726,
     "main_post_merge_benchmarks": "SUCCESS: 10 MiB full vs diagnostics-only; on-demand details; 100 MiB near-limit; paging/export; adversarial and high-cardinality reverse/shuffled. Same-run base vs PR A/B skipped on main push.",
     "standards_correction": "RFC3264 §6 requires matching answer m-line count/order; no MID-based m-line reordering. RFC8843 BUNDLE group membership uses MID identification tags; group token order may differ from physical m-line order. RFC8285 RTP MID header extension is not currently decoded.",
     "main_head_at_session_end": "9edf8875f4e5f2d9dc6b9f2e3e58383938949a47",
@@ -2901,8 +2917,8 @@
     "pr110_exact_head_python_matrix": "SUCCESS",
     "pr110_exact_head_tshark_5_0_0": "SUCCESS",
     "pr110_exact_head_project_state": "SUCCESS",
-    "pr110_exact_head_project_integrity": "SUCCESS",
-    "pr110_exact_head_tcp_benchmark": "IN_PROGRESS",
+    "pr110_exact_head_project_integrity": "SUCCESS (run 48978631439)",
+    "pr110_exact_head_tcp_benchmark": "SUCCESS: TCP 10/100 MiB, paging/export, same-run A/B, adversarial interval, high-cardinality reverse/shuffled",
     "current_code_base": "f906be3fe06696fc1ae0eab27488350cad98cba1",
     "docs_sync_pr111_merge": "b06669524aae5cabc46f2c47fde0e79a8c11549b",
     "pr110_title": "fix(dispatch): preserve BUNDLE MediaSection identity in RTP/RTCP matching",
@@ -2919,7 +2935,20 @@
     "pr110_tcp_100m_paging_export": "SUCCESS",
     "pr110_tcp_ab": "IN_PROGRESS",
     "pr110_tcp_adversarial": "PENDING",
-    "pr110_tcp_high_cardinality": "PENDING"
+    "pr110_tcp_high_cardinality": "PENDING",
+    "pr110_status": "MERGED",
+    "pr110_merge_sha": "a6d89166b7cb212c48c6c6a7262402e284f91c76",
+    "main_head_after_pr110_merge": "a6d89166b7cb212c48c6c6a7262402e284f91c76",
+    "main_post_merge_project_integrity_status": "SUCCESS",
+    "architecture_baseline_doc": "docs/57_全局架构基线与协议诊断路线_2026-12-12.md",
+    "architecture_sync_pr_status": "PENDING",
+    "architecture_sync_branch": "docs/dispatch-global-architecture-baseline-sync-2026-12-12",
+    "architecture_sync_head": "3f75de64fd9bc8e0d69eda880fbf86ffa72ebc61",
+    "architecture_sync_status": "PR114_OPEN_PROJECT_INTEGRITY_SUCCESS",
+    "architecture_sync_pr": 114,
+    "architecture_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/114",
+    "architecture_sync_project_integrity_run": 48979705853,
+    "architecture_sync_project_integrity_status": "SUCCESS"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -2955,7 +2984,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "PR #110 最新 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0。Python 3.10–3.13、TShark 5.0.0 oracle、Project State、Project Integrity 全部 SUCCESS；10 MiB full-vs-diagnostics、inline-vs-on-demand、100 MiB analysis、100 MiB paging/export 已 SUCCESS。Parser CI run 48978631410 仍 IN_PROGRESS：same-run base-vs-PR A/B 正运行，adversarial interval 与 high-cardinality reverse/shuffled 尚待执行；Project Integrity run 48978631439 SUCCESS。继续读取 TCP benchmark job 150646056095，所有步骤通过前不 Ready/merge。完成后以 expected head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0 merge 并检查 main post-merge Parser CI/Project Integrity。随后 B3-1 test-first 校验 duplicate/empty/missing/truncated MID、BUNDLE group membership / dangling/duplicate MID tokens、port=0/inactive/non-RTP/missing connection section 和 evidence-cap 边界；当前 SDP parser 会对重复 a=mid 覆盖写入，BUNDLE group 仅保留有界原始文本，须先添加正反例再做最小实现。接着 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 REGISTER-to-release 呼叫生命周期；业务对象稳定后再做 D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B 跨协议 KB。",
+    "next_action": "核对 main post-merge Parser CI run 48979341724；Project Integrity run 48979341726 已成功。两项 main 验收全部通过后，关闭 B3-1 当前 slice。随后 test-first 补齐 duplicate/empty/missing/truncated MID、BUNDLE group membership/dangling/duplicate MID、port=0/inactive/non-RTP/missing connection section 和 evidence-cap 边界；再按 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 REGISTER-to-release 生命周期视图顺序执行，业务对象稳定后进入 D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B 跨协议知识库。",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3240,7 +3269,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "PR #108 merged at f906be3fe06696fc1ae0eab27488350cad98cba1; main post-merge Parser CI 48977630382 and Project Integrity 48977630412 SUCCESS. PR #110 latest exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0: Python 3.10–3.13, TShark 5.0.0, Project State, Project Integrity, 10 MiB full/diagnostics, on-demand details, 100 MiB analysis and paging/export SUCCESS. Parser CI 48978631410 remains IN_PROGRESS because same-run base-vs-PR A/B is running; adversarial interval and high-cardinality reverse/shuffled steps are pending. Project Integrity 48978631439 SUCCESS. Keep PR draft until all exact-head steps pass.",
+    "current_work_package_status": "PR #110 merged at a6d89166b7cb212c48c6c6a7262402e284f91c76 from exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0. Exact-head Python 3.10–3.13, TShark 5.0.0 oracle, Project Integrity, TCP 10/100 MiB, paging/export, same-run A/B, adversarial interval and high-cardinality all SUCCESS. Main post-merge Project Integrity run 48979341726 SUCCESS; Parser CI run 48979341724 IN_PROGRESS. Await post-merge Parser CI before closing current B3-1 slice.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3362,7 +3391,7 @@
         "Orphan final response with no observed request remains response_without_request_observed."
       ]
     },
-    "latest_code_commit": "f906be3fe06696fc1ae0eab27488350cad98cba1",
+    "latest_code_commit": "a6d89166b7cb212c48c6c6a7262402e284f91c76",
     "d2_4_3_b1": {
       "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
       "branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
@@ -3426,7 +3455,7 @@
       "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
       "next_work_package": "DISPATCH-IMS-D2.4.3-B2"
     },
-    "last_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md",
+    "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md",
     "d2_4_3_b2": {
       "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
       "code_status": "MERGED_AND_ACCEPTED_CORE_UI",
@@ -3593,7 +3622,7 @@
     "docs_sync_pr_status": "MERGED",
     "docs_sync_merge_commit": "0995a7f07a185fd2bc5b596ca6453d2b4d520d5a",
     "d2_4_3_b3": {
-      "status": "B3_1_SECTION_AWARE_RTP_RTCP_FIX_PR110_EXACT_HEAD_CI_PARTIAL",
+      "status": "B3_1_SECTION_AWARE_RTP_RTCP_FIX_MERGED_MAIN_POSTMERGE_PARSER_CI_PENDING",
       "plan": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md",
       "source_audit": "completed 2026-12-12 against main f9bdeea",
       "existing_fields": {
@@ -3622,7 +3651,7 @@
         "B3-4 cross-observation media candidate relation",
         "B3-5 B4 lifecycle view handoff"
       ],
-      "next_action": "PR #110 最新 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0。Python 3.10–3.13、TShark 5.0.0 oracle、Project State、Project Integrity 全部 SUCCESS；10 MiB full-vs-diagnostics、inline-vs-on-demand、100 MiB analysis、100 MiB paging/export 已 SUCCESS。Parser CI run 48978631410 仍 IN_PROGRESS：same-run base-vs-PR A/B 正运行，adversarial interval 与 high-cardinality reverse/shuffled 尚待执行；Project Integrity run 48978631439 SUCCESS。继续读取 TCP benchmark job 150646056095，所有步骤通过前不 Ready/merge。完成后以 expected head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0 merge 并检查 main post-merge Parser CI/Project Integrity。随后 B3-1 test-first 校验 duplicate/empty/missing/truncated MID、BUNDLE group membership / dangling/duplicate MID tokens、port=0/inactive/non-RTP/missing connection section 和 evidence-cap 边界；当前 SDP parser 会对重复 a=mid 覆盖写入，BUNDLE group 仅保留有界原始文本，须先添加正反例再做最小实现。接着 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 REGISTER-to-release 呼叫生命周期；业务对象稳定后再做 D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B 跨协议 KB。",
+      "next_action": "核对 main post-merge Parser CI run 48979341724；Project Integrity run 48979341726 已成功。两项 main 验收全部通过后，关闭 B3-1 当前 slice。随后 test-first 补齐 duplicate/empty/missing/truncated MID、BUNDLE group membership/dangling/duplicate MID、port=0/inactive/non-RTP/missing connection section 和 evidence-cap 边界；再按 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 REGISTER-to-release 生命周期视图顺序执行，业务对象稳定后进入 D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B 跨协议知识库。",
       "rfc_correction": "RFC3264 §6 requires answer to have same number/order of m-lines as offer; current index-based pairing is normative. No MID-based m-line reorder mapping will be implemented. BUNDLE group list ordering is distinct from SDP m-line ordering.",
       "b3_0_audit_completion": "SOURCE_FIELD_AUDIT_COMPLETE_DOCS_ONLY; no B3 source code changed",
       "b3_1_first_slice": {
@@ -3656,7 +3685,7 @@
         "main_post_merge_project_integrity_status": "SUCCESS"
       },
       "b3_1_section_ambiguity": {
-        "status": "FIX_AND_RTCP_SECTION_SCOPE_TESTS_IN_PR110; 10/100 MiB AND PAGING GATES PASS; SAME-RUN A/B IN PROGRESS",
+        "status": "MERGED_MAIN_POSTMERGE_PARSER_CI_PENDING",
         "pr": 110,
         "url": "https://github.com/yqh-core/netparse-ops-lab/pull/110",
         "branch": "test/dispatch-b3-1-bundle-shared-tuple-ambiguity-2026-12-12",
@@ -3671,26 +3700,33 @@
           "Two non-BUNDLE m-lines share the same SSRC but have different endpoints; an RR on section 0 RTCP endpoint counts only the section 0 RTP flow, not the same-SSRC stream on section 1."
         ],
         "checks": {
-          "parser_ci_run": 48978631410,
-          "parser_ci_status": "IN_PROGRESS",
           "python_3_10": "SUCCESS",
           "python_3_11": "SUCCESS",
           "python_3_12": "SUCCESS",
           "python_3_13": "SUCCESS",
           "tshark_5_0_0_oracle": "SUCCESS",
           "project_state": "SUCCESS",
-          "project_integrity_run": 48978631439,
-          "project_integrity_status": "SUCCESS",
-          "tcp_10_mib_full_vs_diagnostics": "SUCCESS",
-          "tcp_on_demand_details": "SUCCESS",
+          "project_integrity": "SUCCESS (run 48978631439)",
+          "tcp_10_mib": "SUCCESS",
+          "tcp_on_demand": "SUCCESS",
           "tcp_100_mib_analysis": "SUCCESS",
           "tcp_100_mib_paging_export": "SUCCESS",
-          "same_run_base_pr_ab": "IN_PROGRESS",
-          "adversarial_intervals": "PENDING",
-          "high_cardinality_reverse_shuffled": "PENDING"
+          "same_run_ab": "SUCCESS",
+          "adversarial_interval": "SUCCESS",
+          "high_cardinality": "SUCCESS",
+          "main_post_merge_project_integrity": "SUCCESS (run 48979341726)",
+          "main_post_merge_parser_ci": "IN_PROGRESS (run 48979341724)"
         },
-        "next": "Finish run 48978631410 on exact head 347391312...; only merge after every TCP benchmark step passes."
+        "next": "核对 main post-merge Parser CI run 48979341724；Project Integrity run 48979341726 已成功。两项 main 验收全部通过后，关闭 B3-1 当前 slice。随后 test-first 补齐 duplicate/empty/missing/truncated MID、BUNDLE group membership/dangling/duplicate MID、port=0/inactive/non-RTP/missing connection section 和 evidence-cap 边界；再按 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 REGISTER-to-release 生命周期视图顺序执行，业务对象稳定后进入 D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B 跨协议知识库。",
+        "merge_commit": "a6d89166b7cb212c48c6c6a7262402e284f91c76"
       }
+    },
+    "architecture_baseline_doc": {
+      "document": "docs/57_全局架构基线与协议诊断路线_2026-12-12.md",
+      "status": "PR114_OPEN_PROJECT_INTEGRITY_SUCCESS",
+      "branch": "docs/dispatch-global-architecture-baseline-sync-2026-12-12",
+      "pr": 114,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/114"
     }
   }
 }

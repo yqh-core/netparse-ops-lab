@@ -1,14 +1,16 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** 文档同步前 main HEAD `4537356ac796f74ba10384afb3edbf70ad5bfea5`；代码基线包含 PR #108 merge `f906be3fe06696fc1ae0eab27488350cad98cba1`。PR #110 是当前唯一开放代码 PR，最新 exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0`。
+**最新项目状态（2026-12-12）：** main HEAD `a6d89166b7cb212c48c6c6a7262402e284f91c76`，PR #108 与 PR #110 已合并。PR #110 exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0` 的 Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity、TCP 10/100 MiB、分页/导出、same-run A/B、adversarial interval 与 high-cardinality 全部 SUCCESS。
 
-**PR #110 最新验收：** Parser CI `48978631410` 仍 IN_PROGRESS；Python 3.10–3.13、TShark 5.0.0、10 MiB full/diagnostics、inline/on-demand、100 MiB analysis 与 paging/export 均 SUCCESS；same-run base-vs-PR A/B 正运行，adversarial interval 和 high-cardinality reverse/shuffled 待执行。Project Integrity `48978631439` SUCCESS。PR 保持 Draft，不能提前 merge。
+**main post-merge 状态：** Project Integrity run `48979341726` SUCCESS；Parser CI run `48979341724` IN_PROGRESS。等待 main Parser CI 完成后再关闭 B3-1 当前验收。
 
-**架构与产品方向：** L0 抓包质量 → L1 链路/网络 → L2 承载 → L3 协议事实 → L4 业务对象 → L5 Finding/知识库 → L6 运维工作台。产品差异化聚焦呼叫全阶段关联、证据可追溯、风险/可信度/完整度分离和下一步排查，而不是协议数量堆积或重造解码器。
+**架构入口：** [全局架构基线与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md)。保留单协议精细分析与跨协议业务流程分析两种入口，共用同一证据底座；L0–L6 数据分层和对象边界不变，后续依序 B3-1 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 生命周期视图 → D2.5-A/B。
 
-**当前接续入口：** [全局架构基线与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md) · [PR #110 最新交接](conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md) · [B3-1 实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)。
+**知识与生产边界：** KB v1.5.0 共 20 条（12 active / 8 planned），active 规则仍 synthetic regression only；field-confirmed=0、production-verified=0。D1-A field PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。HOMER 11.0.391 隔离安全/兼容验证未完成前不得作为生产基线。
 
-- [57 · 全局架构基线与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md)
+**本轮接续纪要：** [B3-1 合并验收与全局架构基线同步](conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md)。
+
+- [统一架构基线增强与 PR #110 合并验收交接](conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md)
 
 ## 当前工作入口
 

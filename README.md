@@ -15,16 +15,17 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；当前研发主线为有线调度 IMS 端到端分析。** TCP/PCAP 资源管理、流重组、分页/导出与性能基准作为共享底座保留；SIP transaction、REGISTER、Dialog/fork、SDP negotiation、RTP/RTCP 事实解析与部分关联逐步形成业务链路。v0.3.1 历史发布快照不代表所有新架构已进入发布包。
+**产品基线：v0.3.1 本地 Preview；当前研发主线为有线调度 IMS 端到端分析。** TCP/PCAP 资源管理、流重组、分页/导出与性能基准继续作为共享底座；协议单体分析与跨协议业务阶段分析共用同一证据事实层。
 
-- **已合并：** B2-A/B 跨观察点 SIP Dialog/fork candidate 与双语工作台；PR #105 UI 正例回归；PR #108 RFC 3264 SDP answer m-line 数量/顺序校验。PR #108 merge SHA `f906be3fe06696fc1ae0eab27488350cad98cba1`，main post-merge Parser CI `48977630382`、Project Integrity `48977630412` SUCCESS。
-- **当前唯一开放代码 PR：** [PR #110 · BUNDLE MediaSection 身份与 RTP/RTCP section-aware 匹配](https://github.com/yqh-core/netparse-ops-lab/pull/110)，最新 HEAD `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0`。已修复同一 SDP negotiation 中多个 BUNDLE section 因共享 endpoint/PT 被错误折叠的问题；RTP/RTCP 以 call/negotiation/media_index/MID 约束，RTCP report-target 同样限定 section。
-- **最新验收：** Parser CI `48978631410` 中 Python 3.10–3.13、TShark 5.0.0、10 MiB full/diagnostics、inline/on-demand、100 MiB analysis 与 paging/export 均 SUCCESS；same-run base-vs-PR A/B 正运行，adversarial interval 和 high-cardinality reverse/shuffled 尚待执行。Project Integrity `48978631439` SUCCESS。PR 保持 Draft，所有 exact-head 性能/资源门禁全绿前不能合并。
-- **下一顺序：** 收口 PR #110 → B3-1 MID/BUNDLE/invalid-section/evidence-cap 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体 candidate → B4 注册到释放的呼叫生命周期 → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议诊断/知识库。
-- **未关闭边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed=0、production-verified=0；HOMER 11.0.391 安全/兼容性隔离验证待完成。RTP MID header-extension element 尚未解码，不能声称已完成 BUNDLE MID 解复用。
+- **B3-1 代码变更已合并：** PR #108 校验 SDP answer m-line count/order；PR #110 修复同一 BUNDLE negotiation 下多个 MediaSection 共享 endpoint/PT 时，RTP/RTCP 错误唯一化问题。PR #110 从 exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0` 合并到 main，merge SHA `a6d89166b7cb212c48c6c6a7262402e284f91c76`。
+- **PR #110 exact-head 验收：** Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性区间与高基数测试全部 SUCCESS。
+- **主线合并后复验：** Project Integrity run `48979341726` SUCCESS；Parser CI run `48979341724` 正在运行。只有该次 post-merge Parser CI 成功后，才把当前 B3-1 小包的 main 验收标记为完成。
+- **关联边界：** RTP/RTCP 使用 call/negotiation/media_index/MID 的 section-aware identity；共享 endpoint/PT、缺失 MID 时仍必须保持 ambiguous。当前 RTP parser 尚未解码 RFC 8285 MID extension element，不能宣称已完成完整 BUNDLE MID 解复用。
+- **下一顺序：** 主线复验 → B3-1 duplicate/empty/missing/truncated MID、BUNDLE membership、inactive/port=0/non-RTP、evidence-cap 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 REGISTER 至释放完整生命周期视图 → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议知识库。
+- **未关闭边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），active 规则仍 synthetic-only，field-confirmed=0、production-verified=0；HOMER 11.0.391 安全/兼容性隔离验证待完成。
 
 - [全局架构、协议矩阵、故障诊断与分阶段执行路线](docs/57_全局架构基线与协议诊断路线_2026-12-12.md)
-- [B3-1 BUNDLE 媒体 section 与 PR #110 最新验证交接](docs/conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md)
+- [B3-1 BUNDLE 媒体 section 与 PR #110 验证交接](docs/conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md)
 - [B3-1 SDP / MediaSection / RTP-RTCP MediaLeg 实施合同](docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
 - [有线调度通信架构复核与市场对标](docs/55_有线调度通信运维架构复核与市场对标_2026-12-12.md)
 
