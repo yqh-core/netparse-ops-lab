@@ -4,15 +4,15 @@
 
 The product reuses a proven TCP/PCAP foundation and integrates mature SIP/media/telemetry tools around the operator's real workflow: capture quality → access and transport → registration → SIP call transactions → SDP negotiation → RTP/RTCP media → in-call control → release. It does not aim to reimplement Wireshark, sngrep, VoIPmonitor or HOMER.
 
-## Current status — 2026-12-11
+## Current status — 2026-12-12
 
-- Product baseline: v0.3.1 local Preview. Current implementation work package: **DISPATCH-IMS-D2.1** (capture/link metadata regressions).
-- PR #50 merged HOMER 11.0.367 + heplify 2.1.2 HEP ingest/query runtime at `06b8898fc152796b3673de1ce33819c329b2c84e`. On that main merge, HOMER runtime run #11, Parser CI #616 and Project Integrity #792 all passed.
-- PR #49 merged the D2 capture/link/transport roadmap at `105c95f8d801c61d766e8c5ef0379dba5fac605e`.
-- PR #53 is the clean-base D2.1 implementation PR: [Linux SLL v1 metadata and VLAN/SLL regression](https://github.com/yqh-core/netparse-ops-lab/pull/53), head `6dd791cb200ea379c2accdb267794b52f31f399d`. Parser CI #618 and Project Integrity #796 were still running at last read.
-- VoIPmonitor synthetic connected-call output: 5 CDRs, 1 connected CDR (4.0 s), 3 RTP stream rows and 2 RTCP nonzero rows. This is not endpoint playback or field-quality proof.
-- D1-A authorized sanitized field-PCAP parity remains BLOCKED. D1-C production decoder remains NOT_SELECTED.
-- Knowledge catalog v1.5.0: 20 rules (12 active, 8 planned); all 12 active rules are synthetic-only; field-confirmed=0 and production-verified=0.
+- Product baseline: v0.3.1 local Preview. Main: `59314e505835cd4fedbef7331241cf8550b55a67` (PR #88 project-state/handoff sync).
+- **D2.4.3-A** is merged: SIP strong transaction identity requires Call-ID, top Via branch, top Via sent-by, CSeq number and method. Conflicting method/sent-by responses do not cross-match; an orphan final response remains `response_without_request_observed`.
+- **D2.4.3-B1** is merged in PR #87: batch opt-in `include_sip_correlations` emits candidate-only edges using exact five-field strong identity and preserves both-side capture/Section/interface/frame evidence. The existing TCP correlator is unchanged; time comparability remains `NOT_COMPARABLE`.
+- **Current package — B1.1:** [PR #89](https://github.com/yqh-core/netparse-ops-lab/pull/89) is open for exact-head validation. It adds PCAPNG multi-Section/interface scope fixtures, SIP-over-TCP contributing-frame tests, weak-identity and same-observation ambiguity negatives, bounded edge/evidence output, and a default-off bilingual candidate view. Branch head: `837ebbe463057e7b680de8215da01422e5fcacd1`. Exact-head CI has not yet been verified; do not treat B1.1 as accepted.
+- Output limits: at most 16 evidence references per request/response type per observation, 64 frame previews, 2,000 candidate edges and 40,000 aggregate evidence references. Count/truncation metadata is explicit. Candidate links do not imply confirmation, clock alignment, delay, jitter or loss.
+- Next: complete all PR #89 gates, then build B2 Dialog/fork candidate relations before SDP revision/m-line and RTP/RTCP media-leg correlation.
+- D1-A authorized field-PCAP parity remains BLOCKED; D1-C production decoder remains NOT_SELECTED. The knowledge base has 20 rules (12 active, 8 planned); field-confirmed and production-verified counts remain zero.
 - Privacy: never publish original captures with SIP Digest, SNMP communities, real subscriber identities, sensitive AVPs, media keys or audio.
 
 ## Architecture and handoff

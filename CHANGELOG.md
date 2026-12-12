@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-12 · D2.4.3-B1.1 implementation in progress (PR #89; CI pending)
+
+- Added bounded request/response evidence projections with message-type labels, explicit observed counts and truncation metadata.
+- Enforced caps of 16 evidence references per message type per observation, 64 frame-number previews, 2,000 candidate edges and 40,000 aggregate emitted evidence references.
+- Added synthetic PCAPNG multi-Section/interface, SIP-over-TCP contributing-frame, weak/missing identity, ambiguous same-observation owner and output-budget regression tests.
+- Added a default-unchecked batch opt-in and bilingual compact candidate view with two-sided observation/scope, local transaction state, frame drill-down and NOT_COMPARABLE caveat.
+- PR #89 exact-head Parser CI and Project Integrity have not yet been verified. No acceptance or merge claim is made; no product version bump or release tag created.
+
+
 ## 2026-12-12 · D2.4.3-A SIP transaction identity confidence
 
 - Audited existing SIP/SDP/RTP/RTCP parsing and call lifecycle logic before further development; no wholesale communications.py rewrite.

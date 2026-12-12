@@ -15,15 +15,15 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；D2.4.1 CaptureContext 元数据接入已合并。** main merge commit：`eed4f5e9138d46b0620b8610348dd6ef0a21f560`（PR [#79](https://github.com/yqh-core/netparse-ops-lab/pull/79)）。
+**产品基线：v0.3.1 本地 Preview；D2.4.3-B1 已合并，当前推进 B1.1。** 最新 main：`59314e505835cd4fedbef7331241cf8550b55a67`（PR #88 状态/交接同步合并）。PR #87 的 exact-head Parser CI `48911735897`、Project Integrity `48911735891` 均通过；合并后 main Parser CI `48912592983`、Project Integrity `48912593036` 也均通过。
 
-- **D2.4 安全模型：** PR [#77](https://github.com/yqh-core/netparse-ops-lab/pull/77) 合并；CaptureContext/ClockEvidence/CorrelationEdge 合同、时钟证据边界和 NOT_COMPARABLE 语义已进入 main。
-- **D2.4.1 可选元数据接线：** PR #79 exact-head `8b1cee9874f6c065a4cb752412caf553277a7ab2`；Parser CI `48836444172`、Project Integrity `48836444190` SUCCESS。Python 3.10–3.13 每版 413 passed / 2 skipped；TShark 5.0.0 0 mismatch；TCP 10/100 MiB、分页/导出、same-run A/B、adversarial/high-cardinality 全通过。
-- **主线复验：** Parser CI `48838075360` 与 Project Integrity `48838075308` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、10 MiB modes、100 MiB analysis、paging/export、adversarial/high-cardinality 均通过。PR-only same-run A/B 已在 PR exact head `48836444172` 通过，push run 按工作流预期跳过。
-- **已接入：** CaptureContext / ClockEvidence 仅在显式提供时进入 CaptureObservation/API/report；capture ID 绑定实际文件 SHA；legacy 响应不增加默认 null/空字段；batch 元数据逐文件隔离。
-- **下一唯一代码工作包：D2.4.2 Independent Observation Timelines。** 各 capture/PCAPNG Section/interface 独立显示，保留原始时间与 frame refs；未经验证的 clock evidence 不做时间归一化/跨点延迟，不以 Call-ID/tuple/近似时间强关联。
-- **研究与部署门槛：** [2026-12-12 市场/工具研究](docs/research/dispatch_market_signal_refresh_2026-12-12.md)。HOMER 11.0.391 是现场/公开部署前安全升级验证门槛；旧 11.0.367 只是历史测试基线。TShark 继续 pin 5.0.0，待 5.0.1 正式发布并完成对照后再评估。
-- **仍未关闭：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）仍 synthetic-only，field-confirmed 0。
+- **D2.4.3-A：** PR #83/#85 已合并。SIP strong transaction identity 要求 Call-ID、top Via branch、top Via sent-by、CSeq number 和 CSeq method；冲突不会误关联；无请求帧的孤立最终响应保持 `response_without_request_observed`。
+- **D2.4.3-B1：** PR #87 已合并。批量 API 默认关闭的 `include_sip_correlations` 可生成严格五字段身份的 SIP transaction candidate edges，双侧保留 capture/Section/interface/frame 证据；不修改 TCP correlator，不计算跨点时延，time status 为 `NOT_COMPARABLE`。
+- **当前 B1.1：** PR [#89](https://github.com/yqh-core/netparse-ops-lab/pull/89) 正在验收。已增加 PCAPNG multi-Section/interface、SIP-over-TCP contributing frames、弱身份/同一观察点重复身份歧义与资源上限测试；候选输出预览及总量有界，并在 UI 增加默认未勾选的双语候选关联入口和紧凑证据视图。当前 head `837ebbe463057e7b680de8215da01422e5fcacd1`；exact-head CI 尚待核验，不能宣称已通过。
+- **证据与资源边界：** 每侧 request/response 每类最多展示 16 个 evidence refs 和 64 个 frame preview；总候选 edge 上限 2,000，总 evidence refs 上限 40,000；报告带数量和截断标记。候选始终不等于确认，时钟不可比，不输出时延、抖动或丢包结论。
+- **下一步：** 先完成 PR #89 全部门禁；随后推进 D2.4.3-B2 Dialog/fork candidate relations，再做 SDP revision/m-line 与 RTP/RTCP media-leg 跨观察点关联。
+- **研究与部署门槛：** [2026-12-12 市场/工具研究](docs/research/dispatch_market_signal_refresh_2026-12-12.md)。HOMER 11.0.391 仍需隔离环境安全升级验证；TShark oracle 暂 pin 5.0.0。
+- **仍未关闭：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），active 仍 synthetic-only、field-confirmed 0、production-verified 0；内部呼叫案例根因仍未现场确认。
 
 ## 有线调度端到端架构与执行入口
 
