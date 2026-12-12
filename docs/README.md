@@ -1,11 +1,12 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main HEAD `9edf8875f4e5f2d9dc6b9f2e3e58383938949a47`。PR #105 / #106 / #107 已合并；#105 main post-merge Parser CI `48953672104` + Project Integrity `48953672082` 均 SUCCESS，#107 post-merge Project Integrity `48954775340` SUCCESS。B3-0 源码审计已完成。B3-1 PR #108 当前 head `753bc141dc88138ac113eddd450e8191e30502ba`，Python 3.10–3.13、TShark 5.0.0、Project State / Project Integrity 均 SUCCESS；TCP benchmark 仍运行，未合并。
-**当前接续：** PR #108 实施 RFC 3264 answer m-line count 检查、额外 answer section pending finding、禁止无效 offer/answer 创建 active media contract，并输出 `IMS_SDP_MEDIA_SECTION_MISMATCH` warning 和 answer 帧证据。待 exact-head benchmark 全绿和 main post-merge gates 后，优先用确定性 fixture 验证 same-negotiation multiple MediaSection 的 RTP/RTCP endpoint/PT ambiguity；未复现前不认定为生产 bug。接着实现 RTP MediaLeg、RTCP reporter/target 和跨观测点 candidate，再做 B4 呼叫生命周期与 D2.5 多协议诊断/KB。
-**证据路径：** Dialog 是 `communication_analysis.calls.groups[].dialogs[]`，SIP messages 是 sibling path `communication_analysis.sip.messages[]`；TCP SIP 消息要保留全部 `evidence_locations[]`。
-**本轮最新接续纪要：** [B3-1 PR #108 实施与自动化验证交接](conversations/2026-12-12_通信运维B3-1_PR108实施与验证交接.md)。
-**会话接续：** [2026-12-12 通信运维项目全局复核与接续纪要](conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)。
+**最新项目状态（2026-12-12）：** main HEAD `f906be3fe06696fc1ae0eab27488350cad98cba1`。PR #108 已合并；main post-merge Parser CI `48977630382` 与 Project Integrity `48977630412` 均 SUCCESS。PR #110 是当前唯一开放代码 PR，head `9c21da36cba4727851f806f082775c05d1795d12`，正在修复并回归同一 BUNDLE negotiation 下多 MediaSection 共享 endpoint/PT 时的 RTP/RTCP 错误唯一化。
 
+**当前发现：** 已用 deterministic fixture 复现旧 matcher 仅按 `negotiation_id` 去重会错误确认缺失 RTP MID element 的共享 BUNDLE RTP 流。PR #110 已改为 section-aware identity（call_id + negotiation_id + media_index + MID），RTCP report-target 到 RTP flow 查找同步使用 section identity。PR #110 的 Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality benchmark 仍运行，不得提前合并。
+
+**下一步：** 完成 PR #110 exact-head TCP benchmark；全部通过后 merge，并读取 main post-merge Parser CI / Project Integrity。随后继续 B3-1 MID/BUNDLE/m-line 边界 fixture，再推进 RTP MediaLeg、RTCP reporter/target、跨观察点 media candidate 和 B4 完整呼叫生命周期视图。D2.5-A UDP/TCP/SCTP Findings 仍在 B3 对象稳定后。
+
+**本轮接续纪要：** [B3-1 BUNDLE 媒体 section 歧义修复与 PR #110 验证](conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md)。
 
 ## 当前工作入口
 

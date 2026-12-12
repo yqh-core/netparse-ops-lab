@@ -43,6 +43,15 @@
 | VoIPmonitor Sniffer Troubleshooting | 单向音频排查列出 SPAN 仅镜像一个方向、SIP/RTP 处于不同接口/VLAN、NAT/媒体端口改写等采集和路径因素 | B | 对 ONE-WAY-RTP 先显示每观察点每方向包数、Section/interface、VLAN、NAT/SDP 地址端口线索与采集完整度；结论保持 hypothesis，提示补另一侧镜像或设备日志 |
 | 社区媒体 relay idle-timeout 个案（既有 MARKET-02 记录） | SIP Dialog 仍存活，但 relay 在媒体静默后清除某方向 RTP stream | C | 仅保留 DRAFT 候选，检查 hold/mute/inactive SDP、comfort noise、RTCP 和 relay 日志；未复现不启用 active rule |
 
+### 3.1 sngrep packet-parser 安全边界与 malformed-capture 回归线索（2026-12-12）
+
+| 上游信号 | 可复现技术问题 / 修复 | 证据等级 | 对 NetParse 的工程落点 |
+|---|---|---|---|
+| [sngrep issue #589](https://github.com/irontec/sngrep/issues/589) → [PR #591](https://github.com/irontec/sngrep/pull/591) | SIP parser 在 payload 长度恰好达到固定 buffer 上限时，长度检查允许整个 buffer 被填满而无 NUL terminator，后续 C-string 处理越界读取；PR 将 buffer 扩大 1 byte 并在 ASan 下复测边界样本 | B（具体静态分析问题 + ASan 复现/修复记录） | 在 SIP datagram/TCP stream framing 测试中覆盖最大允许长度、恰好上限、超限与 NUL/边界处理；拒绝依赖隐式 C-string 终止假设 |
+| [sngrep issue #589](https://github.com/irontec/sngrep/issues/589) → [PR #592](https://github.com/irontec/sngrep/pull/592) | crafted NFLOG TLV 长度小于最小头长时，解析循环的 offset 不前进而无限循环；异常长度还可能越过 capture boundary；PR 对最小长度与 caplen 范围作拒绝，并以 ASan 验证 | B（具体 parser progress/bounds 缺陷 + ASan 复测） | 对可变长度链路层/协议 TLV 加入 progress invariant：每次循环必须前进或失败；所有 offset/length 做 overflow-safe caplen bound；资源限制时输出明确 incomplete，不无限循环 |
+
+该信号是 parser 安全与恶意/畸形抓包鲁棒性的工程证据，不代表故障发生率或市场规模。NetParse 只吸收回归方法和边界策略，不直接复制 sngrep 实现；持续以固定 TShark oracle、独立正反例和 Project Integrity 验证。
+
 ## 4. 需求 → 成熟工具 → 项目差距
 
 | 运维任务 | 成熟工具覆盖 | NetParse 应做的最小增量 |

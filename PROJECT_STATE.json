@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "D2.4.3 B2 closed; B3-0 audit merged; B3-1 first implementation PR #108 under CI",
+    "current_milestone": "D2.4.3-B3-1: RFC 3264 SDP answer m-line validation merged; BUNDLE same-negotiation MediaSection ambiguity reproduced and section-aware RTP/RTCP fix under PR #110.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
-    "current_work_package_status": "B3-1 first code slice is PR #108. It adds RFC3264 answer m-line count mismatch detection: extra answer m-lines are explicit pending findings; any media contracts from a count-mismatched answer are inactive; a clear IMS_SDP_MEDIA_SECTION_MISMATCH warning points at the answer SDP frame. Latest head 753bc141. At last read Python 3.10–3.13, TShark 5.0.0, Project State and Project Integrity passed; TCP benchmark running.",
-    "next_action": "检查 PR #108 的 latest head 753bc141dc88138ac113eddd450e8191e30502ba 的 Parser CI：Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 已全部 SUCCESS；TCP 10 MiB benchmark 在最后读取时已开始，首个 full-vs-diagnostics-only 步骤仍运行，之后还需 on-demand details、100 MiB、paging/export、same-run A/B、adversarial/high-cardinality。待 exact-head 所有门禁通过后再合并 PR #108，并检查 main post-merge Parser CI + Project Integrity。合并后优先做 B3-1 下一个 test-first：同一 SDP negotiation 下多个 media sections 复用相同 endpoint/PT 时，RTP/RTCP matcher 当前按 negotiation_id 去重可能折叠 section，必须用 deterministic fixture 证实/否定，再决定 section-level ambiguity 修正。随后覆盖 MID duplicate/missing/truncated、BUNDLE group membership/shared tuple、RTCP reporter-target、evidence cap；不做 answer MID reorder。",
+    "current_work_package_status": "PR #108 merged at f906be3fe06696fc1ae0eab27488350cad98cba1. Main post-merge Parser CI 48977630382 and Project Integrity 48977630412 SUCCESS. PR #110 adds deterministic BUNDLE shared endpoint/PT ambiguity regression and section-aware RTP/RTCP matching. Exact head 9c21da36cba4727851f806f082775c05d1795d12: Python 3.10–3.13, TShark 5.0.0, Project State, Project Integrity SUCCESS; TCP benchmark still IN_PROGRESS.",
+    "next_action": "PR #108 已合并到 main（merge SHA f906be3fe06696fc1ae0eab27488350cad98cba1）；main post-merge Parser CI run 48977630382 与 Project Integrity run 48977630412 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0 和完整 TCP benchmark）。B3-1 同 negotiation 多 m-line 共享 endpoint/PT 的 BUNDLE 歧义已由确定性 fixture 复现：原实现把两个 MediaSection 的 RTP match 按 negotiation_id 折叠，错误地把无 MID 标识的 RTP 流确认到单一 section。PR #110（https://github.com/yqh-core/netparse-ops-lab/pull/110）已提交 section-aware identity 修复：call_id + negotiation_id + media_index + MID；RTCP report-target stream lookup 同样约束 section。当前 PR #110 head 9c21da36cba4727851f806f082775c05d1795d12，Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP benchmark 仍 IN_PROGRESS。待 exact-head benchmark 全绿后转 Ready、合并，再检查 main post-merge Parser CI/Project Integrity。之后继续 B3-1 的 duplicate/missing/truncated MID、BUNDLE group membership、inactive/port=0/non-RTP section 与 evidence-cap fixtures；随后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation candidate，最后 B4 生命周期视图。D2.5-A 仍在这些业务对象稳定后，不提前扩展协议。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -742,7 +742,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3",
         "title": "Evidence-bound cross-observation SIP transaction/Dialog, SDP revision and RTP/RTCP media correlation",
-        "status": "IN_PROGRESS_B3_1_FIXTURE_FIRST",
+        "status": "IN_PROGRESS_B3_1_SECTION_AWARE_RTP_RTCP_FIX",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
         "scope": "Separate REGISTER binding, SIP transaction, Dialog/fork, SDP revision/m-line, RTP media-leg and RTCP reporter/report-target objects; build candidate cross-observation edges with both-side frame provenance and valid scope/clock evidence.",
@@ -752,8 +752,8 @@
           "No broad protocol expansion or whole communications.py rewrite",
           "No knowledge rule promotion without field evidence"
         ],
-        "current_session_result": "PR #105 and main post-merge gates closed successfully. B3-0 source/field audit completed and documented. First analysis correction: RFC 3264 requires identical m-line count/order; MID cannot reorder an answer. Now fixture focus is answer count/order validation, duplicate/missing/truncated MID, BUNDLE semantics and same-negotiation section ambiguity.",
-        "next_action": "B2 和 main post-merge gates 已全部收口。继续 B3-1 test-first：依据 RFC 3264 §6 验证 answer m-line count/order 与 offer 一致；不做 MID reorder mapping。追加 answer missing/extra/order mismatch、missing/duplicate/truncated MID、RFC 8843 group:BUNDLE tag membership、BUNDLE shared tuple + RFC 8285 MID extension 尚未解码时的 ambiguous guard、same-negotiation overlapping MediaSection RTP/RTCP matching、port=0/inactive/non-RTP preservation、RTCP reporter-target direction、evidence preview cap fixtures。先确保测试能重现/明确预期，再做最小 section-level identity/projection，不重写现有 SIP/SDP/RTP/RTCP parser。"
+        "current_session_result": "PR #108 merged at f906be3fe06696fc1ae0eab27488350cad98cba1; main post-merge Parser CI 48977630382 and Project Integrity 48977630412 SUCCESS. BUNDLE shared endpoint/PT ambiguity was reproduced in PR #110 and section-aware RTP/RTCP matching fix is under exact-head CI.",
+        "next_action": "PR #108 已合并到 main（merge SHA f906be3fe06696fc1ae0eab27488350cad98cba1）；main post-merge Parser CI run 48977630382 与 Project Integrity run 48977630412 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0 和完整 TCP benchmark）。B3-1 同 negotiation 多 m-line 共享 endpoint/PT 的 BUNDLE 歧义已由确定性 fixture 复现：原实现把两个 MediaSection 的 RTP match 按 negotiation_id 折叠，错误地把无 MID 标识的 RTP 流确认到单一 section。PR #110（https://github.com/yqh-core/netparse-ops-lab/pull/110）已提交 section-aware identity 修复：call_id + negotiation_id + media_index + MID；RTCP report-target stream lookup 同样约束 section。当前 PR #110 head 9c21da36cba4727851f806f082775c05d1795d12，Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP benchmark 仍 IN_PROGRESS。待 exact-head benchmark 全绿后转 Ready、合并，再检查 main post-merge Parser CI/Project Integrity。之后继续 B3-1 的 duplicate/missing/truncated MID、BUNDLE group membership、inactive/port=0/non-RTP section 与 evidence-cap fixtures；随后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation candidate，最后 B4 生命周期视图。D2.5-A 仍在这些业务对象稳定后，不提前扩展协议。"
       },
       {
         "id": "DISPATCH-IMS-D2.4.3-B1",
@@ -864,11 +864,11 @@
         "id": "DISPATCH-IMS-D2.4.3-B3-1",
         "title": "Test-first SDP revision identity and complete MediaSection mapping",
         "priority": "P0",
-        "status": "IN_PROGRESS_PR108_CI",
+        "status": "IN_PROGRESS_PR110_TCP_BENCHMARK_PENDING",
         "acceptance_reference": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md §1.1, §3, §7–§9",
         "scope": "Deterministic fixtures and minimal SDP revision/MediaSection stable projection. RFC 3264 requires answer m-line count/order to match offer; do not re-order by MID. Test extra/missing/reordered answer lines, duplicate/missing/truncated MID, group:BUNDLE membership and shared tuple, section-level RTP/RTCP ambiguity, rejected/inactive/non-RTP sections, and bounded evidence refs.",
-        "current_session_result": "PR #108 adds explicit handling for extra answer m-lines (RFC3264 count/order consistency): pending record answer_media_section_unoffered, media contracts are inactive if offer/answer m-line counts differ, and diagnostic IMS_SDP_MEDIA_SECTION_MISMATCH has warning severity, explanation and answer frame evidence. New deterministic fixture checks RTP is not confirmed by the invalid answer. Latest head 753bc141; unit matrix, TShark oracle, Project State and Project Integrity passed; TCP benchmark still running.",
-        "next_action": "检查 PR #108 的 latest head 753bc141dc88138ac113eddd450e8191e30502ba 的 Parser CI：Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 已全部 SUCCESS；TCP 10 MiB benchmark 在最后读取时已开始，首个 full-vs-diagnostics-only 步骤仍运行，之后还需 on-demand details、100 MiB、paging/export、same-run A/B、adversarial/high-cardinality。待 exact-head 所有门禁通过后再合并 PR #108，并检查 main post-merge Parser CI + Project Integrity。合并后优先做 B3-1 下一个 test-first：同一 SDP negotiation 下多个 media sections 复用相同 endpoint/PT 时，RTP/RTCP matcher 当前按 negotiation_id 去重可能折叠 section，必须用 deterministic fixture 证实/否定，再决定 section-level ambiguity 修正。随后覆盖 MID duplicate/missing/truncated、BUNDLE group membership/shared tuple、RTCP reporter-target、evidence cap；不做 answer MID reorder。"
+        "current_session_result": "PR #108 merged and main post-merge gates passed. PR #110 includes a test-first BUNDLE ambiguity fixture; exact-head 9c21da36cba4727851f806f082775c05d1795d12 passed Python 3.10–3.13, TShark 5.0.0 oracle, Project State and Project Integrity. TCP performance/resource benchmark remains in progress.",
+        "next_action": "PR #108 已合并到 main（merge SHA f906be3fe06696fc1ae0eab27488350cad98cba1）；main post-merge Parser CI run 48977630382 与 Project Integrity run 48977630412 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0 和完整 TCP benchmark）。B3-1 同 negotiation 多 m-line 共享 endpoint/PT 的 BUNDLE 歧义已由确定性 fixture 复现：原实现把两个 MediaSection 的 RTP match 按 negotiation_id 折叠，错误地把无 MID 标识的 RTP 流确认到单一 section。PR #110（https://github.com/yqh-core/netparse-ops-lab/pull/110）已提交 section-aware identity 修复：call_id + negotiation_id + media_index + MID；RTCP report-target stream lookup 同样约束 section。当前 PR #110 head 9c21da36cba4727851f806f082775c05d1795d12，Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP benchmark 仍 IN_PROGRESS。待 exact-head benchmark 全绿后转 Ready、合并，再检查 main post-merge Parser CI/Project Integrity。之后继续 B3-1 的 duplicate/missing/truncated MID、BUNDLE group membership、inactive/port=0/non-RTP section 与 evidence-cap fixtures；随后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation candidate，最后 B4 生命周期视图。D2.5-A 仍在这些业务对象稳定后，不提前扩展协议。"
       }
     ],
     "milestone_status": {
@@ -2835,8 +2835,8 @@
   ],
   "last_session": {
     "date": "2026-12-12",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
-    "main_head_at_resume": "caf9cdf99be22e5f2df94a2c04292175b2a39b92",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1-MEDIA-SECTION-AMBIGUITY",
+    "main_head_at_resume": "f906be3fe06696fc1ae0eab27488350cad98cba1",
     "main_head_after_pr105_merge": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
     "completed_pr105": 105,
     "completed_pr105_merge": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
@@ -2856,8 +2856,8 @@
     "b3_plan": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md §§1.1, 3, 7–9",
     "b3_0_status": "SOURCE_FIELD_AUDIT_COMPLETE_DOCS_ONLY",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "检查 PR #108 的 latest head 753bc141dc88138ac113eddd450e8191e30502ba 的 Parser CI：Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 已全部 SUCCESS；TCP 10 MiB benchmark 在最后读取时已开始，首个 full-vs-diagnostics-only 步骤仍运行，之后还需 on-demand details、100 MiB、paging/export、same-run A/B、adversarial/high-cardinality。待 exact-head 所有门禁通过后再合并 PR #108，并检查 main post-merge Parser CI + Project Integrity。合并后优先做 B3-1 下一个 test-first：同一 SDP negotiation 下多个 media sections 复用相同 endpoint/PT 时，RTP/RTCP matcher 当前按 negotiation_id 去重可能折叠 section，必须用 deterministic fixture 证实/否定，再决定 section-level ambiguity 修正。随后覆盖 MID duplicate/missing/truncated、BUNDLE group membership/shared tuple、RTCP reporter-target、evidence cap；不做 answer MID reorder。",
-    "latest_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_PR108实施与验证交接.md",
+    "next_action": "PR #108 已合并到 main（merge SHA f906be3fe06696fc1ae0eab27488350cad98cba1）；main post-merge Parser CI run 48977630382 与 Project Integrity run 48977630412 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0 和完整 TCP benchmark）。B3-1 同 negotiation 多 m-line 共享 endpoint/PT 的 BUNDLE 歧义已由确定性 fixture 复现：原实现把两个 MediaSection 的 RTP match 按 negotiation_id 折叠，错误地把无 MID 标识的 RTP 流确认到单一 section。PR #110（https://github.com/yqh-core/netparse-ops-lab/pull/110）已提交 section-aware identity 修复：call_id + negotiation_id + media_index + MID；RTCP report-target stream lookup 同样约束 section。当前 PR #110 head 9c21da36cba4727851f806f082775c05d1795d12，Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP benchmark 仍 IN_PROGRESS。待 exact-head benchmark 全绿后转 Ready、合并，再检查 main post-merge Parser CI/Project Integrity。之后继续 B3-1 的 duplicate/missing/truncated MID、BUNDLE group membership、inactive/port=0/non-RTP section 与 evidence-cap fixtures；随后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation candidate，最后 B4 生命周期视图。D2.5-A 仍在这些业务对象稳定后，不提前扩展协议。",
+    "latest_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md",
     "pr105_merge_commit": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
     "main_post_merge_project_integrity_run": 48953672082,
     "main_post_merge_benchmarks": "SUCCESS: 10 MiB full vs diagnostics-only; on-demand details; 100 MiB near-limit; paging/export; adversarial and high-cardinality reverse/shuffled. Same-run base vs PR A/B skipped on main push.",
@@ -2871,11 +2871,24 @@
     "pr108_head_checks": "Python 3.10–3.13, TShark 5.0.0, Project State and Project Integrity SUCCESS; TCP benchmark in progress at last read.",
     "pr108_merge_status": "OPEN_NOT_MERGED",
     "pr108_summary": "RFC3264 offer/answer m-line count check; extra answer m-line pending record; no active media contract on count mismatch; warning IMS_SDP_MEDIA_SECTION_MISMATCH with answer SDP frame evidence.",
-    "docs_sync_branch": "docs/dispatch-b3-1-pr108-session-handoff-2026-12-12"
+    "docs_sync_branch": "docs/dispatch-b3-1-pr108-session-handoff-2026-12-12",
+    "pr108_merge_commit": "f906be3fe06696fc1ae0eab27488350cad98cba1",
+    "pr108_main_post_merge_parser_ci": 48977630382,
+    "pr108_main_post_merge_parser_ci_status": "SUCCESS",
+    "pr108_main_post_merge_project_integrity": 48977630412,
+    "pr108_main_post_merge_project_integrity_status": "SUCCESS",
+    "pr110": 110,
+    "pr110_url": "https://github.com/yqh-core/netparse-ops-lab/pull/110",
+    "pr110_head": "9c21da36cba4727851f806f082775c05d1795d12",
+    "pr110_exact_head_python_matrix": "SUCCESS",
+    "pr110_exact_head_tshark_5_0_0": "SUCCESS",
+    "pr110_exact_head_project_state": "SUCCESS",
+    "pr110_exact_head_project_integrity": "SUCCESS",
+    "pr110_exact_head_tcp_benchmark": "IN_PROGRESS"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "9edf8875f4e5f2d9dc6b9f2e3e58383938949a47",
+    "baseline_main": "f906be3fe06696fc1ae0eab27488350cad98cba1",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -2907,7 +2920,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "检查 PR #108 的 latest head 753bc141dc88138ac113eddd450e8191e30502ba 的 Parser CI：Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 已全部 SUCCESS；TCP 10 MiB benchmark 在最后读取时已开始，首个 full-vs-diagnostics-only 步骤仍运行，之后还需 on-demand details、100 MiB、paging/export、same-run A/B、adversarial/high-cardinality。待 exact-head 所有门禁通过后再合并 PR #108，并检查 main post-merge Parser CI + Project Integrity。合并后优先做 B3-1 下一个 test-first：同一 SDP negotiation 下多个 media sections 复用相同 endpoint/PT 时，RTP/RTCP matcher 当前按 negotiation_id 去重可能折叠 section，必须用 deterministic fixture 证实/否定，再决定 section-level ambiguity 修正。随后覆盖 MID duplicate/missing/truncated、BUNDLE group membership/shared tuple、RTCP reporter-target、evidence cap；不做 answer MID reorder。",
+    "next_action": "PR #108 已合并到 main（merge SHA f906be3fe06696fc1ae0eab27488350cad98cba1）；main post-merge Parser CI run 48977630382 与 Project Integrity run 48977630412 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0 和完整 TCP benchmark）。B3-1 同 negotiation 多 m-line 共享 endpoint/PT 的 BUNDLE 歧义已由确定性 fixture 复现：原实现把两个 MediaSection 的 RTP match 按 negotiation_id 折叠，错误地把无 MID 标识的 RTP 流确认到单一 section。PR #110（https://github.com/yqh-core/netparse-ops-lab/pull/110）已提交 section-aware identity 修复：call_id + negotiation_id + media_index + MID；RTCP report-target stream lookup 同样约束 section。当前 PR #110 head 9c21da36cba4727851f806f082775c05d1795d12，Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP benchmark 仍 IN_PROGRESS。待 exact-head benchmark 全绿后转 Ready、合并，再检查 main post-merge Parser CI/Project Integrity。之后继续 B3-1 的 duplicate/missing/truncated MID、BUNDLE group membership、inactive/port=0/non-RTP section 与 evidence-cap fixtures；随后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation candidate，最后 B4 生命周期视图。D2.5-A 仍在这些业务对象稳定后，不提前扩展协议。",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3192,7 +3205,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "PR #108 is open, exact head 753bc141dc88138ac113eddd450e8191e30502ba. Python 3.10–3.13, TShark 5.0.0 oracle, Project State and Project Integrity passed; TCP benchmark is in progress. Do not merge until all benchmark gates pass.",
+    "current_work_package_status": "PR #108 merged; PR #110 section-aware BUNDLE media ambiguity fix in progress. Python matrix and TShark oracle and Project Integrity pass; TCP benchmark pending.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3314,7 +3327,7 @@
         "Orphan final response with no observed request remains response_without_request_observed."
       ]
     },
-    "latest_code_commit": "3537ba9ec105406456788d0851f956eb65fe6318",
+    "latest_code_commit": "f906be3fe06696fc1ae0eab27488350cad98cba1",
     "d2_4_3_b1": {
       "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
       "branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
@@ -3378,7 +3391,7 @@
       "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
       "next_work_package": "DISPATCH-IMS-D2.4.3-B2"
     },
-    "last_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_PR108实施与验证交接.md",
+    "last_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md",
     "d2_4_3_b2": {
       "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
       "code_status": "MERGED_AND_ACCEPTED_CORE_UI",
@@ -3502,7 +3515,7 @@
       "code_status": "NOT_IMPLEMENTED",
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
-    "docs_sync_branch": "docs/d2.4.3-b2-code-audit-2026-12-12",
+    "docs_sync_branch": "docs/b3-1-bundle-matcher-fix-handoff-2026-12-12",
     "docs_sync_latest_commit": "b18f3d339f42893b802b846b2e3ae23d343488ae",
     "docs_sync_status": "PR #100 MERGED",
     "docs_sync_pr": 100,
@@ -3513,7 +3526,7 @@
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
     "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
     "latest_code_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "latest_code_head": "08046bf458075b5a8d1247ccadc7317e32608554",
+    "latest_code_head": "f906be3fe06696fc1ae0eab27488350cad98cba1",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/100",
@@ -3545,7 +3558,7 @@
     "docs_sync_pr_status": "MERGED",
     "docs_sync_merge_commit": "0995a7f07a185fd2bc5b596ca6453d2b4d520d5a",
     "d2_4_3_b3": {
-      "status": "B3_1_IN_PROGRESS_PR108",
+      "status": "B3_1_SECTION_AWARE_RTP_RTCP_MATCHING_FIX_PR110",
       "plan": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md",
       "source_audit": "completed 2026-12-12 against main f9bdeea",
       "existing_fields": {
@@ -3574,7 +3587,7 @@
         "B3-4 cross-observation media candidate relation",
         "B3-5 B4 lifecycle view handoff"
       ],
-      "next_action": "B2 和 main post-merge gates 已全部收口。继续 B3-1 test-first：依据 RFC 3264 §6 验证 answer m-line count/order 与 offer 一致；不做 MID reorder mapping。追加 answer missing/extra/order mismatch、missing/duplicate/truncated MID、RFC 8843 group:BUNDLE tag membership、BUNDLE shared tuple + RFC 8285 MID extension 尚未解码时的 ambiguous guard、same-negotiation overlapping MediaSection RTP/RTCP matching、port=0/inactive/non-RTP preservation、RTCP reporter-target direction、evidence preview cap fixtures。先确保测试能重现/明确预期，再做最小 section-level identity/projection，不重写现有 SIP/SDP/RTP/RTCP parser。",
+      "next_action": "PR #108 已合并到 main（merge SHA f906be3fe06696fc1ae0eab27488350cad98cba1）；main post-merge Parser CI run 48977630382 与 Project Integrity run 48977630412 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0 和完整 TCP benchmark）。B3-1 同 negotiation 多 m-line 共享 endpoint/PT 的 BUNDLE 歧义已由确定性 fixture 复现：原实现把两个 MediaSection 的 RTP match 按 negotiation_id 折叠，错误地把无 MID 标识的 RTP 流确认到单一 section。PR #110（https://github.com/yqh-core/netparse-ops-lab/pull/110）已提交 section-aware identity 修复：call_id + negotiation_id + media_index + MID；RTCP report-target stream lookup 同样约束 section。当前 PR #110 head 9c21da36cba4727851f806f082775c05d1795d12，Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP benchmark 仍 IN_PROGRESS。待 exact-head benchmark 全绿后转 Ready、合并，再检查 main post-merge Parser CI/Project Integrity。之后继续 B3-1 的 duplicate/missing/truncated MID、BUNDLE group membership、inactive/port=0/non-RTP section 与 evidence-cap fixtures；随后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation candidate，最后 B4 生命周期视图。D2.5-A 仍在这些业务对象稳定后，不提前扩展协议。",
       "rfc_correction": "RFC3264 §6 requires answer to have same number/order of m-lines as offer; current index-based pairing is normative. No MID-based m-line reorder mapping will be implemented. BUNDLE group list ordering is distinct from SDP m-line ordering.",
       "b3_0_audit_completion": "SOURCE_FIELD_AUDIT_COMPLETE_DOCS_ONLY; no B3 source code changed",
       "b3_1_first_slice": {
@@ -3600,7 +3613,38 @@
           "tcp_10_mib_benchmark": "IN_PROGRESS_AT_LAST_READ; full-vs-diagnostics step running",
           "later_benchmarks": "on-demand details, 100 MiB analysis, paging/export, same-run A/B, adversarial and high-cardinality pending"
         },
-        "merge_status": "OPEN_NOT_MERGED"
+        "merge_status": "MERGED_MAIN_POST_MERGE_CI_SUCCESS",
+        "merge_commit": "f906be3fe06696fc1ae0eab27488350cad98cba1",
+        "main_post_merge_parser_ci": 48977630382,
+        "main_post_merge_parser_ci_status": "SUCCESS",
+        "main_post_merge_project_integrity": 48977630412,
+        "main_post_merge_project_integrity_status": "SUCCESS"
+      },
+      "b3_1_section_ambiguity": {
+        "status": "REPRODUCED_FIX_IN_PR110_EXACT_HEAD_GATES_PARTIAL",
+        "pr": 110,
+        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/110",
+        "branch": "test/dispatch-b3-1-bundle-shared-tuple-ambiguity-2026-12-12",
+        "head": "9c21da36cba4727851f806f082775c05d1795d12",
+        "finding": "Two valid BUNDLE media sections within one negotiation share endpoint and PT. Existing unique_matches keyed only by negotiation_id collapsed both MediaSections and falsely confirmed an RTP packet without a MID extension to one section.",
+        "fix": [
+          "Add media_section_identity(call_id, negotiation_id, media_index, MID) and use it for both RTP and RTCP unique match decisions.",
+          "Restrict RTCP report-target to RTP flow lookup by call_id, negotiation_id, media_index, MID and target SSRC."
+        ],
+        "tests": [
+          "Two BUNDLE audio m-lines with shared RTP/RTCP endpoints, same PT/codec, distinct MID values, and no RTP MID extension; RTP/RTCP must remain ambiguous/unconfirmed."
+        ],
+        "checks": {
+          "python_3_10": "SUCCESS",
+          "python_3_11": "SUCCESS",
+          "python_3_12": "SUCCESS",
+          "python_3_13": "SUCCESS",
+          "tshark_5_0_0_oracle": "SUCCESS",
+          "project_state": "SUCCESS",
+          "project_integrity": "SUCCESS",
+          "tcp_10_mib_benchmark": "IN_PROGRESS"
+        },
+        "next": "Finish exact-head TCP benchmark. If all gates pass, mark PR #110 ready and merge; then verify main post-merge Parser CI and Project Integrity."
       }
     }
   }
