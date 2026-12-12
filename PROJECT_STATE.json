@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
     "current_work_package": "DISPATCH-IMS-D2.4.3",
-    "current_work_package_status": "D2.4.2 PR #81 merged at d9bc130384c0e287127b596f280af1fba5e8ccfb. Exact-head Parser CI 48844095716 and Project Integrity 48844095709 SUCCESS. Main post-merge Project Integrity 48904870725 SUCCESS. Main post-merge Parser CI 48904870811 was IN_PROGRESS at documentation sync cutoff: Python 3.10–3.13 and TShark 5.0.0 oracle jobs SUCCESS; tcp-mode-benchmark 10 MiB still running (inline vs selected-frame on-demand). Recheck live Actions before claiming main fully green. D2.4.3 is the next planned package; no protocol association implementation has started in this sync.",
-    "next_action": "Re-read live main post-merge Parser CI 48904870811. Then create a clean feature branch for D2.4.3-A. First implement REGISTER binding vs SIP transaction vs Dialog/fork identities and RFC 3261 positive/negative/unknown golden fixtures; next evidence-bound multi-capture candidate edges; then SDP revision/m-line and RTP/RTCP media-leg correlation per docs/52. No confirmed cross-capture edge without evidence refs and scope proof; no temporal ordering/delay without valid ClockEvidence. Retain TCP 10/100 MiB and all existing oracle/performance gates.",
+    "current_work_package_status": "D2.4.2 PR #81 merged at d9bc130384c0e287127b596f280af1fba5e8ccfb. Exact-head Parser CI 48844095716 and Project Integrity 48844095709 SUCCESS. Main post-merge Parser CI 48904870811 and Project Integrity 48904870725 SUCCESS. Main Parser CI jobs: Python 3.10/3.11/3.12/3.13 SUCCESS, TShark 5.0.0 oracle SUCCESS, TCP 10 MiB benchmark job SUCCESS including 10 MiB full/diagnostics, inline/on-demand, 100 MiB full on-demand, 100 MiB paging/export, adversarial and high-cardinality interval tests. PR-only same-run base-vs-PR A/B is skipped on push by workflow design and passed on exact PR-head run 48844095716. D2.4.3 remains planned, not implemented.",
+    "next_action": "On latest clean main d9bc130, create a code branch for D2.4.3-A. Audit existing SIP transaction/Dialog models and tests before touching code. First freeze REGISTER binding vs SIP transaction vs Dialog/fork identities; implement positive/negative/unknown RFC 3261 fixtures (normal 401/407 challenge and retry, CSeq-specific 200, 2xx ACK vs non-2xx ACK, CANCEL/487 race, retransmission, fork and B2BUA rewrite). Then add evidence-bound candidate edges. Only after those tests pass, implement SDP revision/m-line and RTP/RTCP media-leg relations per docs/52. Do not introduce cross-point delay/temporal ordering without valid ClockEvidence; don't infer network loss from absence at one sensor. Preserve TCP 10/100 MiB, TShark 5.0.0 and Project Integrity gates.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -1877,13 +1877,15 @@
       "exact_head_project_integrity": 48844095709,
       "exact_head_project_integrity_status": "SUCCESS",
       "main_post_merge_parser_ci": 48904870811,
-      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SYNC_CUTOFF",
+      "main_post_merge_parser_ci_status": "SUCCESS",
       "main_post_merge_project_integrity": 48904870725,
       "main_post_merge_project_integrity_status": "SUCCESS",
       "completed_work": "D2.4.2 independent opt-in raw observation timelines per capture/PCAPNG Section/interface; legacy API compatibility; raw timestamp and first/last frame evidence; D2.4.3 plan and market/tool release revalidation.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "Re-read live main post-merge Parser CI 48904870811. Then create a clean feature branch for D2.4.3-A. First implement REGISTER binding vs SIP transaction vs Dialog/fork identities and RFC 3261 positive/negative/unknown golden fixtures; next evidence-bound multi-capture candidate edges; then SDP revision/m-line and RTP/RTCP media-leg correlation per docs/52. No confirmed cross-capture edge without evidence refs and scope proof; no temporal ordering/delay without valid ClockEvidence. Retain TCP 10/100 MiB and all existing oracle/performance gates.",
-      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md"
+      "next_action": "On latest clean main d9bc130, create a code branch for D2.4.3-A. Audit existing SIP transaction/Dialog models and tests before touching code. First freeze REGISTER binding vs SIP transaction vs Dialog/fork identities; implement positive/negative/unknown RFC 3261 fixtures (normal 401/407 challenge and retry, CSeq-specific 200, 2xx ACK vs non-2xx ACK, CANCEL/487 race, retransmission, fork and B2BUA rewrite). Then add evidence-bound candidate edges. Only after those tests pass, implement SDP revision/m-line and RTP/RTCP media-leg relations per docs/52. Do not introduce cross-point delay/temporal ordering without valid ClockEvidence; don't infer network loss from absence at one sensor. Preserve TCP 10/100 MiB, TShark 5.0.0 and Project Integrity gates.",
+      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md",
+      "current_work_package": "DISPATCH-IMS-D2.4.3",
+      "validation_status": "Exact PR-head Parser CI and Project Integrity passed; main post-merge Parser CI and Project Integrity passed. Main Parser CI: Python 3.10–3.13, TShark 5.0.0 oracle, 10 MiB modes, 100 MiB analysis, paging/export and adversarial/high-cardinality all successful. Same-run base/PR A/B is skipped on push and passed on PR exact-head run."
     },
     "superseded_pull_requests": [
       {
@@ -1898,7 +1900,7 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-12: merged PR #81 / D2.4.2 independent observation timelines at d9bc130; exact-head checks green. Post-merge integrity green; post-merge Parser CI 48904870811 still in progress at docs sync cutoff. Created D2.4.3 evidence-bound correlation plan docs/52, updated market sources, roadmap and handoff.",
+    "current_session_result": "2026-12-12: PR #81 / D2.4.2 merged at d9bc130. Exact-head Parser CI 48844095716 and Project Integrity 48844095709 SUCCESS. Main post-merge Parser CI 48904870811 and Project Integrity 48904870725 now both SUCCESS. Updated global architecture, roadmap, market audit, D2.4.3 plan and session memo. Next package D2.4.3-A.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 42,
@@ -2474,13 +2476,22 @@
       "main_merge": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
       "parser_ci": {
         "run_id": 48904870811,
-        "status": "in_progress_at_sync_cutoff",
+        "status": "success",
         "python_3_10": "success",
         "python_3_11": "success",
         "python_3_12": "success",
         "python_3_13": "success",
         "tshark_5_0_0_oracle": "success",
-        "tcp_10_mib": "in_progress"
+        "tcp_10_mib": "success",
+        "jobs": {
+          "python_3_10": "success",
+          "python_3_11": "success",
+          "python_3_12": "success",
+          "python_3_13": "success",
+          "tshark_5_0_0_oracle": "success",
+          "tcp_10_mib_and_100_mib_paging": "success",
+          "pr_only_same_run_ab": "skipped_on_push_passed_on_pr_exact_head"
+        }
       },
       "project_integrity": {
         "run_id": 48904870725,
@@ -2584,7 +2595,7 @@
   ],
   "last_session": {
     "date": "2026-12-12",
-    "current_work_package": "DISPATCH-IMS-D2.4.2",
+    "current_work_package": "DISPATCH-IMS-D2.4.3",
     "main_head": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
     "branch": "docs/dispatch-d2.4.2-close-d2.4.3-handoff-2026-12-12",
     "code_pr": 81,
@@ -2596,14 +2607,15 @@
     "exact_head_project_integrity": 48844095709,
     "exact_head_project_integrity_status": "SUCCESS",
     "main_post_merge_parser_ci": 48904870811,
-    "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SYNC_CUTOFF",
+    "main_post_merge_parser_ci_status": "SUCCESS",
     "main_post_merge_project_integrity": 48904870725,
     "main_post_merge_project_integrity_status": "SUCCESS",
     "completed_work": "D2.4.2 merged; opt-in independent raw capture/Section/interface timelines. D2.4.3 plan and updated market research/roadmap.",
-    "validation_status": "Exact PR-head Parser CI and Project Integrity pass. Merge-head Project Integrity pass. Merge-head Parser CI still running at docs sync cutoff; Python four-version and TShark oracle jobs pass, 10 MiB tcp-mode benchmark in progress.",
+    "validation_status": "Exact PR-head Parser CI and Project Integrity passed; main post-merge Parser CI and Project Integrity passed. Main Parser CI: Python 3.10–3.13, TShark 5.0.0 oracle, 10 MiB modes, 100 MiB analysis, paging/export and adversarial/high-cardinality all successful. Same-run base/PR A/B is skipped on push and passed on PR exact-head run.",
     "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Re-read live main post-merge Parser CI 48904870811. Then create a clean feature branch for D2.4.3-A. First implement REGISTER binding vs SIP transaction vs Dialog/fork identities and RFC 3261 positive/negative/unknown golden fixtures; next evidence-bound multi-capture candidate edges; then SDP revision/m-line and RTP/RTCP media-leg correlation per docs/52. No confirmed cross-capture edge without evidence refs and scope proof; no temporal ordering/delay without valid ClockEvidence. Retain TCP 10/100 MiB and all existing oracle/performance gates."
+    "next_action": "On latest clean main d9bc130, create a code branch for D2.4.3-A. Audit existing SIP transaction/Dialog models and tests before touching code. First freeze REGISTER binding vs SIP transaction vs Dialog/fork identities; implement positive/negative/unknown RFC 3261 fixtures (normal 401/407 challenge and retry, CSeq-specific 200, 2xx ACK vs non-2xx ACK, CANCEL/487 race, retransmission, fork and B2BUA rewrite). Then add evidence-bound candidate edges. Only after those tests pass, implement SDP revision/m-line and RTP/RTCP media-leg relations per docs/52. Do not introduce cross-point delay/temporal ordering without valid ClockEvidence; don't infer network loss from absence at one sensor. Preserve TCP 10/100 MiB, TShark 5.0.0 and Project Integrity gates.",
+    "project_docs_sync_status": "PENDING_DOCS_PR"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -2639,7 +2651,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Re-read live main post-merge Parser CI 48904870811. Then create a clean feature branch for D2.4.3-A. First implement REGISTER binding vs SIP transaction vs Dialog/fork identities and RFC 3261 positive/negative/unknown golden fixtures; next evidence-bound multi-capture candidate edges; then SDP revision/m-line and RTP/RTCP media-leg correlation per docs/52. No confirmed cross-capture edge without evidence refs and scope proof; no temporal ordering/delay without valid ClockEvidence. Retain TCP 10/100 MiB and all existing oracle/performance gates.",
+    "next_action": "On latest clean main d9bc130, create a code branch for D2.4.3-A. Audit existing SIP transaction/Dialog models and tests before touching code. First freeze REGISTER binding vs SIP transaction vs Dialog/fork identities; implement positive/negative/unknown RFC 3261 fixtures (normal 401/407 challenge and retry, CSeq-specific 200, 2xx ACK vs non-2xx ACK, CANCEL/487 race, retransmission, fork and B2BUA rewrite). Then add evidence-bound candidate edges. Only after those tests pass, implement SDP revision/m-line and RTP/RTCP media-leg relations per docs/52. Do not introduce cross-point delay/temporal ordering without valid ClockEvidence; don't infer network loss from absence at one sensor. Preserve TCP 10/100 MiB, TShark 5.0.0 and Project Integrity gates.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2924,7 +2936,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "D2.4.2 PR #81 merged at d9bc130384c0e287127b596f280af1fba5e8ccfb. Exact-head Parser CI 48844095716 and Project Integrity 48844095709 SUCCESS. Main post-merge Project Integrity 48904870725 SUCCESS. Main post-merge Parser CI 48904870811 was IN_PROGRESS at documentation sync cutoff: Python 3.10–3.13 and TShark 5.0.0 oracle jobs SUCCESS; tcp-mode-benchmark 10 MiB still running (inline vs selected-frame on-demand). Recheck live Actions before claiming main fully green. D2.4.3 is the next planned package; no protocol association implementation has started in this sync.",
+    "current_work_package_status": "D2.4.2 PR #81 merged at d9bc130384c0e287127b596f280af1fba5e8ccfb. Exact-head Parser CI 48844095716 and Project Integrity 48844095709 SUCCESS. Main post-merge Parser CI 48904870811 and Project Integrity 48904870725 SUCCESS. Main Parser CI jobs: Python 3.10/3.11/3.12/3.13 SUCCESS, TShark 5.0.0 oracle SUCCESS, TCP 10 MiB benchmark job SUCCESS including 10 MiB full/diagnostics, inline/on-demand, 100 MiB full on-demand, 100 MiB paging/export, adversarial and high-cardinality interval tests. PR-only same-run base-vs-PR A/B is skipped on push by workflow design and passed on exact PR-head run 48844095716. D2.4.3 remains planned, not implemented.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -2987,7 +2999,7 @@
       "next_work_package": "DISPATCH-IMS-D2.4.2"
     },
     "d2_4_2": {
-      "status": "MERGED_EXACT_HEAD_GREEN_MAIN_POST_MERGE_IN_PROGRESS_AT_SYNC_CUTOFF",
+      "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
       "pr": 81,
       "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/81",
       "exact_head": "76db7c2fe4d31039b192c537686977fa6039b148",
@@ -2997,7 +3009,7 @@
       "project_integrity_exact_head_run": 48844095709,
       "project_integrity_exact_head_status": "SUCCESS",
       "main_post_merge_parser_ci_run": 48904870811,
-      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SYNC_CUTOFF",
+      "main_post_merge_parser_ci_status": "SUCCESS",
       "main_post_merge_project_integrity_run": 48904870725,
       "main_post_merge_project_integrity_status": "SUCCESS",
       "implemented": [
