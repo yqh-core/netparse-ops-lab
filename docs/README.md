@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**2026-12-13 最新接续基线：** [全局架构复核与执行基线](60_全局架构复核与执行基线_2026-12-13.md)。PR #126 已合并（`e7abb4f`，修复 SDP 合同感知 RTP 单向诊断）；PR #127（开源研究）与 PR #128（全局架构同步）仍开放。
+**2026-12-13 最新接续基线：** [全局架构复核与执行基线](60_全局架构复核与执行基线_2026-12-13.md)。PR #126 已合并（`e7abb4f`，修复 SDP 合同感知 RTP 单向诊断）；PR #127（开源研究）仍开放；PR #128 全局架构/状态同步已合并。
 
 **项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源。最近产品代码主线提交 `ff627eee49a2696065078944d73672efb96132af`（PR #122 B3-2 首片合并）；PR #122 exact-head Parser CI #839（48993871494）和 Project Integrity（48993871435）SUCCESS，合并后 main Project Integrity（48994483216）SUCCESS。main post-merge Parser CI #840（48994483188）SUCCESS。
 

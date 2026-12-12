@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "PR #126 SDP-contract-aware RTP one-direction diagnostic fix merged to main at e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4; PR #127 OSS research and PR #128 architecture/state sync remain open; B3-2 completeness/RTP Findings next.",
+    "current_milestone": "PR #126 SDP-contract-aware RTP direction finding merged at e7abb4f; PR #128 global architecture/state sync merged at 3edf34c with post-merge Project Integrity SUCCESS; PR #127 OSS research remains open; B3-2 completeness/RTP Findings next.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
     "current_work_package_status": "IN_PROGRESS — PR #122 merged as ff627eee49a2696065078944d73672efb96132af. MediaLeg first slice and all PR-head gates passed; B3-2 continues with timestamp/multi-scope completeness and RTP Findings. Main post-merge Parser CI #840 (48994483188) and Project Integrity #1218 (48994483216) both SUCCESS.",
-    "next_action": "Reconcile and merge PR #127 research and PR #128 architecture/state sync after exact-head Project Integrity and Parser CI pass. Then continue B3-2 MediaLeg completeness and RTP Findings, B3-3 RTCP reporter/target, B3-4 ClockEvidence-gated cross-observation, B4 REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings, and D2.5-B cross-protocol KB. Verify PR #126 merge commit e7abb4f Actions. Keep D1-A field parity BLOCKED, D1-C production decoder NOT_SELECTED, and KB field/production validation at zero.",
+    "next_action": "Complete PR #127 research synchronization after exact-head Project Integrity; then continue B3-2 MediaLeg completeness and RTP Findings, B3-3 RTCP reporter/target, B3-4 ClockEvidence-gated cross-observation, B4 REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings, and D2.5-B cross-protocol KB. PR #126 exact-head Parser CI Python 3.10-3.13 and TShark 5.0.0 passed; TCP 10 MiB benchmark was still running at last check, so wait for final benchmark and main post-merge CI before declaring the PR fully validated. Keep D1-A field parity BLOCKED, D1-C production decoder NOT_SELECTED, and KB field/production validation at zero.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -2915,7 +2915,7 @@
   "last_session": {
     "date": "2026-12-13",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "main_head": "e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4",
+    "main_head": "3edf34cec71364082fb2126d176bc80fb1872566",
     "product_code_baseline": "ff627eee49a2696065078944d73672efb96132af",
     "open_prs": [
       {
@@ -2923,22 +2923,19 @@
         "url": "https://github.com/yqh-core/netparse-ops-lab/pull/127",
         "status": "OPEN",
         "purpose": "Open-source/community troubleshooting evidence map"
-      },
-      {
-        "number": 128,
-        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/128",
-        "status": "OPEN",
-        "head": "0eadcef4b9235f529a3f73f84fdf89a984907afd",
-        "purpose": "Global architecture, README, docs index, console and state synchronization"
       }
     ],
-    "completed_work": "Re-read current main, PROJECT_STATE, README, docs/11, docs/27, docs/28, docs/57 and docs/58. Confirmed B3-1 and B3-2 first MediaLeg slice merged; found PR #126 and #127 open. Reviewed external Wireshark/TShark, sngrep, HOMER, VoIPmonitor and Zeek documentation/issues. Added docs/60 global architecture and execution baseline; synchronizing README, docs index, long-term console and machine state. PR #126 was merged during this session at e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4; sendonly/recvonly no longer triggers one-way RTP finding.",
+    "completed_work": "Re-read current main, PROJECT_STATE, README, docs/11, docs/27, docs/28, docs/57 and docs/58. Confirmed B3-1 and B3-2 first MediaLeg slice merged; found PR #126 and #127 open. Reviewed external Wireshark/TShark, sngrep, HOMER, VoIPmonitor and Zeek documentation/issues. Added docs/60 global architecture and execution baseline; synchronizing README, docs index, long-term console and machine state. PR #126 was merged during this session at e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4; sendonly/recvonly no longer triggers one-way RTP finding. PR #128 merged to main as 3edf34cec71364082fb2126d176bc80fb1872566; post-merge Project Integrity run 49002775953 SUCCESS. PR #126 Python 3.10-3.13 and TShark 5.0.0 jobs succeeded; 10 MiB benchmark still running at last check.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Reconcile and merge PR #127 research and PR #128 architecture/state sync after exact-head Project Integrity and Parser CI pass. Then continue B3-2 MediaLeg completeness and RTP Findings, B3-3 RTCP reporter/target, B3-4 ClockEvidence-gated cross-observation, B4 REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings, and D2.5-B cross-protocol KB. Verify PR #126 merge commit e7abb4f Actions. Keep D1-A field parity BLOCKED, D1-C production decoder NOT_SELECTED, and KB field/production validation at zero.",
+    "next_action": "Complete PR #127 research synchronization after exact-head Project Integrity; then continue B3-2 MediaLeg completeness and RTP Findings, B3-3 RTCP reporter/target, B3-4 ClockEvidence-gated cross-observation, B4 REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings, and D2.5-B cross-protocol KB. PR #126 exact-head Parser CI Python 3.10-3.13 and TShark 5.0.0 passed; TCP 10 MiB benchmark was still running at last check, so wait for final benchmark and main post-merge CI before declaring the PR fully validated. Keep D1-A field parity BLOCKED, D1-C production decoder NOT_SELECTED, and KB field/production validation at zero.",
     "latest_session_memo": "docs/60_全局架构复核与执行基线_2026-12-13.md",
     "docs_sync_branch": "docs/60-global-architecture-and-execution-baseline-2026-12-13",
     "docs_sync_base": "14b880d58342de3f43aca2e5e2dd9591e3c1f9ce",
-    "docs_sync_status": "PR #128 OPEN; Project Integrity SUCCESS; Parser CI IN_PROGRESS at last check"
+    "docs_sync_status": "PR #128 MERGED; post-merge Project Integrity SUCCESS; PR #126 10 MiB benchmark pending at last check",
+    "docs_sync_pr": 128,
+    "docs_sync_merge_commit": "3edf34cec71364082fb2126d176bc80fb1872566",
+    "docs_sync_post_merge_integrity_run": 49002775953,
+    "docs_sync_post_merge_integrity_status": "SUCCESS"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -3980,5 +3977,5 @@
     "docs_sync_post_merge_integrity_run": 48995834635,
     "docs_sync_post_merge_integrity_status": "SUCCESS"
   },
-  "product_strategy_status": "As of 2026-12-13, main is e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4. PR #126 is merged: RTP one-direction finding is gated by effective SDP bidirectional direction contract; sendonly/recvonly is not a fault. PR #127 OSS evidence map and PR #128 architecture/state sync are open. Next: merge/reconcile #127/#128 after checks, then B3-2 completeness/RTP Findings, B3-3 RTCP, B3-4 cross-observation, B4 lifecycle, D2.5-A transport Findings, D2.5-B KB. No field/production validation is implied."
+  "product_strategy_status": "As of 2026-12-13, main includes PR #126 (e7abb4f; SDP-contract-aware RTP one-direction diagnostic correction) and PR #128 (3edf34c; global architecture/state sync; post-merge Project Integrity SUCCESS). PR #127 OSS evidence map remains open. PR #126 Parser CI Python 3.10-3.13 and TShark 5.0.0 passed, but 10 MiB TCP benchmark remained in progress at last check. Next: reconcile #127, then B3-2 completeness/RTP Findings, B3-3 RTCP, B3-4 cross-observation, B4 lifecycle, D2.5-A transport Findings, D2.5-B KB. No field/production validation is implied."
 }
