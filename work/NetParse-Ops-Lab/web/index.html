@@ -443,7 +443,7 @@ function renderSipDialogCorrelations(){
    '<div class="field-meta">'+esc(t('sipDialogCorrelationScope'))+': '+esc(scope)+'</div>'+
    '<div class="field-meta">'+esc(t('sipDialogCorrelationLocalState'))+': '+esc(communicationState(side.local_dialog_state))+'</div>'+
    '<div class="field-meta">'+esc(t('sipDialogCorrelationRoot'))+': '+(side.unique_initial_invite_root?t('sipDialogCorrelationRootVerified'):'—')+'</div>'+
-   '<div class="field-meta">'+esc(t('sipDialogCorrelationMessages'))+': '+Number(side.dialog_message_count||0)+' · '+esc(t('sipDialogCorrelationTimeline'))+': '+Number(side.timeline_event_count||0)+'</div>'+
+   '<div class="field-meta">'+esc(t('sipDialogCorrelationMessages'))+': '+Number(side.dialog_message_count||0)+' · '+esc(t('sipDialogCorrelationTimeline'))+': '+Number(side.timeline_event_count||0)+' · '+Number(side.message_frame_count||0)+' '+esc(t('sipDialogCorrelationMessageFrames'))+'</div>'+
    '<div class="field-meta">'+esc(t('sipDialogCorrelationEvidence'))+': '+Number(side.evidence_refs_count||refs.length)+' / '+Number(side.evidence_refs_observed||refs.length)+'</div>'+
    caveat+(eventHtml||'<div class="comm-empty">'+esc(t('sipDialogCorrelationNoRefs'))+'</div>')+extraEvents+'</div>';
  };
