@@ -109,3 +109,27 @@ Exact head：`9c21da36cba4727851f806f082775c05d1795d12`
 5. 只有在上述业务对象稳定后，再进入 D2.5-A UDP/TCP/SCTP transport Findings 和 D2.5-B 跨协议知识库；不要提前扩协议。
 
 新会话仍使用唯一触发语句：**“按 GitHub 的项目计划和工作方法进行推进。”**
+
+
+## 12. Latest exact-head update: RTCP section-scope positive regression
+
+- PR #110 current exact head: `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0`.
+- New positive test: `test_rtcp_report_target_is_scoped_to_media_section_when_ssrc_repeats`.
+  - Two non-BUNDLE audio m-lines in one SDP negotiation use different RTP/RTCP endpoints, same SSRC and same PT/codec.
+  - An RR packet is captured at section 0's RTCP endpoint and reports the shared SSRC.
+  - Expected result: RR target resolution returns only the section 0 RTP flow; section 1 is not counted merely because SSRC and negotiation match.
+- First run failed because this new fixture's SDP CRLF and RTP zero-byte payload literals were double-escaped, producing 0 effective RTP matches. Corrected the fixture to actual CRLF and byte literal; not a product failure.
+- Corrected exact-head results: Python 3.10/3.11/3.12/3.13 SUCCESS; TShark 5.0.0 oracle SUCCESS; Project State and Project Integrity SUCCESS.
+- Latest Parser CI run: `48978631410`; latest Project Integrity run: `48978631439`.
+- Latest TCP benchmark job: `150646056095`. Completed: 10 MiB full-vs-diagnostics; inline/on-demand details. In progress: 100 MiB full analysis. Pending: 100 MiB paging/export; same-run base-vs-PR A/B; adversarial interval insertion; high-cardinality reverse/shuffled.
+- PR #110 title and body updated to describe production fix + tests; remains draft and unmerged.
+- Follow-up source audit: `protocols/sdp.py` overwrites repeated `a=mid` values, does not diagnose empty/missing/duplicate/truncated MID; `a=group:BUNDLE` remains bounded raw text without member-MID validation. These are the next B3-1 test-first slice, after PR #110 is closed.
+
+## 13. Exact next action
+
+1. Complete all PR #110 exact-head TCP benchmark steps. Do not substitute the earlier 9c21da36 head's full benchmark pass for current head 347391312.
+2. If every gate passes, mark PR #110 ready and merge with expected head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0`.
+3. Verify main post-merge Parser CI and Project Integrity.
+4. Update PROJECT_STATE, roadmap, docs index, B3 contract and this handoff with merge commit + exact run IDs.
+5. Continue B3-1 MID/BUNDLE group validation, then B3-2 RTP MediaLeg, B3-3 RTCP reporter-target, B3-4 cross-observation media candidates and B4 lifecycle view.
+
