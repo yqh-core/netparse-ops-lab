@@ -15,18 +15,17 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；当前业务主线为有线调度 IMS 端到端分析。** PR #108 已合并到 main：`f906be3fe06696fc1ae0eab27488350cad98cba1`；main post-merge Parser CI `48977630382` 与 Project Integrity `48977630412` 均 SUCCESS。PR #110 是当前唯一开放代码 PR，目标是修复 BUNDLE 多 MediaSection 共享 endpoint/PT 时 RTP/RTCP 错误唯一化；当前 exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0`。
+**产品基线：v0.3.1 本地 Preview；当前业务主线为有线调度 IMS 端到端分析。** PR #108 与 PR #110 已合并到 main；最新代码合并提交 `a6d89166b7cb212c48c6c6a7262402e284f91c76`。PR #110 exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0` 的 Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性区间和高基数测试均已通过。
 
-- **PR #110 当前验证：** Python 3.10–3.13、TShark 5.0.0 oracle、Project State、Project Integrity 已 SUCCESS（Project Integrity run `48978631439`）。Parser CI run `48978631410` 仍 IN_PROGRESS：10 MiB 两种模式、按需详情和 100 MiB 全量分析已通过；当前 100 MiB server-side paging/export 正运行，same-run A/B、adversarial interval、high-cardinality 后续步骤尚未完成。PR 仍为 draft，未合并。
-- **B3-1 已合并部分：** PR #108 检查 SDP answer m-line 数量与 offer 一致；额外 m-line 不得被错误纳入有效媒体协商。PR #110 继续修复 section-aware RTP/RTCP 关联；相同 endpoint/PT 不足以唯一确定 BUNDLE m-section。
-- **架构控制基线：** 新增 [通信运维统一架构控制面与协议全生命周期执行基线](docs/57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md)，收敛单协议精细分析与跨协议业务流程两条入口、L0–L6 事实/状态/关联/诊断分层、协议对象边界、常见故障和风险治理。
-- **后续唯一顺序：** 收口 PR #110 exact-head 全部门禁 → B3-1 MID/BUNDLE 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 注册至释放完整生命周期视图 → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议故障知识库。不得提前扩协议或重写 TCP。
+- **B3-1 当前结果：** PR #108 校验 SDP answer m-line count 与 offer 一致；PR #110 修复同一 BUNDLE negotiation 下多个 MediaSection 共享 endpoint/PT 时，RTP/RTCP 匹配只按 negotiation_id 导致的错误唯一化。已改为 section-aware identity；缺少可用 MID 等唯一证据时仍保留 ambiguous，不猜测归属。
+- **主线合并后复验：** PR #110 main post-merge Parser CI run `48979341724` 正在运行；Project Integrity run `48979341726` 已 SUCCESS。Parser CI 全部结束后再把 B3-1 的 main 验收标记为完全关闭。
+- **架构控制基线：** [通信运维统一架构控制面与协议全生命周期执行基线](docs/57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md) 定义单协议精细分析与跨协议业务全过程两条入口、L0–L6 分层、协议对象边界、常见故障/风险治理和后续依赖顺序。
+- **后续顺序：** 完成 B3-1 剩余 MID/BUNDLE 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 注册至释放完整生命周期视图 → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议故障知识库。
 - **未关闭边界：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）中 active 规则仍 synthetic-only，field-confirmed=0、production-verified=0；HOMER 11.0.391 安全兼容验证仍是部署前门禁。
 
-- [2026-12-12 全局架构复核与本轮接续纪要（PR #104 已合并）](docs/conversations/2026-12-12_通信运维平台全局复核与本轮接续.md)
-- [2026-12-12 全局架构复核与会话接续纪要](docs/conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)
 - [55 · 有线调度通信架构复核与市场对标](docs/55_有线调度通信运维架构复核与市场对标_2026-12-12.md)
 - [57 · 通信运维统一架构控制面与协议全生命周期执行基线](docs/57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md)
+- [本轮统一架构控制面复核与 GitHub 同步纪要](docs/conversations/2026-12-12_通信运维统一架构控制面复核与GitHub同步纪要.md)
 
 ## 有线调度端到端架构与执行入口
 
