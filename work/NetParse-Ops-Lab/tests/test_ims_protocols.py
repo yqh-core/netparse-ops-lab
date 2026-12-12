@@ -4813,27 +4813,81 @@ def test_sdp_rtp_matching_obeys_the_negotiated_one_way_direction():
         caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
         "Content-Type: application/sdp",
     ], answer_sdp)
-    allowed = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\x00" * 40
+    allowed_packets = [
+        bytes([0x80, 0x00]) + struct.pack("!HII", sequence, sequence * 160, 0x11111111) + b"\x00" * 40
+        for sequence in (100, 101, 102)
+    ]
     forbidden = bytes([0x80, 0x00]) + struct.pack("!HII", 200, 320, 0x22222222) + b"\x00" * 40
-
-    report = analyze_capture(_pcap([
+    frames = [
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
         _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
-        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, allowed),
+        *[_udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, payload) for payload in allowed_packets],
         _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, forbidden),
-    ]))
+    ]
+
+    report = analyze_capture(_pcap(frames))
     communication = report["communication_analysis"]
     assert communication["sdp"]["effective_media_contracts"][0]["rtp_allowed_directions"] == [
         "offerer_to_answerer"
     ]
-    assert communication["media"]["rtp_candidate_packets"] == 2
-    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 1
-    confirmed_packet = next(
+    assert communication["media"]["rtp_candidate_packets"] == 4
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 3
+    assert "IMS_MEDIA_ONE_DIRECTION_VISIBLE" not in {
+        item["code"] for item in communication["diagnostics"]
+    }
+    confirmed_packets = [
         packet for packet in report["packets"]
         if (packet.get("application") or {}).get("rtp_confirmed_by_sdp")
+    ]
+    assert len(confirmed_packets) == 3
+    assert all(
+        packet["application"]["media_match"]["rtp_direction"] == "offerer_to_answerer"
+        for packet in confirmed_packets
     )
-    assert confirmed_packet["application"]["media_match"]["rtp_direction"] == "offerer_to_answerer"
 
+
+def test_one_direction_rtp_finding_requires_bidirectional_sdp_negotiation():
+    call_id = "bidirectional-sdp-one-way-visible"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-bidirectional-one-way-visible"
+    offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1)
+    answer_sdp = _sdp_revision("10.0.0.2", 50000, 20, 1)
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], answer_sdp)
+    rtp_packets = [
+        bytes([0x80, 0x00]) + struct.pack("!HII", sequence, sequence * 160, 0x11111111) + b"\x00" * 40
+        for sequence in (100, 101, 102)
+    ]
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        *[_udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, payload) for payload in rtp_packets],
+    ]
+
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    contract = communication["sdp"]["effective_media_contracts"][0]
+    assert contract["rtp_allowed_directions"] == [
+        "offerer_to_answerer", "answerer_to_offerer",
+    ]
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_MEDIA_ONE_DIRECTION_VISIBLE"
+    )
+    assert finding["severity"] == "warning"
+    assert finding["confidence"] == "low"
+    assert finding["evidence"] == [3, 4, 5]
+    assert finding["knowledge"]["rule_id"] == "SDP-MEDIA-001"
+    assert finding["knowledge"]["validation_status"] == "synthetic_regression_only"
+    assert "not proof" in " ".join(finding["caveats"]).lower()
 
 def test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp():
     call_id = "invalid-sdp-direction-pair"
