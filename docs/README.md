@@ -1,10 +1,12 @@
 # NetParse Ops Lab · 文档与项目入口
-**最新项目状态（2026-12-12）：** D2.4.3-B2-A 已通过全部 PR 门禁并合并至 main（merge `08046bf458075b5a8d1247ccadc7317e32608554`）。PR 阶段 Python 3.10–3.13 每版 450 passed / 2 skipped、TShark 5.0.0 mismatch_count=0，TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全通过。main post-merge Parser CI `48945425998` 与 Project Integrity `48945425958` 均通过；文档状态的 Project Integrity `48945865007` 也通过。下一切片为 B2-B 运维展示视图。
-**B2 审查结论：** 复用 `communication_analysis.calls.groups[].dialogs[]`，不重写本地呼叫状态机。新增跨观察点 candidate projection 前，必须校验唯一 initial INVITE root，并从 SIP message evidence locations 收齐 SIP-over-TCP 所有 contributing frames。详见 [B2 Dialog/fork 代码审查与验收合同](54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md)。
-**后续路线：** B2 Dialog/fork → B3 SDP revision/m-line 与 RTP/RTCP media-leg → B4 呼叫阶段流程视图 → D2.5 UDP/TCP/SCTP findings → D2.5-B 跨协议诊断、知识库与工作台。D2.5-A 是未来设计，不改变当前 B2 优先级。
-**当前工作包：D2.4.3-B2-B operator view。** B2-A 已提供 candidate-only Dialog/fork 关系数据；B2-B 只增加默认关闭的运维视图，必须分开展示 fork，保留双方观察点和证据帧下钻，不显示 raw Call-ID/Tag，不计算跨点时延，不将 candidate 升级为 confirmed。
 
-- [2026-12-12 GitHub 上游工具/问题研究](research/dispatch_github_issue_signal_refresh_2026-12-12.md)：sngrep QinQ/Call List CSV、HOMER 11.0.391 安全升级、SIPp 场景生成、VoIPmonitor 单向 RTP 采集边界。
+**最新项目状态（2026-12-12）：** main `f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`。D2.4.3-B2-A（PR #96）与 B2-B（PR #99）均已合并。PR #99 exact-head Parser CI `48946257436` / Project State `48946257440` SUCCESS，Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全部通过。Main post-merge Project Integrity `48946857668` SUCCESS；Parser CI `48946857666` 最新检查时仍在最后的 TCP 10 MiB benchmark。
+**当前接续：** 先确认 main post-merge Parser CI 最终结果；之后补非空 synthetic Dialog-edge UI rendering 正例，进入 B3 SDP revision/m-line/MID ↔ RTP/RTCP MediaLeg evidence，再 B4 lifecycle view，最后 D2.5-A transport Findings 与 D2.5-B diagnostics/KB。
+**证据路径：** Dialog 是 `communication_analysis.calls.groups[].dialogs[]`，SIP messages 是 sibling path `communication_analysis.sip.messages[]`；TCP SIP 消息要保留全部 `evidence_locations[]`。
+**全局架构复核：** [55 · 2026-12-12 有线调度架构复核与市场对标](55_有线调度通信运维架构复核与市场对标_2026-12-12.md)。
+**会话接续：** [2026-12-12 通信运维项目全局复核与接续纪要](conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)。
+
+
 ## 当前工作入口
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
