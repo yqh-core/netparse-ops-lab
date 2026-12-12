@@ -1,5 +1,7 @@
 # NetParse Ops Lab · 文档与项目入口
 
+**2026-12-13 最新接续基线：** [全局架构复核与执行基线](60_全局架构复核与执行基线_2026-12-13.md)。当前发现 PR #126（SDP 合同感知 RTP 方向诊断修复）与 PR #127（开源社区研究）仍开放；优先验收 #126，再完成 B3-2。
+
 **项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源。最近产品代码主线提交 `ff627eee49a2696065078944d73672efb96132af`（PR #122 B3-2 首片合并）；PR #122 exact-head Parser CI #839（48993871494）和 Project Integrity（48993871435）SUCCESS，合并后 main Project Integrity（48994483216）SUCCESS。main post-merge Parser CI #840（48994483188）SUCCESS。
 
 **当前代码工作包：** `DISPATCH-IMS-D2.4.3-B3-2`（IN_PROGRESS；首个 observation-scoped RTP MediaLeg slice 已通过 PR #122 合并）。后续继续补齐 MediaLeg completeness 与 RTP common-fault Findings；B3-1 的 SDP m-line、MID/BUNDLE、完整 media section、direction negotiation 与 section-aware RTP/RTCP 匹配已经在 main。
