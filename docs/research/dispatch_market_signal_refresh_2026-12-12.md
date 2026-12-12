@@ -99,16 +99,19 @@ VoIPmonitor 的公开 troubleshooting 说明把 one-way audio 的一种常见采
 - 抓包缺失、过滤、镜像方向未知、时钟未知时，先降低结论置信度/完整度，不制造根因。
 - 普通运维视图先给阶段、现象、证据、风险和 1–3 个下一步动作；专家字段按需展开。
 
-## 7. 下一阶段执行顺序（冻结为当前建议）
+## 7. 下一阶段执行顺序（2026-12-12 合并状态校正）
 
-1. **D2.4.1 CaptureContext / ClockEvidence 兼容性接入**：先为 CaptureObservation/API/report 增加可选元数据，做旧 JSON/API golden；未知时钟保持独立时间线。
-2. **D2.4.2 独立观察点时间线**：主叫/被叫/IMS/SBC/MRFC/媒体口由用户或 manifest 提供角色，缺失仍 Unknown；每个事件可回到原始帧。
-3. **D2.4.3 候选关联**：先 transaction/Dialog/SDP media candidate；只有完整身份/范围/时钟证据满足门禁才可能 confirmed。
-4. **D2.5 承载层诊断**：UDP datagram、TCP byte stream、SCTP association/message 分开建模。UDP 不套 TCP 重传规则；generic UDP packet gap 不等于 loss。
-5. **D1 SIP/SDP 生命周期**：REGISTER/auth/refresh；INVITE/100/180/183/PRACK/200/ACK；CANCEL/487；fork/B2BUA；re-INVITE/UPDATE/hold；BYE/200 release。
-6. **D1 RTP/RTCP 媒体质量**：双向媒体腿、静默/断流、重协商、PT/codec、序列/丢包候选、RTCP RR/SR/XR；媒体播放级别不从 PCAP 推断。
-7. **知识库治理与运维界面**：每条规则正例/反例、来源等级、成熟度、风险/置信度/完整度；普通视图 1–3 项动作。
-8. **生产集成评估**：只有完成许可证、隐私、部署、资源、TShark parity 和现场验证，才决定引入生产 decoder/HEP 平台。
+1. **D2.4.3-B2-A/B（已合并）**：B2-A 提供 Dialog/fork candidate backend；B2-B 提供默认关闭的双语 operator panel，双方观察点、scope 和证据帧可下钻，身份只显示 fingerprint，跨点时间 NOT_COMPARABLE。
+2. **B2-B UI regression hardening（当前短小收尾项）**：为非空 Dialog candidate edge 增加 fork 分支分离、双侧有界 frame jump、HTML escaping、truncation、双语、empty/many 和 100 条上限正例回归；该项不改 parser。
+3. **D2.4.3-B3（下一业务能力包）**：SDP offer/answer revision、每条 m-line/MID 与逐方向 RTP/RTCP media-leg 关系。重点覆盖 183 early media、fork、delayed offer、re-INVITE/UPDATE、hold/resume、codec/PT 变化、NAT/SBC/media relay 与抓包方向不完整。
+4. **D2.4.3-B4**：将 REGISTER、INVITE/early media、应答、媒体变更和释放呈现为普通人员可读的分阶段呼叫视图，支持专家帧下钻。
+5. **D2.5-A（future design baseline）**：Dialog/SDP/media 对象和证据合同稳定后，再归一化 UDP/TCP/SCTP Finding。复用既有 TCP decoder/session/triage；不重写 TCP，不给 UDP 加泛化无响应语义，不将不支持的 SCTP I-DATA 当成完整重组。
+6. **D2.5-B**：将已通过正反例和工具核验的 transport/SIP/SDP/RTP/RTCP Findings 连接为跨协议诊断与 KB 规则。
+7. DHCP/DNS/NTP、组播、H.248/MGCP、ISUP/SIGTRAN、TLS/SRTP/MCPTT 等根据现场抓包和独立问题证据后续排序，不先做协议大全。
+
+**顺序依据：** `docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md` 的前置条件明确要求 D2.4.3 Dialog/fork、SDP revision/m-line、RTP/RTCP media-leg 业务对象和跨观察点证据合同稳定后再执行 D2.5-A。旧版本市场刷新曾把 D2.5-A 提前，现已根据实际合并进度与依赖关系纠正。当前 main 与 `PROJECT_STATE.json` 的唯一下一代码工作包是 B3。
+
+**风险边界：** 单观察点未看到 RTP 不等于远端未发送/网络丢包；PCAP 可见 RTP 不证明终端应用播放。Severity、Confidence、Completeness 分开。无 ClockEvidence 时不计算跨点 delay/jitter/loss；所有 candidate 保留原始帧 provenance。
 
 ## 8. 资料来源（访问日期：2026-12-12）
 
