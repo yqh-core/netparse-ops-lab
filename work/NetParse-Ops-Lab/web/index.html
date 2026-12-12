@@ -452,7 +452,7 @@ function renderSipDialogCorrelations(){
   const call=shortFingerprint(basis.call_id_fingerprint);
   const initiator=shortFingerprint(basis.initiating_tag_fingerprint);
   const branch=shortFingerprint(basis.responding_tag_fingerprint);
-  return '<article class="comm-box"><div class="comm-call-head"><strong>SIP Dialog</strong><span class="status info">'+esc(edge.status||'candidate')+'</span><span class="pill">'+esc(edge.confidence||'medium')+'</span></div>'+
+  return '<article class="comm-box"><div class="comm-call-head"><strong>SIP Dialog</strong><span class="status info">'+esc(t('sipDialogCorrelationCandidate'))+'</span><span class="pill">'+esc(TXT[lang].confidenceLevels[edge.confidence]||t('sipDialogCorrelationMedium'))+'</span></div>'+
    '<div class="field-meta">'+esc(t('sipDialogCorrelationCallFingerprint'))+': '+esc(call)+' · '+esc(t('sipDialogCorrelationInitiatorFingerprint'))+': '+esc(initiator)+'</div>'+
    '<div class="field-meta">'+esc(t('sipDialogCorrelationBranch'))+': '+esc(branch)+'</div>'+
    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">'+sideHtml(edge.left||{})+sideHtml(edge.right||{})+'</div>'+
