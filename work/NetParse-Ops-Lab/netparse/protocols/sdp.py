@@ -373,13 +373,11 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                 if group["semantics"] == "BUNDLE" and group["status"] == "valid":
                     for mid in set(group["mids"]):
                         bundle_group_owners.setdefault(mid, []).append(group)
-            overlapping_groups: set[int] = set()
             for mid, owners in bundle_group_owners.items():
                 if len(owners) > 1:
                     for group in owners:
                         group["status"] = "invalid_multiple_bundle_groups"
                         group["reason_code"] = "MID_IN_MULTIPLE_BUNDLE_GROUPS"
-                        overlapping_groups.add(group["line"])
                     group_analysis_diagnostics.append(
                         f"MID {mid!r} is listed in more than one BUNDLE group"
                     )
