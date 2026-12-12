@@ -38,6 +38,15 @@ def _parse_include_observation_timeline(raw: Any) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _parse_include_sip_correlations(raw: Any) -> bool:
+    """Treat an omitted FastAPI Form marker as false for direct callers."""
+    if isinstance(raw, bool):
+        return raw
+    if not isinstance(raw, str):
+        return False
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
 def _parse_capture_contexts_field(raw: str | None):
     # Preserve direct Python callers used by the TCP paging benchmark. FastAPI
     # replaces this marker with the submitted string for actual HTTP requests.
@@ -102,7 +111,7 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         raise HTTPException(400,f"Could not parse capture: {e}")
 
 @app.post("/api/analyze-batch")
-async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_contexts: str=Form("[]"), include_observation_timeline: bool=Form(False)):
+async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_contexts: str=Form("[]"), include_observation_timeline: bool=Form(False), include_sip_correlations: bool=Form(False)):
     if len(files)>MAX_BATCH_FILES:
         raise HTTPException(413,f"At most {MAX_BATCH_FILES} capture files can be compared")
     try:
@@ -110,6 +119,7 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
         roles=json.loads(capture_roles or "[]")
         contexts=_parse_capture_contexts_field(capture_contexts)
         include_timeline = _parse_include_observation_timeline(include_observation_timeline)
+        include_sip_links = _parse_include_sip_correlations(include_sip_correlations)
         if not isinstance(points,list) or not isinstance(roles,list) or not isinstance(contexts,list):
             raise ValueError("capture_points, capture_roles and capture_contexts must be JSON arrays")
         if len(contexts) > len(files):
@@ -146,9 +156,13 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
             report = analyze_capture_batch(
                 captures, tcp_mode=tcp_mode, packet_detail_mode=packet_detail_mode,
                 packet_summary_sink=lambda capture_index, packet: packet_report_store.append_packet(analysis_id, capture_index, packet),
+                include_sip_correlations=include_sip_links,
             )
             return JSONResponse(packet_report_store.save_report(analysis_id, report))
-        return JSONResponse(analyze_capture_batch(captures,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode))
+        return JSONResponse(analyze_capture_batch(
+            captures,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,
+            include_sip_correlations=include_sip_links,
+        ))
     except ValueError as e:
         if analysis_id:
             packet_report_store.delete(analysis_id)

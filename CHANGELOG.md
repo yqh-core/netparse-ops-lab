@@ -138,3 +138,12 @@
 - PR #85 merged at `a351cec9a7aceb688e15baacb40ca9e7d3f82c7b` after exact-head Parser CI `48908519658` and Project Integrity `48908519894` passed.
 - Added negative SIP transaction tests for CSeq-method and Via-sent-by conflicts; fixed orphan-final-response state to stay `response_without_request_observed` without request evidence.
 - D2.4.3-B1 is next: additive opt-in batch SIP transaction candidates with capture/Section/interface/frame provenance; no clock normalization, time-order, delay or loss inference. Existing TCP multi-point correlator remains unchanged.
+
+
+## 2026-12-12 · D2.4.3-B1 initial code slice (CI pending)
+
+- Added opt-in batch `include_sip_correlations` flag; default is false.
+- Added per-SIP-message frame/contributing-frame, PCAPNG Section/interface and observed endpoint evidence locations only on opt-in.
+- Added pure candidate-only exact five-field SIP transaction correlator; conflicts/incomplete identities do not auto-merge; identical file uploads require explicit distinct sensor/observation IDs.
+- Added synthetic and API tests for positive, negative, duplicate-source, opt-in and inline/on-demand behavior.
+- No cross-point time calculations; existing TCP correlator unchanged. Exact-head CI/Project Integrity pending.
