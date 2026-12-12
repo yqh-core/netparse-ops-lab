@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi import Form
 from fastapi.testclient import TestClient
-from netparse.api import app, _parse_capture_context_field, _parse_capture_contexts_field
+from netparse.api import app, _parse_capture_context_field, _parse_capture_contexts_field, _parse_include_observation_timeline
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -649,3 +649,70 @@ def test_optional_context_form_defaults_work_for_direct_endpoint_callers():
     # through ASGI, so FastAPI's Form marker is not replaced with its default.
     assert _parse_capture_context_field(Form("") ) is None
     assert _parse_capture_contexts_field(Form("[]")) == []
+
+
+def test_timeline_form_flag_omitted_defaults_false_for_http_and_direct_callers():
+    assert _parse_include_observation_timeline(Form(False)) is False
+    assert _parse_include_observation_timeline(False) is False
+    assert _parse_include_observation_timeline("true") is True
+    assert _parse_include_observation_timeline("1") is True
+    assert _parse_include_observation_timeline("false") is False
+
+
+def test_single_capture_timeline_is_opt_in_and_links_original_frames():
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    with TestClient(app) as client:
+        legacy=client.post('/api/analyze',
+            files={'file':('legacy-timeline.pcap',data,'application/octet-stream')})
+        assert legacy.status_code==200, legacy.text
+        legacy_observation=legacy.json()['capture_observation']
+        assert 'observation_timeline' not in legacy_observation
+        assert all('first_frame_number' not in row for row in legacy_observation['interfaces'])
+
+        enabled=client.post('/api/analyze',
+            data={'include_observation_timeline':'true'},
+            files={'file':('timeline.pcap',data,'application/octet-stream')})
+        assert enabled.status_code==200, enabled.text
+        observation=enabled.json()['capture_observation']
+        timeline=observation['observation_timeline']
+        assert timeline['cross_capture_comparison']=='not_performed'
+        assert timeline['normalization_applied'] is False
+        assert timeline['tracks']
+        track=timeline['tracks'][0]
+        assert track['capture_id']==observation['capture_id']
+        assert track['first_frame_number']==1
+        assert track['last_frame_number']==observation['packet_statistics']['packet_count']
+        assert track['scope_key'].startswith('section:0/interface:')
+        assert track['clock_validity']=='unknown'
+        assert track['time_alignment']=='independent_raw'
+
+
+def test_batch_timeline_keeps_each_capture_track_identity_separate():
+    data=(ROOT/'samples'/'tcp_ops_lab.pcap').read_bytes()
+    with TestClient(app) as client:
+        response=client.post('/api/analyze-batch',
+            data={
+                'capture_points':'["Client TAP","SBC mirror"]',
+                'capture_roles':'["client","sbc"]',
+                'include_observation_timeline':'true',
+            },
+            files=[
+                ('files',('client.pcap',data,'application/octet-stream')),
+                ('files',('sbc.pcap',data,'application/octet-stream')),
+            ])
+        assert response.status_code==200, response.text
+        captures=response.json()['captures']
+        assert len(captures)==2
+        tracks=[item['capture_observation']['observation_timeline']['tracks'] for item in captures]
+        assert all(items for items in tracks)
+        # Identical bytes retain the same content identity, while the timeline
+        # track ID includes the upload instance index so both observations stay separate.
+        assert tracks[0][0]['capture_id'] == tracks[1][0]['capture_id']
+        assert tracks[0][0]['observation_index'] == 0
+        assert tracks[1][0]['observation_index'] == 1
+        assert tracks[0][0]['track_id'] != tracks[1][0]['track_id']
+        assert tracks[0][0]['capture_point']=='Client TAP'
+        assert tracks[1][0]['capture_point']=='SBC mirror'
+        assert all(item['cross_capture_comparison']=='not_performed' for item in [
+            capture['capture_observation']['observation_timeline'] for capture in captures
+        ])
