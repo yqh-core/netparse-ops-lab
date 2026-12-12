@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B1",
-    "current_work_package_status": "B1 implementation is present on clean branch feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12 at head dbd3746997f13d34dcaacd14f467555c3d25a70a. Added opt-in per-SIP-message evidence locations (message frame and contributing frame indices, PCAPNG Section/interface, transport, source/destination IP and ports), pure candidate-only SIP transaction correlator, and batch API Form flag include_sip_correlations default false. Candidate key is exact strong five-field SIP identity. Conflicts, incomplete keys, repeated identity within a capture scope, and identical file uploads without different explicit sensor/observation IDs are rejected. Candidate output is medium-confidence and NOT_COMPARABLE for time; no delay/jitter/loss inference. Added batch/API synthetic tests including on-demand/inline equality. Exact-head Parser CI and Project Integrity have not run yet; no tests are claimed passed.",
-    "next_action": "Review the B1 implementation diff for semantic and output-contract issues, then create an exact-head PR and wait for Parser CI (Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and interval stress) plus Project Integrity. Fix any failures before merge. Tests must prove: exact five-field identity; positive two-capture candidate with both-side original frame/Section/interface references; no edge on CSeq method/Via sent-by conflict or weak identity; repeated key within one observation is ambiguous; identical file content is not independent without distinct sensor_id/observation_id; default JSON/report unchanged; inline and on-demand candidate results equal; no time ordering/delay/jitter/loss; existing TCP cross-point correlator unchanged.",
+    "current_work_package_status": "B1 implementation on PR #87, latest head 4bd72d116c0933eb92ece6651a16f13d70e84c6f. Exact-head Parser CI run 48911604026 and Project Integrity run 48911603996 are queued. A diff review caught an API wiring error before test completion: include_sip_correlations parsing was accidentally placed in single-file /api/analyze; fixed in 4bd72d1 so only /api/analyze-batch parses/passes the opt-in flag. Do not merge until exact-head Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality and Project Integrity gates all pass.",
+    "next_action": "PR #87 is open on head 4bd72d116c0933eb92ece6651a16f13d70e84c6f. Monitor exact-head Parser CI run 48911604026 and Project Integrity run 48911603996. Diagnose and fix failures. Particular checks: single-file /api/analyze remains unaffected; /api/analyze-batch flag defaults false and only controls opt-in; evidence_locations only appear opt-in; inline/on-demand results identical; existing TCP multi-point output and report byte ledger unchanged; candidate builder only uses exact strong five-field identity and has resource bounds. Merge only when every gate passes.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -758,7 +758,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B1",
         "title": "Opt-in batch SIP transaction candidate correlation with evidence provenance",
-        "status": "IMPLEMENTED_AWAITING_EXACT_HEAD_CI",
+        "status": "PR_OPEN_AWAITING_EXACT_HEAD_CI",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#15-d243-b-implementation-design-refined-against-the-existing-batch-pipeline-2026-12-12",
         "scope": "Add per-message capture/Section/interface/frame evidence only when opt-in; correlate exact strong SIP transaction identity across distinct batch capture observations; candidate-only and NOT_COMPARABLE time status; default API/report remains unchanged.",
@@ -768,8 +768,8 @@
           "Do not infer delay, jitter, packet loss, or endpoint playback",
           "Do not treat identical file bytes as independent sensors without distinct explicit scope metadata"
         ],
-        "current_session_result": "B1 code implemented on clean branch based on main 68155cf9: opt-in evidence locations, pure exact-identity SIP transaction candidate builder, batch API flag and tests. No PR/CI validation yet.",
-        "next_action": "Review the B1 implementation diff for semantic and output-contract issues, then create an exact-head PR and wait for Parser CI (Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and interval stress) plus Project Integrity. Fix any failures before merge. Tests must prove: exact five-field identity; positive two-capture candidate with both-side original frame/Section/interface references; no edge on CSeq method/Via sent-by conflict or weak identity; repeated key within one observation is ambiguous; identical file content is not independent without distinct sensor_id/observation_id; default JSON/report unchanged; inline and on-demand candidate results equal; no time ordering/delay/jitter/loss; existing TCP cross-point correlator unchanged."
+        "current_session_result": "PR #87 is open; feature head 4bd72d1 fixes a route-wiring issue found during diff review (SIP correlation opt-in parsing must be confined to /api/analyze-batch, not single-file /api/analyze). Exact-head Parser CI and Project Integrity are queued; no gate claimed passed yet.",
+        "next_action": "PR #87 is open on head 4bd72d116c0933eb92ece6651a16f13d70e84c6f. Monitor exact-head Parser CI run 48911604026 and Project Integrity run 48911603996. Diagnose and fix failures. Particular checks: single-file /api/analyze remains unaffected; /api/analyze-batch flag defaults false and only controls opt-in; evidence_locations only appear opt-in; inline/on-demand results identical; existing TCP multi-point output and report byte ledger unchanged; candidate builder only uses exact strong five-field identity and has resource bounds. Merge only when every gate passes."
       }
     ],
     "milestone_status": {
@@ -1907,12 +1907,15 @@
       "main_post_docs_integrity_run": 48910768963,
       "main_post_docs_integrity_status": "SUCCESS",
       "current_branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
-      "current_branch_head": "dbd3746997f13d34dcaacd14f467555c3d25a70a",
-      "completed_work": "D2.4.3-A2 closeout synced and merged. Implemented B1 opt-in SIP evidence locations and exact-identity candidate correlator; added tests. No PR/CI validation yet.",
-      "validation_status": "PR #86 docs/state sync integrity passed. Main post-merge Project Integrity run 48910768963 passed. B1 feature branch has no exact-head CI yet.",
+      "current_branch_head": "4bd72d116c0933eb92ece6651a16f13d70e84c6f",
+      "completed_work": "D2.4.3-A2 closeout synced and merged. Implemented B1 opt-in SIP evidence locations and exact-identity candidate correlator; added tests. No PR/CI validation yet. PR #87 opened; diff review found and corrected opt-in flag parsing mistakenly placed in single-file /api/analyze; latest head 4bd72d1.",
+      "validation_status": "PR #87 exact-head Parser CI 48911604026 and Project Integrity 48911603996 queued. No B1 test/CI pass claimed yet.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "Review the B1 implementation diff for semantic and output-contract issues, then create an exact-head PR and wait for Parser CI (Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and interval stress) plus Project Integrity. Fix any failures before merge. Tests must prove: exact five-field identity; positive two-capture candidate with both-side original frame/Section/interface references; no edge on CSeq method/Via sent-by conflict or weak identity; repeated key within one observation is ambiguous; identical file content is not independent without distinct sensor_id/observation_id; default JSON/report unchanged; inline and on-demand candidate results equal; no time ordering/delay/jitter/loss; existing TCP cross-point correlator unchanged.",
-      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md"
+      "next_action": "PR #87 is open on head 4bd72d116c0933eb92ece6651a16f13d70e84c6f. Monitor exact-head Parser CI run 48911604026 and Project Integrity run 48911603996. Diagnose and fix failures. Particular checks: single-file /api/analyze remains unaffected; /api/analyze-batch flag defaults false and only controls opt-in; evidence_locations only appear opt-in; inline/on-demand results identical; existing TCP multi-point output and report byte ledger unchanged; candidate builder only uses exact strong five-field identity and has resource bounds. Merge only when every gate passes.",
+      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md",
+      "current_pr": 87,
+      "current_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/87",
+      "current_pr_head_validation": "QUEUED"
     },
     "superseded_pull_requests": [
       {
@@ -2631,12 +2634,15 @@
     "main_post_docs_integrity_run": 48910768963,
     "main_post_docs_integrity_status": "SUCCESS",
     "current_branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
-    "current_branch_head": "dbd3746997f13d34dcaacd14f467555c3d25a70a",
-    "completed_work": "D2.4.3-A2 closeout synced and merged. Implemented B1 opt-in SIP evidence locations and exact-identity candidate correlator; added tests. No PR/CI validation yet.",
-    "validation_status": "PR #86 docs/state sync integrity passed. Main post-merge Project Integrity run 48910768963 passed. B1 feature branch has no exact-head CI yet.",
+    "current_branch_head": "4bd72d116c0933eb92ece6651a16f13d70e84c6f",
+    "completed_work": "D2.4.3-A2 closeout synced and merged. Implemented B1 opt-in SIP evidence locations and exact-identity candidate correlator; added tests. No PR/CI validation yet. PR #87 opened; diff review found and corrected opt-in flag parsing mistakenly placed in single-file /api/analyze; latest head 4bd72d1.",
+    "validation_status": "PR #87 exact-head Parser CI 48911604026 and Project Integrity 48911603996 queued. No B1 test/CI pass claimed yet.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Review the B1 implementation diff for semantic and output-contract issues, then create an exact-head PR and wait for Parser CI (Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and interval stress) plus Project Integrity. Fix any failures before merge. Tests must prove: exact five-field identity; positive two-capture candidate with both-side original frame/Section/interface references; no edge on CSeq method/Via sent-by conflict or weak identity; repeated key within one observation is ambiguous; identical file content is not independent without distinct sensor_id/observation_id; default JSON/report unchanged; inline and on-demand candidate results equal; no time ordering/delay/jitter/loss; existing TCP cross-point correlator unchanged.",
-    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md"
+    "next_action": "PR #87 is open on head 4bd72d116c0933eb92ece6651a16f13d70e84c6f. Monitor exact-head Parser CI run 48911604026 and Project Integrity run 48911603996. Diagnose and fix failures. Particular checks: single-file /api/analyze remains unaffected; /api/analyze-batch flag defaults false and only controls opt-in; evidence_locations only appear opt-in; inline/on-demand results identical; existing TCP multi-point output and report byte ledger unchanged; candidate builder only uses exact strong five-field identity and has resource bounds. Merge only when every gate passes.",
+    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md",
+    "current_pr": 87,
+    "current_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/87",
+    "current_pr_head_validation": "QUEUED"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -2672,7 +2678,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Review the B1 implementation diff for semantic and output-contract issues, then create an exact-head PR and wait for Parser CI (Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and interval stress) plus Project Integrity. Fix any failures before merge. Tests must prove: exact five-field identity; positive two-capture candidate with both-side original frame/Section/interface references; no edge on CSeq method/Via sent-by conflict or weak identity; repeated key within one observation is ambiguous; identical file content is not independent without distinct sensor_id/observation_id; default JSON/report unchanged; inline and on-demand candidate results equal; no time ordering/delay/jitter/loss; existing TCP cross-point correlator unchanged.",
+    "next_action": "PR #87 is open on head 4bd72d116c0933eb92ece6651a16f13d70e84c6f. Monitor exact-head Parser CI run 48911604026 and Project Integrity run 48911603996. Diagnose and fix failures. Particular checks: single-file /api/analyze remains unaffected; /api/analyze-batch flag defaults false and only controls opt-in; evidence_locations only appear opt-in; inline/on-demand results identical; existing TCP multi-point output and report byte ledger unchanged; candidate builder only uses exact strong five-field identity and has resource bounds. Merge only when every gate passes.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2957,7 +2963,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "B1 implementation is present on clean branch feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12 at head dbd3746997f13d34dcaacd14f467555c3d25a70a. Added opt-in per-SIP-message evidence locations (message frame and contributing frame indices, PCAPNG Section/interface, transport, source/destination IP and ports), pure candidate-only SIP transaction correlator, and batch API Form flag include_sip_correlations default false. Candidate key is exact strong five-field SIP identity. Conflicts, incomplete keys, repeated identity within a capture scope, and identical file uploads without different explicit sensor/observation IDs are rejected. Candidate output is medium-confidence and NOT_COMPARABLE for time; no delay/jitter/loss inference. Added batch/API synthetic tests including on-demand/inline equality. Exact-head Parser CI and Project Integrity have not run yet; no tests are claimed passed.",
+    "current_work_package_status": "B1 implementation on PR #87, latest head 4bd72d116c0933eb92ece6651a16f13d70e84c6f. Exact-head Parser CI run 48911604026 and Project Integrity run 48911603996 are queued. A diff review caught an API wiring error before test completion: include_sip_correlations parsing was accidentally placed in single-file /api/analyze; fixed in 4bd72d1 so only /api/analyze-batch parses/passes the opt-in flag. Do not merge until exact-head Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality and Project Integrity gates all pass.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3074,9 +3080,9 @@
         "Orphan final response with no observed request remains response_without_request_observed."
       ]
     },
-    "latest_code_commit": "dbd3746997f13d34dcaacd14f467555c3d25a70a",
+    "latest_code_commit": "4bd72d116c0933eb92ece6651a16f13d70e84c6f",
     "d2_4_3_b1": {
-      "status": "IMPLEMENTED_AWAITING_EXACT_HEAD_CI",
+      "status": "PR87_OPEN_AWAITING_EXACT_HEAD_CI",
       "branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
       "base_main": "68155cf9a498590457b8cfd5c7519bab8a71a16d",
       "head_at_state_sync": "dbd3746997f13d34dcaacd14f467555c3d25a70a",
@@ -3096,7 +3102,14 @@
         "No SDP revision or RTP/RTCP cross-observation edges",
         "No confirmed correlation, time normalization or delay/loss analysis"
       ],
-      "validation": "Pending exact-head Parser CI and Project Integrity; do not claim tests pass before CI."
+      "validation": "Pending exact-head Parser CI and Project Integrity; do not claim tests pass before CI.",
+      "pr": 87,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/87",
+      "head": "4bd72d116c0933eb92ece6651a16f13d70e84c6f",
+      "parser_ci_run": 48911604026,
+      "parser_ci_status": "QUEUED",
+      "project_integrity_run": 48911603996,
+      "project_integrity_status": "QUEUED"
     }
   }
 }
