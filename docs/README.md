@@ -18,6 +18,7 @@
 
 - [D2.4.3-B3 SDP Revision / MediaSection / RTP-RTCP MediaLeg 关联实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
 - [通信运维统一架构控制面与协议全生命周期执行基线](57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md)
+- [本轮统一架构控制面复核与 GitHub 同步纪要](conversations/2026-12-12_通信运维统一架构控制面复核与GitHub同步纪要.md)
 - [本轮 PR #105 合并、B3-0 字段审计与 B3-1 接续纪要](conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md)
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
 - [B3-1 PR #108 实施与自动化验证交接](conversations/2026-12-12_通信运维B3-1_PR108实施与验证交接.md)
