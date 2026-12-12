@@ -1,7 +1,7 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** 当前 main HEAD `f9bdeea225970dc12a96cedc131c3246eebb42f3`（PR #105 merge）。PR #105 exact-head `429de34872a675d158116eb6055526db0f8be0e4` 的 Python 3.10–3.13、TShark 5.0.0、10 MiB TCP benchmark、Project State、Project Integrity 全部 SUCCESS。Main post-merge Python 3.10–3.13、TShark、Project State 和 Project Integrity 已 SUCCESS；Parser CI 10 MiB 的首步已通过，on-demand details 基准仍运行，100 MiB/paging/export/对抗性步骤待完成。B3-0 源码审计与字段映射已完成，具体风险/fixture 见 docs/56 §1.1。
-**当前接续：** 先收口 PR #105 main post-merge Parser CI；再以 docs/56 的 B3-0 字段映射为基线开展 B3-1 test-first fixtures 和 revision/MediaSection stable identity，然后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 跨观察点 media candidate、B4 lifecycle view。D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B diagnostics/KB 排在业务对象稳定之后。
+**最新项目状态（2026-12-12）：** 当前 main HEAD `f9bdeea225970dc12a96cedc131c3246eebb42f3`（PR #105 merge）。PR #105 exact-head 与 main post-merge Parser CI（run `48953672104`）和 Project Integrity（run `48953672082`）均 SUCCESS：Python 3.10–3.13、TShark 5.0.0、10 MiB、100 MiB near-limit、on-demand details、paging/export、adversarial 与 high-cardinality 全部通过。B3-0 源码字段审计已完成；下一步 B3-1 test-first fixtures。
+**当前接续：** 按 docs/56 §1.1 和 RFC 3264 / RFC 8843 先做 B3-1：校验 offer/answer m-line 数量与顺序、MID 唯一性、BUNDLE shared tuple/MID extension 边界、section-level ambiguity 和证据上限；先加正反/歧义 fixture，再改最小代码。随后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 跨观察点 media candidate、B4 lifecycle view；D2.5-A UDP/TCP/SCTP Findings 和 D2.5-B KB 排在业务对象稳定之后。
 **证据路径：** Dialog 是 `communication_analysis.calls.groups[].dialogs[]`，SIP messages 是 sibling path `communication_analysis.sip.messages[]`；TCP SIP 消息要保留全部 `evidence_locations[]`。
 **本轮最新接续纪要：** [通信运维架构复核、PR #105 回归修复与 B3 执行合同](conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md)。
 **会话接续：** [2026-12-12 通信运维项目全局复核与接续纪要](conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)。
