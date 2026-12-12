@@ -1,0 +1,332 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from netparse.api import app
+from netparse.communication_correlations import build_sip_dialog_correlations
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _sip_message(
+    *,
+    frame: int,
+    label: str,
+    call_id: str,
+    from_tag: str,
+    to_tag: str | None,
+    branch: str,
+    sent_by: str,
+    cseq_number: int = 1,
+    cseq_method: str = "INVITE",
+    transport: str = "TCP",
+    contributing_frames: tuple[int, ...] | None = None,
+    section_index: int = 0,
+    interface_id: int = 0,
+) -> dict:
+    frames = contributing_frames or (frame,)
+    return {
+        "frame": frame,
+        "frame_indices": list(frames),
+        "message": label,
+        "call_id": call_id,
+        "cseq": {"number": cseq_number, "method": cseq_method},
+        "from_tag": from_tag,
+        "to_tag": to_tag,
+        "via_branch": branch,
+        "via_sent_by": sent_by,
+        "transport": transport,
+        "evidence_locations": [
+            {
+                "message_frame": frame,
+                "frame": source_frame,
+                "section_index": section_index,
+                "interface_id": interface_id,
+                "transport": transport,
+                "source_ip": "192.0.2.10",
+                "destination_ip": "192.0.2.20",
+                "source_port": 5060,
+                "destination_port": 5060,
+                "direction": "packet_source_to_destination",
+            }
+            for source_frame in frames
+        ],
+    }
+
+
+def _timeline_event(message: dict) -> dict:
+    return {
+        "frame": message["frame"],
+        "message": message["message"],
+        "cseq": message["cseq"],
+        "from_tag": message["from_tag"],
+        "to_tag": message["to_tag"],
+    }
+
+
+def _capture_report(
+    observation: str,
+    *,
+    call_id: str = "dispatch-call@example.invalid",
+    initiating_tag: str = "initiator-tag",
+    responding_tags: tuple[str, ...] = ("responder-tag",),
+    sensor_id: str | None = None,
+    input_sha256: str | None = None,
+    transport: str = "TCP",
+    root_retransmission: bool = False,
+    extra_root: bool = False,
+    root_branch: str = "z9hG4bK-initial-invite",
+    root_sent_by: str | None = "dispatch-edge.example.invalid:5060",
+    root_cseq_number: int = 17,
+    root_contributing_frames: tuple[int, ...] | None = None,
+    omit_evidence_frame: int | None = None,
+) -> dict:
+    root_frames = root_contributing_frames or ((10, 11) if transport == "TCP" else (10,))
+    root = _sip_message(
+        frame=10, label="INVITE", call_id=call_id,
+        from_tag=initiating_tag, to_tag=None,
+        branch=root_branch, sent_by=root_sent_by,
+        cseq_number=root_cseq_number, transport=transport,
+        contributing_frames=root_frames,
+    )
+    messages = [root]
+    timeline = [_timeline_event(root)]
+    if root_retransmission:
+        retransmission = _sip_message(
+            frame=12, label="INVITE", call_id=call_id,
+            from_tag=initiating_tag, to_tag=None,
+            branch=root_branch, sent_by=root_sent_by,
+            cseq_number=root_cseq_number, transport=transport,
+            contributing_frames=(12,),
+        )
+        messages.append(retransmission)
+        timeline.append(_timeline_event(retransmission))
+    if extra_root:
+        second_root = _sip_message(
+            frame=13, label="INVITE", call_id=call_id,
+            from_tag=initiating_tag, to_tag=None,
+            branch="z9hG4bK-conflicting-root",
+            sent_by=root_sent_by, cseq_number=root_cseq_number + 1,
+            transport=transport, contributing_frames=(13,),
+        )
+        messages.append(second_root)
+
+    for index, responding_tag in enumerate(responding_tags):
+        response_frame = 20 + index
+        response = _sip_message(
+            frame=response_frame, label="SIP/180 Ringing",
+            call_id=call_id, from_tag=initiating_tag,
+            to_tag=responding_tag, branch=root_branch,
+            sent_by=root_sent_by, cseq_number=root_cseq_number,
+            transport=transport,
+            contributing_frames=(
+                (response_frame, response_frame + 100)
+                if transport == "TCP" else (response_frame,)
+            ),
+        )
+        messages.append(response)
+        timeline_for_dialog = list(timeline) + [_timeline_event(response)]
+        dialog = {
+            "initiating_tag": initiating_tag,
+            "responding_tag": responding_tag,
+            "tag_role_source": "initial_invite_from_to_tags",
+            "tag_role_confidence": "high",
+            "initial_invite_frame": 10,
+            "message_count": len(timeline_for_dialog),
+            "state": "ringing_observed",
+            "timeline": timeline_for_dialog,
+        }
+        if index == 0:
+            dialogs = [dialog]
+        else:
+            dialogs.append(dialog)
+
+    if omit_evidence_frame is not None:
+        for message in messages:
+            message["evidence_locations"] = [
+                item for item in message["evidence_locations"]
+                if item["frame"] != omit_evidence_frame
+            ]
+
+    digest = input_sha256 or hashlib.sha256(observation.encode("utf-8")).hexdigest()
+    return {
+        "capture_point": f"{observation} TAP",
+        "capture_role": "test-observation",
+        "capture_sha256": digest,
+        "capture_observation": {
+            "capture_id": digest[:16],
+            "input_sha256": digest,
+            "observation_context": {
+                "capture_context": {
+                    "sensor_id": sensor_id or observation,
+                    "observation_id": observation,
+                },
+            },
+        },
+        "communication_analysis": {
+            "observation_scope": {"section_index": 0, "interface_id": 0},
+            "sip": {
+                "messages": messages,
+                "calls": {
+                    "groups": [{
+                        "call_id": call_id,
+                        "dialogs": dialogs,
+                    }],
+                },
+            },
+        },
+    }
+
+
+def _build_pair(**kwargs):
+    return build_sip_dialog_correlations([
+        _capture_report("sensor-a", **kwargs),
+        _capture_report("sensor-b", **kwargs),
+    ])
+
+
+def test_dialog_candidate_keeps_all_tcp_contributing_frames_and_redacts_identity():
+    report = _build_pair()
+    result = report["sip_dialog_correlations"] if "sip_dialog_correlations" in report else report
+    assert result["status"] == "candidate_edges_only"
+    assert result["edge_count"] == 1
+    edge = result["edges"][0]
+    assert edge["status"] == "candidate"
+    assert edge["confidence"] == "medium"
+    assert edge["identity_basis"]["match"] == "exact_call_id_and_dialog_tags"
+    assert edge["left"]["initial_invite_frame"] == 10
+    assert edge["left"]["local_dialog_state"] == "ringing_observed"
+    for side in (edge["left"], edge["right"]):
+        request_frames = {
+            ref["frame"] for ref in side["evidence_refs"]
+            if ref["message_type"] == "request"
+        }
+        response_frames = {
+            ref["frame"] for ref in side["evidence_refs"]
+            if ref["message_type"] == "response"
+        }
+        assert request_frames == {10, 11}
+        assert response_frames == {20, 120}
+        assert all(ref["transport"] == "TCP" for ref in side["evidence_refs"])
+    assert edge["time_comparability"] == {
+        "status": "NOT_COMPARABLE",
+        "reason_codes": ["CLOCK_ALIGNMENT_NOT_PROVEN"],
+        "normalized_time_order": None,
+        "delay_seconds": None,
+        "jitter_seconds": None,
+    }
+    rendered = repr(result)
+    assert "dispatch-call@example.invalid" not in rendered
+    assert "initiator-tag" not in rendered
+    assert "responder-tag" not in rendered
+
+
+def test_initial_invite_retransmissions_deduplicate_to_one_unique_root():
+    result = build_sip_dialog_correlations([
+        _capture_report("sensor-a", root_retransmission=True),
+        _capture_report("sensor-b", root_retransmission=True),
+    ])
+    assert result["edge_count"] == 1
+    assert result["edges"][0]["left"]["unique_initial_invite_root"] is True
+    assert result["edges"][0]["left"]["message_frames"] == [10, 12, 20]
+
+
+def test_multiple_distinct_initial_invite_roots_are_rejected():
+    result = _build_pair(extra_root=True)
+    assert result["edge_count"] == 0
+    assert result["skipped_counts"]["initial_invite_root_ambiguous"] == 2
+
+
+def test_missing_initial_invite_transaction_identity_is_rejected():
+    result = _build_pair(root_sent_by=None)
+    assert result["edge_count"] == 0
+    assert result["skipped_counts"]["initial_invite_root_identity_incomplete"] == 2
+
+
+def test_fork_responding_tags_remain_separate_candidate_branches():
+    result = build_sip_dialog_correlations([
+        _capture_report("sensor-a", responding_tags=("branch-b", "branch-c")),
+        _capture_report("sensor-b", responding_tags=("branch-b", "branch-c")),
+    ])
+    assert result["edge_count"] == 2
+    responding_fingerprints = {
+        edge["identity_basis"]["responding_tag_fingerprint"]
+        for edge in result["edges"]
+    }
+    assert len(responding_fingerprints) == 2
+    assert all(edge["identity_basis"]["fork_branch_preserved"] for edge in result["edges"])
+
+
+def test_limited_tag_role_and_b2bua_rewritten_identity_do_not_correlate():
+    left = _capture_report("sensor-a")
+    right = _capture_report("sensor-b", call_id="rewritten-call@example.invalid")
+    right["communication_analysis"]["sip"]["calls"]["groups"][0]["dialogs"][0]["tag_role_confidence"] = "limited"
+    result = build_sip_dialog_correlations([left, right])
+    assert result["edge_count"] == 0
+    assert result["skipped_counts"]["dialog_tag_role_not_high_confidence"] == 1
+
+
+def test_duplicate_dialog_owners_inside_one_observation_are_ambiguous():
+    duplicate = _capture_report("sensor-a")
+    dialog = duplicate["communication_analysis"]["sip"]["calls"]["groups"][0]["dialogs"][0]
+    duplicate["communication_analysis"]["sip"]["calls"]["groups"][0]["dialogs"].append(dict(dialog))
+    result = build_sip_dialog_correlations([duplicate, _capture_report("sensor-b")])
+    assert result["edge_count"] == 0
+    assert result["ambiguous_dialog_owner_count"] == 1
+    assert result["skipped_counts"]["ambiguous_dialog_owner_within_observation"] == 1
+
+
+def test_identical_uploads_need_distinct_sensor_or_observation_identity():
+    digest = "a" * 64
+    same_scope = build_sip_dialog_correlations([
+        _capture_report("sensor-a", input_sha256=digest, sensor_id="same-sensor"),
+        _capture_report("sensor-a", input_sha256=digest, sensor_id="same-sensor"),
+    ])
+    assert same_scope["edge_count"] == 0
+    assert same_scope["skipped_counts"]["same_content_without_distinct_sensor_or_observation_id"] == 1
+
+    independent = build_sip_dialog_correlations([
+        _capture_report("sensor-a", input_sha256=digest, sensor_id="sensor-a"),
+        _capture_report("sensor-b", input_sha256=digest, sensor_id="sensor-b"),
+    ])
+    assert independent["edge_count"] == 1
+
+
+def test_missing_contributing_tcp_frame_evidence_rejects_candidate():
+    result = build_sip_dialog_correlations([
+        _capture_report("sensor-a", omit_evidence_frame=11),
+        _capture_report("sensor-b", omit_evidence_frame=11),
+    ])
+    assert result["edge_count"] == 0
+    assert result["skipped_counts"]["sip_message_contributing_frame_evidence_incomplete"] == 2
+
+
+def test_batch_api_dialog_correlation_projection_is_opt_in_and_independent_of_b1_flag():
+    sample = (ROOT / "samples" / "tcp_ops_lab.pcap").read_bytes()
+    with TestClient(app) as client:
+        legacy = client.post(
+            "/api/analyze-batch",
+            files=[
+                ("files", ("left.pcap", sample, "application/octet-stream")),
+                ("files", ("right.pcap", sample, "application/octet-stream")),
+            ],
+        )
+        assert legacy.status_code == 200, legacy.text
+        assert "sip_dialog_correlations" not in legacy.json()
+        assert "sip_transaction_correlations" not in legacy.json()
+
+        enabled = client.post(
+            "/api/analyze-batch",
+            data={"include_sip_dialog_correlations": "true"},
+            files=[
+                ("files", ("left.pcap", sample, "application/octet-stream")),
+                ("files", ("right.pcap", sample, "application/octet-stream")),
+            ],
+        )
+        assert enabled.status_code == 200, enabled.text
+        assert enabled.json()["sip_dialog_correlations"]["status"] == "candidate_edges_only"
+        assert "sip_transaction_correlations" not in enabled.json()
