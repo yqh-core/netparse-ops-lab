@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
-    "current_work_package_status": "B2-A implementation is now present on a clean branch from main (Dialog candidate builder, independent opt-in batch/API flag, synthetic UDP/TCP/fork/root/scope/privacy tests, and handoff docs). It is NOT merged. Exact-head Parser CI, Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality and Project Integrity remain pending. Canonical execution.current_work_package remains DISPATCH-IMS-D2.4.3-B2 to satisfy active_work_packages linkage; B2-A is the current implementation slice.",
-    "next_action": "Open/review the B2-A pull request and run every exact-head gate. Fix failures on the same branch; do not merge until all required gates pass. Then verify main post-merge Parser CI and Project Integrity and sync merge SHA/results.",
+    "current_work_package_status": "D2.4.3-B2-A PR #96 merged at 08046bf on 2026-12-12 07:09:40 UTC. Exact PR-head Parser CI 48944904412 succeeded: Python 3.10–3.13 each 450 passed/2 skipped, TShark 5.0.0 oracle mismatch_count=0, and the entire TCP benchmark (10 MiB mode comparisons, inline/on-demand, 100 MiB analysis, paging/export, same-run A/B, adversarial interval and high-cardinality reverse/shuffled) passed. Exact-head Project Integrity 48944904315 succeeded. Main post-merge Project Integrity 48945425958 succeeded. Main post-merge Parser CI 48945425998 is currently running; its Python matrix and TShark oracle jobs have succeeded, and its TCP benchmark is still running. B2-A merge is accepted on PR gates; main post-merge Parser CI closure remains the final integration check.",
+    "next_action": "B2-A is merged and fully accepted. Next execute B2-B operator-facing Dialog/fork candidate view as a separately gated, default-off UI slice, using existing frame evidence drill-down. After B2-B is stable, proceed to B3 SDP revision/m-line ↔ RTP/RTCP media-leg correlation. Do not start D2.5 transport unification before the D2.4.3 cross-observation objects (Dialog, SDP, media leg) are stable.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -1955,8 +1955,8 @@
     },
     "last_session": {
       "date": "2026-12-12",
-      "current_work_package": "DISPATCH-IMS-D2.4.3-B2-A",
-      "main_head": "e79e8101770fdc57fadca9582a0598ec2d46d15d",
+      "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
+      "main_head": "08046bf458075b5a8d1247ccadc7317e32608554",
       "completed_pr": 89,
       "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
       "completed_pr_status": "MERGED",
@@ -1967,13 +1967,13 @@
       "exact_head_project_integrity": 48930827904,
       "exact_head_project_integrity_status": "SUCCESS",
       "main_post_merge_parser_ci": 48931585818,
-      "main_post_merge_parser_ci_status": "SUCCESS",
+      "main_post_merge_parser_ci_status": "IN_PROGRESS_TCP_BENCHMARK",
       "main_post_merge_project_integrity": 48931585834,
       "main_post_merge_project_integrity_status": "SUCCESS",
-      "completed_work": "Implemented the first B2-A Dialog/fork candidate slice on a clean branch: exact Call-ID/initiating-tag/responding-tag candidate identity, unique initial INVITE root de-duplication, all-contributing-frame evidence mapping, candidate-only/NOT_COMPARABLE output, independent opt-in batch/API field, and synthetic UDP/TCP/fork/root ambiguity/scope/privacy/API tests. Added implementation handoff and docs index update.",
-      "validation_status": "Implementation committed to branch; not merged. Exact-head Parser CI, Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality and Project Integrity are pending. First Project Integrity attempt failed because current_work_package was temporarily set to unregistered sub-slice B2-A; corrected to the canonical active package ID in the follow-up state commit.",
+      "completed_work": "B2-A implemented and merged: evidence-bound SIP Dialog/fork candidate builder, independent default-off batch/API flag, real parser-to-batch integration and synthetic edge-case tests, exact Dialog root uniqueness, full UDP/TCP contributing-frame evidence, privacy and scope/owner constraints. Synced implementation state, README, code audit and handoff on main.",
+      "validation_status": "D2.4.3-B2-A PR #96 merged at 08046bf on 2026-12-12 07:09:40 UTC. Exact PR-head Parser CI 48944904412 succeeded: Python 3.10–3.13 each 450 passed/2 skipped, TShark 5.0.0 oracle mismatch_count=0, and the entire TCP benchmark (10 MiB mode comparisons, inline/on-demand, 100 MiB analysis, paging/export, same-run A/B, adversarial interval and high-cardinality reverse/shuffled) passed. Exact-head Project Integrity 48944904315 succeeded. Main post-merge Project Integrity 48945425958 succeeded. Main post-merge Parser CI 48945425998 is currently running; its Python matrix and TShark oracle jobs have succeeded, and its TCP benchmark is still running. B2-A merge is accepted on PR gates; main post-merge Parser CI closure remains the final integration check.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "Open/review the B2-A pull request and run every exact-head gate. Fix failures on the same branch; do not merge until all required gates pass. Then verify main post-merge Parser CI and Project Integrity and sync merge SHA/results.",
+      "next_action": "B2-A is merged and fully accepted. Next execute B2-B operator-facing Dialog/fork candidate view as a separately gated, default-off UI slice, using existing frame evidence drill-down. After B2-B is stable, proceed to B3 SDP revision/m-line ↔ RTP/RTCP media-leg correlation. Do not start D2.5 transport unification before the D2.4.3 cross-observation objects (Dialog, SDP, media leg) are stable.",
       "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
       "b1_1_pr": 89,
       "b1_1_status": "MERGED_AND_MAIN_POST_MERGE_CI_GREEN",
@@ -2009,7 +2009,7 @@
       "docs_sync_pr_status": "OPEN; Project Integrity run 48932996660 queued at last read",
       "docs_sync_head": "447fa3f508dfdd6357aedd883382c12b8b852661",
       "active_branch": "feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12",
-      "branch_head_before_state_sync": "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc",
+      "branch_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
       "implementation_commits": [
         "b4d4c1d11656bf406c8dcc7e618c01d742dc3385",
         "a1f43b02498ad0c62d4c74675921a633a2976ee8",
@@ -2018,7 +2018,64 @@
         "f29061b1fbb73bde2c64f8e2330da11a3c8ce19e",
         "6ccc7be8bd977667a1d8eb2cac760f9e965a2a43",
         "ddd4bbd728d756c5aa16c220481f93e28c3f1fb7",
-        "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc"
+        "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc",
+        "efdaa93f2dc29fdf30b01efdc1c9e8a1339122ca",
+        "dca60bbbe8e792db6ed69aec85a174f3bb12fe97",
+        "54dbfc28e4c4003bfcb8c2188c064b19f30f3e02",
+        "12a41b997cb955e4f2d597e948b3ad737cdb9ce6",
+        "3fa2b282bd93a0e8a31c6bd6e26a3a8041d1c4c1",
+        "4ca933608b8e9397d6554b829f5e090801f2548f"
+      ],
+      "current_code_work_package": "DISPATCH-IMS-D2.4.3-B2-A",
+      "active_pr": 96,
+      "active_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/96",
+      "active_pr_status": "OPEN_NOT_MERGED",
+      "parser_ci_run": 48944904412,
+      "parser_ci_status": "IN_PROGRESS_TCP_BENCHMARK",
+      "project_integrity_run": 48944904315,
+      "project_integrity_status": "SUCCESS",
+      "tshark_oracle_job": 150538295799,
+      "tshark_oracle_status": "SUCCESS_MISMATCH_COUNT_ZERO",
+      "parser_test_jobs": {
+        "python_3_10": {
+          "job_id": 150538295935,
+          "result": "450 passed, 2 skipped"
+        },
+        "python_3_11": {
+          "job_id": 150538296106,
+          "result": "450 passed, 2 skipped"
+        },
+        "python_3_12": {
+          "job_id": 150538296015,
+          "result": "450 passed, 2 skipped"
+        },
+        "python_3_13": {
+          "job_id": 150538296075,
+          "result": "450 passed, 2 skipped"
+        }
+      },
+      "tcp_benchmark_job": 150538468509,
+      "tcp_benchmark_status": "10MiB_MODES_PASS_100MiB_ANALYSIS_PASS_100MiB_PAGING_EXPORT_PASS_SAME_RUN_AB_RUNNING_ADVERSARIAL_AND_HIGH_CARDINALITY_PENDING",
+      "implementation_branch": "feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12",
+      "implementation_pr": 96,
+      "implementation_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/96",
+      "implementation_pr_status": "MERGED",
+      "implementation_pr_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
+      "merge_commit_sha": "08046bf458075b5a8d1247ccadc7317e32608554",
+      "merged_at": "2026-12-12T07:09:40Z",
+      "exact_head_parser_ci_run": 48944904412,
+      "exact_head_project_integrity_run": 48944904315,
+      "exact_head_tshark_oracle_job": 150538295799,
+      "exact_head_tshark_oracle_status": "SUCCESS_MISMATCH_COUNT_ZERO",
+      "exact_head_tcp_benchmark_job": 150538468509,
+      "exact_head_tcp_benchmark_status": "ALL_STEPS_SUCCESS",
+      "main_post_merge_project_integrity_run": 48945425958,
+      "main_post_merge_parser_ci_run": 48945425998,
+      "code_files": [
+        "work/NetParse-Ops-Lab/netparse/communication_correlations.py",
+        "work/NetParse-Ops-Lab/netparse/service.py",
+        "work/NetParse-Ops-Lab/netparse/api.py",
+        "work/NetParse-Ops-Lab/tests/test_communication_correlations.py"
       ]
     },
     "superseded_pull_requests": [
@@ -2730,8 +2787,8 @@
   ],
   "last_session": {
     "date": "2026-12-12",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B2-A",
-    "main_head": "e79e8101770fdc57fadca9582a0598ec2d46d15d",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
+    "main_head": "08046bf458075b5a8d1247ccadc7317e32608554",
     "completed_pr": 89,
     "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
     "completed_pr_status": "MERGED",
@@ -2745,17 +2802,17 @@
     "main_post_merge_parser_ci_status": "SUCCESS",
     "main_post_merge_project_integrity": 48931585834,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "completed_work": "Implemented first B2-A candidate slice and committed code, synthetic tests, handoff and docs index changes to a clean implementation branch. Not merged.",
-    "validation_status": "Exact-head and project-wide gates pending.",
+    "completed_work": "B2-A implementation, PR gates, merge and main documentation state sync.",
+    "validation_status": "D2.4.3-B2-A PR #96 merged at 08046bf on 2026-12-12 07:09:40 UTC. Exact PR-head Parser CI 48944904412 succeeded: Python 3.10–3.13 each 450 passed/2 skipped, TShark 5.0.0 oracle mismatch_count=0, and the entire TCP benchmark (10 MiB mode comparisons, inline/on-demand, 100 MiB analysis, paging/export, same-run A/B, adversarial interval and high-cardinality reverse/shuffled) passed. Exact-head Project Integrity 48944904315 succeeded. Main post-merge Project Integrity 48945425958 succeeded. Main post-merge Parser CI 48945425998 is currently running; its Python matrix and TShark oracle jobs have succeeded, and its TCP benchmark is still running. B2-A merge is accepted on PR gates; main post-merge Parser CI closure remains the final integration check.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Open/review the B2-A pull request and run every exact-head gate. Fix failures on the same branch; do not merge until all required gates pass. Then verify main post-merge Parser CI and Project Integrity and sync merge SHA/results.",
+    "next_action": "B2-A is merged and fully accepted. Next execute B2-B operator-facing Dialog/fork candidate view as a separately gated, default-off UI slice, using existing frame evidence drill-down. After B2-B is stable, proceed to B3 SDP revision/m-line ↔ RTP/RTCP media-leg correlation. Do not start D2.5 transport unification before the D2.4.3 cross-observation objects (Dialog, SDP, media leg) are stable.",
     "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
     "docs_sync_pr": 94,
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/94",
-    "docs_sync_pr_status": "OPEN; Project Integrity run 48932996660 queued at last read",
+    "docs_sync_pr_status": "MERGED_ON_MAIN",
     "docs_sync_head": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "active_branch": "feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12",
-    "branch_head_before_state_sync": "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc",
+    "branch_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
     "implementation_commits": [
       "b4d4c1d11656bf406c8dcc7e618c01d742dc3385",
       "a1f43b02498ad0c62d4c74675921a633a2976ee8",
@@ -2764,12 +2821,38 @@
       "f29061b1fbb73bde2c64f8e2330da11a3c8ce19e",
       "6ccc7be8bd977667a1d8eb2cac760f9e965a2a43",
       "ddd4bbd728d756c5aa16c220481f93e28c3f1fb7",
-      "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc"
-    ]
+      "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc",
+      "efdaa93f2dc29fdf30b01efdc1c9e8a1339122ca",
+      "dca60bbbe8e792db6ed69aec85a174f3bb12fe97",
+      "54dbfc28e4c4003bfcb8c2188c064b19f30f3e02",
+      "12a41b997cb955e4f2d597e948b3ad737cdb9ce6",
+      "3fa2b282bd93a0e8a31c6bd6e26a3a8041d1c4c1",
+      "4ca933608b8e9397d6554b829f5e090801f2548f"
+    ],
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B2-A",
+    "active_pr": 96,
+    "active_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/96",
+    "active_pr_status": "OPEN_NOT_MERGED",
+    "parser_ci_run": 48944904412,
+    "project_integrity_run": 48944904315,
+    "tshark_oracle_job": 150538295799,
+    "tcp_benchmark_job": 150538468509,
+    "docs_sync_merge_commit": "e79e8101770fdc57fadca9582a0598ec2d46d15d",
+    "implementation_branch": "feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12",
+    "implementation_pr": 96,
+    "implementation_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/96",
+    "implementation_pr_status": "MERGED",
+    "implementation_pr_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
+    "merge_commit_sha": "08046bf458075b5a8d1247ccadc7317e32608554",
+    "merged_at": "2026-12-12T07:09:40Z",
+    "exact_head_parser_ci_run": 48944904412,
+    "exact_head_tcp_benchmark_job": 150538468509,
+    "main_post_merge_project_integrity_run": 48945425958,
+    "main_post_merge_parser_ci_run": 48945425998
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "e79e8101770fdc57fadca9582a0598ec2d46d15d",
+    "baseline_main": "08046bf458075b5a8d1247ccadc7317e32608554",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -2783,7 +2866,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B2-A",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B2-B",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2801,7 +2884,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Open/review the B2-A pull request and run every exact-head gate. Fix failures on the same branch; do not merge until all required gates pass. Then verify main post-merge Parser CI and Project Integrity and sync merge SHA/results.",
+    "next_action": "B2-A is merged and fully accepted. Next execute B2-B operator-facing Dialog/fork candidate view as a separately gated, default-off UI slice, using existing frame evidence drill-down. After B2-B is stable, proceed to B3 SDP revision/m-line ↔ RTP/RTCP media-leg correlation. Do not start D2.5 transport unification before the D2.4.3 cross-observation objects (Dialog, SDP, media leg) are stable.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3086,7 +3169,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "B2-A implementation is now present on a clean branch from main (Dialog candidate builder, independent opt-in batch/API flag, synthetic UDP/TCP/fork/root/scope/privacy tests, and handoff docs). It is NOT merged. Exact-head Parser CI, Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality and Project Integrity remain pending.",
+    "current_work_package_status": "D2.4.3-B2-A PR #96 merged at 08046bf on 2026-12-12 07:09:40 UTC. Exact PR-head Parser CI 48944904412 succeeded: Python 3.10–3.13 each 450 passed/2 skipped, TShark 5.0.0 oracle mismatch_count=0, and the entire TCP benchmark (10 MiB mode comparisons, inline/on-demand, 100 MiB analysis, paging/export, same-run A/B, adversarial interval and high-cardinality reverse/shuffled) passed. Exact-head Project Integrity 48944904315 succeeded. Main post-merge Project Integrity 48945425958 succeeded. Main post-merge Parser CI 48945425998 is currently running; its Python matrix and TShark oracle jobs have succeeded, and its TCP benchmark is still running. B2-A merge is accepted on PR gates; main post-merge Parser CI closure remains the final integration check.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3184,7 +3267,7 @@
       "next_work_package": "DISPATCH-IMS-D2.4.3",
       "design_doc": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md"
     },
-    "latest_code_branch": "feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12",
+    "latest_code_branch": "main",
     "d2_4_3_a": {
       "status": "COMPLETED_MERGED",
       "pr83": 83,
@@ -3274,13 +3357,13 @@
     },
     "last_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
     "d2_4_3_b2": {
-      "status": "B2_A_IMPLEMENTED_ON_BRANCH_EXACT_HEAD_VALIDATION_PENDING",
-      "code_status": "IMPLEMENTED_PENDING_EXACT_HEAD_VALIDATION_NOT_MERGED",
+      "status": "B2_A_MERGED_PR_GATES_GREEN_MAIN_POST_MERGE_PARSER_CI_RUNNING",
+      "code_status": "MERGED_AND_PR_ACCEPTANCE_GATES_PASSED_MAIN_POST_MERGE_PARSER_CI_IN_PROGRESS",
       "design_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#19-d243-b2-dialog-fork-candidate-plan",
       "code_audit_reference": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
       "handoff_reference": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
       "findings": [
-        "Local Dialog path: communication_analysis.sip.calls.groups[].dialogs[]. Reuse local state; no second state machine.",
+        "Local Dialog path: communication_analysis.calls.groups[].dialogs[]; SIP evidence path is sibling communication_analysis.sip.messages[]. Reuse local state; no second state machine.",
         "Unique initial INVITE root: de-duplicate retransmissions by the existing SIP five-field transaction identity; reject multiple distinct roots or missing identity fields. The current local builder selects candidate_roots[0], so do not rely on its list-order choice alone.",
         "Evidence join: Dialog timeline primary frame -> sip.messages[].frame -> all sip.messages[].evidence_locations[]; include every contributing SIP-over-TCP segment frame.",
         "Role high gate: initial_invite_from_to_tags + high confidence, after root uniqueness is proven.",
@@ -3288,7 +3371,7 @@
         "Same observation multiple owners, identical file content without distinct sensor/observation identity, missing evidence and Section/interface ambiguity are rejected.",
         "Candidate-only; time stays NOT_COMPARABLE; no delay/jitter/loss/root-cause conclusions."
       ],
-      "next_slice": "Run exact-head Parser CI / Project Integrity and full performance/oracle gates; after acceptance and merge, proceed to B2-B operator view.",
+      "next_slice": "B2-B operator-facing Dialog/fork candidate view; default-off, candidate-first, evidence drill-down. Then B3 SDP revision/m-line to RTP/RTCP media-leg correlation; keep D2.5 behind stable D2.4.3 cross-observation objects.",
       "validation_required": [
         "Python 3.10–3.13",
         "TShark 5.0.0 oracle",
@@ -3304,7 +3387,7 @@
       ],
       "implementation_branch": "feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12",
       "base_main": "e79e8101770fdc57fadca9582a0598ec2d46d15d",
-      "branch_head_before_state_sync": "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc",
+      "branch_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
       "implementation_commits": [
         "b4d4c1d11656bf406c8dcc7e618c01d742dc3385",
         "a1f43b02498ad0c62d4c74675921a633a2976ee8",
@@ -3313,25 +3396,61 @@
         "f29061b1fbb73bde2c64f8e2330da11a3c8ce19e",
         "6ccc7be8bd977667a1d8eb2cac760f9e965a2a43",
         "ddd4bbd728d756c5aa16c220481f93e28c3f1fb7",
-        "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc"
+        "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc",
+        "efdaa93f2dc29fdf30b01efdc1c9e8a1339122ca",
+        "dca60bbbe8e792db6ed69aec85a174f3bb12fe97",
+        "54dbfc28e4c4003bfcb8c2188c064b19f30f3e02",
+        "12a41b997cb955e4f2d597e948b3ad737cdb9ce6",
+        "3fa2b282bd93a0e8a31c6bd6e26a3a8041d1c4c1",
+        "4ca933608b8e9397d6554b829f5e090801f2548f"
       ],
       "implementation_files": [
         "work/NetParse-Ops-Lab/netparse/communication_correlations.py",
         "work/NetParse-Ops-Lab/netparse/service.py",
         "work/NetParse-Ops-Lab/netparse/api.py",
         "work/NetParse-Ops-Lab/tests/test_communication_correlations.py",
-        "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
-        "docs/README.md"
+        "PROJECT_STATE.json",
+        "docs/README.md",
+        "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
+        "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md"
       ],
       "implementation_summary": [
         "Added pure build_sip_dialog_correlations() candidate builder.",
+        "Reads local Dialogs from communication_analysis.calls.groups[].dialogs[] and SIP messages/evidence from sibling communication_analysis.sip.messages[].",
         "Requires exact Call-ID + initiating_tag + responding_tag, high-confidence initial INVITE role and exactly one distinct root after five-field retransmission de-duplication.",
-        "Joins Dialog timeline to sip.messages and requires all contributing frame evidence_locations, including segmented SIP-over-TCP frames.",
+        "Joins Dialog timeline to SIP messages and requires all contributing frame evidence_locations, including segmented SIP-over-TCP frames.",
         "Keeps fork branches separate; rejects B2BUA rewritten identity mismatches, duplicate observation owners, incomplete evidence and PCAPNG scope mismatch.",
         "Adds independent include_sip_dialog_correlations flag default false and sip_dialog_correlations output without enabling or modifying B1 transaction projection.",
-        "Output candidate-only / medium / NOT_COMPARABLE; no delay, jitter, loss or root-cause claim."
+        "Output candidate-only / medium / NOT_COMPARABLE; no delay, jitter, loss or root-cause claim.",
+        "Adds parser-to-batch integration coverage using actual generated SIP/UDP PCAP and verifies inline/on-demand correlation parity.",
+        "PR #96 merged at 08046bf458075b5a8d1247ccadc7317e32608554 on 2026-12-12 07:09:40 UTC.",
+        "All exact PR-head Parser CI and TCP benchmark steps passed; exact-head Project Integrity passed.",
+        "Main post-merge Project Integrity passed; main post-merge Parser CI is running, with Python matrix and TShark oracle passed and TCP benchmark in progress.",
+        "B2 Dialog path is communication_analysis.calls.groups[].dialogs[]; SIP message/evidence path is sibling communication_analysis.sip.messages[]."
       ],
-      "validation_status": "PENDING_EXACT_HEAD_CI"
+      "validation_status": "D2.4.3-B2-A PR #96 merged at 08046bf on 2026-12-12 07:09:40 UTC. Exact PR-head Parser CI 48944904412 succeeded: Python 3.10–3.13 each 450 passed/2 skipped, TShark 5.0.0 oracle mismatch_count=0, and the entire TCP benchmark (10 MiB mode comparisons, inline/on-demand, 100 MiB analysis, paging/export, same-run A/B, adversarial interval and high-cardinality reverse/shuffled) passed. Exact-head Project Integrity 48944904315 succeeded. Main post-merge Project Integrity 48945425958 succeeded. Main post-merge Parser CI 48945425998 is currently running; its Python matrix and TShark oracle jobs have succeeded, and its TCP benchmark is still running. B2-A merge is accepted on PR gates; main post-merge Parser CI closure remains the final integration check.",
+      "validation_runs": {
+        "exact_code_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
+        "exact_head_parser_ci_run": 48944904412,
+        "exact_head_parser_ci": "SUCCESS",
+        "exact_head_project_integrity_run": 48944904315,
+        "exact_head_project_integrity": "SUCCESS",
+        "python_matrix": "Python 3.10/3.11/3.12/3.13 each 450 passed, 2 skipped",
+        "tshark_oracle_job": 150538295799,
+        "tshark_oracle": "Wireshark/TShark 5.0.0; synthetic IMS, D1-B, LinkType/PCAPNG, IPv4/IPv6 fragment corpora; all listed protocol/field/offset mismatch arrays empty; mismatch_count=0",
+        "tcp_benchmark_job": 150538468509,
+        "tcp_benchmark": "ALL_STEPS_SUCCESS: 10MiB full/diagnostics; inline/on-demand; 100MiB analysis; 100MiB paging/export; same-run base-vs-PR A/B; adversarial interval insertion; high-cardinality reverse/shuffled TCP intervals",
+        "main_post_merge_project_integrity_run": 48945425958,
+        "main_post_merge_project_integrity": "SUCCESS",
+        "main_post_merge_parser_ci_run": 48945425998,
+        "main_post_merge_parser_ci": "IN_PROGRESS; Python 3.10–3.13 and TShark oracle jobs succeeded; post-merge TCP benchmark still running"
+      },
+      "implementation_pr": 96,
+      "implementation_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/96",
+      "implementation_pr_status": "MERGED",
+      "implementation_pr_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
+      "merge_commit_sha": "08046bf458075b5a8d1247ccadc7317e32608554",
+      "merged_at": "2026-12-12T07:09:40Z"
     },
     "d2_5_a": {
       "status": "FUTURE_AFTER_D2_4_3_OBJECTS_STABLE",
@@ -3349,6 +3468,8 @@
     "docs_sync_integrity_status": "QUEUED_AT_LAST_READ",
     "b2_code_audit_status": "CODE_AUDIT_COMPLETE_READY_FOR_IMPLEMENTATION",
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
-    "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md"
+    "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
+    "latest_code_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
+    "latest_code_head": "08046bf458075b5a8d1247ccadc7317e32608554"
   }
 }
