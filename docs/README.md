@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源。当前 main `dafa6c075a133955b22bd3d4df411be9760b73f6`；PR #115、#118、#119 均已合并，开放 PR 为 0。Parser CI #830（48985601648）与 Project Integrity #1218（48985601636）均 SUCCESS。
+**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源。当前 main HEAD `a2a276994c72322cf1299859a035a03f5668d65b`（PR #120 文档同步）；产品代码基线仍为 `dafa6c075a133955b22bd3d4df411be9760b73f6`。PR #115/#118/#119 已合并；Parser CI #830（48985601648）和 Project Integrity #1218（48985601636）在产品代码基线上 SUCCESS，PR #120 exact-head Project Integrity `48992756892` 与 main post-merge Project Integrity `48992793263` SUCCESS。
 
 **当前代码工作包：** `DISPATCH-IMS-D2.4.3-B3-2`（READY，代码尚未开始）。B3-1 的 SDP m-line、MID/BUNDLE、完整 media section、direction negotiation 与 section-aware RTP/RTCP 匹配已合并。下一步把既有 packet/media flow 证据投影为 observation/scope、direction、SSRC/PT epoch 明确的 RTP MediaLeg。
 
