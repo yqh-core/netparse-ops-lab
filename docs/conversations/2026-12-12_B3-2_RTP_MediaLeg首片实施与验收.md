@@ -48,7 +48,7 @@ MediaLeg 的主要字段：
 ### 合并后 main
 - PR #122 merge commit / main head：`ff627eee49a2696065078944d73672efb96132af`。
 - Main post-merge Project Integrity / run `48994483216`：SUCCESS。
-- Main Parser CI #840 / run `48994483188`：合并时仍在运行；当时 Python 3.10–3.13、TShark 5.0.0 已成功，TCP benchmark 后半段仍进行。最终状态须以该 run 的结论为准；PR exact-head #839 已完整成功。
+- Main Parser CI #840 / run `48994483188`：SUCCESS；Python 3.10–3.13、TShark 5.0.0 和全部 TCP benchmark 均 SUCCESS。
 
 ## 4. 保留边界
 
