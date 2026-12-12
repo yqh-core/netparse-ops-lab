@@ -206,9 +206,13 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             elif name == "rtcp-mux" and current is not None:
                 current["rtcp_mux"] = True
             elif name == "mid" and current is not None:
-                current["_mid_values"].append(attr_value)
+                current["_mid_values"].append(value.partition(":")[2])
             elif name == "bundle-only" and current is not None:
-                current["bundle_only"] = True
+                if attr_value:
+                    current["bundle_only"] = False
+                    diagnostics.append(f"line {line_number} bundle-only attribute must not have a value")
+                else:
+                    current["bundle_only"] = True
             elif name == "ssrc" and current is not None:
                 ssrc = attr_value.split(None, 1)[0] if attr_value else ""
                 if ssrc.isdigit():
