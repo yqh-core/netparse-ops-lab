@@ -439,9 +439,9 @@
   },
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
-    "current_work_package_status": "D2.4.3-B1.1 implementation is on PR #89 at head 837ebbe463057e7b680de8215da01422e5fcacd1. Implemented bounded request/response evidence previews (16 refs per message type, 64 frame preview), max 2,000 candidate edges and 40,000 total evidence refs with explicit count/truncation metadata. Added synthetic PCAPNG multi-Section/interface provenance, SIP-over-TCP contributing-frame, weak identity, ambiguous same-observation owner and resource-limit tests. Added an unchecked batch opt-in and compact bilingual candidate view; default remains off and time remains NOT_COMPARABLE. Exact-head Parser CI and Project Integrity are pending; no B1.1 gate is claimed passed yet.",
-    "next_action": "Validate PR #89 exact-head Parser CI and Project Integrity. Fix any failures and rerun all required gates: Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality, default JSON/report compatibility, inline/on-demand parity and existing TCP multi-point parity. Do not merge until every required check is green. After B1.1 acceptance, proceed to B2 Dialog/fork candidate relations; keep candidate-only and NOT_COMPARABLE until path and ClockEvidence proof exists.",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
+    "current_work_package_status": "D2.4.3-B1.1 merged and passed exact-head and main post-merge Parser CI/Project Integrity. The next package is B2: candidate-only cross-observation SIP Dialog/fork links using existing local Dialog objects; no B2 implementation is claimed yet.",
+    "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -742,7 +742,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3",
         "title": "Evidence-bound cross-observation SIP transaction/Dialog, SDP revision and RTP/RTCP media correlation",
-        "status": "READY_D2.4.3_B1_SIP_TRANSACTION_CANDIDATE_CORRELATION",
+        "status": "IN_PROGRESS_D2.4.3_B2_DIALOG_FORK_CANDIDATES",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
         "scope": "Separate REGISTER binding, SIP transaction, Dialog/fork, SDP revision/m-line, RTP media-leg and RTCP reporter/report-target objects; build candidate cross-observation edges with both-side frame provenance and valid scope/clock evidence.",
@@ -752,8 +752,8 @@
           "No broad protocol expansion or whole communications.py rewrite",
           "No knowledge rule promotion without field evidence"
         ],
-        "current_session_result": "D2.4.3-A1/A2 completed and merged: PR #83 0c1a0a4d and PR #85 a351cec9. A2 added CSeq method/Via sent-by conflict negative fixtures and corrected orphan final-response state. Exact-head Parser CI 48908519658 and Project Integrity 48908519894 passed. Next B1: add per-message capture/Section/interface/frame provenance and opt-in batch SIP transaction candidate edges without clock normalization; reuse existing TCP correlator unchanged. B1 is planned, not implemented.",
-        "next_action": "D2.4.3-A1/A2 are complete and merged (PR #83 -> 0c1a0a4, PR #85 -> a351cec9). Next start D2.4.3-B1 on a clean feature branch from main: add per-SIP-message evidence locators (capture_id, batch observation_index, frame/frame_indices, section_index, interface_id, transport and observed direction/endpoints) behind an opt-in additive batch output; build a pure SIP transaction candidate correlator using the exact five-field identity Call-ID + top Via branch + top Via sent-by + CSeq number + CSeq method; only strong local identities are eligible; at least two distinct capture observations; duplicate content/same sensor scopes remain non-independent; ambiguous/duplicate keys produce no edge; no time order/delay/jitter/loss; no mutation of local transactions/dialogs and preserve default JSON byte/report contract. Reuse existing CaptureObservation and TCP multi-point correlator without changing TCP logic. Tests: positive candidate with two captures and frame-scope refs; conflict/missing-key/duplicate/ambiguity/duplicate-upload negative cases; unknown clocks remain candidate with NOT_COMPARABLE; inline/on-demand identical; resource/report-byte/API legacy gates."
+        "current_session_result": "D2.4.3-A, B1 and B1.1 are merged and main CI is green. B2 reuses the existing local Dialog/fork model and adds candidate-only cross-observation evidence links.",
+        "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge."
       },
       {
         "id": "DISPATCH-IMS-D2.4.3-B1",
@@ -774,7 +774,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B1.1",
         "title": "SIP transaction candidate correlation scope validation, resource hardening and compact operator display",
-        "status": "IN_PROGRESS_AWAITING_EXACT_HEAD_CI",
+        "status": "COMPLETED_MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_CI_GREEN",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#17-d243-b11-next-slice",
         "scope": "Add PCAPNG multi-Section/interface and SIP-over-TCP evidence provenance fixtures; verify weak/missing identity and same-observation duplicate ambiguity; enforce high-cardinality/edge-output resource caps; add compact operator display for candidate edges and NOT_COMPARABLE caveat.",
@@ -784,8 +784,25 @@
           "No Dialog/fork or SDP/RTP/RTCP cross-observation edges yet",
           "No TCP correlator rewrite"
         ],
-        "current_session_result": "PR #89 opened with B1.1 code, synthetic scope/provenance/resource regressions and opt-in candidate view; CI pending.",
-        "next_action": "Validate PR #89 exact-head Parser CI and Project Integrity. Fix any failures and rerun all required gates: Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality, default JSON/report compatibility, inline/on-demand parity and existing TCP multi-point parity. Do not merge until every required check is green. After B1.1 acceptance, proceed to B2 Dialog/fork candidate relations; keep candidate-only and NOT_COMPARABLE until path and ClockEvidence proof exists."
+        "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
+        "next_action": "Closed. Next: DISPATCH-IMS-D2.4.3-B2 Dialog/fork candidates; see docs/52 §19."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.4.3-B2",
+        "title": "Evidence-bound cross-observation SIP Dialog and fork candidate relations",
+        "status": "READY_FOR_IMPLEMENTATION",
+        "priority": "P0",
+        "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#19-d243-b2-dialog-fork-candidate-plan",
+        "scope": "Reuse the existing per-capture SIP Dialog model. Build candidate-only links from exact Call-ID + initiating tag + responding tag, preserve fork branches, both-side capture/Section/interface/frame evidence and local Dialog state. Reject incomplete/ambiguous identities and keep B2BUA-rewritten legs separate absent explicit mapping.",
+        "non_goals": [
+          "No rewrite of the local SIP Dialog lifecycle",
+          "No merging forks with different responding To-tags",
+          "No heuristic B2BUA leg mapping from Call-ID, tuple, SSRC or timestamps",
+          "No confirmed cross-observation relation or temporal/delay/jitter/loss claims without path and ClockEvidence proof",
+          "No SDP/RTP/RTCP cross-observation association in B2"
+        ],
+        "current_session_result": "B1.1 is closed by PR #89. Existing calls.groups[].dialogs[] exposes initiating_tag, responding_tag, tag-role source/confidence, state and timeline frames. B2 will add only a cross-observation candidate projection; no B2 code is merged yet.",
+        "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge."
       }
     ],
     "milestone_status": {
@@ -1914,18 +1931,26 @@
     },
     "last_session": {
       "date": "2026-12-12",
-      "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
-      "main_head": "59314e505835cd4fedbef7331241cf8550b55a67",
-      "pr": 89,
-      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
-      "pr_status": "OPEN_AWAITING_EXACT_HEAD_CI",
-      "branch": "feat/dispatch-d2.4.3-b1.1-scope-guard-ui-2026-12-12",
-      "branch_head": "837ebbe463057e7b680de8215da01422e5fcacd1",
-      "completed_work": "Added bounded request/response evidence refs and frame previews with explicit truncation/count metadata; caps of 2,000 candidate edges and 40,000 aggregate evidence refs; synthetic PCAPNG Section/interface, SIP-over-TCP contributing-frame, weak identity, same-observation ambiguity and output budget tests; default-off bilingual candidate operator panel.",
-      "validation_status": "PR #89 exact-head Parser CI and Project Integrity not yet verified. Do not claim B1.1 accepted until all required gates pass.",
+      "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
+      "main_head": "7456c7f7cc57e6292f94d969dd87572eb2709afc",
+      "completed_pr": 89,
+      "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
+      "completed_pr_status": "MERGED",
+      "completed_pr_head": "c3abd0b1772b335855db2764e492505ca097f86d",
+      "completed_pr_merge": "7456c7f7cc57e6292f94d969dd87572eb2709afc",
+      "exact_head_parser_ci": 48930827883,
+      "exact_head_parser_ci_status": "SUCCESS",
+      "exact_head_project_integrity": 48930827904,
+      "exact_head_project_integrity_status": "SUCCESS",
+      "main_post_merge_parser_ci": 48931585818,
+      "main_post_merge_parser_ci_status": "SUCCESS",
+      "main_post_merge_project_integrity": 48931585834,
+      "main_post_merge_project_integrity_status": "SUCCESS",
+      "completed_work": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
+      "validation_status": "PR exact-head and main post-merge parser/integrity gates all SUCCESS; no outstanding B1.1 acceptance gate.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "Validate PR #89 exact-head Parser CI and Project Integrity. Fix any failures and rerun all required gates: Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality, default JSON/report compatibility, inline/on-demand parity and existing TCP multi-point parity. Do not merge until every required check is green. After B1.1 acceptance, proceed to B2 Dialog/fork candidate relations; keep candidate-only and NOT_COMPARABLE until path and ClockEvidence proof exists.",
-      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1.1_implementation_handoff.md"
+      "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge.",
+      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md"
     },
     "superseded_pull_requests": [
       {
@@ -2635,22 +2660,30 @@
   ],
   "last_session": {
     "date": "2026-12-12",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
-    "main_head": "59314e505835cd4fedbef7331241cf8550b55a67",
-    "pr": 89,
-    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
-    "pr_status": "OPEN_AWAITING_EXACT_HEAD_CI",
-    "branch": "feat/dispatch-d2.4.3-b1.1-scope-guard-ui-2026-12-12",
-    "branch_head": "837ebbe463057e7b680de8215da01422e5fcacd1",
-    "completed_work": "Added bounded request/response evidence refs and frame previews with explicit truncation/count metadata; caps of 2,000 candidate edges and 40,000 aggregate evidence refs; synthetic PCAPNG Section/interface, SIP-over-TCP contributing-frame, weak identity, same-observation ambiguity and output budget tests; default-off bilingual candidate operator panel.",
-    "validation_status": "PR #89 exact-head Parser CI and Project Integrity not yet verified. Do not claim B1.1 accepted until all required gates pass.",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
+    "main_head": "7456c7f7cc57e6292f94d969dd87572eb2709afc",
+    "completed_pr": 89,
+    "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
+    "completed_pr_status": "MERGED",
+    "completed_pr_head": "c3abd0b1772b335855db2764e492505ca097f86d",
+    "completed_pr_merge": "7456c7f7cc57e6292f94d969dd87572eb2709afc",
+    "exact_head_parser_ci": 48930827883,
+    "exact_head_parser_ci_status": "SUCCESS",
+    "exact_head_project_integrity": 48930827904,
+    "exact_head_project_integrity_status": "SUCCESS",
+    "main_post_merge_parser_ci": 48931585818,
+    "main_post_merge_parser_ci_status": "SUCCESS",
+    "main_post_merge_project_integrity": 48931585834,
+    "main_post_merge_project_integrity_status": "SUCCESS",
+    "completed_work": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
+    "validation_status": "PR exact-head and main post-merge parser/integrity gates all SUCCESS; no outstanding B1.1 acceptance gate.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Validate PR #89 exact-head Parser CI and Project Integrity. Fix any failures and rerun all required gates: Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality, default JSON/report compatibility, inline/on-demand parity and existing TCP multi-point parity. Do not merge until every required check is green. After B1.1 acceptance, proceed to B2 Dialog/fork candidate relations; keep candidate-only and NOT_COMPARABLE until path and ClockEvidence proof exists.",
-    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1.1_implementation_handoff.md"
+    "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge.",
+    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "59314e505835cd4fedbef7331241cf8550b55a67",
+    "baseline_main": "7456c7f7cc57e6292f94d969dd87572eb2709afc",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -2664,7 +2697,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B1.1 SIP scope validation, resource guards and operator view",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B2 Dialog/fork candidate evidence relations",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2682,7 +2715,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Validate PR #89 exact-head Parser CI and Project Integrity. Fix any failures and rerun all required gates: Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality, default JSON/report compatibility, inline/on-demand parity and existing TCP multi-point parity. Do not merge until every required check is green. After B1.1 acceptance, proceed to B2 Dialog/fork candidate relations; keep candidate-only and NOT_COMPARABLE until path and ClockEvidence proof exists.",
+    "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2967,7 +3000,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "D2.4.3-B1.1 implementation is on PR #89 at head 837ebbe463057e7b680de8215da01422e5fcacd1. Implemented bounded request/response evidence previews (16 refs per message type, 64 frame preview), max 2,000 candidate edges and 40,000 total evidence refs with explicit count/truncation metadata. Added synthetic PCAPNG multi-Section/interface provenance, SIP-over-TCP contributing-frame, weak identity, ambiguous same-observation owner and resource-limit tests. Added an unchecked batch opt-in and compact bilingual candidate view; default remains off and time remains NOT_COMPARABLE. Exact-head Parser CI and Project Integrity are pending; no B1.1 gate is claimed passed yet.",
+    "current_work_package_status": "D2.4.3-B1.1 merged and passed exact-head and main post-merge Parser CI/Project Integrity. The next package is B2: candidate-only cross-observation SIP Dialog/fork links using existing local Dialog objects; no B2 implementation is claimed yet.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3060,7 +3093,7 @@
       "next_work_package": "DISPATCH-IMS-D2.4.3",
       "design_doc": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md"
     },
-    "latest_code_branch": "feat/dispatch-d2.4.3-b1.1-scope-guard-ui-2026-12-12",
+    "latest_code_branch": "main",
     "d2_4_3_a": {
       "status": "COMPLETED_MERGED",
       "pr83": 83,
@@ -3084,7 +3117,7 @@
         "Orphan final response with no observed request remains response_without_request_observed."
       ]
     },
-    "latest_code_commit": "837ebbe463057e7b680de8215da01422e5fcacd1",
+    "latest_code_commit": "7456c7f7cc57e6292f94d969dd87572eb2709afc",
     "d2_4_3_b1": {
       "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
       "branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
@@ -3120,15 +3153,41 @@
       ]
     },
     "d2_4_3_b1_1": {
-      "status": "IN_PROGRESS_AWAITING_EXACT_HEAD_CI",
-      "scope": "PCAPNG multi-section/interface + SIP/TCP frame provenance; weak/missing identity and same-observation ambiguity negatives; resource-cap/high-cardinality tests; compact candidate-only operator display.",
-      "acceptance": "Default JSON/report compatibility; inline/on-demand parity; existing TCP correlation unchanged; Python/TShark/performance/integrity all green.",
+      "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_CI_GREEN",
       "pr": 89,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
       "branch": "feat/dispatch-d2.4.3-b1.1-scope-guard-ui-2026-12-12",
-      "head": "837ebbe463057e7b680de8215da01422e5fcacd1",
-      "validation_status": "PENDING_EXACT_HEAD_CI",
-      "current_session_result": "D2.4.3-B1.1 implementation is on PR #89 at head 837ebbe463057e7b680de8215da01422e5fcacd1. Implemented bounded request/response evidence previews (16 refs per message type, 64 frame preview), max 2,000 candidate edges and 40,000 total evidence refs with explicit count/truncation metadata. Added synthetic PCAPNG multi-Section/interface provenance, SIP-over-TCP contributing-frame, weak identity, ambiguous same-observation owner and resource-limit tests. Added an unchecked batch opt-in and compact bilingual candidate view; default remains off and time remains NOT_COMPARABLE. Exact-head Parser CI and Project Integrity are pending; no B1.1 gate is claimed passed yet.",
-      "next_action": "Validate PR #89 exact-head Parser CI and Project Integrity. Fix any failures and rerun all required gates: Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality, default JSON/report compatibility, inline/on-demand parity and existing TCP multi-point parity. Do not merge until every required check is green. After B1.1 acceptance, proceed to B2 Dialog/fork candidate relations; keep candidate-only and NOT_COMPARABLE until path and ClockEvidence proof exists."
+      "exact_head": "c3abd0b1772b335855db2764e492505ca097f86d",
+      "merge_commit": "7456c7f7cc57e6292f94d969dd87572eb2709afc",
+      "parser_ci_exact_head_run": 48930827883,
+      "parser_ci_exact_head_status": "SUCCESS",
+      "project_integrity_exact_head_run": 48930827904,
+      "project_integrity_exact_head_status": "SUCCESS",
+      "main_post_merge_parser_ci_run": 48931585818,
+      "main_post_merge_parser_ci_status": "SUCCESS",
+      "main_post_merge_project_integrity_run": 48931585834,
+      "main_post_merge_project_integrity_status": "SUCCESS",
+      "python_matrix": "Python 3.10/3.11/3.12/3.13 each 435 passed, 2 skipped",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "tcp_validation": {
+        "10_mib_full_vs_diagnostics": "PASS",
+        "10_mib_inline_vs_on_demand": "PASS",
+        "100_mib_full_on_demand": "PASS",
+        "100_mib_server_paging_full_export": "PASS",
+        "same_run_base_vs_pr_ab": "PASS",
+        "adversarial_interval_insertion": "PASS",
+        "high_cardinality_reverse_shuffled_16k_32k_64k": "PASS"
+      },
+      "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
+      "next_work_package": "DISPATCH-IMS-D2.4.3-B2"
+    },
+    "last_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md",
+    "d2_4_3_b2": {
+      "status": "READY_FOR_IMPLEMENTATION",
+      "title": "SIP Dialog/fork candidate links across observations",
+      "design_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#19-d243-b2-dialog-fork-candidate-plan",
+      "code_status": "NOT_STARTED",
+      "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge."
     }
   }
 }

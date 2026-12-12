@@ -1,19 +1,18 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main 当前基线 `59314e505835cd4fedbef7331241cf8550b55a67`；PR #87 的 D2.4.3-B1 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 均成功。当前 D2.4.3-B1.1 在 PR [#89](https://github.com/yqh-core/netparse-ops-lab/pull/89) 验收，feature head `837ebbe463057e7b680de8215da01422e5fcacd1`；新代码涉及 PCAPNG Section/interface provenance、SIP-over-TCP contributing frames、弱身份/观察点歧义拒绝、候选输出资源上限和双语 operator candidate view。PR exact-head CI 尚未核验，不应宣称 B1.1 已完成。
+**最新项目状态（2026-12-12）：** main `7456c7f7cc57e6292f94d969dd87572eb2709afc`；D2.4.3-B1.1 已通过 PR #89 合并。Exact-head `c3abd0b1772b335855db2764e492505ca097f86d` 的 Parser CI `48930827883` 与 Project Integrity `48930827904` SUCCESS；Python 四版本、TShark 5.0.0、TCP 10/100 MiB、paging/export、同轮 A/B、adversarial 与 high-cardinality 全绿。Main post-merge Parser CI `48931585818` 与 Project Integrity `48931585834` 也均 SUCCESS。
 
-B1.1 输出边界：每侧每种消息最多 16 个 evidence refs、64 个 frame preview；候选边最大 2,000、总 evidence refs 最大 40,000，带数量与截断标记。UI 开关默认未勾选；候选不是确认关系，时间保持 NOT_COMPARABLE，不推导时延/抖动/丢包。D1-A field PCAP parity BLOCKED；生产 decoder NOT_SELECTED；KB 20 条（12 active/8 planned），field-confirmed 与 production-verified 仍为 0。
+**当前工作包：D2.4.3-B2 Dialog/fork candidate relations。** 复用现有 calls/groups/dialogs；Call-ID + initiating/responding tag 完整且角色可信才考虑关联。不同 To-tag 的 fork 分开，B2BUA 改写 legs 不自动合并。候选保留双方证据，默认 candidate-only / NOT_COMPARABLE。
 
 ## 当前工作入口
 
-- [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
-- [D2.4.3-B1.1 当前实现与验收交接](conversations/2026-12-12_D2.4.3-B1.1_implementation_handoff.md)
-- [D2.4.3-B1 合并与 B1.1 接续纪要](conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md)
+- [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
+- [D2.4.3-B1.1 closeout 与 B2 handoff](conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md)
+- [D2.4.3-B1 merge 与 B1.1 handoff](conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md)
 - [D2.4.3-B1 首个实现与验收交接](conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md)
 - [D2.4.3-A2 合并与 B1 接续纪要](conversations/2026-12-12_D2.4.3-A2_merge_and_D2.4.3-B_start.md)
 - [D2.4.2 合并与 D2.4.3 接续纪要](conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md)
 - [D2.4 Multi-observation / Clock Evidence 设计与实施计划](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)
-- [D2.4.1 合并与 D2.4.2 接续纪要](conversations/2026-12-12_D2.4.1_CaptureContext兼容性接入合并与D2.4.2接续纪要.md)
 - [最新市场研究](research/dispatch_market_signal_refresh_2026-12-12.md)
 
 ## 新接手者建议阅读顺序

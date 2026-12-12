@@ -15,15 +15,12 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；D2.4.3-B1 已合并，当前推进 B1.1。** 最新 main：`59314e505835cd4fedbef7331241cf8550b55a67`（PR #88 状态/交接同步合并）。PR #87 的 exact-head Parser CI `48911735897`、Project Integrity `48911735891` 均通过；合并后 main Parser CI `48912592983`、Project Integrity `48912593036` 也均通过。
+**产品基线：v0.3.1 本地 Preview；D2.4.3-B1.1 已合并。** 最新 main：`7456c7f7cc57e6292f94d969dd87572eb2709afc`（PR #89 squash merge）。PR #89 exact-head `c3abd0b1772b335855db2764e492505ca097f86d` 的 Parser CI `48930827883`、Project Integrity `48930827904` 均成功。Python 3.10–3.13 每版 435 passed、2 skipped；TShark 5.0.0、10/100 MiB、分页/导出、同轮 A/B、adversarial、高基数 reverse/shuffled 全部门禁成功。Main post-merge Parser CI `48931585818`、Project Integrity `48931585834` 也均 SUCCESS。
 
-- **D2.4.3-A：** PR #83/#85 已合并。SIP strong transaction identity 要求 Call-ID、top Via branch、top Via sent-by、CSeq number 和 CSeq method；冲突不会误关联；无请求帧的孤立最终响应保持 `response_without_request_observed`。
-- **D2.4.3-B1：** PR #87 已合并。批量 API 默认关闭的 `include_sip_correlations` 可生成严格五字段身份的 SIP transaction candidate edges，双侧保留 capture/Section/interface/frame 证据；不修改 TCP correlator，不计算跨点时延，time status 为 `NOT_COMPARABLE`。
-- **当前 B1.1：** PR [#89](https://github.com/yqh-core/netparse-ops-lab/pull/89) 正在验收。已增加 PCAPNG multi-Section/interface、SIP-over-TCP contributing frames、弱身份/同一观察点重复身份歧义与资源上限测试；候选输出预览及总量有界，并在 UI 增加默认未勾选的双语候选关联入口和紧凑证据视图。当前 head `837ebbe463057e7b680de8215da01422e5fcacd1`；exact-head CI 尚待核验，不能宣称已通过。
-- **证据与资源边界：** 每侧 request/response 每类最多展示 16 个 evidence refs 和 64 个 frame preview；总候选 edge 上限 2,000，总 evidence refs 上限 40,000；报告带数量和截断标记。候选始终不等于确认，时钟不可比，不输出时延、抖动或丢包结论。
-- **下一步：** 先完成 PR #89 全部门禁；随后推进 D2.4.3-B2 Dialog/fork candidate relations，再做 SDP revision/m-line 与 RTP/RTCP media-leg 跨观察点关联。
-- **研究与部署门槛：** [2026-12-12 市场/工具研究](docs/research/dispatch_market_signal_refresh_2026-12-12.md)。HOMER 11.0.391 仍需隔离环境安全升级验证；TShark oracle 暂 pin 5.0.0。
-- **仍未关闭：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），active 仍 synthetic-only、field-confirmed 0、production-verified 0；内部呼叫案例根因仍未现场确认。
+- **D2.4.3-A：** SIP transaction strong identity 要求 Call-ID、top Via branch、top Via sent-by、CSeq number 和 method；冲突不会误关联；无请求帧的孤立最终响应保持 `response_without_request_observed`。
+- **D2.4.3-B1/B1.1：** 默认关闭的批量 SIP 事务候选关联保留双侧 capture/Section/interface/frame 证据。B1.1 增加有界请求/响应证据预览、数量/截断标记、PCAPNG 与 SIP-over-TCP 原始帧回归、弱身份/歧义防护和默认未勾选的双语候选 UI。时间仍为 `NOT_COMPARABLE`。
+- **当前下一工作包：D2.4.3-B2 Dialog/fork 候选关联。** 复用已有 `calls.groups[].dialogs[]` 单抓包模型，以 Call-ID + initiating tag + responding tag 建立候选身份；不同 To-tag 的 fork 必须分开，B2BUA 改写的 legs 不做启发式合并。双方保留 capture/Section/interface/frame 证据，默认 candidate-only。
+- **仍未关闭：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed 0、production-verified 0；内部呼叫案例根因仍未现场确认。
 
 ## 有线调度端到端架构与执行入口
 
