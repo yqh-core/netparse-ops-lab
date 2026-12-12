@@ -439,9 +439,9 @@
   },
   "execution": {
     "current_milestone": "D2.4.3-B1.1 merged at 7456c7f; main post-merge Parser CI pending; next package D2.5-A base transport Findings.",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1 post-merge verification",
-    "current_work_package_status": "PR #89 merged at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact-head Parser CI 48930827883 and Project Integrity 48930827904 succeeded. Main post-merge Project Integrity 48931585834 succeeded. Main Parser CI 48931585818 has Python 3.10–3.13 and TShark 5.0.0 oracle green; TCP 10 MiB benchmark is running at last read. Complete this main post-merge check before marking B1.1 fully closed. D2.5-A transport Findings is the next code package.",
-    "next_action": "Re-read main Parser CI run 48931585818 until it completes. If all jobs succeed, close B1.1 as merged and fully validated. Then create a clean code branch from current main for D2.5-A; freeze the Finding contract and UDP/TCP/SCTP positive/negative/unknown fixtures before implementation.",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
+    "current_work_package_status": "PR #89 has merged to main at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact-head Parser CI 48930827883 and Project Integrity 48930827904 passed. Main post-merge Project Integrity 48931585834 passed. Main Parser CI 48931585818 has Python 3.10–3.13 and TShark 5.0.0 oracle green; its 100 MiB full analysis and server-side paging/export benchmark is in progress. Do not close post-merge acceptance until this run completes.",
+    "next_action": "Complete main post-merge Parser CI run 48931585818. When green, close B1.1 and advance to D2.5-A. The next code work package is already registered in active_work_packages as DISPATCH-IMS-D2.5-A.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -2717,7 +2717,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B1.1 post-merge verification",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -3020,7 +3020,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "PR #89 merged at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact-head Parser CI 48930827883 and Project Integrity 48930827904 succeeded. Main post-merge Project Integrity 48931585834 succeeded. Main Parser CI 48931585818 has Python 3.10–3.13 and TShark 5.0.0 oracle green; TCP 10 MiB benchmark is running at last read. Complete this main post-merge check before marking B1.1 fully closed. D2.5-A transport Findings is the next code package.",
+    "current_work_package_status": "PR #89 has merged to main at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact-head Parser CI 48930827883 and Project Integrity 48930827904 passed. Main post-merge Project Integrity 48931585834 passed. Main Parser CI 48931585818 has Python 3.10–3.13 and TShark 5.0.0 oracle green; its 100 MiB full analysis and server-side paging/export benchmark is in progress. Do not close post-merge acceptance until this run completes.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
