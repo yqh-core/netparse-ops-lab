@@ -171,7 +171,7 @@ def _scope_report_identity(scope, capture_id):
 
 
 def _opaque_media_reference(prefix: str, *parts: Any) -> str:
-    """Create a deterministic, non-reversible reference for one local media object."""
+    """Create a deterministic opaque reference without serializing source identifiers."""
     digest = hashlib.sha256(repr(tuple(parts)).encode("utf-8")).hexdigest()[:24]
     return f"{prefix}-{digest}"
 
