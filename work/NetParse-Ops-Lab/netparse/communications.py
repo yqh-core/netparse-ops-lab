@@ -4111,19 +4111,36 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "caveats": ["This reports capture visibility only; it does not prove that the media network dropped packets."],
         })
     for media_key, directions in media_direction_counts.items():
+        matching_contracts = [
+            contract for contract in effective_media_contracts
+            if media_section_identity(contract) == media_key and contract.get("active")
+        ]
+        # One visible direction is only anomalous when the negotiated SDP
+        # contract permits both directions. sendonly/recvonly negotiations
+        # intentionally permit one direction and must not raise this finding.
+        if len(matching_contracts) != 1:
+            continue
+        allowed_directions = set(
+            matching_contracts[0].get("rtp_allowed_directions") or []
+        )
+        if len(allowed_directions) < 2:
+            continue
         if len(directions) == 1 and sum(directions.values()) >= 3:
             communication_diagnostics.append({
                 "severity": "warning", "code": "IMS_MEDIA_ONE_DIRECTION_VISIBLE",
                 "confidence": "low",
-                "title": "Only one RTP direction is visible for a media section",
-                "detail": "RTP matched SDP, but the observed packets for this media section travel in only one direction at this capture point.",
-                "recommendation": "Capture both directions at a symmetric TAP/SPAN point and compare endpoint routing/ACL/NAT for the reverse media path.",
+                "title": "Only one RTP direction is visible although SDP permits both",
+                "detail": "The effective SDP offer/answer permits RTP in both directions, but only one source-to-destination direction is visible in this observation scope.",
+                "recommendation": "Verify whether the capture point sees both ingress and egress directions; then compare reverse-path routing, ACL/NAT and relay behavior at an authorized adjacent observation point.",
                 "standard": "RFC 3550; RFC 3264",
                 "evidence": [item["frame"] for item in rtp_candidates
                     if (item.get("application") or {}).get("media_match", {}).get("call_id") == media_key[0]
                     and (item.get("application") or {}).get("media_match", {}).get("negotiation_id") == media_key[1]
                     and (item.get("application") or {}).get("media_match", {}).get("media_index") == media_key[2]][:64],
-                "caveats": ["This is a capture-direction observation, not proof of one-way audio at the endpoints."],
+                "caveats": [
+                    "This is a capture-direction observation, not proof of one-way audio at the endpoints.",
+                    "A negotiated sendonly/recvonly contract intentionally permits one RTP direction and does not trigger this finding.",
+                ],
             })
 
     sip_responses = [m for m in sip_messages if m.get("message_type") == "response"]
