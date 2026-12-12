@@ -439,7 +439,7 @@
   },
   "execution": {
     "current_milestone": "D2.4.3-B3-1: RFC 3264 answer m-line validation merged; BUNDLE section-aware RTP/RTCP matching and RTCP section-scoped report target fixed in PR #110; final exact-head TCP A/B and adversarial gates pending.",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1-MID-BUNDLE-BOUNDARIES",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
     "current_work_package_status": "PR #110 merged at a6d89166b7cb212c48c6c6a7262402e284f91c76 from exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0. Exact-head Python 3.10–3.13, TShark 5.0.0, Project Integrity, TCP 10/100 MiB, paging/export, same-run A/B, adversarial interval and high-cardinality all SUCCESS. Main post-merge Parser CI 48979341724 SUCCESS and Project Integrity 48979341726 SUCCESS. Architecture docs PR #114 merged at 8bdb5db126f3cd1319eca8441c23b8c2d608a55a; its main post-merge Project Integrity 48979807519 SUCCESS. B3-1 section-aware first implementation slice is verified; next is test-first MID/BUNDLE edge validation.",
     "next_action": "当前 B3-1 首个 section-aware RTP/RTCP 修复已合并并通过 exact-head 与 main post-merge CI。下一工作包是 test-first 补齐 duplicate/empty/missing/overlong/truncated MID、BUNDLE group dangling/duplicate/unknown MID token 与 tag/member validity、port=0/inactive/non-RTP/missing connection section preservation、截断与 evidence-cap 边界；每类用例覆盖 valid/invalid/unknown 并保留原始帧证据。随后依序 B3-2 RTP MediaLeg（按 section/方向/epoch/provenance）、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate（无可信 ClockEvidence 不计算 delay/jitter/loss）、B4 REGISTER 到释放的完整生命周期视图；业务对象稳定后进入 D2.5-A UDP/TCP/SCTP Findings 和 D2.5-B 跨协议知识库。",
     "active_work_packages": [
@@ -864,11 +864,11 @@
         "id": "DISPATCH-IMS-D2.4.3-B3-1",
         "title": "Test-first SDP revision identity and complete MediaSection mapping",
         "priority": "P0",
-        "status": "IN_PROGRESS_PR110_TCP_BENCHMARK",
+        "status": "FIRST_SECTION_AWARE_IMPLEMENTATION_MERGED_MAIN_CI_GREEN_NEXT_MID_BUNDLE_EDGE_TESTS",
         "acceptance_reference": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md §1.1, §3, §7–§9",
         "scope": "Deterministic fixtures and minimal SDP revision/MediaSection stable projection. RFC 3264 requires answer m-line count/order to match offer; do not re-order by MID. Test extra/missing/reordered answer lines, duplicate/missing/truncated MID, group:BUNDLE membership and shared tuple, section-level RTP/RTCP ambiguity, rejected/inactive/non-RTP sections, and bounded evidence refs.",
-        "current_session_result": "PR #110 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0. Python 3.10–3.13, TShark 5.0.0 oracle, Project State and Project Integrity SUCCESS. Regression fixtures cover BUNDLE shared endpoint/PT ambiguity without MID element and RTCP target scoped to one media section despite same SSRC in another m-line. 10 MiB full/diagnostics and on-demand detail benchmarks pass; 100 MiB full TCP analysis in progress.",
-        "next_action": "PR #110 当前 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0。该 head 的 Python 3.10/3.11/3.12/3.13 全量测试、TShark 5.0.0 oracle、Project State、Project Integrity 均 SUCCESS。新增 RTCP report-target section-scope 正例已通过：同一 negotiation 两条 m-line 使用相同 SSRC、不同 endpoint；RR 只应统计指定 m-line 的 RTP flow。TCP 资源/性能门禁：10 MiB full-vs-diagnostics SUCCESS，inline-vs-on-demand details SUCCESS；100 MiB full analysis 当前 IN_PROGRESS；100 MiB paging/export、same-run base-vs-PR A/B、adversarial intervals、high-cardinality reverse/shuffled 尚未开始。继续观察 run 48978631410；全部 exact-head 步骤成功后 mark PR #110 ready、以 expected head 合并，再检查 main post-merge Parser CI 和 Project Integrity。B3-1 后续补 duplicate/missing/truncated MID、BUNDLE group membership、port=0/inactive/non-RTP section 和 evidence-cap fixtures，然后进入 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 呼叫生命周期视图。D2.5-A UDP/TCP/SCTP transport Findings 在这些业务对象稳定后再启动。"
+        "current_session_result": "2026-12-12: PR #110 section-aware RTP/RTCP fix merged at a6d89166b7cb212c48c6c6a7262402e284f91c76 from exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0. Exact-head Python 3.10–3.13, TShark 5.0.0, Project Integrity, TCP 10/100 MiB, paging/export, same-run A/B, adversarial and high-cardinality all SUCCESS. Main post-merge Parser CI 48979341724 and Project Integrity 48979341726 SUCCESS. The next slice is test-first validation of duplicate/empty/missing/overlong/truncated MID, BUNDLE group membership, rejected/inactive/non-RTP sections and evidence caps.",
+        "next_action": "Create positive/negative/unknown deterministic fixtures first. Preserve invalid full SDP sections and evidence frame provenance. Then implement the minimum parser diagnostics for MID uniqueness and BUNDLE group member validity; do not decode RTP MID extensions in this slice."
       }
     ],
     "milestone_status": {
@@ -2872,7 +2872,7 @@
   ],
   "last_session": {
     "date": "2026-12-12",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1-MID-BUNDLE-BOUNDARIES",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
     "main_head_at_resume": "4537356ac796f74ba10384afb3edbf70ad5bfea5",
     "main_head_after_pr105_merge": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
     "completed_pr105": 105,
