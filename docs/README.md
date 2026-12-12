@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main `f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`。D2.4.3-B2-A（PR #96）与 B2-B（PR #99）均已合并。PR #99 exact-head Parser CI `48946257436` / Project State `48946257440` SUCCESS，Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全部通过。Main post-merge Project Integrity `48946857668` SUCCESS；Parser CI `48946857666` 最新检查时仍在最后的 TCP 10 MiB benchmark。
+**最新项目状态（2026-12-12）：** main `f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`。D2.4.3-B2-A（PR #96）与 B2-B（PR #99）均已合并。PR #99 exact-head Parser CI `48946257436` / Project State `48946257440` SUCCESS，Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全部通过。Main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 均 SUCCESS。
 **当前接续：** 先确认 main post-merge Parser CI 最终结果；之后补非空 synthetic Dialog-edge UI rendering 正例，进入 B3 SDP revision/m-line/MID ↔ RTP/RTCP MediaLeg evidence，再 B4 lifecycle view，最后 D2.5-A transport Findings 与 D2.5-B diagnostics/KB。
 **证据路径：** Dialog 是 `communication_analysis.calls.groups[].dialogs[]`，SIP messages 是 sibling path `communication_analysis.sip.messages[]`；TCP SIP 消息要保留全部 `evidence_locations[]`。
 **全局架构复核：** [55 · 2026-12-12 有线调度架构复核与市场对标](55_有线调度通信运维架构复核与市场对标_2026-12-12.md)。
