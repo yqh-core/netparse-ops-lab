@@ -13,17 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-12）
+## 当前阶段（2026-12-12，最新状态以 GitHub PR/Actions 和 PROJECT_STATE.json 为准）
 
-**产品基线：v0.3.1 本地 Preview；当前 main HEAD：`a2a276994c72322cf1299859a035a03f5668d65b`（PR #120 文档同步）；最近产品代码基线：`dafa6c075a133955b22bd3d4df411be9760b73f6`。主干 Parser CI #830 和 Project Integrity #1218 在产品代码基线上通过；PR #120 及 main post-merge Project Integrity 亦通过。Parser CI #830（48985601648）和 Project Integrity #1218（48985601636）均 SUCCESS。
+**产品基线：v0.3.1 本地 Preview；main HEAD：`b3c37ea965ae756232c34daef81bf1dfda045179`；最近产品代码基线：`dafa6c075a133955b22bd3d4df411be9760b73f6`。**
 
-- **B3-1 已完成并合并：** PR #108（offer/answer m-line count/order）、#110（section-aware RTP/RTCP unique matching）、#115（MID/BUNDLE 结构校验）、#118（完整 SDP media sections 与解析资源边界）、#119（RFC 3264 方向协商和 RTP/RTCP eligibility）。PR #115/#118/#119 均已合并；当前无开放 PR。
-- **最近代码能力：** SDP offer/answer direction matrix；分别表达 negotiated、RTP active/allowed directions、RTCP eligibility；有效 inactive media 不激活 RTP，但保留 RTCP eligibility。知识目录已升至 1.6.0，SDP-OA-001 version 2。
-- **当前唯一下一代码工作包：** B3-2 RTP MediaLeg。将现有按 call/negotiation/media_index/MID/tuple/SSRC/PT 汇总的结果投影为 observation/scope、方向和协商 epoch 清晰、证据可下钻的 MediaLeg；不能把共享 BUNDLE tuple 的 RTP 报文强行归属到某一 m-line。
-- **后续顺序：** B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体 candidate → B4 REGISTER 到释放完整生命周期 → D2.5-A UDP/TCP/SCTP transport Findings → D2.5-B 跨协议故障知识库。
+- **B3-1 已完成并合并：** PR #108/#110/#115/#118/#119，完成 SDP m-line、MediaSection、MID/BUNDLE、方向协商及 RTP/RTCP eligibility。
+- **当前代码工作包：** B3-2 RTP MediaLeg，PR #122 OPEN，最新读取 head `d3b2fb26e26ff44f78e637a17e6b81dfefdcd621`。
+- **最新 PR #122 检查：** Project Integrity run `48993484573` SUCCESS；Parser CI run `48993484552` IN_PROGRESS。早期 head 曾有 Parser CI failure，必须以最新 exact head 的最终结果验收，当前不得宣称 PR 已通过或合并。
+- **后续顺序：** B3-2 → B3-3 RTCP reporter/target → B3-4 跨观察点媒体 candidate → B4 REGISTER 到释放完整生命周期 → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议故障知识库。
 - **质量边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 需隔离安全/兼容验证后再决定部署。
 
-- [最新全局接续基线与 B3-2 执行计划](docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md)
+- [最新架构复核、状态纠偏与执行路线](docs/59_有线调度通信运维架构复核、状态纠偏与执行路线_2026-12-12.md)
+- [B3-2 全局接续基线与执行计划](docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md)
 - [全局架构、协议矩阵与诊断流程基线](docs/57_全局架构基线与协议诊断路线_2026-12-12.md)
 - [B3-1 SDP / MediaSection / MediaLeg 实施合同](docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
 - [本轮全局架构复核与 PR #119 接续纪要](docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md)
