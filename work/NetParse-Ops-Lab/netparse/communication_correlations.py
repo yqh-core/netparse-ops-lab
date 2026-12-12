@@ -8,6 +8,9 @@ from typing import Any
 
 
 _MAX_CANDIDATE_EDGES = 2000
+_MAX_TRANSACTION_FRAME_PREVIEW = 64
+_MAX_EVIDENCE_REFS_PER_MESSAGE_TYPE = 16
+_MAX_TOTAL_CANDIDATE_EVIDENCE_REFS = 40000
 _IDENTITY_FIELD_NAMES = ("call_id", "via_branch", "via_sent_by", "cseq_number", "cseq_method")
 
 
@@ -84,10 +87,30 @@ def _transaction_evidence(
     if not target_frames:
         return None
 
-    evidence_refs = []
+    # Keep request and response provenance visible even for retransmission-heavy
+    # transactions, while enforcing a strict per-side preview bound.
+    refs_by_type: dict[str, dict[tuple[Any, ...], dict[str, Any]]] = {
+        "request": {},
+        "response": {},
+    }
+    refs_observed = 0
+    refs_truncated = False
     for message in messages:
         if not isinstance(message, dict):
             continue
+        message_type = message.get("message_type")
+        if message_type not in refs_by_type:
+            # The legacy SIP report projection intentionally exposes a compact
+            # display label instead of all parser-internal message fields.
+            # Request labels are method tokens (e.g. OPTIONS); response labels
+            # are rendered as "SIP/<status> <reason>" by _message_label().
+            label = message.get("message")
+            if isinstance(label, str) and label.startswith("SIP/"):
+                message_type = "response"
+            elif isinstance(label, str) and label.strip():
+                message_type = "request"
+            else:
+                continue
         try:
             message_frame = int(message.get("frame"))
         except (TypeError, ValueError):
@@ -103,41 +126,56 @@ def _transaction_evidence(
             frame = location.get("frame")
             if not isinstance(frame, int) or isinstance(frame, bool):
                 continue
-            evidence_refs.append({
-                "capture_id": observation.get("capture_id"),
-                "observation_index": observation_index,
+            refs_observed += 1
+            key = (
+                message_frame, frame,
+                location.get("section_index", identity.get("section_index")),
+                location.get("interface_id", identity.get("interface_id")),
+            )
+            per_type = refs_by_type[message_type]
+            if key in per_type:
+                continue
+            if len(per_type) >= _MAX_EVIDENCE_REFS_PER_MESSAGE_TYPE:
+                refs_truncated = True
+                continue
+            per_type[key] = {
+                "message_type": message_type,
                 "message_frame": message_frame,
                 "frame": frame,
-                "section_index": location.get("section_index", identity.get("section_index")),
-                "interface_id": location.get("interface_id", identity.get("interface_id")),
+                "section_index": key[2],
+                "interface_id": key[3],
                 "transport": location.get("transport") or message.get("transport"),
                 "source_ip": location.get("source_ip"),
                 "destination_ip": location.get("destination_ip"),
                 "source_port": location.get("source_port"),
                 "destination_port": location.get("destination_port"),
-            })
+            }
 
-    # A candidate must be directly traceable to an original frame on this side.
+    evidence_refs = []
+    for message_type in ("request", "response"):
+        ordered = [
+            refs_by_type[message_type][key]
+            for key in sorted(
+                refs_by_type[message_type],
+                key=lambda item: (
+                    item[0], item[1],
+                    -1 if item[2] is None else int(item[2]),
+                    -1 if item[3] is None else int(item[3]),
+                ),
+            )
+        ]
+        evidence_refs.extend(ordered)
     if not evidence_refs:
         return None
-    unique_refs = {
-        (
-            item["message_frame"], item["frame"],
-            item["section_index"], item["interface_id"],
-        ): item
-        for item in evidence_refs
-    }
-    ordered_refs = [
-        unique_refs[key] for key in sorted(
-            unique_refs,
-            key=lambda item: (
-                item[0], item[1],
-                -1 if item[2] is None else int(item[2]),
-                -1 if item[3] is None else int(item[3]),
-            ),
-        )
-    ][:1024]
 
+    request_frames = [
+        int(frame) for frame in (transaction.get("request_frames") or [])
+        if isinstance(frame, int) and not isinstance(frame, bool)
+    ]
+    response_frames = [
+        int(frame) for frame in (transaction.get("response_frames") or [])
+        if isinstance(frame, int) and not isinstance(frame, bool)
+    ]
     capture_sha = observation.get("input_sha256") or report.get("capture_sha256")
     return {
         "observation_index": observation_index,
@@ -153,11 +191,17 @@ def _transaction_evidence(
         "interface_id": identity.get("interface_id"),
         "local_transaction_state": transaction.get("state"),
         "correlation_quality": transaction.get("correlation_quality"),
-        "request_frames": list(transaction.get("request_frames") or []),
-        "response_frames": list(transaction.get("response_frames") or []),
-        "evidence_refs": ordered_refs,
+        "request_frames": request_frames[:_MAX_TRANSACTION_FRAME_PREVIEW],
+        "request_frame_count": len(request_frames),
+        "request_frames_truncated": len(request_frames) > _MAX_TRANSACTION_FRAME_PREVIEW,
+        "response_frames": response_frames[:_MAX_TRANSACTION_FRAME_PREVIEW],
+        "response_frame_count": len(response_frames),
+        "response_frames_truncated": len(response_frames) > _MAX_TRANSACTION_FRAME_PREVIEW,
+        "evidence_refs": evidence_refs,
+        "evidence_refs_count": len(evidence_refs),
+        "evidence_refs_observed": refs_observed,
+        "evidence_refs_truncated": refs_truncated,
     }
-
 
 def _duplicate_uploads_have_distinct_scope(left: dict[str, Any], right: dict[str, Any]) -> bool:
     """Identical file bytes alone do not establish two independent observations."""
@@ -218,8 +262,15 @@ def _make_edge(
             "interface_id": left.get("interface_id"),
             "local_transaction_state": left.get("local_transaction_state"),
             "request_frames": left.get("request_frames", []),
+            "request_frame_count": left.get("request_frame_count", 0),
+            "request_frames_truncated": left.get("request_frames_truncated", False),
             "response_frames": left.get("response_frames", []),
+            "response_frame_count": left.get("response_frame_count", 0),
+            "response_frames_truncated": left.get("response_frames_truncated", False),
             "evidence_refs": left["evidence_refs"],
+            "evidence_refs_count": left.get("evidence_refs_count", len(left["evidence_refs"])),
+            "evidence_refs_observed": left.get("evidence_refs_observed", len(left["evidence_refs"])),
+            "evidence_refs_truncated": left.get("evidence_refs_truncated", False),
         },
         "right": {
             "observation_index": right["observation_index"],
@@ -234,8 +285,15 @@ def _make_edge(
             "interface_id": right.get("interface_id"),
             "local_transaction_state": right.get("local_transaction_state"),
             "request_frames": right.get("request_frames", []),
+            "request_frame_count": right.get("request_frame_count", 0),
+            "request_frames_truncated": right.get("request_frames_truncated", False),
             "response_frames": right.get("response_frames", []),
+            "response_frame_count": right.get("response_frame_count", 0),
+            "response_frames_truncated": right.get("response_frames_truncated", False),
             "evidence_refs": right["evidence_refs"],
+            "evidence_refs_count": right.get("evidence_refs_count", len(right["evidence_refs"])),
+            "evidence_refs_observed": right.get("evidence_refs_observed", len(right["evidence_refs"])),
+            "evidence_refs_truncated": right.get("evidence_refs_truncated", False),
         },
         "time_comparability": {
             "status": "NOT_COMPARABLE",
@@ -287,6 +345,7 @@ def build_sip_transaction_correlations(capture_reports: list[dict[str, Any]]) ->
 
     edges = []
     ambiguous_groups = 0
+    emitted_evidence_refs = 0
     for key, entries in sorted(groups.items(), key=lambda item: (
         _fingerprint(item[0][0]), _fingerprint(item[0][1]),
         _fingerprint(item[0][2]), item[0][3], item[0][4],
@@ -311,9 +370,14 @@ def build_sip_transaction_correlations(capture_reports: list[dict[str, Any]]) ->
             if len(edges) >= _MAX_CANDIDATE_EDGES:
                 skipped["candidate_edge_output_limit"] += 1
                 continue
+            edge_evidence_refs = len(left["evidence_refs"]) + len(right["evidence_refs"])
+            if emitted_evidence_refs + edge_evidence_refs > _MAX_TOTAL_CANDIDATE_EVIDENCE_REFS:
+                skipped["candidate_evidence_output_limit"] += 1
+                continue
             if int(left["observation_index"]) > int(right["observation_index"]):
                 left, right = right, left
             edges.append(_make_edge(key, left, right))
+            emitted_evidence_refs += edge_evidence_refs
 
     edges.sort(key=lambda item: (
         item["left"]["observation_index"], item["right"]["observation_index"],
@@ -325,6 +389,13 @@ def build_sip_transaction_correlations(capture_reports: list[dict[str, Any]]) ->
         "edge_count": len(edges),
         "ambiguous_identity_group_count": ambiguous_groups,
         "edges": edges,
+        "emitted_evidence_ref_count": emitted_evidence_refs,
+        "output_limits": {
+            "candidate_edges": _MAX_CANDIDATE_EDGES,
+            "evidence_refs_per_message_type_per_observation": _MAX_EVIDENCE_REFS_PER_MESSAGE_TYPE,
+            "transaction_frame_preview": _MAX_TRANSACTION_FRAME_PREVIEW,
+            "total_candidate_evidence_refs": _MAX_TOTAL_CANDIDATE_EVIDENCE_REFS,
+        },
         "skipped_counts": dict(sorted(skipped.items())),
         "limitations": [
             "Only exact five-field SIP transaction identity with local strong correlation quality is eligible.",

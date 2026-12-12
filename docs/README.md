@@ -1,27 +1,20 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main 当前基线 `4dc53806b2e96400199c0e1f43d715961da9bb46`；PR #81/#82/#83/#85/#86/#87 均已合并。PR exact-head Parser CI `48844095716` 和 Project Integrity `48844095709` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 均通过。Main post-merge Project Integrity `48904870725` 与 Parser CI `48904870811` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、10 MiB modes、100 MiB analysis、paging/export、adversarial/high-cardinality 均通过。Push run 中 PR-only same-run A/B 按工作流条件跳过；该门禁已在 PR exact-head Parser CI `48844095716` 成功。
+**最新项目状态（2026-12-12）：** main 当前基线 `59314e505835cd4fedbef7331241cf8550b55a67`；PR #87 的 D2.4.3-B1 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 均成功。当前 D2.4.3-B1.1 在 PR [#89](https://github.com/yqh-core/netparse-ops-lab/pull/89) 验收，feature head `837ebbe463057e7b680de8215da01422e5fcacd1`；新代码涉及 PCAPNG Section/interface provenance、SIP-over-TCP contributing frames、弱身份/观察点歧义拒绝、候选输出资源上限和双语 operator candidate view。PR exact-head CI 尚未核验，不应宣称 B1.1 已完成。
 
-**当前下一工作包：D2.4.3-B1.1 SIP candidate scope validation and operator display（待开工）。** D2.4.2 已实现 opt-in per-capture / PCAPNG Section / interface 独立时间线、raw timestamps 与 frame refs，旧 API 默认兼容。已审计现有 SIP/SDP/RTP 解析和单抓包流程，避免重复建设；D2.4.3-A1/A2 已完成：strong transaction identity 必须具备 Call-ID、top Via branch、top Via sent-by、CSeq number/method；冲突 CSeq method 或 Via sent-by 的响应不会误并入事务；无请求帧的最终响应仍标记为 response_without_request_observed。B1 已通过 PR #87 合并：批量 API 新增默认关闭的 `include_sip_correlations`，为 SIP 消息附加原始帧、Section/interface 和报文端点证据，并基于完整五字段 strong identity 生成 candidate-only 边。重复/冲突/弱身份不生成边；时钟不可比，不输出时延/丢包。PR #87 已合并，精确 head Parser CI `48911735897` 与 Project Integrity `48911735891` 均通过；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 均通过。主线合并后的 Parser CI `48912592983` 与 Project Integrity `48912593036` 均成功；合并后 Python 四版本、TShark 5.0.0、10/100 MiB、paging/export、adversarial/high-cardinality 全部通过。详见 [D2.4.3 实施计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)、[D2.4.2 实施设计](51_D2.4.2_Independent_Observation_Timeline_实施设计.md)、[D2.4 设计](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)、[全局架构](48_有线调度通信运维全局架构与协议执行计划.md)。
-
-D1-A field PCAP oracle 仍 BLOCKED；生产 decoder 仍 NOT_SELECTED；知识库 20 条（12 active/8 planned），active 仍 synthetic-only、field-confirmed 0。HOMER 11.0.391 仍是现场/公开部署前的安全升级验证门槛。
+B1.1 输出边界：每侧每种消息最多 16 个 evidence refs、64 个 frame preview；候选边最大 2,000、总 evidence refs 最大 40,000，带数量与截断标记。UI 开关默认未勾选；候选不是确认关系，时间保持 NOT_COMPARABLE，不推导时延/抖动/丢包。D1-A field PCAP parity BLOCKED；生产 decoder NOT_SELECTED；KB 20 条（12 active/8 planned），field-confirmed 与 production-verified 仍为 0。
 
 ## 当前工作入口
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
+- [D2.4.3-B1.1 当前实现与验收交接](conversations/2026-12-12_D2.4.3-B1.1_implementation_handoff.md)
 - [D2.4.3-B1 合并与 B1.1 接续纪要](conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md)
 - [D2.4.3-B1 首个实现与验收交接](conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md)
 - [D2.4.3-A2 合并与 B1 接续纪要](conversations/2026-12-12_D2.4.3-A2_merge_and_D2.4.3-B_start.md)
-- [本轮 SIP 身份负例与 PR #83 合并进展](conversations/2026-12-12_D2.4.3-A_sip-identity-progress.md)
-- [D2.4.3-A 现有 SIP 实现复核与首个身份置信度修复](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#12-existing-implementation-audit-and-d243-a-first-code-slice-2026-12-12)
 - [D2.4.2 合并与 D2.4.3 接续纪要](conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md)
 - [D2.4 Multi-observation / Clock Evidence 设计与实施计划](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)
 - [D2.4.1 合并与 D2.4.2 接续纪要](conversations/2026-12-12_D2.4.1_CaptureContext兼容性接入合并与D2.4.2接续纪要.md)
-
-- [D2.3.2 Capture Quality 首屏与证据下钻实施设计](49_D2.3.2_Capture_Quality首屏与证据下钻实施设计.md)
-- [匿名内部互拨案例](research/dispatch_case_2026-12-11_internal_extension_lookup_miss.md)
-- [成熟工具链与许可证核验](research/wired_dispatch_toolchain_verification_2026-12-11.md)
-- [最新接续纪要](conversations/2026-12-11_D2.3.2_merge_and_internal_call_frame_evidence_2026-12-11.md)
+- [最新市场研究](research/dispatch_market_signal_refresh_2026-12-12.md)
 
 ## 新接手者建议阅读顺序
 
