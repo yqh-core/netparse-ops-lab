@@ -491,7 +491,8 @@ def test_batch_parser_to_dialog_candidate_end_to_end_and_on_demand_parity():
         assert {item["message_type"] for item in side["evidence_refs"]} == {"request", "response"}
         assert {item["frame"] for item in side["evidence_refs"]} == {1, 2}
         assert {item["transport"] for item in side["evidence_refs"]} == {"UDP"}
-        assert {(item["section_index"], item["interface_id"]) for item in side["evidence_refs"]} == {(0, 0)}
+        # Classic PCAP has no Interface ID; preserve it as unknown rather than inventing 0.
+        assert {(item["section_index"], item["interface_id"]) for item in side["evidence_refs"]} == {(0, None)}
 
     on_demand = analyze_capture_batch(
         captures, packet_detail_mode="on_demand", include_sip_dialog_correlations=True,
