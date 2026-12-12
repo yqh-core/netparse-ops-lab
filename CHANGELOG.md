@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-12 · D2.4.2 independent observation timelines merged
+
+- PR #81 merged as `d9bc130384c0e287127b596f280af1fba5e8ccfb`; exact PR head `76db7c2fe4d31039b192c537686977fa6039b148`.
+- Added opt-in `observation-timeline-1` with independent per-capture / PCAPNG Section / interface tracks, raw timestamp range, frame references and missing/non-monotonic timestamp counts.
+- Single and batch API remain backward-compatible by default; timeline metadata is emitted only when explicitly requested.
+- Exact-head Parser CI `48844095716` and Project Integrity `48844095709` passed, including Python 3.10–3.13, TShark 5.0.0 oracle, TCP 10/100 MiB, paging/export, same-run A/B and adversarial/high-cardinality gates.
+- Main post-merge Project Integrity `48904870725` passed; Parser CI `48904870811` was still running at the documentation sync cutoff and is not claimed green until rechecked.
+- Added D2.4.3 plan separating REGISTER binding, SIP transaction, Dialog/fork, SDP revision/m-line, RTP media leg and RTCP reporter/target; no unverified cross-clock alignment or loss attribution.
+- No product version bump or release tag created.
+
+
 ## Unreleased — 2026-11-30
 
 ### Product direction

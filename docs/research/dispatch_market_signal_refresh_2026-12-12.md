@@ -125,3 +125,13 @@ VoIPmonitor 的公开 troubleshooting 说明把 one-way audio 的一种常见采
 - [r/VOIP：PCAP 可见 RTP 但 softphone 无声音的历史案例（2023-07-14）](https://www.reddit.com/r/VOIP/comments/14zhwrr/)
 
 社区帖均按个人经验线索处理，不作为市场规模或根因统计。工程决策以可复现语料、标准、成熟工具对照和现场证据为准。
+
+
+## 6. 2026-12-12 官方 Release 再核验补充
+
+- HOMER 官方 GitHub Release `11.0.391` 已直接核验，published at `2026-12-11T01:17:26Z`。Release notes 将其标记为 security release：`coordinator.raw_sql` 默认仅管理员；FlightSQL proxy token 执行受限 SQL；默认查询最多 1,000,000 行；systemd unit 设置 `MemoryMax=90%`；HEP/protobuf 截断包拒绝、HTTP/WS/解压 body size bounded、SIPREC session bounds、登录失败限速、sessions/API tokens/OAuth/WebSocket Origin hardening。隔离升级前必须检查 dashboard/automation 对非管理员 SQL、Grafana query、FlightSQL auth、内存上限的依赖。
+  Source: <https://github.com/sipcapture/homer/releases/tag/11.0.391>
+- sngrep 官方 release `v1.10.0`（2026-11-25）包括 negotiated codec、Media Inspector、SIP-free RTP inspection、HEP3 TCP listener；同时修复 SIP full-size payload OOB read 和 crafted NFLOG TLV infinite loop。Source: <https://github.com/irontec/sngrep/releases/tag/v1.10.0>
+- heplify 官方 release `2.1.2`（2026-11-25）本次 release notes 主要为构建/发布维护，当前定位仍是 HEP agent/forwarder；不得把它说成原始 PCAP 解码器。Source: <https://github.com/sipcapture/heplify/releases/tag/2.1.2>
+- Wireshark official 5.0.0 release on 2026-12-02; 5.0.1 remains tentative for 2026-12-16. CI stays pinned to 5.0.0 until a stable release and the full oracle regression complete. Sources: <https://www.wireshark.org/news/20261202.html> and <https://wiki.wireshark.org/Development/Roadmap>.
+- VoIPmonitor troubleshooting source: one-way RTP may be caused by one-direction SPAN mirroring, differing interfaces/VLANs, NAT or media-port rewriting. This is a diagnostic candidate and not a field-frequency statistic. Source: <https://www.voipmonitor.org/doc/Sniffer_troubleshooting>.
