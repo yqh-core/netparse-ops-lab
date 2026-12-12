@@ -15,12 +15,15 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；D2.4.3-B1.1 已合并。** 最新 main：`7456c7f7cc57e6292f94d969dd87572eb2709afc`（PR #89 squash merge）。PR #89 exact-head `c3abd0b1772b335855db2764e492505ca097f86d` 的 Parser CI `48930827883`、Project Integrity `48930827904` 均成功。Python 3.10–3.13 每版 435 passed、2 skipped；TShark 5.0.0、10/100 MiB、分页/导出、同轮 A/B、adversarial、高基数 reverse/shuffled 全部门禁成功。Main post-merge Parser CI `48931585818`、Project Integrity `48931585834` 也均 SUCCESS。
+**产品基线：v0.3.1 本地 Preview；D2.4.3-B2-A、B2-B 均已合并。** 当前 main HEAD：`f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`。PR #96 exact-head 与 main post-merge Parser CI / Project Integrity 均通过。PR #99 exact-head Parser CI `48946257436`、Project State `48946257440`、Project Integrity `48946209967` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、A/B、对抗性区间和高基数测试均通过。PR #99 已合并；main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 均 SUCCESS。
 
-- **D2.4.3-A：** SIP transaction strong identity 要求 Call-ID、top Via branch、top Via sent-by、CSeq number 和 method；冲突不会误关联；无请求帧的孤立最终响应保持 `response_without_request_observed`。
-- **D2.4.3-B1/B1.1：** 默认关闭的批量 SIP 事务候选关联保留双侧 capture/Section/interface/frame 证据。B1.1 增加有界请求/响应证据预览、数量/截断标记、PCAPNG 与 SIP-over-TCP 原始帧回归、弱身份/歧义防护和默认未勾选的双语候选 UI。时间仍为 `NOT_COMPARABLE`。
-- **当前下一工作包：D2.4.3-B2 Dialog/fork 候选关联。** 复用已有 `calls.groups[].dialogs[]` 单抓包模型，以 Call-ID + initiating tag + responding tag 建立候选身份；不同 To-tag 的 fork 必须分开，B2BUA 改写的 legs 不做启发式合并。双方保留 capture/Section/interface/frame 证据，默认 candidate-only。
-- **仍未关闭：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed 0、production-verified 0；内部呼叫案例根因仍未现场确认。
+- **B2-A：** 已交付跨观察点 SIP Dialog/fork 候选关联，带唯一 initial INVITE root、五字段 retransmission 去重、fork 分离和 contributing-frame evidence；API 独立默认关闭。
+- **B2-B：** 已交付默认关闭、双语、独立 Dialog/Fork 运维面板；显示 fingerprint、fork、两端 observation/scope、local Dialog state、消息/证据数量、截断提示和原始帧跳转；与 B1 transaction panel 分开。候选仍为 candidate / medium / NOT_COMPARABLE，不表示确认路径、时延或根因。
+- **当前下一步：** PR #99 main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 已 SUCCESS。继续补强 B2-B 非空 synthetic Dialog-edge UI 正例回归（DOM 渲染、fork、全部 contributing frames、HTML escaping、truncation、双语与长列表限额），随后进入 B3（SDP revision/m-line/MID 与 RTP/RTCP media-leg 证据关联），再 B4 呼叫生命周期视图，之后 D2.5-A UDP/TCP/SCTP transport Findings 与 D2.5-B 跨协议诊断/知识库。
+- **未关闭边界：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 安全兼容验证需单独完成。
+
+- [2026-12-12 全局架构复核与会话接续纪要](docs/conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)
+- [55 · 有线调度通信架构复核与市场对标](docs/55_有线调度通信运维架构复核与市场对标_2026-12-12.md)
 
 ## 有线调度端到端架构与执行入口
 
