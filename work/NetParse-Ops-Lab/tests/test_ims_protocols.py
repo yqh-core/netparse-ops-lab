@@ -4285,3 +4285,81 @@ def test_sip_candidate_bounds_retransmission_frame_and_evidence_previews():
     assert edge["left"]["evidence_refs_truncated"] is True
     assert edge["left"]["evidence_refs_observed"] == 80
     assert result["output_limits"]["total_candidate_evidence_refs"] == 40000
+
+
+def test_bundle_shared_tuple_and_reused_payload_type_stays_ambiguous_without_mid_extension():
+    call_id = "bundle-shared-transport-ambiguous"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+
+    def bundle_sdp(address: str, rtp_port: int, rtcp_port: int, session_id: int) -> str:
+        return (
+            "v=0\\r\\n"
+            f"o=- {session_id} 1 IN IP4 {address}\\r\\n"
+            "s=bundle-shared-transport\\r\\n"
+            f"c=IN IP4 {address}\\r\\n"
+            "t=0 0\\r\\n"
+            "a=group:BUNDLE audio-main audio-aux\\r\\n"
+            f"m=audio {rtp_port} RTP/AVP 0\\r\\n"
+            "a=mid:audio-main\\r\\n"
+            "a=rtpmap:0 PCMU/8000\\r\\n"
+            f"a=rtcp:{rtcp_port}\\r\\n"
+            "a=extmap:1 urn:ietf:params:rtp-hdrext:sdes:mid\\r\\n"
+            f"m=audio {rtp_port} RTP/AVP 0\\r\\n"
+            "a=mid:audio-aux\\r\\n"
+            "a=rtpmap:0 PCMU/8000\\r\\n"
+            f"a=rtcp:{rtcp_port}\\r\\n"
+            "a=extmap:1 urn:ietf:params:rtp-hdrext:sdes:mid\\r\\n"
+        )
+
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-bundle-ambiguous",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], bundle_sdp("10.0.0.1", 40000, 40001, 10))
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-bundle-ambiguous",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], bundle_sdp("10.0.0.2", 50000, 50001, 20))
+
+    # No RTP MID extension element is present. Both bundled m-sections use
+    # the same endpoint and PT, with an identical codec configuration.
+    rtp_ssrc = 0x11111111
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, rtp_ssrc) + b"\\x00" * 40
+
+    # The RTCP RR shares the bundled RTCP endpoint and targets the same SSRC.
+    reporter_ssrc = 0x22222222
+    report_block = (
+        rtp_ssrc.to_bytes(4, "big")
+        + bytes([32])
+        + bytes([0, 0, 1])
+        + (100).to_bytes(4, "big")
+        + (80).to_bytes(4, "big")
+        + (0).to_bytes(4, "big")
+        + (0).to_bytes(4, "big")
+    )
+    rr = bytes([0x81, 201, 0, 7]) + reporter_ssrc.to_bytes(4, "big") + report_block
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, rr),
+    ]))
+    communication = report["communication_analysis"]
+    media = communication["media"]
+    sdp = communication["sdp"]
+
+    assert len(sdp["effective_media_contracts"]) == 2
+    assert {item["mid"] for item in sdp["effective_media_contracts"]} == {"audio-main", "audio-aux"}
+    assert media["rtp_candidate_packets"] == 1
+    assert media["rtp_confirmed_by_sdp_packets"] == 0
+    assert report["packets"][2]["application"]["rtp_confirmed_by_sdp"] is False
+    assert report["packets"][2]["application"]["sdp_match_status"] == "ambiguous_effective_sdp_contract"
+    assert media["rtcp_candidate_datagrams"] == 1
+    assert media["rtcp_confirmed_by_sdp_datagrams"] == 0
+    assert report["packets"][3]["application"]["rtcp_confirmed_by_sdp"] is False
+    assert report["packets"][3]["application"]["sdp_match_status"] == "ambiguous_effective_sdp_contract"
+    assert media["confirmed_receiver_report_blocks"] == []
