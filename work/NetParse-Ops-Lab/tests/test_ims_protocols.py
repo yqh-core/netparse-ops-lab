@@ -4366,6 +4366,8 @@ def test_bundle_shared_tuple_and_reused_payload_type_stays_ambiguous_without_mid
     assert report["packets"][3]["application"]["rtcp_confirmed_by_sdp"] is False
     assert report["packets"][3]["application"]["sdp_match_status"] == "ambiguous_effective_sdp_contract"
     assert media["confirmed_receiver_report_blocks"] == []
+    assert media["media_leg_count"] == 0
+    assert media["media_legs"] == []
 
 
 def test_rtcp_report_target_is_scoped_to_media_section_when_ssrc_repeats():
@@ -4946,6 +4948,8 @@ def test_b3_2_rtp_media_legs_are_observation_scoped_and_privacy_safe():
         assert flow["media_epoch_id"] == leg["media_epoch_id"]
         assert flow["evidence_frame_count"] == flow["packet_count"]
         assert flow["evidence_frames_truncated"] is False
+        assert leg["rtp_datagram_byte_count"] == 52
+        assert leg["rtp_payload_byte_count"] == 40
 
 
 def test_b3_2_rtp_media_leg_evidence_preview_is_bounded_and_deterministic():
@@ -4981,6 +4985,8 @@ def test_b3_2_rtp_media_leg_evidence_preview_is_bounded_and_deterministic():
     leg = media["media_legs"][0]
     flow = media["rtp_flows"][0]
     assert leg["packet_count"] == 34
+    assert leg["rtp_datagram_byte_count"] == 34 * 52
+    assert leg["rtp_payload_byte_count"] == 34 * 40
     assert leg["evidence"]["frame_count"] == 34
     assert len(leg["evidence"]["preview_frames"]) == 32
     assert leg["evidence"]["truncated"] is True
