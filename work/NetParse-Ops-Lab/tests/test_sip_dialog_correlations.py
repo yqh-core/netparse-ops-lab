@@ -23,7 +23,6 @@ def _evidence(frame, *, transport="UDP", contributing_frames=None, section=0, in
 
 
 def _sip_message(frame, label, *, to_tag=None, branch="z9hG4bK-root", transport="UDP", frames=None):
-    is_root = label == "INVITE"
     return {
         "frame": frame,
         "call_id": "call-id-private-value",
