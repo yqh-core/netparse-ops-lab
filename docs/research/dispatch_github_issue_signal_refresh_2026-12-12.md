@@ -68,7 +68,7 @@
 ### 当前代码门禁与交付事实
 
 - D2.4.3-B2-A（PR #96）已合并：evidence-bound SIP Dialog/fork candidate builder，唯一 initial INVITE root，UDP/TCP contributing-frame provenance，默认关闭 batch flag。
-- D2.4.3-B2-B（PR #99）已合并：独立、默认关闭、双语 Dialog/fork UI，哈希身份、双方 observation scope、candidate state、原始帧下钻，NOT_COMPARABLE。PR #99 exact-head Parser CI `48946257436` 和 Project Integrity `48946209967` 均成功；main post-merge Integrity `48946857668` 成功，Parser CI `48946857666` 最后读取时仍运行。
+- D2.4.3-B2-B（PR #99）已合并：独立、默认关闭、双语 Dialog/fork UI，哈希身份、双方 observation scope、candidate state、原始帧下钻，NOT_COMPARABLE。PR #99 exact-head Parser CI `48946257436` 和 Project Integrity `48946209967` 均成功；main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 均成功。
 - B2 不重写 SIP lifecycle，也没有做 SDP/RTP/RTCP 跨观察点关联。
 
 ### 收敛后的架构顺序
