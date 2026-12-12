@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import ipaddress
+import struct
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from netparse.api import app
 from netparse.communication_correlations import build_sip_dialog_correlations
+from netparse.service import analyze_capture_batch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -393,3 +396,106 @@ def test_scope_partition_duplicate_owners_in_one_upload_are_ambiguous():
     result = build_sip_dialog_correlations([report, _capture_report("sensor-b")])
     assert result["edge_count"] == 0
     assert result["ambiguous_dialog_owner_count"] == 1
+
+
+def _wire_sip_for_b2(start_line: str, headers: list[str]) -> bytes:
+    body = b""
+    values = list(headers)
+    values.append(f"Content-Length: {len(body)}")
+    return (start_line + "\r\n" + "\r\n".join(values) + "\r\n\r\n").encode("ascii") + body
+
+
+def _udp_sll2_for_b2(source_ip: str, destination_ip: str, payload: bytes) -> bytes:
+    source = ipaddress.ip_address(source_ip).packed
+    destination = ipaddress.ip_address(destination_ip).packed
+    udp_length = 8 + len(payload)
+    udp = struct.pack("!HHHH", 5060, 5060, udp_length, 0) + payload
+    ip_length = 20 + len(udp)
+    ip_header = struct.pack(
+        "!BBHHHBBH4s4s", 0x45, 0, ip_length, 1, 0x4000, 64, 17, 0,
+        source, destination,
+    )
+    sll2 = struct.pack(
+        "!HHIHBB8s", 0x0800, 0, 4, 1, 0, 6,
+        bytes.fromhex("0011223344550000"),
+    )
+    return sll2 + ip_header + udp
+
+
+def _pcap_for_b2(frames: list[bytes]) -> bytes:
+    output = bytearray(struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 262144, 276))
+    for index, frame in enumerate(frames):
+        output.extend(struct.pack("<IIII", 1, index * 20000, len(frame), len(frame)))
+        output.extend(frame)
+    return bytes(output)
+
+
+def _real_sip_dialog_capture_for_b2(source_ip: str, destination_ip: str) -> bytes:
+    call_id = "b2-a-parser-integration@example.invalid"
+    branch = "z9hG4bK-b2-a-parser-integration"
+    sent_by = "dispatch-ua.example.invalid:5060"
+    from_header = "From: <sip:operator@example.invalid>;tag=initiating-tag"
+    to_header = "To: <sip:dispatch@example.invalid>"
+    via = f"Via: SIP/2.0/UDP {sent_by};branch={branch}"
+    invite = _wire_sip_for_b2(
+        "INVITE sip:dispatch@example.invalid SIP/2.0",
+        [
+            via, from_header, to_header,
+            f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+            "Max-Forwards: 70",
+        ],
+    )
+    ringing = _wire_sip_for_b2(
+        "SIP/2.0 180 Ringing",
+        [
+            via, from_header, to_header + ";tag=responding-tag",
+            f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        ],
+    )
+    return _pcap_for_b2([
+        _udp_sll2_for_b2(source_ip, destination_ip, invite),
+        _udp_sll2_for_b2(destination_ip, source_ip, ringing),
+    ])
+
+
+def test_batch_parser_to_dialog_candidate_end_to_end_and_on_demand_parity():
+    captures = [
+        {
+            "filename": "client-observation.pcap",
+            "data": _real_sip_dialog_capture_for_b2("10.60.0.1", "10.60.0.2"),
+            "capture_point": "Client TAP",
+            "capture_role": "client",
+            "capture_context": {"sensor_id": "dialog-sensor-a", "observation_id": "dialog-observation-a"},
+        },
+        {
+            "filename": "sbc-observation.pcap",
+            "data": _real_sip_dialog_capture_for_b2("10.60.1.1", "10.60.1.2"),
+            "capture_point": "SBC TAP",
+            "capture_role": "sbc",
+            "capture_context": {"sensor_id": "dialog-sensor-b", "observation_id": "dialog-observation-b"},
+        },
+    ]
+    inline = analyze_capture_batch(captures, include_sip_dialog_correlations=True)
+    assert "sip_dialog_correlations" in inline
+    assert "sip_transaction_correlations" not in inline
+    for capture in inline["captures"]:
+        dialogs = capture["communication_analysis"]["sip"]["calls"]["groups"][0]["dialogs"]
+        assert len(dialogs) == 1
+        assert dialogs[0]["tag_role_source"] == "initial_invite_from_to_tags"
+        assert dialogs[0]["tag_role_confidence"] == "high"
+        assert [event["message"] for event in dialogs[0]["timeline"]] == ["INVITE", "SIP/180 Ringing"]
+    correlations = inline["sip_dialog_correlations"]
+    assert correlations["edge_count"] == 1
+    edge = correlations["edges"][0]
+    assert edge["left"]["capture_point"] == "Client TAP"
+    assert edge["right"]["capture_point"] == "SBC TAP"
+    for side in (edge["left"], edge["right"]):
+        assert {item["message_type"] for item in side["evidence_refs"]} == {"request", "response"}
+        assert {item["frame"] for item in side["evidence_refs"]} == {1, 2}
+        assert {item["transport"] for item in side["evidence_refs"]} == {"UDP"}
+        assert {(item["section_index"], item["interface_id"]) for item in side["evidence_refs"]} == {(0, 0)}
+
+    on_demand = analyze_capture_batch(
+        captures, packet_detail_mode="on_demand", include_sip_dialog_correlations=True,
+    )
+    assert on_demand["sip_dialog_correlations"] == correlations
