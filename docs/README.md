@@ -10,6 +10,8 @@
 
 **本轮接续纪要：** [B3-1 合并验收与全局架构基线同步](conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md)。
 
+- [统一架构基线增强与 PR #110 合并验收交接](conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md)
+
 ## 当前工作入口
 
 - [D2.4.3-B3 SDP Revision / MediaSection / RTP-RTCP MediaLeg 关联实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
