@@ -889,7 +889,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
-    "latest_session_memo": "docs/conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md",
+    "latest_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_PR108实施与验证交接.md",
     "latest_sync_commit": "753bc141dc88138ac113eddd450e8191e30502ba",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -2857,7 +2857,7 @@
     "b3_0_status": "SOURCE_FIELD_AUDIT_COMPLETE_DOCS_ONLY",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "检查 PR #108 的 latest head 753bc141dc88138ac113eddd450e8191e30502ba 的 Parser CI：Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 已全部 SUCCESS；TCP 10 MiB benchmark 在最后读取时已开始，首个 full-vs-diagnostics-only 步骤仍运行，之后还需 on-demand details、100 MiB、paging/export、same-run A/B、adversarial/high-cardinality。待 exact-head 所有门禁通过后再合并 PR #108，并检查 main post-merge Parser CI + Project Integrity。合并后优先做 B3-1 下一个 test-first：同一 SDP negotiation 下多个 media sections 复用相同 endpoint/PT 时，RTP/RTCP matcher 当前按 negotiation_id 去重可能折叠 section，必须用 deterministic fixture 证实/否定，再决定 section-level ambiguity 修正。随后覆盖 MID duplicate/missing/truncated、BUNDLE group membership/shared tuple、RTCP reporter-target、evidence cap；不做 answer MID reorder。",
-    "latest_session_memo": "docs/conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md",
+    "latest_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_PR108实施与验证交接.md",
     "pr105_merge_commit": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
     "main_post_merge_project_integrity_run": 48953672082,
     "main_post_merge_benchmarks": "SUCCESS: 10 MiB full vs diagnostics-only; on-demand details; 100 MiB near-limit; paging/export; adversarial and high-cardinality reverse/shuffled. Same-run base vs PR A/B skipped on main push.",
@@ -3378,7 +3378,7 @@
       "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
       "next_work_package": "DISPATCH-IMS-D2.4.3-B2"
     },
-    "last_session_memo": "docs/conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md",
+    "last_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_PR108实施与验证交接.md",
     "d2_4_3_b2": {
       "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
       "code_status": "MERGED_AND_ACCEPTED_CORE_UI",
