@@ -1,14 +1,15 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源。当前 main HEAD `a2a276994c72322cf1299859a035a03f5668d65b`（PR #120 文档同步）；产品代码基线仍为 `dafa6c075a133955b22bd3d4df411be9760b73f6`。PR #115/#118/#119 已合并；Parser CI #830（48985601648）和 Project Integrity #1218（48985601636）在产品代码基线上 SUCCESS，PR #120 exact-head Project Integrity `48992756892` 与 main post-merge Project Integrity `48992793263` SUCCESS。
+**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源。最近产品代码主线提交 `ff627eee49a2696065078944d73672efb96132af`（PR #122 B3-2 首片合并）；PR #122 exact-head Parser CI #839（48993871494）和 Project Integrity（48993871435）SUCCESS，合并后 main Project Integrity（48994483216）SUCCESS。main post-merge Parser CI #840（48994483188）SUCCESS。
 
-**当前代码工作包：** `DISPATCH-IMS-D2.4.3-B3-2`（READY，代码尚未开始）。B3-1 的 SDP m-line、MID/BUNDLE、完整 media section、direction negotiation 与 section-aware RTP/RTCP 匹配已合并。下一步把既有 packet/media flow 证据投影为 observation/scope、direction、SSRC/PT epoch 明确的 RTP MediaLeg。
+**当前代码工作包：** `DISPATCH-IMS-D2.4.3-B3-2`（IN_PROGRESS；首个 observation-scoped RTP MediaLeg slice 已通过 PR #122 合并）。后续继续补齐 MediaLeg completeness 与 RTP common-fault Findings；B3-1 的 SDP m-line、MID/BUNDLE、完整 media section、direction negotiation 与 section-aware RTP/RTCP 匹配已经在 main。
 
 **架构入口：** [最新全局接续基线与 B3-2 计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md) · [全局架构与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md) · [B3 实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)。
 
 ## 当前工作入口
 
 - [B3-2 RTP MediaLeg 执行计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md#8-下一工作包b3-2-rtp-medialeg)
+- [B3-2 RTP MediaLeg 首片实施与验收](conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md)
 - [D2.4.3-B3 SDP Revision / MediaSection / RTP-RTCP MediaLeg 关联实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
 - [本轮全局架构复核与 PR #119 接续纪要](conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md)
 - [2026-12-12 市场研究刷新](research/dispatch_market_signal_refresh_2026-12-12.md)
