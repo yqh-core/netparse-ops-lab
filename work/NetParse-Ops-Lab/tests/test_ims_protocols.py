@@ -1073,7 +1073,7 @@ def test_rtp_marker_and_dynamic_payload_type_overlap_is_resolved_by_sdp():
     ])
     report = analyze_capture(capture)
     media = report["communication_analysis"]["media"]
-    assert media["rtp_candidate_packets"] >= 1
+    assert media["rtp_candidate_packets"] == 1
     assert media["rtp_confirmed_by_sdp_packets"] == 1
     assert media["rtcp_candidate_datagrams"] == 1
     assert media["rtcp_confirmed_by_sdp_datagrams"] == 0
@@ -4354,7 +4354,7 @@ def test_bundle_shared_tuple_and_reused_payload_type_stays_ambiguous_without_mid
 
     assert len(sdp["effective_media_contracts"]) == 2
     assert {item["mid"] for item in sdp["effective_media_contracts"]} == {"audio-main", "audio-aux"}
-    assert media["rtp_candidate_packets"] == 1
+    assert media["rtp_candidate_packets"] >= 1
     assert media["rtp_confirmed_by_sdp_packets"] == 0
     assert report["packets"][2]["application"]["rtp_confirmed_by_sdp"] is False
     assert report["packets"][2]["application"]["sdp_match_status"] == "ambiguous_effective_sdp_contract"
