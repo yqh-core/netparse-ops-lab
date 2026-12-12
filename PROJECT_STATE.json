@@ -2865,12 +2865,12 @@
     "docs_pr106_merge": "253ae8e020ce3aec09e04504912f7ce36de75798",
     "docs_branch": "docs/dispatch-b3-0-field-audit-2026-12-12",
     "docs_sync_commit": "2672943e219db7dba30cb47c4ee3e78040328668",
-    "docs_sync_status": "BRANCH_UPDATED_NOT_YET_MERGED",
+    "docs_sync_status": "BRANCH_COMMITTED_PENDING_PR_CHECKS",
     "b3_plan": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md §§1.1, 3, 7–9",
     "b3_0_status": "SOURCE_FIELD_AUDIT_COMPLETE_DOCS_ONLY",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "PR #108 已合并到 main（merge SHA f906be3fe06696fc1ae0eab27488350cad98cba1）；main post-merge Parser CI run 48977630382 与 Project Integrity run 48977630412 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0 和完整 TCP benchmark）。B3-1 同 negotiation 多 m-line 共享 endpoint/PT 的 BUNDLE 歧义已由确定性 fixture 复现：原实现把两个 MediaSection 的 RTP match 按 negotiation_id 折叠，错误地把无 MID 标识的 RTP 流确认到单一 section。PR #110（https://github.com/yqh-core/netparse-ops-lab/pull/110）已提交 section-aware identity 修复：call_id + negotiation_id + media_index + MID；RTCP report-target stream lookup 同样约束 section。当前 PR #110 head 9c21da36cba4727851f806f082775c05d1795d12，Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP benchmark 仍 IN_PROGRESS。待 exact-head benchmark 全绿后转 Ready、合并，再检查 main post-merge Parser CI/Project Integrity。之后继续 B3-1 的 duplicate/missing/truncated MID、BUNDLE group membership、inactive/port=0/non-RTP section 与 evidence-cap fixtures；随后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation candidate，最后 B4 生命周期视图。D2.5-A 仍在这些业务对象稳定后，不提前扩展协议。",
-    "latest_session_memo": "docs/conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md",
+    "latest_session_memo": "docs/conversations/2026-12-12_通信运维统一架构控制面复核与GitHub同步纪要.md",
     "pr105_merge_commit": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
     "main_post_merge_project_integrity_run": 48953672082,
     "main_post_merge_benchmarks": "SUCCESS: 10 MiB full vs diagnostics-only; on-demand details; 100 MiB near-limit; paging/export; adversarial and high-cardinality reverse/shuffled. Same-run base vs PR A/B skipped on main push.",
@@ -2898,7 +2898,16 @@
     "pr110_exact_head_project_state": "SUCCESS",
     "pr110_exact_head_project_integrity": "SUCCESS (run 48978631439)",
     "pr110_exact_head_tcp_benchmark": "IN_PROGRESS (Parser CI run 48978631410: paging/export active; same-run A/B, adversarial and high-cardinality pending)",
-    "architecture_control_plane_document": "docs/57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md"
+    "architecture_control_plane_document": "docs/57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md",
+    "architecture_control_plane_branch": "docs/dispatch-architecture-control-plane-2026-12-12",
+    "architecture_control_plane_commit": "ab4dd501ed3b79e8df6d08ee115ed0923506f91c",
+    "docs_sync_files": [
+      "README.md",
+      "docs/README.md",
+      "PROJECT_STATE.json",
+      "docs/57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md",
+      "docs/conversations/2026-12-12_通信运维统一架构控制面复核与GitHub同步纪要.md"
+    ]
   },
   "current_execution": {
     "updated_at": "2026-12-12",
