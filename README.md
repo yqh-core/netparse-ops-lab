@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；当前代码主线为有线调度 IMS 的 SDP / RTP / RTCP 证据关联。** 当前 main：`dafa6c075a133955b22bd3d4df411be9760b73f6`。Parser CI #830（48985601648）和 Project Integrity #1218（48985601636）均 SUCCESS。
+**产品基线：v0.3.1 本地 Preview；当前 main HEAD：`a2a276994c72322cf1299859a035a03f5668d65b`（PR #120 文档同步）；最近产品代码基线：`dafa6c075a133955b22bd3d4df411be9760b73f6`。主干 Parser CI #830 和 Project Integrity #1218 在产品代码基线上通过；PR #120 及 main post-merge Project Integrity 亦通过。Parser CI #830（48985601648）和 Project Integrity #1218（48985601636）均 SUCCESS。
 
 - **B3-1 已完成并合并：** PR #108（offer/answer m-line count/order）、#110（section-aware RTP/RTCP unique matching）、#115（MID/BUNDLE 结构校验）、#118（完整 SDP media sections 与解析资源边界）、#119（RFC 3264 方向协商和 RTP/RTCP eligibility）。PR #115/#118/#119 均已合并；当前无开放 PR。
 - **最近代码能力：** SDP offer/answer direction matrix；分别表达 negotiated、RTP active/allowed directions、RTCP eligibility；有效 inactive media 不激活 RTP，但保留 RTCP eligibility。知识目录已升至 1.6.0，SDP-OA-001 version 2。

@@ -916,7 +916,7 @@
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md",
-    "latest_sync_commit": "a5f4f15b51c32d129f8fa12b6f908620af2e9f3a",
+    "latest_sync_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2045,7 +2045,7 @@
     "last_session": {
       "date": "2026-12-12",
       "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-      "main_head": "dafa6c075a133955b22bd3d4df411be9760b73f6",
+      "main_head": "a2a276994c72322cf1299859a035a03f5668d65b",
       "completed_prs": [
         115,
         118,
@@ -2058,7 +2058,12 @@
       "completed_work": "B3-1 SDP/MediaSection/section-aware RTP/RTCP contract closed on main; global multi-protocol and single-protocol architecture baseline refreshed; B3-2 plan made READY; repository readme/index/control tower/roadmap/architecture contract/session memo being synchronized.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
       "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
-      "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md"
+      "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md",
+      "docs_sync_pr": 120,
+      "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/120",
+      "docs_sync_merge_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
+      "docs_sync_status": "MERGED_MAIN",
+      "main_post_merge_project_integrity": 48992793263
     },
     "superseded_pull_requests": [
       {
@@ -2445,12 +2450,13 @@
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained.",
     "latest_verified_state": {
       "as_of": "2026-12-12",
-      "main_sha": "dafa6c075a133955b22bd3d4df411be9760b73f6",
-      "docs_sync_branch": "docs/dispatch-global-handoff-pr119-2026-12-12",
+      "main_sha": "a2a276994c72322cf1299859a035a03f5668d65b",
       "workflow": "Project Integrity",
-      "latest_main_run": 48985601636,
+      "exact_head_pr_run": 48992756892,
+      "main_post_merge_run": 48992793263,
       "status": "SUCCESS",
-      "plaintext_guard": "must run on docs sync PR head; not yet run in this pending branch snapshot"
+      "plaintext_guard": "SUCCESS",
+      "parser_ci_note": "Parser CI not rerun for documentation-only PR #120; last product-code baseline dafa6c075a133955b22bd3d4df411be9760b73f6 had Parser CI #830 SUCCESS."
     }
   },
   "ci_status": {
@@ -2770,17 +2776,15 @@
       }
     },
     "current_dispatch_2026_12_12_latest_main": {
-      "main_sha": "dafa6c075a133955b22bd3d4df411be9760b73f6",
-      "as_of": "2026-12-12T14:32:50Z",
-      "latest_code_pr": 119,
+      "main_sha": "a2a276994c72322cf1299859a035a03f5668d65b",
+      "product_code_baseline": "dafa6c075a133955b22bd3d4df411be9760b73f6",
       "parser_ci_run": 48985601648,
-      "parser_ci_run_number": 830,
-      "parser_ci_status": "SUCCESS",
-      "project_integrity_run": 48985601636,
-      "project_integrity_run_number": 1218,
-      "project_integrity_status": "SUCCESS",
-      "open_pull_requests": 0,
-      "caveat": "Successful main CI validates repository tests and integrity only; it does not constitute authorized field capture parity or production readiness."
+      "parser_ci_status": "SUCCESS_ON_PRODUCT_CODE_BASELINE; NOT_RERUN_FOR_DOCS_ONLY_PR120",
+      "project_integrity_run": 48992793263,
+      "project_integrity_status": "SUCCESS_ON_POST_MERGE_MAIN",
+      "pr120_exact_head_project_integrity_run": 48992756892,
+      "pr120_exact_head_project_integrity_status": "SUCCESS",
+      "open_pull_requests": 0
     }
   },
   "open_items": [
@@ -2875,7 +2879,7 @@
     "date": "2026-12-12",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
     "main_head_at_resume": "dafa6c075a133955b22bd3d4df411be9760b73f6",
-    "main_head_at_session_end": "a5f4f15b51c32d129f8fa12b6f908620af2e9f3a (docs branch head before PR creation)",
+    "main_head_at_session_end": "a2a276994c72322cf1299859a035a03f5668d65b",
     "main_post_merge_parser_ci": 48985601648,
     "main_post_merge_parser_ci_status": "SUCCESS",
     "main_post_merge_project_integrity": 48985601636,
@@ -2888,15 +2892,19 @@
     ],
     "docs_sync_branch": "docs/dispatch-global-handoff-pr119-2026-12-12",
     "docs_sync_head": "02e31ac930090d0caf8561bd7817def03ccea9d8",
-    "docs_sync_status": "BRANCH_COMMITTED; PR creation pending",
+    "docs_sync_status": "MERGED_MAIN; exact-head and main post-merge Project Integrity passed.",
     "completed_work": "Refreshed global wired-dispatch communications architecture, protocol diagnostic matrix, common-fault knowledge baseline, mature OSS integration roles and B3-2 RTP MediaLeg plan. Updated README, docs index, roadmap, long-term control tower, docs/56, docs/57 and added current architecture/handoff memo. No parser source code changed and no field PCAP was accessed.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
-    "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md"
+    "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md",
+    "docs_sync_pr": 120,
+    "docs_sync_merge_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
+    "docs_sync_integrity_run": 48992756892,
+    "main_post_merge_project_integrity_run": 48992793263
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "dafa6c075a133955b22bd3d4df411be9760b73f6",
+    "baseline_main": "a2a276994c72322cf1299859a035a03f5668d65b",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3527,9 +3535,9 @@
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
     "docs_sync_branch": "docs/dispatch-global-handoff-pr119-2026-12-12",
-    "docs_sync_latest_commit": "a5f4f15b51c32d129f8fa12b6f908620af2e9f3a",
-    "docs_sync_status": "BRANCH_COMMITTED; ready for docs-only pull request and exact-head Project Integrity validation.",
-    "docs_sync_pr": null,
+    "docs_sync_latest_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
+    "docs_sync_status": "SYNCED_MAIN; PR #120 merged and post-merge Project Integrity passed.",
+    "docs_sync_pr": 120,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 48932996660,
     "docs_sync_integrity_status": "QUEUED_AT_LAST_READ",
@@ -3540,8 +3548,8 @@
     "latest_code_head": "dafa6c075a133955b22bd3d4df411be9760b73f6",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
-    "docs_sync_pr_url": null,
-    "docs_sync_head": "a5f4f15b51c32d129f8fa12b6f908620af2e9f3a",
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/120",
+    "docs_sync_head": "93b667db40295bd4b2b86431651076c6da491d39",
     "d2_4_3_b2_ui_hardening": {
       "status": "COMPLETED_MERGED_AND_MAIN_POSTMERGE_GREEN",
       "pr": 105,
@@ -3566,8 +3574,8 @@
       "main_post_merge_benchmark_status": "SUCCESS",
       "main_post_merge_project_integrity_run": 48953672082
     },
-    "docs_sync_pr_status": "NOT_CREATED",
-    "docs_sync_merge_commit": "0995a7f07a185fd2bc5b596ca6453d2b4d520d5a",
+    "docs_sync_pr_status": "MERGED",
+    "docs_sync_merge_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
     "d2_4_3_b3": {
       "status": "B3-1 COMPLETE; B3-2 READY",
       "plan": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md",
@@ -3766,7 +3774,7 @@
       "pr_project_integrity": "SUCCESS (run 48979758859)",
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
-    "latest_docs_sync_commit": "3b7dc77db6eee2fa62aef2204dfc88a17d597b73",
+    "latest_docs_sync_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
     "latest_execution_baseline_doc": {
       "document": "docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md",
       "status": "BRANCH_SYNC_PENDING_PR",
@@ -3824,7 +3832,20 @@
       ],
       "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim."
     },
-    "current_subpackage": "DISPATCH-IMS-D2.4.3-B3-2"
+    "current_subpackage": "DISPATCH-IMS-D2.4.3-B3-2",
+    "latest_main_after_docs_sync": {
+      "main_sha": "a2a276994c72322cf1299859a035a03f5668d65b",
+      "pr": 120,
+      "merged_at": "2026-12-12T15:40:01Z",
+      "exact_head_project_integrity": 48992756892,
+      "exact_head_project_integrity_status": "SUCCESS",
+      "main_post_merge_project_integrity": 48992793263,
+      "main_post_merge_project_integrity_status": "SUCCESS",
+      "parser_ci": "NOT_RERUN_DOCS_ONLY_CHANGE",
+      "product_code_baseline": "dafa6c075a133955b22bd3d4df411be9760b73f6",
+      "parser_ci_run": 48985601648,
+      "parser_ci_status": "SUCCESS"
+    }
   },
-  "product_strategy_status": "Wired-dispatch IMS POC remains Preview. B3-1 SDP/MediaSection and RTP/RTCP section/direction contract is merged to main through PR #119. The product has two shared-evidence entrypoints: end-to-end wired dispatch call lifecycle and per-protocol deep analysis. Next P0 is B3-2 observation-scoped RTP MediaLeg. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED; KB remains 20 rules (12 active/8 planned), field-confirmed=0 and production-verified=0."
+  "product_strategy_status": "Wired-dispatch IMS POC remains Preview. B3-1 SDP/MediaSection and RTP/RTCP section/direction contract is merged to main through PR #119. The product has two shared-evidence entrypoints: end-to-end wired dispatch call lifecycle and per-protocol deep analysis. Next P0 is B3-2 observation-scoped RTP MediaLeg. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED; KB remains 20 rules (12 active/8 planned), field-confirmed=0 and production-verified=0. Documentation-only PR #120 merged to main at a2a276994c72322cf1299859a035a03f5668d65b; exact-head and main post-merge Project Integrity passed. Product code remains dafa6c0 with Parser CI #830 green; B3-2 is READY, not yet implemented."
 }
