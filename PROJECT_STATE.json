@@ -3552,8 +3552,8 @@
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
     "docs_sync_branch": "docs/b3-2-medialeg-postmerge-state-2026-12-12",
-    "docs_sync_latest_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
-    "docs_sync_status": "DOCUMENTATION_AND_PROJECT_STATE_SYNC_READY_FOR_PR",
+    "docs_sync_latest_commit": "77e5be721c179233d07089457bca4e48abdf21f1",
+    "docs_sync_status": "DOCS_SYNC_READY_FOR_PR; current code baseline PR #122 ff627eee49a2696065078944d73672efb96132af; post-merge Parser CI #840 and Project Integrity SUCCESS.",
     "docs_sync_pr": 120,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 48932996660,
@@ -3591,7 +3591,7 @@
       "main_post_merge_benchmark_status": "SUCCESS",
       "main_post_merge_project_integrity_run": 48953672082
     },
-    "docs_sync_pr_status": "READY_TO_CREATE",
+    "docs_sync_pr_status": "PENDING_CREATION",
     "docs_sync_merge_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
     "d2_4_3_b3": {
       "status": "B3-1 COMPLETE; B3-2 IN_PROGRESS — first MediaLeg projection merged",
@@ -3948,7 +3948,9 @@
         "high_cardinality_reverse_shuffled": "SUCCESS"
       }
     },
-    "latest_session_memo": "docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md"
+    "latest_session_memo": "docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md",
+    "docs_sync_latest_pr": null,
+    "docs_sync_memo": "docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md"
   },
   "product_strategy_status": "Wired-dispatch IMS POC remains Preview. B3-1 SDP/MediaSection and RTP/RTCP section/direction contract is merged to main through PR #119. The product has two shared-evidence entrypoints: end-to-end wired dispatch call lifecycle and per-protocol deep analysis. Next P0 is B3-2 observation-scoped RTP MediaLeg. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED; KB remains 20 rules (12 active/8 planned), field-confirmed=0 and production-verified=0. Documentation-only PR #120 merged to main at a2a276994c72322cf1299859a035a03f5668d65b; exact-head and main post-merge Project Integrity passed. Product code remains dafa6c0 with Parser CI #830 green; B3-2 is READY, not yet implemented. B3-2 first slice (observation-scoped RTP MediaLeg projection) merged by PR #122 as ff627eee49a2696065078944d73672efb96132af. PR exact-head Parser CI #839 and Project Integrity passed; TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates passed. B3-2 remains in progress for completeness boundaries and RTP common-fault Findings; no field/production validation implied."
 }
