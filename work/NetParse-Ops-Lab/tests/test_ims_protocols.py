@@ -4373,19 +4373,19 @@ def test_rtcp_report_target_is_scoped_to_media_section_when_ssrc_repeats():
 
     def two_section_sdp(address: str, first_port: int, second_port: int, session_id: int) -> str:
         return (
-            "v=0\\r\\n"
-            f"o=- {session_id} 1 IN IP4 {address}\\r\\n"
-            "s=rtcp-target-scope\\r\\n"
-            f"c=IN IP4 {address}\\r\\n"
-            "t=0 0\\r\\n"
-            f"m=audio {first_port} RTP/AVP 0\\r\\n"
-            "a=mid:audio-main\\r\\n"
-            "a=rtpmap:0 PCMU/8000\\r\\n"
-            f"a=rtcp:{first_port + 1}\\r\\n"
-            f"m=audio {second_port} RTP/AVP 0\\r\\n"
-            "a=mid:audio-aux\\r\\n"
-            "a=rtpmap:0 PCMU/8000\\r\\n"
-            f"a=rtcp:{second_port + 1}\\r\\n"
+            "v=0\r\n"
+            f"o=- {session_id} 1 IN IP4 {address}\r\n"
+            "s=rtcp-target-scope\r\n"
+            f"c=IN IP4 {address}\r\n"
+            "t=0 0\r\n"
+            f"m=audio {first_port} RTP/AVP 0\r\n"
+            "a=mid:audio-main\r\n"
+            "a=rtpmap:0 PCMU/8000\r\n"
+            f"a=rtcp:{first_port + 1}\r\n"
+            f"m=audio {second_port} RTP/AVP 0\r\n"
+            "a=mid:audio-aux\r\n"
+            "a=rtpmap:0 PCMU/8000\r\n"
+            f"a=rtcp:{second_port + 1}\r\n"
         )
 
     invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
@@ -4401,8 +4401,8 @@ def test_rtcp_report_target_is_scoped_to_media_section_when_ssrc_repeats():
 
     target_ssrc = 0x11111111
     reporter_ssrc = 0x22222222
-    first_rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, target_ssrc) + b"\\x00" * 40
-    second_rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 200, 320, target_ssrc) + b"\\x00" * 40
+    first_rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, target_ssrc) + b"\x00" * 40
+    second_rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 200, 320, target_ssrc) + b"\x00" * 40
     report_block = (
         target_ssrc.to_bytes(4, "big")
         + bytes([32])
