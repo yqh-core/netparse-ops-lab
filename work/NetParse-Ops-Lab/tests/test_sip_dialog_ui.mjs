@@ -166,7 +166,7 @@ function edge(overrides = {}) {
   const rendered = elements.get("sipDialogCorrelationEdges").innerHTML;
   assert.equal((rendered.match(/<article class="comm-box">/g) || []).length, 100);
   assert.match(elements.get("sipDialogCorrelationSkipped").textContent, /界面仅展示前 100 条候选/);
-  assert.match(rendered, /zh:sipDialogCorrelationIdentity/);
+  assert.match(elements.get("sipDialogCorrelationSummary").innerHTML, /zh:sipDialogCorrelationIdentity/);
 }
 
 console.log("SIP Dialog UI regression: non-empty rendering, fork, evidence navigation, escaping, truncation, empty state, bilingual and 100-edge limit passed.");
