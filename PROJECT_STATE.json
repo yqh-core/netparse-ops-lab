@@ -2004,7 +2004,10 @@
         "Dialog timeline only carries primary SIP message frame; join to sip.messages[].evidence_locations and preserve all contributing SIP-over-TCP segment frames."
       ],
       "d25a_status": "FUTURE_AFTER_D2.4.3_OBJECTS_STABLE",
-      "docs_sync_pr": null
+      "docs_sync_pr": 94,
+      "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/94",
+      "docs_sync_pr_status": "OPEN; Project Integrity run 48932996660 queued at last read",
+      "docs_sync_head": "447fa3f508dfdd6357aedd883382c12b8b852661"
     },
     "superseded_pull_requests": [
       {
@@ -2114,7 +2117,7 @@
       "action": "Close as superseded only after PR #72 exact-head acceptance is complete."
     },
     "last_session_date": "2026-12-12",
-    "latest_sync_branch": "docs/dispatch-research-and-transport-plan-main-2026-12-12"
+    "latest_sync_branch": "docs/d2.4.3-b2-code-audit-2026-12-12"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2734,7 +2737,11 @@
     "validation_status": "PR exact-head and main post-merge parser/integrity gates all SUCCESS; no outstanding B1.1 acceptance gate.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge.",
-    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md"
+    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
+    "docs_sync_pr": 94,
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/94",
+    "docs_sync_pr_status": "OPEN; Project Integrity run 48932996660 queued at last read",
+    "docs_sync_head": "447fa3f508dfdd6357aedd883382c12b8b852661"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -3281,6 +3288,13 @@
     },
     "docs_sync_branch": "docs/d2.4.3-b2-code-audit-2026-12-12",
     "docs_sync_latest_commit": "b18f3d339f42893b802b846b2e3ae23d343488ae",
-    "docs_sync_status": "OPEN_PENDING_PR_AND_PROJECT_INTEGRITY"
+    "docs_sync_status": "OPEN_PENDING_PR_AND_PROJECT_INTEGRITY",
+    "docs_sync_pr": 94,
+    "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
+    "docs_sync_integrity_run": 48932996660,
+    "docs_sync_integrity_status": "QUEUED_AT_LAST_READ",
+    "b2_code_audit_status": "CODE_AUDIT_COMPLETE_READY_FOR_IMPLEMENTATION",
+    "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
+    "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md"
   }
 }
