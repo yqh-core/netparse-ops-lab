@@ -440,7 +440,7 @@
   "execution": {
     "current_milestone": "D2.4.3 B3-1 complete; B3-2 first observation-scoped RTP MediaLeg slice merged to main; RTP completeness and common-fault Findings remain.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "current_work_package_status": "IN_PROGRESS — PR #122 merged as ff627eee49a2696065078944d73672efb96132af. MediaLeg first slice and all PR-head gates passed; B3-2 continues with timestamp/multi-scope completeness and RTP Findings. Main post-merge Parser CI #840 was still running when this status snapshot was prepared.",
+    "current_work_package_status": "IN_PROGRESS — PR #122 merged as ff627eee49a2696065078944d73672efb96132af. MediaLeg first slice and all PR-head gates passed; B3-2 continues with timestamp/multi-scope completeness and RTP Findings. Main post-merge Parser CI #840 (48994483188) and Project Integrity #1218 (48994483216) both SUCCESS.",
     "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle.",
     "active_work_packages": [
       {
