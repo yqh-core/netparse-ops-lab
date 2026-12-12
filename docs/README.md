@@ -9,7 +9,7 @@
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
 - [D2.4.3-B1.1 closeout 与 B2 handoff](conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md)
-- [D2.4.3-B2-A implementation handoff（core CI green；TCP benchmark in progress）](conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md)
+- [D2.4.3-B2-A implementation handoff（merged；exact-head and main post-merge gates green）](conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md)
 - [D2.4.3-B1 merge 与 B1.1 handoff](conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md)
 - [D2.4.3-B1 首个实现与验收交接](conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md)
 - [D2.4.3-A2 合并与 B1 接续纪要](conversations/2026-12-12_D2.4.3-A2_merge_and_D2.4.3-B_start.md)
