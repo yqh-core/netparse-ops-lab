@@ -266,6 +266,8 @@ def _attach_rtp_media_legs(analysis: dict[str, Any]) -> None:
             "codec": flow.get("codec"),
             "clock_rate": flow.get("clock_rate"),
             "packet_count": packet_count,
+            "rtp_datagram_byte_count": flow.get("rtp_datagram_byte_count"),
+            "rtp_payload_byte_count": flow.get("rtp_payload_byte_count"),
             "unique_sequence_count": flow.get("unique_sequence_count"),
             "duplicate_sequence_candidates": flow.get("duplicate_sequence_candidates"),
             "sequence_gap_candidates": flow.get("sequence_gap_candidates"),
