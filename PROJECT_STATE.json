@@ -717,7 +717,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.2",
         "title": "Independent Observation Timelines by capture, PCAPNG Section and interface scope",
-        "status": "READY_NEXT",
+        "status": "COMPLETED_MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_CI_GREEN",
         "priority": "P0",
         "scope": "Implement independent timeline tracks for each capture and each PCAPNG Section/interface scope. Retain raw timestamps, capture IDs, sensor/role provenance, frame references and clock evidence. Keep unknown/expired clocks unaligned.",
         "acceptance": [
@@ -736,8 +736,23 @@
           "No inferring network loss from packet absence at one capture point",
           "No protocol parser expansion or all-protocol UI expansion"
         ],
-        "current_session_result": "Ready after D2.4.1 PR #79 merged and both exact-head and main post-merge CI/Project Integrity passed.",
+        "current_session_result": "PR #81 merged at d9bc130384c0e287127b596f280af1fba5e8ccfb. Exact-head Parser CI 48844095716 and Project Integrity 48844095709 SUCCESS; main post-merge Parser CI 48904870811 and Project Integrity 48904870725 SUCCESS. Opt-in independent raw timelines per capture/PCAPNG Section/interface; legacy API unchanged by default.",
         "next_action": "Audit UI/report insertion point; define track/scope/event contract and golden fixtures before building the simple independent-timeline view."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.4.3",
+        "title": "Evidence-bound cross-observation SIP transaction/Dialog, SDP revision and RTP/RTCP media correlation",
+        "status": "READY_NEXT_PLANNED_NOT_IMPLEMENTED",
+        "priority": "P0",
+        "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
+        "scope": "Separate REGISTER binding, SIP transaction, Dialog/fork, SDP revision/m-line, RTP media-leg and RTCP reporter/report-target objects; build candidate cross-observation edges with both-side frame provenance and valid scope/clock evidence.",
+        "non_goals": [
+          "No unverified clock alignment or cross-point delay/jitter",
+          "No packet-loss attribution from absence at one observation point",
+          "No broad protocol expansion or whole communications.py rewrite",
+          "No knowledge rule promotion without field evidence"
+        ],
+        "current_session_result": "Plan and acceptance matrix created on 2026-12-12. No D2.4.3 code implementation started in this sync."
       }
     ],
     "milestone_status": {
