@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
-    "current_work_package_status": "D2.4.3-B1.1 merged and passed exact-head and main post-merge Parser CI/Project Integrity. The next package is B2: candidate-only cross-observation SIP Dialog/fork links using existing local Dialog objects; no B2 implementation is claimed yet.",
-    "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge.",
+    "current_work_package_status": "B1.1 is fully merged and main post-merge Parser CI/Project Integrity are green. PR #92 merged the B1.1 closeout and confirmed D2.4.3-B2 as the next unique code package. B2 will add candidate-only SIP Dialog/fork cross-observation links by reusing existing local Dialog objects and message frame evidence. D2.5-A is retained as a future transport Finding design baseline after D2.4.3 business objects/evidence contracts stabilize; it does not replace B2.",
+    "next_action": "Start D2.4.3-B2: audit calls.groups[].dialogs[] initiating/responding tag role provenance and per-message evidence locators for UDP and SIP-over-TCP. Define strict direction-independent Call-ID + initiating_tag + responding_tag candidate key; preserve each fork branch; reject incomplete/ambiguous/same-observation duplicate owners and B2BUA-rewritten legs. Build positive/negative/unknown fixtures, keep candidate-only/NOT_COMPARABLE, reuse resource bounds, and retain API/report compatibility. Run all exact-head Parser/TShark/TCP performance/paging/A-B/adversarial/Project Integrity gates before merging.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -449,7 +449,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/20_市场调研驱动的数通工具整合原则.md",
-        "current_session_result": "2026-12-12 GitHub upstream signals captured in docs/research/dispatch_github_issue_signal_refresh_2026-12-12.md. sngrep QinQ PR #564; Call List CSV issue #265 / PR #585; HOMER 11.0.391 security release; SIPp 3.8.0; heplify 2.1.2; VoIPmonitor one-way RTP capture diagnostics. These are demand/engineering signals, not representative market incidence or market share. No KB maturity promoted."
+        "current_session_result": "2026-12-12: GitHub upstream signals documented in docs/research/dispatch_github_issue_signal_refresh_2026-12-12.md (sngrep QinQ PR #564; Call List CSV issue #265 / PR #585; HOMER 11.0.391 security release; SIPp 3.8.0; heplify 2.1.2; VoIPmonitor one-way RTP capture guidance). Qualitative signals only, not representative market statistics; no KB maturity promoted."
       },
       {
         "id": "TCP-OPS-01",
@@ -848,7 +848,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_upstream_research_architecture_review_and_handoff.md",
-    "latest_sync_commit": "0c1a0a4d3377110701f4479d5490e6e5159ce6f6",
+    "latest_sync_commit": "d2db2835ef0e44b7151ac6666132c386abefd224",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1970,10 +1970,10 @@
       "main_post_merge_parser_ci_status": "SUCCESS",
       "main_post_merge_project_integrity": 48931585834,
       "main_post_merge_project_integrity_status": "SUCCESS",
-      "completed_work": "Completed B1.1 mainline verification; audited current TCP/UDP/SCTP code and mature upstream tool signals; added source-linked research and a future D2.5-A transport Finding design contract; reconciled priority with PR #92 so B2 Dialog/fork remains current next package.",
+      "completed_work": "Closed B1.1 mainline validation; audited current transport code and public upstream tool/issue signals; added research and D2.5-A future design contract; reconciled priority with PR #92 so B2 remains next.",
       "validation_status": "PR exact-head and main post-merge parser/integrity gates all SUCCESS; no outstanding B1.1 acceptance gate.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "Start D2.4.3-B2 by auditing existing calls.groups[].dialogs[] tag-role provenance and per-message frame locators, then implement pure candidate builder and positive/negative/unknown fixtures per docs/52 §19. Keep candidate-only/NOT_COMPARABLE and preserve fork/B2BUA/scope boundaries.",
+      "next_action": "Proceed with D2.4.3-B2 per docs/52 §19 and the merged B1.1/B2 handoff; audit local Dialog tag provenance and evidence frames, then pure candidate builder and positive/negative/unknown fixtures.",
       "latest_session_memo": "docs/conversations/2026-12-12_upstream_research_architecture_review_and_handoff.md",
       "b1_1_pr": 89,
       "b1_1_status": "MERGED_AND_MAIN_POST_MERGE_CI_GREEN",
@@ -1982,9 +1982,11 @@
       "b2_handoff_pr_status": "MERGED",
       "b2_current_next_package": "DISPATCH-IMS-D2.4.3-B2",
       "d25a_design_document": "docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md",
-      "d25a_design_status": "FUTURE_DESIGN_BASELINE_AFTER_D2.4.3_OBJECTS_STABLE",
+      "d25a_design_status": "FUTURE_BASELINE_AFTER_D2.4.3_OBJECTS_STABLE",
       "docs_research_document": "docs/research/dispatch_github_issue_signal_refresh_2026-12-12.md",
-      "docs_sync_branch": "docs/dispatch-research-and-transport-plan-main-2026-12-12"
+      "docs_sync_branch": "docs/dispatch-research-and-transport-plan-main-2026-12-12",
+      "research_document": "docs/research/dispatch_github_issue_signal_refresh_2026-12-12.md",
+      "docs_sync_latest_commit": "d2db2835ef0e44b7151ac6666132c386abefd224"
     },
     "superseded_pull_requests": [
       {
@@ -2093,7 +2095,8 @@
       "mergeable_state": "dirty",
       "action": "Close as superseded only after PR #72 exact-head acceptance is complete."
     },
-    "last_session_date": "2026-12-12"
+    "last_session_date": "2026-12-12",
+    "latest_sync_branch": "docs/dispatch-research-and-transport-plan-main-2026-12-12"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2749,7 +2752,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge.",
+    "next_action": "Start D2.4.3-B2: audit calls.groups[].dialogs[] initiating/responding tag role provenance and per-message evidence locators for UDP and SIP-over-TCP. Define strict direction-independent Call-ID + initiating_tag + responding_tag candidate key; preserve each fork branch; reject incomplete/ambiguous/same-observation duplicate owners and B2BUA-rewritten legs. Build positive/negative/unknown fixtures, keep candidate-only/NOT_COMPARABLE, reuse resource bounds, and retain API/report compatibility. Run all exact-head Parser/TShark/TCP performance/paging/A-B/adversarial/Project Integrity gates before merging.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3034,7 +3037,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "B1.1 has been fully merged and all exact-head/main post-merge CI passed. PR #92 has merged the B1.1 closeout and confirmed D2.4.3-B2 as the next code package. D2.5-A transport Finding design is documented for after D2.4.3 business identity/SDP/media objects stabilize; it does not displace B2.",
+    "current_work_package_status": "B1.1 is fully merged and main post-merge Parser CI/Project Integrity are green. PR #92 merged the B1.1 closeout and confirmed D2.4.3-B2 as the next unique code package. B2 will add candidate-only SIP Dialog/fork cross-observation links by reusing existing local Dialog objects and message frame evidence. D2.5-A is retained as a future transport Finding design baseline after D2.4.3 business objects/evidence contracts stabilize; it does not replace B2.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3050,7 +3053,8 @@
       "github_issue_signal_path": "docs/research/dispatch_github_issue_signal_refresh_2026-12-12.md",
       "d25a_design_path": "docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md",
       "architecture_reconciliation": "PR #92 confirms B2 is the immediate next code package. D2.5-A design retained as a future package after D2.4.3 business object/evidence contracts stabilize.",
-      "evidence_boundary": "Public issues and individual operator/tool examples are qualitative signals only; not representative market-share or fault-frequency estimates."
+      "evidence_boundary": "Public GitHub issues/PRs and tool docs are qualitative demand signals, not representative market share/frequency.",
+      "architecture_decision": "B2 is next per merged PR #92; D2.5-A remains future after D2.4.3 business objects/evidence contracts stabilize."
     },
     "d2_4_1": {
       "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
@@ -3228,13 +3232,13 @@
       "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge."
     },
     "d2_5_a": {
-      "status": "FUTURE_DESIGN_BASELINE_AFTER_D2_4_3_OBJECTS_STABLE",
-      "title": "UDP/TCP/SCTP foundational transport Findings and common diagnostic contract",
+      "status": "FUTURE_BASELINE_AFTER_D2_4_3_OBJECTS_STABLE",
+      "title": "UDP/TCP/SCTP foundational transport Findings",
       "design_plan": "docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md",
       "code_status": "NOT_IMPLEMENTED",
-      "next_after": "D2.4.3 Dialog/fork, SDP revision/m-line and RTP/RTCP evidence contracts become stable.",
-      "rationale": "B2 can proceed with existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; a generic transport Finding model is not a prerequisite for Dialog candidate association.",
-      "execution": "When activated, A1 shared Finding contract + current TCP adapter, then A2 UDP/SCTP adapters. Reuse current code; do not rewrite TCP."
+      "next_after": "D2.4.3 Dialog/fork, SDP revision/m-line and RTP/RTCP evidence contracts stabilize.",
+      "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite.",
+      "implementation_slices": "A1 shared Finding contract + current TCP adapter; A2 UDP/SCTP adapters. Reuse current parser and triage; do not rewrite TCP."
     }
   }
 }
