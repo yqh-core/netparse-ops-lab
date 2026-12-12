@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；当前 main HEAD：`ff627eee49a2696065078944d73672efb96132af`（PR #122 B3-2 首片）。PR #122 exact-head Parser CI #839（48993871494）与 Project Integrity（48993871435）全部 SUCCESS；合并后 main Project Integrity（48994483216）SUCCESS。main Parser CI #840（48994483188）正在对合并提交复跑，PR exact-head 的全量门禁已通过。
+**产品基线：v0.3.1 本地 Preview；当前 main HEAD：`ff627eee49a2696065078944d73672efb96132af`（PR #122 B3-2 首片）。PR #122 exact-head Parser CI #839（48993871494）与 Project Integrity（48993871435）全部 SUCCESS；合并后 main Project Integrity（48994483216）SUCCESS。main post-merge Parser CI #840（48994483188）SUCCESS；PR exact-head #839 和 main post-merge 均全绿。
 
 - **B3-1 已完成并合并：** PR #108（offer/answer m-line count/order）、#110（section-aware RTP/RTCP unique matching）、#115（MID/BUNDLE 结构校验）、#118（完整 SDP media sections 与解析资源边界）、#119（RFC 3264 方向协商和 RTP/RTCP eligibility）。PR #115/#118/#119 均已合并；当前无开放 PR。
 - **最近代码能力：** SDP offer/answer direction matrix；分别表达 negotiated、RTP active/allowed directions、RTCP eligibility；有效 inactive media 不激活 RTP，但保留 RTCP eligibility。知识目录已升至 1.6.0，SDP-OA-001 version 2。
