@@ -170,6 +170,129 @@ def _scope_report_identity(scope, capture_id):
     }
 
 
+def _opaque_media_reference(prefix: str, *parts: Any) -> str:
+    """Create a deterministic, non-reversible reference for one local media object."""
+    digest = hashlib.sha256(repr(tuple(parts)).encode("utf-8")).hexdigest()[:24]
+    return f"{prefix}-{digest}"
+
+
+def _attach_rtp_media_legs(analysis: dict[str, Any]) -> None:
+    """Project SDP-confirmed RTP flows into bounded, observation-scoped MediaLegs.
+
+    A MediaLeg is local to one capture/Section/interface and one negotiated
+    MediaSection, direction, endpoint pair and RTP SSRC/PT epoch. It never
+    joins separate observations and never serializes Call-ID or dialog tags.
+    """
+    media = analysis.get("media")
+    if not isinstance(media, dict):
+        return
+    flows = media.get("rtp_flows")
+    if not isinstance(flows, list):
+        return
+    scope = analysis.get("observation_scope")
+    if not isinstance(scope, dict):
+        scope = {}
+
+    media_legs: list[dict[str, Any]] = []
+    for flow_index, flow in enumerate(flows):
+        if not isinstance(flow, dict):
+            continue
+        media_match = flow.get("media_match")
+        if not isinstance(media_match, dict):
+            continue
+        frame_preview = flow.get("evidence_frames")
+        if not isinstance(frame_preview, list):
+            frame_preview = []
+        try:
+            packet_count = max(int(flow.get("packet_count") or 0), len(frame_preview))
+        except (TypeError, ValueError, OverflowError):
+            packet_count = len(frame_preview)
+        evidence_truncated = packet_count > len(frame_preview)
+        flow["evidence_frame_count"] = packet_count
+        flow["evidence_frames_truncated"] = evidence_truncated
+
+        # The opaque epoch reference binds both SDP revisions and the exact
+        # Section/interface observation. The raw Call-ID and negotiation ID
+        # contribute only to the digest and are not returned in the MediaLeg.
+        epoch_parts = (
+            scope.get("capture_id"), scope.get("section_index"), scope.get("interface_id"),
+            flow.get("call_id"), flow.get("negotiation_id"),
+            flow.get("media_index"), flow.get("mid"),
+            media_match.get("offer_frame"), media_match.get("answer_frame"),
+        )
+        media_epoch_id = _opaque_media_reference("epoch", *epoch_parts)
+        leg_parts = epoch_parts + (
+            media_match.get("rtp_direction"),
+            flow.get("src_ip"), flow.get("src_port"),
+            flow.get("dst_ip"), flow.get("dst_port"),
+            flow.get("ssrc"), flow.get("payload_type"),
+            flow.get("codec"), flow.get("clock_rate"),
+        )
+        media_leg_id = _opaque_media_reference("leg", *leg_parts)
+        flow["media_epoch_id"] = media_epoch_id
+        flow["media_leg_id"] = media_leg_id
+
+        media_legs.append({
+            "media_leg_id": media_leg_id,
+            "media_epoch_id": media_epoch_id,
+            "relation_state": "matched_local_sdp",
+            "observation_scope": {
+                "capture_id": scope.get("capture_id"),
+                "section_index": scope.get("section_index"),
+                "interface_id": scope.get("interface_id"),
+            },
+            "media_section": {
+                "media_index": flow.get("media_index"),
+                "mid": flow.get("mid"),
+            },
+            "negotiation": {
+                "offer_frame": media_match.get("offer_frame"),
+                "answer_frame": media_match.get("answer_frame"),
+                "effective_from": media_match.get("effective_from"),
+                "effective_until": media_match.get("effective_until"),
+            },
+            "rtp_direction": media_match.get("rtp_direction"),
+            "packet_direction": "source_to_destination",
+            "sender_endpoint": {
+                "ip": flow.get("src_ip"),
+                "port": flow.get("src_port"),
+            },
+            "receiver_endpoint": {
+                "ip": flow.get("dst_ip"),
+                "port": flow.get("dst_port"),
+            },
+            "ssrc": flow.get("ssrc"),
+            "payload_type": flow.get("payload_type"),
+            "codec": flow.get("codec"),
+            "clock_rate": flow.get("clock_rate"),
+            "packet_count": packet_count,
+            "unique_sequence_count": flow.get("unique_sequence_count"),
+            "duplicate_sequence_candidates": flow.get("duplicate_sequence_candidates"),
+            "sequence_gap_candidates": flow.get("sequence_gap_candidates"),
+            "out_of_order_candidates": flow.get("out_of_order_candidates"),
+            "first_sequence": flow.get("first_sequence"),
+            "last_sequence": flow.get("last_sequence"),
+            "timestamp_completeness": flow.get("timestamp_completeness"),
+            "timing_metrics_status": flow.get("timing_metrics_status"),
+            "median_interarrival_ms": flow.get("median_interarrival_ms"),
+            "evidence": {
+                "frame_count": packet_count,
+                "preview_frames": list(frame_preview[:32]),
+                "truncated": evidence_truncated,
+            },
+            "rtp_flow_index": flow_index,
+        })
+
+    total_flow_count = media.get("rtp_flow_count")
+    try:
+        total_flow_count = max(int(total_flow_count), len(media_legs))
+    except (TypeError, ValueError, OverflowError):
+        total_flow_count = len(media_legs)
+    media["media_leg_count"] = total_flow_count
+    media["media_legs"] = media_legs[:1000]
+    media["media_legs_truncated"] = total_flow_count > len(media["media_legs"])
+
+
 def _build_scoped_communication_analysis(
     packets, sessions, *, capture_id, tcp_mode,
     include_sip_evidence_locations: bool = False,
