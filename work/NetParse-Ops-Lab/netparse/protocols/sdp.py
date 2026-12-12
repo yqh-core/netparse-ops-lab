@@ -149,6 +149,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                     "rtcp_connection": None,
                     "rtcp_mux": False,
                     "mid": None,
+                    "bundle_only": False,
                     "mid_status": "missing",
                     "mid_attribute_count": 0,
                     "_mid_values": [],
@@ -206,6 +207,8 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                 current["rtcp_mux"] = True
             elif name == "mid" and current is not None:
                 current["_mid_values"].append(attr_value)
+            elif name == "bundle-only" and current is not None:
+                current["bundle_only"] = True
             elif name == "ssrc" and current is not None:
                 ssrc = attr_value.split(None, 1)[0] if attr_value else ""
                 if ssrc.isdigit():
@@ -343,11 +346,14 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                         group_analysis_diagnostics.append(
                             f"group attribute at line {group_line['line']} references an unknown MID"
                         )
-                    elif semantics.upper() == "BUNDLE" and any(
-                        mid_by_value[mid]["port"] == 0 for mid in mids
+                    elif semantics == "BUNDLE" and any(
+                        mid_by_value[mid]["port"] == 0
+                        and not mid_by_value[mid]["bundle_only"]
+                        for mid in mids
                     ):
-                        # RFC 5888 §9.2: a group in an answer must not include a
-                        # rejected (port-zero) media section.
+                        # RFC 5888 §9.2 disallows rejected port-zero media in
+                        # group membership. RFC 8843 defines bundle-only as the
+                        # explicit exception for a zero-port BUNDLE section.
                         group["status"] = "invalid_rejected_media"
                         group["reason_code"] = "BUNDLE_GROUP_INCLUDES_REJECTED_MEDIA"
                         group_analysis_diagnostics.append(
