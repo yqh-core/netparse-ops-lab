@@ -116,3 +116,10 @@
 - 100 MiB TCP paging/export and same-run A/B passed; RSS reduced 2.0286%, elapsed increased 1.8961%, all semantic parity true and report-size delta fully accounted.
 - SLL2 provenance tests cover interface index, ARPHRD, packet type, address length, Loopback/outgoing, PCAPNG namespace distinction and truncated headers.
 - PR #30 remains a POC integration PR; exact-head checks must be refreshed after this final state sync, and real field/mature-tool/production acceptance remains open.
+
+
+## 2026-12-12 · D2.4.3-A1 SIP identity hardening merged / A2 negative fixtures
+
+- PR #83 merged at `0c1a0a4d3377110701f4479d5490e6e5159ce6f6`; exact-head Parser CI and Project Integrity passed.
+- Strong SIP transaction identity now requires Call-ID, top Via branch, top Via sent-by, CSeq number and CSeq method.
+- Added A2 synthetic negative fixtures to ensure conflicting CSeq method or Via sent-by cannot join a response to a different request transaction; awaiting exact-head CI.
