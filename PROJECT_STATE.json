@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
     "current_work_package": "DISPATCH-IMS-D2.4.3",
-    "current_work_package_status": "D2.4.2 PR #81 merged at d9bc130384c0e287127b596f280af1fba5e8ccfb. Exact-head Parser CI 48844095716 and Project Integrity 48844095709 SUCCESS. Main post-merge Parser CI 48904870811 and Project Integrity 48904870725 SUCCESS. Main Parser CI jobs: Python 3.10/3.11/3.12/3.13 SUCCESS, TShark 5.0.0 oracle SUCCESS, TCP 10 MiB benchmark job SUCCESS including 10 MiB full/diagnostics, inline/on-demand, 100 MiB full on-demand, 100 MiB paging/export, adversarial and high-cardinality interval tests. PR-only same-run base-vs-PR A/B is skipped on push by workflow design and passed on exact PR-head run 48844095716. D2.4.3 remains planned, not implemented.",
-    "next_action": "On latest clean main d9bc130, create a code branch for D2.4.3-A. Audit existing SIP transaction/Dialog models and tests before touching code. First freeze REGISTER binding vs SIP transaction vs Dialog/fork identities; implement positive/negative/unknown RFC 3261 fixtures (normal 401/407 challenge and retry, CSeq-specific 200, 2xx ACK vs non-2xx ACK, CANCEL/487 race, retransmission, fork and B2BUA rewrite). Then add evidence-bound candidate edges. Only after those tests pass, implement SDP revision/m-line and RTP/RTCP media-leg relations per docs/52. Do not introduce cross-point delay/temporal ordering without valid ClockEvidence; don't infer network loss from absence at one sensor. Preserve TCP 10/100 MiB, TShark 5.0.0 and Project Integrity gates.",
+    "current_work_package_status": "D2.4.3-A IN PROGRESS on feature branch. Existing SIP/SDP/RTP/RTCP single-capture implementation and tests audited. Tightened transaction strong identity to require Call-ID + Via branch + Via sent-by + CSeq number + CSeq method; missing sent-by stays partial. Added deterministic synthetic regression. Awaiting Parser CI and Project Integrity. Cross-observation CorrelationEdge is not yet implemented.",
+    "next_action": "Validate D2.4.3-A exact-head Parser CI and Project Integrity. Then add negative fixtures for CSeq method/sent-by conflicts, retransmissions, fork branches and B2BUA rewritten identities. Only after local identity fixtures are stable, implement candidate-only cross-observation edges with both capture/Section/interface/frame evidence and scope proof; require valid ClockEvidence for any temporal order/delay. Preserve backward-compatible JSON and all TCP 10/100 MiB/TShark oracle/performance gates.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -742,7 +742,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3",
         "title": "Evidence-bound cross-observation SIP transaction/Dialog, SDP revision and RTP/RTCP media correlation",
-        "status": "READY_NEXT_PLANNED_NOT_IMPLEMENTED",
+        "status": "IN_PROGRESS_D2.4.3_A_SIP_IDENTITY_CONFIDENCE",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
         "scope": "Separate REGISTER binding, SIP transaction, Dialog/fork, SDP revision/m-line, RTP media-leg and RTCP reporter/report-target objects; build candidate cross-observation edges with both-side frame provenance and valid scope/clock evidence.",
@@ -752,7 +752,8 @@
           "No broad protocol expansion or whole communications.py rewrite",
           "No knowledge rule promotion without field evidence"
         ],
-        "current_session_result": "Plan and acceptance matrix created on 2026-12-12. No D2.4.3 code implementation started in this sync."
+        "current_session_result": "Existing SIP parser, SDP/RTP decoders and single-capture call lifecycle logic audited. First D2.4.3-A fix tightens strong transaction identity to require Via sent-by in addition to Call-ID, Via branch and CSeq number/method; missing/unparsed sent-by is partial. Regression fixture added; awaiting GitHub CI.",
+        "next_action": "Validate D2.4.3-A exact-head Parser CI and Project Integrity. Then add negative fixtures for CSeq method/sent-by conflicts, retransmissions, fork branches and B2BUA rewritten identities. Only after local identity fixtures are stable, implement candidate-only cross-observation edges with both capture/Section/interface/frame evidence and scope proof; require valid ClockEvidence for any temporal order/delay. Preserve backward-compatible JSON and all TCP 10/100 MiB/TShark oracle/performance gates."
       }
     ],
     "milestone_status": {
@@ -774,7 +775,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md",
-    "latest_sync_commit": "pending_docs_pr",
+    "latest_sync_commit": "c87fe587862aa2c76de26485782c7d7028e56b94",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1881,26 +1882,26 @@
     },
     "last_session": {
       "date": "2026-12-12",
-      "branch": "docs/dispatch-d2.4.2-close-d2.4.3-handoff-2026-12-12",
-      "base_main": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
-      "code_pr": 81,
-      "code_pr_status": "MERGED",
-      "code_pr_exact_head": "76db7c2fe4d31039b192c537686977fa6039b148",
-      "code_merge_commit": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
-      "exact_head_parser_ci": 48844095716,
-      "exact_head_parser_ci_status": "SUCCESS",
-      "exact_head_project_integrity": 48844095709,
-      "exact_head_project_integrity_status": "SUCCESS",
+      "current_work_package": "DISPATCH-IMS-D2.4.3-A",
+      "main_head": "c87fe587862aa2c76de26485782c7d7028e56b94",
+      "branch": "feat/dispatch-d2.4.3-a-sip-identity-evidence-2026-12-12",
+      "code_pr_status": "OPEN_OR_PENDING_CREATION",
+      "baseline_main": "c87fe587862aa2c76de26485782c7d7028e56b94",
+      "project_docs_sync_status": "MERGED",
+      "project_docs_sync_pr": 82,
+      "project_docs_sync_merge": "c87fe587862aa2c76de26485782c7d7028e56b94",
+      "project_docs_sync_check_run": 150407510551,
+      "d2_4_2_pr": 81,
+      "d2_4_2_merge": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
       "main_post_merge_parser_ci": 48904870811,
       "main_post_merge_parser_ci_status": "SUCCESS",
       "main_post_merge_project_integrity": 48904870725,
       "main_post_merge_project_integrity_status": "SUCCESS",
-      "completed_work": "D2.4.2 independent opt-in raw observation timelines per capture/PCAPNG Section/interface; legacy API compatibility; raw timestamp and first/last frame evidence; D2.4.3 plan and market/tool release revalidation.",
+      "completed_work": "PR #81 D2.4.2 and PR #82 docs/state sync merged; main Parser CI and integrity green. Existing SIP/SDP/RTP/RTCP implementation audited; D2.4.3-A transaction confidence fix and missing-sent-by regression added, awaiting exact-head CI.",
+      "validation_status": "D2.4.3-A code branch has not yet received exact-head CI; do not claim the new test passes until Parser CI/Project Integrity finish.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "On latest clean main d9bc130, create a code branch for D2.4.3-A. Audit existing SIP transaction/Dialog models and tests before touching code. First freeze REGISTER binding vs SIP transaction vs Dialog/fork identities; implement positive/negative/unknown RFC 3261 fixtures (normal 401/407 challenge and retry, CSeq-specific 200, 2xx ACK vs non-2xx ACK, CANCEL/487 race, retransmission, fork and B2BUA rewrite). Then add evidence-bound candidate edges. Only after those tests pass, implement SDP revision/m-line and RTP/RTCP media-leg relations per docs/52. Do not introduce cross-point delay/temporal ordering without valid ClockEvidence; don't infer network loss from absence at one sensor. Preserve TCP 10/100 MiB, TShark 5.0.0 and Project Integrity gates.",
-      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md",
-      "current_work_package": "DISPATCH-IMS-D2.4.3",
-      "validation_status": "Exact PR-head Parser CI and Project Integrity passed; main post-merge Parser CI and Project Integrity passed. Main Parser CI: Python 3.10–3.13, TShark 5.0.0 oracle, 10 MiB modes, 100 MiB analysis, paging/export and adversarial/high-cardinality all successful. Same-run base/PR A/B is skipped on push and passed on PR exact-head run."
+      "next_action": "Validate D2.4.3-A exact-head Parser CI and Project Integrity. Then add negative fixtures for CSeq method/sent-by conflicts, retransmissions, fork branches and B2BUA rewritten identities. Only after local identity fixtures are stable, implement candidate-only cross-observation edges with both capture/Section/interface/frame evidence and scope proof; require valid ClockEvidence for any temporal order/delay. Preserve backward-compatible JSON and all TCP 10/100 MiB/TShark oracle/performance gates.",
+      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md"
     },
     "superseded_pull_requests": [
       {
@@ -2610,31 +2611,30 @@
   ],
   "last_session": {
     "date": "2026-12-12",
-    "current_work_package": "DISPATCH-IMS-D2.4.3",
-    "main_head": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
-    "branch": "docs/dispatch-d2.4.2-close-d2.4.3-handoff-2026-12-12",
-    "code_pr": 81,
-    "code_pr_status": "MERGED",
-    "code_pr_exact_head": "76db7c2fe4d31039b192c537686977fa6039b148",
-    "code_merge_commit": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
-    "exact_head_parser_ci": 48844095716,
-    "exact_head_parser_ci_status": "SUCCESS",
-    "exact_head_project_integrity": 48844095709,
-    "exact_head_project_integrity_status": "SUCCESS",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-A",
+    "main_head": "c87fe587862aa2c76de26485782c7d7028e56b94",
+    "branch": "feat/dispatch-d2.4.3-a-sip-identity-evidence-2026-12-12",
+    "code_pr_status": "OPEN_OR_PENDING_CREATION",
+    "baseline_main": "c87fe587862aa2c76de26485782c7d7028e56b94",
+    "project_docs_sync_status": "MERGED",
+    "project_docs_sync_pr": 82,
+    "project_docs_sync_merge": "c87fe587862aa2c76de26485782c7d7028e56b94",
+    "project_docs_sync_check_run": 150407510551,
+    "d2_4_2_pr": 81,
+    "d2_4_2_merge": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
     "main_post_merge_parser_ci": 48904870811,
     "main_post_merge_parser_ci_status": "SUCCESS",
     "main_post_merge_project_integrity": 48904870725,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "completed_work": "D2.4.2 merged; opt-in independent raw capture/Section/interface timelines. D2.4.3 plan and updated market research/roadmap.",
-    "validation_status": "Exact PR-head Parser CI and Project Integrity passed; main post-merge Parser CI and Project Integrity passed. Main Parser CI: Python 3.10–3.13, TShark 5.0.0 oracle, 10 MiB modes, 100 MiB analysis, paging/export and adversarial/high-cardinality all successful. Same-run base/PR A/B is skipped on push and passed on PR exact-head run.",
-    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md",
+    "completed_work": "PR #81 D2.4.2 and PR #82 docs/state sync merged; main Parser CI and integrity green. Existing SIP/SDP/RTP/RTCP implementation audited; D2.4.3-A transaction confidence fix and missing-sent-by regression added, awaiting exact-head CI.",
+    "validation_status": "D2.4.3-A code branch has not yet received exact-head CI; do not claim the new test passes until Parser CI/Project Integrity finish.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "On latest clean main d9bc130, create a code branch for D2.4.3-A. Audit existing SIP transaction/Dialog models and tests before touching code. First freeze REGISTER binding vs SIP transaction vs Dialog/fork identities; implement positive/negative/unknown RFC 3261 fixtures (normal 401/407 challenge and retry, CSeq-specific 200, 2xx ACK vs non-2xx ACK, CANCEL/487 race, retransmission, fork and B2BUA rewrite). Then add evidence-bound candidate edges. Only after those tests pass, implement SDP revision/m-line and RTP/RTCP media-leg relations per docs/52. Do not introduce cross-point delay/temporal ordering without valid ClockEvidence; don't infer network loss from absence at one sensor. Preserve TCP 10/100 MiB, TShark 5.0.0 and Project Integrity gates.",
-    "project_docs_sync_status": "PENDING_DOCS_PR"
+    "next_action": "Validate D2.4.3-A exact-head Parser CI and Project Integrity. Then add negative fixtures for CSeq method/sent-by conflicts, retransmissions, fork branches and B2BUA rewritten identities. Only after local identity fixtures are stable, implement candidate-only cross-observation edges with both capture/Section/interface/frame evidence and scope proof; require valid ClockEvidence for any temporal order/delay. Preserve backward-compatible JSON and all TCP 10/100 MiB/TShark oracle/performance gates.",
+    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "d9bc130384c0e287127b596f280af1fba5e8ccfb",
+    "baseline_main": "c87fe587862aa2c76de26485782c7d7028e56b94",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -2648,7 +2648,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3 Evidence-bound cross-observation SIP/SDP/RTP correlation",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-A SIP transaction identity confidence hardening",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2666,7 +2666,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "On latest clean main d9bc130, create a code branch for D2.4.3-A. Audit existing SIP transaction/Dialog models and tests before touching code. First freeze REGISTER binding vs SIP transaction vs Dialog/fork identities; implement positive/negative/unknown RFC 3261 fixtures (normal 401/407 challenge and retry, CSeq-specific 200, 2xx ACK vs non-2xx ACK, CANCEL/487 race, retransmission, fork and B2BUA rewrite). Then add evidence-bound candidate edges. Only after those tests pass, implement SDP revision/m-line and RTP/RTCP media-leg relations per docs/52. Do not introduce cross-point delay/temporal ordering without valid ClockEvidence; don't infer network loss from absence at one sensor. Preserve TCP 10/100 MiB, TShark 5.0.0 and Project Integrity gates.",
+    "next_action": "Validate D2.4.3-A exact-head Parser CI and Project Integrity. Then add negative fixtures for CSeq method/sent-by conflicts, retransmissions, fork branches and B2BUA rewritten identities. Only after local identity fixtures are stable, implement candidate-only cross-observation edges with both capture/Section/interface/frame evidence and scope proof; require valid ClockEvidence for any temporal order/delay. Preserve backward-compatible JSON and all TCP 10/100 MiB/TShark oracle/performance gates.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2951,7 +2951,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "D2.4.2 PR #81 merged at d9bc130384c0e287127b596f280af1fba5e8ccfb. Exact-head Parser CI 48844095716 and Project Integrity 48844095709 SUCCESS. Main post-merge Parser CI 48904870811 and Project Integrity 48904870725 SUCCESS. Main Parser CI jobs: Python 3.10/3.11/3.12/3.13 SUCCESS, TShark 5.0.0 oracle SUCCESS, TCP 10 MiB benchmark job SUCCESS including 10 MiB full/diagnostics, inline/on-demand, 100 MiB full on-demand, 100 MiB paging/export, adversarial and high-cardinality interval tests. PR-only same-run base-vs-PR A/B is skipped on push by workflow design and passed on exact PR-head run 48844095716. D2.4.3 remains planned, not implemented.",
+    "current_work_package_status": "D2.4.3-A IN PROGRESS on feature branch. Existing SIP/SDP/RTP/RTCP single-capture implementation and tests audited. Tightened transaction strong identity to require Call-ID + Via branch + Via sent-by + CSeq number + CSeq method; missing sent-by stays partial. Added deterministic synthetic regression. Awaiting Parser CI and Project Integrity. Cross-observation CorrelationEdge is not yet implemented.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3043,6 +3043,34 @@
       ],
       "next_work_package": "DISPATCH-IMS-D2.4.3",
       "design_doc": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md"
+    },
+    "latest_code_branch": "feat/dispatch-d2.4.3-a-sip-identity-evidence-2026-12-12",
+    "d2_4_3_a": {
+      "status": "IN_PROGRESS_AWAITING_CI",
+      "branch": "feat/dispatch-d2.4.3-a-sip-identity-evidence-2026-12-12",
+      "base_main": "c87fe587862aa2c76de26485782c7d7028e56b94",
+      "code_changes": [
+        "Strong SIP transaction identity now requires Call-ID, top Via branch, top Via sent-by, CSeq number and CSeq method",
+        "Missing/unparsed Via sent-by remains partial instead of strong",
+        "Synthetic regression contrasts full and incomplete Via identity"
+      ],
+      "changed_paths": [
+        "work/NetParse-Ops-Lab/netparse/communications.py",
+        "work/NetParse-Ops-Lab/tests/test_ims_protocols.py",
+        "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
+        "docs/48_有线调度通信运维全局架构与协议执行计划.md",
+        "docs/11_长期研发总控台.md",
+        "docs/README.md",
+        "docs/07_路线图.md",
+        "CHANGELOG.md",
+        "PROJECT_STATE.json"
+      ],
+      "not_implemented_yet": [
+        "Unified cross-observation CorrelationEdge report/API",
+        "Two-sided frame evidence and observation-scope proof in the UI",
+        "SDP/RTP multi-observation correlation",
+        "Field-confirmed or production-verified rules"
+      ]
     }
   }
 }
