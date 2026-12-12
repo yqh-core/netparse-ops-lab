@@ -439,8 +439,8 @@
   },
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B2-A",
-    "current_work_package_status": "B2-A implementation is now present on a clean branch from main (Dialog candidate builder, independent opt-in batch/API flag, synthetic UDP/TCP/fork/root/scope/privacy tests, and handoff docs). It is NOT merged. Exact-head Parser CI, Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality and Project Integrity remain pending.",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
+    "current_work_package_status": "B2-A implementation is now present on a clean branch from main (Dialog candidate builder, independent opt-in batch/API flag, synthetic UDP/TCP/fork/root/scope/privacy tests, and handoff docs). It is NOT merged. Exact-head Parser CI, Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality and Project Integrity remain pending. Canonical execution.current_work_package remains DISPATCH-IMS-D2.4.3-B2 to satisfy active_work_packages linkage; B2-A is the current implementation slice.",
     "next_action": "Open/review the B2-A pull request and run every exact-head gate. Fix failures on the same branch; do not merge until all required gates pass. Then verify main post-merge Parser CI and Project Integrity and sync merge SHA/results.",
     "active_work_packages": [
       {
@@ -1971,7 +1971,7 @@
       "main_post_merge_project_integrity": 48931585834,
       "main_post_merge_project_integrity_status": "SUCCESS",
       "completed_work": "Implemented the first B2-A Dialog/fork candidate slice on a clean branch: exact Call-ID/initiating-tag/responding-tag candidate identity, unique initial INVITE root de-duplication, all-contributing-frame evidence mapping, candidate-only/NOT_COMPARABLE output, independent opt-in batch/API field, and synthetic UDP/TCP/fork/root ambiguity/scope/privacy/API tests. Added implementation handoff and docs index update.",
-      "validation_status": "Implementation committed to branch; not merged. Exact-head Parser CI, Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality and Project Integrity are pending.",
+      "validation_status": "Implementation committed to branch; not merged. Exact-head Parser CI, Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality and Project Integrity are pending. First Project Integrity attempt failed because current_work_package was temporarily set to unregistered sub-slice B2-A; corrected to the canonical active package ID in the follow-up state commit.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
       "next_action": "Open/review the B2-A pull request and run every exact-head gate. Fix failures on the same branch; do not merge until all required gates pass. Then verify main post-merge Parser CI and Project Integrity and sync merge SHA/results.",
       "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
