@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 from pathlib import Path
 
@@ -372,12 +373,14 @@ def test_pcapng_scope_mismatch_in_message_evidence_is_rejected():
 def test_scope_partition_duplicate_owners_in_one_upload_are_ambiguous():
     report = _capture_report("sensor-a")
     analysis = report["communication_analysis"]
+    duplicated_analysis = copy.deepcopy(analysis)
+    duplicated_analysis["observation_scope"] = {"section_index": 0, "interface_id": 1}
+    for message in duplicated_analysis["sip"]["messages"]:
+        for location in message.get("evidence_locations", []):
+            location["interface_id"] = 1
     duplicated_scope = {
         "observation_scope": {"section_index": 0, "interface_id": 1},
-        "analysis": {
-            "observation_scope": {"section_index": 0, "interface_id": 1},
-            "sip": analysis["sip"],
-        },
+        "analysis": duplicated_analysis,
     }
     original_scope = {
         "observation_scope": {"section_index": 0, "interface_id": 0},
