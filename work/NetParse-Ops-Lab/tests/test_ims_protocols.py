@@ -1139,7 +1139,7 @@ def test_sdp_answer_with_extra_media_section_does_not_activate_offer_contracts()
     assert mismatch_findings[0]["severity"] == "warning"
     assert mismatch_findings[0]["standard"] == "RFC 3264; RFC 8866; RFC 3261"
     assert "no corresponding m-line in the offer" in mismatch_findings[0]["detail"]
-    assert mismatch_findings[0]["evidence"] == [1]
+    assert mismatch_findings[0]["evidence"] == [sdp["revisions"][-1]["frame"]]
 
 
 def test_sdp_offer_without_answer_does_not_confirm_rtp_candidate():
