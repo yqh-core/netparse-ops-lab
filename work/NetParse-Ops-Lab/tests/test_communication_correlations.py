@@ -173,14 +173,12 @@ def _capture_report(
         },
         "communication_analysis": {
             "observation_scope": {"section_index": 0, "interface_id": 0},
-            "sip": {
-                "messages": messages,
-                "calls": {
-                    "groups": [{
-                        "call_id": call_id,
-                        "dialogs": dialogs,
-                    }],
-                },
+            "sip": {"messages": messages},
+            "calls": {
+                "groups": [{
+                    "call_id": call_id,
+                    "dialogs": dialogs,
+                }],
             },
         },
     }
@@ -268,7 +266,7 @@ def test_fork_responding_tags_remain_separate_candidate_branches():
 def test_limited_tag_role_and_b2bua_rewritten_identity_do_not_correlate():
     left = _capture_report("sensor-a")
     right = _capture_report("sensor-b", call_id="rewritten-call@example.invalid")
-    right["communication_analysis"]["sip"]["calls"]["groups"][0]["dialogs"][0]["tag_role_confidence"] = "limited"
+    right["communication_analysis"]["calls"]["groups"][0]["dialogs"][0]["tag_role_confidence"] = "limited"
     result = build_sip_dialog_correlations([left, right])
     assert result["edge_count"] == 0
     assert result["skipped_counts"]["dialog_tag_role_not_high_confidence"] == 1
@@ -276,8 +274,8 @@ def test_limited_tag_role_and_b2bua_rewritten_identity_do_not_correlate():
 
 def test_duplicate_dialog_owners_inside_one_observation_are_ambiguous():
     duplicate = _capture_report("sensor-a")
-    dialog = duplicate["communication_analysis"]["sip"]["calls"]["groups"][0]["dialogs"][0]
-    duplicate["communication_analysis"]["sip"]["calls"]["groups"][0]["dialogs"].append(dict(dialog))
+    dialog = duplicate["communication_analysis"]["calls"]["groups"][0]["dialogs"][0]
+    duplicate["communication_analysis"]["calls"]["groups"][0]["dialogs"].append(dict(dialog))
     result = build_sip_dialog_correlations([duplicate, _capture_report("sensor-b")])
     assert result["edge_count"] == 0
     assert result["ambiguous_dialog_owner_count"] == 1
@@ -479,7 +477,7 @@ def test_batch_parser_to_dialog_candidate_end_to_end_and_on_demand_parity():
     assert "sip_dialog_correlations" in inline
     assert "sip_transaction_correlations" not in inline
     for capture in inline["captures"]:
-        dialogs = capture["communication_analysis"]["sip"]["calls"]["groups"][0]["dialogs"]
+        dialogs = capture["communication_analysis"]["calls"]["groups"][0]["dialogs"]
         assert len(dialogs) == 1
         assert dialogs[0]["tag_role_source"] == "initial_invite_from_to_tags"
         assert dialogs[0]["tag_role_confidence"] == "high"
