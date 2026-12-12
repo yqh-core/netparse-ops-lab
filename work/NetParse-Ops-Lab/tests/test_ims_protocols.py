@@ -4530,7 +4530,7 @@ def test_sdp_group_line_with_unknown_mid_is_ignored_not_partially_applied():
     ]))
 
     groups = parsed["group_analysis"]["groups"]
-    assert [group["status"] for group in groups] == ["ignored_unknown_mid", "active"]
+    assert [group["status"] for group in groups] == ["ignored_unknown_mid", "valid"]
     assert parsed["group_analysis"]["status"] == "partial"
 
 
@@ -4545,8 +4545,8 @@ def test_sdp_mid_may_appear_in_multiple_group_lines():
     ]))
 
     groups = parsed["group_analysis"]["groups"]
-    assert [group["status"] for group in groups] == ["active", "active"]
-    assert parsed["group_analysis"]["status"] == "available"
+    assert [group["status"] for group in groups] == ["valid", "valid"]
+    assert parsed["group_analysis"]["status"] == "valid"
 
 
 def test_sdp_bundle_group_cannot_include_rejected_zero_port_media():
@@ -4568,7 +4568,8 @@ def test_sdp_bundle_only_port_zero_is_valid_bundle_membership():
     ], ["a=group:BUNDLE audio video"]))
 
     group = parsed["group_analysis"]["groups"][0]
-    assert group["status"] == "active"
+    assert group["status"] == "valid"
+    assert parsed["group_analysis"]["negotiation_state"] == "not_evaluated"
     assert parsed["media"][1]["active"] is False
     assert parsed["media"][1]["bundle_only"] is True
     assert parsed["media"][1]["mid"] == "video"

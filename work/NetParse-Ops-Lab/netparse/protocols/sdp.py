@@ -328,7 +328,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                     "semantics": semantics,
                     "mids": mids,
                     "line": group_line["line"],
-                    "status": "active",
+                    "status": "valid",
                     "reason_code": None,
                 }
                 if not semantics or not _SDP_TOKEN.fullmatch(semantics):
@@ -360,14 +360,15 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                             f"BUNDLE group at line {group_line['line']} includes a port-zero media section"
                         )
                 group_analysis_groups.append(group)
-            if any(group["status"] != "active" for group in group_analysis_groups):
+            if any(group["status"] != "valid" for group in group_analysis_groups):
                 group_analysis_status = "partial"
             else:
-                group_analysis_status = "available"
+                group_analysis_status = "valid"
 
     diagnostics.extend(group_analysis_diagnostics)
     group_analysis = {
         "status": group_analysis_status,
+        "negotiation_state": "not_evaluated",
         "groups": group_analysis_groups,
         "diagnostics": group_analysis_diagnostics[:64],
     }
