@@ -573,10 +573,20 @@ def _dialog_evidence(
             missing_message_evidence += 1
             continue
         frame_messages = messages_by_frame.get(frame, [])
-        matching = [
-            message for message in frame_messages
-            if message.get("call_id") == call_id
-        ]
+        event_from_tag = event.get("from_tag")
+        event_to_tag = event.get("to_tag")
+        event_cseq = event.get("cseq")
+        matching = []
+        for message in frame_messages:
+            if message.get("call_id") != call_id:
+                continue
+            if event_from_tag is not None and message.get("from_tag") != event_from_tag:
+                continue
+            if event_to_tag is not None and message.get("to_tag") != event_to_tag:
+                continue
+            if isinstance(event_cseq, dict) and message.get("cseq") != event_cseq:
+                continue
+            matching.append(message)
         if not matching:
             missing_message_evidence += 1
             continue
@@ -664,11 +674,11 @@ def _dialog_evidence(
             evidence_refs_by_key,
             key=lambda item: (
                 item[0], item[1],
-                -1 if item[2] is None else int(item[2]),
-                -1 if item[3] is None else int(item[3]),
+                "" if item[2] is None else str(item[2]),
+                "" if item[3] is None else str(item[3]),
                 str(item[4]), str(item[5]), str(item[6]),
-                -1 if item[7] is None else int(item[7]),
-                -1 if item[8] is None else int(item[8]),
+                "" if item[7] is None else str(item[7]),
+                "" if item[8] is None else str(item[8]),
             ),
         )
     ]
@@ -709,7 +719,7 @@ def _dialog_evidence(
         "dialog_state": dialog.get("state"),
         "dialog_message_count": dialog.get("message_count", len(timeline)),
         "initial_invite_frame": root_frame,
-        "root_transaction_fingerprint": _fingerprint(root_key),
+        "root_transaction_fingerprint": sha256(repr(root_key).encode("utf-8")).hexdigest(),
         "message_preview": message_preview,
         "message_preview_truncated": len(timeline) > _MAX_DIALOG_MESSAGE_PREVIEW,
         "evidence_refs": evidence_refs,
