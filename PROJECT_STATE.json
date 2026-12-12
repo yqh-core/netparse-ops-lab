@@ -439,9 +439,9 @@
   },
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B2-B-POSTMERGE-CLOSEOUT",
-    "current_work_package_status": "PR #99 / B2-B merged at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head Parser CI 48946257436 / Project State 48946257440 SUCCESS; Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality passed. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 also SUCCESS.",
-    "next_action": "Add positive synthetic Dialog-edge UI rendering regressions (fork separation, all contributing-frame drilldown, HTML escaping, truncation, bilingual states and bounded lists) as a small quality-hardening slice. Then proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B2-B-UI-HARDENING",
+    "current_work_package_status": "B2-A and B2-B merged. PR #99 exact-head Parser CI 48946257436, Project State 48946257440 and Project Integrity 48946209967 all SUCCESS. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 both SUCCESS. B2-B core UI delivery accepted; remaining short quality task is positive non-empty Dialog-edge rendering regression before B3.",
+    "next_action": "在 B3 前完成一个很小的 B2-B UI quality-hardening slice：为非空 synthetic `sip_dialog_correlations.edges[]` 增加可执行的渲染回归，覆盖两个 responding To-tag fork 保持两张独立卡片、双方所有 bounded contributing frames 可定位、动态字符串 HTML escaping、截断提示、zh/en 文案、空列表与 100+ 列表限额；同时确认默认关闭和旧 API schema 不变。优先复用当前 `renderSipDialogCorrelations()`，不引入前端框架或浏览器依赖。通过后再开始 D2.4.3-B3：审查 SDP offer/answer revision、m-line/MID、RTP/RTCP MediaLeg 对象与证据链，先定义正/反/未知样例再实现最小 candidate association。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -742,7 +742,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3",
         "title": "Evidence-bound cross-observation SIP transaction/Dialog, SDP revision and RTP/RTCP media correlation",
-        "status": "IN_PROGRESS_D2.4.3_B2_DIALOG_FORK_CANDIDATES",
+        "status": "IN_PROGRESS_B2_B_UI_REGRESSION_HARDENING",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
         "scope": "Separate REGISTER binding, SIP transaction, Dialog/fork, SDP revision/m-line, RTP media-leg and RTCP reporter/report-target objects; build candidate cross-observation edges with both-side frame provenance and valid scope/clock evidence.",
@@ -752,8 +752,8 @@
           "No broad protocol expansion or whole communications.py rewrite",
           "No knowledge rule promotion without field evidence"
         ],
-        "current_session_result": "D2.4.3-A, B1 and B1.1 are merged and main CI is green. B2 reuses the existing local Dialog/fork model and adds candidate-only cross-observation evidence links.",
-        "next_action": "Start D2.4.3-B2 by auditing the existing calls.groups[].dialogs[] model and per-message frame evidence. Define a canonical direction-independent Dialog candidate key from Call-ID + initiating_tag + responding_tag, preserving opaque tag values exactly and requiring high-confidence initial-INVITE tag roles. Keep fork branches separate by responding To-tag; reject incomplete, ambiguous and same-observation duplicate owners; never merge B2BUA-rewritten legs heuristically. Add positive/negative/unknown synthetic fixtures and both-side capture/Section/interface/frame evidence. Emit candidate-only links with NOT_COMPARABLE time; no delay, jitter or loss inference. Reuse bounded output limits and keep default API/report compatibility. Run all parser, TShark, TCP performance, paging/export, A/B, adversarial, high-cardinality and Project Integrity gates before merge."
+        "current_session_result": "2026-12-12: B2-A PR #96 and B2-B PR #99 merged. B2-B exact-head Parser CI 48946257436, Project State 48946257440 and Project Integrity 48946209967 passed; main post-merge Parser CI 48946857666 and Project Integrity 48946857668 passed. UI is opt-in/default-off and candidate-only. Identified a small remaining test-hardening gap for positive non-empty UI edge rendering. Next is B2-B UI regression hardening, then B3 SDP/media evidence.",
+        "next_action": "在 B3 前完成一个很小的 B2-B UI quality-hardening slice：为非空 synthetic `sip_dialog_correlations.edges[]` 增加可执行的渲染回归，覆盖两个 responding To-tag fork 保持两张独立卡片、双方所有 bounded contributing frames 可定位、动态字符串 HTML escaping、截断提示、zh/en 文案、空列表与 100+ 列表限额；同时确认默认关闭和旧 API schema 不变。优先复用当前 `renderSipDialogCorrelations()`，不引入前端框架或浏览器依赖。通过后再开始 D2.4.3-B3：审查 SDP offer/answer revision、m-line/MID、RTP/RTCP MediaLeg 对象与证据链，先定义正/反/未知样例再实现最小 candidate association。"
       },
       {
         "id": "DISPATCH-IMS-D2.4.3-B1",
@@ -790,7 +790,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B2",
         "title": "Evidence-bound cross-observation SIP Dialog and fork candidate relations",
-        "status": "CODE_AUDIT_COMPLETE_READY_FOR_B2_A_IMPLEMENTATION",
+        "status": "COMPLETED_B2_A_AND_B_CORE_MERGED",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#19-d243-b2-dialog-fork-candidate-plan; docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
         "scope": "Reuse the existing per-capture SIP Dialog model. Build candidate-only links from exact Call-ID + initiating tag + responding tag, preserve fork branches, both-side capture/Section/interface/frame evidence and local Dialog state. Reject incomplete/ambiguous identities and keep B2BUA-rewritten legs separate absent explicit mapping.",
@@ -801,8 +801,8 @@
           "No confirmed cross-observation relation or temporal/delay/jitter/loss claims without path and ClockEvidence proof",
           "No SDP/RTP/RTCP cross-observation association in B2"
         ],
-        "current_session_result": "2026-12-12 line-level audit of communications.py, service.py and communication_correlations.py completed. Existing local Dialog report path is communication_analysis.sip.calls.groups[].dialogs[]. Found two required guards: current local builder selects candidate_roots[0] without proving unique initial INVITE root transaction; B2 must de-duplicate retransmissions by the existing five-field SIP transaction key and reject multiple roots/missing fields. Dialog timeline stores only primary message frame; B2 must join to sip.messages[].evidence_locations to preserve every contributing SIP-over-TCP segment frame. Full audit and test matrix: docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md. No B2 implementation code has been written yet.",
-        "next_action": "Implement B2-A pure SIP Dialog candidate builder and opt-in batch projection. Require exact Call-ID + initiating_tag + responding_tag, role source initial_invite_from_to_tags/high, and exactly one unique initial INVITE root transaction after 5-field transaction-key de-duplication. Map each timeline primary message frame to sip.messages[].frame and emit all evidence_locations including every SIP-over-TCP contributing frame. Preserve forks, reject B2BUA rewrites, same-observation duplicate owners, duplicate same-content uploads without independent IDs, incomplete identities and scope ambiguity. Add positive/negative/unknown fixtures and keep default API unchanged, candidate-only/NOT_COMPARABLE. Then run all exact-head quality gates."
+        "current_session_result": "B2-A PR #96 and B2-B PR #99 merged. B2-B exact-head Parser CI 48946257436, Project State 48946257440, Project Integrity 48946209967 passed. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 passed. The operator panel is default-off and candidate-only. Core delivery accepted; follow-up UI regression hardening is tracked separately.",
+        "next_action": "Closed. Follow-up test package DISPATCH-IMS-D2.4.3-B2-B-UI-HARDENING covers positive edge rendering, fork separation, full bounded frame drilldown, HTML escaping, truncation, bilingual labels and list bounds. Then begin B3."
       },
       {
         "id": "DISPATCH-IMS-D2.5-A",
@@ -827,6 +827,22 @@
         ],
         "current_session_result": "Design baseline and code audit are documented in docs/53. Existing code has mature TCP connection/session findings, basic UDP datagram decoding without generic request-response semantics, and bounded SCTP classic DATA/Diameter reassembly with I-DATA unsupported. This package is deliberately scheduled after D2.4.3 business correlation objects stabilize; B2 remains the immediate next code package.",
         "next_action": "Do not start D2.5-A until D2.4.3 business objects/evidence contracts are stable and the project state explicitly advances to D2.5. Then implement in A1 shared Finding contract + TCP adapter and A2 UDP/SCTP adapter PRs."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.4.3-B2-B-UI-HARDENING",
+        "title": "Positive synthetic SIP Dialog/fork operator-view rendering regressions",
+        "status": "READY_FOR_SMALL_TEST_SLICE",
+        "priority": "P1",
+        "acceptance_reference": "PR #99; docs/conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md; docs/55_有线调度通信运维架构复核与市场对标_2026-12-12.md",
+        "scope": "Add executable positive/non-empty sip_dialog_correlations UI rendering coverage for independent fork cards, both-side bounded contributing-frame drilldown, escaped dynamic values, truncation, bilingual labels, empty/many edge lists and opt-in/default compatibility.",
+        "non_goals": [
+          "No new parser or SIP state machine changes",
+          "No frontend framework or heavy browser dependency",
+          "No change to Dialog candidate semantics or evidence budgets",
+          "No B3 SDP/RTP/RTCP logic in this test slice"
+        ],
+        "current_session_result": "Static UI/API contract and empty report opt-in are already tested; positive non-empty edge rendering should be covered before advancing to B3.",
+        "next_action": "在 B3 前完成一个很小的 B2-B UI quality-hardening slice：为非空 synthetic `sip_dialog_correlations.edges[]` 增加可执行的渲染回归，覆盖两个 responding To-tag fork 保持两张独立卡片、双方所有 bounded contributing frames 可定位、动态字符串 HTML escaping、截断提示、zh/en 文案、空列表与 100+ 列表限额；同时确认默认关闭和旧 API schema 不变。优先复用当前 `renderSipDialogCorrelations()`，不引入前端框架或浏览器依赖。通过后再开始 D2.4.3-B3：审查 SDP offer/answer revision、m-line/MID、RTP/RTCP MediaLeg 对象与证据链，先定义正/反/未知样例再实现最小 candidate association。"
       }
     ],
     "milestone_status": {
@@ -847,7 +863,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
-    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
+    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md",
     "latest_sync_commit": "d2db2835ef0e44b7151ac6666132c386abefd224",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -1470,7 +1486,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-11: DISPATCH-IMS-D2.2 was merged to main via clean-base PR #62 at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8. Exact PR HEAD 9dce0548ba883bc25b9e88ef1fc2f88d47f1fc33 passed Parser CI #48724461689 (Python 3.10–3.13, TShark 5.0.0 IMS/D1-B/LinkType/PCAPNG/IPv4-IPv6 fragment oracle, 10 MiB TCP modes, 100 MiB analysis/paging, TCP A/B and adversarial/high-cardinality interval tests) and Project Integrity #48724461499. PR same-run 100 MiB A/B: all core/report parity true; additive fragment metadata 1,057 B fully accounted; RSS improved 2.3357%; elapsed +0.8455% within 15%. Main post-merge Parser CI #48725862761 and Project Integrity #48725862763 both SUCCESS. Main TCP push job passed 10 MiB, inline/on-demand, 100 MiB analysis/paging and adversarial/high-cardinality interval steps; PR-only same-run A/B correctly skipped on push because it had passed on exact PR head. Old PR #61 and duplicate PR #63 closed without merge as superseded by #62.",
+    "latest_session_result": "2026-12-12: B2-A PR #96 and B2-B PR #99 merged. B2-B exact-head Parser CI 48946257436, Project State 48946257440 and Project Integrity 48946209967 passed; main post-merge Parser CI 48946857666 and Project Integrity 48946857668 passed. UI is opt-in/default-off and candidate-only. Identified a small remaining test-hardening gap for positive non-empty UI edge rendering. Next is B2-B UI regression hardening, then B3 SDP/media evidence.",
     "last_merged_pr": {
       "number": 62,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/62",
@@ -2793,72 +2809,38 @@
   ],
   "last_session": {
     "date": "2026-12-12",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B2-B-POSTMERGE-CLOSEOUT",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B2-B-UI-HARDENING",
     "main_head": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc",
     "completed_pr": 99,
-    "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
+    "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/99",
     "completed_pr_status": "MERGED",
     "completed_pr_head": "bdbc59f4929dce92880b2a49f7997dbb7055953a",
     "completed_pr_merge": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc",
-    "exact_head_parser_ci": 48930827883,
+    "exact_head_parser_ci": 48946257436,
     "exact_head_parser_ci_status": "SUCCESS",
-    "exact_head_project_integrity": 48930827904,
+    "exact_head_project_state": 48946257440,
+    "exact_head_project_state_status": "SUCCESS",
+    "exact_head_project_integrity": 48946209967,
     "exact_head_project_integrity_status": "SUCCESS",
-    "main_post_merge_parser_ci": 48931585818,
+    "main_post_merge_parser_ci": 48946857666,
     "main_post_merge_parser_ci_status": "SUCCESS",
-    "main_post_merge_project_integrity": 48931585834,
+    "main_post_merge_project_integrity": 48946857668,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "completed_work": "B2-A implementation, PR gates, merge and main documentation state sync.",
-    "validation_status": "PR #99 exact-head Parser CI 48946257436 / Project State 48946257440 SUCCESS. Main post-merge Parser CI 48946857666 / Project Integrity 48946857668 SUCCESS. Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, paging/export, A/B, adversarial interval and high-cardinality gates passed.",
+    "completed_work": "Merged B2-B default-off bilingual SIP Dialog/fork operator view. B2-A backend from PR #96 remains accepted. Main post-merge Parser CI and Project Integrity both succeeded.",
+    "validation_status": "PR #99 exact-head Parser CI 48946257436, Project State 48946257440 and Project Integrity 48946209967 all SUCCESS. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 all SUCCESS. All Python, JS syntax, TShark and TCP performance/A-B/adversarial/high-cardinality gates passed.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Add positive synthetic Dialog-edge UI rendering regressions (fork separation, all contributing-frame drilldown, HTML escaping, truncation, bilingual states and bounded lists) as a small quality-hardening slice. Then proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
-    "latest_session_memo": "docs/conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md",
-    "docs_sync_pr": 100,
-    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/94",
-    "docs_sync_pr_status": "MERGED_ON_MAIN",
-    "docs_sync_head": "447fa3f508dfdd6357aedd883382c12b8b852661",
-    "active_branch": "feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12",
-    "branch_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "implementation_commits": [
-      "b4d4c1d11656bf406c8dcc7e618c01d742dc3385",
-      "a1f43b02498ad0c62d4c74675921a633a2976ee8",
-      "2230f2476de149a2d5b7162d588952822d70c113",
-      "edfb16868a94fac730ecf88a70bd6a10f0ee0cea",
-      "f29061b1fbb73bde2c64f8e2330da11a3c8ce19e",
-      "6ccc7be8bd977667a1d8eb2cac760f9e965a2a43",
-      "ddd4bbd728d756c5aa16c220481f93e28c3f1fb7",
-      "ce1c9486dddc066ec7d4210ce5daf2c054bb49fc",
-      "efdaa93f2dc29fdf30b01efdc1c9e8a1339122ca",
-      "dca60bbbe8e792db6ed69aec85a174f3bb12fe97",
-      "54dbfc28e4c4003bfcb8c2188c064b19f30f3e02",
-      "12a41b997cb955e4f2d597e948b3ad737cdb9ce6",
-      "3fa2b282bd93a0e8a31c6bd6e26a3a8041d1c4c1",
-      "4ca933608b8e9397d6554b829f5e090801f2548f"
-    ],
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B2-B",
-    "active_pr": null,
-    "active_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/96",
-    "active_pr_status": "NO_OPEN_FEATURE_PR",
-    "parser_ci_run": 48944904412,
-    "project_integrity_run": 48944904315,
-    "tshark_oracle_job": 150538295799,
-    "tcp_benchmark_job": 150538468509,
-    "docs_sync_merge_commit": "e79e8101770fdc57fadca9582a0598ec2d46d15d",
-    "implementation_branch": "feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12",
-    "implementation_pr": 96,
-    "implementation_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/96",
+    "next_action": "在 B3 前完成一个很小的 B2-B UI quality-hardening slice：为非空 synthetic `sip_dialog_correlations.edges[]` 增加可执行的渲染回归，覆盖两个 responding To-tag fork 保持两张独立卡片、双方所有 bounded contributing frames 可定位、动态字符串 HTML escaping、截断提示、zh/en 文案、空列表与 100+ 列表限额；同时确认默认关闭和旧 API schema 不变。优先复用当前 `renderSipDialogCorrelations()`，不引入前端框架或浏览器依赖。通过后再开始 D2.4.3-B3：审查 SDP offer/answer revision、m-line/MID、RTP/RTCP MediaLeg 对象与证据链，先定义正/反/未知样例再实现最小 candidate association。",
+    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md",
+    "implementation_branch": "feat/dispatch-d2.4.3-b2-b-dialog-ui-2026-12-12",
+    "implementation_pr": 99,
+    "implementation_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/99",
     "implementation_pr_status": "MERGED",
-    "implementation_pr_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "merge_commit_sha": "08046bf458075b5a8d1247ccadc7317e32608554",
-    "merged_at": "2026-12-12T07:09:40Z",
-    "exact_head_parser_ci_run": 48944904412,
-    "exact_head_tcp_benchmark_job": 150538468509,
-    "main_post_merge_project_integrity_run": 48945425958,
-    "main_post_merge_parser_ci_run": 48945425998,
-    "docs_state_sync_head": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc",
-    "issue_creation_status": "HTTP 410: repository Issues disabled. B2-B will use a dedicated PR and docs-based work package.",
-    "main_code_head": "08046bf458075b5a8d1247ccadc7317e32608554",
-    "docs_project_integrity_run": 48945865007
+    "implementation_pr_head": "bdbc59f4929dce92880b2a49f7997dbb7055953a",
+    "implementation_merge_commit": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc",
+    "b2_a_merge_commit": "08046bf458075b5a8d1247ccadc7317e32608554",
+    "docs_sync_pr": 100,
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/100",
+    "docs_sync_branch": "docs/dispatch-current-state-handoff-2026-12-12-v2"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -2876,7 +2858,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B2-B-POSTMERGE-CLOSEOUT",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B2-B-UI-HARDENING",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2894,7 +2876,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Add positive synthetic Dialog-edge UI rendering regressions (fork separation, all contributing-frame drilldown, HTML escaping, truncation, bilingual states and bounded lists) as a small quality-hardening slice. Then proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
+    "next_action": "在 B3 前完成一个很小的 B2-B UI quality-hardening slice：为非空 synthetic `sip_dialog_correlations.edges[]` 增加可执行的渲染回归，覆盖两个 responding To-tag fork 保持两张独立卡片、双方所有 bounded contributing frames 可定位、动态字符串 HTML escaping、截断提示、zh/en 文案、空列表与 100+ 列表限额；同时确认默认关闭和旧 API schema 不变。优先复用当前 `renderSipDialogCorrelations()`，不引入前端框架或浏览器依赖。通过后再开始 D2.4.3-B3：审查 SDP offer/answer revision、m-line/MID、RTP/RTCP MediaLeg 对象与证据链，先定义正/反/未知样例再实现最小 candidate association。",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3179,7 +3161,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "PR #99 / B2-B merged at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head Parser CI 48946257436 / Project State 48946257440 SUCCESS; Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality passed. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 also SUCCESS.",
+    "current_work_package_status": "B2-A and B2-B merged. PR #99 exact-head Parser CI 48946257436, Project State 48946257440 and Project Integrity 48946209967 all SUCCESS. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 both SUCCESS. B2-B core UI delivery accepted; remaining short quality task is positive non-empty Dialog-edge rendering regression before B3.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3365,10 +3347,10 @@
       "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
       "next_work_package": "DISPATCH-IMS-D2.4.3-B2"
     },
-    "last_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
+    "last_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md",
     "d2_4_3_b2": {
       "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
-      "code_status": "MERGED_AND_ACCEPTED",
+      "code_status": "MERGED_AND_ACCEPTED_CORE_UI",
       "design_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#19-d243-b2-dialog-fork-candidate-plan",
       "code_audit_reference": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
       "handoff_reference": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
@@ -3381,7 +3363,7 @@
         "Same observation multiple owners, identical file content without distinct sensor/observation identity, missing evidence and Section/interface ambiguity are rejected.",
         "Candidate-only; time stays NOT_COMPARABLE; no delay/jitter/loss/root-cause conclusions."
       ],
-      "next_slice": "Positive synthetic Dialog-edge UI rendering quality tests, then B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view; D2.5-A transport findings after D2.4.3 evidence contracts stabilize.",
+      "next_slice": "Complete positive synthetic non-empty Dialog-edge UI regression coverage, then start B3 SDP revision/m-line/MID + directional RTP/RTCP MediaLeg evidence.",
       "validation_required": [
         "Python 3.10–3.13",
         "TShark 5.0.0 oracle",
@@ -3438,7 +3420,7 @@
         "Main post-merge Project Integrity passed; main post-merge Parser CI is running, with Python matrix and TShark oracle passed and TCP benchmark in progress.",
         "B2 Dialog path is communication_analysis.calls.groups[].dialogs[]; SIP message/evidence path is sibling communication_analysis.sip.messages[]."
       ],
-      "validation_status": "B2-B PR #99 exact-head Parser CI 48946257436 / Project State 48946257440 SUCCESS; main post-merge Parser CI 48946857666 / Project Integrity 48946857668 SUCCESS. All Python, TShark and TCP benchmark gates passed.",
+      "validation_status": "PR #99 exact-head Parser CI 48946257436, Project State 48946257440 and Project Integrity 48946209967 SUCCESS. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 SUCCESS. Python 3.10-3.13, inline JavaScript syntax, TShark 5.0.0 oracle, TCP 10/100 MiB, 100 MiB paging/export, same-run A/B, adversarial and high-cardinality checks passed.",
       "validation_runs": {
         "exact_code_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
         "exact_head_parser_ci_run": 48944904412,
@@ -3455,8 +3437,8 @@
         "main_post_merge_parser_ci_run": 48945425998,
         "main_post_merge_parser_ci": "SUCCESS: Python 3.10–3.13, TShark 5.0.0 oracle and full TCP benchmark. Merge-triggered same-run A/B step skipped as designed; PR-run same-run base-vs-PR A/B step passed."
       },
-      "implementation_pr": 96,
-      "implementation_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/96",
+      "implementation_pr": 99,
+      "implementation_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/99",
       "implementation_pr_status": "MERGED",
       "implementation_pr_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
       "merge_commit_sha": "08046bf458075b5a8d1247ccadc7317e32608554",
@@ -3468,7 +3450,19 @@
       "main_post_merge_project_integrity_status": "SUCCESS",
       "docs_project_integrity_run": 48945865007,
       "docs_project_integrity_status": "SUCCESS",
-      "issue_creation": "Unavailable: GitHub Issues disabled on repository, create_issue returned HTTP 410. Use branch + PR + docs handoff."
+      "issue_creation": "Unavailable: GitHub Issues disabled on repository, create_issue returned HTTP 410. Use branch + PR + docs handoff.",
+      "b2_b_merge_commit": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc",
+      "b2_b_exact_head": "bdbc59f4929dce92880b2a49f7997dbb7055953a",
+      "b2_b_parser_ci_run": 48946257436,
+      "b2_b_parser_ci_status": "SUCCESS",
+      "b2_b_project_state_run": 48946257440,
+      "b2_b_project_state_status": "SUCCESS",
+      "b2_b_project_integrity_run": 48946209967,
+      "b2_b_project_integrity_status": "SUCCESS",
+      "b2_b_main_post_merge_parser_ci_run": 48946857666,
+      "b2_b_main_post_merge_parser_ci_status": "SUCCESS",
+      "b2_b_main_post_merge_integrity_run": 48946857668,
+      "b2_b_main_post_merge_integrity_status": "SUCCESS"
     },
     "d2_5_a": {
       "status": "FUTURE_AFTER_D2_4_3_OBJECTS_STABLE",
@@ -3492,6 +3486,19 @@
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/100",
-    "docs_sync_head": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc"
+    "docs_sync_head": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc",
+    "d2_4_3_b2_ui_hardening": {
+      "status": "READY_FOR_SMALL_TEST_SLICE",
+      "acceptance": [
+        "Positive non-empty candidate report renders separate Dialog cards.",
+        "Different responding To-tags remain separate fork cards.",
+        "All emitted bounded evidence frames on both sides are surfaced and frame navigation callback uses the correct capture/frame values.",
+        "All dynamic values are escaped; a malicious capture label or local Dialog state cannot inject HTML.",
+        "Truncation warnings and skipped counts are visible and bilingual.",
+        "Empty state and >100 edges are bounded; full JSON report remains available.",
+        "Default off; legacy batch API output remains unchanged."
+      ],
+      "next_action": "在 B3 前完成一个很小的 B2-B UI quality-hardening slice：为非空 synthetic `sip_dialog_correlations.edges[]` 增加可执行的渲染回归，覆盖两个 responding To-tag fork 保持两张独立卡片、双方所有 bounded contributing frames 可定位、动态字符串 HTML escaping、截断提示、zh/en 文案、空列表与 100+ 列表限额；同时确认默认关闭和旧 API schema 不变。优先复用当前 `renderSipDialogCorrelations()`，不引入前端框架或浏览器依赖。通过后再开始 D2.4.3-B3：审查 SDP offer/answer revision、m-line/MID、RTP/RTCP MediaLeg 对象与证据链，先定义正/反/未知样例再实现最小 candidate association。"
+    }
   }
 }
