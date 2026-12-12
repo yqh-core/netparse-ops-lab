@@ -439,8 +439,8 @@
   },
   "execution": {
     "current_milestone": "D2.4.3 B2-A/B merged and validated; B3-0 source audit complete; B3-1 test-first fixtures",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1-FIXTURE-FIRST",
-    "current_work_package_status": "PR #105 merged and main post-merge Parser CI run 48953672104 + Project Integrity run 48953672082 completed SUCCESS. B3-0 source/field mapping is complete and synced. RFC 3264 semantics were checked and the earlier MID-reorder idea removed: answer m-lines must match offer count/order. B3-1 fixtures should test count/order violations, MID uniqueness, BUNDLE/MID limitations and per-section ambiguity.",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
+    "current_work_package_status": "B3-0 source/field audit complete; B3-1 deterministic fixture-first implementation is the active work package. PR #105 and all main post-merge gates are green.",
     "next_action": "B2 和 main post-merge gates 已全部收口。继续 B3-1 test-first：依据 RFC 3264 §6 验证 answer m-line count/order 与 offer 一致；不做 MID reorder mapping。追加 answer missing/extra/order mismatch、missing/duplicate/truncated MID、RFC 8843 group:BUNDLE tag membership、BUNDLE shared tuple + RFC 8285 MID extension 尚未解码时的 ambiguous guard、same-negotiation overlapping MediaSection RTP/RTCP matching、port=0/inactive/non-RTP preservation、RTCP reporter-target direction、evidence preview cap fixtures。先确保测试能重现/明确预期，再做最小 section-level identity/projection，不重写现有 SIP/SDP/RTP/RTCP parser。",
     "active_work_packages": [
       {
@@ -2835,7 +2835,7 @@
   ],
   "last_session": {
     "date": "2026-12-12",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1-FIXTURE-FIRST",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
     "main_head_at_resume": "caf9cdf99be22e5f2df94a2c04292175b2a39b92",
     "main_head_after_pr105_merge": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
     "completed_pr105": 105,
@@ -2879,7 +2879,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B3-1-FIXTURE-FIRST",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
