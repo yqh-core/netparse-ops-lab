@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；D2.4.3-B2-A、B2-B 均已合并。** 当前 main HEAD：`f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`。PR #96 exact-head 与 main post-merge Parser CI / Project Integrity 均通过。PR #99 exact-head Parser CI `48946257436`、Project State `48946257440` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、A/B、对抗性区间和高基数测试均通过。PR #99 已合并；main post-merge Project Integrity `48946857668` SUCCESS，Parser CI `48946857666` 在最新核查时仍进行最后的 TCP 10 MiB benchmark。
+**产品基线：v0.3.1 本地 Preview；D2.4.3-B2-A、B2-B 均已合并。** 当前 main HEAD：`f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`。PR #96 exact-head 与 main post-merge Parser CI / Project Integrity 均通过。PR #99 exact-head Parser CI `48946257436`、Project State `48946257440` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、A/B、对抗性区间和高基数测试均通过。PR #99 已合并；main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 均 SUCCESS。
 
 - **B2-A：** 已交付跨观察点 SIP Dialog/fork 候选关联，带唯一 initial INVITE root、五字段 retransmission 去重、fork 分离和 contributing-frame evidence；API 独立默认关闭。
 - **B2-B：** 已交付默认关闭、双语、独立 Dialog/Fork 运维面板；显示 fingerprint、fork、两端 observation/scope、local Dialog state、消息/证据数量、截断提示和原始帧跳转；与 B1 transaction panel 分开。候选仍为 candidate / medium / NOT_COMPARABLE，不表示确认路径、时延或根因。
