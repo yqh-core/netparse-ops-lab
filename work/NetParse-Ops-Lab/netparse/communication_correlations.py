@@ -100,7 +100,17 @@ def _transaction_evidence(
             continue
         message_type = message.get("message_type")
         if message_type not in refs_by_type:
-            continue
+            # The legacy SIP report projection intentionally exposes a compact
+            # display label instead of all parser-internal message fields.
+            # Request labels are method tokens (e.g. OPTIONS); response labels
+            # are rendered as "SIP/<status> <reason>" by _message_label().
+            label = message.get("message")
+            if isinstance(label, str) and label.startswith("SIP/"):
+                message_type = "response"
+            elif isinstance(label, str) and label.strip():
+                message_type = "request"
+            else:
+                continue
         try:
             message_frame = int(message.get("frame"))
         except (TypeError, ValueError):

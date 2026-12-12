@@ -4007,7 +4007,7 @@ def _correlation_pcapng_capture(section_interfaces: list[list[list[bytes]]]) -> 
             blocks.append(_correlation_pcapng_block(1, idb))
         for interface_id, frames in enumerate(interfaces):
             for frame in frames:
-                padded = frame + (b"\\x00" * ((-len(frame)) % 4))
+                padded = frame + (b"\x00" * ((-len(frame)) % 4))
                 epb = (
                     struct.pack("<IIIII", interface_id, 0, timestamp, len(frame), len(frame))
                     + padded
@@ -4116,6 +4116,7 @@ def test_batch_sip_candidate_preserves_sip_tcp_contributing_frame_provenance():
         }
         assert request_frames == {4, 5}
         assert response_frames == {6, 7}
+        assert {item["message_type"] for item in side["evidence_refs"]} == {"request", "response"}
         assert all(item["transport"] == "TCP" for item in side["evidence_refs"])
 
 
