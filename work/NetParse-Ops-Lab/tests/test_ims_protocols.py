@@ -4809,7 +4809,7 @@ def test_sdp_rtp_matching_obeys_the_negotiated_one_way_direction():
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 1
     confirmed_packet = next(
         packet for packet in report["packets"]
-        if packet.get("application", {}).get("rtp_confirmed_by_sdp")
+        if (packet.get("application") or {}).get("rtp_confirmed_by_sdp")
     )
     assert confirmed_packet["application"]["media_match"]["rtp_direction"] == "offerer_to_answerer"
 
@@ -4854,3 +4854,22 @@ def test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp()
     assert contract["rtcp_eligible"] is False
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 0
+
+
+def test_sdp_direction_inherits_session_level_attribute_and_defaults_to_sendrecv():
+    session_level = _sdp_revision("10.0.0.1", 40000, 10, 1).replace(
+        "t=0 0\r\n", "t=0 0\r\na=sendonly\r\n"
+    )
+    parsed_session_level = parse_sdp(session_level)
+    assert parsed_session_level["direction"] == "sendonly"
+    assert parsed_session_level["media"][0]["direction"] == "sendonly"
+
+    default_sdp = _sdp_revision("10.0.0.1", 40000, 11, 1)
+    parsed_default = parse_sdp(default_sdp)
+    assert parsed_default["direction"] == "sendrecv"
+    assert parsed_default["media"][0]["direction"] == "sendrecv"
+    default_contract = _sdp_media_direction_contract(None, None)
+    assert default_contract["compatible"] is True
+    assert default_contract["rtp_allowed_directions"] == [
+        "offerer_to_answerer", "answerer_to_offerer"
+    ]

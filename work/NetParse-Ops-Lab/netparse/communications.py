@@ -75,7 +75,7 @@ def _sdp_media_direction_contract(
     offer_direction: str | None,
     answer_direction: str | None,
 ) -> dict[str, Any]:
-    """Validate RFC 3264 offer/answer directions and derive permitted RTP flow directions."""
+    """Validate RFC 3264 directions and map permitted RTP sender-to-receiver directions."""
     valid = {"sendrecv", "sendonly", "recvonly", "inactive"}
     offer = str(offer_direction or "sendrecv").lower()
     answer = str(answer_direction or "sendrecv").lower()
