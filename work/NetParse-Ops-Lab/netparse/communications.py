@@ -1837,7 +1837,23 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             sdp_negotiations.append(negotiation)
             offer_media = offer_sdp.get("media", [])
             answer_media = answer_sdp.get("media", [])
+            media_section_count_matches = len(offer_media) == len(answer_media)
+            negotiation["media_section_count_matches"] = media_section_count_matches
             negotiation["_answer_media_signature"] = answer_media
+            if len(answer_media) > len(offer_media):
+                # RFC 3264 requires the answer to contain exactly the same
+                # number of m-lines as the offer. Do not silently ignore
+                # unoffered answer sections beyond the end of the offer.
+                for answer_media_index in range(len(offer_media), len(answer_media)):
+                    pending_sdp_negotiations.append({
+                        "call_id": tx_key[0],
+                        "cseq_number": tx_key[3],
+                        "method": tx_key[4],
+                        "frame": answer_message["frame"],
+                        "status": "answer_media_section_unoffered",
+                        "media_index": answer_media_index,
+                        "negotiation_id": negotiation_id,
+                    })
             for media_index, offer_section in enumerate(offer_media):
                 if media_index >= len(answer_media):
                     pending_sdp_negotiations.append({
@@ -1919,10 +1935,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     offer_port not in (None, 0) and answer_port not in (None, 0)
                 )
                 media_accepted = bool(
-                    identity_matches and protocol_matches and both_rtp_media
+                    media_section_count_matches and identity_matches and protocol_matches and both_rtp_media
                     and both_sdp_valid and both_media_ports_active and accepted_pts
                 )
-                if not identity_matches:
+                if not media_section_count_matches:
+                    media_contract_state = "offer_answer_media_section_count_mismatch"
+                elif not identity_matches:
                     media_contract_state = "offer_answer_media_identity_mismatch"
                 elif not protocol_matches:
                     media_contract_state = "offer_answer_transport_mismatch"
@@ -1957,6 +1975,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "effective_from": answer_message["timestamp"],
                     "effective_until": None,
                     "media_index": media_index,
+                    "media_section_count_matches": media_section_count_matches,
                     "mid": answer_mid or offer_mid,
                     "offer_origin_session_id": offer_sdp.get("origin_session_id"),
                     "offer_origin_version": offer_sdp.get("origin_version"),
