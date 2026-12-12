@@ -17,13 +17,13 @@
 
 - PR #89 exact-head Parser CI `48930827883` SUCCESS；Project Integrity `48930827904` SUCCESS。Python 3.10–3.13、TShark 5.0.0 oracle、TCP 10 MiB benchmark 均通过。
 
-- Main post-merge Project Integrity `48931585834` SUCCESS。Main post-merge Parser CI `48931585818`：Python 3.10–3.13、TShark 5.0.0 oracle 已 SUCCESS；最后读取时 TCP 10 MiB benchmark 尚在运行。必须读取最终 conclusion 才能关闭 post-merge gate。
+- Main post-merge Project Integrity `48931585834` SUCCESS。Main post-merge Parser CI `48931585818`：Python 3.10–3.13、TShark 5.0.0 oracle 已 SUCCESS；TCP benchmark job 正在执行接近上限的 100 MiB full TCP analysis/paging 步骤。必须读取最终 conclusion 才能关闭 post-merge gate。
 
 - B1.1 功能范围：PCAPNG multi-Section/interface evidence scope isolation；SIP-over-TCP contributing frame provenance；weak/missing Via sent-by 与 same-observation ambiguity rejection；候选 edge / evidence refs resource bounds 和 truncation metadata；默认关闭的双语 candidate panel。
 
 - B1.1 关系仍为 candidate、clock 保持 `NOT_COMPARABLE`。不据此计算跨点 delay/jitter/loss，不提升为 confirmed。
 
-- 旧 docs branch `docs/dispatch-github-issue-market-signals-2026-12-12` 在 PR #89 合并后落后 main 且 mergeability false。旧 PR #90 已关闭未合并。当前文档和研究已在 `docs/dispatch-session-sync-main-2026-12-12` clean branch 重新基于 merge SHA 创建，待 PR #91。
+- 旧 docs branch `docs/dispatch-github-issue-market-signals-2026-12-12` 在 PR #89 合并后落后 main 且 mergeability false。旧 PR #90 已关闭未合并。当前文档和研究已在 `docs/dispatch-session-sync-main-2026-12-12` clean branch 重新基于 merge SHA 创建，已在 [PR #91](https://github.com/yqh-core/netparse-ops-lab/pull/91) 提交；当前 mergeable_state=clean，Project Integrity run `48931859077` 排队/执行中。旧 PR #90 因落后 main 且不可合并已关闭未合并。
 
 ## 3. 本轮上游市场/工程研究
 
@@ -61,7 +61,7 @@ D2.5-A 是承载事实层，不等待完整业务图谱；D2.5-B 才依赖 B2/B3
 
 - Branch: docs/dispatch-session-sync-main-2026-12-12
 - Base main: 7456c7f7cc57e6292f94d969dd87572eb2709afc
-- 本轮 clean-base branch commits：研究文件 `7c7cb37b8879b47d5985ab6491e15c950fa9b2d9`；handoff 初始文件 `40e0ad943c0fe1f23dd0dc06ccc98cca85c50461`；文档索引 `f61b93a50dc738f2d25a23fd7908da9b14c5e5c5`；路线图 `f17943f767119294fbbc746964d6fb52ea3831d6`；全局架构 `7e3a2fead14a268244636100b891b75acb275c75`；D2.4.3 计划 `a6a00e300660274474eb830e411efaf02702286e`；总控台 `3f629cebe557acda6cf6964a7c475a2b25b521ae`；PROJECT_STATE `9e4de15252ab092c0cce5df4eb70e10557407735`。文件最终读取后建立 PR #91。
+- 本轮 clean-base branch commits：研究文件 `7c7cb37b8879b47d5985ab6491e15c950fa9b2d9`；handoff 初始文件 `40e0ad943c0fe1f23dd0dc06ccc98cca85c50461`；文档索引 `f61b93a50dc738f2d25a23fd7908da9b14c5e5c5`；路线图 `f17943f767119294fbbc746964d6fb52ea3831d6`；全局架构 `7e3a2fead14a268244636100b891b75acb275c75`；D2.4.3 计划 `a6a00e300660274474eb830e411efaf02702286e`；总控台 `3f629cebe557acda6cf6964a7c475a2b25b521ae`；PROJECT_STATE `9e4de15252ab092c0cce5df4eb70e10557407735`。最终文件读取后已创建 PR #91（当前文档-only PR，等待 Project Integrity）。
 
 ## 6. 未关闭的项目级边界
 
