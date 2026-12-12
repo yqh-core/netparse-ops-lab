@@ -1,16 +1,14 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main HEAD `a6d89166b7cb212c48c6c6a7262402e284f91c76`，PR #108 与 PR #110 已合并。PR #110 exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0` 的 Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity、TCP 10/100 MiB、分页/导出、same-run A/B、adversarial interval 与 high-cardinality 全部 SUCCESS。
+**最新项目状态（2026-12-12）：** main docs HEAD 8bdb5db126f3cd1319eca8441c23b8c2d608a55a；PR #108、PR #110 和架构基线 PR #114 均已合并。PR #110 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0 的 Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全部 SUCCESS。
 
-**main post-merge 状态：** Project Integrity run `48979341726` SUCCESS；Parser CI run `48979341724` IN_PROGRESS。等待 main Parser CI 完成后再关闭 B3-1 当前验收。
+**main post-merge 验收：** PR #110 合并后 Parser CI run 48979341724 SUCCESS、Project Integrity run 48979341726 SUCCESS；PR #114 合并后 Project Integrity run 48979807519 SUCCESS。
 
-**架构入口：** [全局架构基线与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md)。保留单协议精细分析与跨协议业务流程分析两种入口，共用同一证据底座；L0–L6 数据分层和对象边界不变，后续依序 B3-1 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 生命周期视图 → D2.5-A/B。
+**架构入口：** [全局架构基线与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md)。单协议精细分析和跨协议业务全过程分析共用同一证据底座；L0–L6 数据分层与协议对象边界固定，Severity、Confidence、Completeness 和观察可见性分开。当前后续顺序为 B3-1 MID/BUNDLE 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 生命周期视图 → D2.5-A/B。
 
 **知识与生产边界：** KB v1.5.0 共 20 条（12 active / 8 planned），active 规则仍 synthetic regression only；field-confirmed=0、production-verified=0。D1-A field PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。HOMER 11.0.391 隔离安全/兼容验证未完成前不得作为生产基线。
 
 **本轮接续纪要：** [B3-1 合并验收与全局架构基线同步](conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md)。
-
-- [统一架构基线增强与 PR #110 合并验收交接](conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md)
 
 ## 当前工作入口
 
