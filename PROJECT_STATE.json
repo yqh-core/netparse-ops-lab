@@ -1956,7 +1956,7 @@
     "last_session": {
       "date": "2026-12-12",
       "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
-      "main_head": "08046bf458075b5a8d1247ccadc7317e32608554",
+      "main_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
       "completed_pr": 89,
       "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
       "completed_pr_status": "MERGED",
@@ -1967,7 +1967,7 @@
       "exact_head_project_integrity": 48930827904,
       "exact_head_project_integrity_status": "SUCCESS",
       "main_post_merge_parser_ci": 48931585818,
-      "main_post_merge_parser_ci_status": "IN_PROGRESS_TCP_BENCHMARK",
+      "main_post_merge_parser_ci_status": "IN_PROGRESS; Python matrix and TShark oracle passed; 100 MiB paging/export step running; post-merge benchmark reruns remaining",
       "main_post_merge_project_integrity": 48931585834,
       "main_post_merge_project_integrity_status": "SUCCESS",
       "completed_work": "B2-A implemented and merged: evidence-bound SIP Dialog/fork candidate builder, independent default-off batch/API flag, real parser-to-batch integration and synthetic edge-case tests, exact Dialog root uniqueness, full UDP/TCP contributing-frame evidence, privacy and scope/owner constraints. Synced implementation state, README, code audit and handoff on main.",
@@ -2076,7 +2076,9 @@
         "work/NetParse-Ops-Lab/netparse/service.py",
         "work/NetParse-Ops-Lab/netparse/api.py",
         "work/NetParse-Ops-Lab/tests/test_communication_correlations.py"
-      ]
+      ],
+      "docs_state_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
+      "issue_creation_status": "BLOCKED_REPOSITORY_ISSUES_DISABLED_HTTP_410"
     },
     "superseded_pull_requests": [
       {
@@ -2788,7 +2790,7 @@
   "last_session": {
     "date": "2026-12-12",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B2",
-    "main_head": "08046bf458075b5a8d1247ccadc7317e32608554",
+    "main_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "completed_pr": 89,
     "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
     "completed_pr_status": "MERGED",
@@ -2848,11 +2850,13 @@
     "exact_head_parser_ci_run": 48944904412,
     "exact_head_tcp_benchmark_job": 150538468509,
     "main_post_merge_project_integrity_run": 48945425958,
-    "main_post_merge_parser_ci_run": 48945425998
+    "main_post_merge_parser_ci_run": 48945425998,
+    "docs_state_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
+    "issue_creation_status": "GitHub Issues disabled by repository settings; create_issue HTTP 410. B2-B criteria retained in repository docs."
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "08046bf458075b5a8d1247ccadc7317e32608554",
+    "baseline_main": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3450,7 +3454,11 @@
       "implementation_pr_status": "MERGED",
       "implementation_pr_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
       "merge_commit_sha": "08046bf458075b5a8d1247ccadc7317e32608554",
-      "merged_at": "2026-12-12T07:09:40Z"
+      "merged_at": "2026-12-12T07:09:40Z",
+      "main_head_after_docs_sync": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
+      "main_post_merge_parser_ci_run": 48945425998,
+      "main_post_merge_parser_ci_status": "IN_PROGRESS; Python matrix and TShark oracle passed; 100 MiB paging/export step running; post-merge benchmark reruns remaining",
+      "docs_sync_issue_creation": "GitHub Issues are disabled for this repository (create_issue returned HTTP 410); B2-B requirements and acceptance criteria are preserved in docs/README.md and the D2.4.3-B2 audit/handoff; use a PR-based work package rather than an Issue."
     },
     "d2_5_a": {
       "status": "FUTURE_AFTER_D2_4_3_OBJECTS_STABLE",
@@ -3470,6 +3478,7 @@
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
     "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
     "latest_code_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "latest_code_head": "08046bf458075b5a8d1247ccadc7317e32608554"
+    "latest_code_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
+    "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25"
   }
 }
