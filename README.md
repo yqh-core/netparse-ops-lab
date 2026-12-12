@@ -15,16 +15,18 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；D2.4.3-B2-A、B2-B 均已合并。** 最近代码主线提交：`f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`；架构/状态文档已由 PR #100 合并，文档同步提交：`0995a7f07a185fd2bc5b596ca6453d2b4d520d5a`。PR #96 exact-head 与 main post-merge Parser CI / Project Integrity 均通过。PR #99 exact-head Parser CI `48946257436`、Project State `48946257440`、Project Integrity `48946209967` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、A/B、对抗性区间和高基数测试均通过。PR #99 已合并；main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 均 SUCCESS。
+**产品基线：v0.3.1 本地 Preview；当前业务主线为有线调度 IMS 端到端分析。** PR #108 已合并到 main：`f906be3fe06696fc1ae0eab27488350cad98cba1`；main post-merge Parser CI `48977630382` 与 Project Integrity `48977630412` 均 SUCCESS。PR #110 是当前唯一开放代码 PR，目标是修复 BUNDLE 多 MediaSection 共享 endpoint/PT 时 RTP/RTCP 错误唯一化；当前 exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0`。
 
-- **B2-A：** 已交付跨观察点 SIP Dialog/fork 候选关联，带唯一 initial INVITE root、五字段 retransmission 去重、fork 分离和 contributing-frame evidence；API 独立默认关闭。
-- **B2-B：** 已交付默认关闭、双语、独立 Dialog/Fork 运维面板；显示 fingerprint、fork、两端 observation/scope、local Dialog state、消息/证据数量、截断提示和原始帧跳转；与 B1 transaction panel 分开。候选仍为 candidate / medium / NOT_COMPARABLE，不表示确认路径、时延或根因。
-- **当前下一步：** PR #99 main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 已 SUCCESS。继续补强 B2-B 非空 synthetic Dialog-edge UI 正例回归（DOM 渲染、fork、全部 contributing frames、HTML escaping、truncation、双语与长列表限额），随后进入 B3（SDP revision/m-line/MID 与 RTP/RTCP media-leg 证据关联），再 B4 呼叫生命周期视图，之后 D2.5-A UDP/TCP/SCTP transport Findings 与 D2.5-B 跨协议诊断/知识库。
-- **未关闭边界：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 安全兼容验证需单独完成。
+- **PR #110 当前验证：** Python 3.10–3.13、TShark 5.0.0 oracle、Project State、Project Integrity 已 SUCCESS（Project Integrity run `48978631439`）。Parser CI run `48978631410` 仍 IN_PROGRESS：10 MiB 两种模式、按需详情和 100 MiB 全量分析已通过；当前 100 MiB server-side paging/export 正运行，same-run A/B、adversarial interval、high-cardinality 后续步骤尚未完成。PR 仍为 draft，未合并。
+- **B3-1 已合并部分：** PR #108 检查 SDP answer m-line 数量与 offer 一致；额外 m-line 不得被错误纳入有效媒体协商。PR #110 继续修复 section-aware RTP/RTCP 关联；相同 endpoint/PT 不足以唯一确定 BUNDLE m-section。
+- **架构控制基线：** 新增 [通信运维统一架构控制面与协议全生命周期执行基线](docs/57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md)，收敛单协议精细分析与跨协议业务流程两条入口、L0–L6 事实/状态/关联/诊断分层、协议对象边界、常见故障和风险治理。
+- **后续唯一顺序：** 收口 PR #110 exact-head 全部门禁 → B3-1 MID/BUNDLE 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 注册至释放完整生命周期视图 → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议故障知识库。不得提前扩协议或重写 TCP。
+- **未关闭边界：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）中 active 规则仍 synthetic-only，field-confirmed=0、production-verified=0；HOMER 11.0.391 安全兼容验证仍是部署前门禁。
 
 - [2026-12-12 全局架构复核与本轮接续纪要（PR #104 已合并）](docs/conversations/2026-12-12_通信运维平台全局复核与本轮接续.md)
 - [2026-12-12 全局架构复核与会话接续纪要](docs/conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)
 - [55 · 有线调度通信架构复核与市场对标](docs/55_有线调度通信运维架构复核与市场对标_2026-12-12.md)
+- [57 · 通信运维统一架构控制面与协议全生命周期执行基线](docs/57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md)
 
 ## 有线调度端到端架构与执行入口
 
