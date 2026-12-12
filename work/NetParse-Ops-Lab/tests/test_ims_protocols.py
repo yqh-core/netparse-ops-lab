@@ -1869,7 +1869,9 @@ def test_ims_knowledge_catalog_has_twenty_unique_versioned_rules_and_clear_activ
     assert catalog["catalog_version"] == "1.6.0"
     assert len(rules) == 20
     assert len(set(identifiers)) == len(identifiers)
-    assert all(rule["version"] == 1 for rule in rules)
+    assert all(isinstance(rule["version"], int) and rule["version"] >= 1 for rule in rules)
+    assert {rule["id"]: rule["version"] for rule in rules}["SDP-OA-001"] == 2
+    assert all(rule["version"] == 1 for rule in rules if rule["id"] != "SDP-OA-001")
     active = {rule["id"] for rule in rules if rule["status"] == "active"}
     assert {
         "TCP-STREAM-001",
