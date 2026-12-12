@@ -4932,7 +4932,8 @@ def test_b3_2_rtp_media_legs_are_observation_scoped_and_privacy_safe():
     assert all(leg["relation_state"] == "matched_local_sdp" for leg in legs)
     assert all(leg["observation_scope"] == communication["observation_scope"] for leg in legs)
     assert all(leg["observation_scope"]["capture_id"] == f'{report["capture_sha256"]}:0' for leg in legs)
-    assert all(leg["observation_scope"]["interface_id"] == 4 for leg in legs)
+    # Classic PCAP does not provide a PCAPNG interface ID; SLL2 ifindex stays link metadata.
+    assert all(leg["observation_scope"]["interface_id"] is None for leg in legs)
     assert all(leg["media_section"] == {"media_index": 0, "mid": "audio"} for leg in legs)
     assert all(leg["evidence"]["frame_count"] == 1 for leg in legs)
     assert all(leg["evidence"]["preview_frames"] and not leg["evidence"]["truncated"] for leg in legs)
