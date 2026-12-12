@@ -109,7 +109,7 @@ VoIPmonitor 的公开 troubleshooting 说明把 one-way audio 的一种常见采
 6. **D2.5-B**：将已通过正反例和工具核验的 transport/SIP/SDP/RTP/RTCP Findings 连接为跨协议诊断与 KB 规则。
 7. DHCP/DNS/NTP、组播、H.248/MGCP、ISUP/SIGTRAN、TLS/SRTP/MCPTT 等根据现场抓包和独立问题证据后续排序，不先做协议大全。
 
-**顺序依据：** `docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md` 的前置条件明确要求 D2.4.3 Dialog/fork、SDP revision/m-line、RTP/RTCP media-leg 业务对象和跨观察点证据合同稳定后再执行 D2.5-A。旧版本市场刷新曾把 D2.5-A 提前，现已根据实际合并进度与依赖关系纠正。当前 main 与 `PROJECT_STATE.json` 的唯一下一代码工作包是 B3。
+**顺序依据：** `docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md` 的前置条件明确要求 D2.4.3 Dialog/fork、SDP revision/m-line、RTP/RTCP media-leg 业务对象和跨观察点证据合同稳定后再执行 D2.5-A。旧版本市场刷新曾把 D2.5-A 提前，现已根据实际合并进度与依赖关系纠正。当前 main 与 `PROJECT_STATE.json` 的唯一下一小型质量工作包是 B2-B UI regression hardening；完成后进入 B3。
 
 **风险边界：** 单观察点未看到 RTP 不等于远端未发送/网络丢包；PCAP 可见 RTP 不证明终端应用播放。Severity、Confidence、Completeness 分开。无 ClockEvidence 时不计算跨点 delay/jitter/loss；所有 candidate 保留原始帧 provenance。
 
