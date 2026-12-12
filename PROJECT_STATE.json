@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "D2.4.3-B2-A AND B2-B MERGED; EXACT-HEAD CI GREEN. B2-B MAIN POST-MERGE PROJECT INTEGRITY GREEN; PARSER CI IN PROGRESS AT LAST READ. NEXT CLOSE OUT CI, ADD POSITIVE UI RENDER TESTS, THEN B3 SDP/RTP/RTCP MEDIA-LEG EVIDENCE; B4 LIFECYCLE; D2.5-A TRANSPORT FINDINGS AFTER BUSINESS OBJECTS STABILIZE. D1-A FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT SELECTED; KB ACTIVE RULES SYNTHETIC ONLY; HOMER 11.0.391 SECURITY COMPATIBILITY PENDING.",
+        "status": "D2.4.3-B2-A AND B2-B MERGED; PR EXACT-HEAD AND MAIN POST-MERGE PARSER CI + PROJECT INTEGRITY GREEN. NEXT ADD POSITIVE UI RENDERING TEST HARDENING, THEN B3 SDP/RTP/RTCP MEDIA-LEG EVIDENCE; B4 LIFECYCLE; D2.5-A TRANSPORT FINDINGS AFTER BUSINESS OBJECTS STABILIZE. D1-A FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT SELECTED; KB ACTIVE RULES SYNTHETIC ONLY; HOMER 11.0.391 SECURITY COMPATIBILITY PENDING.",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B2-B-POSTMERGE-CLOSEOUT",
-    "current_work_package_status": "PR #99 / B2-B merged at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head Parser CI 48946257436 and Project State 48946257440 SUCCESS, including Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 was in progress on TCP 10 MiB benchmark at last read.",
-    "next_action": "Recheck main post-merge Parser CI 48946857666 to final SUCCESS. Then add positive synthetic Dialog-edge UI rendering regressions for fork separation, evidence-frame drilldown, HTML escaping, truncation, bilingual state and bounded list. After this test hardening, proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
+    "current_work_package_status": "PR #99 / B2-B merged at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head Parser CI 48946257436 / Project State 48946257440 SUCCESS; Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality passed. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 also SUCCESS.",
+    "next_action": "Add positive synthetic Dialog-edge UI rendering regressions (fork separation, all contributing-frame drilldown, HTML escaping, truncation, bilingual states and bounded lists) as a small quality-hardening slice. Then proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -2809,9 +2809,9 @@
     "main_post_merge_project_integrity": 48931585834,
     "main_post_merge_project_integrity_status": "SUCCESS",
     "completed_work": "B2-A implementation, PR gates, merge and main documentation state sync.",
-    "validation_status": "PR #99 exact-head Parser CI 48946257436 and Project State 48946257440 SUCCESS. Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial and high-cardinality passed. Main post-merge Project Integrity 48946857668 SUCCESS; main post-merge Parser CI 48946857666 was IN_PROGRESS on tcp-mode-benchmark (10 MiB) at last read.",
+    "validation_status": "PR #99 exact-head Parser CI 48946257436 / Project State 48946257440 SUCCESS. Main post-merge Parser CI 48946857666 / Project Integrity 48946857668 SUCCESS. Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, paging/export, A/B, adversarial interval and high-cardinality gates passed.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Recheck main post-merge Parser CI 48946857666 to final SUCCESS. Then add positive synthetic Dialog-edge UI rendering regressions for fork separation, evidence-frame drilldown, HTML escaping, truncation, bilingual state and bounded list. After this test hardening, proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
+    "next_action": "Add positive synthetic Dialog-edge UI rendering regressions (fork separation, all contributing-frame drilldown, HTML escaping, truncation, bilingual states and bounded lists) as a small quality-hardening slice. Then proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
     "latest_session_memo": "docs/conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md",
     "docs_sync_pr": 100,
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/94",
@@ -2894,7 +2894,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Recheck main post-merge Parser CI 48946857666 to final SUCCESS. Then add positive synthetic Dialog-edge UI rendering regressions for fork separation, evidence-frame drilldown, HTML escaping, truncation, bilingual state and bounded list. After this test hardening, proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
+    "next_action": "Add positive synthetic Dialog-edge UI rendering regressions (fork separation, all contributing-frame drilldown, HTML escaping, truncation, bilingual states and bounded lists) as a small quality-hardening slice. Then proceed B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view follows; D2.5-A transport Findings only after D2.4.3 business objects/evidence contracts stabilize.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3179,7 +3179,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "PR #99 / B2-B merged at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head Parser CI 48946257436 and Project State 48946257440 SUCCESS, including Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 was in progress on TCP 10 MiB benchmark at last read.",
+    "current_work_package_status": "PR #99 / B2-B merged at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head Parser CI 48946257436 / Project State 48946257440 SUCCESS; Python 3.10-3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality passed. Main post-merge Parser CI 48946857666 and Project Integrity 48946857668 also SUCCESS.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3367,7 +3367,7 @@
     },
     "last_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md",
     "d2_4_3_b2": {
-      "status": "B2_A_AND_B_MERGED_EXACT_HEAD_GREEN_MAIN_PARSER_PENDING_FINAL_READBACK",
+      "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
       "code_status": "MERGED_AND_ACCEPTED",
       "design_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#19-d243-b2-dialog-fork-candidate-plan",
       "code_audit_reference": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
@@ -3381,7 +3381,7 @@
         "Same observation multiple owners, identical file content without distinct sensor/observation identity, missing evidence and Section/interface ambiguity are rejected.",
         "Candidate-only; time stays NOT_COMPARABLE; no delay/jitter/loss/root-cause conclusions."
       ],
-      "next_slice": "Recheck main post-merge Parser CI, add non-empty UI edge positive rendering/escaping/fork/frame navigation tests, then B3 SDP revision/m-line/MID to RTP/RTCP media-leg evidence.",
+      "next_slice": "Positive synthetic Dialog-edge UI rendering quality tests, then B3 SDP revision/m-line/MID to RTP/RTCP MediaLeg evidence; B4 lifecycle view; D2.5-A transport findings after D2.4.3 evidence contracts stabilize.",
       "validation_required": [
         "Python 3.10–3.13",
         "TShark 5.0.0 oracle",
@@ -3438,7 +3438,7 @@
         "Main post-merge Project Integrity passed; main post-merge Parser CI is running, with Python matrix and TShark oracle passed and TCP benchmark in progress.",
         "B2 Dialog path is communication_analysis.calls.groups[].dialogs[]; SIP message/evidence path is sibling communication_analysis.sip.messages[]."
       ],
-      "validation_status": "B2-A exact-head and main post-merge all green. B2-B PR #99 exact-head Parser CI 48946257436 and Project State 48946257440 SUCCESS; main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 in progress on 10 MiB benchmark at last read.",
+      "validation_status": "B2-B PR #99 exact-head Parser CI 48946257436 / Project State 48946257440 SUCCESS; main post-merge Parser CI 48946857666 / Project Integrity 48946857668 SUCCESS. All Python, TShark and TCP benchmark gates passed.",
       "validation_runs": {
         "exact_code_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
         "exact_head_parser_ci_run": 48944904412,
