@@ -406,3 +406,472 @@ def build_sip_transaction_correlations(capture_reports: list[dict[str, Any]]) ->
             "This projection does not replace or change the existing TCP multi-point correlator.",
         ],
     }
+
+
+_MAX_DIALOG_MESSAGE_FRAME_PREVIEW = 64
+_MAX_DIALOG_EVIDENCE_REFS_PER_TYPE = 64
+_MAX_DIALOG_TOTAL_EVIDENCE_REFS_PER_SIDE = 128
+
+
+def _dialog_root_transaction_key(message: dict[str, Any]) -> tuple[str, str, str, int, str] | None:
+    """Return the existing five-field INVITE transaction identity when complete."""
+    cseq = message.get("cseq")
+    if not isinstance(cseq, dict):
+        return None
+    call_id = message.get("call_id")
+    via_branch = message.get("via_branch")
+    via_sent_by = message.get("via_sent_by")
+    cseq_number = cseq.get("number")
+    cseq_method = cseq.get("method")
+    if not all(isinstance(value, str) and value.strip() for value in (
+        call_id, via_branch, via_sent_by, cseq_method,
+    )):
+        return None
+    if isinstance(cseq_number, bool) or not isinstance(cseq_number, int) or cseq_number < 0:
+        return None
+    if cseq_method.strip().upper() != "INVITE":
+        return None
+    return (
+        call_id, via_branch, via_sent_by, cseq_number, "INVITE",
+    )
+
+
+def _dialog_event_message_matches(
+    event: dict[str, Any], message: dict[str, Any], call_id: str,
+) -> bool:
+    """Join a local Dialog timeline event to exactly one exported SIP message."""
+    if message.get("call_id") != call_id:
+        return False
+    try:
+        if int(message.get("frame")) != int(event.get("frame")):
+            return False
+    except (TypeError, ValueError):
+        return False
+    for field in ("message", "from_tag", "to_tag", "cseq"):
+        if event.get(field) != message.get(field):
+            return False
+    return True
+
+
+def _dialog_side_evidence(
+    report: dict[str, Any],
+    communication: dict[str, Any],
+    sip: dict[str, Any],
+    call_group: dict[str, Any],
+    dialog: dict[str, Any],
+    observation_index: int,
+) -> tuple[dict[str, Any] | None, str | None, tuple[str, str, str] | None]:
+    """Validate Dialog identity/root/evidence and return a bounded side projection."""
+    call_id = call_group.get("call_id")
+    initiating_tag = dialog.get("initiating_tag")
+    responding_tag = dialog.get("responding_tag")
+    if not all(isinstance(value, str) and value.strip() for value in (
+        call_id, initiating_tag, responding_tag,
+    )):
+        return None, "dialog_identity_incomplete", None
+    if (
+        dialog.get("tag_role_source") != "initial_invite_from_to_tags"
+        or dialog.get("tag_role_confidence") != "high"
+    ):
+        return None, "dialog_tag_role_not_high_confidence", None
+
+    try:
+        initial_invite_frame = int(dialog.get("initial_invite_frame"))
+    except (TypeError, ValueError):
+        return None, "initial_invite_frame_missing", None
+
+    messages = sip.get("messages")
+    if not isinstance(messages, list):
+        return None, "sip_message_evidence_missing", None
+
+    # All same-initiator initial INVITEs are examined. A missing identity field
+    # is not silently ignored because it could hide a second, conflicting root.
+    roots = []
+    incomplete_root = False
+    for message in messages:
+        if not isinstance(message, dict) or message.get("call_id") != call_id:
+            continue
+        if message.get("message") != "INVITE":
+            continue
+        if message.get("from_tag") != initiating_tag or message.get("to_tag") not in (None, ""):
+            continue
+        key = _dialog_root_transaction_key(message)
+        if key is None:
+            incomplete_root = True
+            continue
+        try:
+            root_frame = int(message.get("frame"))
+        except (TypeError, ValueError):
+            incomplete_root = True
+            continue
+        roots.append((key, root_frame))
+
+    unique_roots = {key for key, _ in roots}
+    root_frames = {frame for key, frame in roots}
+    if incomplete_root:
+        return None, "initial_invite_root_identity_incomplete", None
+    if len(unique_roots) != 1:
+        reason = "initial_invite_root_missing" if not unique_roots else "initial_invite_root_ambiguous"
+        return None, reason, None
+    root_key = next(iter(unique_roots))
+    if initial_invite_frame not in root_frames:
+        return None, "initial_invite_frame_not_owned_by_unique_root", None
+
+    timeline = dialog.get("timeline")
+    if not isinstance(timeline, list) or not timeline:
+        return None, "dialog_timeline_missing", None
+
+    by_frame: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        try:
+            frame = int(message.get("frame"))
+        except (TypeError, ValueError):
+            continue
+        by_frame[frame].append(message)
+
+    observation_scope = communication.get("observation_scope")
+    if not isinstance(observation_scope, dict):
+        observation_scope = {}
+    expected_section = observation_scope.get("section_index")
+    expected_interface = observation_scope.get("interface_id")
+
+    refs_by_type: dict[str, dict[tuple[Any, ...], dict[str, Any]]] = {
+        "request": {},
+        "response": {},
+    }
+    observed_ref_count = 0
+    source_locator_gap = False
+    message_frames: set[int] = set()
+    message_observed_count = 0
+
+    for event in timeline:
+        if not isinstance(event, dict):
+            source_locator_gap = True
+            continue
+        matches = [
+            message for message in by_frame.get(int(event["frame"]), [])
+            if _dialog_event_message_matches(event, message, call_id)
+        ] if isinstance(event.get("frame"), int) and not isinstance(event.get("frame"), bool) else []
+        if len(matches) != 1:
+            return None, "dialog_timeline_message_join_missing_or_ambiguous", None
+        message = matches[0]
+        try:
+            message_frame = int(message.get("frame"))
+        except (TypeError, ValueError):
+            return None, "sip_message_frame_missing", None
+
+        locations = message.get("evidence_locations")
+        if not isinstance(locations, list) or not locations:
+            return None, "sip_message_frame_evidence_missing", None
+
+        raw_frame_indices = message.get("frame_indices")
+        if isinstance(raw_frame_indices, list):
+            expected_frames = {
+                int(frame) for frame in raw_frame_indices
+                if isinstance(frame, int) and not isinstance(frame, bool)
+            }
+            # Reject malformed source frame arrays rather than inventing locators.
+            if len(expected_frames) != len(raw_frame_indices):
+                return None, "sip_message_contributing_frame_list_invalid", None
+        else:
+            expected_frames = {message_frame}
+        if not expected_frames or message_frame not in expected_frames:
+            return None, "sip_message_contributing_frame_list_invalid", None
+
+        location_frames: set[int] = set()
+        normalized_locations = []
+        for location in locations:
+            if not isinstance(location, dict):
+                continue
+            frame = location.get("frame")
+            if not isinstance(frame, int) or isinstance(frame, bool):
+                continue
+            if location.get("message_frame", message_frame) != message_frame:
+                return None, "sip_message_evidence_frame_join_mismatch", None
+            if expected_section is not None and location.get("section_index") != expected_section:
+                return None, "sip_message_evidence_section_mismatch", None
+            if expected_interface is not None and location.get("interface_id") != expected_interface:
+                return None, "sip_message_evidence_interface_mismatch", None
+            location_frames.add(frame)
+            normalized_locations.append(location)
+
+        # The batch service intentionally bounds source locator expansion at 256.
+        # If not every original contributing frame is represented, do not claim a
+        # complete Dialog candidate based only on the primary SIP message frame.
+        if not expected_frames.issubset(location_frames):
+            return None, "sip_message_contributing_frame_evidence_incomplete", None
+
+        label = message.get("message")
+        message_type = "response" if isinstance(label, str) and label.startswith("SIP/") else "request"
+        message_observed_count += 1
+        message_frames.add(message_frame)
+
+        for location in normalized_locations:
+            observed_ref_count += 1
+            ref_key = (
+                message_frame, location["frame"],
+                location.get("section_index"), location.get("interface_id"),
+                message_type,
+            )
+            per_type = refs_by_type[message_type]
+            if ref_key in per_type:
+                continue
+            if len(per_type) >= _MAX_DIALOG_EVIDENCE_REFS_PER_TYPE:
+                source_locator_gap = True
+                continue
+            per_type[ref_key] = {
+                "message_type": message_type,
+                "message": label,
+                "message_frame": message_frame,
+                "frame": location["frame"],
+                "section_index": location.get("section_index"),
+                "interface_id": location.get("interface_id"),
+                "transport": location.get("transport") or message.get("transport"),
+                "source_ip": location.get("source_ip"),
+                "destination_ip": location.get("destination_ip"),
+                "source_port": location.get("source_port"),
+                "destination_port": location.get("destination_port"),
+                "direction": location.get("direction"),
+            }
+
+    evidence_refs = []
+    for message_type in ("request", "response"):
+        ordered = [
+            refs_by_type[message_type][key]
+            for key in sorted(
+                refs_by_type[message_type],
+                key=lambda item: (
+                    item[0], item[1],
+                    -1 if item[2] is None else int(item[2]),
+                    -1 if item[3] is None else int(item[3]),
+                ),
+            )
+        ]
+        evidence_refs.extend(ordered)
+
+    if not evidence_refs:
+        return None, "dialog_evidence_refs_empty", None
+    if len(evidence_refs) > _MAX_DIALOG_TOTAL_EVIDENCE_REFS_PER_SIDE:
+        evidence_refs = evidence_refs[:_MAX_DIALOG_TOTAL_EVIDENCE_REFS_PER_SIDE]
+        source_locator_gap = True
+
+    message_frame_list = sorted(message_frames)
+    message_frames_truncated = len(message_frame_list) > _MAX_DIALOG_MESSAGE_FRAME_PREVIEW
+    message_frame_preview = message_frame_list[:_MAX_DIALOG_MESSAGE_FRAME_PREVIEW]
+    dialog_message_count = dialog.get("message_count")
+    if not isinstance(dialog_message_count, int) or isinstance(dialog_message_count, bool):
+        dialog_message_count = message_observed_count
+    timeline_truncated = dialog_message_count > len(timeline)
+
+    observation = report.get("capture_observation")
+    if not isinstance(observation, dict):
+        observation = {}
+    context = _context(report)
+    capture_sha = observation.get("input_sha256") or report.get("capture_sha256")
+    root_fingerprint = _fingerprint(json.dumps(
+        [root_key[0], root_key[1], root_key[2], root_key[3], root_key[4]],
+        ensure_ascii=True, separators=(",", ":"),
+    ))
+    side = {
+        "observation_index": observation_index,
+        "capture_id": observation.get("capture_id"),
+        "capture_point": report.get("capture_point") or context.get("capture_point"),
+        "capture_point_source": (observation.get("observation_context") or {}).get("capture_point_source"),
+        "capture_role": report.get("capture_role") or context.get("sensor_role") or "unknown",
+        "sensor_id": context.get("sensor_id"),
+        "sensor_role": context.get("sensor_role"),
+        "observation_id": context.get("observation_id"),
+        "input_sha256": capture_sha,
+        "section_index": expected_section,
+        "interface_id": expected_interface,
+        "local_dialog_state": dialog.get("state"),
+        "dialog_message_count": dialog_message_count,
+        "timeline_event_count": len(timeline),
+        "timeline_truncated": timeline_truncated,
+        "unique_initial_invite_root": True,
+        "initial_invite_frame": initial_invite_frame,
+        "initial_invite_root_fingerprint": root_fingerprint,
+        "message_frames": message_frame_preview,
+        "message_frame_count": len(message_frame_list),
+        "message_frames_truncated": message_frames_truncated,
+        "evidence_refs": evidence_refs,
+        "evidence_refs_count": len(evidence_refs),
+        "evidence_refs_observed": observed_ref_count,
+        "evidence_refs_truncated": source_locator_gap or observed_ref_count > len(evidence_refs),
+    }
+    identity = (call_id, initiating_tag, responding_tag)
+    return side, None, identity
+
+
+def _make_dialog_edge(
+    identity: tuple[str, str, str],
+    left: dict[str, Any],
+    right: dict[str, Any],
+) -> dict[str, Any]:
+    fingerprints = [_fingerprint(value) for value in identity]
+    edge_material = [
+        *fingerprints,
+        left["observation_index"], right["observation_index"],
+        left.get("capture_id"), right.get("capture_id"),
+        left.get("section_index"), left.get("interface_id"),
+        right.get("section_index"), right.get("interface_id"),
+    ]
+    edge_id = "sipdlg-" + sha256(
+        json.dumps(edge_material, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    ).hexdigest()[:20]
+    return {
+        "edge_id": edge_id,
+        "schema_version": "sip-dialog-correlation-1",
+        "entity_type": "sip_dialog",
+        "method": "sip_dialog_exact_identity",
+        "status": "candidate",
+        "confidence": "medium",
+        "identity_basis": {
+            "call_id_fingerprint": fingerprints[0],
+            "initiating_tag_fingerprint": fingerprints[1],
+            "responding_tag_fingerprint": fingerprints[2],
+            "match": "exact_call_id_and_dialog_tags",
+            "fork_branch_preserved": True,
+        },
+        "left": {
+            key: value for key, value in left.items() if key != "input_sha256"
+        },
+        "right": {
+            key: value for key, value in right.items() if key != "input_sha256"
+        },
+        "time_comparability": {
+            "status": "NOT_COMPARABLE",
+            "reason_codes": ["CLOCK_ALIGNMENT_NOT_PROVEN"],
+            "normalized_time_order": None,
+            "delay_seconds": None,
+            "jitter_seconds": None,
+        },
+        "limitations": [
+            "Exact Call-ID and Dialog-tag identity is a candidate association, not proof of a network path or a confirmed end-to-end dispatch call.",
+            "Fork branches remain separate by responding To-tag; B2BUA-rewritten identities are not heuristically joined.",
+            "Capture timestamps are not normalized or compared; no delay, jitter or packet-loss inference is made.",
+            "The candidate does not prove endpoint processing, media playback or a physical sensor path.",
+            "Frame previews and evidence references may be bounded; source counts and truncation flags must be reviewed before drill-down.",
+        ],
+        "rule_version": "d2.4.3-b2-a",
+    }
+
+
+def build_sip_dialog_correlations(capture_reports: list[dict[str, Any]]) -> dict[str, Any]:
+    """Build bounded, candidate-only cross-observation SIP Dialog/fork links.
+
+    Local Dialog state and SIP transaction correlations are never mutated. The
+    projection accepts only high-confidence initial-INVITE roles with one
+    de-duplicated five-field root transaction and complete original-frame
+    locators for every timeline message.
+    """
+    groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    skipped = Counter()
+
+    for observation_index, report in enumerate(capture_reports):
+        if not isinstance(report, dict):
+            skipped["invalid_capture_report"] += 1
+            continue
+        communication = report.get("communication_analysis")
+        found_dialog = False
+        for scoped_analysis in _scope_analyses(communication) or ():
+            if not isinstance(scoped_analysis, dict):
+                continue
+            sip = scoped_analysis.get("sip")
+            if not isinstance(sip, dict):
+                continue
+            calls = sip.get("calls") or {}
+            call_groups = calls.get("groups") if isinstance(calls, dict) else None
+            if not isinstance(call_groups, list):
+                continue
+            for call_group in call_groups:
+                if not isinstance(call_group, dict):
+                    continue
+                dialogs = call_group.get("dialogs")
+                if not isinstance(dialogs, list):
+                    continue
+                for dialog in dialogs:
+                    if not isinstance(dialog, dict):
+                        continue
+                    side, reason, identity = _dialog_side_evidence(
+                        report, scoped_analysis, sip, call_group, dialog, observation_index,
+                    )
+                    if reason:
+                        skipped[reason] += 1
+                        continue
+                    if side is None or identity is None:
+                        skipped["dialog_evidence_invalid"] += 1
+                        continue
+                    groups[identity].append(side)
+                    found_dialog = True
+        if not found_dialog:
+            skipped["capture_observations_without_eligible_dialogs"] += 1
+
+    edges = []
+    ambiguous_dialog_owner_count = 0
+    emitted_evidence_refs = 0
+    for identity, entries in sorted(
+        groups.items(),
+        key=lambda item: tuple(_fingerprint(value) for value in item[0]),
+    ):
+        by_observation: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        for entry in entries:
+            by_observation[int(entry["observation_index"])].append(entry)
+        ambiguous = {
+            index for index, owners in by_observation.items() if len(owners) != 1
+        }
+        if ambiguous:
+            ambiguous_dialog_owner_count += len(ambiguous)
+            skipped["ambiguous_dialog_owner_within_observation"] += len(ambiguous)
+        eligible = [
+            owners[0] for index, owners in sorted(by_observation.items())
+            if index not in ambiguous
+        ]
+        if len(eligible) < 2:
+            continue
+        for left, right in combinations(eligible, 2):
+            if not _duplicate_uploads_have_distinct_scope(left, right):
+                skipped["same_content_without_distinct_sensor_or_observation_id"] += 1
+                continue
+            if len(edges) >= _MAX_CANDIDATE_EDGES:
+                skipped["candidate_edge_output_limit"] += 1
+                continue
+            edge_evidence_refs = len(left["evidence_refs"]) + len(right["evidence_refs"])
+            if emitted_evidence_refs + edge_evidence_refs > _MAX_TOTAL_CANDIDATE_EVIDENCE_REFS:
+                skipped["candidate_evidence_output_limit"] += 1
+                continue
+            if int(left["observation_index"]) > int(right["observation_index"]):
+                left, right = right, left
+            edges.append(_make_dialog_edge(identity, left, right))
+            emitted_evidence_refs += edge_evidence_refs
+
+    edges.sort(key=lambda item: (
+        item["left"]["observation_index"], item["right"]["observation_index"], item["edge_id"],
+    ))
+    return {
+        "schema_version": "sip-dialog-correlation-1",
+        "status": "candidate_edges_only",
+        "edge_count": len(edges),
+        "ambiguous_dialog_owner_count": ambiguous_dialog_owner_count,
+        "edges": edges,
+        "emitted_evidence_ref_count": emitted_evidence_refs,
+        "output_limits": {
+            "candidate_edges": _MAX_CANDIDATE_EDGES,
+            "message_frames_per_observation": _MAX_DIALOG_MESSAGE_FRAME_PREVIEW,
+            "evidence_refs_per_message_type_per_observation": _MAX_DIALOG_EVIDENCE_REFS_PER_TYPE,
+            "total_evidence_refs_per_observation": _MAX_DIALOG_TOTAL_EVIDENCE_REFS_PER_SIDE,
+            "total_candidate_evidence_refs": _MAX_TOTAL_CANDIDATE_EVIDENCE_REFS,
+        },
+        "skipped_counts": dict(sorted(skipped.items())),
+        "limitations": [
+            "Only exact Call-ID + initiating-tag + responding-tag identity with high-confidence initial-INVITE roles is eligible.",
+            "Exactly one distinct initial INVITE transaction root is required after five-field transaction retransmission de-duplication.",
+            "One local Dialog owner per capture observation is required; duplicate same-observation owners are ambiguous.",
+            "SIP message timeline events must join to original evidence_locations, including every contributing TCP segment frame.",
+            "Identical file content is not treated as an independent observation unless explicit sensor_id or observation_id values differ.",
+            "All edges remain candidate-only and NOT_COMPARABLE; no clock normalization, cross-point time order, delay, jitter, loss or root-cause inference is performed.",
+            "This projection does not replace or modify the existing SIP transaction or TCP multi-observation correlators.",
+        ],
+    }
