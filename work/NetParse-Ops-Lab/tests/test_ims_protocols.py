@@ -4584,11 +4584,12 @@ def test_sdp_mid_token_whitespace_is_not_trimmed_before_validation():
     assert parsed["media"][0]["mid_status"] == "invalid_token"
 
 
-def test_sdp_bundle_only_attribute_must_not_have_a_value():
-    parsed = parse_sdp(_sdp_with_group_test_sections([
-        ("audio", 40000, ["a=mid:audio"]),
-        ("video", 0, ["a=mid:video", "a=bundle-only:yes"]),
-    ], ["a=group:BUNDLE audio video"]))
+def test_sdp_bundle_only_attribute_must_be_valueless():
+    for bundle_only_attribute in ("a=bundle-only:yes", "a=bundle-only:"):
+        parsed = parse_sdp(_sdp_with_group_test_sections([
+            ("audio", 40000, ["a=mid:audio"]),
+            ("video", 0, ["a=mid:video", bundle_only_attribute]),
+        ], ["a=group:BUNDLE audio video"]))
 
-    assert parsed["media"][1]["bundle_only"] is False
-    assert parsed["group_analysis"]["groups"][0]["status"] == "invalid_rejected_media"
+        assert parsed["media"][1]["bundle_only"] is False
+        assert parsed["group_analysis"]["groups"][0]["status"] == "invalid_rejected_media"
