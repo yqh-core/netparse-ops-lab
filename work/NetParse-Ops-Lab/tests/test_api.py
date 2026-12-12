@@ -749,3 +749,34 @@ def test_sip_correlation_form_flag_defaults_false_and_batch_api_is_opt_in():
         assert enabled.status_code == 200, enabled.text
         assert enabled.json()["sip_transaction_correlations"]["status"] == "candidate_edges_only"
         assert enabled.json()["sip_transaction_correlations"]["edge_count"] == 0
+
+
+def test_sip_dialog_correlation_form_flag_defaults_false_and_batch_api_is_opt_in():
+    assert _parse_include_sip_correlations(Form(False)) is False
+    assert _parse_include_sip_correlations(False) is False
+    assert _parse_include_sip_correlations("true") is True
+    assert _parse_include_sip_correlations("1") is True
+
+    data = (ROOT / "samples" / "tcp_ops_lab.pcap").read_bytes()
+    with TestClient(app) as client:
+        legacy = client.post(
+            "/api/analyze-batch",
+            files=[
+                ("files", ("left.pcap", data, "application/octet-stream")),
+                ("files", ("right.pcap", data, "application/octet-stream")),
+            ],
+        )
+        assert legacy.status_code == 200, legacy.text
+        assert "sip_dialog_correlations" not in legacy.json()
+
+        enabled = client.post(
+            "/api/analyze-batch",
+            data={"include_sip_dialog_correlations": "true"},
+            files=[
+                ("files", ("left.pcap", data, "application/octet-stream")),
+                ("files", ("right.pcap", data, "application/octet-stream")),
+            ],
+        )
+        assert enabled.status_code == 200, enabled.text
+        assert enabled.json()["sip_dialog_correlations"]["status"] == "candidate_edges_only"
+        assert enabled.json()["sip_dialog_correlations"]["edge_count"] == 0
