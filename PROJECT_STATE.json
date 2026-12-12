@@ -2237,7 +2237,7 @@
     "baseline_main": "f9bdeea225970dc12a96cedc131c3246eebb42f3",
     "architecture_control_plane": {
       "document": "docs/57_全局架构基线与协议诊断路线_2026-12-12.md",
-      "status": "UPDATED_ON_BRANCH_PENDING_PR_CHECKS",
+      "status": "PR114_OPEN_PROJECT_INTEGRITY_SUCCESS",
       "branch": "docs/dispatch-global-architecture-baseline-sync-2026-12-12",
       "focus": [
         "dual analysis entrypoints",
@@ -2246,7 +2246,9 @@
         "capture visibility",
         "risk/KB governance",
         "B3-B4-D2.5 execution order"
-      ]
+      ],
+      "pr": 114,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/114"
     },
     "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md"
   },
@@ -2942,7 +2944,11 @@
     "architecture_sync_pr_status": "PENDING",
     "architecture_sync_branch": "docs/dispatch-global-architecture-baseline-sync-2026-12-12",
     "architecture_sync_head": "3f75de64fd9bc8e0d69eda880fbf86ffa72ebc61",
-    "architecture_sync_status": "BRANCH_UPDATED_PENDING_PR"
+    "architecture_sync_status": "PR114_OPEN_PROJECT_INTEGRITY_SUCCESS",
+    "architecture_sync_pr": 114,
+    "architecture_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/114",
+    "architecture_sync_project_integrity_run": 48979705853,
+    "architecture_sync_project_integrity_status": "SUCCESS"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -3717,8 +3723,10 @@
     },
     "architecture_baseline_doc": {
       "document": "docs/57_全局架构基线与协议诊断路线_2026-12-12.md",
-      "status": "UPDATED_ON_BRANCH_PENDING_PR_CHECKS",
-      "branch": "docs/dispatch-global-architecture-baseline-sync-2026-12-12"
+      "status": "PR114_OPEN_PROJECT_INTEGRITY_SUCCESS",
+      "branch": "docs/dispatch-global-architecture-baseline-sync-2026-12-12",
+      "pr": 114,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/114"
     }
   }
 }
