@@ -63,25 +63,29 @@
 - “另一个观察点没有看到报文”只能描述未观察到；必须有两侧镜像/接口/过滤/采集 drop 和设备计数器证据，才能逐步排除采集问题。
 - 新规则成熟度继续按 DRAFT → SYNTHETIC_PASS → TOOL_CORROBORATED → FIELD_CONFIRMED → PRODUCTION_VERIFIED 提升；未经授权脱敏现场数据验证，不升级到现场/生产级。
 
-## 6. 与当前开发主线的关系及优先顺序
+## 6. 与当前开发主线的关系及优先顺序（2026-12-12 状态校正）
 
 ### 当前代码门禁
 
-先完成 D2.4.3-B1.1（PR #89）：PCAPNG Section/interface 身份隔离、SIP-over-TCP contributing frame、弱/缺失身份与同观察点歧义拒绝、候选输出限额、默认关闭的双语候选视图。所有 CI 通过后才合并。
+- D2.4.3-B1.1（PR #89）已合并并且 exact-head / main post-merge gates 均通过。
+- D2.4.3-B2-A（PR #96）已于 2026-12-12 合并到 main，merge SHA `08046bf458075b5a8d1247ccadc7317e32608554`。Exact-head Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 与 Project Integrity 全部成功；main post-merge checks 以 GitHub Actions 最终状态为准。
+- PR #95 是较早的重复 draft，已关闭并由 PR #96 取代。
 
-### 调整后的架构顺序
+### 收敛后的依赖顺序
 
-全局分析仍按以下依赖层次组织：
+本节早先候选排序将 D2.5-A 放在 B2 之前，与 `docs/52`、`docs/53`、`docs/README` 的对象依赖以及当前已合并代码顺序不一致。统一执行顺序如下：
 
-1. Capture Quality 与 L2/L3（LinkType、VLAN/QinQ、IPv4/IPv6/ICMP、分片事实）。
-2. **D2.5-A 最小承载层 Findings：** UDP datagram、TCP connection generation/stream、SCTP association/message 各自语义；先把已有 transport facts 整合成统一、可回帧的 Finding 合同。UDP 无响应要结合双向观察、窗口和 ICMP；TCP 复用现有序列/重组事实并区分 retransmission 与 capture gap；SCTP 只确认已支持的 association/chunk/message 边界，I-DATA 未实现时明示 unsupported/incomplete。
-3. D2.4.3-B2 SIP Dialog/fork candidate relations：保留 Call-ID/tags/branch/B2BUA legs 边界，不把不同 Dialog 强并成一个 Call。
-4. D2.4.3-B3 SDP revision/m-line 与 RTP/RTCP media-leg 关联；对每个方向、每条 m-line 单独判断。
-5. D2.4.3-B4 简化呼叫阶段视图：把注册→呼叫建立→早期媒体→应答→通话内变更→释放串成有证据的业务时间线。
-6. D2.5-B 跨协议传输与 SIP/SDP/media findings 关联，随后才把经过正反例验证的规则升级到知识库/运维工作台。
-7. 再按现场证据决定是否扩展 DHCP/DNS/NTP、组播、H.248/MGCP、ISUP/SIGTRAN、TLS/SRTP/MCPTT 等，不提前扩成全协议大全。
+1. **Capture Quality 与 L2/L3 事实**：LinkType、VLAN/QinQ、IPv4/IPv6/ICMP、fragment facts 和观察点范围；已经存在的资产继续复用。
+2. **D2.4.3-B2-A（已合并）**：SIP Dialog/fork candidate links；精确 Call-ID + tags、唯一初始 INVITE 根事务、完整 contributing-frame provenance；candidate-only / NOT_COMPARABLE。
+3. **D2.4.3-B3（下一项代码工作包）**：SDP revision/m-line/MID、offer/answer 和 RTP/RTCP media-leg 的逐方向证据关联；处理 fork、early media、delayed offer、re-INVITE/UPDATE、hold/resume、codec/PT 变化与采集盲区。
+4. **D2.4.3-B4**：把 REGISTER、呼叫建立、早期媒体、应答、媒体变更和释放做成简洁生命周期视图；首屏优先阶段、异常、Severity/Confidence/Completeness 与 1–3 个下一步检查。
+5. **D2.5-A UDP/TCP/SCTP transport Findings**：仅在 Dialog/SDP/media 对象和证据合同稳定后启动；复用现有 decoder/session/reassembly，不重写 TCP；UDP 无通用事务时不判“无响应”；SCTP I-DATA 未支持时明确标记。
+6. **D2.5-B 跨协议诊断与 KB**：把已通过正反例与工具对照的 transport、SIP、SDP、RTP/RTCP Finding 连接到共用规则合同；按成熟度逐级验证，不将合成测试冒充现场确认。
+7. DHCP/DNS/NTP、组播、H.248/MGCP、ISUP/SIGTRAN、TLS/SRTP/MCPTT 等仅按现场抓包和独立需求证据扩展，不预先铺协议大全。
 
-**为什么这样排：** 当前项目已经拥有较成熟的 TCP 资源/重组底座、单抓包 SIP/SDP/RTP/RTCP 分析和多观察点证据模型。先补最小承载层 Finding，使上层呼叫分析能可靠引用 UDP/TCP/SCTP 的观察事实；Dialog/媒体跨点关联则继续按 B2/B3 分片实现。不要为实现“统一架构”重写现有 parser，也不要把完整 SCTP I-DATA 或未观测的协议能力塞进本轮。
+**顺序理由：** `docs/53` 将 D2.5-A 明确列为 D2.4.3 Dialog/fork、SDP revision/m-line、RTP/RTCP media-leg 对象和证据合同稳定之后的 future design。先让业务对象稳定，再建立通用 transport Finding adapter，避免出现两套互相返工的对象体系。禁止为实现“统一架构”重写现有 parser。
+
+**详细交接：** [2026-12-12 架构复核与市场对标](../55_有线调度通信运维架构复核与市场对标_2026-12-12.md)。
 
 ## 7. 来源与直接核验链接（访问日期：2026-12-12）
 
