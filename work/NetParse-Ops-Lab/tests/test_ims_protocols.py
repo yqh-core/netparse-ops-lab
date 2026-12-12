@@ -1982,6 +1982,22 @@ def test_sdp_reinvite_effective_interval_maps_rtp_before_and_after_revision():
     assert old_flow["media_match"]["effective_until"] == 1.12
     assert new_flow["media_match"]["effective_from"] == 1.12
 
+    # B3-2 keeps a distinct observation-scoped MediaLeg/epoch for each
+    # accepted SDP negotiation; re-INVITE never silently merges old/new media.
+    legs_by_offer_frame = {
+        leg["negotiation"]["offer_frame"]: leg
+        for leg in communication["media"]["media_legs"]
+    }
+    assert communication["media"]["media_leg_count"] == 2
+    assert set(legs_by_offer_frame) == {1, 5}
+    old_leg, new_leg = legs_by_offer_frame[1], legs_by_offer_frame[5]
+    assert old_leg["media_epoch_id"] != new_leg["media_epoch_id"]
+    assert old_leg["media_leg_id"] != new_leg["media_leg_id"]
+    assert old_leg["packet_count"] == 2
+    assert new_leg["packet_count"] == 1
+    assert old_leg["negotiation"]["effective_until"] == 1.12
+    assert new_leg["negotiation"]["effective_from"] == 1.12
+
 
 def test_media_only_rtp_candidates_are_visible_without_fabricating_sdp_association():
     def rtp(sequence: int) -> bytes:
