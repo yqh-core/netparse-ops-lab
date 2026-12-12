@@ -785,7 +785,7 @@ def build_sip_dialog_correlations(capture_reports: list[dict[str, Any]]) -> dict
             sip = scoped_analysis.get("sip")
             if not isinstance(sip, dict):
                 continue
-            calls = sip.get("calls") or {}
+            calls = scoped_analysis.get("calls") or {}
             call_groups = calls.get("groups") if isinstance(calls, dict) else None
             if not isinstance(call_groups, list):
                 continue
