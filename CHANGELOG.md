@@ -131,3 +131,10 @@
 - Fixed transaction-state classification so absence of a request takes priority and is reported as `response_without_request_observed`.
 - The CSeq-method and Via-sent-by mismatch tests now assert both independent identity groups and the correct evidence-limited state.
 - Awaiting a fresh exact-head Parser CI and Project Integrity run.
+
+
+## 2026-12-12 · D2.4.3-A2 merged; D2.4.3-B1 queued
+
+- PR #85 merged at `a351cec9a7aceb688e15baacb40ca9e7d3f82c7b` after exact-head Parser CI `48908519658` and Project Integrity `48908519894` passed.
+- Added negative SIP transaction tests for CSeq-method and Via-sent-by conflicts; fixed orphan-final-response state to stay `response_without_request_observed` without request evidence.
+- D2.4.3-B1 is next: additive opt-in batch SIP transaction candidates with capture/Section/interface/frame provenance; no clock normalization, time-order, delay or loss inference. Existing TCP multi-point correlator remains unchanged.
