@@ -1982,6 +1982,22 @@ def test_sdp_reinvite_effective_interval_maps_rtp_before_and_after_revision():
     assert old_flow["media_match"]["effective_until"] == 1.12
     assert new_flow["media_match"]["effective_from"] == 1.12
 
+    # B3-2 keeps a distinct observation-scoped MediaLeg/epoch for each
+    # accepted SDP negotiation; re-INVITE never silently merges old/new media.
+    legs_by_offer_frame = {
+        leg["negotiation"]["offer_frame"]: leg
+        for leg in communication["media"]["media_legs"]
+    }
+    assert communication["media"]["media_leg_count"] == 2
+    assert set(legs_by_offer_frame) == {1, 5}
+    old_leg, new_leg = legs_by_offer_frame[1], legs_by_offer_frame[5]
+    assert old_leg["media_epoch_id"] != new_leg["media_epoch_id"]
+    assert old_leg["media_leg_id"] != new_leg["media_leg_id"]
+    assert old_leg["packet_count"] == 2
+    assert new_leg["packet_count"] == 1
+    assert old_leg["negotiation"]["effective_until"] == 1.12
+    assert new_leg["negotiation"]["effective_from"] == 1.12
+
 
 def test_media_only_rtp_candidates_are_visible_without_fabricating_sdp_association():
     def rtp(sequence: int) -> bytes:
@@ -4366,6 +4382,8 @@ def test_bundle_shared_tuple_and_reused_payload_type_stays_ambiguous_without_mid
     assert report["packets"][3]["application"]["rtcp_confirmed_by_sdp"] is False
     assert report["packets"][3]["application"]["sdp_match_status"] == "ambiguous_effective_sdp_contract"
     assert media["confirmed_receiver_report_blocks"] == []
+    assert media["media_leg_count"] == 0
+    assert media["media_legs"] == []
 
 
 def test_rtcp_report_target_is_scoped_to_media_section_when_ssrc_repeats():
@@ -4887,3 +4905,123 @@ def test_sdp_direction_inherits_session_level_attribute_and_defaults_to_sendrecv
     assert default_contract["rtp_allowed_directions"] == [
         "offerer_to_answerer", "answerer_to_offerer"
     ]
+
+
+def test_b3_2_rtp_media_legs_are_observation_scoped_and_privacy_safe():
+    call_id = "b3-2-media-leg-private-call-id"
+    caller = "From: <sip:caller@example.invalid>;tag=caller-secret-tag"
+    callee = "To: <sip:callee@example.invalid>;tag=callee-secret-tag"
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-b32-offer",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-b32-offer",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-b32-ack",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    rtp_a = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\x00" * 40
+    rtp_b = bytes([0x80, 0x00]) + struct.pack("!HII", 200, 320, 0x22222222) + b"\x00" * 40
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp_a),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp_b),
+    ]
+    report = analyze_capture(_pcap(frames), filename="b3-2-media-leg.pcap")
+    communication = report["communication_analysis"]
+    media = communication["media"]
+    legs = media["media_legs"]
+
+    assert media["rtp_flow_count"] == 2
+    assert media["media_leg_count"] == 2
+    assert len(legs) == 2
+    assert len({leg["media_leg_id"] for leg in legs}) == 2
+    assert len({leg["media_epoch_id"] for leg in legs}) == 1
+    assert {leg["rtp_direction"] for leg in legs} == {
+        "offerer_to_answerer", "answerer_to_offerer",
+    }
+    assert all(leg["relation_state"] == "matched_local_sdp" for leg in legs)
+    assert all(leg["observation_scope"] == communication["observation_scope"] for leg in legs)
+    assert all(leg["observation_scope"]["capture_id"] == f'{report["capture_sha256"]}:0' for leg in legs)
+    # Classic PCAP does not provide a PCAPNG interface ID; SLL2 ifindex stays link metadata.
+    assert all(leg["observation_scope"]["interface_id"] is None for leg in legs)
+    assert all(leg["media_section"] == {"media_index": 0, "mid": "audio"} for leg in legs)
+    assert all(leg["evidence"]["frame_count"] == 1 for leg in legs)
+    assert all(leg["evidence"]["preview_frames"] and not leg["evidence"]["truncated"] for leg in legs)
+    assert all("call_id" not in leg and "dialog_tags" not in leg for leg in legs)
+    assert all(call_id not in leg["media_leg_id"] for leg in legs)
+    assert all("10.0.0.1" not in leg["media_leg_id"] for leg in legs)
+    for leg in legs:
+        flow = media["rtp_flows"][leg["rtp_flow_index"]]
+        assert flow["media_leg_id"] == leg["media_leg_id"]
+        assert flow["media_epoch_id"] == leg["media_epoch_id"]
+        assert flow["evidence_frame_count"] == flow["packet_count"]
+        assert flow["evidence_frames_truncated"] is False
+        assert leg["rtp_datagram_byte_count"] == 52
+        assert leg["rtp_payload_byte_count"] == 40
+
+
+def test_b3_2_rtp_media_leg_evidence_preview_is_bounded_and_deterministic():
+    call_id = "b3-2-media-leg-preview"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-b32-preview",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-b32-preview",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+    ]
+    for sequence in range(34):
+        payload = bytes([0x80, 0x00]) + struct.pack(
+            "!HII", 100 + sequence, (100 + sequence) * 160, 0xAABBCCDD,
+        ) + (b"\x00" * 40)
+        frames.append(_udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, payload))
+
+    capture = _pcap(frames)
+    report = analyze_capture(capture, filename="b3-2-evidence-preview.pcap")
+    communication = report["communication_analysis"]
+    media = communication["media"]
+    assert media["rtp_flow_count"] == 1
+    assert media["media_leg_count"] == 1
+    leg = media["media_legs"][0]
+    flow = media["rtp_flows"][0]
+    assert leg["packet_count"] == 34
+    assert leg["rtp_datagram_byte_count"] == 34 * 52
+    assert leg["rtp_payload_byte_count"] == 34 * 40
+    assert leg["evidence"]["frame_count"] == 34
+    assert len(leg["evidence"]["preview_frames"]) == 32
+    assert leg["evidence"]["truncated"] is True
+    assert flow["evidence_frame_count"] == 34
+    assert len(flow["evidence_frames"]) == 32
+    assert flow["evidence_frames_truncated"] is True
+
+    repeated = analyze_capture(capture, filename="same-bytes-different-name.pcap")
+    repeated_leg = repeated["communication_analysis"]["media"]["media_legs"][0]
+    assert repeated_leg["media_leg_id"] == leg["media_leg_id"]
+    assert repeated_leg["media_epoch_id"] == leg["media_epoch_id"]
+
+
+def test_b3_2_unmatched_rtp_candidates_do_not_become_media_legs():
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 7, 1120, 0xAABBCCDD) + b"\x00" * 40
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+    ]), filename="b3-2-unmatched-candidate.pcap")
+    media = report["communication_analysis"]["media"]
+    assert media["rtp_unlinked_candidate_flow_count"] == 1
+    assert media["media_leg_count"] == 0
+    assert media["media_legs"] == []

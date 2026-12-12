@@ -1050,8 +1050,20 @@ def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
         if timestamps_complete else []
     )
     intervals_ms = [(b - a) * 1000 for a, b in zip(timestamps, timestamps[1:])]
+    # Count the RTP datagram and media payload bytes from decoded packet facts.
+    # These are captured UDP payload lengths, not wire bytes or IP-layer totals.
+    rtp_datagram_byte_count = sum(
+        int((item.get("rtp") or {}).get("datagram_length") or 0)
+        for item in items
+    )
+    rtp_payload_byte_count = sum(
+        int((item.get("rtp") or {}).get("payload_length") or 0)
+        for item in items
+    )
     return {
         "packet_count": len(items),
+        "rtp_datagram_byte_count": rtp_datagram_byte_count,
+        "rtp_payload_byte_count": rtp_payload_byte_count,
         "unique_sequence_count": len(unique),
         "duplicate_sequence_candidates": len(sequences) - len(unique),
         "sequence_gap_candidates": missing,
