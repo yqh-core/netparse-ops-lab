@@ -477,12 +477,15 @@ def _dialog_root_transaction(
 
         via_branch = message.get("via_branch")
         via_sent_by = message.get("via_sent_by")
-        cseq_number = cseq.get("number")
+        cseq_number = cseq.get("number", message.get("cseq_number"))
+        try:
+            cseq_number = int(cseq_number) if not isinstance(cseq_number, bool) else -1
+        except (TypeError, ValueError):
+            cseq_number = -1
         if (
             not isinstance(call_id, str) or not call_id.strip()
             or not isinstance(via_branch, str) or not via_branch.strip()
             or not isinstance(via_sent_by, str) or not via_sent_by.strip()
-            or isinstance(cseq_number, bool) or not isinstance(cseq_number, int)
             or cseq_number < 0
         ):
             incomplete_root_seen = True
@@ -674,19 +677,33 @@ def _dialog_evidence(
     observation = report.get("capture_observation") or {}
     if not isinstance(observation, dict):
         observation = {}
-    context = _context(report)
+    try:
+        context = _context(report)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        context = {}
+    if not isinstance(context, dict):
+        context = {}
     observation_context = observation.get("observation_context")
     observation_context = observation_context if isinstance(observation_context, dict) else {}
+    nested_context = observation_context.get("capture_context")
+    nested_context = nested_context if isinstance(nested_context, dict) else {}
+    input_sha256 = (
+        observation.get("input_sha256")
+        or observation.get("capture_sha256")
+        or observation.get("content_sha256")
+        or report.get("capture_sha256")
+        or context.get("input_sha256")
+    )
     return {
         "observation_index": observation_index,
         "capture_id": observation.get("capture_id"),
-        "input_sha256": observation.get("input_sha256") or report.get("capture_sha256"),
-        "capture_point": report.get("capture_point") or context.get("capture_point"),
+        "input_sha256": input_sha256,
+        "capture_point": report.get("capture_point") or context.get("capture_point") or nested_context.get("capture_point"),
         "capture_point_source": observation_context.get("capture_point_source"),
-        "capture_role": report.get("capture_role") or context.get("sensor_role") or "unknown",
-        "sensor_id": context.get("sensor_id"),
-        "sensor_role": context.get("sensor_role"),
-        "observation_id": context.get("observation_id"),
+        "capture_role": report.get("capture_role") or context.get("sensor_role") or nested_context.get("sensor_role") or "unknown",
+        "sensor_id": context.get("sensor_id") or nested_context.get("sensor_id"),
+        "sensor_role": context.get("sensor_role") or nested_context.get("sensor_role"),
+        "observation_id": context.get("observation_id") or nested_context.get("observation_id"),
         "section_index": scope.get("section_index"),
         "interface_id": scope.get("interface_id"),
         "dialog_state": dialog.get("state"),
@@ -713,6 +730,8 @@ def _make_dialog_edge(
         *identity_fingerprints,
         left["observation_index"], right["observation_index"],
         left.get("capture_id"), right.get("capture_id"),
+        left.get("sensor_id"), right.get("sensor_id"),
+        left.get("observation_id"), right.get("observation_id"),
         left.get("section_index"), left.get("interface_id"),
         right.get("section_index"), right.get("interface_id"),
     ]
