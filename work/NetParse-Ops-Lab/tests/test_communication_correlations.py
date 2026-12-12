@@ -330,3 +330,63 @@ def test_batch_api_dialog_correlation_projection_is_opt_in_and_independent_of_b1
         assert enabled.status_code == 200, enabled.text
         assert enabled.json()["sip_dialog_correlations"]["status"] == "candidate_edges_only"
         assert "sip_transaction_correlations" not in enabled.json()
+
+
+def test_udp_dialog_messages_keep_datagram_frame_evidence():
+    result = build_sip_dialog_correlations([
+        _capture_report("sensor-a", transport="UDP"),
+        _capture_report("sensor-b", transport="UDP"),
+    ])
+    assert result["edge_count"] == 1
+    for side in (result["edges"][0]["left"], result["edges"][0]["right"]):
+        assert {ref["transport"] for ref in side["evidence_refs"]} == {"UDP"}
+        assert {ref["frame"] for ref in side["evidence_refs"]} == {10, 20}
+
+
+def test_call_id_and_tag_mismatches_do_not_join_rewritten_legs():
+    pairs = [
+        (
+            _capture_report("sensor-a"),
+            _capture_report("sensor-b", call_id="b2bua-rewritten@example.invalid"),
+        ),
+        (
+            _capture_report("sensor-a"),
+            _capture_report("sensor-b", responding_tags=("rewritten-to-tag",)),
+        ),
+    ]
+    for left, right in pairs:
+        result = build_sip_dialog_correlations([left, right])
+        assert result["edge_count"] == 0
+
+
+def test_pcapng_scope_mismatch_in_message_evidence_is_rejected():
+    left = _capture_report("sensor-a")
+    right = _capture_report("sensor-b")
+    response = right["communication_analysis"]["sip"]["messages"][-1]
+    response["evidence_locations"][0]["interface_id"] = 7
+    result = build_sip_dialog_correlations([left, right])
+    assert result["edge_count"] == 0
+    assert result["skipped_counts"]["sip_message_evidence_interface_mismatch"] == 1
+
+
+def test_scope_partition_duplicate_owners_in_one_upload_are_ambiguous():
+    report = _capture_report("sensor-a")
+    analysis = report["communication_analysis"]
+    duplicated_scope = {
+        "observation_scope": {"section_index": 0, "interface_id": 1},
+        "analysis": {
+            "observation_scope": {"section_index": 0, "interface_id": 1},
+            "sip": analysis["sip"],
+        },
+    }
+    original_scope = {
+        "observation_scope": {"section_index": 0, "interface_id": 0},
+        "analysis": analysis,
+    }
+    report["communication_analysis"] = {
+        "status": "scope_partitioned",
+        "observations": [original_scope, duplicated_scope],
+    }
+    result = build_sip_dialog_correlations([report, _capture_report("sensor-b")])
+    assert result["edge_count"] == 0
+    assert result["ambiguous_dialog_owner_count"] == 1
