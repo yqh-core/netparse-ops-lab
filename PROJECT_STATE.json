@@ -439,7 +439,7 @@
   },
   "execution": {
     "current_milestone": "D2.4.3-B3-1: PR #110 section-aware RTP/RTCP matching merged and main post-merge CI green; PR #115 implements test-first SDP MID/BUNDLE structure and member validation.",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1-MID-BUNDLE-BOUNDARIES",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
     "current_work_package_status": "PR #115 open Draft at exact head 870f600b061c7dd552fab8c516ec41190a8919e7; branch test/dispatch-b3-1-sdp-mid-bundle-validation-2026-12-12. Project Integrity run 48980898704 SUCCESS. Parser CI run 48980898702 IN_PROGRESS: Python 3.10–3.13 full suite SUCCESS; TShark 5.0.0 LinkType/PCAPNG byte-offset comparison IN_PROGRESS (IPv4/IPv6 fragment comparison pending); TCP benchmark job 150653421242: 10 MiB full-vs-diagnostics IN_PROGRESS, then on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled pending. Do not mark Ready/merge until all latest exact-head gates are SUCCESS.",
     "next_action": "PR #115（870f600b061c7dd552fab8c516ec41190a8919e7）保持 Draft。Exact-head Parser CI 48980898702：Python 3.10–3.13 全量测试 SUCCESS；TShark 5.0.0 oracle job 150653266347 正在执行 LinkType/PCAPNG 字段与 byte-offset 对照，后续 IPv4/IPv6 fragment 对照待执行；TCP benchmark job 150653421242 的 10 MiB full-vs-diagnostics 正执行，后续 on-demand、100 MiB full analysis、100 MiB server-side paging/export、same-run base-vs-PR A/B、adversarial interval、high-cardinality reverse/shuffled 待执行。Project Integrity 48980898704 SUCCESS。所有 exact-head 门禁全绿后才可 Ready/merge，并在 merge 后复验 main Parser CI 与 Project Integrity。随后补齐 B3-1 port=0/inactive/non-RTP/missing connection、SDP截断与 evidence cap 的事实保留用例，再进入 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 注册到释放生命周期。",
     "active_work_packages": [
@@ -864,11 +864,11 @@
         "id": "DISPATCH-IMS-D2.4.3-B3-1",
         "title": "Test-first SDP revision identity and complete MediaSection mapping",
         "priority": "P0",
-        "status": "FIRST_SECTION_AWARE_IMPLEMENTATION_MERGED_MAIN_CI_GREEN_NEXT_MID_BUNDLE_EDGE_TESTS",
+        "status": "MID_BUNDLE_BOUNDARIES_IN_PROGRESS_PR115_DRAFT",
         "acceptance_reference": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md §1.1, §3, §7–§9",
         "scope": "Deterministic fixtures and minimal SDP revision/MediaSection stable projection. RFC 3264 requires answer m-line count/order to match offer; do not re-order by MID. Test extra/missing/reordered answer lines, duplicate/missing/truncated MID, group:BUNDLE membership and shared tuple, section-level RTP/RTCP ambiguity, rejected/inactive/non-RTP sections, and bounded evidence refs.",
-        "current_session_result": "2026-12-12: PR #110 section-aware RTP/RTCP fix merged at a6d89166b7cb212c48c6c6a7262402e284f91c76 from exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0. Exact-head Python 3.10–3.13, TShark 5.0.0, Project Integrity, TCP 10/100 MiB, paging/export, same-run A/B, adversarial and high-cardinality all SUCCESS. Main post-merge Parser CI 48979341724 and Project Integrity 48979341726 SUCCESS. The next slice is test-first validation of duplicate/empty/missing/overlong/truncated MID, BUNDLE group membership, rejected/inactive/non-RTP sections and evidence caps.",
-        "next_action": "Create positive/negative/unknown deterministic fixtures first. Preserve invalid full SDP sections and evidence frame provenance. Then implement the minimum parser diagnostics for MID uniqueness and BUNDLE group member validity; do not decode RTP MID extensions in this slice."
+        "current_session_result": "2026-12-12: PR #110 section-aware RTP/RTCP fix merged and main post-merge Parser CI/Project Integrity both SUCCESS. Active sub-slice DISPATCH-IMS-D2.4.3-B3-1-MID-BUNDLE-BOUNDARIES in PR #115 (Draft, exact head 870f600b061c7dd552fab8c516ec41190a8919e7). Python 3.10–3.13 full tests SUCCESS; TShark 5.0.0 LinkType/PCAPNG comparison and TCP 10 MiB benchmark IN_PROGRESS; on-demand/100 MiB/paging/A-B/adversarial/high-cardinality pending. Project Integrity 48980898704 SUCCESS. PR #115 covers raw MID token, duplicate/session uniqueness, RFC5888 group behavior, valueless bundle-only, port-zero exception and single-BUNDLE-group membership; structural validity separated from negotiation_state not_evaluated.",
+        "next_action": "PR #115（870f600b061c7dd552fab8c516ec41190a8919e7）保持 Draft。Exact-head Parser CI 48980898702：Python 3.10–3.13 全量测试 SUCCESS；TShark 5.0.0 oracle job 150653266347 正在执行 LinkType/PCAPNG 字段与 byte-offset 对照，后续 IPv4/IPv6 fragment 对照待执行；TCP benchmark job 150653421242 的 10 MiB full-vs-diagnostics 正执行，后续 on-demand、100 MiB full analysis、100 MiB server-side paging/export、same-run base-vs-PR A/B、adversarial interval、high-cardinality reverse/shuffled 待执行。Project Integrity 48980898704 SUCCESS。所有 exact-head 门禁全绿后才可 Ready/merge，并在 merge 后复验 main Parser CI 与 Project Integrity。随后补齐 B3-1 port=0/inactive/non-RTP/missing connection、SDP截断与 evidence cap 的事实保留用例，再进入 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 cross-observation media candidate、B4 注册到释放生命周期。"
       }
     ],
     "milestone_status": {
@@ -890,7 +890,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_B3-1_MID_BUNDLE精细化校验与PR115交接纪要.md",
-    "latest_sync_commit": "d0666434e13dff73376dd1d1e834e2bf2abd3697",
+    "latest_sync_commit": "3b7dc77db6eee2fa62aef2204dfc88a17d597b73",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2253,7 +2253,8 @@
         "B3-B4-D2.5 execution order"
       ]
     },
-    "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md"
+    "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md",
+    "current_subpackage": "DISPATCH-IMS-D2.4.3-B3-1-MID-BUNDLE-BOUNDARIES"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2304,7 +2305,7 @@
       "integrity_run_id": 46909791607,
       "integrity_conclusion": "success"
     },
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1-MID-BUNDLE-BOUNDARIES",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-1",
     "current_pr16": {
       "number": 16,
       "status": "MERGED",
@@ -3009,11 +3010,14 @@
     "pr115_tshark_oracle": "IN_PROGRESS",
     "pr115_tcp_10_mib": "IN_PROGRESS",
     "pr115_project_integrity_run": 48980898704,
-    "pr115_project_integrity": "SUCCESS"
+    "pr115_project_integrity": "SUCCESS",
+    "main_head_before_final_state_fix": "3b7dc77db6eee2fa62aef2204dfc88a17d597b73",
+    "main_project_integrity_run": 48981109058,
+    "main_project_integrity_status": "FAILED: current_work_package not in active_work_packages; fix re-registers parent B3-1 and tracks MID/BUNDLE as subpackage"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "d0666434e13dff73376dd1d1e834e2bf2abd3697",
+    "baseline_main": "3b7dc77db6eee2fa62aef2204dfc88a17d597b73",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3641,8 +3645,8 @@
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
     "docs_sync_branch": "docs/b3-1-pr110-rtcp-positive-fixture-status-2026-12-12",
-    "docs_sync_latest_commit": "b18f3d339f42893b802b846b2e3ae23d343488ae",
-    "docs_sync_status": "PR #100 MERGED",
+    "docs_sync_latest_commit": "3b7dc77db6eee2fa62aef2204dfc88a17d597b73",
+    "docs_sync_status": "COMMITTED; previous main Project Integrity failed because current_work_package was set to an unregistered subpackage id; correcting package registration and re-running validation.",
     "docs_sync_pr": 100,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 48932996660,
@@ -3833,6 +3837,6 @@
       "pr_project_integrity": "SUCCESS (run 48979758859)",
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
-    "latest_docs_sync_commit": "d0666434e13dff73376dd1d1e834e2bf2abd3697"
+    "latest_docs_sync_commit": "3b7dc77db6eee2fa62aef2204dfc88a17d597b73"
   }
 }

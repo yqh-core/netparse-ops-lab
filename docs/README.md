@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新 main 文档基线：** `d0666434e13dff73376dd1d1e834e2bf2abd3697`。PR #108/#110 和全局架构基线 PR #114 已合并。PR #110 合并后的 Parser CI `48979341724`、Project Integrity `48979341726` SUCCESS。
+**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源；当前 B3-1 MID/BUNDLE 子切片由 PR #115 跟踪。PR #108/#110 和全局架构基线 PR #114 已合并。PR #110 合并后的 Parser CI `48979341724`、Project Integrity `48979341726` SUCCESS。
 
 **当前代码工作包：** PR #115（`870f600b061c7dd552fab8c516ec41190a8919e7`，Draft/open）。Python 3.10–3.13 完整测试 SUCCESS；Project Integrity `48980898704` SUCCESS；TShark 5.0.0 LinkType/PCAPNG 字段与 offset 对照 IN_PROGRESS；TCP 10 MiB benchmark IN_PROGRESS，on-demand/100 MiB/paging-export/same-run A/B/adversarial/high-cardinality 尚未完成。不可提前 merge。
 
