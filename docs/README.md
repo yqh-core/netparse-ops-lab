@@ -1,7 +1,7 @@
 # NetParse Ops Lab · 文档与项目入口
 
 **最新项目状态（2026-12-12）：** main `f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`。D2.4.3-B2-A（PR #96）与 B2-B（PR #99）均已合并。PR #99 exact-head Parser CI `48946257436` / Project State `48946257440` SUCCESS，Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全部通过。Main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 均 SUCCESS。
-**当前接续：** 先确认 main post-merge Parser CI 最终结果；之后补非空 synthetic Dialog-edge UI rendering 正例，进入 B3 SDP revision/m-line/MID ↔ RTP/RTCP MediaLeg evidence，再 B4 lifecycle view，最后 D2.5-A transport Findings 与 D2.5-B diagnostics/KB。
+**当前接续：** main post-merge Parser CI `48946857666` 和 Project Integrity `48946857668` 均 SUCCESS。先补非空 synthetic Dialog-edge UI 正例回归（fork 分离、双方帧跳转、转义、truncation、双语、列表限额），随后进入 B3 SDP revision/m-line/MID ↔ RTP/RTCP MediaLeg evidence，再 B4 lifecycle view，最后 D2.5-A transport Findings 与 D2.5-B diagnostics/KB。
 **证据路径：** Dialog 是 `communication_analysis.calls.groups[].dialogs[]`，SIP messages 是 sibling path `communication_analysis.sip.messages[]`；TCP SIP 消息要保留全部 `evidence_locations[]`。
 **全局架构复核：** [55 · 2026-12-12 有线调度架构复核与市场对标](55_有线调度通信运维架构复核与市场对标_2026-12-12.md)。
 **会话接续：** [2026-12-12 通信运维项目全局复核与接续纪要](conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)。
@@ -11,6 +11,7 @@
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
 - [D2.4.3-B1.1 closeout 与 B2 handoff](conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md)
+- [D2.4.3-B2-B 实施与验收交接](conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md)
 - [D2.4.3-B2-A implementation handoff（core CI green；TCP benchmark in progress）](conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md)
 - [D2.4.3-B1 merge 与 B1.1 handoff](conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md)
 - [D2.4.3-B1 首个实现与验收交接](conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md)
