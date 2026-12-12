@@ -1044,7 +1044,7 @@
       },
       "methodology_update": "D23 merged: TShark duplicate frame IDs first; retain full NetParse decision only for requested frames; NetParse positive frames reuse existing lightweight events; explicit negative state wins; report same-frame BOTH / TSHARK_ONLY_NETPARSE_REJECTED / NETPARSE_ONLY / UNATTRIBUTED, exact NetParse reason and interpretation boundary."
     },
-    "pull_request": "No active product-code PR from this session. PR #126 merged; PR #128 global architecture baseline merged; PR #130 OSS research evidence map merged. This branch contains the final dated session memo/index/state synchronization.",
+    "pull_request": "PR #132 is the final session handoff PR (docs/state only); product code PR #126 is already merged and all code gates are green.",
     "active_test_branch": "feat/tcp-server-side-paging-2026-12-02",
     "recent_pull_requests": [
       {
@@ -2201,7 +2201,10 @@
       ]
     },
     "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md",
-    "current_subpackage": "B3-2.1 MediaLeg evidence projection (merged); B3-2.2 completeness + RTP Findings (next)"
+    "current_subpackage": "B3-2.1 MediaLeg evidence projection (merged); B3-2.2 completeness + RTP Findings (next)",
+    "docs_sync_pr": 132,
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/132",
+    "docs_sync_status": "Final 2026-12-13 handoff is tracked by PR #132; check GitHub for live PR status. Exact-head Project Integrity run 49003368906 SUCCESS."
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2948,7 +2951,11 @@
     "latest_main_post_merge_parser_ci_run": 49002409676,
     "latest_main_post_merge_parser_ci_status": "SUCCESS",
     "documentation_sync_branch": "docs/2026-12-13-final-session-handoff",
-    "documentation_sync_status": "Pending PR creation/merge."
+    "documentation_sync_status": "Final handoff PR #132, docs/state only; exact-head Project Integrity SUCCESS.",
+    "documentation_sync_pr": 132,
+    "documentation_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/132",
+    "documentation_sync_integrity_run": 49003368906,
+    "documentation_sync_integrity_status": "SUCCESS"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -3584,8 +3591,8 @@
     },
     "docs_sync_branch": "docs/b3-2-medialeg-postmerge-state-2026-12-12",
     "docs_sync_latest_commit": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
-    "docs_sync_status": "MEMO_AND_INDEX_SYNC_BRANCH_PENDING_PR",
-    "docs_sync_pr": 124,
+    "docs_sync_status": "Final handoff PR #132; exact-head Project Integrity run 49003368906 SUCCESS; current PR/main status should be re-read from GitHub on session restore.",
+    "docs_sync_pr": 132,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 48932996660,
     "docs_sync_integrity_status": "QUEUED_AT_LAST_READ",
@@ -3596,7 +3603,7 @@
     "latest_code_head": "ff627eee49a2696065078944d73672efb96132af",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
-    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/124",
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/132",
     "docs_sync_head": "93b667db40295bd4b2b86431651076c6da491d39",
     "d2_4_3_b2_ui_hardening": {
       "status": "COMPLETED_MERGED_AND_MAIN_POSTMERGE_GREEN",
