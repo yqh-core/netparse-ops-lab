@@ -520,7 +520,7 @@ def test_dialog_candidate_ui_is_opt_in_separate_and_evidence_bound():
 
     # B1 and B2 are sent as separate form parameters.
     assert "fd.append('include_sip_correlations',$('includeSipCorrelations').checked?'true':'false')" in html
-    assert "fd.append('include_sip_dialog_correlations',$('includeSipDialogCorrelations').checked?'true':'false')" in html
+    assert "if($('includeSipDialogCorrelations').checked)fd.append('include_sip_dialog_correlations','true')" in html
 
     renderer = html.split("function renderSipDialogCorrelations(){", 1)[1].split(
         "function renderCommunication(){", 1
@@ -541,9 +541,9 @@ def test_dialog_candidate_ui_is_opt_in_separate_and_evidence_bound():
         "edge.call_id",
         "edge.initiating_tag",
         "edge.responding_tag",
-        "basis.call_id",
-        "basis.initiating_tag",
-        "basis.responding_tag",
+        "basis.call_id)",
+        "basis.initiating_tag)",
+        "basis.responding_tag)",
         "side.authorization",
         "side.proxy_authorization",
     ):
