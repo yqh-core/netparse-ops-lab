@@ -13,14 +13,14 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-12）
+## 当前阶段（2026-12-13）
 
-**产品基线：v0.3.1 本地 Preview；最近产品代码主线提交：`ff627eee49a2696065078944d73672efb96132af`（PR #122 B3-2 首片）。PR #122 exact-head Parser CI #839（48993871494）与 Project Integrity（48993871435）全部 SUCCESS；合并后 main Project Integrity（48994483216）SUCCESS。main post-merge Parser CI #840（48994483188）SUCCESS；PR exact-head #839 和 main post-merge 均全绿。
+**产品基线：v0.3.1 本地 Preview；最新 main 产品代码提交：e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4（PR #126 合并）。PR #126 精确 head 47c94526688dae9001bdb97e764de36d5ffb013a 的 Parser CI run 49001655126 与 Project Integrity run 49001655127 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页、A/B、adversarial 和 high-cardinality 门禁全部通过。main 合并后 Project Integrity run 49002409591 SUCCESS；main Parser CI run 49002409676 在本轮接续文档提交时仍运行中，以 PROJECT_STATE.json 的最新状态为准。
 
 - **B3-1 已完成并合并：** PR #108（offer/answer m-line count/order）、#110（section-aware RTP/RTCP unique matching）、#115（MID/BUNDLE 结构校验）、#118（完整 SDP media sections 与解析资源边界）、#119（RFC 3264 方向协商和 RTP/RTCP eligibility）。PR #115/#118/#119 均已合并；当前无开放 PR。
 - **最近代码能力：** SDP offer/answer direction matrix；分别表达 negotiated、RTP active/allowed directions、RTCP eligibility；有效 inactive media 不激活 RTP，但保留 RTCP eligibility。知识目录已升至 1.6.0，SDP-OA-001 version 2。
 - **B3-2 首片已合并：** PR #122 将已由 SDP 唯一确认的 RTP flows 投影为 observation/Section/interface scoped MediaLeg；记录协商 epoch、方向、MediaSection、SSRC/PT/codec、packet/byte statistics，以及有界 32-frame 证据预览/截断状态。re-INVITE 切换不同 epoch；共享 BUNDLE tuple 无可解码 MID 时保持 ambiguous；未关联 RTP candidate 不生成已确认 MediaLeg。
-- **B3-2 仍在进行：** 下一步补齐多观察作用域/时间戳完整度边界与 RTP common-fault Findings；之后 B3-3 RTCP reporter/target、B3-4 ClockEvidence-gated cross-observation candidate、B4 REGISTER-to-release lifecycle。
+- **B3-2 已有第二个纠偏切片：** PR #126 修正 IMS_MEDIA_ONE_DIRECTION_VISIBLE，只有有效 SDP offer/answer 合同允许双向 RTP、但当前观察范围仅看到一个方向时才提示；合法 sendonly/recvonly 不再误报。规则 SDP-MEDIA-001 升为 v2，补充正反回归。B3-2 仍需补齐缺失时间戳、多 Section/interface、capture completeness、endpoint/PT mismatch、unmatched/stream-stop/sequence-gap Findings；之后 B3-3 RTCP reporter/target、B3-4 ClockEvidence-gated cross-observation candidate、B4 REGISTER-to-release lifecycle。
 - **后续顺序：** B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体 candidate → B4 REGISTER 到释放完整生命周期 → D2.5-A UDP/TCP/SCTP transport Findings → D2.5-B 跨协议故障知识库。
 - **质量边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 需隔离安全/兼容验证后再决定部署。
 
@@ -28,6 +28,7 @@
 - [全局架构、协议矩阵与诊断流程基线](docs/57_全局架构基线与协议诊断路线_2026-12-12.md)
 - [B3-1 SDP / MediaSection / MediaLeg 实施合同](docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
 - [B3-2 RTP MediaLeg 首片实施与验收](docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md)
+- [2026-12-13 RTP 方向诊断纠偏与开源社区研究交接](docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md)
 - [本轮全局架构复核与 PR #119 接续纪要](docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md)
 
 ## 有线调度端到端架构与执行入口
@@ -36,7 +37,7 @@
 - [协议矩阵与故障知识库规范](docs/28_有线调度协议分析矩阵与验收计划.md) · [风险/知识规则规范](docs/27_通信运维故障知识库与风险诊断规范.md)
 - [D1-B HOMER HEP 运行验收](docs/41_D1B_HOMER_HEP_ingest_query对照计划与验收.md) · [连接媒体与 HEP 状态](docs/42_2026-12-11_D1B连接媒体与HOMER_HEP承接状态.md)
 - [D2 抓包链路、分片与承载层计划](docs/43_D2抓包链路与承载层扩展计划.md)
-- [2026-12-12 市场/工具版本与运维问题信号复核](docs/research/dispatch_market_signal_refresh_2026-12-12.md) · [2026-12-11 社区/工具研究](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) · [D2 成熟工具覆盖核验](docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md)
+- [2026-12-13 开源社区与 VoIP 运维论坛信号复核](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [2026-12-12 市场/工具版本与运维问题信号复核](docs/research/dispatch_market_signal_refresh_2026-12-12.md) · [2026-12-11 社区/工具研究](docs/research/ims_dispatch_release_and_operator_evidence_refresh_2026-12-11.md) · [D2 成熟工具覆盖核验](docs/research/d2_capture_link_and_transport_tool_coverage_2026-12-11.md)
 - [D2.2 IPv4/IPv6 分片事实与 clean-base 重建纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)
 - [本次 D2.4.1 合并与 D2.4.2 接续纪要](docs/conversations/2026-12-12_D2.4.1_CaptureContext兼容性接入合并与D2.4.2接续纪要.md) · [前一轮架构复核纪要](docs/conversations/2026-12-12_通信运维总体架构复核与研发接续纪要.md)
 - [机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)

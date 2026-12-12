@@ -109,10 +109,15 @@ heplify LICENSE 为 AGPL-3.0。任何二进制打包、源码修改、网络服�
 
 - sngrep issue #466 / #499 / #505 / #428 / #510 / #408：见上表直接链接。
 - [sngrep TODO](https://github.com/irontec/sngrep/blob/master/TODO)：TCP SIP framing、fragment order、内存、RTP direction 与 RTCP parser 的维护线索。
-- [RFC 3261](https://www.rfc-editor.org/rfc/rfc3261)：SIP stream framing 与 Content-Length。
+- [RFC 3261](https://www.rfc-editor.org/rfc/rfc3261)：SIP stream framing 与 Content-Length；[RFC 3264](https://www.rfc-editor.org/rfc/rfc3264)：offer/answer direction rules；[RFC 8866](https://www.rfc-editor.org/rfc/rfc8866)：SDP direction attributes and defaults。
 - [VoIPmonitor Sniffer Troubleshooting](https://www.voipmonitor.org/doc/Sniffer_troubleshooting)：单向媒体与采集/接口/NAT 诊断。
 - [heplify README](https://github.com/sipcapture/heplify) / [CHANGELOG](https://github.com/sipcapture/heplify/blob/master/CHANGELOG.md) / [LICENSE](https://github.com/sipcapture/heplify/blob/master/LICENSE)：采集能力、版本修复和 AGPL-3.0 边界。
 - [HOMER](https://github.com/sipcapture/homer) / [11.0.391 release](https://github.com/sipcapture/homer/releases/tag/11.0.391)：HEP 平台和安全维护。
 - [SIPp](https://github.com/SIPp/sipp) / [3.8.0 release](https://github.com/SIPp/sipp/releases/tag/v3.8.0)：可重复信令/媒体场景生成。
 
 **结论边界：** 本报告是工程需求信号与能力映射，不是统计意义上的市场规模或客户故障频率研究。后续以授权现场样本、多个独立来源、固定工具版本对拍和可复现回归进一步验证。
+
+
+## 7. 本轮实现反馈（2026-12-13）
+
+对单向 RTP Findings 增加 SDP 合同前提的修正已由 PR #126 合并（main SHA e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4）。此修正将论坛/工具中的“单向观察”经验约束为：必须先确认最终有效 SDP 是否允许双向 RTP，再对照当前 capture scope 实际可见的方向；合法 sendonly/recvonly 不应作为单向媒体故障提示。RFC 3264/8866 为方向属性解释依据。规则仍为 synthetic_regression_only。
