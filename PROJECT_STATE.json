@@ -2810,7 +2810,7 @@
   "last_session": {
     "date": "2026-12-12",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B2-B-UI-HARDENING",
-    "main_head": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc",
+    "main_head": "0995a7f07a185fd2bc5b596ca6453d2b4d520d5a",
     "completed_pr": 99,
     "completed_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/99",
     "completed_pr_status": "MERGED",
@@ -2840,7 +2840,11 @@
     "b2_a_merge_commit": "08046bf458075b5a8d1247ccadc7317e32608554",
     "docs_sync_pr": 100,
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/100",
-    "docs_sync_branch": "docs/dispatch-current-state-handoff-2026-12-12-v2"
+    "docs_sync_branch": "docs/dispatch-current-state-handoff-2026-12-12-v2",
+    "docs_state_sync_head": "0995a7f07a185fd2bc5b596ca6453d2b4d520d5a",
+    "docs_sync_pr_status": "MERGED",
+    "docs_sync_merge_commit": "0995a7f07a185fd2bc5b596ca6453d2b4d520d5a",
+    "last_code_main_head": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -3473,7 +3477,7 @@
     },
     "docs_sync_branch": "docs/d2.4.3-b2-code-audit-2026-12-12",
     "docs_sync_latest_commit": "b18f3d339f42893b802b846b2e3ae23d343488ae",
-    "docs_sync_status": "PR #100 DOCUMENTATION/HANDOFF SYNC PENDING",
+    "docs_sync_status": "PR #100 MERGED",
     "docs_sync_pr": 100,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 48932996660,
@@ -3486,7 +3490,7 @@
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/100",
-    "docs_sync_head": "f61f3a1c056b5962740d7056d1dde7bbb8e68fdc",
+    "docs_sync_head": "0995a7f07a185fd2bc5b596ca6453d2b4d520d5a",
     "d2_4_3_b2_ui_hardening": {
       "status": "READY_FOR_SMALL_TEST_SLICE",
       "acceptance": [
@@ -3499,6 +3503,8 @@
         "Default off; legacy batch API output remains unchanged."
       ],
       "next_action": "在 B3 前完成一个很小的 B2-B UI quality-hardening slice：为非空 synthetic `sip_dialog_correlations.edges[]` 增加可执行的渲染回归，覆盖两个 responding To-tag fork 保持两张独立卡片、双方所有 bounded contributing frames 可定位、动态字符串 HTML escaping、截断提示、zh/en 文案、空列表与 100+ 列表限额；同时确认默认关闭和旧 API schema 不变。优先复用当前 `renderSipDialogCorrelations()`，不引入前端框架或浏览器依赖。通过后再开始 D2.4.3-B3：审查 SDP offer/answer revision、m-line/MID、RTP/RTCP MediaLeg 对象与证据链，先定义正/反/未知样例再实现最小 candidate association。"
-    }
+    },
+    "docs_sync_pr_status": "MERGED",
+    "docs_sync_merge_commit": "0995a7f07a185fd2bc5b596ca6453d2b4d520d5a"
   }
 }
