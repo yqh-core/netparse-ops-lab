@@ -4573,3 +4573,12 @@ def test_sdp_bundle_only_port_zero_is_valid_bundle_membership():
     assert parsed["media"][1]["active"] is False
     assert parsed["media"][1]["bundle_only"] is True
     assert parsed["media"][1]["mid"] == "video"
+
+
+def test_sdp_mid_token_whitespace_is_not_trimmed_before_validation():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid: padded "]),
+    ]))
+
+    assert parsed["media"][0]["mid"] is None
+    assert parsed["media"][0]["mid_status"] == "invalid_token"
