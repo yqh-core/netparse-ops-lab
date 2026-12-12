@@ -1172,11 +1172,16 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "strong" if key[0] and key[1] and key[2] and key[3] is not None and key[4]
             else ("partial" if key[0] and key[3] is not None and key[4] else "insufficient")
         )
-        transaction_state = (
-            "final_response_observed" if final is not None
-            else ("provisional_response_only" if provisional_frames else
-                  ("request_without_response_observed" if requests else "response_without_request_observed"))
-        )
+        # A response by itself does not prove its request was captured.
+        # Preserve this distinction before interpreting any final/provisional code.
+        if not requests:
+            transaction_state = "response_without_request_observed"
+        elif final is not None:
+            transaction_state = "final_response_observed"
+        elif provisional_frames:
+            transaction_state = "provisional_response_only"
+        else:
+            transaction_state = "request_without_response_observed"
         transactions.append({
             "call_id": key[0],
             "via_branch": key[1],
