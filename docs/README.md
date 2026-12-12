@@ -1,14 +1,15 @@
 # NetParse Ops Lab · 文档与项目入口
-**最新项目状态（2026-12-12）：** D2.4.3-B2-A 已通过全部 PR 门禁并合并至 main（merge `08046bf458075b5a8d1247ccadc7317e32608554`）。PR 阶段 Python 3.10–3.13 每版 450 passed / 2 skipped、TShark 5.0.0 mismatch_count=0，TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全通过。main post-merge Parser CI `48945425998` 与 Project Integrity `48945425958` 均通过；文档状态的 Project Integrity `48945865007` 也通过。下一切片为 B2-B 运维展示视图。
-**B2 审查结论：** 复用 `communication_analysis.calls.groups[].dialogs[]`，不重写本地呼叫状态机。新增跨观察点 candidate projection 前，必须校验唯一 initial INVITE root，并从 SIP message evidence locations 收齐 SIP-over-TCP 所有 contributing frames。详见 [B2 Dialog/fork 代码审查与验收合同](54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md)。
-**后续路线：** B2 Dialog/fork → B3 SDP revision/m-line 与 RTP/RTCP media-leg → B4 呼叫阶段流程视图 → D2.5 UDP/TCP/SCTP findings → D2.5-B 跨协议诊断、知识库与工作台。D2.5-A 是未来设计，不改变当前 B2 优先级。
-**当前工作包：D2.4.3-B2-B operator view。** B2-A 已提供 candidate-only Dialog/fork 关系数据；B2-B 只增加默认关闭的运维视图，必须分开展示 fork，保留双方观察点和证据帧下钻，不显示 raw Call-ID/Tag，不计算跨点时延，不将 candidate 升级为 confirmed。
+**最新项目状态（2026-12-12）：** main HEAD `f61f3a1c056b5962740d7056d1dde7bbb8e68fdc`。D2.4.3-B2-A（PR #96）与 B2-B（PR #99）均已合并；PR #99 exact-head Parser CI `48946257436` 与 Project Integrity `48946209967` 全部成功，涵盖 Python 3.10–3.13、网页 JavaScript 语法、TShark 5.0.0 oracle、TCP 10/100 MiB、100 MiB 分页/导出、同 Runner A/B、adversarial 与 high-cardinality 回归。main post-merge Project Integrity `48946857668` 成功；Parser CI `48946857666` 在本轮最后读取时仍运行，必须复核最终结论。
+**当前唯一代码工作包：D2.4.3-B3——SDP revision/m-line 与 RTP/RTCP media-leg 证据关联。** B2-A 已提供受证据约束的 Dialog/fork candidate backend；B2-B 新增默认关闭、双语、独立的 Dialog/fork 操作视图，显示双方观察点和证据帧，不展示 raw Call-ID/Tag，不把 candidate 说成已确认。
+**执行路线：** B2-A/B（已合并）→ B3（SDP revision/m-line/MID、RTP/RTCP media leg）→ B4（简洁呼叫阶段流程视图）→ D2.5-A（UDP/TCP/SCTP Finding contract，等待业务对象稳定）→ D2.5-B（跨协议诊断与 KB）。
+**完整交接：** [D2.4.3-B2-B implementation handoff](conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md)；市场与上游问题研究见 [GitHub 工具/问题刷新](research/dispatch_github_issue_signal_refresh_2026-12-12.md)。
 
 - [2026-12-12 GitHub 上游工具/问题研究](research/dispatch_github_issue_signal_refresh_2026-12-12.md)：sngrep QinQ/Call List CSV、HOMER 11.0.391 安全升级、SIPp 场景生成、VoIPmonitor 单向 RTP 采集边界。
 ## 当前工作入口
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
 - [D2.4.3-B1.1 closeout 与 B2 handoff](conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md)
+- [D2.4.3-B2-B implementation handoff](conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md)
 - [D2.4.3-B2-A implementation handoff（core CI green；TCP benchmark in progress）](conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md)
 - [D2.4.3-B1 merge 与 B1.1 handoff](conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md)
 - [D2.4.3-B1 首个实现与验收交接](conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md)
