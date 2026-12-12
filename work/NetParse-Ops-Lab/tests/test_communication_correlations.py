@@ -537,6 +537,9 @@ def test_dialog_candidate_ui_is_opt_in_separate_and_evidence_bound():
     assert "basis.call_id_fingerprint" in renderer
     assert "basis.initiating_tag_fingerprint" in renderer
     assert "basis.responding_tag_fingerprint" in renderer
+    assert "t('sipDialogCorrelationCandidate')" in renderer
+    assert "TXT[lang].confidenceLevels[edge.confidence]" in renderer
+    assert "side.message_frame_count" in renderer
     for raw_identity in (
         "edge.call_id",
         "edge.initiating_tag",
