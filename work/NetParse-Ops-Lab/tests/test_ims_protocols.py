@@ -1131,6 +1131,15 @@ def test_sdp_answer_with_extra_media_section_does_not_activate_offer_contracts()
     assert communication["media"]["rtp_candidate_packets"] == 1
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert report["packets"][2]["application"]["rtp_confirmed_by_sdp"] is False
+    mismatch_findings = [
+        finding for finding in communication["diagnostics"]
+        if finding["code"] == "IMS_SDP_MEDIA_SECTION_MISMATCH"
+    ]
+    assert len(mismatch_findings) == 1
+    assert mismatch_findings[0]["severity"] == "warning"
+    assert mismatch_findings[0]["standard"] == "RFC 3264; RFC 8866; RFC 3261"
+    assert "no corresponding m-line in the offer" in mismatch_findings[0]["detail"]
+    assert mismatch_findings[0]["evidence"] == [1]
 
 
 def test_sdp_offer_without_answer_does_not_confirm_rtp_candidate():
