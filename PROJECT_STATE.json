@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "B3-1 complete on main; B3-2 RTP MediaLeg implementation in PR #122.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "current_work_package_status": "IN_PROGRESS — PR #122 OPEN; latest head 44382c894fa144091cee0c77f3323e6dc6613646. Parser CI run 48993656627 QUEUED; Project Integrity run 48993656636 QUEUED. PR #123 docs/state sync OPEN; its Project Integrity run 48993641624 IN_PROGRESS.",
-    "next_action": "Finish PR #122 at exact head 44382c894fa144091cee0c77f3323e6dc6613646: monitor Parser CI run 48993656627 and Project Integrity run 48993656636 (both QUEUED at last read); inspect any failure, rerun all required checks on the final SHA, then merge only when green. Verify main post-merge checks. PR #123 documentation/state sync is OPEN; Project Integrity run 48993641624 IN_PROGRESS. Merge docs PR only after its exact-head check passes. Next B3-3 RTCP reporter/target relation, then B3-4 cross-observation media candidate, B4 lifecycle, D2.5-A transport Findings, D2.5-B cross-protocol KB.",
+    "current_work_package_status": "IN_PROGRESS — PR #122 OPEN; latest head 45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb. Parser CI run 48993683633 IN_PROGRESS; Project Integrity run 48993683730 SUCCESS. PR #123 docs/state sync OPEN; latest Project Integrity run 48993712408 QUEUED.",
+    "next_action": "Finish PR #122 at exact head 45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb. Latest Parser CI run 48993683633 is IN_PROGRESS; latest Project Integrity run 48993683730 is SUCCESS. Inspect final CI results, resolve any failures and rerun all required checks on the final SHA. Merge only when all required checks pass, then verify main post-merge Actions. PR #123 docs/state sync remains OPEN; latest Project Integrity run 48993712408 is QUEUED. Merge docs PR only after exact-head integrity passes. Next B3-3 RTCP reporter/target relation, B3-4 cross-observation media candidate, B4 lifecycle, D2.5-A transport Findings, D2.5-B cross-protocol KB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -2200,12 +2200,12 @@
       "pr": 122,
       "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/122",
       "branch": "feat/dispatch-b3-2-rtp-medialeg-projection-2026-12-12",
-      "head": "44382c894fa144091cee0c77f3323e6dc6613646",
+      "head": "45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb",
       "base_main": "b3c37ea965ae756232c34daef81bf1dfda045179",
-      "project_integrity_run": 48993656636,
-      "project_integrity_status": "QUEUED",
-      "parser_ci_run": 48993656627,
-      "parser_ci_status": "QUEUED",
+      "project_integrity_run": 48993683730,
+      "project_integrity_status": "SUCCESS",
+      "parser_ci_run": 48993683633,
+      "parser_ci_status": "IN_PROGRESS",
       "notes": "Initial head 58a5a78 Parser CI failed; a later updated head d3b2fb2 has a new Parser CI run in progress. Do not infer final pass from earlier Project Integrity."
     },
     "latest_execution_baseline_doc": {
@@ -2217,18 +2217,16 @@
     },
     "latest_main_after_docs_sync": {
       "main_sha": "b3c37ea965ae756232c34daef81bf1dfda045179",
-      "pr": 120,
-      "product_code_baseline": "dafa6c075a133955b22bd3d4df411be9760b73f6",
       "current_code_pr": 122,
-      "current_code_head": "44382c894fa144091cee0c77f3323e6dc6613646",
-      "project_integrity_run": 48993656636,
-      "project_integrity_status": "QUEUED",
-      "parser_ci_run": 48993656627,
-      "parser_ci_status": "QUEUED",
+      "current_code_head": "45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb",
+      "project_integrity_run": 48993683730,
+      "project_integrity_status": "SUCCESS",
+      "parser_ci_run": 48993683633,
+      "parser_ci_status": "IN_PROGRESS",
       "docs_sync_pr": 123,
       "docs_sync_pr_status": "OPEN",
-      "docs_sync_integrity_run": 48993641624,
-      "docs_sync_integrity_status": "IN_PROGRESS"
+      "docs_sync_integrity_run": 48993712408,
+      "docs_sync_integrity_status": "QUEUED"
     }
   },
   "project_controls": {
@@ -2916,20 +2914,20 @@
     "main_head_at_resume": "b3c37ea965ae756232c34daef81bf1dfda045179",
     "main_head_at_session_end": "b3c37ea965ae756232c34daef81bf1dfda045179",
     "current_pr": 122,
-    "current_pr_head": "44382c894fa144091cee0c77f3323e6dc6613646",
+    "current_pr_head": "45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb",
     "current_pr_status": "OPEN",
-    "project_integrity_run": 48993656636,
-    "project_integrity_status": "QUEUED",
-    "parser_ci_run": 48993656627,
-    "parser_ci_status": "QUEUED",
+    "project_integrity_run": 48993683730,
+    "project_integrity_status": "SUCCESS",
+    "parser_ci_run": 48993683633,
+    "parser_ci_status": "IN_PROGRESS",
     "completed_work": "Global architecture and protocol workflow reviewed; clarified RegistrationBinding/Transaction/Dialog/Fork/SDP MediaSection/RTP MediaLeg/RTCP object boundaries; documented evidence-first diagnosis and independent Severity/Confidence/Completeness; reviewed mature tool responsibilities and status drift; added docs/59 and current handoff; updated README/docs index/PROJECT_STATE on documentation branch. No parser code changed in this docs branch.",
     "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核与B3-2_PR122执行交接.md",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Finish PR #122 at exact head 44382c894fa144091cee0c77f3323e6dc6613646: monitor Parser CI run 48993656627 and Project Integrity run 48993656636 (both QUEUED at last read); inspect any failure, rerun all required checks on the final SHA, then merge only when green. Verify main post-merge checks. PR #123 documentation/state sync is OPEN; Project Integrity run 48993641624 IN_PROGRESS. Merge docs PR only after its exact-head check passes. Next B3-3 RTCP reporter/target relation, then B3-4 cross-observation media candidate, B4 lifecycle, D2.5-A transport Findings, D2.5-B cross-protocol KB.",
+    "next_action": "Finish PR #122 at exact head 45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb. Latest Parser CI run 48993683633 is IN_PROGRESS; latest Project Integrity run 48993683730 is SUCCESS. Inspect final CI results, resolve any failures and rerun all required checks on the final SHA. Merge only when all required checks pass, then verify main post-merge Actions. PR #123 docs/state sync remains OPEN; latest Project Integrity run 48993712408 is QUEUED. Merge docs PR only after exact-head integrity passes. Next B3-3 RTCP reporter/target relation, B3-4 cross-observation media candidate, B4 lifecycle, D2.5-A transport Findings, D2.5-B cross-protocol KB.",
     "docs_sync_pr": 123,
     "docs_sync_pr_status": "OPEN",
-    "docs_sync_integrity_run": 48993641624,
-    "docs_sync_integrity_status": "IN_PROGRESS"
+    "docs_sync_integrity_run": 48993712408,
+    "docs_sync_integrity_status": "QUEUED"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -2965,7 +2963,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Finish PR #122 at exact head 44382c894fa144091cee0c77f3323e6dc6613646: monitor Parser CI run 48993656627 and Project Integrity run 48993656636 (both QUEUED at last read); inspect any failure, rerun all required checks on the final SHA, then merge only when green. Verify main post-merge checks. PR #123 documentation/state sync is OPEN; Project Integrity run 48993641624 IN_PROGRESS. Merge docs PR only after its exact-head check passes. Next B3-3 RTCP reporter/target relation, then B3-4 cross-observation media candidate, B4 lifecycle, D2.5-A transport Findings, D2.5-B cross-protocol KB.",
+    "next_action": "Finish PR #122 at exact head 45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb. Latest Parser CI run 48993683633 is IN_PROGRESS; latest Project Integrity run 48993683730 is SUCCESS. Inspect final CI results, resolve any failures and rerun all required checks on the final SHA. Merge only when all required checks pass, then verify main post-merge Actions. PR #123 docs/state sync remains OPEN; latest Project Integrity run 48993712408 is QUEUED. Merge docs PR only after exact-head integrity passes. Next B3-3 RTCP reporter/target relation, B3-4 cross-observation media candidate, B4 lifecycle, D2.5-A transport Findings, D2.5-B cross-protocol KB.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3253,7 +3251,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "IN_PROGRESS — PR #122 OPEN; latest head 44382c894fa144091cee0c77f3323e6dc6613646. Parser CI run 48993656627 QUEUED; Project Integrity run 48993656636 QUEUED. PR #123 docs/state sync OPEN; its Project Integrity run 48993641624 IN_PROGRESS.",
+    "current_work_package_status": "IN_PROGRESS — PR #122 OPEN; latest head 45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb. Parser CI run 48993683633 IN_PROGRESS; Project Integrity run 48993683730 SUCCESS. PR #123 docs/state sync OPEN; latest Project Integrity run 48993712408 QUEUED.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3862,11 +3860,11 @@
       "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
       "pr": 122,
       "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/122",
-      "head": "44382c894fa144091cee0c77f3323e6dc6613646",
-      "project_integrity_run": 48993656636,
-      "project_integrity_status": "QUEUED",
-      "parser_ci_run": 48993656627,
-      "parser_ci_status": "QUEUED"
+      "head": "45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb",
+      "project_integrity_run": 48993683730,
+      "project_integrity_status": "SUCCESS",
+      "parser_ci_run": 48993683633,
+      "parser_ci_status": "IN_PROGRESS"
     },
     "current_subpackage": "DISPATCH-IMS-D2.4.3-B3-2",
     "latest_main_after_docs_sync": {
@@ -3883,5 +3881,5 @@
       "parser_ci_status": "SUCCESS"
     }
   },
-  "product_strategy_status": "Wired-dispatch IMS POC remains v0.3.1 Preview. B3-2 RTP MediaLeg is actively implemented in PR #122 (latest observed head 44382c894fa144091cee0c77f3323e6dc6613646); Parser CI and Project Integrity are queued for this latest head. Architecture/state synchronization is in PR #123 (Project Integrity in progress). Do not claim either PR accepted until exact-head checks pass. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED; KB field-confirmed=0 and production-verified=0."
+  "product_strategy_status": "Wired-dispatch IMS POC remains v0.3.1 Preview. B3-2 RTP MediaLeg is actively implemented in PR #122 (latest observed head 45eb6eb52a2b8da7a27a6aed0b6740a2ce290bbb); latest Project Integrity SUCCESS and Parser CI IN_PROGRESS. Architecture/state synchronization is in PR #123 (latest Project Integrity QUEUED). Do not claim either PR accepted until exact-head checks pass. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED; KB field-confirmed=0 and production-verified=0."
 }
