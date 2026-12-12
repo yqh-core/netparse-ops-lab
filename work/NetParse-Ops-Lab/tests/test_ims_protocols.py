@@ -14,7 +14,7 @@ from netparse.protocols.diameter import parse_diameter_message
 from netparse.protocols.rtp import parse_rtp_packet
 from netparse.protocols.sdp import parse_sdp
 from netparse.protocols.sip import extract_sip_stream_messages, parse_sip_datagram
-from netparse.service import analyze_capture
+from netparse.service import analyze_capture, analyze_capture_batch
 
 
 def _sip(start_line: str, headers: list[str], body: str = "") -> bytes:
@@ -3826,3 +3826,140 @@ def test_sll2_unknown_types_and_oversize_address_length_are_preserved_without_gu
     assert fields["SLL2 Hardware Type"].value == 0xFFFF
     assert fields["SLL2 Packet Type"].value == 0xFE
     assert fields["SLL2 Address Length"].value == 9
+
+
+
+def _sip_transaction_batch_capture(
+    source_ip: str,
+    destination_ip: str,
+    *,
+    call_id: str = "batch-sip-candidate",
+    branch: str = "z9hG4bK-batch-candidate",
+    sent_by: str = "10.20.0.1:5060",
+    cseq_method: str = "OPTIONS",
+):
+    via = f"Via: SIP/2.0/UDP {sent_by};branch={branch}"
+    from_header = "From: <sip:operator@example.invalid>;tag=operator"
+    to_header = "To: <sip:dispatch@example.invalid>"
+    request = _sip("OPTIONS sip:dispatch@example.invalid SIP/2.0", [
+        via, from_header, to_header, f"Call-ID: {call_id}", f"CSeq: 7 {cseq_method}",
+    ])
+    response = _sip("SIP/2.0 200 OK", [
+        via, from_header, "To: <sip:dispatch@example.invalid>;tag=dispatch",
+        f"Call-ID: {call_id}", f"CSeq: 7 {cseq_method}",
+    ])
+    return _pcap([
+        _udp_frame(source_ip, destination_ip, 5060, 5060, request),
+        _udp_frame(destination_ip, source_ip, 5060, 5060, response),
+    ])
+
+
+def test_batch_sip_transaction_candidate_is_opt_in_and_keeps_two_sided_frame_scope():
+    capture_a = _sip_transaction_batch_capture("10.20.0.1", "10.20.0.2")
+    capture_b = _sip_transaction_batch_capture("10.20.1.1", "10.20.1.2")
+    captures = [
+        {
+            "filename": "client-side.pcap",
+            "data": capture_a,
+            "capture_point": "Client TAP",
+            "capture_role": "client",
+            "capture_context": {"sensor_id": "sensor-client", "observation_id": "obs-client"},
+        },
+        {
+            "filename": "sbc-side.pcap",
+            "data": capture_b,
+            "capture_point": "SBC TAP",
+            "capture_role": "sbc",
+            "capture_context": {"sensor_id": "sensor-sbc", "observation_id": "obs-sbc"},
+        },
+    ]
+
+    legacy = analyze_capture_batch(captures)
+    assert "sip_transaction_correlations" not in legacy
+    assert all(
+        "evidence_locations" not in message
+        for report in legacy["captures"]
+        for message in (report.get("communication_analysis", {}).get("sip", {}).get("messages", []))
+    )
+
+    report = analyze_capture_batch(captures, include_sip_correlations=True)
+    correlations = report["sip_transaction_correlations"]
+    assert correlations["status"] == "candidate_edges_only"
+    assert correlations["edge_count"] == 1
+    edge = correlations["edges"][0]
+    assert edge["status"] == "candidate"
+    assert edge["method"] == "sip_transaction_exact_identity"
+    assert edge["confidence"] == "medium"
+    assert edge["left"]["observation_index"] == 0
+    assert edge["right"]["observation_index"] == 1
+    assert edge["left"]["capture_point"] == "Client TAP"
+    assert edge["right"]["capture_point"] == "SBC TAP"
+    assert edge["left"]["sensor_id"] == "sensor-client"
+    assert edge["right"]["sensor_id"] == "sensor-sbc"
+    assert edge["left"]["request_frames"] == [1]
+    assert edge["left"]["response_frames"] == [2]
+    assert edge["right"]["request_frames"] == [1]
+    assert edge["right"]["response_frames"] == [2]
+    assert all(
+        {"frame", "section_index", "interface_id", "transport", "source_ip", "destination_ip"}
+        <= set(ref)
+        for side in (edge["left"], edge["right"])
+        for ref in side["evidence_refs"]
+    )
+    assert edge["time_comparability"]["status"] == "NOT_COMPARABLE"
+    assert edge["time_comparability"]["delay_seconds"] is None
+    assert "batch-sip-candidate" not in repr(edge["identity_basis"])
+    assert "10.20.0.1:5060" not in repr(edge["identity_basis"])
+
+    on_demand = analyze_capture_batch(
+        captures, packet_detail_mode="on_demand", include_sip_correlations=True,
+    )
+    assert on_demand["sip_transaction_correlations"] == correlations
+
+
+def test_batch_sip_candidate_rejects_cseq_method_conflicts():
+    capture_a = _sip_transaction_batch_capture("10.21.0.1", "10.21.0.2", cseq_method="OPTIONS")
+    capture_b = _sip_transaction_batch_capture("10.21.1.1", "10.21.1.2", cseq_method="INVITE")
+    report = analyze_capture_batch([
+        {"data": capture_a, "capture_context": {"sensor_id": "sensor-a"}},
+        {"data": capture_b, "capture_context": {"sensor_id": "sensor-b"}},
+    ], include_sip_correlations=True)
+    assert report["sip_transaction_correlations"]["edge_count"] == 0
+
+
+def test_batch_sip_candidate_rejects_via_sent_by_conflicts():
+    capture_a = _sip_transaction_batch_capture(
+        "10.22.0.1", "10.22.0.2", sent_by="10.22.0.1:5060",
+    )
+    capture_b = _sip_transaction_batch_capture(
+        "10.22.1.1", "10.22.1.2", sent_by="10.22.1.1:5060",
+    )
+    report = analyze_capture_batch([
+        {"data": capture_a, "capture_context": {"sensor_id": "sensor-a"}},
+        {"data": capture_b, "capture_context": {"sensor_id": "sensor-b"}},
+    ], include_sip_correlations=True)
+    assert report["sip_transaction_correlations"]["edge_count"] == 0
+
+
+def test_batch_sip_candidate_rejects_identical_uploads_without_distinct_scope_metadata():
+    data = _sip_transaction_batch_capture("10.23.0.1", "10.23.0.2")
+    report = analyze_capture_batch([
+        {"data": data, "capture_context": {"sensor_id": "same-sensor", "observation_id": "obs-1"}},
+        {"data": data, "capture_context": {"sensor_id": "same-sensor", "observation_id": "obs-1"}},
+    ], include_sip_correlations=True)
+    correlations = report["sip_transaction_correlations"]
+    assert correlations["edge_count"] == 0
+    assert correlations["skipped_counts"]["same_content_without_distinct_sensor_or_observation_id"] == 1
+
+
+def test_batch_sip_candidate_allows_identical_uploads_with_explicit_distinct_sensor_ids():
+    data = _sip_transaction_batch_capture("10.24.0.1", "10.24.0.2")
+    report = analyze_capture_batch([
+        {"data": data, "capture_context": {"sensor_id": "sensor-a", "observation_id": "obs-a"}},
+        {"data": data, "capture_context": {"sensor_id": "sensor-b", "observation_id": "obs-b"}},
+    ], include_sip_correlations=True)
+    correlations = report["sip_transaction_correlations"]
+    assert correlations["edge_count"] == 1
+    edge = correlations["edges"][0]
+    assert edge["left"]["capture_id"] == edge["right"]["capture_id"]
+    assert edge["left"]["sensor_id"] != edge["right"]["sensor_id"]
