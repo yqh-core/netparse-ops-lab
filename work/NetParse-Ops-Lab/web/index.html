@@ -383,7 +383,7 @@ function renderSipCorrelations(){
   return '<div class="comm-box"><div class="comm-call-head"><strong>'+esc(label)+'</strong><span class="pill">'+esc(scope)+'</span></div><div class="field-meta">'+esc(t('sipLocalState'))+': '+esc(state)+'</div><div class="field-meta">'+esc(t('sipReqFrames'))+': '+reqCount+(side.request_frames_truncated?' (preview)':'')+' · '+esc(t('sipRespFrames'))+': '+resCount+(side.response_frames_truncated?' (preview)':'')+'</div><div class="field-meta">'+esc(t('commEvidence'))+': '+Number(side.evidence_refs_count||refs.length)+' / '+Number(side.evidence_refs_observed||refs.length)+(side.evidence_refs_truncated?' · preview truncated':'')+'</div><div class="comm-evidence">'+reqButtons+resButtons+'</div></div>';
  };
  root.innerHTML=edges.length?edges.slice(0,100).map(function(edge){
-  return '<article class="comm-box"><div class="comm-call-head"><strong>'+esc(edge.entity_type||'sip_transaction')+'</strong><span class="status info">'+esc(edge.status||'candidate')+'</span><span class="pill">'+esc(edge.confidence||'medium')+'</span></div><div class="field-meta">'+esc(edge.method||'sip_transaction_exact_identity')+' · '+esc((edge.identity_basis||{}).match||'exact identity')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">'+sideHtml(edge.left||{})+sideHtml(edge.right||{})+'</div><div class="quality-note">'+esc(lang==='zh'?'跨观察点时间：不可比较；不计算时延、抖动或丢包。':'Cross-point time: NOT COMPARABLE; no delay, jitter or loss is calculated.')+'</div></article>';
+  return '<article class="comm-box"><div class="comm-call-head"><strong>'+esc(edge.entity_type||'sip_transaction')+'</strong><span class="status info">'+esc(t('sipDialogCorrelationCandidate'))+'</span><span class="pill">'+esc(TXT[lang].confidenceLevels[edge.confidence]||t('sipDialogCorrelationMedium'))+'</span></div><div class="field-meta">'+esc(edge.method||'sip_transaction_exact_identity')+' · '+esc((edge.identity_basis||{}).match||'exact identity')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">'+sideHtml(edge.left||{})+sideHtml(edge.right||{})+'</div><div class="quality-note">'+esc(lang==='zh'?'跨观察点时间：不可比较；不计算时延、抖动或丢包。':'Cross-point time: NOT COMPARABLE; no delay, jitter or loss is calculated.')+'</div></article>';
  }).join(''):'<div class="comm-empty">'+esc(t('sipCorrelationNone'))+'</div>';
  if(edges.length>100)skippedRoot.textContent=(lang==='zh'?'界面仅展示前 100 条候选；完整列表仍在 JSON 报告中。':'UI shows the first 100 candidates; the complete list remains in the JSON report.')+' ';
  const skippedText=Object.entries(skipped).map(([key,value])=>key+': '+value).join(' · ');
@@ -423,7 +423,7 @@ function renderSipDialogCorrelations(){
   const eventHtml=events.slice(0,12).map(function(event){
    const frames=Array.from(new Set(event.frames)).sort((a,b)=>a-b);
    const transport=Array.from(event.transports).sort().join('/')||'—';
-   return '<div class="comm-event"><b>'+esc(event.message)+'</b><span class="pill">message frame #'+event.message_frame+'</span>'+
+   return '<div class="comm-event"><b>'+esc(event.message)+'</b><span class="pill">'+esc(t('sipDialogCorrelationMessageFrame'))+' #'+event.message_frame+'</span>'+
     '<span class="field-meta">'+esc(transport)+' · '+frames.length+' '+esc(t('sipDialogCorrelationFrames'))+'</span>'+
     '<div class="comm-evidence">'+communicationFrameButtons(frames,side.observation_index)+'</div>'+
     (frames.length>12?'<div class="field-meta">+'+(frames.length-12)+' '+esc(t('sipDialogCorrelationMoreFrames'))+'</div>':'')+
