@@ -1,16 +1,16 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** 本轮恢复时 main HEAD `caf9cdf99be22e5f2df94a2c04292175b2a39b92`。D2.4.3-B2-A（PR #96）与 B2-B（PR #99）已合并，PR #99 main post-merge Parser CI `48946857666` / Project Integrity `48946857668` SUCCESS。PR #105 为 test-only UI 回归修复；断言已在 exact-head `429de34872a675d158116eb6055526db0f8be0e4` 修正，Python 3.10–3.13、TShark oracle、Project State 和 Project Integrity 已 SUCCESS，10 MiB TCP benchmark 最后读取时仍 IN_PROGRESS，未收口前不可合并。
-**当前接续：** 先完成 PR #105 exact-head 与 main post-merge 全部门禁；随后执行 `DISPATCH-IMS-D2.4.3-B3`：B3-0 结构映射、B3-1 SDP revision/MediaSection、B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 跨观察点 candidate，再做 B4 lifecycle view。D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B diagnostics/KB 排在业务对象稳定之后。
+**最新项目状态（2026-12-12）：** 当前 main HEAD `f9bdeea225970dc12a96cedc131c3246eebb42f3`（PR #105 merge）。PR #105 exact-head `429de34872a675d158116eb6055526db0f8be0e4` 的 Python 3.10–3.13、TShark 5.0.0、10 MiB TCP benchmark、Project State、Project Integrity 全部 SUCCESS。Main post-merge Python 3.10–3.13、TShark、Project State 和 Project Integrity 已 SUCCESS；Parser CI 10 MiB 的首步已通过，on-demand details 基准仍运行，100 MiB/paging/export/对抗性步骤待完成。B3-0 源码审计与字段映射已完成，具体风险/fixture 见 docs/56 §1.1。
+**当前接续：** 先收口 PR #105 main post-merge Parser CI；再以 docs/56 的 B3-0 字段映射为基线开展 B3-1 test-first fixtures 和 revision/MediaSection stable identity，然后 B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 跨观察点 media candidate、B4 lifecycle view。D2.5-A UDP/TCP/SCTP Findings 与 D2.5-B diagnostics/KB 排在业务对象稳定之后。
 **证据路径：** Dialog 是 `communication_analysis.calls.groups[].dialogs[]`，SIP messages 是 sibling path `communication_analysis.sip.messages[]`；TCP SIP 消息要保留全部 `evidence_locations[]`。
-**本轮最新接续纪要：** [2026-12-12 通信运维平台全局复核与本轮接续（PR #104 已合并）](conversations/2026-12-12_通信运维平台全局复核与本轮接续.md)。\n**全局架构复核：** [55 · 2026-12-12 有线调度架构复核与市场对标](55_有线调度通信运维架构复核与市场对标_2026-12-12.md)。
+**本轮最新接续纪要：** [通信运维架构复核、PR #105 回归修复与 B3 执行合同](conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md)。
 **会话接续：** [2026-12-12 通信运维项目全局复核与接续纪要](conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)。
 
 
 ## 当前工作入口
 
 - [D2.4.3-B3 SDP Revision / MediaSection / RTP-RTCP MediaLeg 关联实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
-- [本轮 PR #105 修复与 B3 接续纪要](conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md)
+- [本轮 PR #105 合并、B3-0 字段审计与 B3-1 接续纪要](conversations/2026-12-12_通信运维架构复核_PR105回归修复与B3执行合同.md)
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
 - [D2.4.3-B1.1 closeout 与 B2 handoff](conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md)
 - [D2.4.3-B2-B 实施与验收交接](conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md)
