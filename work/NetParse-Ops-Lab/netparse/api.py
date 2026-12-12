@@ -90,7 +90,6 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
     try:
         context_metadata = _parse_capture_context_field(capture_context)
         include_timeline = _parse_include_observation_timeline(include_observation_timeline)
-        include_sip_links = _parse_include_sip_correlations(include_sip_correlations)
         if packet_detail_mode == "on_demand":
             analysis_id = packet_report_store.create()
             report = analyze_capture(
@@ -120,6 +119,7 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
         roles=json.loads(capture_roles or "[]")
         contexts=_parse_capture_contexts_field(capture_contexts)
         include_timeline = _parse_include_observation_timeline(include_observation_timeline)
+        include_sip_links = _parse_include_sip_correlations(include_sip_correlations)
         if not isinstance(points,list) or not isinstance(roles,list) or not isinstance(contexts,list):
             raise ValueError("capture_points, capture_roles and capture_contexts must be JSON arrays")
         if len(contexts) > len(files):
