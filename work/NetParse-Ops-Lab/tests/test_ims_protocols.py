@@ -1416,6 +1416,50 @@ def test_sip_via_sent_by_transport_rseq_and_rack_are_structured():
     assert parsed_prack["rack"] == {"rseq": 3456, "cseq": 1, "method": "INVITE"}
 
 
+def test_sip_transaction_strong_identity_requires_top_via_sent_by():
+    strong_call_id = "transaction-strong-identity"
+    partial_call_id = "transaction-missing-sent-by"
+    shared_from = "From: <sip:operator@example.invalid>;tag=operator"
+    service_to = "To: <sip:dispatch@example.invalid>"
+
+    strong_request = _sip("OPTIONS sip:dispatch@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-strong",
+        shared_from, service_to, f"Call-ID: {strong_call_id}", "CSeq: 1 OPTIONS",
+    ])
+    strong_response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-strong",
+        shared_from, "To: <sip:dispatch@example.invalid>;tag=dispatch",
+        f"Call-ID: {strong_call_id}", "CSeq: 1 OPTIONS",
+    ])
+    partial_request = _sip("OPTIONS sip:dispatch@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP ;branch=z9hG4bK-no-sent-by",
+        shared_from, service_to, f"Call-ID: {partial_call_id}", "CSeq: 1 OPTIONS",
+    ])
+    partial_response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP ;branch=z9hG4bK-no-sent-by",
+        shared_from, "To: <sip:dispatch@example.invalid>;tag=dispatch",
+        f"Call-ID: {partial_call_id}", "CSeq: 1 OPTIONS",
+    ])
+
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, strong_request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, strong_response),
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, partial_request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, partial_response),
+    ]
+    communication = analyze_capture(_pcap(frames))["communication_analysis"]
+    transactions = communication["sip"]["transactions"]
+    strong = next(item for item in transactions if item["call_id"] == strong_call_id)
+    partial = next(item for item in transactions if item["call_id"] == partial_call_id)
+
+    assert strong["via_branch"] == "z9hG4bK-strong"
+    assert strong["via_sent_by"] == "10.0.0.1:5060"
+    assert strong["correlation_quality"] == "strong"
+    assert partial["via_branch"] == "z9hG4bK-no-sent-by"
+    assert partial["via_sent_by"] is None
+    assert partial["correlation_quality"] == "partial"
+
+
 def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_success():
     call_id = "register-refresh-lifecycle"
     from_header = "From: <sip:1001@ims.example>;tag=ue"

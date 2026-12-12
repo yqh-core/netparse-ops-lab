@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-12 · D2.4.3-A SIP transaction identity confidence
+
+- Audited existing SIP/SDP/RTP/RTCP parsing and call lifecycle logic before further development; no wholesale communications.py rewrite.
+- Tightened SIP transaction `strong` confidence: Call-ID, top Via branch, top Via sent-by, CSeq number and CSeq method must all be present.
+- Missing/unparsed Via sent-by remains a partial local correlation rather than being overstated as strong.
+- Added synthetic positive/negative regression fixture. Awaiting PR Parser CI and Project Integrity before merge.
+- Cross-observation SIP/SDP/RTP correlation edges are still planned, not implemented.
+
+
 ## 2026-12-12 · D2.4.2 independent observation timelines merged
 
 - PR #81 merged as `d9bc130384c0e287127b596f280af1fba5e8ccfb`; exact PR head `76db7c2fe4d31039b192c537686977fa6039b148`.

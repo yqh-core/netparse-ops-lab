@@ -1,14 +1,15 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main 当前基线 `d9bc130384c0e287127b596f280af1fba5e8ccfb`，D2.4.2 PR #81 已合并。PR exact-head Parser CI `48844095716` 和 Project Integrity `48844095709` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 均通过。Main post-merge Project Integrity `48904870725` 与 Parser CI `48904870811` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、10 MiB modes、100 MiB analysis、paging/export、adversarial/high-cardinality 均通过。Push run 中 PR-only same-run A/B 按工作流条件跳过；该门禁已在 PR exact-head Parser CI `48844095716` 成功。
+**最新项目状态（2026-12-12）：** main 当前基线 `c87fe587862aa2c76de26485782c7d7028e56b94`，D2.4.2 PR #81 已合并，文档/状态同步 PR #82 也已合并。PR exact-head Parser CI `48844095716` 和 Project Integrity `48844095709` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 均通过。Main post-merge Project Integrity `48904870725` 与 Parser CI `48904870811` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、10 MiB modes、100 MiB analysis、paging/export、adversarial/high-cardinality 均通过。Push run 中 PR-only same-run A/B 按工作流条件跳过；该门禁已在 PR exact-head Parser CI `48844095716` 成功。
 
-**当前下一工作包：D2.4.3 Evidence-bound SIP/SDP/RTP cross-observation correlation。** D2.4.2 已实现 opt-in per-capture / PCAPNG Section / interface 独立时间线、raw timestamps 与 frame refs，旧 API 默认兼容。D2.4.3 先分离 REGISTER binding、SIP transaction、Dialog/fork、SDP revision/m-line、RTP media leg 与 RTCP reporter/target；跨观察点先 candidate，只有身份、范围和适用的时钟证据满足门禁才确认。详见 [D2.4.3 实施计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)、[D2.4.2 实施设计](51_D2.4.2_Independent_Observation_Timeline_实施设计.md)、[D2.4 设计](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)、[全局架构](48_有线调度通信运维全局架构与协议执行计划.md)。
+**当前执行工作包：D2.4.3-A SIP identity confidence hardening（进行中）。** D2.4.2 已实现 opt-in per-capture / PCAPNG Section / interface 独立时间线、raw timestamps 与 frame refs，旧 API 默认兼容。已审计现有 SIP/SDP/RTP 解析和单抓包流程，避免重复建设；D2.4.3-A 先修正 strong transaction identity 必须包含 Via sent-by 的证据等级，并增加缺失 sent-by 的回归测试。后续才实现跨观察点 candidate/confirmed 证据边、SDP revision/m-line 与 RTP/RTCP media-leg 关联。详见 [D2.4.3 实施计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)、[D2.4.2 实施设计](51_D2.4.2_Independent_Observation_Timeline_实施设计.md)、[D2.4 设计](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)、[全局架构](48_有线调度通信运维全局架构与协议执行计划.md)。
 
 D1-A field PCAP oracle 仍 BLOCKED；生产 decoder 仍 NOT_SELECTED；知识库 20 条（12 active/8 planned），active 仍 synthetic-only、field-confirmed 0。HOMER 11.0.391 仍是现场/公开部署前的安全升级验证门槛。
 
 ## 当前工作入口
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
+- [D2.4.3-A 现有 SIP 实现复核与首个身份置信度修复](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#12-existing-implementation-audit-and-d243-a-first-code-slice-2026-12-12)
 - [D2.4.2 合并与 D2.4.3 接续纪要](conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md)
 - [D2.4 Multi-observation / Clock Evidence 设计与实施计划](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)
 - [D2.4.1 合并与 D2.4.2 接续纪要](conversations/2026-12-12_D2.4.1_CaptureContext兼容性接入合并与D2.4.2接续纪要.md)
