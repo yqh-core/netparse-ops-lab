@@ -916,7 +916,7 @@
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md",
-    "latest_sync_commit": "pending_final_docs_state_commit",
+    "latest_sync_commit": "a5f4f15b51c32d129f8fa12b6f908620af2e9f3a",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2875,7 +2875,7 @@
     "date": "2026-12-12",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
     "main_head_at_resume": "dafa6c075a133955b22bd3d4df411be9760b73f6",
-    "main_head_at_session_end": "pending_docs_sync_merge",
+    "main_head_at_session_end": "a5f4f15b51c32d129f8fa12b6f908620af2e9f3a (docs branch head before PR creation)",
     "main_post_merge_parser_ci": 48985601648,
     "main_post_merge_parser_ci_status": "SUCCESS",
     "main_post_merge_project_integrity": 48985601636,
@@ -2888,7 +2888,7 @@
     ],
     "docs_sync_branch": "docs/dispatch-global-handoff-pr119-2026-12-12",
     "docs_sync_head": "02e31ac930090d0caf8561bd7817def03ccea9d8",
-    "docs_sync_status": "BRANCH_SYNC_PENDING_PR_AND_CI",
+    "docs_sync_status": "BRANCH_COMMITTED; PR creation pending",
     "completed_work": "Refreshed global wired-dispatch communications architecture, protocol diagnostic matrix, common-fault knowledge baseline, mature OSS integration roles and B3-2 RTP MediaLeg plan. Updated README, docs index, roadmap, long-term control tower, docs/56, docs/57 and added current architecture/handoff memo. No parser source code changed and no field PCAP was accessed.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
@@ -3527,8 +3527,8 @@
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
     "docs_sync_branch": "docs/dispatch-global-handoff-pr119-2026-12-12",
-    "docs_sync_latest_commit": "02e31ac930090d0caf8561bd7817def03ccea9d8",
-    "docs_sync_status": "BRANCH_COMMITTED; PR creation and exact-head validation pending.",
+    "docs_sync_latest_commit": "a5f4f15b51c32d129f8fa12b6f908620af2e9f3a",
+    "docs_sync_status": "BRANCH_COMMITTED; ready for docs-only pull request and exact-head Project Integrity validation.",
     "docs_sync_pr": null,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 48932996660,
@@ -3541,7 +3541,7 @@
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
     "docs_sync_pr_url": null,
-    "docs_sync_head": "02e31ac930090d0caf8561bd7817def03ccea9d8",
+    "docs_sync_head": "a5f4f15b51c32d129f8fa12b6f908620af2e9f3a",
     "d2_4_3_b2_ui_hardening": {
       "status": "COMPLETED_MERGED_AND_MAIN_POSTMERGE_GREEN",
       "pr": 105,
@@ -3716,7 +3716,7 @@
           {
             "number": 108,
             "status": "MERGED",
-            "merge_commit": "f906be3fe06606581a21018d338140d7c7230bcd",
+            "merge_commit": "f906be3fe06696fc1ae0eab27488350cad98cba1",
             "purpose": "RFC3264 offer-answer m-line count/order"
           },
           {
