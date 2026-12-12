@@ -17,7 +17,7 @@
 
 - PR #89 exact-head Parser CI `48930827883` SUCCESS；Project Integrity `48930827904` SUCCESS。Python 3.10–3.13、TShark 5.0.0 oracle、TCP 10 MiB benchmark 均通过。
 
-- Main post-merge Project Integrity `48931585834` SUCCESS。Main post-merge Parser CI `48931585818`：Python 3.10–3.13、TShark 5.0.0 oracle 已 SUCCESS；TCP benchmark job 正在执行接近上限的 100 MiB full TCP analysis/paging 步骤。必须读取最终 conclusion 才能关闭 post-merge gate。
+- Main post-merge Project Integrity `48931585834` 与 Parser CI `48931585818` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0 oracle、TCP 10/100 MiB 与分页导出门禁全部通过。B1.1 已完全关闭。
 
 - B1.1 功能范围：PCAPNG multi-Section/interface evidence scope isolation；SIP-over-TCP contributing frame provenance；weak/missing Via sent-by 与 same-observation ambiguity rejection；候选 edge / evidence refs resource bounds 和 truncation metadata；默认关闭的双语 candidate panel。
 
@@ -77,8 +77,28 @@ D2.5-A 是承载事实层，不等待完整业务图谱；D2.5-B 才依赖 B2/B3
 
 1. 先读 PROJECT_STATE.json、docs/11_长期研发总控台.md、本交接文件和 docs/07_路线图.md。
 2. 实时读取 main post-merge Parser CI `48931585818`，确认 B1.1 main acceptance fully green。
-3. 完成 docs PR #91 的 Project Integrity 和合并后同步状态。
-4. 启动 D2.5-A clean-base code PR；冻结 Finding schema 和 UDP/TCP/SCTP 正反例，再实施。不要在一个 PR 中同时完成 B2/B3/B4。
+3. 完成 docs PR #91 最新 HEAD 的 Project Integrity，并在绿色后合并、验证 main post-merge Project Integrity。
+4. D2.5-A 设计已完成，按 `docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md` 启动 A1 clean-base code PR（通用 Finding 合同 + 现有 TCP adapter）；A2 再实现 UDP/SCTP adapters。不要在一个 PR 中同时完成 B2/B3/B4。
 5. 每个代码 PR 和每次会话结束更新 PROJECT_STATE、docs/11、交接记录；读回 commit/PR/Actions 后再报告完成。
 
 **状态词必须精确：** planned ≠ implemented；PR open ≠ merged；unit tests green ≠ full performance acceptance；synthetic validated ≠ field confirmed；candidate ≠ confirmed.
+
+## 9. D2.5-A 现有代码审计与实现基线（本轮新增）
+
+新增文档：`docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md`（commit `fec74233b85e91660a8a723a1b115fa85796eba0`）。本轮实际逐文件读取 main 代码后确认：
+
+- `decoder.py` 已有 TCP/UDP/SCTP L4 分派。UDP 解析 8-byte header、ports、Length、raw Checksum 和 payload length；目前无 checksum verification、通用 UDP response matcher；碎片不重组，上层 SIP/RTP 解析在 IP fragment incomplete 时被抑制。
+- `tcp.py` 和 `sessions.py` 已有深度 TCP fields + connection-generation、SYN handshake、retransmission、duplicate ACK/fast retransmit candidate、window/zero-window、RST/FIN、sequence gap/overlap、stream reassembly；`triage.py` 已有双语规则解释与下一步建议。A1 只需归一化 adapter，不重写状态机。
+- `sctp.py` 已解析 common header、INIT/INIT ACK、SACK、classic DATA、I-DATA 识别字段及 malformed boundaries；I-DATA reassembly unsupported，checksum status not_verified。
+- `communications.py` 已对 classic DATA 做 bounded TSN reassembly（out-of-order/wrap/gap/duplicate/conflict）并支持 Diameter PPID 46；association identity 是 capture-local candidate，资源预算已有限制；不复制 DATA payload 到 public report。
+- `capture_observation.py` 已统计 PCAPNG Section/interface、方向、截断、timestamp、dropcount；D2.5-A 必须引用这些 metadata 计算 completeness。
+- Synthetic test 已有完整 UDP SIP/SDP/RTP/RTCP 注册到 BYE 流程、SCTP/Diameter DATA/reassembly/TSN tests、TCP connection generation 和 TShark parity/性能测试。
+
+### D2.5-A 分两包执行
+
+- **A1**：版本化 Finding contract + 现有 TCP finding adapter；不变更旧 report 字段，不重写 TCP engine。
+- **A2**：UDP datagram/capture completeness findings + 当前 SCTP transport facts adapter；不做任意 UDP no-response、不做 SCTP I-DATA 重组、不做 IP fragment reassembly。
+- 共用 Finding 必须分离 severity、confidence、completeness；带 capture/Section/interface/direction、原始 evidence_frames、reason codes、observed/derived/hypothesis、candidate/confirmed status、limitations 和最多 1–3 项 next checks。
+- D2.5-A 接受正例、反例、未知、malformed、truncated fixtures；保留 Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 门禁。
+
+**当前状态：** 文档合同与代码审计已完成；D2.5-A 代码尚未开始。下一代码 PR 只实施 A1。
