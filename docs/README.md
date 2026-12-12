@@ -241,3 +241,8 @@ D1-A field PCAP oracle 仍 BLOCKED；生产 decoder 仍 NOT_SELECTED；知识库
 
 - [D2.2 clean-base 合并与验收记录](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：PR #62、main merge commit、exact-head Parser CI/Project Integrity、100 MiB A/B 与 post-merge CI。
 - [D2.3 CaptureObservation / 抓包质量与覆盖度执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：PCAP/PCAPNG 观察事实、外部采集元数据、方向/截断/时间/接口覆盖、风险提示和验收语料。
+
+
+## 2026-12-12 上游 GitHub 问题信号与架构优先级复核
+
+- [有线调度通信运维：GitHub 上游问题与工具能力信号](research/dispatch_github_issue_signal_refresh_2026-12-12.md)：核验 sngrep QinQ/Call List export、HOMER 11.0.391 安全发布、SIPp 场景生成、VoIPmonitor 单向 RTP 采集排查，并将承载层 Finding 顺序调整为先打基础、后跨协议关联。
