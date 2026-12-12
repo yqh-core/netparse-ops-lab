@@ -6,14 +6,13 @@ The product reuses a proven TCP/PCAP foundation and integrates mature SIP/media/
 
 ## Current status — 2026-12-12
 
-- Product baseline: v0.3.1 local Preview. Main: `59314e505835cd4fedbef7331241cf8550b55a67` (PR #88 project-state/handoff sync).
-- **D2.4.3-A** is merged: SIP strong transaction identity requires Call-ID, top Via branch, top Via sent-by, CSeq number and method. Conflicting method/sent-by responses do not cross-match; an orphan final response remains `response_without_request_observed`.
-- **D2.4.3-B1** is merged in PR #87: batch opt-in `include_sip_correlations` emits candidate-only edges using exact five-field strong identity and preserves both-side capture/Section/interface/frame evidence. The existing TCP correlator is unchanged; time comparability remains `NOT_COMPARABLE`.
-- **Current package — B1.1:** [PR #89](https://github.com/yqh-core/netparse-ops-lab/pull/89) is open for exact-head validation. It adds PCAPNG multi-Section/interface scope fixtures, SIP-over-TCP contributing-frame tests, weak-identity and same-observation ambiguity negatives, bounded edge/evidence output, and a default-off bilingual candidate view. Branch head: `837ebbe463057e7b680de8215da01422e5fcacd1`. Exact-head CI has not yet been verified; do not treat B1.1 as accepted.
-- Output limits: at most 16 evidence references per request/response type per observation, 64 frame previews, 2,000 candidate edges and 40,000 aggregate evidence references. Count/truncation metadata is explicit. Candidate links do not imply confirmation, clock alignment, delay, jitter or loss.
-- Next: complete all PR #89 gates, then build B2 Dialog/fork candidate relations before SDP revision/m-line and RTP/RTCP media-leg correlation.
+- Product baseline: v0.3.1 local Preview. Main: `7456c7f7cc57e6292f94d969dd87572eb2709afc`; PR #89 D2.4.3-B1.1 is merged.
+- PR #89 exact head `c3abd0b1772b335855db2764e492505ca097f86d`: Parser CI `48930827883` and Project Integrity `48930827904` succeeded. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark 5.0.0 and all 10/100 MiB, paging/export, same-run A/B, adversarial and high-cardinality gates passed.
+- Main post-merge Parser CI `48931585818` and Project Integrity `48931585834` also succeeded.
+- **D2.4.3-A**: SIP transaction strong identity requires Call-ID, top Via branch, top Via sent-by, CSeq number and method. Conflicting method/sent-by responses do not cross-match; an orphan final response remains `response_without_request_observed`.
+- **D2.4.3-B1/B1.1**: Opt-in cross-observation SIP transaction candidates preserve both-side capture/Section/interface/frame evidence. B1.1 adds bounded evidence previews/output budgets, PCAPNG and SIP-over-TCP provenance fixtures, ambiguity negatives and a default-off bilingual operator view. Time remains `NOT_COMPARABLE`; no delay/jitter/loss inference.
+- **Next package — D2.4.3-B2**: Candidate-only cross-observation SIP Dialog/fork relations, reusing `calls.groups[].dialogs[]`. Identity uses Call-ID + initiating tag + responding tag; fork branches with different To-tags stay separate, and B2BUA-rewritten legs are not heuristically merged.
 - D1-A authorized field-PCAP parity remains BLOCKED; D1-C production decoder remains NOT_SELECTED. The knowledge base has 20 rules (12 active, 8 planned); field-confirmed and production-verified counts remain zero.
-- Privacy: never publish original captures with SIP Digest, SNMP communities, real subscriber identities, sensitive AVPs, media keys or audio.
 
 ## Architecture and handoff
 

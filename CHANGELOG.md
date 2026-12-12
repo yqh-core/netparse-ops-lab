@@ -1,12 +1,21 @@
 # Changelog
 
-## 2026-12-12 · D2.4.3-B1.1 implementation in progress (PR #89; CI pending)
+## 2026-12-12 · D2.4.3-B1.1 merged (PR #89)
 
-- Added bounded request/response evidence projections with message-type labels, explicit observed counts and truncation metadata.
-- Enforced caps of 16 evidence references per message type per observation, 64 frame-number previews, 2,000 candidate edges and 40,000 aggregate emitted evidence references.
-- Added synthetic PCAPNG multi-Section/interface, SIP-over-TCP contributing-frame, weak/missing identity, ambiguous same-observation owner and output-budget regression tests.
-- Added a default-unchecked batch opt-in and bilingual compact candidate view with two-sided observation/scope, local transaction state, frame drill-down and NOT_COMPARABLE caveat.
-- PR #89 exact-head Parser CI and Project Integrity have not yet been verified. No acceptance or merge claim is made; no product version bump or release tag created.
+- Merged at `7456c7f7cc57e6292f94d969dd87572eb2709afc`; exact head `c3abd0b1772b335855db2764e492505ca097f86d`.
+- Parser CI `48930827883` and Project Integrity `48930827904` passed; main post-merge Parser CI `48931585818` and Project Integrity `48931585834` passed.
+- Python 3.10–3.13 each 435 passed / 2 skipped; TShark 5.0.0 oracle passed.
+- TCP 10 MiB modes and inline/on-demand, 100 MiB full analysis, paging/export, same-run A/B, adversarial interval and high-cardinality reverse/shuffled gates all passed.
+- Added bounded request/response evidence previews and explicit counts/truncation; caps: 16 refs per message type per observation, 64 frame previews, 2,000 candidate edges, 40,000 total evidence refs.
+- Added PCAPNG multi-Section/interface and SIP-over-TCP contributing-frame tests, weak/missing identity and same-observation ambiguity negatives, and a default-off bilingual candidate UI.
+- No version bump or release tag created; synthetic evidence only, no field confirmation.
+
+## 2026-12-12 · D2.4.3-B2 plan
+
+- Audited the existing local Dialog model and formalized a candidate identity: Call-ID + initiating tag + responding tag, with high-confidence initial-INVITE tag-role provenance.
+- Forks with different responding To-tags stay separate; B2BUA-rewritten legs are not heuristically merged.
+- Candidate-only links preserve both-side frame/Section/interface evidence; unknown clocks remain NOT_COMPARABLE.
+- No B2 Dialog code is claimed implemented yet.
 
 
 ## 2026-12-12 · D2.4.3-A SIP transaction identity confidence
