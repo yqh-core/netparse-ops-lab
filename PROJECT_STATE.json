@@ -830,7 +830,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_upstream_research_architecture_review_and_handoff.md",
-    "latest_sync_commit": "93389e0d78aa8f262bc76c05431cadb0aebce38a",
+    "latest_sync_commit": "ccef356f6e5dbd3ad40ca0e9a96d401efb5e0cdc",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1962,10 +1962,10 @@
       "main_post_merge_project_integrity": 48931585834,
       "main_post_merge_project_integrity_status": "SUCCESS",
       "docs_sync_branch": "docs/dispatch-session-sync-main-2026-12-12",
-      "docs_sync_latest_commit": "0f31b273d442402b0b4d9edc1f5c71f634a419dd",
+      "docs_sync_latest_commit": "ccef356f6e5dbd3ad40ca0e9a96d401efb5e0cdc",
       "docs_pr": 91,
       "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/91",
-      "docs_pr_status": "OPEN_CLEAN_MERGEABLE; Project Integrity rerun for latest docs branch HEAD pending readback",
+      "docs_pr_status": "OPEN_CLEAN_MERGEABLE; latest head ccef356f6e5dbd3ad40ca0e9a96d401efb5e0cdc; Project Integrity run 48932299520 queued at last read",
       "docs_handoff_commit": "93389e0d78aa8f262bc76c05431cadb0aebce38a",
       "b1_1_pr": 89,
       "b1_1_status": "MERGED_AND_MAIN_POST_MERGE_CI_GREEN",
@@ -2712,13 +2712,14 @@
     "docs_sync_branch": "docs/dispatch-session-sync-main-2026-12-12",
     "docs_pr": 91,
     "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/91",
-    "docs_pr_status": "OPEN; latest-head Project Integrity pending readback",
+    "docs_pr_status": "OPEN_CLEAN_MERGEABLE; latest head ccef356f6e5dbd3ad40ca0e9a96d401efb5e0cdc; Project Integrity run 48932299520 queued at last read",
     "b1_1_pr": 89,
     "b1_1_status": "MERGED_AND_MAIN_POST_MERGE_CI_GREEN",
     "b1_1_merge_commit": "7456c7f7cc57e6292f94d969dd87572eb2709afc",
     "d25a_design_plan": "docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md",
     "d25a_design_commit": "fec74233b85e91660a8a723a1b115fa85796eba0",
-    "d25a_implementation_status": "NOT_STARTED"
+    "d25a_implementation_status": "NOT_STARTED",
+    "docs_sync_latest_commit": "ccef356f6e5dbd3ad40ca0e9a96d401efb5e0cdc"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -3241,8 +3242,8 @@
     },
     "docs_sync_pr": 91,
     "docs_sync_branch": "docs/dispatch-session-sync-main-2026-12-12",
-    "docs_sync_last_commit": "93389e0d78aa8f262bc76c05431cadb0aebce38a",
-    "docs_sync_integrity_run": 48931859077,
-    "docs_sync_integrity_status": "IN_PROGRESS_AT_LAST_READ"
+    "docs_sync_last_commit": "ccef356f6e5dbd3ad40ca0e9a96d401efb5e0cdc",
+    "docs_sync_integrity_run": 48932299520,
+    "docs_sync_integrity_status": "QUEUED_AT_LAST_READ"
   }
 }
