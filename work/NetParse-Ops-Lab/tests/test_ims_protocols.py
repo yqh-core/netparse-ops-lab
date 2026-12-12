@@ -4856,6 +4856,17 @@ def test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp()
     assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
     assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 0
 
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_SDP_OFFER_ANSWER_INCOMPATIBLE"
+    )
+    assert finding["severity"] == "warning"
+    assert "direction" in finding["detail"].lower()
+    assert set(finding["evidence"]) == {
+        contract["offer_frame"], contract["answer_frame"]
+    }
+    assert finding["knowledge"]["rule_id"] == "SDP-OA-001"
+
 
 def test_sdp_direction_inherits_session_level_attribute_and_defaults_to_sendrecv():
     session_level = _sdp_revision("10.0.0.1", 40000, 10, 1).replace(

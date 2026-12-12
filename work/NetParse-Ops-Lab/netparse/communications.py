@@ -4021,7 +4021,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         contract_state = contract.get("state")
         if contract_state not in {
             "no_common_payload_type", "offer_answer_transport_mismatch",
-            "invalid_or_partial_sdp",
+            "invalid_or_partial_sdp", "offer_answer_direction_mismatch",
         }:
             continue
         state_details = {
@@ -4036,6 +4036,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "invalid_or_partial_sdp": (
                 "The SDP parser could not validate both sides of the offer/answer pair.",
                 "Inspect the raw SDP body and Content-Length/framing boundaries; verify that the message is not truncated.",
+            ),
+            "offer_answer_direction_mismatch": (
+                "The SDP answer direction is not permitted for the direction offered on this media section under RFC 3264.",
+                "Compare the session-level and media-level sendrecv/sendonly/recvonly/inactive attributes on the paired offer and answer. Verify the offerer/answerer direction and the latest accepted SDP revision before attributing a media fault.",
             ),
         }
         detail, recommendation = state_details[contract_state]
