@@ -1,10 +1,9 @@
 # NetParse Ops Lab · 文档与项目入口
-**最新项目状态（2026-12-12）：** main HEAD `e79e8101770fdc57fadca9582a0598ec2d46d15d`（PR #94 merge）。D2.4.3-B1.1 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 全通过。当前唯一代码工作包为 **D2.4.3-B2-A SIP Dialog/fork candidate relations**；首个实现切片已进入分支 `feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12`，PR exact-head 验证待运行，尚未合并。
-**B2 审查结论：** 复用 `communication_analysis.sip.calls.groups[].dialogs[]`，不重写本地呼叫状态机。新增跨观察点 candidate projection 前，必须校验唯一 initial INVITE root，并从 SIP message evidence locations 收齐 SIP-over-TCP 所有 contributing frames。详见 [B2 Dialog/fork 代码审查与验收合同](54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md)。
-**后续路线：** B2 Dialog/fork → B3 SDP revision/m-line 与 RTP/RTCP media-leg → B4 呼叫阶段流程视图 → D2.5 UDP/TCP/SCTP findings → D2.5-B 跨协议诊断、知识库与工作台。D2.5-A 是未来设计，不改变当前 B2 优先级。
-**当前工作包：D2.4.3-B2 Dialog/fork candidate relations。** 复用现有 calls/groups/dialogs；Call-ID + initiating/responding tag 完整且角色可信才考虑关联。不同 To-tag 的 fork 分开，B2BUA 改写 legs 不自动合并。候选保留双方证据，默认 candidate-only / NOT_COMPARABLE。
+**最新项目状态（2026-12-12）：** main HEAD `08046bf458075b5a8d1247ccadc7317e32608554`；D2.4.3-B2-A 已通过 PR #96 合并。PR exact-head Parser CI `48944904412` 与 Project Integrity `48944904315` SUCCESS；main post-merge Project Integrity `48945425958` SUCCESS，Parser CI `48945425998` 最新检查时仍运行。
+**当前唯一接续事项：** 先核验 main post-merge Parser CI 最终状态；通过后启动 B2-B Dialog/fork 轻量操作视图。B3 SDP/m-line 与 RTP/RTCP media-leg，B4 呼叫生命周期视图随后；D2.5-A transport Findings 延后至业务对象稳定。
+**B2-A 合并能力：** 唯一 initial INVITE root + five-field retransmission dedupe、Call-ID/initiating-tag/responding-tag candidate key、fork separation、完整 SIP-over-TCP contributing-frame evidence、独立默认关闭 API flag、UDP/TCP/root/fork/duplicate/scope/privacy fixtures；候选仍为 candidate-only / medium / NOT_COMPARABLE。
+**全局接续纪要：** [2026-12-12 项目全局复核与架构执行接续纪要](conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)。
 
-- [2026-12-12 GitHub 上游工具/问题研究](research/dispatch_github_issue_signal_refresh_2026-12-12.md)：sngrep QinQ/Call List CSV、HOMER 11.0.391 安全升级、SIPp 场景生成、VoIPmonitor 单向 RTP 采集边界。
 ## 当前工作入口
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
