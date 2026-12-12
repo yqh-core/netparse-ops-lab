@@ -1084,6 +1084,55 @@ def test_rtp_marker_and_dynamic_payload_type_overlap_is_resolved_by_sdp():
 
 
 
+def test_sdp_answer_with_extra_media_section_does_not_activate_offer_contracts():
+    call_id = "answer-extra-media-section"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_header = "To: <sip:callee@example.invalid>;tag=callee"
+    offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1)
+    answer_sdp = _sdp_revision("10.0.0.2", 50000, 20, 1) + (
+        "m=video 51000 RTP/AVP 96\\r\\n"
+        "c=IN IP4 10.0.0.2\\r\\n"
+        "a=mid:video\\r\\n"
+        "a=rtpmap:96 H264/90000\\r\\n"
+    )
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-extra-media",
+        from_header, "To: <sip:callee@example.invalid>",
+        f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-extra-media",
+        from_header, to_header, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], answer_sdp)
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 1, 160, 0x01020304) + b"\\x00" * 32
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+    ]))
+    communication = report["communication_analysis"]
+    sdp = communication["sdp"]
+
+    # RFC 3264 requires the answer to contain the same number of m-lines.
+    # An otherwise matching audio line must not be promoted as a valid answer
+    # when the answer also contains an unoffered video m-line.
+    assert len(sdp["revisions"][-1]["media"]) == 2
+    assert any(
+        item.get("status") == "answer_media_section_unoffered"
+        and item.get("media_index") == 1
+        for item in sdp["pending_negotiations"]
+    )
+    assert sdp["effective_media_contract_count"] == 1
+    assert sdp["effective_media_contracts"][0]["active"] is False
+    assert sdp["effective_media_contracts"][0]["state"] == "offer_answer_media_section_count_mismatch"
+    assert communication["media"]["rtp_candidate_packets"] == 1
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert report["packets"][2]["application"]["rtp_confirmed_by_sdp"] is False
+
+
 def test_sdp_offer_without_answer_does_not_confirm_rtp_candidate():
     offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1)
     invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
