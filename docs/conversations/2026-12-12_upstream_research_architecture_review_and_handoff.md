@@ -2,18 +2,28 @@
 
 ## 1. 本轮基线与边界
 
-- Repository: yqh-core/netparse-ops-lab；default branch main；本轮开始时 main HEAD：59314e505835cd4fedbef7331241cf8550b55a67。
-- 本轮代码工作包仍是 DISPATCH-IMS-D2.4.3-B1.1，不转去其他项目。
+- Repository: yqh-core/netparse-ops-lab；default branch main；本轮最终 main HEAD：7456c7f7cc57e6292f94d969dd87572eb2709afc。
+- 本轮代码工作包 DISPATCH-IMS-D2.4.3-B1.1 已完成并合并；主分支 post-merge Parser CI 的最后 benchmark 仍待关闭。下一代码工作包为 D2.5-A。
 - 不使用 WSL；通过 GitHub 分支/文件/PR 与 Actions 维护长期状态。
 - 不提交现场原始 PCAP、SIP Digest、真实 subscriber/Call-ID、SNMP community、音频或凭据。
 
-## 2. 活动代码 PR 状态（只读核验）
+## 2. B1.1 合并与 main post-merge 状态
 
-- B1 已合并：PR #87，main merge 4dc53806b2e96400199c0e1f43d715961da9bb46；精确 PR-head Parser CI 48911735897 与 Project Integrity 48911735891 成功；main post-merge Parser CI 48912592983 与 Project Integrity 48912593036 成功。
-- B1.1 代码 PR：[#89](https://github.com/yqh-core/netparse-ops-lab/pull/89)，branch feat/dispatch-d2.4.3-b1.1-scope-guard-ui-2026-12-12，当前 HEAD c3abd0b1772b335855db2764e492505ca097f86d，OPEN / mergeable。
-- PR #89 范围：PCAPNG multi-Section/interface evidence scope isolation；SIP-over-TCP contributing frame provenance；weak/missing Via sent-by 与同观察点相同身份歧义拒绝；候选 edge=2,000、aggregate evidence refs=40,000、per-side preview bounds；默认关闭的双语 SIP candidate panel。
-- PR #89 Parser CI run 48930827883 截止本轮读取仍 IN_PROGRESS；TShark 5.0.0 oracle、Python 3.10/3.11/3.12/3.13 均 SUCCESS；TCP benchmark/paging/export、same-run A/B、adversarial/high-cardinality 完整结束状态仍须读取。Project Integrity run 48930827904 SUCCESS。
-- 不合并 PR #89，直到 exact-head 所有必需 gates 通过；合并后仍要读回 main post-merge Parser CI 与 Project Integrity。PR #88 是文档/项目状态收尾，不是 B1.1 代码 PR。
+
+
+- B1 已合并：PR #87，main merge `4dc53806b2e96400199c0e1f43d715961da9bb46`；精确与 main post-merge Parser CI / Project Integrity 均成功。
+
+- B1.1 已合并：PR [#89](https://github.com/yqh-core/netparse-ops-lab/pull/89)，HEAD `c3abd0b1772b335855db2764e492505ca097f86d`，merge commit `7456c7f7cc57e6292f94d969dd87572eb2709afc`，main 当前 HEAD 同此 SHA。
+
+- PR #89 exact-head Parser CI `48930827883` SUCCESS；Project Integrity `48930827904` SUCCESS。Python 3.10–3.13、TShark 5.0.0 oracle、TCP 10 MiB benchmark 均通过。
+
+- Main post-merge Project Integrity `48931585834` SUCCESS。Main post-merge Parser CI `48931585818`：Python 3.10–3.13、TShark 5.0.0 oracle 已 SUCCESS；最后读取时 TCP 10 MiB benchmark 尚在运行。必须读取最终 conclusion 才能关闭 post-merge gate。
+
+- B1.1 功能范围：PCAPNG multi-Section/interface evidence scope isolation；SIP-over-TCP contributing frame provenance；weak/missing Via sent-by 与 same-observation ambiguity rejection；候选 edge / evidence refs resource bounds 和 truncation metadata；默认关闭的双语 candidate panel。
+
+- B1.1 关系仍为 candidate、clock 保持 `NOT_COMPARABLE`。不据此计算跨点 delay/jitter/loss，不提升为 confirmed。
+
+- 旧 docs branch `docs/dispatch-github-issue-market-signals-2026-12-12` 在 PR #89 合并后落后 main 且 mergeability false。旧 PR #90 已关闭未合并。当前文档和研究已在 `docs/dispatch-session-sync-main-2026-12-12` clean branch 重新基于 merge SHA 创建，待 PR #91。
 
 ## 3. 本轮上游市场/工程研究
 
@@ -49,14 +59,9 @@ D2.5-A 是承载事实层，不等待完整业务图谱；D2.5-B 才依赖 B2/B3
 
 ## 5. 研究/同步分支
 
-- Branch: docs/dispatch-github-issue-market-signals-2026-12-12
-- Base main: 59314e505835cd4fedbef7331241cf8550b55a67
-- 新市场研究文件 commit: ec1efadbf681327b9170053231e82e005d624123
-- docs index commit: 6d52324915a5b51bfe808f536fccec1646a7df4f
-- roadmap commit: 05383a57d7c6a242b063bb9b4618832814fb4155
-- global architecture commit: b8141064260bed0b9eafcbd90dc29d38acd252b6
-- D2.4.3 execution-order clarification commit: 7112c11cffd30e38f5644f31e4d897ae97a8ef87
-- 本交接文件和 PROJECT_STATE.json 为同一 docs-only branch 的最终同步文件；PR 创建后补入编号和最终 head。
+- Branch: docs/dispatch-session-sync-main-2026-12-12
+- Base main: 7456c7f7cc57e6292f94d969dd87572eb2709afc
+- 本轮 clean-base branch commits：研究文件 `7c7cb37b8879b47d5985ab6491e15c950fa9b2d9`；handoff 初始文件 `40e0ad943c0fe1f23dd0dc06ccc98cca85c50461`；文档索引 `f61b93a50dc738f2d25a23fd7908da9b14c5e5c5`；路线图 `f17943f767119294fbbc746964d6fb52ea3831d6`；全局架构 `7e3a2fead14a268244636100b891b75acb275c75`；D2.4.3 计划 `a6a00e300660274474eb830e411efaf02702286e`；总控台 `3f629cebe557acda6cf6964a7c475a2b25b521ae`；PROJECT_STATE `9e4de15252ab092c0cce5df4eb70e10557407735`。文件最终读取后建立 PR #91。
 
 ## 6. 未关闭的项目级边界
 
@@ -71,9 +76,9 @@ D2.5-A 是承载事实层，不等待完整业务图谱；D2.5-B 才依赖 B2/B3
 当用户输入“按 GitHub 的项目计划和工作方法进行推进”时：
 
 1. 先读 PROJECT_STATE.json、docs/11_长期研发总控台.md、本交接文件和 docs/07_路线图.md。
-2. 实时读取 PR #89、其当前 HEAD 和 Actions jobs；不要按本文件静态状态推断最新结果。
-3. 若所有 exact-head gates 通过，先复核 PR diff、合并 B1.1 并验证 main post-merge checks；否则只修复真实失败项，不放宽门槛。
-4. B1.1 通过后开启 D2.5-A clean-base code PR；冻结 Finding schema 和 UDP/TCP/SCTP 正反例，再实施。不要在一个 PR 中同时完成 B2/B3/B4。
-5. 每个代码 PR 和每次会话结束，更新 PROJECT_STATE.json、docs/11、交接记录；读回 commit/PR/Actions 验证后再报告完成。
+2. 实时读取 main post-merge Parser CI `48931585818`，确认 B1.1 main acceptance fully green。
+3. 完成 docs PR #91 的 Project Integrity 和合并后同步状态。
+4. 启动 D2.5-A clean-base code PR；冻结 Finding schema 和 UDP/TCP/SCTP 正反例，再实施。不要在一个 PR 中同时完成 B2/B3/B4。
+5. 每个代码 PR 和每次会话结束更新 PROJECT_STATE、docs/11、交接记录；读回 commit/PR/Actions 后再报告完成。
 
 **状态词必须精确：** planned ≠ implemented；PR open ≠ merged；unit tests green ≠ full performance acceptance；synthetic validated ≠ field confirmed；candidate ≠ confirmed.
