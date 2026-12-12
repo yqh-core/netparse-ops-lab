@@ -1090,10 +1090,10 @@ def test_sdp_answer_with_extra_media_section_does_not_activate_offer_contracts()
     to_header = "To: <sip:callee@example.invalid>;tag=callee"
     offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1)
     answer_sdp = _sdp_revision("10.0.0.2", 50000, 20, 1) + (
-        "m=video 51000 RTP/AVP 96\\r\\n"
-        "c=IN IP4 10.0.0.2\\r\\n"
-        "a=mid:video\\r\\n"
-        "a=rtpmap:96 H264/90000\\r\\n"
+        "m=video 51000 RTP/AVP 96\r\n"
+        "c=IN IP4 10.0.0.2\r\n"
+        "a=mid:video\r\n"
+        "a=rtpmap:96 H264/90000\r\n"
     )
     invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
         "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-extra-media",
@@ -1106,7 +1106,7 @@ def test_sdp_answer_with_extra_media_section_does_not_activate_offer_contracts()
         from_header, to_header, f"Call-ID: {call_id}",
         "CSeq: 1 INVITE", "Content-Type: application/sdp",
     ], answer_sdp)
-    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 1, 160, 0x01020304) + b"\\x00" * 32
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 1, 160, 0x01020304) + b"\x00" * 32
 
     report = analyze_capture(_pcap([
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
@@ -3821,7 +3821,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
     assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
 
     # Loopback is a separate hardware type; do not render its empty address as a MAC.
-    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\x00" * 8)
     loopback_frame = loopback_header + frame[20:]
     loopback = decode_packet(CapturePacket(
         1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
