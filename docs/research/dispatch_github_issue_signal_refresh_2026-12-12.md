@@ -75,11 +75,12 @@
 
 1. **Capture Quality 与 L2/L3**：LinkType、VLAN/QinQ、IPv4/IPv6/ICMP、fragment facts 与 capture/Section/interface scope，先判断抓包可证明范围。
 2. **D2.4.3-B2-A/B（已合并）**：Dialog/fork candidate links + operator view；保留 precise identity/fork branches、两侧证据、candidate/NOT_COMPARABLE 限制。
-3. **D2.4.3-B3（下一工作包）**：SDP revision/m-line/MID 和 RTP/RTCP media-leg 逐方向关联；覆盖 183 early media、fork、delayed offer、re-INVITE/UPDATE、hold/resume、codec/PT changes、NAT/SBC/media relay 和观察方向不完整。
-4. **D2.4.3-B4**：简化 REGISTER→呼叫建立→早期媒体→应答→媒体变更→释放阶段视图。
-5. **D2.5-A（future baseline）**：仅在 Dialog/SDP/media 对象与跨观察点 evidence contracts 稳定后，统一输出 UDP/TCP/SCTP transport Findings；复用 TCP 事实，不重写 TCP；UDP gap/未观察不等于 loss；SCTP unsupported 边界保持显式。
-6. **D2.5-B**：整合经正反例和工具对照的 transport、SIP、SDP、RTP/RTCP Findings 到跨协议诊断和知识库。
-7. DHCP/DNS/NTP、multicast、H.248/MGCP、ISUP/SIGTRAN、TLS/SRTP/MCPTT 按真实抓包需求再扩展。
+3. **B2-B UI regression hardening（当前短小收尾项）**：为非空 Dialog candidate edge 补 fork 分支分离、双方 bounded frame jump、HTML escaping、truncation、双语、empty/many 和 100 条上限正例回归；不改 parser。
+4. **D2.4.3-B3（下一业务能力包）**：SDP revision/m-line/MID 和 RTP/RTCP media-leg 逐方向关联；覆盖 183 early media、fork、delayed offer、re-INVITE/UPDATE、hold/resume、codec/PT changes、NAT/SBC/media relay 和观察方向不完整。
+5. **D2.4.3-B4**：简化 REGISTER→呼叫建立→早期媒体→应答→媒体变更→释放阶段视图。
+6. **D2.5-A（future baseline）**：仅在 Dialog/SDP/media 对象与跨观察点 evidence contracts 稳定后，统一输出 UDP/TCP/SCTP transport Findings；复用 TCP 事实，不重写 TCP；UDP gap/未观察不等于 loss；SCTP unsupported 边界保持显式。
+7. **D2.5-B**：整合经正反例和工具对照的 transport、SIP、SDP、RTP/RTCP Findings 到跨协议诊断和知识库。
+8. DHCP/DNS/NTP、multicast、H.248/MGCP、ISUP/SIGTRAN、TLS/SRTP/MCPTT 按真实抓包需求再扩展。
 
 **顺序依据：** `docs/53` 要求 Dialog/fork、SDP revision/m-line、RTP/RTCP media-leg 等对象及 evidence contracts 稳定后再启动 D2.5-A。旧研究文本将 D2.5-A 排在 B2/B3 前面，现已修正，不再作为执行安排。
 
