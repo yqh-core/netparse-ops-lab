@@ -15,19 +15,19 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；当前研发主线为有线调度 IMS 端到端分析。** TCP/PCAP 资源管理、流重组、分页/导出与性能基准继续作为共享底座；协议单体分析与跨协议业务阶段分析共用同一证据事实层。
+**产品基线：v0.3.1 本地 Preview；当前研发主线为有线调度 IMS 端到端分析。** TCP/PCAP 资源管理、流重组、分页/导出与性能基准继续作为共享底座；单协议精细分析与跨协议业务阶段分析共用同一证据事实层。
 
-- **B3-1 代码变更已合并：** PR #108 校验 SDP answer m-line count/order；PR #110 修复同一 BUNDLE negotiation 下多个 MediaSection 共享 endpoint/PT 时，RTP/RTCP 错误唯一化问题。PR #110 从 exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0` 合并到 main，merge SHA `a6d89166b7cb212c48c6c6a7262402e284f91c76`。
-- **PR #110 exact-head 验收：** Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性区间与高基数测试全部 SUCCESS。
-- **主线合并后复验：** Project Integrity run `48979341726` SUCCESS；Parser CI run `48979341724` 正在运行。只有该次 post-merge Parser CI 成功后，才把当前 B3-1 小包的 main 验收标记为完成。
-- **关联边界：** RTP/RTCP 使用 call/negotiation/media_index/MID 的 section-aware identity；共享 endpoint/PT、缺失 MID 时仍必须保持 ambiguous。当前 RTP parser 尚未解码 RFC 8285 MID extension element，不能宣称已完成完整 BUNDLE MID 解复用。
-- **下一顺序：** 主线复验 → B3-1 duplicate/empty/missing/truncated MID、BUNDLE membership、inactive/port=0/non-RTP、evidence-cap 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 REGISTER 至释放完整生命周期视图 → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议知识库。
-- **未关闭边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），active 规则仍 synthetic-only，field-confirmed=0、production-verified=0；HOMER 11.0.391 安全/兼容性隔离验证待完成。
+- **B3-1 首个实现切片已合并：** PR #108 进行 SDP answer m-line count/order 校验；PR #110 修复同一 BUNDLE negotiation 下多个 MediaSection 共享 endpoint/PT 时的 RTP/RTCP 错误唯一化。PR #110 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0 已合并，代码 commit a6d89166b7cb212c48c6c6a7262402e284f91c76。
+- **PR #110 exact-head 验收：** Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性区间和高基数 reverse/shuffled 测试全部 SUCCESS。
+- **main 合并后复验：** Parser CI run 48979341724 SUCCESS，Project Integrity run 48979341726 SUCCESS。架构文档 PR #114 已合并（merge SHA 8bdb5db126f3cd1319eca8441c23b8c2d608a55a），其 main post-merge Project Integrity run 48979807519 SUCCESS。
+- **架构控制基线：** [全局架构基线与协议诊断路线](docs/57_全局架构基线与协议诊断路线_2026-12-12.md) 已明确两种互补入口：单协议精细分析、跨协议业务全过程分析；二者共用 Frame/Protocol Fact、Protocol State、Correlation Edge 和 Finding。采用 L0–L6 分层，并分离 Severity、Confidence、Capture Completeness 与观察可见性。
+- **关联边界：** RTP/RTCP 使用 call/negotiation/media_index/MID 的 section-aware identity；共享 endpoint/PT 且缺少唯一证据时必须保持 ambiguous。当前 RTP parser 尚未解码 RFC 8285 MID extension element，不宣称已完成 BUNDLE MID 解复用。
+- **下一顺序：** B3-1 duplicate/empty/missing/truncated MID、BUNDLE membership、inactive/port=0/non-RTP 和 evidence-cap 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 REGISTER 至释放完整生命周期视图 → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议故障知识库。
+- **未关闭边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）中 active 规则仍 synthetic-only，field-confirmed=0、production-verified=0；HOMER 11.0.391 安全/兼容性隔离验证仍需单独完成。
 
 - [全局架构、协议矩阵、故障诊断与分阶段执行路线](docs/57_全局架构基线与协议诊断路线_2026-12-12.md)
 - [B3-1 BUNDLE 媒体 section 与 PR #110 验证交接](docs/conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md)
-- [B3-1 SDP / MediaSection / RTP-RTCP MediaLeg 实施合同](docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
-- [有线调度通信架构复核与市场对标](docs/55_有线调度通信运维架构复核与市场对标_2026-12-12.md)
+- [本轮统一架构基线增强与 PR #110 合并验收交接](docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md)
 
 ## 有线调度端到端架构与执行入口
 
