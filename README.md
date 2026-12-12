@@ -22,6 +22,7 @@
 - **当前下一步：** PR #99 main post-merge Parser CI `48946857666` 与 Project Integrity `48946857668` 已 SUCCESS。继续补强 B2-B 非空 synthetic Dialog-edge UI 正例回归（DOM 渲染、fork、全部 contributing frames、HTML escaping、truncation、双语与长列表限额），随后进入 B3（SDP revision/m-line/MID 与 RTP/RTCP media-leg 证据关联），再 B4 呼叫生命周期视图，之后 D2.5-A UDP/TCP/SCTP transport Findings 与 D2.5-B 跨协议诊断/知识库。
 - **未关闭边界：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 安全兼容验证需单独完成。
 
+- [2026-12-12 全局架构复核与本轮接续纪要（PR #104 已合并）](docs/conversations/2026-12-12_通信运维平台全局复核与本轮接续.md)
 - [2026-12-12 全局架构复核与会话接续纪要](docs/conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)
 - [55 · 有线调度通信架构复核与市场对标](docs/55_有线调度通信运维架构复核与市场对标_2026-12-12.md)
 
@@ -35,4 +36,3 @@
 - [D2.2 IPv4/IPv6 分片事实与 clean-base 重建纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)
 - [本次 D2.4.1 合并与 D2.4.2 接续纪要](docs/conversations/2026-12-12_D2.4.1_CaptureContext兼容性接入合并与D2.4.2接续纪要.md) · [前一轮架构复核纪要](docs/conversations/2026-12-12_通信运维总体架构复核与研发接续纪要.md)
 - [机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
-
