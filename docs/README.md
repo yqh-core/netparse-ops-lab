@@ -1,12 +1,14 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main HEAD `f906be3fe06696fc1ae0eab27488350cad98cba1`。PR #108 已合并；main post-merge Parser CI `48977630382` 与 Project Integrity `48977630412` 均 SUCCESS。PR #110 是当前唯一开放代码 PR，head `9c21da36cba4727851f806f082775c05d1795d12`，正在修复并回归同一 BUNDLE negotiation 下多 MediaSection 共享 endpoint/PT 时的 RTP/RTCP 错误唯一化。
+**最新项目状态（2026-12-12）：** main HEAD `b06669524aae5cabc46f2c47fde0e79a8c11549b`。PR #108 已合并，main post-merge Parser CI `48977630382` 与 Project Integrity `48977630412` 均 SUCCESS。PR #110 当前唯一开放代码 PR，head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0`，生产修复为按 MediaSection 身份唯一化 RTP/RTCP 匹配。
 
-**当前发现：** 已用 deterministic fixture 复现旧 matcher 仅按 `negotiation_id` 去重会错误确认缺失 RTP MID element 的共享 BUNDLE RTP 流。PR #110 已改为 section-aware identity（call_id + negotiation_id + media_index + MID），RTCP report-target 到 RTP flow 查找同步使用 section identity。PR #110 的 Python 3.10–3.13、TShark 5.0.0、Project State、Project Integrity 均 SUCCESS；TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality benchmark 仍运行，不得提前合并。
+**PR #110 验收：** Python 3.10–3.13、TShark 5.0.0 oracle、Project State、Project Integrity 已通过；10 MiB full/diagnostics、inline/on-demand details 通过；100 MiB full analysis 正在运行，paging/export、A/B、adversarial/high-cardinality 待执行。PR 仍 draft，不得提前 merge。
 
-**下一步：** 完成 PR #110 exact-head TCP benchmark；全部通过后 merge，并读取 main post-merge Parser CI / Project Integrity。随后继续 B3-1 MID/BUNDLE/m-line 边界 fixture，再推进 RTP MediaLeg、RTCP reporter/target、跨观察点 media candidate 和 B4 完整呼叫生命周期视图。D2.5-A UDP/TCP/SCTP Findings 仍在 B3 对象稳定后。
+**新增回归：** BUNDLE 两条 section 共用 endpoint/PT 且缺 RTP MID element 时必须 ambiguous；同 negotiation 两条非 BUNDLE m-line 重复 SSRC、不同 endpoint 时，RTCP report target 只能指向匹配的 media section。没有 RTP MID extension decoder 时不得猜测共享 BUNDLE 流归属。
 
-**本轮接续纪要：** [B3-1 BUNDLE 媒体 section 歧义修复与 PR #110 验证](conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md)。
+**下一步：** 完成 PR #110 exact-head TCP benchmark，merge 后核对 main post-merge Parser CI / Project Integrity；接着补 MID duplicate/missing/truncated 与 BUNDLE group membership 校验，再做 RTP MediaLeg、RTCP reporter/target、跨观察点候选和 B4 完整通话生命周期。D2.5-A UDP/TCP/SCTP Findings 放在 B3 对象稳定后。
+
+**本轮接续纪要：** [B3-1 BUNDLE section ambiguity 与 PR #110 RTCP section-scope 验证](conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md)。
 
 ## 当前工作入口
 
