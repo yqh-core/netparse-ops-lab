@@ -20,7 +20,7 @@
 - **B3-1 已完成并合并：** PR #108（offer/answer m-line count/order）、#110（section-aware RTP/RTCP unique matching）、#115（MID/BUNDLE 结构校验）、#118（完整 SDP media sections 与解析资源边界）、#119（RFC 3264 方向协商和 RTP/RTCP eligibility）。PR #115/#118/#119 均已合并；当前无开放 PR。
 - **最近代码能力：** SDP offer/answer direction matrix；分别表达 negotiated、RTP active/allowed directions、RTCP eligibility；有效 inactive media 不激活 RTP，但保留 RTCP eligibility。知识目录已升至 1.6.0，SDP-OA-001 version 2。
 - **B3-2 首片已合并：** PR #122 将已由 SDP 唯一确认的 RTP flows 投影为 observation/Section/interface scoped MediaLeg；记录协商 epoch、方向、MediaSection、SSRC/PT/codec、packet/byte statistics，以及有界 32-frame 证据预览/截断状态。re-INVITE 切换不同 epoch；共享 BUNDLE tuple 无可解码 MID 时保持 ambiguous；未关联 RTP candidate 不生成已确认 MediaLeg。
-- **最新开放 PR：** #126 修复合法 SDP 单向协商下的 RTP 单向误报（优先验收）；#127 同步开源社区/竞品问题证据（研究文档）。两者本次读取均为 OPEN，不能算已合并。
+- **最新 PR 状态：** #126 已于 2026-12-12 合并至 main（commit `e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4`），修复合法 SDP 单向协商下的 RTP 单向误报；#127 开源研究和 #128 全局架构同步仍待验收。
 - **B3-2 仍在进行：** #126 已合并，继续补多观察作用域/时间戳完整度边界与 RTP common-fault Findings；之后 B3-3 RTCP reporter/target、B3-4 ClockEvidence-gated cross-observation candidate、B4 REGISTER-to-release lifecycle。
 - **后续顺序：** B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体 candidate → B4 REGISTER 到释放完整生命周期 → D2.5-A UDP/TCP/SCTP transport Findings → D2.5-B 跨协议故障知识库。
 - **质量边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 需隔离安全/兼容验证后再决定部署。
