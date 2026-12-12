@@ -429,10 +429,13 @@ def _dialog_root_transaction_key(message: dict[str, Any]) -> tuple[str, str, str
         return None
     if isinstance(cseq_number, bool) or not isinstance(cseq_number, int) or cseq_number < 0:
         return None
-    if cseq_method.strip().upper() != "INVITE":
+    normalized_method = cseq_method.strip().upper()
+    if normalized_method != "INVITE":
         return None
+    # Match B1 canonical five-field identity normalization exactly.
     return (
-        call_id, via_branch, via_sent_by, cseq_number, "INVITE",
+        call_id.strip(), via_branch.strip(), via_sent_by.strip(),
+        cseq_number, normalized_method,
     )
 
 
