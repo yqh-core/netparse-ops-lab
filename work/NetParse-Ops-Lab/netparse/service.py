@@ -170,7 +170,10 @@ def _scope_report_identity(scope, capture_id):
     }
 
 
-def _build_scoped_communication_analysis(packets, sessions, *, capture_id, tcp_mode):
+def _build_scoped_communication_analysis(
+    packets, sessions, *, capture_id, tcp_mode,
+    include_sip_evidence_locations: bool = False,
+):
     """Build communication analysis independently for each Section/interface scope."""
     groups = defaultdict(list)
     for packet in packets:
@@ -196,6 +199,44 @@ def _build_scoped_communication_analysis(packets, sessions, *, capture_id, tcp_m
             scoped_packets, sessions=scoped_sessions, tcp_mode=tcp_mode,
         )
         if isinstance(analysis, dict):
+            if include_sip_evidence_locations:
+                packet_by_frame = {int(packet.index): packet for packet in scoped_packets}
+                sip_section = analysis.get("sip")
+                if isinstance(sip_section, dict):
+                    for message in sip_section.get("messages", []):
+                        if not isinstance(message, dict):
+                            continue
+                        message_frame = message.get("frame")
+                        contributing_frames = message.get("frame_indices") or (
+                            [message_frame] if message_frame is not None else []
+                        )
+                        locations = []
+                        for frame_number in contributing_frames[:256]:
+                            try:
+                                frame_number = int(frame_number)
+                            except (TypeError, ValueError):
+                                continue
+                            packet = packet_by_frame.get(frame_number)
+                            if packet is None:
+                                continue
+                            ip = getattr(packet, "ip", None) or {}
+                            transport = getattr(packet, "transport", None) or {}
+                            locations.append({
+                                "message_frame": message_frame,
+                                "frame": frame_number,
+                                "section_index": scope[0],
+                                "interface_id": scope[1],
+                                "transport": message.get("transport") or (
+                                    "TCP" if getattr(packet, "tcp", None) else
+                                    "UDP" if transport else "unknown"
+                                ),
+                                "source_ip": ip.get("src"),
+                                "destination_ip": ip.get("dst"),
+                                "source_port": transport.get("src_port"),
+                                "destination_port": transport.get("dst_port"),
+                                "direction": "packet_source_to_destination",
+                            })
+                        message["evidence_locations"] = locations
             analysis["observation_scope"] = _scope_report_identity(scope, capture_id)
         observations.append({
             "observation_scope": _scope_report_identity(scope, capture_id),
@@ -225,6 +266,7 @@ def analyze_capture(
     batch_resource_ledger=None, capture_index: int = 0,
     capture_context: dict[str, Any] | None = None,
     include_observation_timeline: bool = False,
+    include_sip_evidence_locations: bool = False,
 ) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
@@ -306,6 +348,7 @@ def analyze_capture(
     # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
     communication_analysis = _build_scoped_communication_analysis(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
+        include_sip_evidence_locations=include_sip_evidence_locations,
     )
     # SCTP DATA bytes are needed transiently for association-level reassembly,
     # but must never be serialized inside packet.application or UI/API summaries.
@@ -441,7 +484,11 @@ def analyze_packet_frame(frame_data: bytes, packet_index: int, timestamp: float 
     return packet.to_dict()
 
 
-def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_detail_mode: str = "inline", packet_summary_sink=None) -> dict:
+def analyze_capture_batch(
+    captures: list[dict], tcp_mode: str = "full",
+    packet_detail_mode: str = "inline", packet_summary_sink=None,
+    include_sip_correlations: bool = False,
+) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
     if packet_detail_mode not in {"inline", "on_demand"}:
@@ -470,6 +517,7 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             batch_resource_ledger=batch_resource_ledger, capture_index=capture_index,
             capture_context=item.get("capture_context"),
             include_observation_timeline=bool(item.get("include_observation_timeline", False)),
+            include_sip_evidence_locations=include_sip_correlations,
         )
         total_packets += report["packet_count"]
         if total_packets>MAX_BATCH_PACKETS:
@@ -691,6 +739,9 @@ def analyze_capture_batch(captures: list[dict], tcp_mode: str = "full", packet_d
             "A packet absent from one capture is not proof of a network drop unless capture filters, interface direction, snaplen and capture-drop counters are verified."
         ]
     }
+    if include_sip_correlations:
+        from .communication_correlations import build_sip_transaction_correlations
+        result["sip_transaction_correlations"] = build_sip_transaction_correlations(reports)
     if resource_events:
         result["resource_budget"] = {
             "status": "incomplete_resource_limit",
