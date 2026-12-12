@@ -4610,3 +4610,92 @@ def test_sdp_media_section_cannot_belong_to_two_bundle_groups():
         "invalid_multiple_bundle_groups", "invalid_multiple_bundle_groups"
     ]
     assert parsed["group_analysis"]["status"] == "partial"
+
+
+def test_sdp_retains_rejected_inactive_non_rtp_and_missing_connection_sections():
+    payload = "\r\n".join([
+        "v=0",
+        "o=- 1 1 IN IP4 192.0.2.10",
+        "s=dispatch-retention",
+        "t=0 0",
+        "m=audio 0 RTP/AVP 0",
+        "a=mid:rejected-audio",
+        "m=video 41002 RTP/AVP 96",
+        "a=mid:inactive-video",
+        "a=inactive",
+        "m=application 41004 UDP/DTLS/SCTP webrtc-datachannel",
+        "a=mid:data-channel",
+    ]) + "\r\n"
+
+    parsed = parse_sdp(payload)
+
+    assert parsed["media_count"] == 3
+    rejected, inactive, non_rtp = parsed["media"]
+    assert (rejected["media"], rejected["port"], rejected["mid"]) == (
+        "audio", 0, "rejected-audio"
+    )
+    assert rejected["active"] is False
+    assert rejected["connection"] is None
+    assert (inactive["media"], inactive["port"], inactive["mid"]) == (
+        "video", 41002, "inactive-video"
+    )
+    assert inactive["direction"] == "inactive"
+    assert inactive["connection"] is None
+    assert (non_rtp["media"], non_rtp["protocol"], non_rtp["mid"]) == (
+        "application", "UDP/DTLS/SCTP", "data-channel"
+    )
+    assert non_rtp["rtp_media"] is False
+    assert non_rtp["connection"] is None
+
+
+def test_sdp_oversized_attribute_line_does_not_drop_its_media_section():
+    payload = "\r\n".join([
+        "v=0",
+        "o=- 1 1 IN IP4 192.0.2.10",
+        "s=dispatch-truncation",
+        "t=0 0",
+        "m=audio 40000 RTP/AVP 0",
+        "a=mid:" + ("x" * 4200),
+    ]) + "\r\n"
+
+    parsed = parse_sdp(payload)
+
+    assert parsed["media_count"] == 1
+    assert parsed["media"][0]["media"] == "audio"
+    assert parsed["media"][0]["mid"] is None
+    assert parsed["media"][0]["mid_status"] == "missing"
+    assert any("4096-byte line limit" in item for item in parsed["diagnostics"])
+
+
+def test_sdp_diagnostics_and_field_spans_are_bounded_without_losing_media_count():
+    lines = [
+        "v=0",
+        "o=- 1 1 IN IP4 192.0.2.10",
+        "s=dispatch-bounds",
+        "t=0 0",
+    ]
+    lines.extend(["m=audio 40000 RTP/AVP 0"] * 520)
+    lines.extend(["m=audio"] * 70)
+
+    parsed = parse_sdp("\r\n".join(lines) + "\r\n")
+
+    assert parsed["media_count"] == 520
+    assert len(parsed["field_spans"]) == 512
+    assert len(parsed["diagnostics"]) == 64
+
+
+def test_sdp_payload_and_line_count_limits_reject_without_partial_parse():
+    oversized_payload = (
+        "v=0\r\no=- 1 1 IN IP4 192.0.2.10\r\ns=dispatch-limit\r\nt=0 0\r\n"
+        + "a=x:" + ("x" * (256 * 1024))
+    )
+    rejected_bytes = parse_sdp(oversized_payload)
+    assert rejected_bytes["status"] == "rejected"
+    assert rejected_bytes["media"] == []
+
+    overlong_lines = "\r\n".join(
+        ["v=0"] + [f"a=x:{index}" for index in range(2048)]
+    )
+    rejected_lines = parse_sdp(overlong_lines)
+    assert rejected_lines["status"] == "rejected"
+    assert rejected_lines["media"] == []
