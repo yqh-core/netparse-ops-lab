@@ -364,6 +364,26 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                             f"BUNDLE group at line {group_line['line']} includes a port-zero media section"
                         )
                 group_analysis_groups.append(group)
+
+            # RFC 8843 §5: a media section can belong to at most one BUNDLE
+            # group at a time. This does not prohibit the same MID from also
+            # appearing in a group with different semantics (e.g. LS).
+            bundle_group_owners: dict[str, list[dict[str, Any]]] = {}
+            for group in group_analysis_groups:
+                if group["semantics"] == "BUNDLE" and group["status"] == "valid":
+                    for mid in set(group["mids"]):
+                        bundle_group_owners.setdefault(mid, []).append(group)
+            overlapping_groups: set[int] = set()
+            for mid, owners in bundle_group_owners.items():
+                if len(owners) > 1:
+                    for group in owners:
+                        group["status"] = "invalid_multiple_bundle_groups"
+                        group["reason_code"] = "MID_IN_MULTIPLE_BUNDLE_GROUPS"
+                        overlapping_groups.add(group["line"])
+                    group_analysis_diagnostics.append(
+                        f"MID {mid!r} is listed in more than one BUNDLE group"
+                    )
+
             if any(group["status"] != "valid" for group in group_analysis_groups):
                 group_analysis_status = "partial"
             else:
