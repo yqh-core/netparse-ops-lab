@@ -15,12 +15,15 @@
 
 ## 当前阶段（2026-12-12）
 
-**产品基线：v0.3.1 本地 Preview；D2.4.3-B1.1 已合并。** 最新 main：`7456c7f7cc57e6292f94d969dd87572eb2709afc`（PR #89 squash merge）。PR #89 exact-head `c3abd0b1772b335855db2764e492505ca097f86d` 的 Parser CI `48930827883`、Project Integrity `48930827904` 均成功。Python 3.10–3.13 每版 435 passed、2 skipped；TShark 5.0.0、10/100 MiB、分页/导出、同轮 A/B、adversarial、高基数 reverse/shuffled 全部门禁成功。Main post-merge Parser CI `48931585818`、Project Integrity `48931585834` 也均 SUCCESS。
+**产品基线：v0.3.1 本地 Preview；D2.4.3-B2-A 已由 PR #96 合并。** 当前 main HEAD：`01f0f1629de245d2e40b15f6392955c99255b2ee`。PR #96 exact-head `4ca933608b8e9397d6554b829f5e090801f2548f` 的 Parser CI `48944904412`、Project Integrity `48944904315` 均 SUCCESS；Python 3.10–3.13 每版 450 passed / 2 skipped，TShark 5.0.0 mismatch_count=0，TCP 10/100 MiB、分页/完整导出、同轮 A/B、对抗性区间和高基数测试全部通过。Main post-merge Parser CI `48945425998` 与 Project Integrity `48945425958` 现均 SUCCESS。
 
-- **D2.4.3-A：** SIP transaction strong identity 要求 Call-ID、top Via branch、top Via sent-by、CSeq number 和 method；冲突不会误关联；无请求帧的孤立最终响应保持 `response_without_request_observed`。
-- **D2.4.3-B1/B1.1：** 默认关闭的批量 SIP 事务候选关联保留双侧 capture/Section/interface/frame 证据。B1.1 增加有界请求/响应证据预览、数量/截断标记、PCAPNG 与 SIP-over-TCP 原始帧回归、弱身份/歧义防护和默认未勾选的双语候选 UI。时间仍为 `NOT_COMPARABLE`。
-- **当前下一工作包：D2.4.3-B2 Dialog/fork 候选关联。** 复用已有 `calls.groups[].dialogs[]` 单抓包模型，以 Call-ID + initiating tag + responding tag 建立候选身份；不同 To-tag 的 fork 必须分开，B2BUA 改写的 legs 不做启发式合并。双方保留 capture/Section/interface/frame 证据，默认 candidate-only。
-- **仍未关闭：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed 0、production-verified 0；内部呼叫案例根因仍未现场确认。
+- **D2.4.3-B2-A 已交付：** SIP Dialog/fork 跨观察点候选关联；唯一 initial INVITE root 和五字段 retransmission 去重；保留 UDP datagram、SIP-over-TCP contributing frames 与 PCAPNG scope；默认关闭的独立 API 开关。输出仍是 candidate / medium / NOT_COMPARABLE，不宣称已确认完整呼叫路径。
+- **当前代码工作包：D2.4.3-B2-B。** 构建轻量 Dialog/fork 操作视图，沿用现有 evidence drill-down；显示候选关系、fork 分支、两端 observation/Section/interface/frame 证据及不确定性；不显示未经证明的跨点时延，不猜测合并 B2BUA legs，默认关闭并保持旧 API/报告兼容。
+- **后续顺序：** B2-B 完成后进入 B3（SDP revision/m-line/MID 与 RTP/RTCP media-leg 证据关联），再 B4（REGISTER→INVITE→early media→200/ACK→media→re-INVITE/hold→BYE 的简洁生命周期视图），随后 D2.5-A UDP/TCP/SCTP transport Findings 与 D2.5-B 跨协议诊断/知识库。D2.5-A 不提前于 D2.4.3 业务对象稳定实施。
+- **未关闭边界：** D1-A 授权现场 PCAP field/value/offset parity BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned），field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 安全兼容验证仍需单独完成。
+
+- [2026-12-12 全局架构复核与会话接续纪要](docs/conversations/2026-12-12_通信运维项目全局复核与架构执行接续.md)
+- [55 · 有线调度通信架构复核与市场对标](docs/55_有线调度通信运维架构复核与市场对标_2026-12-12.md)
 
 ## 有线调度端到端架构与执行入口
 
