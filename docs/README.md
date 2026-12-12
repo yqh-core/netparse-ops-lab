@@ -1,18 +1,14 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main HEAD `b06669524aae5cabc46f2c47fde0e79a8c11549b`。PR #108 已合并；main post-merge Parser CI `48977630382` 与 Project Integrity `48977630412` 均 SUCCESS。PR #110 是当前唯一开放代码 PR，exact head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0`。
+**最新项目状态（2026-12-12）：** main HEAD `a6d89166b7cb212c48c6c6a7262402e284f91c76`（PR #110 merge）。PR #108 SDP answer m-line count 校验与 PR #110 BUNDLE section-aware RTP/RTCP matching 已合并。PR #110 exact-head `347391312ec41c42ef769fe7ffc5ee8ea76f5ab0` 的 Python 3.10–3.13、TShark 5.0.0、Project Integrity、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全部 SUCCESS。
 
-**PR #110 验证状态：** Python 3.10–3.13、TShark 5.0.0 oracle、Project State、Project Integrity SUCCESS（Integrity run `48978631439`）。Parser CI run `48978631410` 仍 IN_PROGRESS：当前在 100 MiB server-side paging/export；same-run A/B、adversarial interval 与 high-cardinality steps 尚未完成。PR #110 仍为 draft，不得提前合并。
+**主线 post-merge 状态：** Project Integrity run `48979341726` SUCCESS；Parser CI run `48979341724` 正在执行，完成后才关闭 B3-1 的 main 验收。PR #110 已合并，不能把 exact-head success 直接替代 main post-merge success。
 
-**当前发现：** 同一 BUNDLE negotiation 下多个 MediaSection 可共享 RTP/RTCP endpoint 与 PT/codec。旧 matcher 若只按 `negotiation_id` 唯一化，会把缺少可解码 MID element 的流错误归到单一 section。PR #110 以 `call_id + negotiation_id + media_index + MID` 作为 section-aware identity，并在仍不可区分时保留 ambiguous。PR #108 已先合并 SDP answer m-line 数量校验。
+**架构执行入口：** [57 · 通信运维统一架构控制面与协议全生命周期执行基线](57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md)。双入口共用同一证据底座，保留协议自己的状态机与数据对象；下阶段依序为 B3-1 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 生命周期视图 → D2.5-A/B。
 
-**本轮架构控制面：** [57 · 通信运维统一架构控制面与协议全生命周期执行基线](57_通信运维统一架构控制面与协议全生命周期执行基线_2026-12-12.md)。它统一双分析入口、L0–L6 数据对象边界、协议精细分析合同、采集可见性状态、知识库成熟度和 B3→B4→D2.5 执行顺序。
+**知识与生产边界：** KB v1.5.0 共 20 条（12 active / 8 planned），active 规则仍为 synthetic regression only；field-confirmed=0、production-verified=0。D1-A field PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。HOMER 11.0.391 的隔离安全/兼容验证未完成前不得作为生产基线。
 
-**下一步：** 先完成 PR #110 exact-head 全部门禁并在合并后核对 main Parser CI / Project Integrity；随后完成 B3-1 剩余边界、B3-2 RTP MediaLeg、B3-3 RTCP reporter-target、B3-4 跨观察点媒体候选和 B4 完整呼叫生命周期视图。D2.5-A UDP/TCP/SCTP Findings 在业务对象稳定后执行。
-
-**知识与生产边界：** KB v1.5.0 共 20 条（12 active / 8 planned），active 规则全部仍为 synthetic regression only；field-confirmed=0、production-verified=0。D1-A 授权现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。HOMER 11.0.391 隔离兼容/安全验证未完成前不得作为生产基线。
-
-**本轮接续纪要：** [B3-1 BUNDLE 媒体 section 歧义修复与 PR #110 验证](conversations/2026-12-12_通信运维B3-1_BUNDLE媒体section歧义修复与PR110验证交接.md)。
+**本轮接续纪要：** [统一架构控制面复核与 GitHub 同步](conversations/2026-12-12_通信运维统一架构控制面复核与GitHub同步纪要.md)。
 
 ## 当前工作入口
 
