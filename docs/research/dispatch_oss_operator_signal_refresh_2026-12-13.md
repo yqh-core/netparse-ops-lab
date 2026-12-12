@@ -44,6 +44,22 @@ heplify README 声明其具备分片处理、重复包抑制、SIP-over-TCP 重�
 
 heplify LICENSE 为 AGPL-3.0。任何二进制打包、源码修改、网络服务部署或分发决策都必须单独完成许可证与义务审查；本轮不引入该运行时依赖，也不拷贝其代码。
 
+### 2.3 VoIP 运维论坛中的现场排查经验
+
+| 来源 | 观察到的现象/排查方法 | 证据等级 | 产品设计落点 |
+|---|---|---|---|
+| [r/VOIP：One-way audio issue](https://www.reddit.com/r/VOIP/comments/14zhwrr/) | 2023-07：终端侧抓包能看到 RTP，但用户仍无声音；讨论涉及非对称路由、SIP/SDP 地址/端口、防火墙在抓包点之后丢弃报文 | C：单一现场讨论 | 明确“抓包点看见”不等于“应用收到/播放”；提示核对抓包钩子位于主机防火墙/协议栈的哪个位置 |
+| [r/VOIP：intermittent one-way audio](https://www.reddit.com/r/VOIP/comments/1qc0iwq/) | 2026-01：路由器 WAN 侧可见 RTP 外发，PBX 未收到；回复建议在目的端先抓包，再按相邻网络边界逐跳定位 | C | 多观察点排查采用“最后一个看到报文的位置 / 第一个未看到的位置”；前提是方向、过滤器、时间和抓包完整性可比较 |
+| [r/CiscoUC：One Way Audio Call](https://www.reddit.com/r/ciscoUC/comments/1bdbsdq/) | 2024-03：报告 SDP/200 OK 中媒体端口与对端实际看到的端口不一致，讨论 NAT、SIP ALG、Firewall/Load Balancer 改写；建议比较设备前后 SIP/SDP 与 RTP | C | 建立 SDP advertised tuple 与各观察点 observed RTP tuple 的差异证据；不能只在一个点判定根因。不同网络中 ALG 配置结果可能相反，不能输出“一律关闭 ALG”的硬编码建议 |
+| [FreePBX Community：No progress tone / missing audio](https://community.freepbx.org/t/no-progress-tone-when-dialling-out/90111) | 2023-05：讨论围绕 NAT 公网地址、local network、RTP 端口范围、SIP ALG 和注册计时器等配置展开 | C | 建议必须联系部署配置/设备日志；相同表象不能只靠 PCAP 选择某一个配置根因 |
+| [r/VOIP：hands-on troubleshooting](https://www.reddit.com/r/VOIP/comments/1wcmtgl/) | 2026-09：运维人员讨论同时使用 SBC/设备日志、RTCP 和 PCAP；日志用于时间/历史，抓包用于核验信令阶段和对外争议 | C | 设计上同时容纳 PCAP 证据和人工导入的设备日志/计数器；本轮不增加日志采集器，先定义时间/来源/关联边界 |
+| [r/VOIP：How do you troubleshoot a SIP trunk?](https://www.reddit.com/r/VOIP/comments/owr7ah/) | 2021-08：入门排查顺序包括 registration、入/出呼叫、呼叫进度与释放、RTP/codec 协商和运营商日志 | C | 佐证面向普通运维人员的工作入口应按注册、呼叫建立、进度、媒体和释放排列，而不是要求用户先选专业协议解码器 |
+
+这些论坛内容是个人经验和个案，不证明任何根因的发生率。它们共同强调两个产品约束：
+
+1. **比较前后观察点，不要从单点“看见/没看见”直接推断端到端结果。** 必须检查 capture direction、interface、过滤器、snaplen、drop counter、时间戳和路径位置；没有可比较的观察范围时显示 NOT_COMPARABLE。
+2. **建议应是可验证的下一步，而不是固定配置口号。** 例如“比较 SBC 前后的 SDP connection/media 地址端口与 RTP tuple”，比“关闭 SIP ALG”更稳健；是否调整 NAT/ALG/RTP port range 需要结合设备配置、拓扑和两侧证据。
+
 ## 3. 对现有架构的映射
 
 公开问题转化为可测试要求，而不是未经验证地增加 active KB 规则：
