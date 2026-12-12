@@ -1490,6 +1490,7 @@ def test_sip_transaction_cseq_method_conflict_does_not_cross_match():
     assert options["final_response_code"] == 200
     assert invite["request_frames"] == []
     assert invite["response_frames"] == [3]
+    # A final status code does not imply that the originating request was captured.
     assert invite["state"] == "response_without_request_observed"
 
 
