@@ -2685,6 +2685,19 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             )
         ]
 
+    def media_section_identity(contract: dict[str, Any]) -> tuple[Any, ...]:
+        """Keep m-lines distinct within one SDP negotiation.
+
+        A negotiation can contain several media sections. Negotiation identity
+        alone is not sufficient to confirm a shared RTP/RTCP endpoint or PT.
+        """
+        return (
+            contract.get("call_id"),
+            contract.get("negotiation_id"),
+            contract.get("media_index"),
+            contract.get("mid"),
+        )
+
     for item in rtp_candidates:
         item["application"].setdefault("rtp_confirmed_by_sdp", False)
         item["application"].setdefault("rtcp_confirmed_by_sdp", False)
@@ -2703,7 +2716,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             and (not contract.get("payload_types") or payload_type in contract["payload_types"])
         ]
         unique_matches = {
-            contract["negotiation_id"]: contract for contract in matched
+            media_section_identity(contract): contract for contract in matched
         }
         if len(unique_matches) == 1:
             matched_contract = next(iter(unique_matches.values()))
@@ -2797,7 +2810,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             if endpoints.intersection(expected_rtcp_endpoints):
                 matched.append(contract)
         unique_matches = {
-            contract["negotiation_id"]: contract for contract in matched
+            media_section_identity(contract): contract for contract in matched
         }
         if len(unique_matches) == 1:
             matched_contract = next(iter(unique_matches.values()))
@@ -2895,12 +2908,18 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     # the referenced stream supplies an unambiguous clock rate.
     for report in confirmed_rtcp_report_blocks:
         media_match = report.get("media_match") or {}
+        call_id = media_match.get("call_id")
         negotiation_id = media_match.get("negotiation_id")
+        media_index = media_match.get("media_index")
+        mid = media_match.get("mid")
         target_ssrc = report.get("report_target_ssrc")
         reporter_ip = report.get("reporter_ip")
         matched_streams = [
             flow for flow in rtp_flows
-            if flow.get("negotiation_id") == negotiation_id
+            if flow.get("call_id") == call_id
+            and flow.get("negotiation_id") == negotiation_id
+            and flow.get("media_index") == media_index
+            and flow.get("mid") == mid
             and flow.get("ssrc") == target_ssrc
         ]
         matching_destination_streams = [
