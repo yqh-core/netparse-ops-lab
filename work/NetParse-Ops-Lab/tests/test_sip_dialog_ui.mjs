@@ -116,7 +116,7 @@ function edge(overrides = {}) {
   assert.match(rendered, /NOT COMPARABLE/);
   for (const frame of [10, 11, 12, 20, 21, 22]) assert.match(rendered, new RegExp('data-comm-frame="' + frame + '"'));
   const buttons = elements.get("sipDialogCorrelationEdges").querySelectorAll("[data-comm-frame]");
-  assert.equal(buttons.length, 8, "both initial INVITE and contributing frames should be navigable");
+  assert.equal(buttons.length, 6, "both initial INVITE and contributing frames should be navigable");
   for (const button of buttons) button.click();
   assert.deepEqual(navigations, [[0, 10], [0, 11], [0, 12], [1, 20], [1, 21], [1, 22]]);
 }
