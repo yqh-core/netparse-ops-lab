@@ -1,5 +1,5 @@
 # NetParse Ops Lab · 文档与项目入口
-**最新项目状态（2026-12-12）：** main HEAD `3537ba9ec105406456788d0851f956eb65fe6318`（PR #93 merge）。D2.4.3-B1.1 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 全通过。当前唯一代码工作包为 **D2.4.3-B2 SIP Dialog/fork candidate relations**。
+**最新项目状态（2026-12-12）：** main HEAD `e79e8101770fdc57fadca9582a0598ec2d46d15d`（PR #94 merge）。D2.4.3-B1.1 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 全通过。当前唯一代码工作包为 **D2.4.3-B2-A SIP Dialog/fork candidate relations**；首个实现切片已进入分支 `feat/dispatch-d2.4.3-b2-a-dialog-candidates-2026-12-12`，PR exact-head 验证待运行，尚未合并。
 **B2 审查结论：** 复用 `communication_analysis.sip.calls.groups[].dialogs[]`，不重写本地呼叫状态机。新增跨观察点 candidate projection 前，必须校验唯一 initial INVITE root，并从 SIP message evidence locations 收齐 SIP-over-TCP 所有 contributing frames。详见 [B2 Dialog/fork 代码审查与验收合同](54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md)。
 **后续路线：** B2 Dialog/fork → B3 SDP revision/m-line 与 RTP/RTCP media-leg → B4 呼叫阶段流程视图 → D2.5 UDP/TCP/SCTP findings → D2.5-B 跨协议诊断、知识库与工作台。D2.5-A 是未来设计，不改变当前 B2 优先级。
 **当前工作包：D2.4.3-B2 Dialog/fork candidate relations。** 复用现有 calls/groups/dialogs；Call-ID + initiating/responding tag 完整且角色可信才考虑关联。不同 To-tag 的 fork 分开，B2BUA 改写 legs 不自动合并。候选保留双方证据，默认 candidate-only / NOT_COMPARABLE。
@@ -9,6 +9,7 @@
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划与 B2 实施合同](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
 - [D2.4.3-B1.1 closeout 与 B2 handoff](conversations/2026-12-12_D2.4.3-B1.1_closeout_and_B2_handoff.md)
+- [D2.4.3-B2-A implementation handoff（CI pending）](conversations/2026-12-12_D2.4.3-B2-A_implementation_handoff.md)
 - [D2.4.3-B1 merge 与 B1.1 handoff](conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md)
 - [D2.4.3-B1 首个实现与验收交接](conversations/2026-12-12_D2.4.3-B1_implementation_handoff.md)
 - [D2.4.3-A2 合并与 B1 接续纪要](conversations/2026-12-12_D2.4.3-A2_merge_and_D2.4.3-B_start.md)
