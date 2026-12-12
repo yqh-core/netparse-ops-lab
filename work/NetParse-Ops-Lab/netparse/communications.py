@@ -71,6 +71,41 @@ def _header_has_token(message: dict[str, Any], name: str, token: str) -> bool:
     return token.lower() in tokens
 
 
+def _sdp_media_direction_contract(
+    offer_direction: str | None,
+    answer_direction: str | None,
+) -> dict[str, Any]:
+    """Validate RFC 3264 offer/answer directions and derive permitted RTP flow directions."""
+    valid = {"sendrecv", "sendonly", "recvonly", "inactive"}
+    offer = str(offer_direction or "sendrecv").lower()
+    answer = str(answer_direction or "sendrecv").lower()
+    permitted_answers = {
+        "sendonly": {"recvonly", "inactive"},
+        "recvonly": {"sendonly", "inactive"},
+        "sendrecv": {"sendrecv", "sendonly", "recvonly", "inactive"},
+        "inactive": {"inactive"},
+    }
+    compatible = offer in valid and answer in permitted_answers.get(offer, set())
+    directions: list[str] = []
+    if compatible:
+        if offer == "sendonly" and answer == "recvonly":
+            directions = ["offerer_to_answerer"]
+        elif offer == "recvonly" and answer == "sendonly":
+            directions = ["answerer_to_offerer"]
+        elif offer == "sendrecv":
+            if answer in {"sendrecv", "recvonly"}:
+                directions.append("offerer_to_answerer")
+            if answer in {"sendrecv", "sendonly"}:
+                directions.append("answerer_to_offerer")
+    return {
+        "compatible": compatible,
+        "state": "valid" if compatible else "offer_answer_direction_mismatch",
+        "offer_direction": offer,
+        "answer_direction": answer,
+        "rtp_allowed_directions": directions,
+    }
+
+
 def _dialog_state(messages: list[dict[str, Any]]) -> str:
     """Return the furthest state supported by this Dialog's own transaction evidence."""
     requests = [m for m in messages if m.get("message_type") == "request"]
@@ -1934,9 +1969,20 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 both_media_ports_active = (
                     offer_port not in (None, 0) and answer_port not in (None, 0)
                 )
+                direction_contract = _sdp_media_direction_contract(
+                    offer_section.get("direction"), answer_section.get("direction")
+                )
                 media_accepted = bool(
                     media_section_count_matches and identity_matches and protocol_matches and both_rtp_media
                     and both_sdp_valid and both_media_ports_active and accepted_pts
+                    and direction_contract["compatible"]
+                )
+                rtp_active = bool(
+                    media_accepted and direction_contract["rtp_allowed_directions"]
+                )
+                rtcp_eligible = bool(
+                    media_accepted and both_rtp_media
+                    and (offer_rtcp is not None or answer_rtcp is not None)
                 )
                 if not media_section_count_matches:
                     media_contract_state = "offer_answer_media_section_count_mismatch"
@@ -1950,8 +1996,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     media_contract_state = "invalid_or_partial_sdp"
                 elif not both_media_ports_active:
                     media_contract_state = "media_rejected_or_disabled"
+                elif not direction_contract["compatible"]:
+                    media_contract_state = "offer_answer_direction_mismatch"
                 elif not accepted_pts:
                     media_contract_state = "no_common_payload_type"
+                elif not direction_contract["rtp_allowed_directions"]:
+                    media_contract_state = "inactive"
                 else:
                     media_contract_state = "negotiated"
                 media_contract = {
@@ -1983,10 +2033,14 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "answer_origin_version": answer_sdp.get("origin_version"),
                     "media": answer_section.get("media") or offer_section.get("media"),
                     "protocol": answer_section.get("protocol") or offer_section.get("protocol"),
-                    "active": media_accepted,
+                    "active": rtp_active,
+                    "negotiated": media_accepted,
+                    "rtcp_eligible": rtcp_eligible,
                     "state": media_contract_state,
-                    "offer_direction": offer_section.get("direction"),
-                    "answer_direction": answer_section.get("direction"),
+                    "direction_negotiation_state": direction_contract["state"],
+                    "offer_direction": direction_contract["offer_direction"],
+                    "answer_direction": direction_contract["answer_direction"],
+                    "rtp_allowed_directions": direction_contract["rtp_allowed_directions"],
                     "offer_rtp_endpoint": offer_rtp,
                     "answer_rtp_endpoint": answer_rtp,
                     "rtp_endpoints": sorted(
@@ -2685,6 +2739,17 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             )
         ]
 
+    def effective_rtcp_contracts_at(timestamp: float) -> list[dict[str, Any]]:
+        return [
+            contract for contract in effective_media_contracts
+            if contract.get("rtcp_eligible")
+            and timestamp >= contract["effective_from"]
+            and (
+                contract.get("effective_until") is None
+                or timestamp < contract["effective_until"]
+            )
+        ]
+
     def media_section_identity(contract: dict[str, Any]) -> tuple[Any, ...]:
         """Keep m-lines distinct within one SDP negotiation.
 
@@ -2710,16 +2775,32 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         }
         payload_type = rtp.get("payload_type")
         timestamp = float(item.get("timestamp", 0.0))
-        matched = [
-            contract for contract in effective_contracts_at(timestamp)
-            if endpoints.intersection(set(contract.get("rtp_endpoints", [])))
-            and (not contract.get("payload_types") or payload_type in contract["payload_types"])
-        ]
+        matched: list[tuple[dict[str, Any], str]] = []
+        destination = (item.get("dst_ip"), item.get("dst_port"))
+        for contract in effective_contracts_at(timestamp):
+            if not endpoints.intersection(set(contract.get("rtp_endpoints", []))):
+                continue
+            if contract.get("payload_types") and payload_type not in contract["payload_types"]:
+                continue
+            permitted_directions = []
+            if (
+                "offerer_to_answerer" in contract.get("rtp_allowed_directions", [])
+                and destination == tuple(contract.get("answer_rtp_endpoint") or ())
+            ):
+                permitted_directions.append("offerer_to_answerer")
+            if (
+                "answerer_to_offerer" in contract.get("rtp_allowed_directions", [])
+                and destination == tuple(contract.get("offer_rtp_endpoint") or ())
+            ):
+                permitted_directions.append("answerer_to_offerer")
+            if len(permitted_directions) == 1:
+                matched.append((contract, permitted_directions[0]))
         unique_matches = {
-            media_section_identity(contract): contract for contract in matched
+            media_section_identity(contract): (contract, direction)
+            for contract, direction in matched
         }
         if len(unique_matches) == 1:
-            matched_contract = next(iter(unique_matches.values()))
+            matched_contract, matched_rtp_direction = next(iter(unique_matches.values()))
             mapped_codec = (
                 matched_contract.get("answer_rtpmap", {}).get(payload_type)
                 or matched_contract.get("offer_rtpmap", {}).get(payload_type)
@@ -2742,6 +2823,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "dialog_tags": matched_contract["dialog_tags"],
                 "codec": mapped_codec.get("encoding") or static_codec,
                 "clock_rate": mapped_codec.get("clock_rate") or (8000 if static_codec else None),
+                "rtp_direction": matched_rtp_direction,
             }
             confirmed_rtp += 1
             item["application"]["rtp_classification"] = "RTP"
@@ -2803,7 +2885,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         }
         timestamp = float(item.get("timestamp", 0.0))
         matched = []
-        for contract in effective_contracts_at(timestamp):
+        for contract in effective_rtcp_contracts_at(timestamp):
             expected_rtcp_endpoints = set(contract.get("rtcp_endpoints", []))
             if contract.get("rtcp_mux"):
                 expected_rtcp_endpoints.update(contract.get("rtp_endpoints", []))

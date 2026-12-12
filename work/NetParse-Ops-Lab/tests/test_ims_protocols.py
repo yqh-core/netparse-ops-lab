@@ -3,7 +3,7 @@ from __future__ import annotations
 import ipaddress
 import struct
 
-from netparse.communications import build_communication_report
+from netparse.communications import build_communication_report, _sdp_media_direction_contract
 from netparse.knowledge import get_ims_rule_catalog
 from netparse.decoder import decode_packet
 from netparse.models import CapturePacket
@@ -4699,3 +4699,158 @@ def test_sdp_payload_and_line_count_limits_reject_without_partial_parse():
     rejected_lines = parse_sdp(overlong_lines)
     assert rejected_lines["status"] == "rejected"
     assert rejected_lines["media"] == []
+
+
+
+def test_rfc3264_sdp_offer_answer_direction_matrix():
+    cases = [
+        ("sendonly", "recvonly", True, ["offerer_to_answerer"]),
+        ("sendonly", "inactive", True, []),
+        ("sendonly", "sendonly", False, []),
+        ("recvonly", "sendonly", True, ["answerer_to_offerer"]),
+        ("recvonly", "inactive", True, []),
+        ("recvonly", "recvonly", False, []),
+        ("sendrecv", "sendrecv", True, ["offerer_to_answerer", "answerer_to_offerer"]),
+        ("sendrecv", "sendonly", True, ["answerer_to_offerer"]),
+        ("sendrecv", "recvonly", True, ["offerer_to_answerer"]),
+        ("sendrecv", "inactive", True, []),
+        ("inactive", "inactive", True, []),
+        ("inactive", "sendonly", False, []),
+    ]
+    for offer_direction, answer_direction, compatible, allowed in cases:
+        result = _sdp_media_direction_contract(offer_direction, answer_direction)
+        assert result["compatible"] is compatible, (offer_direction, answer_direction, result)
+        assert result["rtp_allowed_directions"] == allowed, (
+            offer_direction, answer_direction, result
+        )
+        assert result["state"] == (
+            "valid" if compatible else "offer_answer_direction_mismatch"
+        )
+
+
+def test_sdp_inactive_offer_answer_keeps_rtcp_but_never_confirms_rtp():
+    call_id = "inactive-media-rtcp-remains"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-inactive-media"
+    offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1)
+    answer_sdp = _sdp_revision("10.0.0.2", 50000, 20, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=inactive\r\n"
+    )
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], answer_sdp)
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\x00" * 40
+    rr = bytes([0x80, 201, 0, 1]) + (0x22222222).to_bytes(4, "big")
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, rr),
+    ]))["communication_analysis"]
+
+    contract = communication["sdp"]["effective_media_contracts"][0]
+    assert contract["negotiated"] is True
+    assert contract["active"] is False
+    assert contract["state"] == "inactive"
+    assert contract["direction_negotiation_state"] == "valid"
+    assert contract["rtp_allowed_directions"] == []
+    assert contract["rtcp_eligible"] is True
+    assert communication["media"]["rtp_candidate_packets"] == 1
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert communication["media"]["rtp_flow_count"] == 0
+    assert communication["media"]["rtcp_candidate_datagrams"] == 1
+    assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 1
+
+
+def test_sdp_rtp_matching_obeys_the_negotiated_one_way_direction():
+    call_id = "one-way-sdp-direction"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-one-way-direction"
+    offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n"
+    )
+    answer_sdp = _sdp_revision("10.0.0.2", 50000, 20, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=recvonly\r\n"
+    )
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], answer_sdp)
+    allowed = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\x00" * 40
+    forbidden = bytes([0x80, 0x00]) + struct.pack("!HII", 200, 320, 0x22222222) + b"\x00" * 40
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, allowed),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, forbidden),
+    ]))
+    communication = report["communication_analysis"]
+    assert communication["sdp"]["effective_media_contracts"][0]["rtp_allowed_directions"] == [
+        "offerer_to_answerer"
+    ]
+    assert communication["media"]["rtp_candidate_packets"] == 2
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 1
+    confirmed_packet = next(
+        packet for packet in report["packets"]
+        if packet.get("application", {}).get("rtp_confirmed_by_sdp")
+    )
+    assert confirmed_packet["application"]["media_match"]["rtp_direction"] == "offerer_to_answerer"
+
+
+def test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp():
+    call_id = "invalid-sdp-direction-pair"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-invalid-direction"
+    offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n"
+    )
+    answer_sdp = _sdp_revision("10.0.0.2", 50000, 20, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n"
+    )
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], answer_sdp)
+    rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\x00" * 40
+    rr = bytes([0x80, 201, 0, 1]) + (0x22222222).to_bytes(4, "big")
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, rr),
+    ]))["communication_analysis"]
+
+    contract = communication["sdp"]["effective_media_contracts"][0]
+    assert contract["negotiated"] is False
+    assert contract["active"] is False
+    assert contract["state"] == "offer_answer_direction_mismatch"
+    assert contract["direction_negotiation_state"] == "offer_answer_direction_mismatch"
+    assert contract["rtp_allowed_directions"] == []
+    assert contract["rtcp_eligible"] is False
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 0
