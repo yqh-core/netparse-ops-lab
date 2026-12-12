@@ -1,14 +1,12 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main docs HEAD 8bdb5db126f3cd1319eca8441c23b8c2d608a55a；PR #108、PR #110 和架构基线 PR #114 均已合并。PR #110 exact head 347391312ec41c42ef769fe7ffc5ee8ea76f5ab0 的 Python 3.10–3.13、TShark 5.0.0 oracle、Project Integrity、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全部 SUCCESS。
+**最新 main 文档基线：** `d0666434e13dff73376dd1d1e834e2bf2abd3697`。PR #108/#110 和全局架构基线 PR #114 已合并。PR #110 合并后的 Parser CI `48979341724`、Project Integrity `48979341726` SUCCESS。
 
-**main post-merge 验收：** PR #110 合并后 Parser CI run 48979341724 SUCCESS、Project Integrity run 48979341726 SUCCESS；PR #114 合并后 Project Integrity run 48979807519 SUCCESS。
+**当前代码工作包：** PR #115（`870f600b061c7dd552fab8c516ec41190a8919e7`，Draft/open）。Python 3.10–3.13 完整测试 SUCCESS；Project Integrity `48980898704` SUCCESS；TShark 5.0.0 LinkType/PCAPNG 字段与 offset 对照 IN_PROGRESS；TCP 10 MiB benchmark IN_PROGRESS，on-demand/100 MiB/paging-export/same-run A/B/adversarial/high-cardinality 尚未完成。不可提前 merge。
 
-**架构入口：** [全局架构基线与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md)。单协议精细分析和跨协议业务全过程分析共用同一证据底座；L0–L6 数据分层与协议对象边界固定，Severity、Confidence、Completeness 和观察可见性分开。当前后续顺序为 B3-1 MID/BUNDLE 边界 → B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体候选 → B4 生命周期视图 → D2.5-A/B。
+**架构基线：** L0 capture/observation quality → L1 link/network → L2 transport → L3 protocol facts → L4 business objects → L5 Findings/KB → L6 operator workbench。单协议精细分析与跨协议呼叫全过程分析共用证据层；Severity、Confidence、Completeness 与 observation visibility 分开。
 
-**知识与生产边界：** KB v1.5.0 共 20 条（12 active / 8 planned），active 规则仍 synthetic regression only；field-confirmed=0、production-verified=0。D1-A field PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。HOMER 11.0.391 隔离安全/兼容验证未完成前不得作为生产基线。
-
-**本轮接续纪要：** [B3-1 合并验收与全局架构基线同步](conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md)。
+**当前接续入口：** [全局架构基线](57_全局架构基线与协议诊断路线_2026-12-12.md) · [B3-1 MID/BUNDLE 与 PR #115 交接](conversations/2026-12-12_B3-1_MID_BUNDLE精细化校验与PR115交接纪要.md) · [B3-1 SDP/MediaSection/MediaLeg 合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)。
 
 ## 当前工作入口
 
