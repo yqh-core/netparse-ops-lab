@@ -4593,3 +4593,20 @@ def test_sdp_bundle_only_attribute_must_be_valueless():
 
         assert parsed["media"][1]["bundle_only"] is False
         assert parsed["group_analysis"]["groups"][0]["status"] == "invalid_rejected_media"
+
+
+def test_sdp_media_section_cannot_belong_to_two_bundle_groups():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio"]),
+        ("video", 40002, ["a=mid:video"]),
+        ("text", 40004, ["a=mid:text"]),
+    ], [
+        "a=group:BUNDLE audio video",
+        "a=group:BUNDLE video text",
+    ]))
+
+    groups = parsed["group_analysis"]["groups"]
+    assert [group["status"] for group in groups] == [
+        "invalid_multiple_bundle_groups", "invalid_multiple_bundle_groups"
+    ]
+    assert parsed["group_analysis"]["status"] == "partial"
