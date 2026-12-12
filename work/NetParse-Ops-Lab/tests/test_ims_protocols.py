@@ -4438,3 +4438,175 @@ def test_rtcp_report_target_is_scoped_to_media_section_when_ssrc_repeats():
     assert rr_block["reported_stream_count"] == 1
     scoped_flow = next(flow for flow in flows if flow["media_index"] == 0)
     assert rr_block["reported_stream_evidence_frames"] == scoped_flow["evidence_frames"]
+
+
+def _sdp_with_group_test_sections(
+    sections: list[tuple[str, int, list[str]]],
+    group_lines: list[str] | None = None,
+) -> str:
+    lines = [
+        "v=0",
+        "o=- 1 1 IN IP4 192.0.2.10",
+        "s=dispatch-test",
+        "t=0 0",
+    ]
+    lines.extend(group_lines or [])
+    for media, port, attributes in sections:
+        lines.append(f"m={media} {port} RTP/AVP 0")
+        lines.extend(attributes)
+    return "\r\n".join(lines) + "\r\n"
+
+
+def test_sdp_missing_mid_is_allowed_when_no_grouping_is_requested():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, []),
+        ("video", 40002, []),
+    ]))
+
+    assert parsed["media_count"] == 2
+    assert [section["mid"] for section in parsed["media"]] == [None, None]
+    assert [section["mid_status"] for section in parsed["media"]] == ["missing", "missing"]
+    assert parsed["group_analysis"]["status"] == "not_requested"
+    assert parsed["group_analysis"]["groups"] == []
+
+
+def test_sdp_grouping_is_disabled_when_any_media_section_lacks_mid():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio"]),
+        ("video", 40002, []),
+    ], ["a=group:BUNDLE audio video"]))
+
+    assert parsed["group_analysis"]["status"] == "disabled_missing_mid"
+    assert parsed["group_analysis"]["groups"][0]["status"] == "disabled_missing_mid"
+    assert all(section["mid"] is None or section["mid_status"] == "valid" for section in parsed["media"])
+
+
+def test_sdp_duplicate_mid_attribute_in_one_section_is_not_silently_overwritten():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio-first", "a=mid:audio-second"]),
+        ("video", 40002, ["a=mid:video"]),
+    ], ["a=group:BUNDLE audio-first video"]))
+
+    assert parsed["media"][0]["mid"] is None
+    assert parsed["media"][0]["mid_status"] == "duplicate_attribute"
+    assert parsed["media"][0]["mid_attribute_count"] == 2
+    assert parsed["group_analysis"]["status"] == "disabled_invalid_mid"
+
+
+def test_sdp_mid_values_must_be_unique_across_media_sections():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:shared"]),
+        ("video", 40002, ["a=mid:shared"]),
+    ], ["a=group:BUNDLE shared"]))
+
+    assert [section["mid"] for section in parsed["media"]] == [None, None]
+    assert [section["mid_status"] for section in parsed["media"]] == [
+        "duplicate_session", "duplicate_session"
+    ]
+    assert parsed["group_analysis"]["status"] == "disabled_invalid_mid"
+
+
+def test_sdp_mid_token_validation_rejects_empty_invalid_and_overlong_values():
+    overlong = "x" * 129
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:"]),
+        ("video", 40002, ["a=mid:has space"]),
+        ("text", 40004, [f"a=mid:{overlong}"]),
+    ]))
+
+    assert [section["mid"] for section in parsed["media"]] == [None, None, None]
+    assert [section["mid_status"] for section in parsed["media"]] == [
+        "empty", "invalid_token", "too_long"
+    ]
+
+
+def test_sdp_group_line_with_unknown_mid_is_ignored_not_partially_applied():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio"]),
+        ("video", 40002, ["a=mid:video"]),
+    ], [
+        "a=group:BUNDLE audio missing-video",
+        "a=group:BUNDLE audio video",
+    ]))
+
+    groups = parsed["group_analysis"]["groups"]
+    assert [group["status"] for group in groups] == ["ignored_unknown_mid", "valid"]
+    assert parsed["group_analysis"]["status"] == "partial"
+
+
+def test_sdp_mid_may_appear_in_multiple_group_lines():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio"]),
+        ("video", 40002, ["a=mid:video"]),
+        ("text", 40004, ["a=mid:text"]),
+    ], [
+        "a=group:BUNDLE audio video",
+        "a=group:LS audio text",
+    ]))
+
+    groups = parsed["group_analysis"]["groups"]
+    assert [group["status"] for group in groups] == ["valid", "valid"]
+    assert parsed["group_analysis"]["status"] == "valid"
+
+
+def test_sdp_bundle_group_cannot_include_rejected_zero_port_media():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio"]),
+        ("video", 0, ["a=mid:video"]),
+    ], ["a=group:BUNDLE audio video"]))
+
+    group = parsed["group_analysis"]["groups"][0]
+    assert group["status"] == "invalid_rejected_media"
+    assert parsed["media"][1]["active"] is False
+    assert parsed["media"][1]["mid"] == "video"
+
+
+def test_sdp_bundle_only_port_zero_is_valid_bundle_membership():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio"]),
+        ("video", 0, ["a=mid:video", "a=bundle-only"]),
+    ], ["a=group:BUNDLE audio video"]))
+
+    group = parsed["group_analysis"]["groups"][0]
+    assert group["status"] == "valid"
+    assert parsed["group_analysis"]["negotiation_state"] == "not_evaluated"
+    assert parsed["media"][1]["active"] is False
+    assert parsed["media"][1]["bundle_only"] is True
+    assert parsed["media"][1]["mid"] == "video"
+
+
+def test_sdp_mid_token_whitespace_is_not_trimmed_before_validation():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid: padded "]),
+    ]))
+
+    assert parsed["media"][0]["mid"] is None
+    assert parsed["media"][0]["mid_status"] == "invalid_token"
+
+
+def test_sdp_bundle_only_attribute_must_be_valueless():
+    for bundle_only_attribute in ("a=bundle-only:yes", "a=bundle-only:"):
+        parsed = parse_sdp(_sdp_with_group_test_sections([
+            ("audio", 40000, ["a=mid:audio"]),
+            ("video", 0, ["a=mid:video", bundle_only_attribute]),
+        ], ["a=group:BUNDLE audio video"]))
+
+        assert parsed["media"][1]["bundle_only"] is False
+        assert parsed["group_analysis"]["groups"][0]["status"] == "invalid_rejected_media"
+
+
+def test_sdp_media_section_cannot_belong_to_two_bundle_groups():
+    parsed = parse_sdp(_sdp_with_group_test_sections([
+        ("audio", 40000, ["a=mid:audio"]),
+        ("video", 40002, ["a=mid:video"]),
+        ("text", 40004, ["a=mid:text"]),
+    ], [
+        "a=group:BUNDLE audio video",
+        "a=group:BUNDLE video text",
+    ]))
+
+    groups = parsed["group_analysis"]["groups"]
+    assert [group["status"] for group in groups] == [
+        "invalid_multiple_bundle_groups", "invalid_multiple_bundle_groups"
+    ]
+    assert parsed["group_analysis"]["status"] == "partial"

@@ -7,6 +7,9 @@ from typing import Any
 MAX_SDP_BYTES = 256 * 1024
 MAX_SDP_LINES = 2048
 MAX_SDP_LINE_BYTES = 4096
+MAX_SDP_MID_LENGTH = 128  # Local identity bound; over-limit values are rejected, never truncated.
+
+_SDP_TOKEN = re.compile(r"^[\x21\x23-\x27\x2A-\x2B\x2D-\x2E\x30-\x39\x41-\x5A\x5E-\x7E]+$")
 
 _DIRECTIONS = {"sendrecv", "sendonly", "recvonly", "inactive"}
 _SENSITIVE_ATTRIBUTES = {"crypto", "ice-pwd", "ice-ufrag", "key-mgmt"}
@@ -57,6 +60,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
         "origin_address": None,
         "name_present": False,
         "groups": [],
+        "group_lines": [],
         "attributes": [],
     }
     media_sections: list[dict[str, Any]] = []
@@ -145,6 +149,10 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                     "rtcp_connection": None,
                     "rtcp_mux": False,
                     "mid": None,
+                    "bundle_only": False,
+                    "mid_status": "missing",
+                    "mid_attribute_count": 0,
+                    "_mid_values": [],
                     "ssrcs": [],
                     "attributes": [],
                     "line": line_number,
@@ -198,13 +206,20 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             elif name == "rtcp-mux" and current is not None:
                 current["rtcp_mux"] = True
             elif name == "mid" and current is not None:
-                current["mid"] = attr_value[:128]
+                current["_mid_values"].append(value.partition(":")[2])
+            elif name == "bundle-only" and current is not None:
+                if sep:
+                    current["bundle_only"] = False
+                    diagnostics.append(f"line {line_number} bundle-only attribute must not have a value")
+                else:
+                    current["bundle_only"] = True
             elif name == "ssrc" and current is not None:
                 ssrc = attr_value.split(None, 1)[0] if attr_value else ""
                 if ssrc.isdigit():
                     current["ssrcs"].append(int(ssrc))
             elif name == "group" and current is None:
                 session["groups"].append(attr_value[:256])
+                session["group_lines"].append({"value": attr_value, "line": line_number})
             elif name in {"recvonly", "sendonly", "sendrecv", "inactive"}:
                 target["direction"] = name
             elif name in {"rtcp-fb", "extmap", "setup", "fingerprint", "ice-options"}:
@@ -213,6 +228,172 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
             else:
                 target.setdefault("attributes", []).append({"name": name, "value_present": bool(attr_value)})
         byte_offset += len(encoded) + newline_width
+
+    # Resolve MID attributes only after every media section is known. A MID is
+    # an SDP-session-wide identity; silently keeping the last duplicate would
+    # make downstream RTP/RTCP association unsafe.
+    for section in media_sections:
+        values = section.pop("_mid_values", [])
+        section["mid_attribute_count"] = len(values)
+        if not values:
+            section["mid"] = None
+            section["mid_status"] = "missing"
+            continue
+        if len(values) > 1:
+            section["mid"] = None
+            section["mid_status"] = "duplicate_attribute"
+            diagnostics.append(
+                f"media section at line {section['line']} has multiple MID attributes"
+            )
+            continue
+        mid_value = values[0]
+        if not mid_value:
+            section["mid"] = None
+            section["mid_status"] = "empty"
+            diagnostics.append(
+                f"media section at line {section['line']} has an empty MID attribute"
+            )
+        elif len(mid_value) > MAX_SDP_MID_LENGTH:
+            section["mid"] = None
+            section["mid_status"] = "too_long"
+            diagnostics.append(
+                f"media section at line {section['line']} MID exceeds the {MAX_SDP_MID_LENGTH}-character identity limit"
+            )
+        elif not _SDP_TOKEN.fullmatch(mid_value):
+            section["mid"] = None
+            section["mid_status"] = "invalid_token"
+            diagnostics.append(
+                f"media section at line {section['line']} has an invalid MID token"
+            )
+        else:
+            section["mid"] = mid_value
+            section["mid_status"] = "valid"
+
+    mid_owners: dict[str, list[dict[str, Any]]] = {}
+    for section in media_sections:
+        if section["mid_status"] == "valid":
+            mid_owners.setdefault(section["mid"], []).append(section)
+    for mid_value, owners in mid_owners.items():
+        if len(owners) > 1:
+            for section in owners:
+                section["mid"] = None
+                section["mid_status"] = "duplicate_session"
+            diagnostics.append(
+                f"MID value is not unique across media sections ({len(owners)} sections)"
+            )
+
+    group_analysis_groups: list[dict[str, Any]] = []
+    group_analysis_diagnostics: list[str] = []
+    if not session["group_lines"]:
+        group_analysis_status = "not_requested"
+    else:
+        invalid_mid_statuses = {
+            "duplicate_attribute", "empty", "too_long", "invalid_token", "duplicate_session"
+        }
+        if any(section["mid_status"] == "missing" for section in media_sections):
+            group_analysis_status = "disabled_missing_mid"
+            for group_line in session["group_lines"]:
+                parts = group_line["value"].split()
+                group_analysis_groups.append({
+                    "semantics": parts[0] if parts else None,
+                    "mids": parts[1:] if parts else [],
+                    "line": group_line["line"],
+                    "status": "disabled_missing_mid",
+                    "reason_code": "GROUPING_DISABLED_MISSING_MID",
+                })
+            group_analysis_diagnostics.append(
+                "media grouping is disabled because at least one media section has no MID"
+            )
+        elif any(section["mid_status"] in invalid_mid_statuses for section in media_sections):
+            group_analysis_status = "disabled_invalid_mid"
+            for group_line in session["group_lines"]:
+                parts = group_line["value"].split()
+                group_analysis_groups.append({
+                    "semantics": parts[0] if parts else None,
+                    "mids": parts[1:] if parts else [],
+                    "line": group_line["line"],
+                    "status": "disabled_invalid_mid",
+                    "reason_code": "GROUPING_DISABLED_INVALID_MID",
+                })
+            group_analysis_diagnostics.append(
+                "media grouping is disabled because one or more MID values are invalid or ambiguous"
+            )
+        else:
+            mid_by_value = {
+                section["mid"]: section
+                for section in media_sections
+                if section["mid_status"] == "valid"
+            }
+            for group_line in session["group_lines"]:
+                parts = group_line["value"].split()
+                semantics = parts[0] if parts else None
+                mids = parts[1:] if parts else []
+                group = {
+                    "semantics": semantics,
+                    "mids": mids,
+                    "line": group_line["line"],
+                    "status": "valid",
+                    "reason_code": None,
+                }
+                if not semantics or not _SDP_TOKEN.fullmatch(semantics):
+                    group["status"] = "invalid_semantics"
+                    group["reason_code"] = "GROUP_INVALID_SEMANTICS"
+                    group_analysis_diagnostics.append(
+                        f"group attribute at line {group_line['line']} has invalid semantics"
+                    )
+                else:
+                    unknown_mids = [mid for mid in mids if mid not in mid_by_value]
+                    if unknown_mids:
+                        # RFC 5888 §6: ignore the group attribute line as a whole.
+                        group["status"] = "ignored_unknown_mid"
+                        group["reason_code"] = "GROUP_UNKNOWN_MID"
+                        group_analysis_diagnostics.append(
+                            f"group attribute at line {group_line['line']} references an unknown MID"
+                        )
+                    elif semantics == "BUNDLE" and any(
+                        mid_by_value[mid]["port"] == 0
+                        and not mid_by_value[mid]["bundle_only"]
+                        for mid in mids
+                    ):
+                        # RFC 5888 §9.2 disallows rejected port-zero media in
+                        # group membership. RFC 8843 defines bundle-only as the
+                        # explicit exception for a zero-port BUNDLE section.
+                        group["status"] = "invalid_rejected_media"
+                        group["reason_code"] = "BUNDLE_GROUP_INCLUDES_REJECTED_MEDIA"
+                        group_analysis_diagnostics.append(
+                            f"BUNDLE group at line {group_line['line']} includes a port-zero media section"
+                        )
+                group_analysis_groups.append(group)
+
+            # RFC 8843 §5: a media section can belong to at most one BUNDLE
+            # group at a time. This does not prohibit the same MID from also
+            # appearing in a group with different semantics (e.g. LS).
+            bundle_group_owners: dict[str, list[dict[str, Any]]] = {}
+            for group in group_analysis_groups:
+                if group["semantics"] == "BUNDLE" and group["status"] == "valid":
+                    for mid in set(group["mids"]):
+                        bundle_group_owners.setdefault(mid, []).append(group)
+            for mid, owners in bundle_group_owners.items():
+                if len(owners) > 1:
+                    for group in owners:
+                        group["status"] = "invalid_multiple_bundle_groups"
+                        group["reason_code"] = "MID_IN_MULTIPLE_BUNDLE_GROUPS"
+                    group_analysis_diagnostics.append(
+                        f"MID {mid!r} is listed in more than one BUNDLE group"
+                    )
+
+            if any(group["status"] != "valid" for group in group_analysis_groups):
+                group_analysis_status = "partial"
+            else:
+                group_analysis_status = "valid"
+
+    diagnostics.extend(group_analysis_diagnostics)
+    group_analysis = {
+        "status": group_analysis_status,
+        "negotiation_state": "not_evaluated",
+        "groups": group_analysis_groups,
+        "diagnostics": group_analysis_diagnostics[:64],
+    }
 
     for section in media_sections:
         if section["connection"] is None:
@@ -243,6 +424,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
         "connection": session["connection"],
         "direction": session["direction"],
         "groups": session["groups"],
+        "group_analysis": group_analysis,
         "media": media_sections,
         "media_count": len(media_sections),
         "diagnostics": diagnostics[:64],
