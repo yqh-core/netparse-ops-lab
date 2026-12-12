@@ -828,7 +828,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_upstream_research_architecture_review_and_handoff.md",
-    "latest_sync_commit": "3f629cebe557acda6cf6964a7c475a2b25b521ae",
+    "latest_sync_commit": "93389e0d78aa8f262bc76c05431cadb0aebce38a",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1960,7 +1960,11 @@
       "main_post_merge_project_integrity": 48931585834,
       "main_post_merge_project_integrity_status": "SUCCESS",
       "docs_sync_branch": "docs/dispatch-session-sync-main-2026-12-12",
-      "docs_sync_latest_commit": "3f629cebe557acda6cf6964a7c475a2b25b521ae"
+      "docs_sync_latest_commit": "3f629cebe557acda6cf6964a7c475a2b25b521ae",
+      "docs_pr": 91,
+      "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/91",
+      "docs_pr_status": "OPEN_CLEAN_MERGEABLE; Project Integrity run 48931859077 queued/in progress",
+      "docs_handoff_commit": "93389e0d78aa8f262bc76c05431cadb0aebce38a"
     },
     "superseded_pull_requests": [
       {
@@ -2692,7 +2696,10 @@
     "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_READ",
     "main_post_merge_project_integrity": 48931585834,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "docs_sync_branch": "docs/dispatch-session-sync-main-2026-12-12"
+    "docs_sync_branch": "docs/dispatch-session-sync-main-2026-12-12",
+    "docs_pr": 91,
+    "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/91",
+    "docs_pr_status": "OPEN_CLEAN_MERGEABLE; Project Integrity run 48931859077 queued/in progress"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
@@ -3209,6 +3216,11 @@
         "SCTP association/chunk/message scope and completeness with unsupported I-DATA stated explicitly"
       ],
       "acceptance": "Unified evidence-linked Finding with id, severity, confidence, completeness, reason codes, frame refs, limitations and 1–3 next checks; positive/negative/unknown/truncation fixtures; preserve TCP performance/report gates."
-    }
+    },
+    "docs_sync_pr": 91,
+    "docs_sync_branch": "docs/dispatch-session-sync-main-2026-12-12",
+    "docs_sync_last_commit": "93389e0d78aa8f262bc76c05431cadb0aebce38a",
+    "docs_sync_integrity_run": 48931859077,
+    "docs_sync_integrity_status": "IN_PROGRESS_AT_LAST_READ"
   }
 }
