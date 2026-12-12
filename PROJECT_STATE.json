@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "D2.4.3-B3-1 complete on main after PR #119; B3-2 RTP MediaLeg is the next P0 package.",
+    "current_milestone": "D2.4.3 B3-1 complete; B3-2 first observation-scoped RTP MediaLeg slice merged to main; RTP completeness and common-fault Findings remain.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "current_work_package_status": "READY — B3-1 PR #108/#110/#115/#118/#119 merged; main dafa6c0; Parser CI #830 SUCCESS and Project Integrity #1218 SUCCESS. B3-2 architecture, scope and acceptance are recorded in docs/58. No B3-2 code changed yet.",
-    "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
+    "current_work_package_status": "IN_PROGRESS — PR #122 merged as ff627eee49a2696065078944d73672efb96132af. MediaLeg first slice and all PR-head gates passed; B3-2 continues with timestamp/multi-scope completeness and RTP Findings. Main post-merge Parser CI #840 was still running when this status snapshot was prepared.",
+    "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -847,7 +847,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B3",
         "title": "Evidence-bound SDP revision, media-section, RTP MediaLeg and RTCP reporter-target correlation",
-        "status": "B3_2_READY",
+        "status": "IN_PROGRESS_B3_2_MEDIALEG_AND_RTP_FINDINGS",
         "priority": "P0",
         "acceptance_reference": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md; docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
         "scope": "Reuse existing SIP/SDP/RTP/RTCP decoders, offer/answer state machine, effective media contract, local RTP/RTCP matching, B2 Dialog/fork candidate projection and CaptureObservation/ClockEvidence. Add scoped opaque revision/section/leg refs, precise ambiguity semantics, then cross-observation media candidate edges.",
@@ -858,7 +858,7 @@
           "No unproven cross-point delay/path/loss/MOS or endpoint playback claims"
         ],
         "current_session_result": "B3-1 complete on main: PR #108/#110/#115/#118/#119 merged; latest main dafa6c0; Parser CI #830 and Project Integrity #1218 SUCCESS. B3-2 is now the next P0 implementation package. See docs/58.",
-        "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim."
+        "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle."
       },
       {
         "id": "DISPATCH-IMS-D2.4.3-B3-1",
@@ -874,7 +874,7 @@
         "id": "DISPATCH-IMS-D2.4.3-B3-2",
         "title": "Observation-scoped RTP MediaLeg projection with direction, section, epoch and evidence provenance",
         "priority": "P0",
-        "status": "READY",
+        "status": "IN_PROGRESS_FIRST_SLICE_MERGED_MAIN",
         "acceptance_reference": "docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md §8; docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md §§3.3–4, 7–9",
         "scope": "Reuse existing RTP parser, SDP offer/answer effective media contracts, section-aware/directional matching and rtp_flows. Project each local observation's RTP flow into a bounded MediaLeg with scoped opaque identity, capture/observation/PCAPNG Section/interface provenance, direction, MediaSection/revision relation, endpoints, SSRC/PT/codec epoch, effective interval, sequence facts and frame evidence count/preview/truncated state. Keep candidate/unmatched/ambiguous/incomplete distinct.",
         "acceptance": [
@@ -893,8 +893,8 @@
           "No MOS, endpoint playback or root-cause claim from RTP visibility or sequence gaps alone.",
           "No widening of protocol scope to unrelated protocols absent field evidence."
         ],
-        "current_session_result": "Architecture and current code paths audited; no B3-2 product code changed in this session. Work package is READY for the next code slice.",
-        "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim."
+        "current_session_result": "PR #122 merged to main as ff627eee49a2696065078944d73672efb96132af. Observation-scoped RTP MediaLeg projection now derives only from unique local SDP-matched RTP flows; carries scope, MediaSection, direction, epoch, SSRC/PT/codec, packet/datagram/payload byte counts, sequence facts and bounded evidence. PR exact-head Parser CI #839 and Project Integrity green, all TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality gates green. B3-2 overall remains IN_PROGRESS; next add timestamp/multi-scope/completeness boundaries and RTP common-fault Findings.",
+        "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle."
       }
     ],
     "milestone_status": {
@@ -915,8 +915,8 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md",
-    "latest_sync_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
+    "latest_session_memo": "docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md",
+    "latest_sync_commit": "ff627eee49a2696065078944d73672efb96132af",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1056,6 +1056,14 @@
     },
     "active_test_branch": "feat/tcp-server-side-paging-2026-12-02",
     "recent_pull_requests": [
+      {
+        "number": 122,
+        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/122",
+        "status": "MERGED",
+        "merged_at": "2026-12-12T15:56:53Z",
+        "merge_commit_sha": "ff627eee49a2696065078944d73672efb96132af",
+        "note": "Observation-scoped RTP MediaLeg projection with direction/section/epoch/provenance, packet and byte stats, bounded evidence; PR exact-head full CI PASS."
+      },
       {
         "number": 119,
         "url": "https://github.com/yqh-core/netparse-ops-lab/pull/119",
@@ -2045,25 +2053,22 @@
     "last_session": {
       "date": "2026-12-12",
       "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-      "main_head": "a2a276994c72322cf1299859a035a03f5668d65b",
-      "completed_prs": [
-        115,
-        118,
-        119
-      ],
-      "main_post_merge_parser_ci_run": 48985601648,
-      "main_post_merge_parser_ci_status": "SUCCESS",
-      "main_post_merge_project_integrity_run": 48985601636,
+      "main_head": "ff627eee49a2696065078944d73672efb96132af",
+      "merged_pr": 122,
+      "merged_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/122",
+      "merged_pr_head": "43246c453545a6ac5d3a1d46fe0f14222a58026c",
+      "parser_ci_pr_head_run": 48993871494,
+      "parser_ci_pr_head_status": "SUCCESS",
+      "project_integrity_pr_head_run": 48993871435,
+      "project_integrity_pr_head_status": "SUCCESS",
+      "main_post_merge_project_integrity_run": 48994483216,
       "main_post_merge_project_integrity_status": "SUCCESS",
-      "completed_work": "B3-1 SDP/MediaSection/section-aware RTP/RTCP contract closed on main; global multi-protocol and single-protocol architecture baseline refreshed; B3-2 plan made READY; repository readme/index/control tower/roadmap/architecture contract/session memo being synchronized.",
+      "main_post_merge_parser_ci_run": 48994483188,
+      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SNAPSHOT",
+      "completed_work": "B3-2 first MediaLeg projection merged. Added evidence-bounded, observation/section/interface-scoped MediaLegs for SDP-confirmed RTP flows; distinct direction legs and negotiation epochs; RTP datagram/payload byte counters; bounded evidence counts/truncation. Tests cover bidirectional, re-INVITE, no-SDP candidate, BUNDLE ambiguous, deterministic IDs, 32-frame cap. Docs and handoff updated in the current documentation branch.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
-      "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md",
-      "docs_sync_pr": 120,
-      "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/120",
-      "docs_sync_merge_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
-      "docs_sync_status": "MERGED_MAIN",
-      "main_post_merge_project_integrity": 48992793263
+      "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle.",
+      "latest_session_memo": "docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md"
     },
     "superseded_pull_requests": [
       {
@@ -2194,7 +2199,7 @@
       ]
     },
     "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md",
-    "current_subpackage": "DISPATCH-IMS-D2.4.3-B3-2"
+    "current_subpackage": "B3-2.1 MediaLeg evidence projection (merged); B3-2.2 completeness + RTP Findings (next)"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2450,13 +2455,13 @@
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained.",
     "latest_verified_state": {
       "as_of": "2026-12-12",
-      "main_sha": "a2a276994c72322cf1299859a035a03f5668d65b",
+      "main_sha": "ff627eee49a2696065078944d73672efb96132af",
       "workflow": "Project Integrity",
-      "exact_head_pr_run": 48992756892,
-      "main_post_merge_run": 48992793263,
+      "pr122_exact_head_run": 48993871435,
+      "main_post_merge_run": 48994483216,
       "status": "SUCCESS",
       "plaintext_guard": "SUCCESS",
-      "parser_ci_note": "Parser CI not rerun for documentation-only PR #120; last product-code baseline dafa6c075a133955b22bd3d4df411be9760b73f6 had Parser CI #830 SUCCESS."
+      "parser_ci_note": "PR #122 exact-head Parser CI #839 succeeded. Main post-merge Parser CI #840 was still in progress in this snapshot."
     }
   },
   "ci_status": {
@@ -2776,14 +2781,31 @@
       }
     },
     "current_dispatch_2026_12_12_latest_main": {
-      "main_sha": "a2a276994c72322cf1299859a035a03f5668d65b",
-      "product_code_baseline": "dafa6c075a133955b22bd3d4df411be9760b73f6",
-      "parser_ci_run": 48985601648,
-      "parser_ci_status": "SUCCESS_ON_PRODUCT_CODE_BASELINE; NOT_RERUN_FOR_DOCS_ONLY_PR120",
-      "project_integrity_run": 48992793263,
-      "project_integrity_status": "SUCCESS_ON_POST_MERGE_MAIN",
-      "pr120_exact_head_project_integrity_run": 48992756892,
-      "pr120_exact_head_project_integrity_status": "SUCCESS",
+      "main_sha": "ff627eee49a2696065078944d73672efb96132af",
+      "product_code_pr": 122,
+      "product_code_pr_head": "43246c453545a6ac5d3a1d46fe0f14222a58026c",
+      "parser_ci_pr_run": 48993871494,
+      "parser_ci_pr_status": "SUCCESS",
+      "project_integrity_pr_run": 48993871435,
+      "project_integrity_pr_status": "SUCCESS",
+      "main_post_merge_project_integrity_run": 48994483216,
+      "main_post_merge_project_integrity_status": "SUCCESS",
+      "main_post_merge_parser_ci_run": 48994483188,
+      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SNAPSHOT",
+      "parser_matrix": [
+        "3.10",
+        "3.11",
+        "3.12",
+        "3.13"
+      ],
+      "tshark_5_0_0": "SUCCESS",
+      "tcp_10_mib": "SUCCESS",
+      "tcp_on_demand": "SUCCESS",
+      "tcp_100_mib_analysis": "SUCCESS",
+      "tcp_100_mib_paging_export": "SUCCESS",
+      "tcp_same_run_ab": "SUCCESS",
+      "tcp_adversarial_interval": "SUCCESS",
+      "tcp_high_cardinality": "SUCCESS",
       "open_pull_requests": 0
     }
   },
@@ -2878,33 +2900,26 @@
   "last_session": {
     "date": "2026-12-12",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "main_head_at_resume": "dafa6c075a133955b22bd3d4df411be9760b73f6",
-    "main_head_at_session_end": "a2a276994c72322cf1299859a035a03f5668d65b",
-    "main_post_merge_parser_ci": 48985601648,
-    "main_post_merge_parser_ci_status": "SUCCESS",
-    "main_post_merge_project_integrity": 48985601636,
+    "main_head": "ff627eee49a2696065078944d73672efb96132af",
+    "merged_pr": 122,
+    "merged_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/122",
+    "merged_pr_head": "43246c453545a6ac5d3a1d46fe0f14222a58026c",
+    "parser_ci_pr_head_run": 48993871494,
+    "parser_ci_pr_head_status": "SUCCESS",
+    "project_integrity_pr_head_run": 48993871435,
+    "project_integrity_pr_head_status": "SUCCESS",
+    "main_post_merge_project_integrity_run": 48994483216,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "b3_1_status": "COMPLETED_MERGED_MAIN",
-    "b3_1_pull_requests": [
-      115,
-      118,
-      119
-    ],
-    "docs_sync_branch": "docs/dispatch-global-handoff-pr119-2026-12-12",
-    "docs_sync_head": "02e31ac930090d0caf8561bd7817def03ccea9d8",
-    "docs_sync_status": "MERGED_MAIN; exact-head and main post-merge Project Integrity passed.",
-    "completed_work": "Refreshed global wired-dispatch communications architecture, protocol diagnostic matrix, common-fault knowledge baseline, mature OSS integration roles and B3-2 RTP MediaLeg plan. Updated README, docs index, roadmap, long-term control tower, docs/56, docs/57 and added current architecture/handoff memo. No parser source code changed and no field PCAP was accessed.",
+    "main_post_merge_parser_ci_run": 48994483188,
+    "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SNAPSHOT",
+    "completed_work": "B3-2 first MediaLeg projection merged. Added evidence-bounded, observation/section/interface-scoped MediaLegs for SDP-confirmed RTP flows; distinct direction legs and negotiation epochs; RTP datagram/payload byte counters; bounded evidence counts/truncation. Tests cover bidirectional, re-INVITE, no-SDP candidate, BUNDLE ambiguous, deterministic IDs, 32-frame cap. Docs and handoff updated in the current documentation branch.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
-    "latest_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md",
-    "docs_sync_pr": 120,
-    "docs_sync_merge_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
-    "docs_sync_integrity_run": 48992756892,
-    "main_post_merge_project_integrity_run": 48992793263
+    "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle.",
+    "latest_session_memo": "docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "a2a276994c72322cf1299859a035a03f5668d65b",
+    "baseline_main": "ff627eee49a2696065078944d73672efb96132af",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -2936,7 +2951,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
+    "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2982,7 +2997,7 @@
       "active_validation": "synthetic_regression_only",
       "catalog_version": "1.6.0",
       "last_updated": "2026-12-12",
-      "note": "PR #119 updated SDP-OA-001 to version 2. No knowledge maturity promotion without tool-corroborated/field evidence."
+      "note": "B3-2 MediaLeg data object merged; no RTP fault rule maturity upgrade yet. PR test/CI success is not field or production confirmation."
     },
     "clean_base_pr": {
       "number": 74,
@@ -3224,7 +3239,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "READY; B3-1 closed on main after PR #119. B3-2 is the next P0 code package; no B3-2 code changed in this session.",
+    "current_work_package_status": "IN_PROGRESS — first MediaLeg projection slice merged by PR #122; next finish completeness boundaries and RTP Findings.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3346,7 +3361,7 @@
         "Orphan final response with no observed request remains response_without_request_observed."
       ]
     },
-    "latest_code_commit": "dafa6c075a133955b22bd3d4df411be9760b73f6",
+    "latest_code_commit": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b1": {
       "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
       "branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
@@ -3410,7 +3425,7 @@
       "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
       "next_work_package": "DISPATCH-IMS-D2.4.3-B2"
     },
-    "last_session_memo": "docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md",
+    "last_session_memo": "docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md",
     "d2_4_3_b2": {
       "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
       "code_status": "MERGED_AND_ACCEPTED_CORE_UI",
@@ -3534,9 +3549,9 @@
       "code_status": "NOT_IMPLEMENTED",
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
-    "docs_sync_branch": "docs/dispatch-global-handoff-pr119-2026-12-12",
+    "docs_sync_branch": "docs/b3-2-medialeg-postmerge-state-2026-12-12",
     "docs_sync_latest_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
-    "docs_sync_status": "SYNCED_MAIN; PR #120 merged and post-merge Project Integrity passed.",
+    "docs_sync_status": "DOCS_UPDATE_BRANCH_IN_PROGRESS; current B3-2 implementation and PR #122 details written, PR creation pending post-merge parser run final status.",
     "docs_sync_pr": 120,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 48932996660,
@@ -3545,7 +3560,7 @@
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
     "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
     "latest_code_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "latest_code_head": "dafa6c075a133955b22bd3d4df411be9760b73f6",
+    "latest_code_head": "ff627eee49a2696065078944d73672efb96132af",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/120",
@@ -3574,10 +3589,10 @@
       "main_post_merge_benchmark_status": "SUCCESS",
       "main_post_merge_project_integrity_run": 48953672082
     },
-    "docs_sync_pr_status": "MERGED",
+    "docs_sync_pr_status": "NOT_CREATED",
     "docs_sync_merge_commit": "a2a276994c72322cf1299859a035a03f5668d65b",
     "d2_4_3_b3": {
-      "status": "B3-1 COMPLETE; B3-2 READY",
+      "status": "B3-1 COMPLETE; B3-2 IN_PROGRESS — first MediaLeg projection merged",
       "plan": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md",
       "source_audit": "completed 2026-12-12 against main dafa6c075a133955b22bd3d4df411be9760b73f6",
       "existing_fields": {
@@ -3599,14 +3614,15 @@
         "New cross-observation IDs must be opaque and observation-scope local; do not expose raw Call-ID/tags."
       ],
       "slices": [
-        "B3-0 source audit and field map — complete, docs only",
+        "B3-0 source audit and field map — complete",
         "B3-1 SDP m-line count/order, section-aware RTP/RTCP, MID/BUNDLE, complete media facts, SDP bounds and direction contract — merged main",
-        "B3-2 RTP MediaLeg evidence — READY",
+        "B3-2.1 observation-scoped RTP MediaLeg projection, byte/sequence/evidence facts — merged main by PR #122",
+        "B3-2.2 MediaLeg timestamp/multi-scope/completeness boundaries and RTP common-fault Findings — IN_PROGRESS",
         "B3-3 RTCP reporter-target relation — BACKLOG",
         "B3-4 cross-observation media candidate — BACKLOG; ClockEvidence required",
         "B4 end-to-end call lifecycle workbench — BACKLOG"
       ],
-      "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
+      "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle.",
       "rfc_correction": "RFC3264 §6 requires answer to have same number/order of m-lines as offer; current index-based pairing is normative. No MID-based m-line reorder mapping will be implemented. BUNDLE group list ordering is distinct from SDP m-line ordering.",
       "b3_0_audit_completion": "SOURCE_FIELD_AUDIT_COMPLETE_DOCS_ONLY; no B3 source code changed",
       "b3_1_first_slice": {
@@ -3764,7 +3780,8 @@
           "RTP parser still does not decode RFC8285 MID header-extension elements.",
           "BUNDLE shared tuple without unique section evidence remains ambiguous."
         ]
-      }
+      },
+      "latest_main": "ff627eee49a2696065078944d73672efb96132af"
     },
     "architecture_baseline_doc": {
       "document": "docs/57_全局架构基线与协议诊断路线_2026-12-12.md",
@@ -3789,9 +3806,9 @@
         "B3-2 RTP MediaLeg implementation contract and gates"
       ]
     },
-    "docs_sync_parent": "dafa6c075a133955b22bd3d4df411be9760b73f6",
+    "docs_sync_parent": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b3_2": {
-      "status": "READY",
+      "status": "IN_PROGRESS_FIRST_SLICE_MERGED_MAIN",
       "title": "Observation-scoped RTP MediaLeg projection",
       "plan": "docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md §8",
       "source_audit": {
@@ -3830,9 +3847,62 @@
         "no cross-observation media merge or uncalibrated time math",
         "no MOS/playback/root-cause claim from packet presence or sequence gap alone"
       ],
-      "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim."
+      "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle.",
+      "first_slice": {
+        "status": "MERGED_MAIN_FULL_PR_CI_GREEN",
+        "pr": 122,
+        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/122",
+        "merge_commit": "ff627eee49a2696065078944d73672efb96132af",
+        "head": "43246c453545a6ac5d3a1d46fe0f14222a58026c",
+        "files": [
+          "work/NetParse-Ops-Lab/netparse/service.py",
+          "work/NetParse-Ops-Lab/netparse/communications.py",
+          "work/NetParse-Ops-Lab/tests/test_ims_protocols.py"
+        ],
+        "delivered": [
+          "Observation/capture/PCAPNG Section/interface scoped opaque MediaLeg identity and epoch reference",
+          "Negotiated MediaSection and direction, sender/receiver endpoint, SSRC/PT/codec/clock rate",
+          "Packet count, RTP datagram byte count and RTP payload byte count",
+          "Sequence duplicate/gap/reorder candidates, timestamp completeness/interarrival status",
+          "Bounded 32-frame preview plus evidence count/truncated state",
+          "Legacy rtp_flows retained and extended additively"
+        ],
+        "tests": [
+          "Bidirectional RTP produces two directed legs in one epoch",
+          "re-INVITE produces a new media epoch and leg",
+          "No-SDP RTP remains candidate and produces no MediaLeg",
+          "BUNDLE shared tuple/PT without RTP MID element remains ambiguous with no MediaLeg",
+          "Deterministic ID for identical capture bytes independent of filename",
+          "34 packets retain counts/bytes with bounded 32-frame preview and truncated=true"
+        ],
+        "pr_parser_ci_run": 48993871494,
+        "pr_parser_ci_status": "SUCCESS",
+        "pr_project_integrity_run": 48993871435,
+        "pr_project_integrity_status": "SUCCESS",
+        "main_post_merge_project_integrity_run": 48994483216,
+        "main_post_merge_project_integrity_status": "SUCCESS",
+        "main_post_merge_parser_ci_run": 48994483188,
+        "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SNAPSHOT",
+        "tcp_benchmarks": {
+          "10_mib_full_vs_diagnostics": "SUCCESS",
+          "on_demand_details": "SUCCESS",
+          "100_mib_full_analysis": "SUCCESS",
+          "100_mib_paging_export": "SUCCESS",
+          "same_run_base_pr_ab": "SUCCESS",
+          "adversarial_interval": "SUCCESS",
+          "high_cardinality_reverse_shuffled": "SUCCESS"
+        }
+      },
+      "remaining_scope": [
+        "Timestamp unavailable and partial-capture semantics preserved throughout media epoch matching/reporting; no synthetic 0.0 wall time.",
+        "Multi-PCAPNG Section/interface MediaLeg scope and bounded output behavior verified.",
+        "Capture completeness reference and evidence cap/overflow semantics made explicit.",
+        "Evidence-derived RTP common Findings: one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched candidate, stream stop, sequence-gap candidate.",
+        "Findings separate Severity, Confidence, Completeness and OBSERVED/DERIVED/HYPOTHESIS; include support/counter-evidence and 1–3 next checks.",
+        "After B3-2 closeout proceed to B3-3 RTCP reporter/target."
+      ]
     },
-    "current_subpackage": "DISPATCH-IMS-D2.4.3-B3-2",
+    "current_subpackage": "B3-2.1 MediaLeg projection merged; B3-2.2 completeness + RTP Findings next",
     "latest_main_after_docs_sync": {
       "main_sha": "a2a276994c72322cf1299859a035a03f5668d65b",
       "pr": 120,
@@ -3845,7 +3915,38 @@
       "product_code_baseline": "dafa6c075a133955b22bd3d4df411be9760b73f6",
       "parser_ci_run": 48985601648,
       "parser_ci_status": "SUCCESS"
-    }
+    },
+    "latest_main_after_b3_2": {
+      "main_sha": "ff627eee49a2696065078944d73672efb96132af",
+      "pr": 122,
+      "pr_head": "43246c453545a6ac5d3a1d46fe0f14222a58026c",
+      "merged_at": "2026-12-12T15:56:53Z",
+      "parser_ci_pr_run": 48993871494,
+      "parser_ci_pr_status": "SUCCESS",
+      "project_integrity_pr_run": 48993871435,
+      "project_integrity_pr_status": "SUCCESS",
+      "main_post_merge_project_integrity_run": 48994483216,
+      "main_post_merge_project_integrity_status": "SUCCESS",
+      "main_post_merge_parser_ci_run": 48994483188,
+      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SNAPSHOT",
+      "parser_matrix": [
+        "3.10",
+        "3.11",
+        "3.12",
+        "3.13"
+      ],
+      "parser_oracle": "Wireshark/TShark 5.0.0 SUCCESS",
+      "tcp_benchmarks": {
+        "10_mib_full_vs_diagnostics": "SUCCESS",
+        "on_demand_details": "SUCCESS",
+        "100_mib_full_analysis": "SUCCESS",
+        "100_mib_paging_export": "SUCCESS",
+        "same_run_base_pr_ab": "SUCCESS",
+        "adversarial_interval": "SUCCESS",
+        "high_cardinality_reverse_shuffled": "SUCCESS"
+      }
+    },
+    "latest_session_memo": "docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md"
   },
-  "product_strategy_status": "Wired-dispatch IMS POC remains Preview. B3-1 SDP/MediaSection and RTP/RTCP section/direction contract is merged to main through PR #119. The product has two shared-evidence entrypoints: end-to-end wired dispatch call lifecycle and per-protocol deep analysis. Next P0 is B3-2 observation-scoped RTP MediaLeg. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED; KB remains 20 rules (12 active/8 planned), field-confirmed=0 and production-verified=0. Documentation-only PR #120 merged to main at a2a276994c72322cf1299859a035a03f5668d65b; exact-head and main post-merge Project Integrity passed. Product code remains dafa6c0 with Parser CI #830 green; B3-2 is READY, not yet implemented."
+  "product_strategy_status": "Wired-dispatch IMS POC remains Preview. B3-1 SDP/MediaSection and RTP/RTCP section/direction contract is merged to main through PR #119. The product has two shared-evidence entrypoints: end-to-end wired dispatch call lifecycle and per-protocol deep analysis. Next P0 is B3-2 observation-scoped RTP MediaLeg. D1-A authorized field parity BLOCKED; D1-C production decoder NOT_SELECTED; KB remains 20 rules (12 active/8 planned), field-confirmed=0 and production-verified=0. Documentation-only PR #120 merged to main at a2a276994c72322cf1299859a035a03f5668d65b; exact-head and main post-merge Project Integrity passed. Product code remains dafa6c0 with Parser CI #830 green; B3-2 is READY, not yet implemented. B3-2 first slice (observation-scoped RTP MediaLeg projection) merged by PR #122 as ff627eee49a2696065078944d73672efb96132af. PR exact-head Parser CI #839 and Project Integrity passed; TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates passed. B3-2 remains in progress for completeness boundaries and RTP common-fault Findings; no field/production validation implied."
 }
