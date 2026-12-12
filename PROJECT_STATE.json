@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
-    "current_work_package_status": "D2.4.3-B1 merged as PR #87 commit 4dc53806b2e96400199c0e1f43d715961da9bb46. Exact-head Parser CI run 48911735897 SUCCESS (Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, inline/on-demand, 100 MiB paging/export, same-run base-vs-PR A/B, adversarial interval insertion and high-cardinality reverse/shuffled intervals). Exact-head Project Integrity run 48911735891 SUCCESS. Main post-merge Project Integrity run 48912593036 SUCCESS; main post-merge Parser CI run 48912592983 was IN_PROGRESS at closeout sync (Python matrix and TShark oracle success; TCP 10 MiB benchmark still running). B1 adds opt-in batch SIP transaction candidate edges and is merged; no Dialog/SDP/RTP/RTCP cross-observation edges or UI display yet. Next is B1.1 scope fixtures/resource guard/UI.",
-    "next_action": "D2.4.3-B1 is merged in PR #87 at 4dc53806. The next package is D2.4.3-B1.1: strengthen real capture-scope coverage and operator usability before expanding protocol scope. Add fixtures for PCAPNG multi-Section/interface provenance, SIP over TCP reassembled frame_indices, same-key duplicate transaction owners within one capture observation (must be ambiguous/no edge), incomplete/weak identity (no edge), and output/resource caps at high-cardinality batch scale. Verify evidence refs always resolve to the correct capture/Section/interface/frame, default legacy batch JSON and report byte ledger remain unchanged, inline/on-demand outputs remain identical, and TCP multi-point correlation remains byte/behavior identical. Then add a compact batch-report UI section that shows only candidate status, evidence sides, capture points, identity fingerprints and NOT_COMPARABLE clock caveat; keep raw details on drill-down. Only after B1.1 is validated proceed to B2 Dialog/fork correlation; SDP revision/m-line and RTP/RTCP come after that. No confirmed edge or cross-point time/loss claims without explicit evidence.",
+    "current_work_package_status": "D2.4.3-B1 is merged in PR #87 at 4dc53806b2e96400199c0e1f43d715961da9bb46. Exact-head Parser CI run 48911735897 SUCCESS and Project Integrity run 48911735891 SUCCESS. Main post-merge Project Integrity run 48912593036 SUCCESS and Parser CI run 48912592983 SUCCESS. All main post-merge checks green: Python 3.10–3.13, TShark 5.0.0, TCP 10 MiB full/diagnostics + inline/on-demand, 100 MiB full analysis, 100 MiB paging/export, adversarial interval insertion, and high-cardinality reverse/shuffled intervals. B1 delivers opt-in batch SIP transaction candidate edges only; no UI, Dialog/SDP/RTP/RTCP multi-point edges, or confirmed/time-normalized correlation yet. Next package B1.1 adds PCAPNG/SIP-over-TCP/ambiguity/resource tests and compact candidate display.",
+    "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -758,7 +758,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B1",
         "title": "Opt-in batch SIP transaction candidate correlation with evidence provenance",
-        "status": "COMPLETED_MERGED",
+        "status": "COMPLETED_MERGED_AND_MAIN_POST_MERGE_CI_GREEN",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#15-d243-b-implementation-design-refined-against-the-existing-batch-pipeline-2026-12-12",
         "scope": "Add per-message capture/Section/interface/frame evidence only when opt-in; correlate exact strong SIP transaction identity across distinct batch capture observations; candidate-only and NOT_COMPARABLE time status; default API/report remains unchanged.",
@@ -768,8 +768,8 @@
           "Do not infer delay, jitter, packet loss, or endpoint playback",
           "Do not treat identical file bytes as independent sensors without distinct explicit scope metadata"
         ],
-        "current_session_result": "PR #87 merged to main 4dc53806b2e96400199c0e1f43d715961da9bb46. Exact-head Parser CI 48911735897 and Project Integrity 48911735891 SUCCESS. Implemented default-off batch include_sip_correlations, per-message evidence_locations and exact five-field strong SIP transaction candidate edges. Candidate-only/NOT_COMPARABLE. TCP correlator and default JSON behavior unchanged.",
-        "next_action": "Proceed to DISPATCH-IMS-D2.4.3-B1.1 scope/negative fixtures, resource caps and compact operator display. Keep Dialog/SDP/RTP/RTCP multi-point scope for later packages."
+        "current_session_result": "PR #87 merged at 4dc53806. Exact-head Parser CI 48911735897 and Project Integrity 48911735891 SUCCESS. Main post-merge Parser CI 48912592983 and Project Integrity 48912593036 also SUCCESS, including TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality.",
+        "next_action": "Proceed to D2.4.3-B1.1 PCAPNG multi-Section/interface and SIP-over-TCP frame provenance, weak/missing/ambiguous identity tests, resource bounds and compact candidate UI. Then B2 Dialog/fork relations."
       },
       {
         "id": "DISPATCH-IMS-D2.4.3-B1.1",
@@ -784,7 +784,8 @@
           "No Dialog/fork or SDP/RTP/RTCP cross-observation edges yet",
           "No TCP correlator rewrite"
         ],
-        "current_session_result": "Planned after B1 PR #87 merged; not implemented."
+        "current_session_result": "B1 merged and fully validated on main; B1.1 is now the next work package. No B1.1 implementation started.",
+        "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations."
       }
     ],
     "milestone_status": {
@@ -1915,24 +1916,22 @@
       "date": "2026-12-12",
       "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
       "main_head": "4dc53806b2e96400199c0e1f43d715961da9bb46",
-      "docs_sync_pr": 86,
-      "docs_sync_merge": "68155cf9a498590457b8cfd5c7519bab8a71a16d",
-      "code_pr": 87,
-      "code_pr_status": "MERGED",
-      "code_pr_exact_head": "81a55ba4342b894a86d0a8535b68523e2713fa7c",
-      "code_merge_commit": "4dc53806b2e96400199c0e1f43d715961da9bb46",
+      "d2_4_3_b1_pr": 87,
+      "d2_4_3_b1_pr_status": "MERGED",
+      "d2_4_3_b1_exact_head": "81a55ba4342b894a86d0a8535b68523e2713fa7c",
+      "d2_4_3_b1_merge_commit": "4dc53806b2e96400199c0e1f43d715961da9bb46",
       "exact_head_parser_ci": 48911735897,
       "exact_head_parser_ci_status": "SUCCESS",
       "exact_head_project_integrity": 48911735891,
       "exact_head_project_integrity_status": "SUCCESS",
       "main_post_merge_parser_ci": 48912592983,
-      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_CLOSEOUT",
+      "main_post_merge_parser_ci_status": "SUCCESS",
       "main_post_merge_project_integrity": 48912593036,
       "main_post_merge_project_integrity_status": "SUCCESS",
-      "completed_work": "B1 opt-in batch SIP transaction candidate correlation implemented and merged; PR exact-head Parser CI and Project Integrity passed. Main post-merge Project Integrity passed; main Parser CI in progress during docs sync.",
-      "validation_status": "PR #87 exact head fully green. Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, inline/on-demand, 100 MiB paging/export, A/B, adversarial/high-cardinality all succeeded. Main post-merge Parser CI still finishing TCP comprehensive benchmark at sync cutoff.",
+      "completed_work": "Merged D2.4.3-B1 opt-in batch SIP transaction candidate edges with per-message frame/Section/interface evidence. Exact PR head and post-merge main checks fully green across Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and adversarial/high-cardinality.",
+      "validation_status": "Exact-head PR CI and post-merge main Parser CI/Project Integrity all SUCCESS.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "D2.4.3-B1 is merged in PR #87 at 4dc53806. The next package is D2.4.3-B1.1: strengthen real capture-scope coverage and operator usability before expanding protocol scope. Add fixtures for PCAPNG multi-Section/interface provenance, SIP over TCP reassembled frame_indices, same-key duplicate transaction owners within one capture observation (must be ambiguous/no edge), incomplete/weak identity (no edge), and output/resource caps at high-cardinality batch scale. Verify evidence refs always resolve to the correct capture/Section/interface/frame, default legacy batch JSON and report byte ledger remain unchanged, inline/on-demand outputs remain identical, and TCP multi-point correlation remains byte/behavior identical. Then add a compact batch-report UI section that shows only candidate status, evidence sides, capture points, identity fingerprints and NOT_COMPARABLE clock caveat; keep raw details on drill-down. Only after B1.1 is validated proceed to B2 Dialog/fork correlation; SDP revision/m-line and RTP/RTCP come after that. No confirmed edge or cross-point time/loss claims without explicit evidence.",
+      "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations.",
       "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md"
     },
     "superseded_pull_requests": [
@@ -2645,24 +2644,22 @@
     "date": "2026-12-12",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
     "main_head": "4dc53806b2e96400199c0e1f43d715961da9bb46",
-    "docs_sync_pr": 86,
-    "docs_sync_merge": "68155cf9a498590457b8cfd5c7519bab8a71a16d",
-    "code_pr": 87,
-    "code_pr_status": "MERGED",
-    "code_pr_exact_head": "81a55ba4342b894a86d0a8535b68523e2713fa7c",
-    "code_merge_commit": "4dc53806b2e96400199c0e1f43d715961da9bb46",
+    "d2_4_3_b1_pr": 87,
+    "d2_4_3_b1_pr_status": "MERGED",
+    "d2_4_3_b1_exact_head": "81a55ba4342b894a86d0a8535b68523e2713fa7c",
+    "d2_4_3_b1_merge_commit": "4dc53806b2e96400199c0e1f43d715961da9bb46",
     "exact_head_parser_ci": 48911735897,
     "exact_head_parser_ci_status": "SUCCESS",
     "exact_head_project_integrity": 48911735891,
     "exact_head_project_integrity_status": "SUCCESS",
     "main_post_merge_parser_ci": 48912592983,
-    "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_CLOSEOUT",
+    "main_post_merge_parser_ci_status": "SUCCESS",
     "main_post_merge_project_integrity": 48912593036,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "completed_work": "B1 opt-in batch SIP transaction candidate correlation implemented and merged; PR exact-head Parser CI and Project Integrity passed. Main post-merge Project Integrity passed; main Parser CI in progress during docs sync.",
-    "validation_status": "PR #87 exact head fully green. Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, inline/on-demand, 100 MiB paging/export, A/B, adversarial/high-cardinality all succeeded. Main post-merge Parser CI still finishing TCP comprehensive benchmark at sync cutoff.",
+    "completed_work": "Merged D2.4.3-B1 opt-in batch SIP transaction candidate edges with per-message frame/Section/interface evidence. Exact PR head and post-merge main checks fully green across Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and adversarial/high-cardinality.",
+    "validation_status": "Exact-head PR CI and post-merge main Parser CI/Project Integrity all SUCCESS.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "D2.4.3-B1 is merged in PR #87 at 4dc53806. The next package is D2.4.3-B1.1: strengthen real capture-scope coverage and operator usability before expanding protocol scope. Add fixtures for PCAPNG multi-Section/interface provenance, SIP over TCP reassembled frame_indices, same-key duplicate transaction owners within one capture observation (must be ambiguous/no edge), incomplete/weak identity (no edge), and output/resource caps at high-cardinality batch scale. Verify evidence refs always resolve to the correct capture/Section/interface/frame, default legacy batch JSON and report byte ledger remain unchanged, inline/on-demand outputs remain identical, and TCP multi-point correlation remains byte/behavior identical. Then add a compact batch-report UI section that shows only candidate status, evidence sides, capture points, identity fingerprints and NOT_COMPARABLE clock caveat; keep raw details on drill-down. Only after B1.1 is validated proceed to B2 Dialog/fork correlation; SDP revision/m-line and RTP/RTCP come after that. No confirmed edge or cross-point time/loss claims without explicit evidence.",
+    "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations.",
     "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md"
   },
   "current_execution": {
@@ -2681,7 +2678,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B1.1 SIP candidate validation and operator display",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B1.1 scope validation and operator display",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -2699,7 +2696,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "D2.4.3-B1 is merged in PR #87 at 4dc53806. The next package is D2.4.3-B1.1: strengthen real capture-scope coverage and operator usability before expanding protocol scope. Add fixtures for PCAPNG multi-Section/interface provenance, SIP over TCP reassembled frame_indices, same-key duplicate transaction owners within one capture observation (must be ambiguous/no edge), incomplete/weak identity (no edge), and output/resource caps at high-cardinality batch scale. Verify evidence refs always resolve to the correct capture/Section/interface/frame, default legacy batch JSON and report byte ledger remain unchanged, inline/on-demand outputs remain identical, and TCP multi-point correlation remains byte/behavior identical. Then add a compact batch-report UI section that shows only candidate status, evidence sides, capture points, identity fingerprints and NOT_COMPARABLE clock caveat; keep raw details on drill-down. Only after B1.1 is validated proceed to B2 Dialog/fork correlation; SDP revision/m-line and RTP/RTCP come after that. No confirmed edge or cross-point time/loss claims without explicit evidence.",
+    "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2984,7 +2981,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "D2.4.3-B1 merged as PR #87 commit 4dc53806b2e96400199c0e1f43d715961da9bb46. Exact-head Parser CI run 48911735897 SUCCESS (Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, inline/on-demand, 100 MiB paging/export, same-run base-vs-PR A/B, adversarial interval insertion and high-cardinality reverse/shuffled intervals). Exact-head Project Integrity run 48911735891 SUCCESS. Main post-merge Project Integrity run 48912593036 SUCCESS; main post-merge Parser CI run 48912592983 was IN_PROGRESS at closeout sync (Python matrix and TShark oracle success; TCP 10 MiB benchmark still running). B1 adds opt-in batch SIP transaction candidate edges and is merged; no Dialog/SDP/RTP/RTCP cross-observation edges or UI display yet. Next is B1.1 scope fixtures/resource guard/UI.",
+    "current_work_package_status": "D2.4.3-B1 is merged in PR #87 at 4dc53806b2e96400199c0e1f43d715961da9bb46. Exact-head Parser CI run 48911735897 SUCCESS and Project Integrity run 48911735891 SUCCESS. Main post-merge Project Integrity run 48912593036 SUCCESS and Parser CI run 48912592983 SUCCESS. All main post-merge checks green: Python 3.10–3.13, TShark 5.0.0, TCP 10 MiB full/diagnostics + inline/on-demand, 100 MiB full analysis, 100 MiB paging/export, adversarial interval insertion, and high-cardinality reverse/shuffled intervals. B1 delivers opt-in batch SIP transaction candidate edges only; no UI, Dialog/SDP/RTP/RTCP multi-point edges, or confirmed/time-normalized correlation yet. Next package B1.1 adds PCAPNG/SIP-over-TCP/ambiguity/resource tests and compact candidate display.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3103,7 +3100,7 @@
     },
     "latest_code_commit": "4bd72d116c0933eb92ece6651a16f13d70e84c6f",
     "d2_4_3_b1": {
-      "status": "MERGED_EXACT_HEAD_AND_PROJECT_INTEGRITY_GREEN",
+      "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
       "branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
       "pr": 87,
       "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/87",
@@ -3114,7 +3111,7 @@
       "project_integrity_run": 48911735891,
       "project_integrity_status": "SUCCESS",
       "main_post_merge_parser_ci_run": 48912592983,
-      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_SYNC_CUTOFF",
+      "main_post_merge_parser_ci_status": "SUCCESS",
       "main_post_merge_project_integrity_run": 48912593036,
       "main_post_merge_project_integrity_status": "SUCCESS",
       "completed": [
