@@ -112,8 +112,8 @@ function edge(overrides = {}) {
   const rendered = elements.get("sipDialogCorrelationEdges").innerHTML;
   assert.match(rendered, /Client TAP/);
   assert.match(rendered, /SBC TAP/);
-  assert.match(rendered, /Separate fork branch/);
-  assert.match(rendered, /NOT COMPARABLE/);
+  assert.match(rendered, /en:sipDialogCorrelationFork/);
+  assert.match(rendered, /NOT_COMPARABLE/);
   for (const frame of [10, 11, 12, 20, 21, 22]) assert.match(rendered, new RegExp('data-comm-frame="' + frame + '"'));
   const buttons = elements.get("sipDialogCorrelationEdges").querySelectorAll("[data-comm-frame]");
   assert.equal(buttons.length, 6, "both initial INVITE and contributing frames should be navigable");
@@ -150,7 +150,7 @@ function edge(overrides = {}) {
     status: "candidate_edges_only", edge_count: 0,
     emitted_evidence_ref_count: 0, edges: [], skipped_counts: {},
   });
-  assert.match(elements.get("sipDialogCorrelationEdges").innerHTML, /No cross-observation Dialog candidates/);
+  assert.match(elements.get("sipDialogCorrelationEdges").innerHTML, /en:sipDialogCorrelationNone/);
 }
 
 {
