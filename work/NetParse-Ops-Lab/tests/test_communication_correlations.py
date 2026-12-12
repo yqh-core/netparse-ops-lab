@@ -498,3 +498,64 @@ def test_batch_parser_to_dialog_candidate_end_to_end_and_on_demand_parity():
         captures, packet_detail_mode="on_demand", include_sip_dialog_correlations=True,
     )
     assert on_demand["sip_dialog_correlations"] == correlations
+
+
+def test_dialog_candidate_ui_is_opt_in_separate_and_evidence_bound():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+    # An explicit, separate checkbox controls the Dialog projection. It has no
+    # checked attribute, so the initial browser state remains opt-out.
+    checkbox = '<input id="includeSipDialogCorrelations" type="checkbox">'
+    assert checkbox in html
+    assert '<input id="includeSipDialogCorrelations" type="checkbox" checked' not in html
+    assert '<input id="includeSipCorrelations" type="checkbox">' in html
+
+    # The B2 candidate panel is separate from the B1 SIP transaction panel and
+    # is hidden until the API returns the opt-in projection.
+    assert 'id="sipDialogCorrelationPanel"' in html
+    assert 'id="sipDialogCorrelationPanel"' in html.split('id="sipCorrelationPanel"', 1)[1]
+    assert 'class="panel sessions hidden" id="sipDialogCorrelationPanel"' in html
+    assert "renderSipDialogCorrelations();" in html
+    assert "analysis&&analysis.sip_dialog_correlations" in html
+
+    # B1 and B2 are sent as separate form parameters.
+    assert "fd.append('include_sip_correlations',$('includeSipCorrelations').checked?'true':'false')" in html
+    assert "fd.append('include_sip_dialog_correlations',$('includeSipDialogCorrelations').checked?'true':'false')" in html
+
+    renderer = html.split("function renderSipDialogCorrelations(){", 1)[1].split(
+        "function renderCommunication(){", 1
+    )[0]
+    # Group each SIP message by its primary message frame, but drill down to
+    # every original contributing frame (including SIP-over-TCP segments).
+    assert "ref.message_frame" in renderer
+    assert "ref.frame" in renderer
+    assert "frames.push(frame)" in renderer
+    assert "communicationFrameButtons(frames,side.observation_index)" in renderer
+    assert "openToCommunicationFrame(" in renderer
+
+    # Display fingerprints only, never raw SIP identity or authentication data.
+    assert "basis.call_id_fingerprint" in renderer
+    assert "basis.initiating_tag_fingerprint" in renderer
+    assert "basis.responding_tag_fingerprint" in renderer
+    for raw_identity in (
+        "edge.call_id",
+        "edge.initiating_tag",
+        "edge.responding_tag",
+        "basis.call_id",
+        "basis.initiating_tag",
+        "basis.responding_tag",
+        "side.authorization",
+        "side.proxy_authorization",
+    ):
+        assert raw_identity not in renderer
+
+    # The UI is bounded and explicitly explains non-comparable time semantics.
+    assert "edges.slice(0,40)" in renderer
+    assert "side.timeline_truncated" in renderer
+    assert "side.message_frames_truncated" in renderer
+    assert "side.evidence_refs_truncated" in renderer
+    assert "sipDialogCorrelationTime" in renderer
+    assert "NOT_COMPARABLE" in html
+    # Bilingual controls and candidate-view strings are present.
+    assert "跨观察点 SIP Dialog / fork 候选关联" in html
+    assert "Cross-observation SIP Dialog / fork candidates" in html
