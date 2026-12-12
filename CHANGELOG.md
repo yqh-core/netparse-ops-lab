@@ -147,3 +147,10 @@
 - Added pure candidate-only exact five-field SIP transaction correlator; conflicts/incomplete identities do not auto-merge; identical file uploads require explicit distinct sensor/observation IDs.
 - Added synthetic and API tests for positive, negative, duplicate-source, opt-in and inline/on-demand behavior.
 - No cross-point time calculations; existing TCP correlator unchanged. Exact-head CI/Project Integrity pending.
+
+## 2026-12-12 · D2.4.3-B1 merged; B1.1 queued
+
+- PR #87 merged at `4dc53806b2e96400199c0e1f43d715961da9bb46`.
+- Exact-head Parser CI `48911735897` and Project Integrity `48911735891` passed: Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, inline/on-demand, paging/export, A/B and interval stress.
+- B1 adds opt-in batch SIP transaction candidate edges with two-sided frame/Section/interface provenance; no cross-point time calculations and no TCP correlator changes.
+- B1.1 will extend PCAPNG Section/interface, SIP-over-TCP frame provenance, weak/ambiguous identity, edge/resource caps and compact operator display.
