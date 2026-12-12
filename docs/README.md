@@ -1,9 +1,10 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main 当前基线 `59314e505835cd4fedbef7331241cf8550b55a67`；PR #87 的 D2.4.3-B1 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 均成功。当前 D2.4.3-B1.1 在 PR [#89](https://github.com/yqh-core/netparse-ops-lab/pull/89) 验收，feature head `837ebbe463057e7b680de8215da01422e5fcacd1`；新代码涉及 PCAPNG Section/interface provenance、SIP-over-TCP contributing frames、弱身份/观察点歧义拒绝、候选输出资源上限和双语 operator candidate view。PR exact-head CI 尚未核验，不应宣称 B1.1 已完成。
+**最新项目状态（2026-12-12）：** main HEAD `7456c7f7cc57e6292f94d969dd87572eb2709afc`；PR #89 的 D2.4.3-B1.1 已合并，exact-head Parser CI `48930827883` 与 Project Integrity `48930827904` SUCCESS。PR #89 main post-merge Project Integrity `48931585834` SUCCESS；Parser CI `48931585818` 正在执行 TShark 5.0.0 oracle 与 TCP 10 MiB benchmark，Python 3.10–3.13 已成功。
 
-B1.1 输出边界：每侧每种消息最多 16 个 evidence refs、64 个 frame preview；候选边最大 2,000、总 evidence refs 最大 40,000，带数量与截断标记。UI 开关默认未勾选；候选不是确认关系，时间保持 NOT_COMPARABLE，不推导时延/抖动/丢包。D1-A field PCAP parity BLOCKED；生产 decoder NOT_SELECTED；KB 20 条（12 active/8 planned），field-confirmed 与 production-verified 仍为 0。
+**当前路线：** B1.1 已交付 PCAPNG Section/interface 证据隔离、SIP-over-TCP contributing-frame provenance、弱/缺失身份及同观察点歧义拒绝、候选输出上限和默认关闭的双语候选视图。下一阶段顺序为 D2.5-A 基础 UDP/TCP/SCTP Findings → B2 SIP Dialog/fork → B3 SDP revision/m-line 与 RTP/RTCP media-leg → B4 完整呼叫阶段视图 → D2.5-B 跨协议诊断与知识库。详见 [本轮上游 GitHub 问题和工具研究](research/dispatch_github_issue_signal_refresh_2026-12-12.md) 与 [本轮研究/架构接续纪要](conversations/2026-12-12_upstream_research_architecture_review_and_handoff.md)。
 
+- [2026-12-12 GitHub 上游工具/问题研究](research/dispatch_github_issue_signal_refresh_2026-12-12.md)：sngrep QinQ/Call List、HOMER 11.0.391 安全升级、SIPp 场景生成、VoIPmonitor 单向 RTP 采集边界。
 ## 当前工作入口
 
 - [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
