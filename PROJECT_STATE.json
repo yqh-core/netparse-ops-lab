@@ -2939,7 +2939,10 @@
     "main_head_after_pr110_merge": "a6d89166b7cb212c48c6c6a7262402e284f91c76",
     "main_post_merge_project_integrity_status": "SUCCESS",
     "architecture_baseline_doc": "docs/57_全局架构基线与协议诊断路线_2026-12-12.md",
-    "architecture_sync_pr_status": "PENDING"
+    "architecture_sync_pr_status": "PENDING",
+    "architecture_sync_branch": "docs/dispatch-global-architecture-baseline-sync-2026-12-12",
+    "architecture_sync_head": "3f75de64fd9bc8e0d69eda880fbf86ffa72ebc61",
+    "architecture_sync_status": "BRANCH_UPDATED_PENDING_PR"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
