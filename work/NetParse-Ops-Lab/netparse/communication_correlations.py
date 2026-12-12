@@ -324,7 +324,7 @@ def build_sip_transaction_correlations(capture_reports: list[dict[str, Any]]) ->
     for observation_index, report in enumerate(capture_reports):
         communication = report.get("communication_analysis") if isinstance(report, dict) else None
         found_any = False
-        for scoped_analysis in _scope_analyses(communication) or ():
+        for scoped_analysis in _dialog_scope_analyses(report) or ():
             if not isinstance(scoped_analysis, dict):
                 continue
             for transaction in (scoped_analysis.get("sip") or {}).get("transactions", []):
@@ -364,7 +364,7 @@ def build_sip_transaction_correlations(capture_reports: list[dict[str, Any]]) ->
         if len(eligible) < 2:
             continue
         for left, right in combinations(eligible, 2):
-            if not _duplicate_uploads_have_distinct_scope(left, right):
+            if not _dialog_uploads_are_distinct(left, right):
                 skipped["same_content_without_distinct_sensor_or_observation_id"] += 1
                 continue
             if len(edges) >= _MAX_CANDIDATE_EDGES:
@@ -406,6 +406,42 @@ def build_sip_transaction_correlations(capture_reports: list[dict[str, Any]]) ->
             "This projection does not replace or change the existing TCP multi-point correlator.",
         ],
     }
+
+
+from collections import Counter, defaultdict
+from hashlib import sha256
+from itertools import combinations
+from typing import Any
+import json
+
+
+def _dialog_scope_analyses(report: dict[str, Any]):
+    communication = report.get("communication_analysis") or {}
+    if not isinstance(communication, dict):
+        return
+    if communication.get("status") == "scope_partitioned":
+        for observation in communication.get("observations") or []:
+            if not isinstance(observation, dict):
+                continue
+            analysis = observation.get("analysis")
+            if isinstance(analysis, dict):
+                yield analysis
+        return
+    yield communication
+
+
+def _dialog_uploads_are_distinct(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    left_hash = left.get("input_sha256")
+    right_hash = right.get("input_sha256")
+    if not left_hash or not right_hash or left_hash != right_hash:
+        return True
+    left_sensor = left.get("sensor_id")
+    right_sensor = right.get("sensor_id")
+    if left_sensor and right_sensor and left_sensor != right_sensor:
+        return True
+    left_observation = left.get("observation_id")
+    right_observation = right.get("observation_id")
+    return bool(left_observation and right_observation and left_observation != right_observation)
 
 
 _MAX_DIALOG_EVIDENCE_REFS_PER_OBSERVATION = 256
