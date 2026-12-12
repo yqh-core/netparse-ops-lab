@@ -1,12 +1,17 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源。当前 main HEAD `a2a276994c72322cf1299859a035a03f5668d65b`（PR #120 文档同步）；产品代码基线仍为 `dafa6c075a133955b22bd3d4df411be9760b73f6`。PR #115/#118/#119 已合并；Parser CI #830（48985601648）和 Project Integrity #1218（48985601636）在产品代码基线上 SUCCESS，PR #120 exact-head Project Integrity `48992756892` 与 main post-merge Project Integrity `48992793263` SUCCESS。
+**项目状态入口：** `PROJECT_STATE.json` 是唯一机器状态源；main HEAD `b3c37ea965ae756232c34daef81bf1dfda045179`。产品代码基线为 `dafa6c075a133955b22bd3d4df411be9760b73f6`。
 
-**当前代码工作包：** `DISPATCH-IMS-D2.4.3-B3-2`（READY，代码尚未开始）。B3-1 的 SDP m-line、MID/BUNDLE、完整 media section、direction negotiation 与 section-aware RTP/RTCP 匹配已合并。下一步把既有 packet/media flow 证据投影为 observation/scope、direction、SSRC/PT epoch 明确的 RTP MediaLeg。
+**当前代码工作包：** `DISPATCH-IMS-D2.4.3-B3-2`，PR #122 OPEN，最新 head `d3b2fb26e26ff44f78e637a17e6b81dfefdcd621`。Project Integrity `48993484573` SUCCESS；Parser CI `48993484552` IN_PROGRESS。PR 早期 head 的 Parser CI 曾失败，当前必须按最新 exact head 完成全门禁，不能写成已验收。
+
+**最新架构复核：** [docs/59](59_有线调度通信运维架构复核、状态纠偏与执行路线_2026-12-12.md)。
 
 **架构入口：** [最新全局接续基线与 B3-2 计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md) · [全局架构与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md) · [B3 实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)。
 
 ## 当前工作入口
+
+- [最新架构复核、状态纠偏与 B3-2 接续](59_有线调度通信运维架构复核、状态纠偏与执行路线_2026-12-12.md)
+- [本轮全局架构复核与 PR #122 交接](conversations/2026-12-12_全局架构复核与B3-2_PR122执行交接.md)
 
 - [B3-2 RTP MediaLeg 执行计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md#8-下一工作包b3-2-rtp-medialeg)
 - [D2.4.3-B3 SDP Revision / MediaSection / RTP-RTCP MediaLeg 关联实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
