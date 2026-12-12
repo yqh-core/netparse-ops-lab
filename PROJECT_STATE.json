@@ -440,7 +440,7 @@
   "execution": {
     "current_milestone": "D2.4.3 evidence-bound cross-observation SIP/SDP/RTP/RTCP correlation: B2-A and B2-B merged; B3 SDP/media-leg association next",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3",
-    "current_work_package_status": "D2.4.3-B2-A (PR #96) and B2-B (PR #99) are merged. B2-B merge SHA f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. PR #99 exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS: Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, TCP 10/100 MiB, 100 MiB paging/export, same-run A/B, adversarial and high-cardinality all passed. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 IN_PROGRESS at last read. B3 is next.",
+    "current_work_package_status": "D2.4.3-B2-A (PR #96) and B2-B (PR #99) are merged. B2-B merge SHA f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. PR #99 exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS: Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, TCP 10/100 MiB, 100 MiB paging/export, same-run A/B, adversarial and high-cardinality all passed. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 SUCCESS. B3 is next.",
     "next_action": "开始 DISPATCH-IMS-D2.4.3-B3：先审查现有 SDP offer/answer revision、m-line/MID、RTP/RTCP media-leg 与 evidence refs 的数据结构和测试；建立 183 early media、fork、delayed offer、re-INVITE/UPDATE、hold/resume、codec/PT 变化、NAT/SBC/media relay、单向/缺失方向、RTCP reporter-target 与 malformed/truncated/unknown 的正例/反例/未知矩阵；再定义逐 m-line、逐方向的 candidate 关联合同。必须保留 observation/Section/interface/frame provenance，tuple/port/SSRC/近似时间不得单独强合并；不重写 SIP state machine，不提前启动 D2.5-A。",
     "active_work_packages": [
       {
@@ -752,7 +752,7 @@
           "No broad protocol expansion or whole communications.py rewrite",
           "No knowledge rule promotion without field evidence"
         ],
-        "current_session_result": "D2.4.3-B2-A evidence-bound Dialog/fork candidate backend (PR #96) and B2-B default-off bilingual operator view (PR #99) are merged. B2-B main SHA f61f3a1c056b5962740d7056d1dde7bbb8e68fdc; PR exact-head Parser CI 48946257436 and Project Integrity 48946209967 passed; main post-merge Integrity 48946857668 passed and Parser CI 48946857666 was in progress at last read. Next B3 is SDP revision/m-line and RTP/RTCP media-leg association.",
+        "current_session_result": "D2.4.3-B2-A (PR #96) and B2-B (PR #99) are merged. B2-B merge SHA f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. PR #99 exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS: Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, TCP 10/100 MiB, 100 MiB paging/export, same-run A/B, adversarial and high-cardinality all passed. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 SUCCESS. B3 is next.",
         "next_action": "开始 DISPATCH-IMS-D2.4.3-B3：先审查现有 SDP offer/answer revision、m-line/MID、RTP/RTCP media-leg 与 evidence refs 的数据结构和测试；建立 183 early media、fork、delayed offer、re-INVITE/UPDATE、hold/resume、codec/PT 变化、NAT/SBC/media relay、单向/缺失方向、RTCP reporter-target 与 malformed/truncated/unknown 的正例/反例/未知矩阵；再定义逐 m-line、逐方向的 candidate 关联合同。必须保留 observation/Section/interface/frame provenance，tuple/port/SSRC/近似时间不得单独强合并；不重写 SIP state machine，不提前启动 D2.5-A。"
       },
       {
@@ -865,7 +865,7 @@
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
     "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md",
-    "latest_sync_commit": "d2db2835ef0e44b7151ac6666132c386abefd224",
+    "latest_sync_commit": "pending-docs-pr",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1487,7 +1487,7 @@
         "interpretation": "Latest tested docs/code HEAD cb6fd7a passed full matrix and exact 100MiB test. RSS improved 2.3296%; elapsed regressed 0.2416% within 15% gate; report parity unchanged. Export 1.529344s, 1,480 chunks, median page 4.808ms. Store process-local; first response 17.58MB; no parser-internal or 500MiB support claim."
       }
     },
-    "latest_session_result": "2026-12-12: PR #99 merged B2-B UI to main at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head CI and Integrity green, including Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, 10/100 MiB TCP, paging/export, same-run A/B, adversarial/high-cardinality. Main post-merge Integrity green; Parser CI queued/in progress at last read. B2-A backend candidate model and B2-B operator view are complete. Next B3 SDP revision/m-line + directional RTP/RTCP media-leg evidence candidates.",
+    "latest_session_result": "D2.4.3-B2-A (PR #96) and B2-B (PR #99) are merged. B2-B merge SHA f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. PR #99 exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS: Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, TCP 10/100 MiB, 100 MiB paging/export, same-run A/B, adversarial and high-cardinality all passed. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 SUCCESS. B3 is next.",
     "last_merged_pr": {
       "number": 62,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/62",
@@ -2113,7 +2113,7 @@
       }
     ],
     "global_review": "docs/35_有线调度通信运维全局复核与项目执行基线.md",
-    "current_session_result": "2026-12-12: PR #99 merged B2-B UI to main at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head CI and Integrity green, including Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, 10/100 MiB TCP, paging/export, same-run A/B, adversarial/high-cardinality. Main post-merge Integrity green; Parser CI queued/in progress at last read. B2-A backend candidate model and B2-B operator view are complete. Next B3 SDP revision/m-line + directional RTP/RTCP media-leg evidence candidates.",
+    "current_session_result": "D2.4.3-B2-A (PR #96) and B2-B (PR #99) are merged. B2-B merge SHA f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. PR #99 exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS: Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, TCP 10/100 MiB, 100 MiB paging/export, same-run A/B, adversarial and high-cardinality all passed. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 SUCCESS. B3 is next.",
     "repository_snapshot_before_global_sync": "main 3b9efc21c7efe82e27db2d59f5fa6099b6305185",
     "current_sync_pr": {
       "number": 42,
@@ -2821,7 +2821,7 @@
     "exact_head_project_integrity": 48946209967,
     "exact_head_project_integrity_status": "SUCCESS",
     "main_post_merge_parser_ci": 48946857666,
-    "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_READ",
+    "main_post_merge_parser_ci_status": "SUCCESS",
     "main_post_merge_project_integrity": 48946857668,
     "main_post_merge_project_integrity_status": "SUCCESS",
     "completed_work": "Merged D2.4.3-B2-B operator view via PR #99. Adds default-off bilingual Dialog/fork view, fingerprint-only identity, both observation scopes, bounded evidence/frame drill-down and explicit NOT_COMPARABLE timing. No parser or TCP implementation changed. B2-A backend from PR #96 remains accepted.",
@@ -3158,7 +3158,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "D2.4.3-B2-A (PR #96) and B2-B (PR #99) are merged. B2-B merge SHA f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. PR #99 exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS: Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, TCP 10/100 MiB, 100 MiB paging/export, same-run A/B, adversarial and high-cardinality all passed. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 IN_PROGRESS at last read. B3 is next.",
+    "current_work_package_status": "D2.4.3-B2-A (PR #96) and B2-B (PR #99) are merged. B2-B merge SHA f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. PR #99 exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS: Python 3.10–3.13, inline JS syntax, TShark 5.0.0 oracle, TCP 10/100 MiB, 100 MiB paging/export, same-run A/B, adversarial and high-cardinality all passed. Main post-merge Project Integrity 48946857668 SUCCESS; Parser CI 48946857666 SUCCESS. B3 is next.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3346,7 +3346,7 @@
     },
     "last_session_memo": "docs/conversations/2026-12-12_D2.4.3-B2-B_implementation_handoff.md",
     "d2_4_3_b2": {
-      "status": "B2_A_AND_B_MERGED_EXACT_HEAD_GATES_GREEN_MAIN_INTEGRITY_GREEN_PARSER_PENDING",
+      "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GATES_GREEN",
       "code_status": "MERGED_AND_ACCEPTED",
       "design_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#19-d243-b2-dialog-fork-candidate-plan",
       "code_audit_reference": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
@@ -3417,7 +3417,7 @@
         "Main post-merge Project Integrity passed; main post-merge Parser CI is running, with Python matrix and TShark oracle passed and TCP benchmark in progress.",
         "B2 Dialog path is communication_analysis.calls.groups[].dialogs[]; SIP message/evidence path is sibling communication_analysis.sip.messages[]."
       ],
-      "validation_status": "B2-A PR #96 merged at 08046bf458075b5a8d1247ccadc7317e32608554 with exact-head and main post-merge gates green. B2-B PR #99 merged at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS; Python 3.10-3.13, inline JS syntax, TShark 5.0.0 oracle, 10/100 MiB TCP, paging/export, same-run A/B, adversarial/high-cardinality all passed. Main post-merge Integrity 48946857668 SUCCESS; Parser CI 48946857666 in progress at last read.",
+      "validation_status": "B2-A PR #96 merged at 08046bf458075b5a8d1247ccadc7317e32608554 with exact-head and main post-merge gates green. B2-B PR #99 merged at f61f3a1c056b5962740d7056d1dde7bbb8e68fdc. Exact-head Parser CI 48946257436 and Project Integrity 48946209967 SUCCESS; Python 3.10-3.13, inline JS syntax, TShark 5.0.0 oracle, 10/100 MiB TCP, paging/export, same-run A/B, adversarial/high-cardinality all passed. Main post-merge Parser CI 48946857666 SUCCESS and Project Integrity 48946857668 SUCCESS.",
       "validation_runs": {
         "exact_code_head": "4ca933608b8e9397d6554b829f5e090801f2548f",
         "exact_head_parser_ci_run": 48944904412,
@@ -3455,7 +3455,7 @@
       "b2_b_project_integrity_run": 48946209967,
       "b2_b_project_integrity_status": "SUCCESS",
       "b2_b_main_post_merge_parser_ci_run": 48946857666,
-      "b2_b_main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_READ",
+      "b2_b_main_post_merge_parser_ci_status": "SUCCESS",
       "b2_b_main_post_merge_integrity_run": 48946857668,
       "b2_b_main_post_merge_integrity_status": "SUCCESS",
       "b2_b_implementation_summary": [
