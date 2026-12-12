@@ -1837,7 +1837,23 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             sdp_negotiations.append(negotiation)
             offer_media = offer_sdp.get("media", [])
             answer_media = answer_sdp.get("media", [])
+            media_section_count_matches = len(offer_media) == len(answer_media)
+            negotiation["media_section_count_matches"] = media_section_count_matches
             negotiation["_answer_media_signature"] = answer_media
+            if len(answer_media) > len(offer_media):
+                # RFC 3264 requires the answer to contain exactly the same
+                # number of m-lines as the offer. Do not silently ignore
+                # unoffered answer sections beyond the end of the offer.
+                for answer_media_index in range(len(offer_media), len(answer_media)):
+                    pending_sdp_negotiations.append({
+                        "call_id": tx_key[0],
+                        "cseq_number": tx_key[3],
+                        "method": tx_key[4],
+                        "frame": answer_message["frame"],
+                        "status": "answer_media_section_unoffered",
+                        "media_index": answer_media_index,
+                        "negotiation_id": negotiation_id,
+                    })
             for media_index, offer_section in enumerate(offer_media):
                 if media_index >= len(answer_media):
                     pending_sdp_negotiations.append({
@@ -1919,10 +1935,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     offer_port not in (None, 0) and answer_port not in (None, 0)
                 )
                 media_accepted = bool(
-                    identity_matches and protocol_matches and both_rtp_media
+                    media_section_count_matches and identity_matches and protocol_matches and both_rtp_media
                     and both_sdp_valid and both_media_ports_active and accepted_pts
                 )
-                if not identity_matches:
+                if not media_section_count_matches:
+                    media_contract_state = "offer_answer_media_section_count_mismatch"
+                elif not identity_matches:
                     media_contract_state = "offer_answer_media_identity_mismatch"
                 elif not protocol_matches:
                     media_contract_state = "offer_answer_transport_mismatch"
@@ -1957,6 +1975,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "effective_from": answer_message["timestamp"],
                     "effective_until": None,
                     "media_index": media_index,
+                    "media_section_count_matches": media_section_count_matches,
                     "mid": answer_mid or offer_mid,
                     "offer_origin_session_id": offer_sdp.get("origin_session_id"),
                     "offer_origin_version": offer_sdp.get("origin_version"),
@@ -3867,13 +3886,21 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             detail = str(pending.get("reason") or "The SDP-bearing response/request could not be paired to one unique offer in this Dialog.")
             recommendation = "Inspect the full INVITE/183/PRACK/200/ACK exchange; verify exact Call-ID, CSeq, Dialog tags and RAck correlation before assigning a media contract."
             caveats = ["A one-sided or partial capture may omit the matching offer or answer; no media identity is inferred."]
-        elif pending_status in {"answer_media_section_missing", "offer_answer_media_identity_mismatch"}:
+        elif pending_status in {
+            "answer_media_section_missing", "answer_media_section_unoffered",
+            "offer_answer_media_identity_mismatch",
+        }:
             code = "IMS_SDP_MEDIA_SECTION_MISMATCH"
             severity = "warning"
             title = "SDP offer and answer media sections do not align"
-            detail = "An SDP answer was captured, but the expected m-line index, media type or MID could not be safely paired with the offer."
-            recommendation = "Compare the offer/answer m-line order, MID values and media types for the same SIP transaction; inspect retransmissions and subsequent re-INVITE/UPDATE."
-            caveats = ["A partial or one-sided capture may hide the corresponding media section."]
+            if pending_status == "answer_media_section_unoffered":
+                detail = "The SDP answer contains an m-line that has no corresponding m-line in the offer; RFC 3264 requires the same m-line count and order."
+            elif pending_status == "answer_media_section_missing":
+                detail = "The SDP answer is missing an m-line present in the offer; RFC 3264 requires the same m-line count and order."
+            else:
+                detail = "An SDP answer was captured, but the media type or MID at the corresponding m-line index does not safely match the offer."
+            recommendation = "Compare the number and order of m-lines, media types and MID values in the exact offer/answer pair; inspect Content-Length/framing, retransmissions and any subsequent re-INVITE/UPDATE."
+            caveats = ["A partial or one-sided capture may hide the corresponding media section; the finding identifies a protocol consistency issue, not the network element responsible."]
         else:
             code = "IMS_SDP_NEGOTIATION_INCOMPLETE"
             severity = "info"
