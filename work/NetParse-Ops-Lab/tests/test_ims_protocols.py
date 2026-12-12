@@ -3963,3 +3963,266 @@ def test_batch_sip_candidate_allows_identical_uploads_with_explicit_distinct_sen
     edge = correlations["edges"][0]
     assert edge["left"]["capture_id"] == edge["right"]["capture_id"]
     assert edge["left"]["sensor_id"] != edge["right"]["sensor_id"]
+
+
+def _correlation_pcapng_block(block_type: int, body: bytes) -> bytes:
+    length = 12 + len(body)
+    return struct.pack("<II", block_type, length) + body + struct.pack("<I", length)
+
+
+def _correlation_sip_frames(
+    source_ip: str,
+    destination_ip: str,
+    call_id: str,
+    branch: str,
+    *,
+    sent_by: str = "dispatch-edge.example.invalid:5060",
+) -> list[bytes]:
+    via = f"Via: SIP/2.0/UDP {sent_by};branch={branch}"
+    from_header = "From: <sip:operator@example.invalid>;tag=operator"
+    to_header = "To: <sip:dispatch@example.invalid>"
+    request = _sip("OPTIONS sip:dispatch@example.invalid SIP/2.0", [
+        via, from_header, to_header, f"Call-ID: {call_id}", "CSeq: 7 OPTIONS",
+    ])
+    response = _sip("SIP/2.0 200 OK", [
+        via, from_header, to_header + ";tag=dispatch",
+        f"Call-ID: {call_id}", "CSeq: 7 OPTIONS",
+    ])
+    return [
+        _udp_frame(source_ip, destination_ip, 5060, 5060, request),
+        _udp_frame(destination_ip, source_ip, 5060, 5060, response),
+    ]
+
+
+def _correlation_pcapng_capture(section_interfaces: list[list[list[bytes]]]) -> bytes:
+    """Build little-endian PCAPNG with independently scoped Sections/interfaces."""
+    blocks = []
+    timestamp = 1_000_000
+    for interfaces in section_interfaces:
+        # Each Section starts a fresh interface-ID namespace.
+        shb = struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1)
+        blocks.append(_correlation_pcapng_block(0x0A0D0D0A, shb))
+        for _ in interfaces:
+            idb = struct.pack("<HHI", 276, 0, 65535) + struct.pack("<HH", 0, 0)
+            blocks.append(_correlation_pcapng_block(1, idb))
+        for interface_id, frames in enumerate(interfaces):
+            for frame in frames:
+                padded = frame + (b"\\x00" * ((-len(frame)) % 4))
+                epb = (
+                    struct.pack("<IIIII", interface_id, 0, timestamp, len(frame), len(frame))
+                    + padded
+                    + struct.pack("<HH", 0, 0)
+                )
+                blocks.append(_correlation_pcapng_block(6, epb))
+                timestamp += 1_000_000
+    return b"".join(blocks)
+
+
+def _sip_tcp_transaction_batch_capture(source_ip: str, destination_ip: str) -> bytes:
+    call_id = "tcp-correlation-candidate"
+    branch = "z9hG4bK-tcp-correlation-candidate"
+    via = f"Via: SIP/2.0/TCP dispatch-edge.example.invalid:5060;branch={branch}"
+    from_header = "From: <sip:operator@example.invalid>;tag=operator"
+    to_header = "To: <sip:dispatch@example.invalid>"
+    request = _sip("OPTIONS sip:dispatch@example.invalid SIP/2.0", [
+        via, from_header, to_header, f"Call-ID: {call_id}", "CSeq: 7 OPTIONS",
+    ])
+    response = _sip("SIP/2.0 200 OK", [
+        via, from_header, to_header + ";tag=dispatch",
+        f"Call-ID: {call_id}", "CSeq: 7 OPTIONS",
+    ])
+    request_cut, response_cut = 96, 88
+    client_seq, server_seq = 101, 901
+    return _pcap([
+        _tcp_frame(source_ip, destination_ip, 5060, 5060, 100, 0, flags=0x02),
+        _tcp_frame(destination_ip, source_ip, 5060, 5060, 900, 101, flags=0x12),
+        _tcp_frame(source_ip, destination_ip, 5060, 5060, client_seq, server_seq + 1, flags=0x10),
+        _tcp_frame(source_ip, destination_ip, 5060, 5060, client_seq, server_seq + 1, request[:request_cut]),
+        _tcp_frame(source_ip, destination_ip, 5060, 5060, client_seq + request_cut, server_seq + 1, request[request_cut:]),
+        _tcp_frame(destination_ip, source_ip, 5060, 5060, server_seq + 1, client_seq + len(request), response[:response_cut]),
+        _tcp_frame(destination_ip, source_ip, 5060, 5060, server_seq + 1 + response_cut, client_seq + len(request), response[response_cut:]),
+    ])
+
+
+def test_batch_sip_candidate_preserves_pcapng_section_and_interface_scope():
+    transactions = [
+        ("pcapng-section0-interface0", "z9hG4bK-png-s0-i0"),
+        ("pcapng-section0-interface1", "z9hG4bK-png-s0-i1"),
+        ("pcapng-section1-interface0", "z9hG4bK-png-s1-i0"),
+    ]
+
+    def capture(prefix: str) -> bytes:
+        source_group = 0 if prefix == "a" else 1
+        section_zero_interfaces = [
+            _correlation_sip_frames(
+                f"10.40.{source_group}.1", f"10.40.{source_group}.2",
+                transactions[0][0], transactions[0][1],
+            ),
+            _correlation_sip_frames(
+                f"10.41.{source_group}.1", f"10.41.{source_group}.2",
+                transactions[1][0], transactions[1][1],
+            ),
+        ]
+        section_one_interfaces = [[
+            *_correlation_sip_frames(
+                f"10.42.{source_group}.1", f"10.42.{source_group}.2",
+                transactions[2][0], transactions[2][1],
+            )
+        ]]
+        return _correlation_pcapng_capture([section_zero_interfaces, section_one_interfaces])
+
+    report = analyze_capture_batch([
+        {"data": capture("a"), "capture_point": "Client TAP", "capture_context": {"sensor_id": "png-client"}},
+        {"data": capture("b"), "capture_point": "SBC TAP", "capture_context": {"sensor_id": "png-sbc"}},
+    ], include_sip_correlations=True)
+
+    correlations = report["sip_transaction_correlations"]
+    assert correlations["edge_count"] == 3
+    left_scopes = {
+        (edge["left"]["section_index"], edge["left"]["interface_id"])
+        for edge in correlations["edges"]
+    }
+    assert left_scopes == {(0, 0), (0, 1), (1, 0)}
+    for edge in correlations["edges"]:
+        expected_scope = (edge["left"]["section_index"], edge["left"]["interface_id"])
+        assert {
+            (item["section_index"], item["interface_id"])
+            for item in edge["left"]["evidence_refs"]
+        } == {expected_scope}
+        assert {
+            (item["section_index"], item["interface_id"])
+            for item in edge["right"]["evidence_refs"]
+        } == {expected_scope}
+        assert {item["message_type"] for item in edge["left"]["evidence_refs"]} == {"request", "response"}
+
+
+def test_batch_sip_candidate_preserves_sip_tcp_contributing_frame_provenance():
+    captures = [
+        {"data": _sip_tcp_transaction_batch_capture("10.43.0.1", "10.43.0.2"), "capture_context": {"sensor_id": "tcp-client"}},
+        {"data": _sip_tcp_transaction_batch_capture("10.43.1.1", "10.43.1.2"), "capture_context": {"sensor_id": "tcp-sbc"}},
+    ]
+    report = analyze_capture_batch(captures, include_sip_correlations=True)
+    correlations = report["sip_transaction_correlations"]
+    assert correlations["edge_count"] == 1
+    edge = correlations["edges"][0]
+    for side in (edge["left"], edge["right"]):
+        request_frames = {
+            item["frame"] for item in side["evidence_refs"]
+            if item["message_type"] == "request"
+        }
+        response_frames = {
+            item["frame"] for item in side["evidence_refs"]
+            if item["message_type"] == "response"
+        }
+        assert request_frames == {4, 5}
+        assert response_frames == {6, 7}
+        assert all(item["transport"] == "TCP" for item in side["evidence_refs"])
+
+
+def test_batch_sip_candidate_rejects_missing_via_sent_by_and_weak_identity():
+    weak = _sip_transaction_batch_capture(
+        "10.44.0.1", "10.44.0.2", call_id="weak-via-sent-by",
+        branch="z9hG4bK-weak-via-sent-by", sent_by="",
+    )
+    strong = _sip_transaction_batch_capture(
+        "10.44.1.1", "10.44.1.2", call_id="weak-via-sent-by",
+        branch="z9hG4bK-weak-via-sent-by", sent_by="dispatch-edge.example.invalid:5060",
+    )
+    result = analyze_capture_batch([
+        {"data": weak, "capture_context": {"sensor_id": "weak"}},
+        {"data": strong, "capture_context": {"sensor_id": "strong"}},
+    ], include_sip_correlations=True)
+    assert result["sip_transaction_correlations"]["edge_count"] == 0
+    assert result["sip_transaction_correlations"]["skipped_counts"]["identity_incomplete_or_not_strong"] >= 1
+
+
+def test_batch_sip_candidate_rejects_duplicate_identity_across_scopes_in_one_capture():
+    frames = _correlation_sip_frames(
+        "10.45.0.1", "10.45.0.2",
+        "same-key-two-scopes", "z9hG4bK-same-key-two-scopes",
+    )
+    repeated = _correlation_pcapng_capture([[[*frames], [*frames]]])
+    other = _correlation_pcapng_capture([[[*frames], [*frames]]])
+    result = analyze_capture_batch([
+        {"data": repeated, "capture_context": {"sensor_id": "sensor-a"}},
+        {"data": other, "capture_context": {"sensor_id": "sensor-b"}},
+    ], include_sip_correlations=True)
+    correlations = result["sip_transaction_correlations"]
+    assert correlations["edge_count"] == 0
+    assert correlations["ambiguous_identity_group_count"] == 1
+    assert correlations["skipped_counts"]["ambiguous_identity_within_capture_observation"] == 2
+
+
+def _synthetic_sip_correlation_report(observation_index: int, evidence_count: int = 1):
+    evidence = [{
+        "frame": index + 1,
+        "section_index": 0,
+        "interface_id": 0,
+        "transport": "UDP",
+        "source_ip": "192.0.2.1",
+        "destination_ip": "192.0.2.2",
+    } for index in range(evidence_count)]
+    return {
+        "capture_point": f"Observation {observation_index}",
+        "capture_role": "test",
+        "capture_sha256": f"{observation_index + 1:064x}",
+        "capture_observation": {
+            "capture_id": f"{observation_index + 1:016x}",
+            "input_sha256": f"{observation_index + 1:064x}",
+            "observation_context": {},
+        },
+        "communication_analysis": {
+            "observation_scope": {"section_index": 0, "interface_id": 0},
+            "sip": {
+                "transactions": [{
+                    "call_id": "synthetic-bounded-key",
+                    "via_branch": "z9hG4bK-synthetic-bounded",
+                    "via_sent_by": "dispatch-edge.example.invalid:5060",
+                    "cseq_number": 1,
+                    "method": "OPTIONS",
+                    "request_frames": [1],
+                    "response_frames": [],
+                    "state": "request_without_response_observed",
+                    "correlation_quality": "strong",
+                }],
+                "messages": [{
+                    "frame": 1,
+                    "message_type": "request",
+                    "transport": "UDP",
+                    "evidence_locations": evidence,
+                }],
+            },
+        },
+    }
+
+
+def test_sip_candidate_output_enforces_edge_and_evidence_reference_budgets(monkeypatch):
+    from netparse import communication_correlations
+
+    monkeypatch.setattr(communication_correlations, "_MAX_CANDIDATE_EDGES", 1)
+    reports = [_synthetic_sip_correlation_report(i) for i in range(3)]
+    result = communication_correlations.build_sip_transaction_correlations(reports)
+    assert result["edge_count"] == 1
+    assert result["skipped_counts"]["candidate_edge_output_limit"] == 2
+
+    monkeypatch.setattr(communication_correlations, "_MAX_CANDIDATE_EDGES", 2000)
+    monkeypatch.setattr(communication_correlations, "_MAX_TOTAL_CANDIDATE_EVIDENCE_REFS", 1)
+    result = communication_correlations.build_sip_transaction_correlations(reports[:2])
+    assert result["edge_count"] == 0
+    assert result["skipped_counts"]["candidate_evidence_output_limit"] == 1
+    assert result["emitted_evidence_ref_count"] == 0
+
+
+def test_sip_candidate_bounds_retransmission_frame_and_evidence_previews():
+    from netparse.communication_correlations import build_sip_transaction_correlations
+
+    reports = [
+        _synthetic_sip_correlation_report(0, evidence_count=80),
+        _synthetic_sip_correlation_report(1, evidence_count=80),
+    ]
+    result = build_sip_transaction_correlations(reports)
+    edge = result["edges"][0]
+    assert len(edge["left"]["evidence_refs"]) == 16
+    assert edge["left"]["evidence_refs_truncated"] is True
+    assert edge["left"]["evidence_refs_observed"] == 80
+    assert result["output_limits"]["total_candidate_evidence_refs"] == 40000
