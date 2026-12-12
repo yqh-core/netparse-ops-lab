@@ -1,13 +1,15 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新项目状态（2026-12-12）：** main 当前基线 `eed4f5e9138d46b0620b8610348dd6ef0a21f560`，D2.4.1 PR #79 已合并。Exact-head Parser CI `48836444172` / Project Integrity `48836444190` 均 SUCCESS；Python 3.10–3.13 每版 413 passed / 2 skipped；TShark 5.0.0 0 mismatch；10/100 MiB、分页/导出、same-run A/B、adversarial/high-cardinality 全部通过。Main post-merge Parser CI `48838075360` 与 Project Integrity `48838075308` 均 SUCCESS。
+**最新项目状态（2026-12-12）：** main 当前基线 `d9bc130384c0e287127b596f280af1fba5e8ccfb`，D2.4.2 PR #81 已合并。PR exact-head Parser CI `48844095716` 和 Project Integrity `48844095709` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 均通过。Main post-merge Project Integrity `48904870725` SUCCESS；Parser CI `48904870811` 在状态同步开始时仍 IN_PROGRESS（四版 Python 与 TShark oracle 已通过，10 MiB benchmark 仍运行），须新会话实时复核。
 
-**当前唯一代码工作包：D2.4.2 Independent Observation Timelines。** D2.4.1 已将可选 CaptureContext/ClockEvidence 元数据接入 CaptureObservation/service/单文件 API/batch API/report；legacy 无元数据响应结构保持不变，capture ID 绑定真实文件 hash，batch context 逐 capture 隔离。D2.4.2 需要将每份 capture、Section、interface 呈现为独立时间线，保留 raw timestamp、frame refs 与 scope；没有有效 clock evidence 时不归一化、不计算跨点时延。详见 [D2.4 接续纪要](conversations/2026-12-12_D2.4.1_CaptureContext兼容性接入合并与D2.4.2接续纪要.md)、[D2.4 设计](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)、[全局架构](48_有线调度通信运维全局架构与协议执行计划.md)。
+**当前下一工作包：D2.4.3 Evidence-bound SIP/SDP/RTP cross-observation correlation。** D2.4.2 已实现 opt-in per-capture / PCAPNG Section / interface 独立时间线、raw timestamps 与 frame refs，旧 API 默认兼容。D2.4.3 先分离 REGISTER binding、SIP transaction、Dialog/fork、SDP revision/m-line、RTP media leg 与 RTCP reporter/target；跨观察点先 candidate，只有身份、范围和适用的时钟证据满足门禁才确认。详见 [D2.4.3 实施计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)、[D2.4.2 实施设计](51_D2.4.2_Independent_Observation_Timeline_实施设计.md)、[D2.4 设计](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)、[全局架构](48_有线调度通信运维全局架构与协议执行计划.md)。
 
 D1-A field PCAP oracle 仍 BLOCKED；生产 decoder 仍 NOT_SELECTED；知识库 20 条（12 active/8 planned），active 仍 synthetic-only、field-confirmed 0。HOMER 11.0.391 仍是现场/公开部署前的安全升级验证门槛。
 
 ## 当前工作入口
 
+- [D2.4.3 跨观察点 SIP/SDP/RTP 证据关联计划](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
+- [D2.4.2 合并与 D2.4.3 接续纪要](conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md)
 - [D2.4 Multi-observation / Clock Evidence 设计与实施计划](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)
 - [D2.4.1 合并与 D2.4.2 接续纪要](conversations/2026-12-12_D2.4.1_CaptureContext兼容性接入合并与D2.4.2接续纪要.md)
 
