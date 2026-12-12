@@ -1169,7 +1169,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         ]
         final = final_responses[-1] if final_responses else None
         correlation_quality = (
-            "strong" if key[0] and key[1] and key[3] is not None and key[4]
+            "strong" if key[0] and key[1] and key[2] and key[3] is not None and key[4]
             else ("partial" if key[0] and key[3] is not None and key[4] else "insufficient")
         )
         transaction_state = (
