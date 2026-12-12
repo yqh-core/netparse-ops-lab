@@ -361,6 +361,7 @@ def _build_scoped_communication_analysis(
                             })
                         message["evidence_locations"] = locations
             analysis["observation_scope"] = _scope_report_identity(scope, capture_id)
+            _attach_rtp_media_legs(analysis)
         observations.append({
             "observation_scope": _scope_report_identity(scope, capture_id),
             "packet_count": len(scoped_packets),
