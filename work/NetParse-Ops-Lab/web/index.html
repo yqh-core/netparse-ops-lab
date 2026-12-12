@@ -225,8 +225,8 @@ function jumpToCommunicationFrame(captureIndex,frame){
   activePacket=cap.packet_paging&&cap.packet_paging.server_side&&analysis.analysis_id?(number-1)%PACKET_PAGE_SIZE:number-1;
   renderCaptureTabs();renderPackets();
 }
-function communicationFrameButtons(frames,captureIndex){
-  return (frames||[]).filter(x=>Number.isInteger(Number(x))&&Number(x)>0).slice(0,12).map(function(frame){
+function communicationFrameButtons(frames,captureIndex,limit=12){
+  return (frames||[]).filter(x=>Number.isInteger(Number(x))&&Number(x)>0).slice(0,Math.max(0,Number(limit)||12)).map(function(frame){
    return '<button class="btn" data-comm-frame="'+Number(frame)+'" data-comm-capture="'+captureIndex+'">'+esc(t('commOpenPacket'))+' #'+Number(frame)+'</button>';
   }).join('');
 }
@@ -414,6 +414,8 @@ function renderSipDialogCorrelations(){
   addFrame(side.initial_invite_frame);
   (side.message_frames||[]).forEach(addFrame);
   refs.forEach(function(ref){addFrame(ref&&ref.frame);});
+  const initialFrame=Number(side.initial_invite_frame)||0;
+  if(initialFrame)frameSet.delete(initialFrame);
   const frames=Array.from(frameSet).sort(function(a,b){return a-b;});
   const label=side.capture_point||((lang==='zh'?'观察点 ':'Observation ')+(Number(side.observation_index||0)+1));
   const scope='Section '+(side.section_index===null||side.section_index===undefined?'—':side.section_index)+' / '+(lang==='zh'?'接口 ':'Interface ')+(side.interface_id===null||side.interface_id===undefined?'—':side.interface_id);
@@ -422,9 +424,9 @@ function renderSipDialogCorrelations(){
   const emitted=Number(side.evidence_refs_count??refs.length);
   const observed=Number(side.evidence_refs_observed??emitted);
   const initial=communicationFrameButtons([side.initial_invite_frame],Number(side.observation_index||0));
-  const links=communicationFrameButtons(frames,Number(side.observation_index||0));
+  const links=communicationFrameButtons(frames,Number(side.observation_index||0),192);
   const truncated=side.evidence_refs_truncated||side.message_frames_truncated||side.timeline_truncated;
-  return '<div class="comm-box"><div class="comm-call-head"><strong>'+esc(label)+'</strong><span class="pill">'+esc(side.capture_role||'unknown')+'</span><span class="pill">'+esc(scope)+'</span></div><div class="field-meta">'+esc(t('sipDialogCorrelationLocalState'))+': '+esc(state)+'</div><div class="field-meta">'+esc(t('sipDialogCorrelationMessages'))+': '+messageCount+' · '+esc(t('sipDialogCorrelationCounts'))+': '+emitted+' / '+observed+(truncated?' · preview truncated':'')+'</div><div class="field-meta">'+esc(t('sipDialogCorrelationInitialInvite'))+': #'+(Number(side.initial_invite_frame)||'—')+'</div><div class="comm-evidence">'+initial+links+'</div></div>';
+  return '<div class="comm-box"><div class="comm-call-head"><strong>'+esc(label)+'</strong><span class="pill">'+esc(side.capture_role||'unknown')+'</span><span class="pill">'+esc(scope)+'</span></div><div class="field-meta">'+esc(t('sipDialogCorrelationLocalState'))+': '+esc(state)+'</div><div class="field-meta">'+esc(t('sipDialogCorrelationMessages'))+': '+messageCount+' · '+esc(t('sipDialogCorrelationCounts'))+': '+emitted+' / '+observed+(truncated?' · '+esc(t('sipDialogCorrelationTruncated')):'')+'</div><div class="field-meta">'+esc(t('sipDialogCorrelationInitialInvite'))+': #'+(Number(side.initial_invite_frame)||'—')+'</div><div class="comm-evidence">'+initial+links+'</div></div>';
  };
  root.innerHTML=edges.length?edges.slice(0,100).map(function(edge){
   const basis=edge.identity_basis||{};
