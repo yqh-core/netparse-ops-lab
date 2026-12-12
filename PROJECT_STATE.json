@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "D2.3_CAPTURE_OBSERVATION_MERGED; D2.3.1_TIMESTAMP_VALIDITY_AND_SCOPE_ISOLATION_IN_DRAFT_PR71_CI_REVALIDATION; D2.3.2_CAPTURE_QUALITY_UI_PENDING; D1A_FIELD_PARITY_BLOCKED; D1C_PRODUCTION_DECODER_NOT_SELECTED",
+        "status": "D2.4.3-B1 MERGED; B1.1 PR #89 OPEN / EXACT-HEAD PARTIAL CI; D2.5-A TRANSPORT FINDINGS PLANNED NEXT; D1-A FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED; KB SYNTHETIC-ONLY.",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "DISPATCH-IMS-D2.4 multi-observation evidence model completed through D2.4.2; next D2.4.3 evidence-bound SIP/SDP/RTP correlation",
+    "current_milestone": "D2.4.3-B1 merged; B1.1 in progress on PR #89; next foundation package is D2.5-A UDP/TCP/SCTP Findings.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
-    "current_work_package_status": "D2.4.3-B1 is merged in PR #87 at 4dc53806b2e96400199c0e1f43d715961da9bb46. Exact-head Parser CI run 48911735897 SUCCESS and Project Integrity run 48911735891 SUCCESS. Main post-merge Project Integrity run 48912593036 SUCCESS and Parser CI run 48912592983 SUCCESS. All main post-merge checks green: Python 3.10–3.13, TShark 5.0.0, TCP 10 MiB full/diagnostics + inline/on-demand, 100 MiB full analysis, 100 MiB paging/export, adversarial interval insertion, and high-cardinality reverse/shuffled intervals. B1 delivers opt-in batch SIP transaction candidate edges only; no UI, Dialog/SDP/RTP/RTCP multi-point edges, or confirmed/time-normalized correlation yet. Next package B1.1 adds PCAPNG/SIP-over-TCP/ambiguity/resource tests and compact candidate display.",
-    "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations.",
+    "current_work_package_status": "B1.1 is implemented on PR #89 (HEAD c3abd0b1772b335855db2764e492505ca097f86d). Project Integrity 48930827904 SUCCESS; Parser CI 48930827883 Python 3.10–3.13 and TShark 5.0.0 SUCCESS; TCP benchmark/performance tail gates still need final readback. PR remains OPEN and is not accepted/merged. D2.5-A transport findings are planned immediately after B1.1; then B2 Dialog/fork, B3 SDP/RTP/RTCP media, B4 call-stage view, and D2.5-B cross-protocol aggregation.",
+    "next_action": "Re-read PR #89 HEAD and exact-head Parser CI 48930827883 jobs. Require Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run base-vs-PR A/B, adversarial/high-cardinality and Project Integrity all SUCCESS. Only then merge and verify main post-merge checks. Start D2.5-A on a clean branch from main, implementing one small transport Finding contract before B2/B3.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -449,7 +449,7 @@
         "status": "IN_PROGRESS",
         "priority": "P0",
         "acceptance_reference": "docs/20_市场调研驱动的数通工具整合原则.md",
-        "current_session_result": "Market/source audits remain the scope gate. Current TCP evidence justifies scale and reassembly lifecycle validation only; see tcp_tool_competitor_audit_2026-11-30.md. Do not expand unvalidated scenarios."
+        "current_session_result": "2026-12-12: Added docs/research/dispatch_github_issue_signal_refresh_2026-12-12.md and architecture route updates. Direct GitHub signals: sngrep QinQ PR #564; Call List CSV issue #265 -> PR #585; HOMER 11.0.391 security release and PR audit; SIPp 3.8.0 / RTP RTT probe proposal; VoIPmonitor one-way RTP capture-boundary docs. Evidence remains issue/tool-signal only, not market-share/frequency data. Keep field-PCAP/independent cases as the gate before promoting demand or KB rules."
       },
       {
         "id": "TCP-OPS-01",
@@ -774,7 +774,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B1.1",
         "title": "SIP transaction candidate correlation scope validation, resource hardening and compact operator display",
-        "status": "READY_NEXT_PLANNED_NOT_IMPLEMENTED",
+        "status": "IN_PROGRESS_OPEN_PR89_EXACT_HEAD_PARTIAL_CI",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md#17-d243-b11-next-slice",
         "scope": "Add PCAPNG multi-Section/interface and SIP-over-TCP evidence provenance fixtures; verify weak/missing identity and same-observation duplicate ambiguity; enforce high-cardinality/edge-output resource caps; add compact operator display for candidate edges and NOT_COMPARABLE caveat.",
@@ -784,8 +784,29 @@
           "No Dialog/fork or SDP/RTP/RTCP cross-observation edges yet",
           "No TCP correlator rewrite"
         ],
-        "current_session_result": "B1 merged and fully validated on main; B1.1 is now the next work package. No B1.1 implementation started.",
-        "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations."
+        "current_session_result": "2026-12-12: B1.1 is implemented on PR #89 at exact HEAD c3abd0b1772b335855db2764e492505ca097f86d. Scope includes PCAPNG multi-Section/interface evidence isolation, SIP-over-TCP contributing frames, weak/missing identity and ambiguous-owner rejection, resource bounds, and default-off bilingual candidate panel. Project Integrity run 48930827904 SUCCESS; Parser CI run 48930827883 has Python 3.10–3.13 and TShark 5.0.0 SUCCESS but TCP benchmark/paging/export/same-run A/B/adversarial/high-cardinality final status still pending. Do not merge until all required exact-head checks finish.",
+        "next_action": "Read current PR #89 head and every exact-head Action job. Fix only measured failures, keep all performance and compatibility gates. Merge only after all required checks pass, then read main post-merge Parser CI and Project Integrity. Next after B1.1: D2.5-A base UDP/TCP/SCTP Findings, before B2 Dialog/fork."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.5-A",
+        "title": "Create foundational UDP/TCP/SCTP transport Findings before cross-observation SIP business relations",
+        "status": "PLANNED_AFTER_D2.4.3_B1.1",
+        "priority": "P0",
+        "acceptance_reference": "docs/48_有线调度通信运维全局架构与协议执行计划.md; docs/43_D2抓包链路与承载层扩展计划.md; docs/research/dispatch_github_issue_signal_refresh_2026-12-12.md",
+        "scope": "Reuse current protocol decoders and transport evidence to produce a unified, frame-linked Finding contract while preserving UDP datagram, TCP connection-generation/byte-stream and SCTP association/message semantics. Include severity, confidence, capture completeness, evidence frames, reason codes, limitations and 1–3 next checks.",
+        "acceptance": [
+          "UDP no-response candidate is evaluated only with both-direction capture coverage, observation window and related ICMP; no TCP retransmission semantics are applied.",
+          "TCP reuses existing handshake, connection generation, retransmission, reset/close, window and stream gap/incomplete evidence; distinguish sender retransmission from capture duplicate/gap.",
+          "SCTP reports only implemented association/chunk/message facts; classic DATA B/E/TSN/SACK boundary and incomplete evidence are explicit; I-DATA is unsupported/incomplete until implemented and tested.",
+          "Every Finding preserves capture_id, section/interface, direction where known, original frame references, observed/derived/hypothesis basis, severity, confidence and completeness separately.",
+          "Positive/negative/unknown and malformed/truncated fixtures; TShark 5.0.0 oracle where applicable; existing TCP 10/100 MiB, paging/export and A/B gates remain green.",
+          "No IP fragment reassembly, no new unobserved protocols, no root-cause claim from a single capture absence, no wholesale communications.py or TCP rewrite."
+        ],
+        "non_goals": [
+          "No Dialog/fork, SDP/media cross-point graph in the same PR",
+          "No automatic packet-loss attribution from one-sided observation",
+          "No SCTP I-DATA implementation without evidence and independent scope"
+        ]
       }
     ],
     "milestone_status": {
@@ -806,8 +827,8 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.1.1 COMPLETE. D2.2 COMPLETE: PR #62 merged at 42d48c6234e2ebbed35ab699b2261ff6d96da1d8; exact PR CI/Integrity and main post-merge Parser CI #48725862761 + Integrity #48725862763 SUCCESS. Next D2.3 CaptureObservation/capture quality and coverage; D2.4 multi-sensor clock alignment remains separate. D1-A field PCAP parity blocked; D1-C production decoder not selected. No IP fragment reassembly."
     },
-    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.2合并与D2.4.3接续纪要.md",
-    "latest_sync_commit": "0c1a0a4d3377110701f4479d5490e6e5159ce6f6",
+    "latest_session_memo": "docs/conversations/2026-12-12_upstream_research_architecture_review_and_handoff.md",
+    "latest_sync_commit": "b42310ad24db7c50782f255e946215ede7e59e2a",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -1915,7 +1936,7 @@
     "last_session": {
       "date": "2026-12-12",
       "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
-      "main_head": "4dc53806b2e96400199c0e1f43d715961da9bb46",
+      "main_head": "59314e505835cd4fedbef7331241cf8550b55a67",
       "d2_4_3_b1_pr": 87,
       "d2_4_3_b1_pr_status": "MERGED",
       "d2_4_3_b1_exact_head": "81a55ba4342b894a86d0a8535b68523e2713fa7c",
@@ -1928,11 +1949,21 @@
       "main_post_merge_parser_ci_status": "SUCCESS",
       "main_post_merge_project_integrity": 48912593036,
       "main_post_merge_project_integrity_status": "SUCCESS",
-      "completed_work": "Merged D2.4.3-B1 opt-in batch SIP transaction candidate edges with per-message frame/Section/interface evidence. Exact PR head and post-merge main checks fully green across Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and adversarial/high-cardinality.",
+      "completed_work": "Audited PR #89 and current architecture; researched current upstream tool releases/issues; added GitHub evidence research; reconciled plan so D2.5-A base transport Findings precede B2/B3 and D2.5-B cross-protocol aggregation; updated roadmap, global architecture, D2.4.3 plan, docs index and control tower.",
       "validation_status": "Exact-head PR CI and post-merge main Parser CI/Project Integrity all SUCCESS.",
       "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations.",
-      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md"
+      "next_action": "Check PR #89 latest exact-head gates; do not merge until all pass. Then complete main post-merge verification and start D2.5-A transport Finding implementation on a clean main-based branch.",
+      "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md",
+      "active_code_pr": 89,
+      "active_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
+      "active_code_branch": "feat/dispatch-d2.4.3-b1.1-scope-guard-ui-2026-12-12",
+      "active_code_head": "c3abd0b1772b335855db2764e492505ca097f86d",
+      "parser_ci_run": 48930827883,
+      "parser_ci_status": "IN_PROGRESS_AT_LAST_READ; Python 3.10–3.13 and TShark 5.0.0 success; TCP benchmark tail pending",
+      "project_integrity_run": 48930827904,
+      "project_integrity_status": "SUCCESS",
+      "docs_sync_branch": "docs/dispatch-github-issue-market-signals-2026-12-12",
+      "docs_sync_last_commit": "b42310ad24db7c50782f255e946215ede7e59e2a"
     },
     "superseded_pull_requests": [
       {
@@ -2041,7 +2072,8 @@
       "mergeable_state": "dirty",
       "action": "Close as superseded only after PR #72 exact-head acceptance is complete."
     },
-    "last_session_date": "2026-12-12"
+    "last_session_date": "2026-12-12",
+    "latest_sync_branch": "docs/dispatch-github-issue-market-signals-2026-12-12"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2643,7 +2675,7 @@
   "last_session": {
     "date": "2026-12-12",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B1.1",
-    "main_head": "4dc53806b2e96400199c0e1f43d715961da9bb46",
+    "main_head": "59314e505835cd4fedbef7331241cf8550b55a67",
     "d2_4_3_b1_pr": 87,
     "d2_4_3_b1_pr_status": "MERGED",
     "d2_4_3_b1_exact_head": "81a55ba4342b894a86d0a8535b68523e2713fa7c",
@@ -2656,15 +2688,24 @@
     "main_post_merge_parser_ci_status": "SUCCESS",
     "main_post_merge_project_integrity": 48912593036,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "completed_work": "Merged D2.4.3-B1 opt-in batch SIP transaction candidate edges with per-message frame/Section/interface evidence. Exact PR head and post-merge main checks fully green across Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B and adversarial/high-cardinality.",
-    "validation_status": "Exact-head PR CI and post-merge main Parser CI/Project Integrity all SUCCESS.",
+    "completed_work": "Audited B1.1 implementation and gates; researched upstream GitHub issues and tool releases; documented actual user/tool signals; reconciled transport-first execution sequence; updated docs and handoff.",
+    "validation_status": "B1.1 exact-head not yet fully validated or merged; Python matrix, TShark oracle and Project Integrity passed; TCP benchmark tail gates pending.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations.",
-    "latest_session_memo": "docs/conversations/2026-12-12_D2.4.3-B1_merge_and_B1.1_handoff.md"
+    "next_action": "Read live PR #89 Actions. Complete exact-head gates, merge only when all pass, and verify main post-merge. Then implement D2.5-A transport Findings on a clean main branch.",
+    "latest_session_memo": "docs/conversations/2026-12-12_upstream_research_architecture_review_and_handoff.md",
+    "active_code_pr": 89,
+    "active_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
+    "active_code_head": "c3abd0b1772b335855db2764e492505ca097f86d",
+    "parser_ci_run": 48930827883,
+    "parser_ci_status": "IN_PROGRESS_AT_LAST_READ",
+    "project_integrity_run": 48930827904,
+    "project_integrity_status": "SUCCESS",
+    "docs_sync_branch": "docs/dispatch-github-issue-market-signals-2026-12-12",
+    "docs_sync_last_commit": "b42310ad24db7c50782f255e946215ede7e59e2a"
   },
   "current_execution": {
     "updated_at": "2026-12-12",
-    "baseline_main": "4dc53806b2e96400199c0e1f43d715961da9bb46",
+    "baseline_main": "59314e505835cd4fedbef7331241cf8550b55a67",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -2696,7 +2737,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "D2.4.3-B1 is merged at 4dc53806. B1.1 is the next package: add PCAPNG multi-Section/interface evidence-locator fixtures, SIP-over-TCP contributing-frame references, weak/missing-identity and same-observation ambiguous-owner negatives, high-cardinality edge/resource-bound tests, and a compact operator-facing candidate view. Preserve default JSON/report bytes, inline/on-demand parity, and the existing TCP multi-point correlator. Candidate edges remain candidate-only and NOT_COMPARABLE; no time order/delay/jitter/loss inference. After B1.1, proceed to B2 Dialog/fork relations, then SDP revision/m-line and RTP/RTCP media-leg relations.",
+    "next_action": "Re-read PR #89 HEAD and exact-head Parser CI 48930827883 jobs. Require Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run base-vs-PR A/B, adversarial/high-cardinality and Project Integrity all SUCCESS. Only then merge and verify main post-merge checks. Start D2.5-A on a clean branch from main, implementing one small transport Finding contract before B2/B3.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -2981,7 +3022,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "D2.4.3-B1 is merged in PR #87 at 4dc53806b2e96400199c0e1f43d715961da9bb46. Exact-head Parser CI run 48911735897 SUCCESS and Project Integrity run 48911735891 SUCCESS. Main post-merge Project Integrity run 48912593036 SUCCESS and Parser CI run 48912592983 SUCCESS. All main post-merge checks green: Python 3.10–3.13, TShark 5.0.0, TCP 10 MiB full/diagnostics + inline/on-demand, 100 MiB full analysis, 100 MiB paging/export, adversarial interval insertion, and high-cardinality reverse/shuffled intervals. B1 delivers opt-in batch SIP transaction candidate edges only; no UI, Dialog/SDP/RTP/RTCP multi-point edges, or confirmed/time-normalized correlation yet. Next package B1.1 adds PCAPNG/SIP-over-TCP/ambiguity/resource tests and compact candidate display.",
+    "current_work_package_status": "B1.1 is implemented on PR #89 (HEAD c3abd0b1772b335855db2764e492505ca097f86d). Project Integrity 48930827904 SUCCESS; Parser CI 48930827883 Python 3.10–3.13 and TShark 5.0.0 SUCCESS; TCP benchmark/performance tail gates still need final readback. PR remains OPEN and is not accepted/merged. D2.5-A transport findings are planned immediately after B1.1; then B2 Dialog/fork, B3 SDP/RTP/RTCP media, B4 call-stage view, and D2.5-B cross-protocol aggregation.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -2993,7 +3034,17 @@
         "heplify": "2.1.2 official release 2026-11-25; HEP agent/forwarder; do not treat as raw-PCAP parser."
       },
       "evidence_rule": "Community posts are anecdotal. SBC RTP idle-timeout issue is C-grade and remains research/KB candidate only; no active or field-confirmed rule promotion.",
-      "homer_deployment_gate": "11.0.391 official security release: raw_sql admin default, restricted FlightSQL proxy SQL, row cap, MemoryMax, bounded HEP/HTTP ingest and login/session controls; validate in isolated environment before field/public deployment."
+      "homer_deployment_gate": "11.0.391 official security release: raw_sql admin default, restricted FlightSQL proxy SQL, row cap, MemoryMax, bounded HEP/HTTP ingest and login/session controls; validate in isolated environment before field/public deployment.",
+      "github_issue_signal_path": "docs/research/dispatch_github_issue_signal_refresh_2026-12-12.md",
+      "verified_signals": [
+        "sngrep 1.10.0 and Q-in-Q parser report PR #564; regression coverage signal only.",
+        "sngrep Call List CSV request issue #265 followed by implementation PR #585; small export/workbench demand signal.",
+        "HOMER 11.0.391 published 2026-12-11 as security release; 11.0.367 is historical test pin and requires isolated upgrade validation.",
+        "SIPp 3.8.0 / PR #1294 media scenario and RTP round-trip test proposal; test-generation, not parser role.",
+        "VoIPmonitor troubleshooting describes asymmetric SPAN, interface/VLAN mismatch, NAT and media port rewrite as one-way RTP capture/path hypotheses."
+      ],
+      "evidence_boundary": "GitHub issues and individual tool/community cases are not representative market-frequency or market-share data. No KB rule maturity was promoted.",
+      "architecture_order": "B1.1 -> D2.5-A base UDP/TCP/SCTP Findings -> B2 Dialog/fork -> B3 SDP/RTP/RTCP -> B4 call stage -> D2.5-B cross-protocol findings/KB/workbench."
     },
     "d2_4_1": {
       "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
@@ -3074,7 +3125,7 @@
       "next_work_package": "DISPATCH-IMS-D2.4.3",
       "design_doc": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md"
     },
-    "latest_code_branch": null,
+    "latest_code_branch": "feat/dispatch-d2.4.3-b1.1-scope-guard-ui-2026-12-12",
     "d2_4_3_a": {
       "status": "COMPLETED_MERGED",
       "pr83": 83,
@@ -3098,7 +3149,7 @@
         "Orphan final response with no observed request remains response_without_request_observed."
       ]
     },
-    "latest_code_commit": "4bd72d116c0933eb92ece6651a16f13d70e84c6f",
+    "latest_code_commit": "c3abd0b1772b335855db2764e492505ca097f86d",
     "d2_4_3_b1": {
       "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
       "branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
@@ -3134,9 +3185,42 @@
       ]
     },
     "d2_4_3_b1_1": {
-      "status": "READY_PLANNED_NOT_IMPLEMENTED",
-      "scope": "PCAPNG multi-section/interface + SIP/TCP frame provenance; weak/missing identity and same-observation ambiguity negatives; resource-cap/high-cardinality tests; compact candidate-only operator display.",
-      "acceptance": "Default JSON/report compatibility; inline/on-demand parity; existing TCP correlation unchanged; Python/TShark/performance/integrity all green."
+      "status": "IN_PROGRESS_OPEN_PR89_EXACT_HEAD_PARTIAL_CI",
+      "pr": 89,
+      "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/89",
+      "branch": "feat/dispatch-d2.4.3-b1.1-scope-guard-ui-2026-12-12",
+      "exact_head": "c3abd0b1772b335855db2764e492505ca097f86d",
+      "parser_ci_run": 48930827883,
+      "parser_ci_status": "IN_PROGRESS_AT_LAST_READ",
+      "parser_matrix": "Python 3.10/3.11/3.12/3.13 SUCCESS",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "project_integrity_run": 48930827904,
+      "project_integrity_status": "SUCCESS",
+      "implemented": [
+        "PCAPNG multi-Section/interface scope tests",
+        "SIP-over-TCP contributing frame provenance",
+        "weak/missing Via sent-by and duplicate owner ambiguity negatives",
+        "candidate edge/evidence output bounds",
+        "default-off bilingual candidate display"
+      ],
+      "pending": [
+        "TCP 10 MiB benchmark and 100 MiB full-analysis/paging/export gates",
+        "same-run base-vs-PR A/B",
+        "adversarial interval and high-cardinality reverse/shuffled gates",
+        "merge and main post-merge validation"
+      ],
+      "merge_gate": "Do not merge until every required exact-head gate is successful."
+    },
+    "d2_5_a": {
+      "status": "PLANNED_AFTER_B1.1",
+      "title": "Foundational UDP/TCP/SCTP transport Findings",
+      "execution_order": "After D2.4.3-B1.1 and before B2/B3; cross-protocol aggregation D2.5-B follows mature business relations.",
+      "scope": [
+        "UDP datagram direction/length/response candidate with capture-completeness and ICMP context",
+        "TCP connection-generation, handshake, retransmission, reset/close, window and stream-incomplete facts, reusing existing code",
+        "SCTP association/chunk/message completeness within currently supported subset; explicitly report unsupported I-DATA"
+      ],
+      "acceptance": "Unified Finding contract with evidence frame refs, severity/confidence/completeness, reason codes, limitations and 1–3 next checks; positive/negative/unknown fixtures; TShark oracle where applicable; preserve TCP performance and report compatibility gates."
     }
   }
 }
