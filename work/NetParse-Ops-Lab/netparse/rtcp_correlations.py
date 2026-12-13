@@ -263,6 +263,45 @@ def _duplicate_uploads_have_distinct_scope(left: dict[str, Any], right: dict[str
     return False
 
 
+def _capture_quality_summary(scoped_analysis: dict[str, Any]) -> dict[str, Any]:
+    raw = scoped_analysis.get("capture_completeness")
+    if not isinstance(raw, dict):
+        return {
+            "status": "unknown",
+            "completeness_claim": "not_proven",
+            "metadata_status": "capture_completeness_unavailable",
+            "degradation_signals": [],
+            "caveats": ["Capture completeness metadata is unavailable for this observation scope."],
+        }
+    time_window = raw.get("capture_time_window")
+    if not isinstance(time_window, dict):
+        time_window = {}
+    caveats = raw.get("caveats")
+    if not isinstance(caveats, list):
+        caveats = []
+    signals = raw.get("degradation_signals")
+    if not isinstance(signals, list):
+        signals = []
+    return {
+        "status": raw.get("status", "unknown"),
+        "completeness_claim": raw.get("completeness_claim", "not_proven"),
+        "metadata_status": raw.get("metadata_status", "unknown"),
+        "packet_count": raw.get("packet_count"),
+        "link_type": raw.get("link_type"),
+        "snaplen": raw.get("snaplen"),
+        "truncated_packet_count": raw.get("truncated_packet_count"),
+        "timestamp_missing_count": raw.get("timestamp_missing_count"),
+        "timestamp_invalid_count": raw.get("timestamp_invalid_count"),
+        "timestamp_completeness": time_window.get("timestamp_completeness", "unknown"),
+        "direction_metadata_coverage": raw.get("direction_metadata_coverage", "unknown"),
+        "packet_dropcount_total": raw.get("packet_dropcount_total"),
+        "drop_counter_status": raw.get("drop_counter_status", "not_recorded"),
+        "capture_filter_present": raw.get("capture_filter_present"),
+        "degradation_signals": [str(value) for value in signals[:16]],
+        "caveats": [str(value) for value in caveats[:4]],
+    }
+
+
 def _public_side(side: dict[str, Any]) -> dict[str, Any]:
     return {
         "observation_index": side["observation_index"],
@@ -281,6 +320,7 @@ def _public_side(side: dict[str, Any]) -> dict[str, Any]:
         "report_values": side["report_values"],
         "frame": side["frame"],
         "raw_capture_timestamp": side.get("_raw_timestamp"),
+        "capture_completeness": side["capture_completeness"],
         "evidence_location": side["evidence_location"],
     }
 
@@ -403,6 +443,7 @@ def _entry_from_report(
         "reporter_ssrc": identity[1],
         "report_target_ssrc": identity[2],
         "report_values": report_values,
+        "capture_completeness": _capture_quality_summary(scoped_analysis),
         "frame": frame,
         "_raw_timestamp": timestamp,
         "_timestamp_status": timestamp_status,
