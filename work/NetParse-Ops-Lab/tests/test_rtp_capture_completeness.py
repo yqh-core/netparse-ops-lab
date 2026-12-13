@@ -58,6 +58,12 @@ def _capture_observation():
                 "snaplen": 128,
                 "truncated_packet_count": 2,
                 "timestamp_missing_count": 1,
+                "timestamp_invalid_count": 0,
+                "timestamp_first_observed": 100.0,
+                "timestamp_last_observed": 104.0,
+                "timestamp_min_observed": 99.5,
+                "timestamp_max_observed": 104.0,
+                "timestamp_non_monotonic_count": 2,
                 "direction_metadata_coverage": "partial",
                 "direction_counts": {"inbound": 4, "outbound": 3, "unknown": 13},
                 "packet_dropcount_total": 5,
@@ -80,6 +86,12 @@ def _capture_observation():
                 "snaplen": 65535,
                 "truncated_packet_count": 0,
                 "timestamp_missing_count": 0,
+                "timestamp_invalid_count": 0,
+                "timestamp_first_observed": 200.0,
+                "timestamp_last_observed": 202.0,
+                "timestamp_min_observed": 200.0,
+                "timestamp_max_observed": 202.0,
+                "timestamp_non_monotonic_count": 0,
                 "direction_metadata_coverage": "complete",
                 "direction_counts": {"inbound": 15, "outbound": 15, "unknown": 0},
                 "packet_dropcount_total": 0,
@@ -114,6 +126,11 @@ def test_capture_scope_evidence_is_section_interface_local_and_never_claims_comp
     assert first["os_dropped_max_observed"] == 3
     assert first["drop_counter_status"] == "nonzero"
     assert first["capture_filter_present"] is True
+    assert first["capture_time_window"]["status"] == "observed"
+    assert first["capture_time_window"]["timestamp_completeness"] == "partial"
+    assert first["capture_time_window"]["observed_timestamp_span_seconds"] == 4.5
+    assert first["capture_time_window"]["timestamp_non_monotonic_count"] == 2
+    assert first["capture_time_window"]["continuity_claim"] == "not_proven"
     assert "capture_filter_expression" not in first
     assert "private" not in repr(first)
 
@@ -124,6 +141,10 @@ def test_capture_scope_evidence_is_section_interface_local_and_never_claims_comp
     assert second["truncated_packet_count"] == 0
     assert second["drop_counter_status"] == "observed_zero"
     assert second["capture_filter_present"] is None
+    assert second["capture_time_window"]["status"] == "observed"
+    assert second["capture_time_window"]["timestamp_completeness"] == "complete"
+    assert second["capture_time_window"]["observed_timestamp_span_seconds"] == 2.0
+    assert second["capture_time_window"]["continuity_claim"] == "not_proven"
 
 
 def test_scoped_media_legs_receive_matching_capture_quality_by_pcapng_section(monkeypatch):
@@ -187,6 +208,9 @@ def test_missing_scope_metadata_stays_unknown_instead_of_becoming_zero_drops():
     assert evidence["completeness_claim"] == "not_proven"
     assert evidence["metadata_status"] == "not_available_for_scope"
     assert "drop_counter_status" not in evidence
+    assert evidence["capture_time_window"]["status"] == "unknown"
+    assert evidence["capture_time_window"]["timestamp_completeness"] == "unknown"
+    assert evidence["capture_time_window"]["continuity_claim"] == "not_proven"
     assert evidence["degradation_signals"] == []
 
 

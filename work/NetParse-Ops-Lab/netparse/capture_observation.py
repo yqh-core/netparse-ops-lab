@@ -56,6 +56,7 @@ class CaptureObservationBuilder:
         self._interface_original_bytes: Counter[tuple[int, int | None]] = Counter()
         self._interface_truncated: Counter[tuple[int, int | None]] = Counter()
         self._interface_timestamp_missing: Counter[tuple[int, int | None]] = Counter()
+        self._interface_timestamp_invalid: Counter[tuple[int, int | None]] = Counter()
         self._interface_direction_counts: dict[tuple[int, int | None], Counter[str]] = {}
         self._interface_direction_metadata_observations: Counter[tuple[int, int | None]] = Counter()
         self._interface_first_timestamp: dict[tuple[int, int | None], float] = {}
@@ -127,6 +128,7 @@ class CaptureObservationBuilder:
             timestamp = float(packet.timestamp)
             if not (timestamp == timestamp and abs(timestamp) != float("inf")):
                 self.timestamp_invalid_count += 1
+                self._interface_timestamp_invalid[key] += 1
             else:
                 if key not in self._interface_first_timestamp:
                     self._interface_first_timestamp[key] = timestamp
@@ -220,6 +222,7 @@ class CaptureObservationBuilder:
                 "original_bytes": self._interface_original_bytes.get(key, 0),
                 "truncated_packet_count": self._interface_truncated.get(key, 0),
                 "timestamp_missing_count": self._interface_timestamp_missing.get(key, 0),
+                "timestamp_invalid_count": self._interface_timestamp_invalid.get(key, 0),
                 "packet_dropcount_total": self._interface_epb_dropcount_total.get(key, 0),
                 "packet_dropcount_observations": self._interface_epb_dropcount_observations.get(key, 0),
                 "timestamp_first_observed": self._interface_first_timestamp.get(key),

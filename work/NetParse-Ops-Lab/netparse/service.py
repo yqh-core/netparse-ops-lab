@@ -7,6 +7,7 @@ from .decoder import decode_packet
 from .sessions import analyze_sessions
 from .triage import scenario_catalog
 import hashlib
+import math
 from . import __version__
 from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .models import CapturePacket, FieldNode, PacketSessionFact
@@ -176,6 +177,17 @@ def _opaque_media_reference(prefix: str, *parts: Any) -> str:
     return f"{prefix}-{digest}"
 
 
+def _finite_capture_timestamp(value: Any) -> float | None:
+    """Return a finite raw capture timestamp, never a frame-order fallback."""
+    if value is None:
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return result if math.isfinite(result) else None
+
+
 def _capture_scope_evidence(
     capture_observation: dict[str, Any] | None,
     scope: tuple[int | None, int | None],
@@ -210,6 +222,13 @@ def _capture_scope_evidence(
             "status": "unknown",
             "completeness_claim": "not_proven",
             "metadata_status": "not_available_for_scope",
+            "capture_time_window": {
+                "status": "unknown",
+                "time_basis": "raw_capture_timestamp",
+                "timestamp_completeness": "unknown",
+                "continuity_claim": "not_proven",
+                "caveat": "No matching Section/interface timestamp metadata is available.",
+            },
             "degradation_signals": [],
             "caveats": [
                 "No matching interface metadata row was available for this Section/interface scope.",
@@ -264,6 +283,62 @@ def _capture_scope_evidence(
     capture_filter = interface.get("capture_filter")
     if not isinstance(capture_filter, dict):
         capture_filter = {}
+
+    timestamp_missing_count = int(interface.get("timestamp_missing_count") or 0)
+    timestamp_invalid_count = int(interface.get("timestamp_invalid_count") or 0)
+    timestamp_non_monotonic_count = int(interface.get("timestamp_non_monotonic_count") or 0)
+    first_timestamp = _finite_capture_timestamp(interface.get("timestamp_first_observed"))
+    last_timestamp = _finite_capture_timestamp(interface.get("timestamp_last_observed"))
+    minimum_timestamp = _finite_capture_timestamp(interface.get("timestamp_min_observed"))
+    maximum_timestamp = _finite_capture_timestamp(interface.get("timestamp_max_observed"))
+    timestamp_counts_available = (
+        "timestamp_missing_count" in interface
+        and "timestamp_invalid_count" in interface
+    )
+    if minimum_timestamp is None or maximum_timestamp is None:
+        timestamp_completeness = "unavailable"
+    elif timestamp_missing_count or timestamp_invalid_count:
+        timestamp_completeness = "partial"
+    elif timestamp_counts_available:
+        timestamp_completeness = "complete"
+    else:
+        timestamp_completeness = "unknown"
+    observed_timestamp_span = (
+        round(maximum_timestamp - minimum_timestamp, 6)
+        if minimum_timestamp is not None and maximum_timestamp is not None
+        else None
+    )
+    capture_time_window = {
+        "schema_version": "capture-window-evidence-1",
+        "status": "observed" if observed_timestamp_span is not None else "unknown",
+        "time_basis": "raw_capture_timestamp",
+        "scope": scope_identity,
+        "first_observed_timestamp": first_timestamp,
+        "last_observed_timestamp": last_timestamp,
+        "min_observed_timestamp": minimum_timestamp,
+        "max_observed_timestamp": maximum_timestamp,
+        "observed_timestamp_span_seconds": observed_timestamp_span,
+        "timestamp_completeness": timestamp_completeness,
+        "timestamp_missing_count": timestamp_missing_count,
+        "timestamp_invalid_count": (
+            timestamp_invalid_count if "timestamp_invalid_count" in interface else None
+        ),
+        "timestamp_non_monotonic_count": (
+            timestamp_non_monotonic_count
+            if "timestamp_non_monotonic_count" in interface else None
+        ),
+        "frame_order_timestamp_status": (
+            "non_monotonic_observed" if timestamp_non_monotonic_count
+            else "no_non_monotonic_observation"
+            if "timestamp_non_monotonic_count" in interface
+            else "not_recorded"
+        ),
+        "continuity_claim": "not_proven",
+        "caveat": (
+            "This window describes raw timestamps recorded within this one PCAPNG Section/interface. "
+            "It does not prove uninterrupted capture, complete packet visibility or bidirectional coverage."
+        ),
+    }
     return {
         "scope": scope_identity,
         "status": "degraded_observed" if degradation_signals else "not_proven_complete",
@@ -273,7 +348,11 @@ def _capture_scope_evidence(
         "link_type": interface.get("link_type"),
         "snaplen": interface.get("snaplen"),
         "truncated_packet_count": truncated_packet_count,
-        "timestamp_missing_count": int(interface.get("timestamp_missing_count") or 0),
+        "timestamp_missing_count": timestamp_missing_count,
+        "timestamp_invalid_count": (
+            timestamp_invalid_count if "timestamp_invalid_count" in interface else None
+        ),
+        "capture_time_window": capture_time_window,
         "direction_metadata_coverage": interface.get("direction_metadata_coverage", "unknown"),
         "direction_counts": interface.get("direction_counts"),
         "packet_dropcount_total": packet_dropcount_total,
@@ -315,6 +394,8 @@ def _annotate_findings_with_capture_quality(
         coverage_limitations.append("packet_truncation_observed")
     if int(capture_scope_evidence.get("timestamp_missing_count") or 0):
         coverage_limitations.append("capture_timestamps_missing")
+    if int(capture_scope_evidence.get("timestamp_invalid_count") or 0):
+        coverage_limitations.append("capture_timestamps_invalid")
     if (
         capture_scope_evidence.get("capture_filter_present") is True
     ):
