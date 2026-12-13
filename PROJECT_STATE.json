@@ -3400,13 +3400,14 @@
     "main_head_at_session_start": "bdbf1c5af75d32c345e92d71bef352187f935431",
     "current_docs_branch": "docs/dispatch-architecture-refresh-2026-12-14",
     "current_code_pr": 197,
-    "current_code_head": "8c3d949d0f279277a0c538238e71316006f492cc",
+    "current_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
     "completed_work": [
       "Re-read live repository metadata, main commit history, root tree, active PR and Actions.",
       "Confirmed PR #197 remains open; Project Integrity succeeds; Parser CI still in progress at session check.",
       "Reviewed existing L0-L6 architecture, protocol workflow, research and A2/A3 handoff; retained architecture and current work-package sequence.",
       "Reviewed VoIPmonitor capture troubleshooting, HOMER HEP performance benchmark, sngrep issue/TODO and release, VoIPmonitor issues #117/#123, SIPp v3.8.0 and HOMER 11.0.391.",
-      "Added docs/72, dated upstream research note and dated conversation handoff; refreshed README, docs index, roadmap, R&D control tower and PROJECT_STATE."
+      "Added docs/72, dated upstream research note and dated conversation handoff; refreshed README, docs index, roadmap, R&D control tower and PROJECT_STATE.",
+      "Rechecked latest A2 PR head after CI moved forward; recorded previous exact-head A/B failure and latest rerun state without treating it as accepted."
     ],
     "validation_status": {
       "main_project_integrity": {
@@ -3415,14 +3416,22 @@
         "head": "bdbf1c5af75d32c345e92d71bef352187f935431"
       },
       "a2_project_integrity": {
-        "run": 49131289797,
+        "run": 49131738970,
         "status": "SUCCESS",
-        "head": "8c3d949d0f279277a0c538238e71316006f492cc"
+        "head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c"
       },
       "a2_parser_ci": {
-        "run": 49131289773,
+        "run": 49131738940,
         "status": "IN_PROGRESS_AT_SESSION_CHECK",
-        "head": "8c3d949d0f279277a0c538238e71316006f492cc"
+        "head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c"
+      },
+      "previous_head_parser_ci": {
+        "run": 49131289773,
+        "status": "FAILURE",
+        "head": "8c3d949d0f279277a0c538238e71316006f492cc",
+        "failed_gate": "same-run 10 MiB A/B RSS +3.9759% against 0% budget",
+        "semantic_parity": true,
+        "report_bytes_delta": 0
       }
     },
     "next_action": "Complete PR #197 exact-head Parser CI and all performance/adversarial gates; merge only when all pass, verify main post-merge gates, then begin A3 SCTP.",
@@ -4301,7 +4310,7 @@
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
     "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
     "latest_code_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "latest_code_head": "8c3d949d0f279277a0c538238e71316006f492cc",
+    "latest_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/199",
@@ -5136,8 +5145,8 @@
       "project_integrity_status": "SUCCESS"
     },
     "latest_code_pr_status": "PR166_MERGED_MAIN_POST_MERGE_ALL_GATES_SUCCESS",
-    "latest_code_parser_ci_run": 49106548411,
-    "latest_code_parser_ci_status": "SUCCESS",
+    "latest_code_parser_ci_run": 49131738940,
+    "latest_code_parser_ci_status": "IN_PROGRESS",
     "pr166_ab_retest_failure_2026_12_13": {
       "source_head": "d89eccd39b4776e7826240f9567f0e9ffbc77615",
       "initial_job": 151047826442,
@@ -5205,7 +5214,7 @@
     },
     "main_head_before_pr169": "e83d494a5241e18226a587c685648a300556867c",
     "last_docs_sync_merge_commit": "ee66278b61a6769c408b697917431bd20e422471",
-    "latest_code_project_integrity_run": 49106548355,
+    "latest_code_project_integrity_run": 49131738970,
     "latest_code_project_integrity_status": "SUCCESS",
     "architecture_reuse_decision_2026_12_13": {
       "d2_4_1": "CaptureContext/ClockEvidence contract and compatibility integration already merged",
@@ -5460,6 +5469,22 @@
         "SIP/TCP framing and stream-gap boundaries already have synthetic regression in test_ims_protocols.py; A1 needs schema/compatibility/scope/completeness/bounds/privacy tests."
       ],
       "next_slice": "D2.5-A1 TCP compact transport_finding projection over existing sessions/stream/triage; preserve legacy finding and attach per-session scope-matched capture completeness."
+    },
+    "previous_head_failure": {
+      "head": "8c3d949d0f279277a0c538238e71316006f492cc",
+      "parser_ci_run": 49131289773,
+      "status": "FAILURE",
+      "failed_gate": "same-run 10 MiB TCP session-facts A/B",
+      "baseline_median_rss_bytes": 836679680,
+      "pr_median_rss_bytes": 869945344,
+      "rss_increase_ratio": 0.039759,
+      "elapsed_increase_ratio": 0.009143,
+      "report_bytes_delta": 0,
+      "unexplained_report_bytes_delta": 0,
+      "semantic_parity": true,
+      "rss_budget_ratio": 0,
+      "classification": "tcp_pipeline_improvement_required",
+      "note": "This head failed the unchanged TCP-sensitive 0% RSS budget; the next head d31fc72 reruns all gates. The failed result remains visible and is not waived."
     }
   },
   "product_strategy_status": "L0-L6 dual-entry architecture retained. A0/A1 merged; D2.5-A2 UDP datagram Finding is current implementation package in PR #197, exact-head validation pending. Keep ordinary operator workflow concise and evidence-bound; no production/field maturity promotion.",
@@ -5467,9 +5492,9 @@
   "main_head_at_sync": "bdbf1c5af75d32c345e92d71bef352187f935431",
   "latest_code_pr": 197,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/197",
-  "latest_code_head": "8c3d949d0f279277a0c538238e71316006f492cc",
+  "latest_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
   "latest_code_branch": "feat/dispatch-d2-5-a2-udp-findings-2026-12-13",
-  "latest_code_pr_status": "OPEN; D2.5-A2 UDP adapter implemented; Project Integrity run 49131289797 SUCCESS; Parser CI run 49131289773 IN_PROGRESS at 2026-12-14 session check; not merged/accepted",
+  "latest_code_pr_status": "OPEN; D2.5-A2 UDP adapter implemented; latest head d31fc72; Project Integrity run 49131738970 SUCCESS; Parser CI run 49131738940 IN_PROGRESS at 2026-12-14 session check; not merged/accepted",
   "latest_sync_status": "PR #201 OPEN; architecture/research/roadmap/state and session handoff synchronized on docs branch; exact-head Project Integrity pending.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -5620,11 +5645,11 @@
     "product_code_changed": false
   },
   "latest_code_merge_commit": "8be08106904645a9f3c89bb21bf5f3eb001c3e82",
-  "latest_code_parser_ci_run": 49131289773,
+  "latest_code_parser_ci_run": 49131738940,
   "latest_code_parser_ci_status": "IN_PROGRESS",
-  "latest_code_project_integrity_run": 49131289797,
+  "latest_code_project_integrity_run": 49131738970,
   "latest_code_project_integrity_status": "SUCCESS",
-  "latest_parser_ci_run": 49131289773,
+  "latest_parser_ci_run": 49131738940,
   "latest_parser_ci_status": "IN_PROGRESS_AT_2026-12-14_SESSION_CHECK",
   "latest_project_integrity_run": 49131592163,
   "latest_project_integrity_status": "SUCCESS_ON_MAIN_BDBF1C5",
@@ -5634,7 +5659,7 @@
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #199 merged; live main HEAD read during 2026-12-14 session recovery",
   "current_work_package": "DISPATCH-IMS-D2.5-A2",
-  "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head 8c3d949d0f279277a0c538238e71316006f492cc; Project Integrity SUCCESS; Parser CI/A-B/10 MiB TCP mode benchmark/adversarial/high-cardinality not yet all terminal; not merged/accepted.",
+  "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Parser CI run 49131738940 IN_PROGRESS; same-run A/B and adversarial/high-cardinality pending; not merged/accepted.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -5914,10 +5939,10 @@
     ],
     "next_order": "Complete D2.5-A2 PR #197 exact-head gates and merge/main post-merge gates; then A3 SCTP -> A4 shared transport Finding API -> B4 REGISTER-to-release -> D2.5-B common fault knowledge base -> evidence-driven auxiliary protocols.",
     "current_code_pr": 197,
-    "current_code_head": "8c3d949d0f279277a0c538238e71316006f492cc",
-    "current_parser_ci_run": 49131289773,
+    "current_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
+    "current_parser_ci_run": 49131738940,
     "current_parser_ci_status": "IN_PROGRESS_AT_SESSION_CHECK",
-    "current_project_integrity_run": 49131289797,
+    "current_project_integrity_run": 49131738970,
     "current_project_integrity_status": "SUCCESS"
   },
   "market_research_refresh_2026_12_14": {
@@ -5993,8 +6018,20 @@
       "docs/conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md",
       "PROJECT_STATE.json"
     ],
-    "note": "Documentation-only PR #201; no product code/version change. Validate exact final branch head with Project Integrity before merge.",
+    "note": "Documentation-only PR #201; no product code/version change. A2 latest head d31fc72 is still undergoing Parser CI; do not start A3 until all gates and main post-merge checks pass.",
     "last_state_commit": "aa371935c35d04db00df3c076a2ecc59ac9159c8",
-    "branch_head_before_state_update": "aa371935c35d04db00df3c076a2ecc59ac9159c8"
+    "branch_head_before_state_update": "aa371935c35d04db00df3c076a2ecc59ac9159c8",
+    "current_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
+    "latest_code_parser_ci_run": 49131738940,
+    "latest_code_parser_ci_status": "IN_PROGRESS_AT_SESSION_CHECK",
+    "latest_code_project_integrity_run": 49131738970,
+    "latest_code_project_integrity_status": "SUCCESS",
+    "previous_head_parser_ci_failure": {
+      "run": 49131289773,
+      "head": "8c3d949d0f279277a0c538238e71316006f492cc",
+      "rss_increase_ratio": 0.039759,
+      "semantic_parity": true,
+      "report_bytes_delta": 0
+    }
   }
 }
