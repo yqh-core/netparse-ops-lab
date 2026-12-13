@@ -925,6 +925,37 @@ def test_rtcp_rr_report_block_fields_are_decoded():
     assert block["cumulative_packets_lost"] == 5
     assert block["highest_sequence"] == 1234
     assert block["interarrival_jitter"] == 80
+    assert block["report_block_index"] == 0
+    assert block["report_block_offset"] == 8
+    assert block["report_block_end_offset"] == 32
+    assert block["report_block_length"] == 24
+
+
+def test_rtcp_report_block_fields_are_available_as_absolute_frame_offsets():
+    ssrc = 0x01020304
+    report_block = (
+        ssrc.to_bytes(4, "big")
+        + bytes([64])
+        + bytes([0, 0, 5])
+        + (1234).to_bytes(4, "big")
+        + (80).to_bytes(4, "big")
+        + (10).to_bytes(4, "big")
+        + (20).to_bytes(4, "big")
+    )
+    rr = bytes([0x81, 201, 0, 7]) + (0x05060708).to_bytes(4, "big") + report_block
+    frame = _udp_frame("10.0.0.1", "10.0.0.2", 50001, 50002, rr)
+    packet = CapturePacket(1, 1.0, len(frame), len(frame), 276, frame)
+    decoded = decode_packet(packet)
+    fields = {field.name: field for field in decoded.fields}
+
+    target = fields["RTCP Report Block 1 Report Target SSRC"]
+    jitter = fields["RTCP Report Block 1 Interarrival Jitter"]
+    assert target.byte_offset == len(frame) - len(rr) + 8
+    assert target.value == ssrc
+    assert target.raw_hex == ssrc.to_bytes(4, "big").hex(" ").upper()
+    assert jitter.byte_offset == len(frame) - len(rr) + 20
+    assert jitter.value == 80
+    assert jitter.unit == "RTP clock ticks"
 
 
 def test_diameter_request_without_answer_and_error_result_generate_findings():
