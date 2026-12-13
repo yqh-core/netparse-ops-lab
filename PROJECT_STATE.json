@@ -916,7 +916,7 @@
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
     "latest_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
-    "latest_sync_commit": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
+    "latest_sync_commit": "ae2cc2b21e6c58df5a0ebbee12c842329076569d",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2209,7 +2209,7 @@
     "current_subpackage": "B3-2.1 MediaLeg evidence projection (merged); B3-2.2 completeness + RTP Findings (next)",
     "docs_sync_pr": 137,
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137",
-    "docs_sync_status": "OPEN — exact-head Project Integrity pending",
+    "docs_sync_status": "MERGED_MAIN — exact-head and main post-merge Project Integrity SUCCESS",
     "architecture_market_review_2026_12_13": {
       "document": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
       "handoff": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
@@ -2245,8 +2245,13 @@
       },
       "product_state": "v0.3.1 Preview; not production-ready."
     },
-    "docs_sync_branch": "docs/architecture-audit-market-baseline-2026-12-13",
-    "docs_sync_latest_head": "e7f4b8f928048c1732d9bd37048ece64fc2946a4"
+    "docs_sync_branch": "main",
+    "docs_sync_latest_head": "e7f4b8f928048c1732d9bd37048ece64fc2946a4",
+    "docs_sync_merge_commit": "ae2cc2b21e6c58df5a0ebbee12c842329076569d",
+    "docs_sync_exact_head_integrity_run": 49061027509,
+    "docs_sync_exact_head_integrity_status": "SUCCESS",
+    "docs_sync_post_merge_integrity_run": 49061061202,
+    "docs_sync_post_merge_integrity_status": "SUCCESS"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2441,7 +2446,13 @@
       "next_unique_work_package": "B3-2.4",
       "main_protection_api_status": "protected=false",
       "pull_request": 137,
-      "pull_request_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137"
+      "pull_request_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137",
+      "status": "MERGED_MAIN",
+      "merge_commit": "ae2cc2b21e6c58df5a0ebbee12c842329076569d",
+      "exact_head_project_integrity_run": 49061027509,
+      "exact_head_project_integrity_status": "SUCCESS",
+      "main_post_merge_project_integrity_run": 49061061202,
+      "main_post_merge_project_integrity_status": "SUCCESS"
     }
   },
   "known_risks": [
@@ -2977,12 +2988,18 @@
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "B3-2.4: model MediaLeg timestamp completeness as complete/partial/unavailable; prove each timing metric uses timestamp-valid evidence frames; verify PCAPNG Section/interface scope, capture completeness, bounded evidence preview; then add RTP no-flow, endpoint/PT mismatch, unmatched candidate, stream-stop and sequence-gap candidate Findings with positive/negative/unknown/truncated coverage. Frame-order fallback is ordering only, never wall-clock duration/jitter/loss. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
     "latest_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
-    "documentation_sync_branch": "docs/architecture-audit-market-baseline-2026-12-13",
-    "documentation_sync_status": "OPEN — exact-head Project Integrity pending",
+    "documentation_sync_branch": "docs/architecture-audit-closeout-2026-12-13",
+    "documentation_sync_status": "PR #137 MERGED_MAIN",
     "open_prs_on_main_at_start": 0,
     "documentation_sync_pr": 137,
     "documentation_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137",
-    "documentation_sync_head_before_state_reference": "e7f4b8f928048c1732d9bd37048ece64fc2946a4"
+    "documentation_sync_head_before_state_reference": "e7f4b8f928048c1732d9bd37048ece64fc2946a4",
+    "main_head_after_merge": "ae2cc2b21e6c58df5a0ebbee12c842329076569d",
+    "documentation_sync_merge_commit": "ae2cc2b21e6c58df5a0ebbee12c842329076569d",
+    "documentation_sync_exact_head_integrity_run": 49061027509,
+    "documentation_sync_exact_head_integrity_status": "SUCCESS",
+    "main_post_merge_project_integrity_run": 49061061202,
+    "main_post_merge_project_integrity_status": "SUCCESS"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -3616,9 +3633,9 @@
       "code_status": "NOT_IMPLEMENTED",
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
-    "docs_sync_branch": "docs/architecture-audit-market-baseline-2026-12-13",
+    "docs_sync_branch": "main",
     "docs_sync_latest_commit": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
-    "docs_sync_status": "OPEN — exact-head Project Integrity pending",
+    "docs_sync_status": "MERGED_MAIN",
     "docs_sync_pr": 137,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 49058907331,
@@ -3657,7 +3674,7 @@
       "main_post_merge_project_integrity_run": 48953672082
     },
     "docs_sync_pr_status": "MERGED_MAIN",
-    "docs_sync_merge_commit": "09017182403a9adb72b2959bb31332ebb90ccc97",
+    "docs_sync_merge_commit": "ae2cc2b21e6c58df5a0ebbee12c842329076569d",
     "d2_4_3_b3": {
       "status": "B3-1 COMPLETE; B3-2 IN_PROGRESS — first MediaLeg projection merged",
       "plan": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md",
@@ -3858,7 +3875,7 @@
       "pr_project_integrity": "SUCCESS (run 48979758859)",
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
-    "latest_docs_sync_commit": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
+    "latest_docs_sync_commit": "ae2cc2b21e6c58df5a0ebbee12c842329076569d",
     "latest_execution_baseline_doc": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
     "docs_sync_parent": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b3_2": {
@@ -4000,7 +4017,7 @@
     "docs_sync_latest_pr": 124,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
     "docs_sync_latest_head": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
-    "docs_sync_post_merge_integrity_run": 49059141297,
+    "docs_sync_post_merge_integrity_run": 49061061202,
     "docs_sync_post_merge_integrity_status": "SUCCESS",
     "rtp_one_way_visibility_fix": {
       "status": "MERGED_MAIN",
@@ -4105,7 +4122,9 @@
         "production_decoder": "NOT_SELECTED"
       },
       "product_state": "v0.3.1 Preview; not production-ready."
-    }
+    },
+    "docs_sync_exact_head_integrity_run": 49061027509,
+    "docs_sync_exact_head_integrity_status": "SUCCESS"
   },
   "product_strategy_status": "Wired-dispatch IMS POC remains v0.3.1 local Preview, not production. Shared-evidence dual entrypoints remain: end-to-end registration/call/media/release lifecycle and per-protocol phase-level deep analysis. PR #122 merged observation-scoped RTP MediaLeg; PR #126 corrected SDP-direction one-way RTP false positive; PR #134 fixed no-RTP finding suppression when capture timestamps are unavailable by aligning active SDP lookup with frame-order fallback. B3-2 continues with MediaLeg timestamp completeness, Section/interface isolation, capture completeness/evidence bounds and remaining RTP Findings; then B3-3 RTCP reporter/target, B3-4 ClockEvidence cross-observation candidate, B4 full REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings and D2.5-B cross-protocol KB. D1-A field PCAP parity BLOCKED; D1-C production decoder NOT_SELECTED. KB remains 20 rules (12 active/8 planned), field-confirmed=0, production-verified=0."
 }
