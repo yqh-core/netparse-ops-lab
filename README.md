@@ -13,17 +13,17 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-14；A2 已合并，A3 SCTP Findings 开发中）
+## 当前阶段（2026-12-14；A3 SCTP Findings 已合并，等待 main post-merge Parser CI 终态）
 
-- **当前 main：** `ee507ae81b148b98705f2791ecc5c4d136e4026d`；A2 PR [#197](https://github.com/yqh-core/netparse-ops-lab/pull/197) 与架构同步 PR [#202](https://github.com/yqh-core/netparse-ops-lab/pull/202) 均已合并。
-- **A2 门禁：** exact-head Parser CI `49131738940` / Project Integrity `49131738970` SUCCESS；main post-merge Parser CI `49132906769` / Project Integrity `49132906736` SUCCESS；文档合并后 Project Integrity `49133414878` SUCCESS。
-- **当前代码工作包：** [PR #203 · A3 SCTP Findings](https://github.com/yqh-core/netparse-ops-lab/pull/203)。复用现有 SCTP parser / classic DATA TSN reassembly，仅把观察和重组事实映射到 `transport-finding.v1`，接入 packet inline/on-demand 和 Section/interface-scoped communication analysis。
-- **A3 首轮验证：** Project Integrity `49134011758` SUCCESS（head `9060ee3`）。Parser CI `49134011696` 在该旧 head 上发现两个测试期望错误：经典 PCAP 没有 interface ID 元数据，输出 `None` 合同正确；已修正为 `None` 并推送新 head `b2914fd`，等待该精确 head 重跑。旧失败保留，不能当作通过。
-- **本轮范围：** INIT/INIT ACK、ABORT/SHUTDOWN、SACK gap block、DATA fragment、I-DATA unsupported、malformed/unknown chunk 和 SCTP decoder diagnostics；association 级 TSN conflict / incomplete message / orphan fragment / ambiguous interleaving / resource limit；证据帧上限 16，不收集 payload/AVP。
-- **后续顺序：** A3 exact-head 完整 CI + 主分支合并后门禁 → A4 shared transport Finding consumer → B4 REGISTER-to-release → D2.5-B 常见故障知识库；不提前加其他协议。
-- **架构原则：** 保留 L0–L6 和双入口；抓包质量与观察点可信度前置；UDP datagram、TCP byte-stream、SCTP association/chunk 语义分离；单点缺失仅表达 `NOT_OBSERVED_IN_CAPTURE`。
+- **当前 main：** `82e4c68feaca40f58e85fea36b75a98d6bef9d9d`；A3 PR [#203](https://github.com/yqh-core/netparse-ops-lab/pull/203) 已合并。
+- **A3 精确 head：** `d835d03e8addbf8eaf319cf5103d5d079c045405`；Parser CI `49134291774` 与 Project Integrity `49134291767` 均 SUCCESS。
+- **main post-merge：** Project Integrity `49136093654` SUCCESS；Parser CI `49136093604` 在本次记录时仍 IN_PROGRESS。以 Actions 终态为准，未完成前不启动 A4 产品代码。
+- **A3 交付：** SCTP packet-local OBSERVED 与 association-level DERIVED Findings；INIT/INIT ACK、ABORT/SHUTDOWN、SACK gap、DATA fragment、I-DATA unsupported、malformed/unknown chunk、TSN conflict/incomplete/orphan/interleaving/resource limit；接入 inline/on-demand 与 Section/interface scope。
+- **下一唯一代码工作包：** A4 shared transport Finding consumer。复核发现 TCP/UDP/SCTP Findings 的序列化路径分散，且 SCTP reassembly Finding 缺少显式 association 引用；A4 建立惰性、只读、可回溯来源的统一 iterator，补 association_id，不复制完整 Finding 或 payload。
+- **后续顺序：** A3 main post-merge gates → A4 shared reader → B4 REGISTER-to-release → D2.5-B common-fault KB；按现场证据选择辅助协议，不扩成协议大杂烩。
+- **全局架构：** 保留 L0–L6、业务流程/协议深度双入口与共享证据内核；先采集质量与观察点，再链路/网络、承载、业务阶段和 Findings。单点缺失仅表达 `NOT_OBSERVED_IN_CAPTURE`。
 - **成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0，production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
-- **研究与架构基线：** [docs/72](docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md) · [市场/运维研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [本轮交接纪要](docs/conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md)。
+- **研究与架构入口：** [docs/72](docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md) · [市场/运维研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [A3/A4 接续纪要](docs/conversations/2026-12-14_A3合并后验证与A4统一接口设计接续纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 
