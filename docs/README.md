@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-13）：** main `e1f8eca680af4423af51e0412c60de07849fd3e4`；B3-4 PR [#188](https://github.com/yqh-core/netparse-ops-lab/pull/188) 已合并。PR exact-head Parser CI `49120256118` / Project Integrity `49120256067` SUCCESS；main post-merge Project Integrity `49121883324` 与 Parser CI `49121883329` 均 SUCCESS；PR #189 state/docs sync 已合并，exact-head Project Integrity `49122602275`、main post-merge `49122658591` SUCCESS。
+**最新执行状态（2026-12-13）：** main `415b895691a20a8f95dc154f68ba8b35c70b3c9f`；B3-4 PR [#188](https://github.com/yqh-core/netparse-ops-lab/pull/188) 已合并。PR exact-head Parser CI `49120256118` / Project Integrity `49120256067` SUCCESS；main post-merge Project Integrity `49121883324` 与 Parser CI `49121883329` 均 SUCCESS；PR #189 state/docs sync 已合并，exact-head Project Integrity `49122602275`、main post-merge `49122658591` SUCCESS；PR #190 final state ledger merge `415b895691a20a8f95dc154f68ba8b35c70b3c9f`，exact-head Project Integrity `49122814493` / main post-merge `49122882042` SUCCESS。
 **下一唯一代码工作包：** [docs/70 D2.5-A UDP/TCP/SCTP Findings](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)，其后 B4 REGISTER-to-release，再 D2.5-B 跨协议 KB。保留 L0–L6、业务流程/单协议精细分析双入口；共享事实与 Finding，不重建解析器。
 **接续纪要：** [B3-4 合并与 D2.5-A 计划接续](conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md)。
 **协议分析事实入口：** [docs/68](68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md) · [docs/67](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [故障包闭环](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [协议分析合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · 根目录 PROJECT_STATE.json。
