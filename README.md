@@ -15,14 +15,14 @@
 
 ## 当前阶段（2026-12-13；B3-3 RTCP hardening / PR #166 验收中）
 
-**当前 main：** 3d814b0671f278ef4f95ffcdebf74846ba7fb790。PR #162 reporter direction 与 PR #165 compound padding 均已合并，exact-head 和 main post-merge CI 全部 SUCCESS。
+**当前 main（最近 docs sync）：** d9d77fbace520cdd4372428d6f4c8317143e6d3c。最近产品代码 main baseline 为 3d814b0671f278ef4f95ffcdebf74846ba7fb790；PR #162 reporter direction 与 PR #165 compound padding 均已合并，exact-head 和 main post-merge CI 全部 SUCCESS。
 
 - **PR #166：** [查看 PR](https://github.com/yqh-core/netparse-ops-lab/pull/166)，head d89eccd39b4776e7826240f9567f0e9ffbc77615。未知 RTCP PT bounded framing、report-block provenance/byte offsets 已实现。Project Integrity 49103793525、Python 3.10–3.13 和 TShark 5.0.0 oracle 通过；Parser CI 首次运行仅 TCP same-run A/B RSS 门禁失败：PR 峰值 RSS 比 base 高 4.6262%，报告/会话/属性 JSON 字节无差异、语义 parity true，耗时约改善 1.34%。失败 job 已单独重跑，当前重跑进行中；未满足全绿前不得合并。
 - **架构补充：** [docs/66 故障包统一分析闭环与协议实施计划](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。保留 L0–L6，不重写平台；统一“采集质量→链路/网络→承载→协议→业务对象→知识库/风险→运维建议”分析闭环。
 - **知识库与发布边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A field parity BLOCKED，D1-C production decoder NOT_SELECTED。
 - **下一步：** 先关闭 PR #166 性能门禁与 post-merge 验收 → 完成 B3-3 capture scope/time/report evidence → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B 跨协议 KB。
 
-[本轮交接纪要](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [权威机器状态](PROJECT_STATE.json)
+[本轮交接纪要](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) · [docs/66 故障包分析闭环](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [状态同步 PR #167](https://github.com/yqh-core/netparse-ops-lab/pull/167) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [权威机器状态](PROJECT_STATE.json)
 
 ## 有线调度端到端架构与执行入口
 
