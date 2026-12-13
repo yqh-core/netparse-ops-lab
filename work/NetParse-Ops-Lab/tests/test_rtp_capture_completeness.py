@@ -158,5 +158,5 @@ def test_missing_scope_metadata_stays_unknown_instead_of_becoming_zero_drops():
     assert evidence["status"] == "unknown"
     assert evidence["completeness_claim"] == "not_proven"
     assert evidence["metadata_status"] == "not_available_for_scope"
-    assert evidence["drop_counter_status"] if "drop_counter_status" in evidence else None is None
+    assert "drop_counter_status" not in evidence
     assert evidence["degradation_signals"] == []
