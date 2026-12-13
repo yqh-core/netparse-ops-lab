@@ -17,8 +17,9 @@
 
 - **当前 main：** `bdbf1c5af75d32c345e92d71bef352187f935431`；main Project Integrity run `49131592163` SUCCESS。
 - **最新产品代码合并：** TCP A1 / PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194)，merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。
-- **当前唯一代码 PR：** [#197 · D2.5-A2 UDP datagram Findings](https://github.com/yqh-core/netparse-ops-lab/pull/197)，head `8c3d949d0f279277a0c538238e71316006f492cc`。Project Integrity `49131289797` SUCCESS；Parser CI `49131289773` 在会话恢复时 IN_PROGRESS（Python 3.10–3.13 与 TShark 5.0.0 job 已通过，10 MiB TCP mode benchmark 仍运行），**A2 未验收、未合并**。
-- **A2 性能门禁：** 当前只允许两个完整文件双 SHA-256 精确匹配的 UDP-only transition 使用既有 non-TCP 5% 预算；任一源文件变化即 fail closed。必须等待 exact-head A/B、adversarial/high-cardinality 终态，不得放宽阈值。
+- **当前唯一代码 PR：** [#197 · D2.5-A2 UDP datagram Findings](https://github.com/yqh-core/netparse-ops-lab/pull/197)，最新 head `d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c`。该 head Project Integrity `49131738970` SUCCESS；Parser CI `49131738940` 仍 IN_PROGRESS。Python 3.10–3.13 和 TShark 5.0.0 jobs 已通过，10 MiB TCP mode A/B 及后续 adversarial/high-cardinality 尚未终态，**A2 未验收、未合并**。
+- **失败记录：** 前一 head `8c3d949d0f279277a0c538238e71316006f492cc` 的 Parser CI `49131289773` FAILURE；同轮 10 MiB A/B report delta=0、semantic parity=true、elapsed +0.91%，但 RSS +3.9759% 超过当时 TCP 0% 门槛。该失败保留为有效质量信号，不当作通过；新 head 正在重跑。
+- **A2 性能门禁：** 两个完整文件双 SHA-256 精确匹配的 UDP-only transition 才能使用既有 non-TCP 5% 预算；任一源文件变化即 fail closed。不得放宽阈值。
 - **下一顺序：** A2 exact-head 全部通过并合入，且 main post-merge Parser CI / Project Integrity 通过后，才启动 A3 SCTP association/chunk/TSN；其后 A4 shared Finding → B4 REGISTER-to-release → D2.5-B 跨协议故障知识库。
 - **架构原则：** 保留 L0–L6 与业务流程/单协议深度双入口，共享 facts、Finding、EvidenceRef、Rule；L0 采集质量是所有高层判断的前置上下文；不重建平台、不重复写 TCP/SIP dissector。
 - **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0，production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
