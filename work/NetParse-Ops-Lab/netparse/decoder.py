@@ -554,6 +554,35 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
                                 udp_payload[packet_type_offset:packet_type_offset + 1],
                                 int(rtcp_packet["type"]), spec="RFC 3550",
                             )
+                        for report_block in rtcp_packet.get("report_blocks", []):
+                            try:
+                                report_offset = int(report_block["report_block_offset"])
+                                report_index = int(report_block.get("report_block_index", 0)) + 1
+                            except (KeyError, TypeError, ValueError):
+                                continue
+                            report_fields = (
+                                ("Report Target SSRC", 0, 32, "ssrc", None),
+                                ("Fraction Lost", 4, 8, "fraction_lost", "1/256"),
+                                ("Cumulative Packets Lost", 5, 24, "cumulative_packets_lost", "packets"),
+                                ("Highest Extended Sequence", 8, 32, "highest_sequence", "sequence number"),
+                                ("Interarrival Jitter", 12, 32, "interarrival_jitter", "RTP clock ticks"),
+                                ("Last SR Timestamp", 16, 32, "lsr", "compact NTP"),
+                                ("Delay Since Last SR", 20, 32, "dlsr", "1/65536 seconds"),
+                            )
+                            for label, relative_offset, bit_length, value_key, unit in report_fields:
+                                field_offset = report_offset + relative_offset
+                                field_size = bit_length // 8
+                                field_end = field_offset + field_size
+                                if field_offset < 0 or field_end > len(udp_payload):
+                                    continue
+                                raw = udp_payload[field_offset:field_end]
+                                add_field(
+                                    out.fields,
+                                    f"RTCP Report Block {report_index} {label}",
+                                    "RTCP", 0, abs_off + 8 + field_offset,
+                                    bit_length, raw, report_block.get(value_key),
+                                    unit=unit, spec="RFC 3550",
+                                )
                 elif len(udp_payload) >= 2:
                     # Preserve the first packet-type candidate even when the
                     # compound parser rejects an incomplete/malformed datagram.

@@ -3257,6 +3257,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     report_evidence = {
                         **block,
                         "report_type": name,
+                        "rtcp_packet_offset": rtcp_packet.get("packet_offset"),
+                        "rtcp_packet_length": rtcp_packet.get("length"),
                         "reporter_ssrc": reporter_ssrc,
                         "report_target_ssrc": block.get("ssrc"),
                         "frame": item.get("frame"),

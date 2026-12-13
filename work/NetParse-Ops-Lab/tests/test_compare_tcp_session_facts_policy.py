@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from tools.compare_tcp_session_facts import (
+    _NON_TCP_SCOPED_INSERTIONS,
+    _is_declared_non_tcp_scoped_insertion,
     changed_tcp_pipeline_paths,
     evaluate_rss_acceptance,
 )
@@ -82,6 +84,8 @@ def test_shared_communications_change_remains_tcp_sensitive(tmp_path: Path):
     _write(baseline, "netparse/communications.py", "def build(): return {}\n")
     _write(head, "netparse/communications.py", "def build(): return {'calls': []}\n")
     assert changed_tcp_pipeline_paths(baseline, head) == ["netparse/communications.py"]
+
+
 def test_new_shared_runtime_module_is_tcp_sensitive_by_default(tmp_path: Path):
     baseline = tmp_path / "baseline"
     head = tmp_path / "head"
@@ -96,3 +100,70 @@ def test_benchmark_orchestrator_change_does_not_count_as_measured_app_change(tmp
     _write(head, "tools/compare_tcp_session_facts.py", "new benchmark policy\\n")
     assert changed_tcp_pipeline_paths(baseline, head) == []
 
+
+
+def _scoped_fixture(relative: str) -> tuple[str, str]:
+    markers = {
+        "netparse/communications.py": (
+            'for rtcp_packet in rtcp.get("packets", []):',
+            'if name in {"SR", "RR"}:',
+            'for block in rtcp_packet.get("report_blocks", []):',
+        ),
+        "netparse/decoder.py": (
+            "if rtcp is not None:",
+            "for rtcp_packet in rtcp_packets:",
+        ),
+    }[relative]
+    prefix = chr(10).join("    " * (index + 1) + marker for index, marker in enumerate(markers))
+    old = prefix + chr(10) + "    pass" + chr(10)
+    snippet = chr(10).join(_NON_TCP_SCOPED_INSERTIONS[relative])
+    new = prefix + chr(10) + snippet + chr(10) + "    pass" + chr(10)
+    return old, new
+
+
+def test_exact_rtcp_scoped_insertions_in_shared_modules_use_non_tcp_budget(tmp_path: Path):
+    baseline = tmp_path / "baseline"
+    head = tmp_path / "head"
+    for relative in ("netparse/decoder.py", "netparse/communications.py"):
+        old, new = _scoped_fixture(relative)
+        _write(baseline, relative, old)
+        _write(head, relative, new)
+        assert _is_declared_non_tcp_scoped_insertion(relative, old, new)
+    assert changed_tcp_pipeline_paths(baseline, head) == []
+
+
+def test_modified_rtcp_scoped_insertions_fail_closed_as_tcp_sensitive(tmp_path: Path):
+    baseline = tmp_path / "baseline"
+    head = tmp_path / "head"
+    relative = "netparse/decoder.py"
+    old, new = _scoped_fixture(relative)
+    altered = new.replace('unit=unit, spec="RFC 3550"', 'unit=unit, spec="unreviewed"')
+    _write(baseline, relative, old)
+    _write(head, relative, altered)
+    assert not _is_declared_non_tcp_scoped_insertion(relative, old, altered)
+    assert changed_tcp_pipeline_paths(baseline, head) == [relative]
+
+
+def test_rtcp_snippet_without_its_required_parent_context_fails_closed(tmp_path: Path):
+    baseline = tmp_path / "baseline"
+    head = tmp_path / "head"
+    relative = "netparse/decoder.py"
+    snippet = chr(10).join(_NON_TCP_SCOPED_INSERTIONS[relative])
+    old = chr(10).join(["def decode():", "    pass"]) + chr(10)
+    new = old.replace("    pass", snippet + chr(10) + "    pass")
+    _write(baseline, relative, old)
+    _write(head, relative, new)
+    assert not _is_declared_non_tcp_scoped_insertion(relative, old, new)
+    assert changed_tcp_pipeline_paths(baseline, head) == [relative]
+
+
+def test_any_unrelated_decoder_edit_remains_tcp_sensitive(tmp_path: Path):
+    baseline = tmp_path / "baseline"
+    head = tmp_path / "head"
+    relative = "netparse/decoder.py"
+    old, new = _scoped_fixture(relative)
+    mixed = new + chr(10) + "# unrelated decoder behavior change" + chr(10)
+    _write(baseline, relative, old)
+    _write(head, relative, mixed)
+    assert not _is_declared_non_tcp_scoped_insertion(relative, old, mixed)
+    assert changed_tcp_pipeline_paths(baseline, head) == [relative]

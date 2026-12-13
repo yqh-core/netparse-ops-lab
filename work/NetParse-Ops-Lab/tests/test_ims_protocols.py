@@ -14,7 +14,11 @@ from netparse.protocols.diameter import parse_diameter_message
 from netparse.protocols.rtp import parse_rtp_packet
 from netparse.protocols.sdp import parse_sdp
 from netparse.protocols.sip import extract_sip_stream_messages, parse_sip_datagram
-from netparse.service import analyze_capture, analyze_capture_batch
+from netparse.service import (
+    _build_scoped_communication_analysis,
+    analyze_capture,
+    analyze_capture_batch,
+)
 
 
 def _sip(start_line: str, headers: list[str], body: str = "") -> bytes:
@@ -925,6 +929,37 @@ def test_rtcp_rr_report_block_fields_are_decoded():
     assert block["cumulative_packets_lost"] == 5
     assert block["highest_sequence"] == 1234
     assert block["interarrival_jitter"] == 80
+    assert block["report_block_index"] == 0
+    assert block["report_block_offset"] == 8
+    assert block["report_block_end_offset"] == 32
+    assert block["report_block_length"] == 24
+
+
+def test_rtcp_report_block_fields_are_available_as_absolute_frame_offsets():
+    ssrc = 0x01020304
+    report_block = (
+        ssrc.to_bytes(4, "big")
+        + bytes([64])
+        + bytes([0, 0, 5])
+        + (1234).to_bytes(4, "big")
+        + (80).to_bytes(4, "big")
+        + (10).to_bytes(4, "big")
+        + (20).to_bytes(4, "big")
+    )
+    rr = bytes([0x81, 201, 0, 7]) + (0x05060708).to_bytes(4, "big") + report_block
+    frame = _udp_frame("10.0.0.1", "10.0.0.2", 50001, 50002, rr)
+    packet = CapturePacket(1, 1.0, len(frame), len(frame), 276, frame)
+    decoded = decode_packet(packet)
+    fields = {field.name: field for field in decoded.fields}
+
+    target = fields["RTCP Report Block 1 Report Target SSRC"]
+    jitter = fields["RTCP Report Block 1 Interarrival Jitter"]
+    assert target.byte_offset == len(frame) - len(rr) + 8
+    assert target.value == ssrc
+    assert target.raw_hex == ssrc.to_bytes(4, "big").hex(" ").upper()
+    assert jitter.byte_offset == len(frame) - len(rr) + 20
+    assert jitter.value == 80
+    assert jitter.unit == "RTP clock ticks"
 
 
 def test_diameter_request_without_answer_and_error_result_generate_findings():
@@ -5766,3 +5801,85 @@ def test_rtcp_report_direction_uses_exact_sdp_endpoint_pairs_when_media_ips_over
     # Only the offerer->answerer flow is inbound to the answerer. Do not
     # include the reverse flow simply because both endpoints share an IP.
     assert rr_block["reported_stream_evidence_frames"] == [3]
+
+
+def test_rtcp_report_cannot_borrow_sdp_contract_across_pcapng_scope():
+    call_id = "rtcp-cross-capture-scope-isolation"
+    from_header = "From: <sip:caller@example.invalid>;tag=scope-from"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=scope-to"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.10:5060;branch=z9hG4bK-rtcp-scope",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.10:5060;branch=z9hG4bK-rtcp-scope",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.2", 50000))
+
+    target_ssrc = 0x11111111
+    reporter_ssrc = 0x22222222
+    rtp = (
+        bytes([0x80, 0x00])
+        + struct.pack("!HII", 10, 160, target_ssrc)
+        + b"\\x00" * 32
+    )
+    report_block = (
+        target_ssrc.to_bytes(4, "big")
+        + bytes([0])
+        + bytes([0, 0, 0])
+        + (10).to_bytes(4, "big")
+        + (0).to_bytes(4, "big")
+        + (0).to_bytes(4, "big")
+        + (0).to_bytes(4, "big")
+    )
+    rr = bytes([0x81, 201, 0, 7]) + reporter_ssrc.to_bytes(4, "big") + report_block
+
+    frames = [
+        (_udp_frame("10.0.0.10", "10.0.0.20", 5060, 5060, invite), 0, 0, True),
+        (_udp_frame("10.0.0.20", "10.0.0.10", 5060, 5060, answer), 0, 0, True),
+        (_udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp), 0, 0, True),
+        # Same negotiated media tuple and SSRC, but a distinct PCAPNG Section.
+        (_udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, rr), 1, 0, True),
+        # Same negotiated media tuple and SSRC, but a distinct interface.
+        (_udp_frame("10.0.0.2", "10.0.0.1", 50001, 40001, rr), 0, 1, False),
+    ]
+    parsed = [
+        decode_packet(CapturePacket(
+            index=index, timestamp=float(index),
+            captured_len=len(frame), original_len=len(frame),
+            link_type=276, data=frame, interface_id=interface_id,
+            section_index=section_index, timestamp_available=timestamp_available,
+        ))
+        for index, (frame, section_index, interface_id, timestamp_available)
+        in enumerate(frames, start=1)
+    ]
+
+    report = _build_scoped_communication_analysis(
+        parsed, [], capture_id="scope-isolation-test", tcp_mode="full",
+    )
+    assert report["status"] == "scope_partitioned"
+    assert report["observation_count"] == 3
+    assert report["cross_scope_correlation"]["status"] == "not_performed"
+    by_scope = {
+        (item["observation_scope"]["section_index"], item["observation_scope"]["interface_id"]): item["analysis"]
+        for item in report["observations"]
+    }
+    assert set(by_scope) == {(0, 0), (1, 0), (0, 1)}
+    local_media = by_scope[(0, 0)]["media"]
+    assert local_media["rtp_flow_count"] == 1
+    assert local_media["rtcp_candidate_datagrams"] == 0
+    for foreign_scope in ((1, 0), (0, 1)):
+        media = by_scope[foreign_scope]["media"]
+        assert media["rtcp_candidate_datagrams"] == 1
+        assert media["rtcp_confirmed_by_sdp_datagrams"] == 0
+        assert media["confirmed_receiver_report_blocks"] == []
+        assert media["unmatched_receiver_report_packet_count"] == 1
+        assert any("could not be uniquely linked" in item for item in media["quality_limitations"])
+    # The interface-1 packet has no timestamp; it must not be assigned the
+    # wall-clock time of the valid Section-0/interface-0 SDP exchange.
+    interface_report = by_scope[(0, 1)]
+    assert interface_report["sip"]["message_count"] == 0
+    assert interface_report["media"]["confirmed_rtcp_report_blocks"] == []

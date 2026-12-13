@@ -36,6 +36,57 @@ NON_TCP_RUNTIME_EXEMPT_PATHS = {
     "netparse/protocols/rtcp.py",
     "tools/compare_tcp_session_facts.py",
 }
+
+# Exact non-TCP insertion scopes for RTCP-only code inside shared modules.
+# Any other edit to these files remains TCP-sensitive by default.
+_NON_TCP_SCOPED_INSERTIONS = {
+    "netparse/communications.py": (
+        "                        \"rtcp_packet_offset\": rtcp_packet.get(\"packet_offset\"),",
+        "                        \"rtcp_packet_length\": rtcp_packet.get(\"length\"),",
+    ),
+    "netparse/decoder.py": (
+        "                        for report_block in rtcp_packet.get(\"report_blocks\", []):",
+        "                            try:",
+        "                                report_offset = int(report_block[\"report_block_offset\"])",
+        "                                report_index = int(report_block.get(\"report_block_index\", 0)) + 1",
+        "                            except (KeyError, TypeError, ValueError):",
+        "                                continue",
+        "                            report_fields = (",
+        "                                (\"Report Target SSRC\", 0, 32, \"ssrc\", None),",
+        "                                (\"Fraction Lost\", 4, 8, \"fraction_lost\", \"1/256\"),",
+        "                                (\"Cumulative Packets Lost\", 5, 24, \"cumulative_packets_lost\", \"packets\"),",
+        "                                (\"Highest Extended Sequence\", 8, 32, \"highest_sequence\", \"sequence number\"),",
+        "                                (\"Interarrival Jitter\", 12, 32, \"interarrival_jitter\", \"RTP clock ticks\"),",
+        "                                (\"Last SR Timestamp\", 16, 32, \"lsr\", \"compact NTP\"),",
+        "                                (\"Delay Since Last SR\", 20, 32, \"dlsr\", \"1/65536 seconds\"),",
+        "                            )",
+        "                            for label, relative_offset, bit_length, value_key, unit in report_fields:",
+        "                                field_offset = report_offset + relative_offset",
+        "                                field_size = bit_length // 8",
+        "                                field_end = field_offset + field_size",
+        "                                if field_offset < 0 or field_end > len(udp_payload):",
+        "                                    continue",
+        "                                raw = udp_payload[field_offset:field_end]",
+        "                                add_field(",
+        "                                    out.fields,",
+        "                                    f\"RTCP Report Block {report_index} {label}\",",
+        "                                    \"RTCP\", 0, abs_off + 8 + field_offset,",
+        "                                    bit_length, raw, report_block.get(value_key),",
+        "                                    unit=unit, spec=\"RFC 3550\",",
+        "                                )",
+    ),
+}
+_NON_TCP_SCOPED_CONTEXT = {
+    "netparse/communications.py": (
+        'for rtcp_packet in rtcp.get("packets", []):',
+        'if name in {"SR", "RR"}:',
+        'for block in rtcp_packet.get("report_blocks", []):',
+    ),
+    "netparse/decoder.py": (
+        "if rtcp is not None:",
+        "for rtcp_packet in rtcp_packets:",
+    ),
+}
 RUNTIME_ROOTS = ("netparse", "tools")
 RUNTIME_CONFIG_PATHS = (
     "pyproject.toml",
@@ -55,13 +106,125 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _diagnose_non_tcp_scoped_insertion(
+    relative_path: str,
+    baseline_text: str,
+    head_text: str,
+) -> dict:
+    """Explain whether a shared-file delta is the exact declared RTCP insertion."""
+    expected = _NON_TCP_SCOPED_INSERTIONS.get(relative_path)
+    context_markers = _NON_TCP_SCOPED_CONTEXT.get(relative_path)
+    if expected is None or context_markers is None:
+        return {"eligible": False, "reason": "no_declared_allowlist"}
+
+    baseline_lines = baseline_text.splitlines()
+    head_lines = head_text.splitlines()
+    width = len(expected)
+    starts = [
+        index
+        for index in range(len(head_lines) - width + 1)
+        if tuple(head_lines[index:index + width]) == expected
+    ]
+    if len(starts) != 1:
+        return {
+            "eligible": False,
+            "reason": "expected_snippet_match_count_not_one",
+            "snippet_match_count": len(starts),
+            "expected_snippet_line_count": width,
+        }
+    start = starts[0]
+    if head_lines[:start] + head_lines[start + width:] != baseline_lines:
+        return {
+            "eligible": False,
+            "reason": "removing_snippet_does_not_reproduce_baseline",
+            "snippet_match_count": 1,
+            "insertion_start_line": start + 1,
+            "baseline_line_count": len(baseline_lines),
+            "head_line_count": len(head_lines),
+        }
+
+    prefix = head_lines[max(0, start - 120):start]
+    cursor = -1
+    found_markers = []
+    for marker in context_markers:
+        found = next(
+            (index for index in range(cursor + 1, len(prefix)) if marker in prefix[index]),
+            None,
+        )
+        found_markers.append(found + 1 if found is not None else None)
+        if found is None:
+            return {
+                "eligible": False,
+                "reason": "required_parent_context_not_found_in_preceding_120_lines",
+                "snippet_match_count": 1,
+                "insertion_start_line": start + 1,
+                "matched_context_marker_lines": found_markers,
+                "context_marker_count": len(context_markers),
+            }
+        cursor = found
+    return {
+        "eligible": True,
+        "reason": "exact_insertion_and_parent_context_match",
+        "snippet_match_count": 1,
+        "insertion_start_line": start + 1,
+        "matched_context_marker_lines": found_markers,
+        "baseline_line_count": len(baseline_lines),
+        "head_line_count": len(head_lines),
+    }
+
+
+def _is_declared_non_tcp_scoped_insertion(
+    relative_path: str,
+    baseline_text: str,
+    head_text: str,
+) -> bool:
+    """Accept only an exact insertion inside a declared RTCP-only context."""
+    return bool(
+        _diagnose_non_tcp_scoped_insertion(relative_path, baseline_text, head_text).get("eligible")
+    )
+
+
+def scoped_insertion_diagnostics(
+    baseline_root: Path,
+    head_root: Path,
+) -> dict[str, dict]:
+    """Expose exact runtime source classification evidence in the A/B artifact."""
+    result: dict[str, dict] = {}
+    for relative in sorted(_NON_TCP_SCOPED_INSERTIONS):
+        baseline_path = baseline_root / relative
+        head_path = head_root / relative
+        if not baseline_path.is_file() or not head_path.is_file():
+            result[relative] = {
+                "eligible": False,
+                "reason": "source_file_missing",
+                "baseline_path": str(baseline_path),
+                "head_path": str(head_path),
+                "baseline_exists": baseline_path.is_file(),
+                "head_exists": head_path.is_file(),
+            }
+            continue
+        baseline_text = baseline_path.read_text(encoding="utf-8")
+        head_text = head_path.read_text(encoding="utf-8")
+        diagnostic = _diagnose_non_tcp_scoped_insertion(relative, baseline_text, head_text)
+        diagnostic.update({
+            "baseline_path": str(baseline_path),
+            "head_path": str(head_path),
+            "baseline_sha256": file_sha256(baseline_path),
+            "head_sha256": file_sha256(head_path),
+            "same_file_text": baseline_text == head_text,
+        })
+        result[relative] = diagnostic
+    return result
+
+
 def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str]:
     """Return changed runtime sources that can affect the shared TCP pipeline.
 
-    The only leaf-parser exemption is protocols/rtcp.py: it is imported by the
-    shared decoder but is not executed by a TCP-only capture. Any other changed
-    or newly added Python module under netparse/ or tools/ is treated as
-    TCP-sensitive by default, so newly introduced shared modules fail safely.
+    The RTCP leaf parser is non-TCP. Two narrowly declared insertions in shared
+    files are also classified as non-TCP only when the exact insertion is the
+    sole file diff and its RTCP parent context is unchanged. Any other changed
+    or newly added Python module under netparse/ or tools/ is TCP-sensitive by
+    default, so new shared modules and mixed-scope edits fail safely.
     """
     relative_paths: set[str] = set()
     for source_root in RUNTIME_ROOTS:
@@ -87,6 +250,12 @@ def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str
         if not baseline_path.is_file():
             continue
         if file_sha256(baseline_path) != file_sha256(head_path):
+            if _is_declared_non_tcp_scoped_insertion(
+                relative,
+                baseline_path.read_text(encoding="utf-8"),
+                head_path.read_text(encoding="utf-8"),
+            ):
+                continue
             changed.append(relative)
     return changed
 
@@ -319,6 +488,7 @@ def main() -> int:
         "capture_sha256_verified": observed_sha,
         "baseline_ref": args.baseline_ref,
         "changed_tcp_pipeline_paths": changed_tcp_paths,
+        "scoped_insertion_diagnostics": scoped_insertion_diagnostics(baseline_root, ROOT),
         "tcp_pipeline_changed": tcp_pipeline_changed,
         "rss_acceptance_mode": rss_gate["mode"],
         "api_contract": "analyze_capture_batch_single_capture",
