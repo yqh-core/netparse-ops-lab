@@ -318,3 +318,274 @@ def project_udp_datagram_findings(
 
     return projected
 
+_SCTP_DIAGNOSTIC_CATEGORIES = {
+    "SCTP_HEADER_TRUNCATED": "format",
+    "SCTP_PACKET_MALFORMED": "format",
+    "IP_FRAGMENT_UPPER_LAYER_NOT_DECODED": "capture_quality",
+}
+
+_SCTP_ASSOCIATION_FINDINGS = {
+    "conflicting_tsn": ("SCTP_TSN_CONFLICT", "reassembly", "warning", "HIGH"),
+    "incomplete_user_message": ("SCTP_DATA_MESSAGE_INCOMPLETE", "reassembly", "warning", "MEDIUM"),
+    "orphan_fragment": ("SCTP_DATA_ORPHAN_FRAGMENT", "reassembly", "warning", "MEDIUM"),
+    "ambiguous_interleaving": ("SCTP_DATA_INTERLEAVING_AMBIGUOUS", "reassembly", "warning", "MEDIUM"),
+    "resource_limit": ("SCTP_REASSEMBLY_RESOURCE_LIMIT", "resource", "warning", "HIGH"),
+}
+
+
+def _safe_sctp_int(source: dict[str, Any], key: str, maximum: int = 0xFFFFFFFF) -> int | None:
+    value = source.get(key)
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= maximum:
+        return None
+    return value
+
+
+def _sctp_finding(
+    *, capture_id: str, section_index: int | None, interface_id: int | None,
+    frames: list[int], rule_id: str, category: str, technical_alert: str,
+    confidence: str, capture_completeness: str, evidence_kind: str,
+    relation_status: str = "not_applicable", facts: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    selected_frames = frames[:MAX_TRANSPORT_EVIDENCE_FRAMES]
+    identity = "|".join((
+        str(capture_id or "unknown-capture"),
+        str(section_index), str(interface_id), rule_id,
+        ",".join(str(frame) for frame in selected_frames),
+        str((facts or {}).get("status", "")),
+        str((facts or {}).get("chunk_index", "")),
+    ))
+    return {
+        "schema_version": TRANSPORT_FINDING_SCHEMA_VERSION,
+        "finding_id": sha256(identity.encode("utf-8")).hexdigest()[:24],
+        "rule_id": rule_id,
+        "rule_version": 1,
+        "protocol": "SCTP",
+        "category": category,
+        "technical_alert": technical_alert,
+        "business_severity": "UNKNOWN",
+        "confidence": confidence,
+        "capture_completeness": (
+            capture_completeness
+            if capture_completeness in {"FULL", "ONE_SIDE", "PARTIAL", "UNKNOWN"}
+            else "UNKNOWN"
+        ),
+        "evidence_kind": evidence_kind,
+        "relation_status": relation_status,
+        "scope": {
+            "capture_id": capture_id,
+            "section_index": section_index,
+            "interface_id": interface_id,
+        },
+        "evidence_refs": [{"type": "frame", "frame": frame} for frame in selected_frames],
+        "evidence_total_count": len(frames),
+        "evidence_truncated": len(frames) > MAX_TRANSPORT_EVIDENCE_FRAMES,
+        "facts": dict(facts or {}),
+    }
+
+
+def project_sctp_packet_findings(
+    packet: Any,
+    capture_id: str,
+    capture_completeness: str = "UNKNOWN",
+) -> list[dict[str, Any]]:
+    """Project low-noise, packet-local SCTP observations into transport-finding.v1.
+
+    Only directly observed control signals, incomplete/unsupported chunks and
+    decoder format errors are emitted. Ordinary valid DATA chunks do not create
+    an alert. No addresses, ports, user payload or Diameter AVPs are copied.
+    """
+    if packet is None:
+        return []
+    ip = getattr(packet, "ip", None) or {}
+    application = getattr(packet, "application", None) or {}
+    if (
+        ip.get("protocol") != 132
+        and "SCTP" not in (getattr(packet, "protocol_stack", []) or [])
+        and application.get("protocol") != "SCTP"
+    ):
+        return []
+
+    frame = getattr(packet, "index", None)
+    if isinstance(frame, bool) or not isinstance(frame, int) or frame < 1:
+        return []
+    section_index = getattr(packet, "section_index", None)
+    interface_id = getattr(packet, "interface_id", None)
+    sctp = application.get("sctp") if isinstance(application, dict) else None
+    if not isinstance(sctp, dict):
+        sctp = {}
+    findings: list[dict[str, Any]] = []
+
+    common_facts: dict[str, Any] = {
+        "checksum_validation": "NOT_VERIFIED",
+    }
+    verification_tag = _safe_sctp_int(sctp, "verification_tag")
+    if verification_tag is not None:
+        common_facts["verification_tag"] = verification_tag
+    checksum = _safe_sctp_int(sctp, "checksum")
+    if checksum is not None:
+        common_facts["checksum_raw"] = checksum
+
+    for diagnostic_index, diagnostic in enumerate(getattr(packet, "diagnostics", None) or []):
+        code = diagnostic.get("code") if isinstance(diagnostic, dict) else getattr(diagnostic, "code", None)
+        category = _SCTP_DIAGNOSTIC_CATEGORIES.get(str(code))
+        if category is None:
+            continue
+        severity = diagnostic.get("severity") if isinstance(diagnostic, dict) else getattr(diagnostic, "severity", "warning")
+        confidence = diagnostic.get("confidence") if isinstance(diagnostic, dict) else getattr(diagnostic, "confidence", "high")
+        facts = dict(common_facts)
+        facts["diagnostic_index"] = diagnostic_index
+        findings.append(_sctp_finding(
+            capture_id=capture_id, section_index=section_index, interface_id=interface_id,
+            frames=[frame], rule_id=str(code), category=category,
+            technical_alert=str(severity or "warning"),
+            confidence=str(confidence or "high").upper(),
+            capture_completeness=capture_completeness,
+            evidence_kind="OBSERVED",
+            relation_status="not_applicable",
+            facts=facts,
+        ))
+
+    chunk_rules = {
+        1: ("SCTP_INIT_OBSERVED", "association", "info"),
+        2: ("SCTP_INIT_ACK_OBSERVED", "association", "info"),
+        6: ("SCTP_ABORT_OBSERVED", "association", "warning"),
+        7: ("SCTP_SHUTDOWN_OBSERVED", "association", "info"),
+        8: ("SCTP_SHUTDOWN_ACK_OBSERVED", "association", "info"),
+        14: ("SCTP_SHUTDOWN_COMPLETE_OBSERVED", "association", "info"),
+        64: ("SCTP_IDATA_UNSUPPORTED", "unsupported", "info"),
+    }
+    for chunk_index, chunk in enumerate(sctp.get("chunks") or []):
+        if not isinstance(chunk, dict):
+            continue
+        chunk_type = _safe_sctp_int(chunk, "type", 255)
+        if chunk_type is None:
+            continue
+        rule: tuple[str, str, str] | None = None
+        relation_status = "not_applicable"
+        evidence_kind = "OBSERVED"
+        if chunk.get("status") == "malformed":
+            rule = ("SCTP_CHUNK_MALFORMED", "format", "warning")
+        elif chunk_type == 0 and chunk.get("status") == "fragment":
+            rule = ("SCTP_DATA_FRAGMENT_OBSERVED", "reassembly", "info")
+            relation_status = "candidate"
+        elif chunk_type == 3 and chunk.get("gap_blocks"):
+            rule = ("SCTP_SACK_GAP_BLOCKS_OBSERVED", "delivery", "warning")
+            relation_status = "candidate"
+        elif chunk_type in chunk_rules:
+            rule = chunk_rules[chunk_type]
+        elif str(chunk.get("name", "")).startswith("Chunk-"):
+            rule = ("SCTP_UNKNOWN_CHUNK_OBSERVED", "unsupported", "info")
+        if rule is None:
+            continue
+
+        rule_id, category, alert = rule
+        facts = dict(common_facts)
+        facts.update({
+            "chunk_index": chunk_index,
+            "chunk_type": chunk_type,
+            "chunk_name": str(chunk.get("name") or f"Chunk-{chunk_type}")[:32],
+        })
+        chunk_length = _safe_sctp_int(chunk, "length", 0xFFFF)
+        if chunk_length is not None:
+            facts["chunk_length"] = chunk_length
+        if chunk_type in {1, 2}:
+            for key, maximum in (
+                ("initiate_tag", 0xFFFFFFFF),
+                ("advertised_receiver_window", 0xFFFFFFFF),
+                ("outbound_streams", 0xFFFF),
+                ("inbound_streams", 0xFFFF),
+                ("initial_tsn", 0xFFFFFFFF),
+            ):
+                value = _safe_sctp_int(chunk, key, maximum)
+                if value is not None:
+                    facts[key] = value
+        elif chunk_type == 3:
+            for key in ("cumulative_tsn_ack",):
+                value = _safe_sctp_int(chunk, key)
+                if value is not None:
+                    facts[key] = value
+            facts["gap_block_count"] = len(chunk.get("gap_blocks") or [])
+            facts["duplicate_tsn_count"] = len(chunk.get("duplicate_tsns") or [])
+            facts["gap_blocks"] = [
+                [int(pair[0]), int(pair[1])]
+                for pair in (chunk.get("gap_blocks") or [])[:MAX_TRANSPORT_EVIDENCE_FRAMES]
+                if isinstance(pair, (list, tuple)) and len(pair) == 2
+                and all(isinstance(item, int) and not isinstance(item, bool) for item in pair)
+            ]
+        elif chunk_type in {0, 64}:
+            key_map = (
+                ("tsn", 0xFFFFFFFF), ("stream_id", 0xFFFF),
+                ("stream_sequence", 0xFFFF), ("message_id", 0xFFFFFFFF),
+                ("ppid", 0xFFFFFFFF), ("data_length", 0xFFFF),
+            )
+            for key, maximum in key_map:
+                value = _safe_sctp_int(chunk, key, maximum)
+                if value is not None:
+                    facts[key] = value
+            for key in ("beginning", "ending", "unordered"):
+                if key in chunk:
+                    facts[key] = bool(chunk[key])
+            if chunk_type == 64:
+                facts["support_status"] = "UNSUPPORTED_INTERLEAVING"
+        findings.append(_sctp_finding(
+            capture_id=capture_id, section_index=section_index, interface_id=interface_id,
+            frames=[frame], rule_id=rule_id, category=category,
+            technical_alert=alert, confidence="HIGH",
+            capture_completeness=capture_completeness,
+            evidence_kind=evidence_kind, relation_status=relation_status, facts=facts,
+        ))
+    return findings
+
+
+def project_sctp_reassembly_findings(
+    sctp_analysis: dict[str, Any] | None,
+    capture_id: str,
+    section_index: int | None,
+    interface_id: int | None,
+    capture_completeness: str = "UNKNOWN",
+) -> list[dict[str, Any]]:
+    """Project association-level SCTP reassembly outcomes, with bounded frame evidence."""
+    if not isinstance(sctp_analysis, dict):
+        return []
+    incomplete = sctp_analysis.get("incomplete_messages")
+    if not isinstance(incomplete, list):
+        return []
+
+    findings: list[dict[str, Any]] = []
+    for item in incomplete[:200]:
+        if not isinstance(item, dict):
+            continue
+        status = str(item.get("status") or "")
+        mapped = _SCTP_ASSOCIATION_FINDINGS.get(status)
+        if mapped is None:
+            # I-DATA is already represented by a packet-local observed Finding;
+            # application-layer Diameter framing errors are not transport Findings.
+            continue
+        rule_id, category, alert, confidence = mapped
+        frames: list[int] = []
+        seen: set[int] = set()
+        for value in item.get("frame_indices") or []:
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1 or value in seen:
+                continue
+            seen.add(value)
+            frames.append(value)
+        frames.sort()
+        if not frames:
+            continue
+        facts: dict[str, Any] = {"status": status}
+        for key, maximum in (
+            ("stream_id", 0xFFFF), ("stream_sequence", 0xFFFF),
+            ("ppid", 0xFFFFFFFF),
+        ):
+            value = _safe_sctp_int(item, key, maximum)
+            if value is not None:
+                facts[key] = value
+        findings.append(_sctp_finding(
+            capture_id=capture_id, section_index=section_index, interface_id=interface_id,
+            frames=frames, rule_id=rule_id, category=category,
+            technical_alert=alert, confidence=confidence,
+            capture_completeness=capture_completeness,
+            evidence_kind="DERIVED", relation_status="candidate", facts=facts,
+        ))
+    return findings[:200]
+
