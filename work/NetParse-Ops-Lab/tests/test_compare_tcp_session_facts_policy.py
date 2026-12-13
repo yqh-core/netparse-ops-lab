@@ -84,6 +84,8 @@ def test_shared_communications_change_remains_tcp_sensitive(tmp_path: Path):
     _write(baseline, "netparse/communications.py", "def build(): return {}\n")
     _write(head, "netparse/communications.py", "def build(): return {'calls': []}\n")
     assert changed_tcp_pipeline_paths(baseline, head) == ["netparse/communications.py"]
+
+
 def test_new_shared_runtime_module_is_tcp_sensitive_by_default(tmp_path: Path):
     baseline = tmp_path / "baseline"
     head = tmp_path / "head"
