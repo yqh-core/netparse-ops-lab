@@ -13,18 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；PR #159 / #160 已合并）
+## 当前阶段（2026-12-13；B3-3 / PR #166 进行中）
 
-**当前 main：** `aa23b2c220ae35cc11b0362897db750390996f2f`。PR #159 RTP-STOP-01B 已合入 `d72e0c7`；PR #160 协议分析/知识库合同已合入当前 main。
+**当前 main：** `3d814b0671f278ef4f95ffcdebf74846ba7fb790`。PR #162 reporter direction 与 PR #165 compound padding 已合并，exact-head 与 main post-merge Parser CI / Project Integrity 均通过。
 
-- **RTP-STOP-01B 已合并：** exact-head Parser CI `49096271585` 与 Project Integrity `49096271607` 均 SUCCESS。严格门禁要求验证过的媒体策略、同一 capture/Section/interface 的连续采集和方向证明、完整时间戳、有效 SDP epoch 与活跃 Dialog。当前 runtime 未接入可信 recorder continuity、validated media policy 或 Dialog provider，因此默认 `not_assessed`，不使用通用静默秒数误报。
-- **协议分析合同：** [docs/65](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) 定义业务全流程/单协议深度双入口、协议级故障覆盖、证据和验收合同。
-- **市场研究：** [2026-12-13 开源社区故障信号与工具整合复核](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md)，记录 HOMER #536/#412、sngrep #331、SIPp #838 等定性案例和工具职责，不把单个 issue 当故障频率。
-- **质量边界：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active / 8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0。D1-A field PCAP parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED。
-- **Actions 状态：** PR #160 exact-head Project Integrity `49097106973` SUCCESS；main post-merge Project Integrity `49097223197` 在本轮同步时 QUEUED，main post-merge Parser CI 尚未确认。不得将主线描述为 post-merge 全绿，直到对应 SHA 的运行完成。
-- **下一步：** 验证 main post-merge 检查 → B3-3 RTCP reporter/target hardening → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB。
+- **PR #166：** [查看 PR](https://github.com/yqh-core/netparse-ops-lab/pull/166)，head `c62e1dc2cee0495ab24da0b62898df40267764e0`。加入未知 RTCP PT 安全续解析、SR/RR report-block 索引/偏移/逐字段 frame offset、31-block 测试和 PCAPNG Section/interface 不跨 scope 借用 SDP 的负例。
+- **验证：** Project Integrity `49105902221` SUCCESS；Python 3.10–3.13 SUCCESS。Parser CI `49105902249` 正在运行：TShark oracle 进行中；10 MiB 第一项通过，inline/on-demand 进行中，100 MiB、分页/导出、A/B、adversarial/high-cardinality 尚未完成。PR 未合并。
+- **TCP 性能门槛：** 只有 exact RTCP-only insertion 且 baseline 可逐行还原时才使用非 TCP 5% RSS 上限；其他共享代码/混合 diff 仍用 TCP 严格门禁。
+- **质量边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active/8 planned），active 全 synthetic-only；field-confirmed=0、production-verified=0。D1-A BLOCKED；D1-C NOT_SELECTED。
+- **下一步：** 完成 PR #166 exact-head 所有门禁 → 合并及 main post-merge 验证 → 完成 B3-3 scope/time/report provenance → B3-4 ClockEvidence → B4 REGISTER-to-release → UDP/TCP/SCTP Findings → 跨协议 KB。
 
-[RTP-STOP-01B 证据门禁](docs/64_RTP-STOP-01B严格停止候选证据门禁与执行说明_2026-12-13.md) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [最新交接纪要](docs/conversations/2026-12-13_PR159_PR160合并与协议主线交接纪要.md) · [权威机器状态](PROJECT_STATE.json)
+[最新交接纪要](docs/conversations/2026-12-13_PR162_PR165_PR166_RTCP_scope_handoff.md) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [权威机器状态](PROJECT_STATE.json)
+
 
 ## 有线调度端到端架构与执行入口
 
