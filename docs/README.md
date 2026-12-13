@@ -246,3 +246,10 @@
 
 - [61 · 有线调度通信运维工具架构复核、市场对标与下一阶段执行基线](61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)：统一代码事实、L0–L6、注册到释放流程、协议矩阵、KB/Risk 规范、开源工具边界和下一唯一工作包。
 - [2026-12-13 架构复核、市场对标与 B3-2.4 接续纪要](conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md)：本轮精确 main/CI 基线、上游核验和下次执行事项。
+
+
+## PR #137 已合并（2026-12-13）
+
+- 架构/市场对标文档 PR [#137](https://github.com/yqh-core/netparse-ops-lab/pull/137) 已合并至 main，merge commit `ae2cc2b21e6c58df5a0ebbee12c842329076569d`。
+- exact-head Project Integrity `49061027509` 与 main post-merge Project Integrity `49061061202` 均 SUCCESS。
+- 本轮未触发 Parser CI（文档/状态路径变更）；最近产品代码 PR #134 的 Parser CI `49058627688` 仍为产品代码基线上的已核验成功结果。
