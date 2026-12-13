@@ -5348,7 +5348,7 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
         answer_port_spec: str,
         offer_attributes: str = "",
         answer_attributes: str = "",
-        include_rtp: bool = False,
+        include_media: bool = False,
     ):
         from_header = "From: <sip:caller@example.invalid>;tag=caller"
         invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
@@ -5367,17 +5367,23 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
             _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
             _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
         ]
-        if include_rtp:
+        if include_media:
             def rtp(sequence: int) -> bytes:
                 return bytes([0x80, 0x00]) + struct.pack("!HII", sequence, 160, 0x01020304) + b"\x00" * 32
+            def rtcp(ssrc: int) -> bytes:
+                return bytes([0x80, 200, 0, 6]) + struct.pack(
+                    "!IIIIII", ssrc, 1, 2, 3, 4, 5
+                )
             frames.extend([
                 _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp(1)),
                 _udp_frame("10.0.0.1", "10.0.0.2", 40002, 50002, rtp(2)),
+                _udp_frame("10.0.0.1", "10.0.0.2", 40001, 50001, rtcp(0x11111111)),
+                _udp_frame("10.0.0.1", "10.0.0.2", 40003, 50003, rtcp(0x22222222)),
             ])
         return analyze_capture(_pcap(frames))
 
     supported = build_report(
-        "multiport-supported", "40000/2", "50000/2", include_rtp=True,
+        "multiport-supported", "40000/2", "50000/2", include_media=True,
     )
     supported_communication = supported["communication_analysis"]
     supported_contract = supported_communication["sdp"]["effective_media_contracts"][0]
@@ -5396,6 +5402,8 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
     ]
     assert supported_communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
     assert supported_communication["media"]["rtp_flow_count"] == 2
+    assert supported_communication["media"]["rtcp_candidate_datagrams"] == 2
+    assert supported_communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 2
 
     unsupported_cases = [
         ("multiport-explicit-rtcp", "40000/2", "50000/2",
@@ -5412,6 +5420,7 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
     for call_id, offer_port, answer_port, offer_attrs, answer_attrs in unsupported_cases:
         report = build_report(
             call_id, offer_port, answer_port, offer_attrs, answer_attrs,
+            include_media=True,
         )
         contract = report["communication_analysis"]["sdp"]["effective_media_contracts"][0]
         assert contract["multiport_endpoint_status"] == "unknown", call_id
@@ -5419,3 +5428,6 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
         assert contract["rtp_endpoints"] == [], call_id
         assert contract["rtcp_endpoints"] == [], call_id
         assert contract["state"] == "multiport_endpoint_association_unresolved", call_id
+        media = report["communication_analysis"]["media"]
+        assert media["rtp_confirmed_by_sdp_packets"] == 0, call_id
+        assert media["rtcp_confirmed_by_sdp_datagrams"] == 0, call_id
