@@ -18,9 +18,9 @@
 - **当前 main：** `76d96f5f7ae676fa61304682f5ed1e819655e2bc`（PR #172 状态/交接同步）。产品代码 PR #166 已合并，代码 merge `4eba033a312d4266bac422fdde6297359e6fbe74`；PR #170 与 #172 文档同步均已合并。
 - **PR #166 验收：** Exact-head Parser CI `49106548411` / Project Integrity `49106548355`，main post-merge Parser CI `49107268375` / Project Integrity `49107268405` 全部 SUCCESS。A/B `changed_tcp_pipeline_paths=[]`，RSS +4.6267% 符合原有 5% non-TCP 预算，JSON delta 0、parity 全 true、elapsed +1.7504% 在 15% 内；10/100 MiB、paging/export、adversarial/high-cardinality 全通过。
 - **下一唯一工作包：** 给每条 SR/RR report block 补紧凑、稳定的 capture/PCAPNG Section/interface/frame/UDP tuple/RTCP byte-span evidence location；保留原始 timestamp 与可用性，复用 capture completeness。详见 [docs/66 §8.2](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。
-- **架构约束：** 保留 L0–L6，不重写平台；B3-4 复用已合并 D2.4.1/.2 的 ClockEvidence 和独立观察点时间线，不创建第二套模型；未知时间保持 NOT_COMPARABLE，不跨 capture/Section 按 SSRC/tuple/时间近似合并。
+- **架构复核：** [docs/67 有线调度通信运维架构复核与协议工作包执行基线](docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)。保留 L0–L6，不重写平台；B3-4 复用已合并 D2.4.1/.2 的 ClockEvidence 和独立观察点时间线，不创建第二套模型；未知时间保持 NOT_COMPARABLE，不跨 capture/Section 按 SSRC/tuple/时间近似合并。
 - **知识库与发布边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
-- **新会话入口：** [PROJECT_STATE.json](PROJECT_STATE.json) → [docs/66](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) → [docs/65](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) → [docs/50–52 D2.4 历史合同](docs/50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md) → [本轮交接纪要](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) → 最新 main/PR/Actions。
+- **新会话入口：** [PROJECT_STATE.json](PROJECT_STATE.json) → [docs/66](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) → [docs/65](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) → [docs/50–52 D2.4 历史合同](docs/50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md) → [架构复核交接](docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md) · [B3-3 技术交接](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) → 最新 main/PR/Actions。
 
 ## 有线调度端到端架构与执行入口
 
