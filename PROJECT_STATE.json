@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "B3-2.4 RTP Findings 收口：先处理现有 Finding 去重与 unknown/truncated 边界，再完成 RTP stream-stop 证据规则和 SDP port/number-of-ports 的有效媒体端点关联；之后按 B3-3、B3-4、B4、D2.5 顺序推进。",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "current_work_package_status": "IN_PROGRESS — PR #139/#141/#143/#144 merged; product Parser CI 49065103196 and Project Integrity 49065103213 SUCCESS; current main docs/state Project Integrity 49066009172 SUCCESS. Code audit found SDP parser stores port_count but MediaContract endpoint matching still models only the base RTP/RTCP pair. RTCP reporter/target parsing and basic correlation already exist. No dedicated RTP stream-stop finding exists. No product code changed in this documentation session. Concurrent main update 5e12de1 upgraded knowledge catalog to v1.8.0 (RTP-FLOW-001 v2); all active rules remain synthetic-only.",
-    "next_action": "B3-2.4 closeout: audit RTP Finding deduplication and scope/unknown/truncated limits; add reason-specific guidance for unlinked RTP candidates; test-first RTP-STOP-01 with strict same-scope, active-SDP, direction, capture-continuity and timestamp conditions; implement/declare unknown for SDP-MULTIPORT-01 port_count semantics. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
+    "current_work_package_status": "IN_PROGRESS — PR #153 (SDP-MULTIPORT-01) is open draft, head 8c418fc2a3bd8b81feeea7845400ecd04ce11957, base main 600e94a88003427ffaeeae55cb82e01297e2c945. Exact-head Project Integrity run 49070585617 SUCCESS; Parser CI run 49070585621: Python 3.10–3.13 SUCCESS, TShark 5.0.0 oracle SUCCESS, 10 MiB full/diagnostics and inline/on-demand checks SUCCESS, 100 MiB full analysis and paging/export SUCCESS; same-run base-vs-PR Session Facts A/B remains IN_PROGRESS. Do not mark ready or merge until the exact-head A/B and all remaining gates complete.",
+    "next_action": "1) Finish exact-head PR #153 run 49070585621, especially same-run base-vs-PR Session Facts A/B; only mark ready/merge after every required check is green. Then verify main post-merge Parser CI and Project Integrity.\n2) Reapply PR #151 RTP unlinked-candidate reason guidance onto the new main; do not merge its stale base/conflicting branch. Add a dedicated multiport_endpoint_association_unresolved reason and preserve KB v1.8.0 maturity.\n3) Implement RTP-STOP-01 test-first with same capture/Section/interface/sensor scope, effective SDP revision/direction, capture continuity and trustworthy timestamps; EOF/truncation/filter/drop unknown/one-way/sequence gaps/VAD/tuple or SSRC epoch changes must not prove stop.\n4) Continue B3-3 RTCP reporter/target boundaries -> B3-4 ClockEvidence -> B4 REGISTER-to-release -> D2.5-A UDP/TCP/SCTP findings -> D2.5-B cross-protocol KB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -915,7 +915,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_B3-2.4_PostMerge-RTP-Findings与下一工作包接续纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md",
     "latest_sync_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -2048,69 +2048,38 @@
     },
     "last_session": {
       "date": "2026-12-13",
-      "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-      "main_head_at_session_start": "64fbe45246f8c8ab171701b96bb8e3f92cd0b8ca",
-      "main_head_after_code_merge": "a11e0cbe962759decc6f823a0a6c95563dd93435",
-      "product_code_baseline": "a11e0cbe962759decc6f823a0a6c95563dd93435",
+      "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4 / SDP-MULTIPORT-01",
+      "main_head_at_session_start": "600e94a88003427ffaeeae55cb82e01297e2c945",
+      "main_head_after_code_merge": null,
+      "product_code_baseline": "914fef07b77756d60880e51deb606039e5dbff82",
       "completed_work": [
-        "Merged architecture and market review PR #137 plus documentation state closeout PR #138.",
-        "Audited current L0-L6 modules, protocol lifecycle, capture/observation evidence boundary and open-source references.",
-        "Implemented B3-2.4 per-RTP-flow timestamp completeness tri-state and explicit evidence counts; projected the metrics to MediaLeg.",
-        "Added five focused synthetic regression tests: complete, partial, unavailable, non-finite and MediaLeg projection.",
-        "Preserved the legacy timing_metrics_status token after CI caught a backwards-compatibility assertion.",
-        "Merged code PR #139 after exact-head Parser CI and Project Integrity passed."
+        "Re-read main, PROJECT_STATE, architecture baselines docs/48 and docs/62, active work package, code, tests, open PRs and Actions.",
+        "Confirmed main Parser CI 49067294919 and Project Integrity 49067294943 SUCCESS on 600e94a.",
+        "Compared SDP parser facts with effective MediaContract and identified that port_count was parsed but only the base RTP/RTCP pair was correlated.",
+        "Implemented bounded RFC 8866 multi-port RTP/RTCP endpoint expansion for equal-count, single-address, even/odd pair cases.",
+        "Propagated endpoint arrays through RTP direction matching, RTCP matching and RTCP reporter-side evidence while retaining legacy base endpoint fields.",
+        "Added conservative unknown semantics for rtcp-mux/explicit RTCP multi-port, count mismatch, odd base port, overflow, repeated media-level c=, and connection-address suffix/list semantics.",
+        "Added synthetic positive/negative tests covering two RTP and two RTCP port pairs, and no confirmed association for unsupported mappings.",
+        "Fixed an RTCP candidate-scope visibility gap so unknown multiport contracts remain visible as multiport_endpoint_association_unresolved instead of generic no-SDP.",
+        "Created product PR #153 and kept it separate from main; exact-head Python matrix, TShark oracle, Project Integrity, 10 MiB and 100 MiB performance checks are documented truthfully.",
+        "Reviewed mature-tool roles: TShark oracle, sngrep call ladder/Media Inspector UX, HOMER/HEP multi-point collection/storage/query, VoIPmonitor capture-quality and RTP operations, SIPp/Scapy/Ostinato controlled regression tooling.",
+        "Updated root README, docs index, long-term control console, architecture baseline and this machine state/handoff on a docs-only branch."
       ],
-      "pr139": {
-        "status": "MERGED_MAIN",
-        "pr": 139,
-        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/139",
-        "branch": "feat/b3-2-4-rtp-timestamp-completeness-2026-12-13",
-        "original_head": "76836a2f0b24a1469cd920e3a72c7281ff302c6b",
-        "final_head": "689334756947ccba540fc68672a0af3ba910bc1a",
-        "merge_commit": "a11e0cbe962759decc6f823a0a6c95563dd93435",
-        "files": [
-          "work/NetParse-Ops-Lab/netparse/communications.py",
-          "work/NetParse-Ops-Lab/netparse/service.py",
-          "work/NetParse-Ops-Lab/tests/test_rtp_timestamp_evidence.py"
-        ],
-        "behavior": [
-          "RTP per-flow timestamp_completeness is complete / partial / unavailable.",
-          "A missing, non-numeric or non-finite capture timestamp is not counted as valid.",
-          "An explicitly null wall_timestamp never falls back to event-order/frame-index timestamp.",
-          "first_timestamp, last_timestamp and median_interarrival_ms are emitted only when every RTP packet in the flow has a usable capture timestamp.",
-          "timestamp_frame_count, timestamp_available_count, timestamp_missing_count and timing_evidence_frame_count are exposed on MediaLeg.",
-          "Legacy timing_metrics_status=unavailable_timestamp_missing is preserved for API compatibility."
-        ],
-        "tests": [
-          "complete timestamps",
-          "partial timestamps",
-          "all timestamps unavailable",
-          "non-finite timestamp rejection",
-          "MediaLeg projection"
-        ],
-        "validation": {
-          "first_head_parser_ci_run": 49061462091,
-          "first_head_parser_ci_status": "FAIL — existing test expected legacy timing_metrics_status token; no product logic defect.",
-          "compatibility_fix": "Preserved unavailable_timestamp_missing token while using timestamp_completeness and counters for finer distinction.",
-          "final_head_parser_ci_run": 49061547288,
-          "final_head_parser_ci_status": "SUCCESS",
-          "final_head_project_integrity_run": 49061547310,
-          "final_head_project_integrity_status": "SUCCESS",
-          "main_post_merge_project_integrity_run": 49062174047,
-          "main_post_merge_project_integrity_status": "SUCCESS",
-          "main_post_merge_parser_ci_run": 49062174072,
-          "main_post_merge_parser_ci_status": "IN_PROGRESS at state sync; Python 3.10–3.13 SUCCESS, TShark 5.0.0 SUCCESS, 10 MiB comparisons SUCCESS, 100 MiB full on-demand analysis SUCCESS; 100 MiB paging/export running."
-        }
-      },
-      "post_merge": {
-        "main_project_integrity_run": 49062174047,
-        "main_project_integrity_status": "SUCCESS",
-        "main_parser_ci_run": 49062174072,
-        "main_parser_ci_status": "SUCCESS"
-      },
-      "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-      "next_action": "Continue B3-2.4 after merged PR #139: verify PCAPNG Section/interface isolation, capture completeness and evidence-cap semantics; then add RTP Findings for negotiated direction with no observed flow, endpoint/PT mismatch, unmatched candidate, stream stop and sequence-gap candidate with positive/negative/unknown/truncated fixtures. Keep Severity, Confidence, Completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Do not infer loss/playback/MOS from one-sided visibility or sequence gaps. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
-      "latest_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md"
+      "current_code_change": "PR #153 adds bounded SDP multi-port RTP/RTCP endpoint association and explicit unknown handling; product main unchanged pending exact-head A/B.",
+      "main_post_sync_project_integrity": "Main baseline 600e94a remains green (Parser CI 49067294919; Project Integrity 49067294943). Docs-only sync branch Project Integrity run to be checked before docs PR merge.",
+      "next_action": "1) Finish exact-head PR #153 run 49070585621, especially same-run base-vs-PR Session Facts A/B; only mark ready/merge after every required check is green. Then verify main post-merge Parser CI and Project Integrity.\n2) Reapply PR #151 RTP unlinked-candidate reason guidance onto the new main; do not merge its stale base/conflicting branch. Add a dedicated multiport_endpoint_association_unresolved reason and preserve KB v1.8.0 maturity.\n3) Implement RTP-STOP-01 test-first with same capture/Section/interface/sensor scope, effective SDP revision/direction, capture continuity and trustworthy timestamps; EOF/truncation/filter/drop unknown/one-way/sequence gaps/VAD/tuple or SSRC epoch changes must not prove stop.\n4) Continue B3-3 RTCP reporter/target boundaries -> B3-4 ClockEvidence -> B4 REGISTER-to-release -> D2.5-A UDP/TCP/SCTP findings -> D2.5-B cross-protocol KB.",
+      "latest_session_memo": "docs/conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md",
+      "main_head_at_sync": "600e94a88003427ffaeeae55cb82e01297e2c945",
+      "knowledge_catalog_version": "1.8.0",
+      "knowledge_catalog_commit": "5e12de1ba5d72c873dc2fa2b812a60ea67ae8060",
+      "code_pr_153": {
+        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/153",
+        "head": "8c418fc2a3bd8b81feeea7845400ecd04ce11957",
+        "branch": "feat/sdp-multiport-endpoint-association-2026-12-13",
+        "parser_ci_run": 49070585621,
+        "project_integrity_run": 49070585617,
+        "exact_head_acceptance": "Python 3.10–3.13 SUCCESS; TShark 5.0.0 oracle SUCCESS; 10 MiB and 100 MiB full/paging gates SUCCESS; same-run base-vs-PR Session Facts A/B IN_PROGRESS"
+      }
     },
     "superseded_pull_requests": [
       {
@@ -2330,11 +2299,11 @@
         "main_post_merge_parser_ci_url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/49062174072"
       }
     },
-    "latest_code_pr": 144,
-    "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/144",
+    "latest_code_pr": 153,
+    "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/153",
     "latest_code_merge_commit": "914fef07b77756d60880e51deb606039e5dbff82",
-    "latest_code_head": "fb8fcf811485262c01ca2c2bcbc7c015e4842285",
-    "latest_code_branch": "feat/b3-2-4-rtp-endpoint-pt-mismatch-candidates-2026-12-13",
+    "latest_code_head": "8c418fc2a3bd8b81feeea7845400ecd04ce11957",
+    "latest_code_branch": "feat/sdp-multiport-endpoint-association-2026-12-13",
     "b3_2_4_current_main": {
       "main_sha": "914fef07b77756d60880e51deb606039e5dbff82",
       "pr139": {
@@ -2400,7 +2369,37 @@
     },
     "latest_sync_pr": 148,
     "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/148",
-    "latest_sync_status": "MERGED_MAIN_POST_MERGE_INTEGRITY_SUCCESS"
+    "latest_sync_status": "MERGED_MAIN_POST_MERGE_INTEGRITY_SUCCESS",
+    "latest_code_pr_status": "OPEN_DRAFT_EXACT_HEAD_CHECKS_PARTIALLY_GREEN_A_B_RUNNING",
+    "open_sdp_multiport_pr": {
+      "pr": 153,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/153",
+      "branch": "feat/sdp-multiport-endpoint-association-2026-12-13",
+      "head": "8c418fc2a3bd8b81feeea7845400ecd04ce11957",
+      "base_main": "600e94a88003427ffaeeae55cb82e01297e2c945",
+      "status": "OPEN_DRAFT",
+      "project_integrity": {
+        "run": 49070585617,
+        "status": "SUCCESS"
+      },
+      "parser_ci": {
+        "run": 49070585621,
+        "status": "IN_PROGRESS_AT_HANDOFF",
+        "python_3_10": "SUCCESS",
+        "python_3_11": "SUCCESS",
+        "python_3_12": "SUCCESS",
+        "python_3_13": "SUCCESS",
+        "tshark_5_0_0_oracle": "SUCCESS"
+      },
+      "tcp_performance": {
+        "ten_mib_full_vs_diagnostics": "SUCCESS",
+        "inline_vs_on_demand": "SUCCESS",
+        "hundred_mib_full_analysis": "SUCCESS",
+        "hundred_mib_paging_export": "SUCCESS",
+        "same_run_base_pr_session_facts_ab": "IN_PROGRESS"
+      },
+      "merge_allowed": false
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2671,12 +2670,12 @@
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained.",
     "latest_verified_state": {
       "as_of": "2026-12-13",
-      "main_sha": "09017182403a9adb72b2959bb31332ebb90ccc97",
+      "main_sha": "600e94a88003427ffaeeae55cb82e01297e2c945",
       "workflow": "Project Integrity",
-      "main_project_integrity_run": 49059141297,
+      "main_project_integrity_run": 49067294943,
       "main_project_integrity_status": "SUCCESS",
       "plaintext_guard": "SUCCESS",
-      "main_post_merge_parser_ci_run": 49058627688,
+      "main_post_merge_parser_ci_run": 49067294919,
       "main_post_merge_parser_ci_status": "SUCCESS",
       "pr135_exact_head_project_integrity_run": 49058907331,
       "pr135_exact_head_project_integrity_status": "SUCCESS",
@@ -2687,7 +2686,20 @@
       "python_results": "Python 3.10–3.13 each 480 passed / 2 skipped on PR #134 exact head",
       "tshark_5_0_0": "SUCCESS",
       "tcp_scale_gates": "10 MiB; on-demand details; 100 MiB full analysis; paging/export; same-run A/B; adversarial; high-cardinality reverse/shuffled all SUCCESS on PR #134 exact head.",
-      "status": "PR #134 exact-head Parser CI/Project Integrity, main post-merge Parser CI/Project Integrity, PR #135 exact-head Project Integrity and final-main Project Integrity all SUCCESS."
+      "status": "Main 600e94a exact-head Parser CI and Project Integrity SUCCESS. PR #153 exact-head Project Integrity SUCCESS; Parser CI Python matrix and TShark oracle SUCCESS; 10/100 MiB and paging gates SUCCESS; same-run Session Facts A/B still in progress."
+    },
+    "current_feature_branch_verification": {
+      "pr": 153,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/153",
+      "branch": "feat/sdp-multiport-endpoint-association-2026-12-13",
+      "head": "8c418fc2a3bd8b81feeea7845400ecd04ce11957",
+      "project_integrity_run": 49070585617,
+      "project_integrity_status": "SUCCESS",
+      "parser_ci_run": 49070585621,
+      "parser_ci_status": "IN_PROGRESS_AT_HANDOFF",
+      "python_matrix": "Python 3.10, 3.11, 3.12 and 3.13 all SUCCESS",
+      "tshark_5_0_0": "SUCCESS",
+      "tcp_scale_gates": "10 MiB full/diagnostics-only, inline/on-demand, 100 MiB full analysis, 100 MiB paging/export SUCCESS; same-run base/PR A/B IN_PROGRESS"
     }
   },
   "ci_status": {
@@ -2719,7 +2731,7 @@
     },
     "local_equivalent": "Historical local equivalent only (not the current work path): prior WSL work tree 113 passed and Golden baseline replay 0 value / 0 offset differences. Current sessions may use GitHub-native remote workflow without WSL.",
     "current_pr14_status": "CODE GATES PASSED at a6c6806: Parser CI run 46815221051 success (Python 3.10–3.13, JS syntax, TShark Golden, 10/100 MiB and same-runner A/B); Project Integrity 46815221102 success. Latest docs/state synchronization commit requires its own Project Integrity readback before merge.",
-    "current_work_branch": "feat/tcp-server-side-paging-2026-12-02",
+    "current_work_branch": "feat/sdp-multiport-endpoint-association-2026-12-13",
     "current_pr15": {
       "head": "98deb62bafcf9d58ebde02cd7d5482dc3429f421",
       "parser_run_id": 46884874739,
@@ -3087,7 +3099,9 @@
         "main_post_merge_integrity_run": 49065828905,
         "main_post_merge_integrity_status": "SUCCESS"
       }
-    }
+    },
+    "last_verified_green_commit": "600e94a88003427ffaeeae55cb82e01297e2c945",
+    "current_branch_status": "PR #153 exact HEAD 8c418fc: Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; 10/100 MiB and paging/export gates SUCCESS; same-run base-vs-PR A/B IN_PROGRESS. Not merged."
   },
   "open_items": [
     {
@@ -3175,35 +3189,42 @@
       "priority": "P1_PRE_DEPLOYMENT_GATE",
       "status": "OPEN — VALIDATION REQUIRED BEFORE DEPLOYMENT",
       "detail": "Upstream HOMER 11.0.391 was published on 2026-12-11 with security changes to HEP/HTTP ingest, authentication/session, SIPREC and raw SQL permissions. Prior project test pin 11.0.367 is a historical baseline only. Validate upgrade in an isolated environment; rerun HEP ingest/query, auth/role permissions, data compatibility, resource bounds and privacy before field/public use. heplify remains pinned at 2.1.2 until the integration is verified."
+    },
+    {
+      "id": "DISPATCH-SDP-MULTIPORT-01",
+      "title": "Complete SDP m-line number-of-ports handling in effective RTP/RTCP MediaContract association",
+      "priority": "P0",
+      "status": "IN_PROGRESS — PR #153 open draft; Python 3.10–3.13, TShark 5.0.0 oracle and Project Integrity green; same-run TCP Session Facts A/B pending",
+      "detail": "PR #153 supports equal-count, single-address, even/odd RTP/RTCP pairs and conservatively leaves rtcp-mux/explicit RTCP/count mismatch/odd base/overflow/multiple c=/address suffix semantics unknown. Do not merge until exact-head same-run A/B passes. Synthetic regression only; no field or production validation.",
+      "acceptance": "PR #153 exact-head Parser CI, Project Integrity, TShark 5.0.0, 10/100 MiB full and paging gates, same-run base/PR A/B, then main post-merge Parser CI and Project Integrity.",
+      "next_action": "Finish run 49070585621; if every gate succeeds, mark PR #153 ready and merge expected head 8c418fc; otherwise fix and rerun."
     }
   ],
   "last_session": {
     "date": "2026-12-13",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4",
-    "main_head_at_session_start": "db6104cf383a274e93738110445e1cda18d0e4b5",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4 / SDP-MULTIPORT-01",
+    "main_head_at_session_start": "600e94a88003427ffaeeae55cb82e01297e2c945",
     "product_code_baseline": "914fef07b77756d60880e51deb606039e5dbff82",
     "completed_work": [
-      "Re-read current main, project state, README/docs entrypoints, current package, source code, tests, research register, recent PRs and Actions.",
-      "Verified main Project Integrity 49066009172 SUCCESS; product Parser CI 49065103196 and product Project Integrity 49065103213 SUCCESS.",
-      "Audited SDP parser vs MediaContract and identified number-of-ports is parsed but not applied to complete RTP/RTCP endpoint association.",
-      "Audited RTCP parser and correlation: reporter/target groundwork exists; next work is edge-case hardening, not parser rewrite.",
-      "Confirmed no dedicated RTP stream-stop Finding; documented conservative evidence gates and exclusions.",
-      "Updated end-to-end call lifecycle, protocol deep-analysis matrix, knowledge-base maturity, market tool boundaries and the single execution sequence.",
-      "Incorporated concurrent main KB v1.8.0 update; RTP-FLOW-001 v2 now provides reason-specific unlinked RTP candidate guidance without changing rule maturity.",
-      "Investigated main Parser CI failure after KB 1.8.0: five stale catalog-version assertions were identified and updated to 1.8.0 in tests; no parser behavior change.",
-      "Fixed a second stale KB inventory assertion: RTP-FLOW-001 v2 is now explicit rather than incorrectly requiring every non-SDP rule to remain v1."
+      "Read project state, plans, README/docs index, source code, tests, research, PRs and GitHub Actions.",
+      "Identified effective MediaContract missing support for SDP m-line port_count.",
+      "Opened PR #153 with bounded RTP/RTCP multiport association and explicit unknown behavior.",
+      "Added RTP and RTCP association/unknown regression tests, including RTCP candidate status propagation.",
+      "Exact-head Python 3.10–3.13 matrix, TShark oracle, Project Integrity, 10 MiB and 100 MiB full/paging gates all passed; same-run Session Facts A/B pending.",
+      "Recorded mature tool roles and next execution order.",
+      "Updated docs/README, root README, docs/11, docs/62, session memo and PROJECT_STATE on a docs-only branch."
     ],
-    "current_code_change": "No parser/decoder behavior change; docs/state and five test metadata expectations updated for KB catalog 1.8.0.",
-    "main_post_sync_project_integrity": "Project Integrity 49066634142 SUCCESS on prior PR head; latest test-follow-up CI pending.",
-    "next_action": "B3-2.4 closeout: (1) audit RTP Finding dedupe and unknown/truncated/scope limits; (2) test-first RTP-STOP-01 with strict same-scope, active SDP direction, capture-continuity and timestamp conditions; (3) SDP-MULTIPORT-01 to propagate number-of-ports through MediaContract and endpoint matching, or explicitly report unknown/unsupported. Then B3-3 RTCP reporter/target boundary hardening → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
-    "latest_session_memo": "docs/conversations/2026-12-13_全局架构复核_RTP停止与SDP多端口审计及执行计划.md",
-    "main_head_at_sync": "5e12de1ba5d72c873dc2fa2b812a60ea67ae8060",
+    "current_code_change": "PR #153 open draft; no product code merged to main yet.",
+    "main_post_sync_project_integrity": "Main 600e94a Parser CI 49067294919 SUCCESS and Project Integrity 49067294943 SUCCESS. Docs sync PR exact-head Project Integrity pending.",
+    "next_action": "1) Finish exact-head PR #153 run 49070585621, especially same-run base-vs-PR Session Facts A/B; only mark ready/merge after every required check is green. Then verify main post-merge Parser CI and Project Integrity.\n2) Reapply PR #151 RTP unlinked-candidate reason guidance onto the new main; do not merge its stale base/conflicting branch. Add a dedicated multiport_endpoint_association_unresolved reason and preserve KB v1.8.0 maturity.\n3) Implement RTP-STOP-01 test-first with same capture/Section/interface/sensor scope, effective SDP revision/direction, capture continuity and trustworthy timestamps; EOF/truncation/filter/drop unknown/one-way/sequence gaps/VAD/tuple or SSRC epoch changes must not prove stop.\n4) Continue B3-3 RTCP reporter/target boundaries -> B3-4 ClockEvidence -> B4 REGISTER-to-release -> D2.5-A UDP/TCP/SCTP findings -> D2.5-B cross-protocol KB.",
+    "latest_session_memo": "docs/conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md",
+    "main_head_at_sync": "600e94a88003427ffaeeae55cb82e01297e2c945",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_commit": "5e12de1ba5d72c873dc2fa2b812a60ea67ae8060"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
-    "baseline_main": "5e12de1ba5d72c873dc2fa2b812a60ea67ae8060",
+    "baseline_main": "600e94a88003427ffaeeae55cb82e01297e2c945",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3217,7 +3238,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4 / SDP-MULTIPORT-01",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -3235,7 +3256,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "B3-2.4 closeout: (1) audit RTP Finding dedupe and unknown/truncated/scope limits; (2) test-first RTP-STOP-01 with strict same-scope, active SDP direction, capture-continuity and timestamp conditions; (3) SDP-MULTIPORT-01 to propagate number-of-ports through MediaContract and endpoint matching, or explicitly report unknown/unsupported. Then B3-3 RTCP reporter/target boundary hardening → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
+    "next_action": "1) Finish exact-head PR #153 run 49070585621, especially same-run base-vs-PR Session Facts A/B; only mark ready/merge after every required check is green. Then verify main post-merge Parser CI and Project Integrity.\n2) Reapply PR #151 RTP unlinked-candidate reason guidance onto the new main; do not merge its stale base/conflicting branch. Add a dedicated multiport_endpoint_association_unresolved reason and preserve KB v1.8.0 maturity.\n3) Implement RTP-STOP-01 test-first with same capture/Section/interface/sensor scope, effective SDP revision/direction, capture continuity and trustworthy timestamps; EOF/truncation/filter/drop unknown/one-way/sequence gaps/VAD/tuple or SSRC epoch changes must not prove stop.\n4) Continue B3-3 RTCP reporter/target boundaries -> B3-4 ClockEvidence -> B4 REGISTER-to-release -> D2.5-A UDP/TCP/SCTP findings -> D2.5-B cross-protocol KB.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3522,7 +3543,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "IN_PROGRESS — PR #139/#141/#143/#144 merged; product Parser CI 49065103196 and Project Integrity 49065103213 SUCCESS; main docs/state Project Integrity 49066009172 SUCCESS; concurrent main catalog update 5e12de1 advanced KB to v1.8.0 (RTP-FLOW-001 v2). Code audit found SDP parser stores port_count but MediaContract endpoint matching still models only the base RTP/RTCP pair. RTCP reporter/target parsing and basic correlation already exist. No dedicated RTP stream-stop finding exists. No product code changed in this documentation session. PR #150 exact-head Project Integrity 49066420731 SUCCESS; main base moved to 5e12de1 during PR preparation. Main catalog commit 5e12de1 triggered Parser CI 49066393709: five test assertions still expected catalog_version 1.7.0 after catalog bumped to 1.8.0 (488 passed, 5 failed, 2 skipped on each Python matrix). PR #150 now updates those five test metadata expectations; this does not change parser behavior. Exact-head Parser CI rerun pending. Follow-up PR Parser CI 49066634099 found one further stale KB inventory assertion: RTP-FLOW-001 now version 2 but test asserted all non-SDP rules remain version 1. PR follow-up explicitly expects RTP-FLOW-001 v2; latest Parser CI rerun pending.",
+    "current_work_package_status": "IN_PROGRESS — PR #153 (SDP-MULTIPORT-01) is open draft, head 8c418fc2a3bd8b81feeea7845400ecd04ce11957, base main 600e94a88003427ffaeeae55cb82e01297e2c945. Exact-head Project Integrity run 49070585617 SUCCESS; Parser CI run 49070585621: Python 3.10–3.13 SUCCESS, TShark 5.0.0 oracle SUCCESS, 10 MiB full/diagnostics and inline/on-demand checks SUCCESS, 100 MiB full analysis and paging/export SUCCESS; same-run base-vs-PR Session Facts A/B remains IN_PROGRESS. Do not mark ready or merge until the exact-head A/B and all remaining gates complete.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3620,7 +3641,7 @@
       "next_work_package": "DISPATCH-IMS-D2.4.3",
       "design_doc": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md"
     },
-    "latest_code_branch": "main",
+    "latest_code_branch": "feat/sdp-multiport-endpoint-association-2026-12-13",
     "d2_4_3_a": {
       "status": "COMPLETED_MERGED",
       "pr83": 83,
@@ -3843,7 +3864,7 @@
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
     "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
     "latest_code_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "latest_code_head": "fb8fcf811485262c01ca2c2bcbc7c015e4842285",
+    "latest_code_head": "8c418fc2a3bd8b81feeea7845400ecd04ce11957",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137",
@@ -4117,7 +4138,7 @@
         "no cross-observation media merge or uncalibrated time math",
         "no MOS/playback/root-cause claim from packet presence or sequence gap alone"
       ],
-      "next_action": "B3-2.4 收口：审查 RTP Findings 去重与 unknown/truncated 边界，定义严格证据条件的 stream-stop candidate；核验 SDP m-line port/number-of-ports；随后 B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB。",
+      "next_action": "1) Finish exact-head PR #153 run 49070585621, especially same-run base-vs-PR Session Facts A/B; only mark ready/merge after every required check is green. Then verify main post-merge Parser CI and Project Integrity.\n2) Reapply PR #151 RTP unlinked-candidate reason guidance onto the new main; do not merge its stale base/conflicting branch. Add a dedicated multiport_endpoint_association_unresolved reason and preserve KB v1.8.0 maturity.\n3) Implement RTP-STOP-01 test-first with same capture/Section/interface/sensor scope, effective SDP revision/direction, capture continuity and trustworthy timestamps; EOF/truncation/filter/drop unknown/one-way/sequence gaps/VAD/tuple or SSRC epoch changes must not prove stop.\n4) Continue B3-3 RTCP reporter/target boundaries -> B3-4 ClockEvidence -> B4 REGISTER-to-release -> D2.5-A UDP/TCP/SCTP findings -> D2.5-B cross-protocol KB.",
       "first_slice": {
         "status": "MERGED_MAIN_FULL_PR_CI_GREEN",
         "pr": 122,
@@ -4263,6 +4284,41 @@
           "Ambiguous/multiple section, partial tuple, disallowed direction or incomplete PT map remains generic unlinked candidate.",
           "info / low confidence / DERIVED; no confirmed RTP flow/MediaLeg, network loss, playback or MOS inference."
         ]
+      },
+      "sdp_multiport_slice": {
+        "pr": 153,
+        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/153",
+        "branch": "feat/sdp-multiport-endpoint-association-2026-12-13",
+        "head": "8c418fc2a3bd8b81feeea7845400ecd04ce11957",
+        "base_main": "600e94a88003427ffaeeae55cb82e01297e2c945",
+        "behavior": "Equal offer/answer port_count with single connection address and standard even/odd RTP/RTCP pairs is expanded across all endpoint pairs. Other semantics stay unknown; no guessed association or fault finding.",
+        "unknown_cases": [
+          "rtcp-mux multiport",
+          "explicit a=rtcp multiport",
+          "offer-answer count mismatch",
+          "odd RTP base",
+          "port range overflow",
+          "repeated media-level c= lines",
+          "c= address suffix/list semantics"
+        ],
+        "tests": "Positive two RTP plus two RTCP pairs; negative/unknown cases; RTP and RTCP candidate unknown status assertions.",
+        "exact_head_checks": {
+          "project_integrity_run": 49070585617,
+          "project_integrity_status": "SUCCESS",
+          "parser_ci_run": 49070585621,
+          "parser_ci_status": "IN_PROGRESS_AT_HANDOFF",
+          "python_3_10": "SUCCESS",
+          "python_3_11": "SUCCESS",
+          "python_3_12": "SUCCESS",
+          "python_3_13": "SUCCESS",
+          "tshark_5_0_0": "SUCCESS",
+          "ten_mib": "SUCCESS",
+          "on_demand_details": "SUCCESS",
+          "hundred_mib_full": "SUCCESS",
+          "hundred_mib_paging_export": "SUCCESS",
+          "same_run_base_pr_session_facts_ab": "IN_PROGRESS"
+        },
+        "merge_allowed": false
       }
     },
     "current_subpackage": "B3-2.4 next: MediaLeg timestamp completeness, Section/interface scope, capture completeness/evidence caps and remaining RTP Findings.",
@@ -4305,7 +4361,7 @@
       "tshark_5_0_0": "SUCCESS",
       "tcp_gates": "10 MiB full/diagnostics; on-demand details; 100 MiB full analysis; paging/export; same-run A/B; adversarial interval; high-cardinality reverse/shuffled all SUCCESS."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_全局架构复核_RTP停止与SDP多端口审计及执行计划.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md",
     "docs_sync_latest_pr": 148,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
     "docs_sync_latest_head": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
@@ -4417,10 +4473,10 @@
     },
     "docs_sync_exact_head_integrity_run": 49061027509,
     "docs_sync_exact_head_integrity_status": "SUCCESS",
-    "latest_code_pr": 144,
-    "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/144",
+    "latest_code_pr": 153,
+    "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/153",
     "latest_code_merge_commit": "914fef07b77756d60880e51deb606039e5dbff82",
-    "latest_main_after_b3_2_4": "914fef07b77756d60880e51deb606039e5dbff82",
+    "latest_main_after_b3_2_4": "600e94a88003427ffaeeae55cb82e01297e2c945",
     "market_research_followup_2026_12_13": {
       "sources": [
         "https://www.voipmonitor.org/doc/Sniffer_troubleshooting",
@@ -4501,6 +4557,41 @@
       "tshark_oracle": "SUCCESS in first main and PR runs",
       "correction": "Update five catalog_version expectations to 1.8.0; explicitly assert RTP-FLOW-001 version 2 and exclude it from the all-other-rules-v1 assertion.",
       "verification": "PENDING latest exact-head Parser CI"
+    },
+    "sdp_multiport_pr153": {
+      "pr": 153,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/153",
+      "branch": "feat/sdp-multiport-endpoint-association-2026-12-13",
+      "head": "8c418fc2a3bd8b81feeea7845400ecd04ce11957",
+      "base_main": "600e94a88003427ffaeeae55cb82e01297e2c945",
+      "behavior": "Equal offer/answer port_count with single connection address and standard even/odd RTP/RTCP pairs is expanded across all endpoint pairs. Other semantics stay unknown; no guessed association or fault finding.",
+      "unknown_cases": [
+        "rtcp-mux multiport",
+        "explicit a=rtcp multiport",
+        "offer-answer count mismatch",
+        "odd RTP base",
+        "port range overflow",
+        "repeated media-level c= lines",
+        "c= address suffix/list semantics"
+      ],
+      "tests": "Positive two RTP plus two RTCP pairs; negative/unknown cases; RTP and RTCP candidate unknown status assertions.",
+      "exact_head_checks": {
+        "project_integrity_run": 49070585617,
+        "project_integrity_status": "SUCCESS",
+        "parser_ci_run": 49070585621,
+        "parser_ci_status": "IN_PROGRESS_AT_HANDOFF",
+        "python_3_10": "SUCCESS",
+        "python_3_11": "SUCCESS",
+        "python_3_12": "SUCCESS",
+        "python_3_13": "SUCCESS",
+        "tshark_5_0_0": "SUCCESS",
+        "ten_mib": "SUCCESS",
+        "on_demand_details": "SUCCESS",
+        "hundred_mib_full": "SUCCESS",
+        "hundred_mib_paging_export": "SUCCESS",
+        "same_run_base_pr_session_facts_ab": "IN_PROGRESS"
+      },
+      "merge_allowed": false
     }
   },
   "product_strategy_status": "Wired-dispatch IMS POC remains v0.3.1 local Preview, not production. Keep shared L0-L6 evidence model and dual entrypoints: end-to-end REGISTER/call/media/release and per-protocol phase-level deep analysis. PR #139/#141/#143/#144 deliver timestamp completeness, Section/interface capture quality, Finding-level completeness and conservative RTP endpoint/PT mismatch candidates. KB v1.8.0: 21 rules (13 active/8 planned), active rules synthetic-only, field-confirmed=0, production-verified=0. B3-2.4 closeout now includes RTP Finding unknown/truncated boundaries, strict RTP stream-stop candidate evidence and the SDP number-of-ports association gap. RTCP reporter/target groundwork already exists; B3-3 is boundary hardening. Then B3-4 ClockEvidence, B4 REGISTER-to-release, D2.5-A UDP/TCP/SCTP Findings and D2.5-B cross-protocol KB. D1-A field PCAP parity BLOCKED; D1-C production decoder NOT_SELECTED."
