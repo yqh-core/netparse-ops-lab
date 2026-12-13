@@ -13,7 +13,7 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；PR #126/#128/#130 已合并）
+## 当前阶段（2026-12-13；产品代码基线 PR #134 已合并，架构复核 PR 单独跟踪）
 
 **产品基线：v0.3.1 本地 Preview；最新 main 产品代码提交：ab977cbe2ab4d262a164c02b7de775d07e826019（PR #134 合并）。PR #134 exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS；Python 3.10–3.13 各 480 passed / 2 skipped，TShark 5.0.0 与 TCP 10/100 MiB、分页导出、A/B、adversarial、高基数乱序/反向门禁全部通过。main post-merge Project Integrity 49058627644 与 Parser CI 49058627688 均 SUCCESS；PR #135 最终文档同步合并后 Project Integrity 49059141297 SUCCESS。
 
@@ -25,7 +25,8 @@
 - **后续顺序：** B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体 candidate → B4 REGISTER 到释放完整生命周期 → D2.5-A UDP/TCP/SCTP transport Findings → D2.5-B 跨协议故障知识库。
 - **质量边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 需隔离安全/兼容验证后再决定部署。
 
-- [2026-12-13 全局架构复核与执行基线](docs/60_全局架构复核与执行基线_2026-12-13.md)
+- [2026-12-13 最新架构复核、市场对标与下一阶段执行基线](docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)
+- [2026-12-13 全局架构复核与执行基线（前序版本）](docs/60_全局架构复核与执行基线_2026-12-13.md)
 - [2026-12-13 开源社区与 VoIP 运维论坛信号复核](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md)
 - [2026-12-13 B3-2 RTP 方向纠偏与会话交接](docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md)
 - [2026-12-13 B3-2 缺失时间戳诊断修正交接](docs/conversations/2026-12-13_B3-2_缺失时间戳下RTP未观察诊断修正交接.md)
@@ -45,3 +46,8 @@
 - [D2.2 IPv4/IPv6 分片事实与 clean-base 重建纪要](docs/conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)
 - [本次 D2.4.1 合并与 D2.4.2 接续纪要](docs/conversations/2026-12-12_D2.4.1_CaptureContext兼容性接入合并与D2.4.2接续纪要.md) · [前一轮架构复核纪要](docs/conversations/2026-12-12_通信运维总体架构复核与研发接续纪要.md)
 - [机器状态](PROJECT_STATE.json) · [长期研发总控台](docs/11_长期研发总控台.md)
+
+
+## 2026-12-13 架构复核与市场对标更新
+
+本轮复核确认不推倒重建：保留 L0–L6、业务流程/协议精细分析双入口和当前 B3-2 主线。最新统一执行入口见 [docs/61 架构复核与市场对标基线](docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)；会话细节见 [dated handoff](docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md)。下一唯一代码切片为 B3-2.4 MediaLeg completeness 与 RTP Findings。本轮 PR 仅同步文档/状态，不改变产品代码或 v0.3.1 Preview 版本。
