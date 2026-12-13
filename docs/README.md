@@ -1,18 +1,21 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新会话交接（2026-12-13）：** [SDP 多端口 PR #153 合并与 B3-2.4 交接](conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md)。记录已合并代码范围、unknown 边界、exact-head 与 post-merge CI 结果及下一工作包。
+**最新会话交接（2026-12-13）：** [主线校正与 RTP 停止证据 / 抓包观察窗口实施](conversations/2026-12-13_主线校正_RTP停止证据与抓包观察窗口实施交接.md)。核对 main `ff9a032`、修正旧状态偏差，记录 RTP-STOP-01A 分支改动与后续严格证据门禁。
 
-**最新全局执行基线：** [62 · 有线调度通信运维全局架构复核与协议精细化执行基线](62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。它是端到端呼叫生命周期、单协议阶段分析、知识库成熟度、市场工具边界与唯一执行顺序的架构依据。
+**最新全局执行基线：** [63 · 有线调度通信运维主线校正与 RTP 停止证据执行计划](63_有线调度通信运维主线校正与RTP停止证据执行计划_2026-12-13.md)。docs/62 保留为前一轮审查记录；docs/63 更新真实 main 状态、完整协议矩阵和当前唯一执行顺序。
 
-**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前仓库 main `268f68d3f4e9ce34a1fc41974b1ed6216a7a8633`；最近产品代码 merge `2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14`。PR #153 exact-head Parser CI `49071676020`、Project Integrity `49071676006` 全部 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。产品代码 post-merge main Parser CI `49072296716`、Project Integrity `49072296683` SUCCESS；最新 main docs-state Project Integrity `49073024658` SUCCESS。
+**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。核对时 main `ff9a032bb12f33de2427983c7972e82867a63bce`；Parser CI `49075224738` 与 Project Integrity `49075224743` SUCCESS。旧 `268f68d` 基线已过期。PR #153 exact-head Parser CI `49071676020`、Project Integrity `49071676006` 全部 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。产品代码 post-merge main Parser CI `49072296716`、Project Integrity `49072296683` SUCCESS；最新 main docs-state Project Integrity `49073024658` SUCCESS。
 
-**当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。B3-2.4 SDP-MULTIPORT-01 已通过 PR #153 合并到 main：支持等量 offer/answer、单一连接地址、标准偶数 RTP/RTCP 对的完整端点关联；rtcp-mux/显式 RTCP/count mismatch/odd base/overflow/多地址 c= 等暂不支持语义明确 unknown。当前继续 B3-2 RTP Findings 收口。
+**当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。unlinked RTP 候选原因分类已在 `ff9a032`；当前分支 `${branch}` 开始 RTP-STOP-01A，补齐 Section/interface raw timestamp window 投影，并保持 continuity unknown/not-proven。
 
 **产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
-**下一阶段顺序：** 在当前 main 重建旧 PR #151 中有价值的 RTP unlinked-candidate reason-specific guidance（不得合并其过期冲突分支，并加入 multiport unknown reason）→ RTP-STOP-01 严格证据规则 → B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
+**下一阶段顺序：** RTP-STOP-01A exact-head CI → RTP-STOP-01B 严格停止候选门禁 → B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
 
 ## 当前工作入口
+
+- [本轮主线与协议执行计划（docs/63）](63_有线调度通信运维主线校正与RTP停止证据执行计划_2026-12-13.md)
+- [本轮接续纪要](conversations/2026-12-13_主线校正_RTP停止证据与抓包观察窗口实施交接.md)
 
 - [B3-2 RTP MediaLeg 执行计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md#8-下一工作包b3-2-rtp-medialeg)
 - [B3-2 RTP MediaLeg 首片实施与验收](conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md)
@@ -38,6 +41,7 @@
 10. [需求讨论与决策追溯](10_需求讨论与决策追溯.md)：用户原始目标如何演进为当前需求和决策。
 11. [长期研发总控台](11_长期研发总控台.md)：当前基线、工作包、退出标准和下一项可执行任务。
 12. [有线调度通信运维全局架构与协议执行计划](48_有线调度通信运维全局架构与协议执行计划.md)：端到端协议流程、协议分析对象、故障知识规则、工具对标和阶段顺序。
+13. [本轮主线校正与协议精细化执行计划（63）](63_有线调度通信运维主线校正与RTP停止证据执行计划_2026-12-13.md)：真实代码状态、端到端协议矩阵、故障排查顺序、风险成熟度和后续工作包。
 
 
 ## 历史执行顺序（2026-12-11；已由 2026-12-12 B2 主线更新）
