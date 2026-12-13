@@ -2584,7 +2584,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-13 final sync: PR #188 B3-4 code merge db07c168; exact and main post-merge Parser CI/Project Integrity SUCCESS. PR #189 docs plan sync merge e1f8eca; exact and main Project Integrity SUCCESS. PR #190 final ledger merge 415b895; exact Project Integrity 49122814493 and main post-merge Project Integrity 49122882042 SUCCESS. Latest base main is 415b895. Next D2.5-A0. No WSL, no TinyFish.",
+    "last_session_scope": "2026-12-13: recovered live main 0e5c504e0f7204358a131656cd1189df94c05a13 (PR #191 merged; post-merge Project Integrity 49123142320 SUCCESS; Parser CI 49121883329 SUCCESS). D2.5-A0 source audit and qualitative research refreshed in docs/71; A1 TCP compact Finding projection is next. No WSL, no TinyFish.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -3372,12 +3372,12 @@
   "last_session": {
     "date": "2026-12-13",
     "current_work_package": "DISPATCH-IMS-D2.5-A",
-    "main_head_at_session_start": "35dcb77c85f1b5b96997a6fc51abd01a5986e9ac",
+    "main_head_at_session_start": "0e5c504e0f7204358a131656cd1189df94c05a13",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
-    "current_docs_branch": "docs/final-main-state-415b95-2026-12-13",
-    "current_docs_pr": 191,
-    "current_code_pr": 188,
-    "current_code_head": "050faf9add6d3f4838e769ea6d6445fb10152909",
+    "current_docs_branch": "docs/d2-5a0-inventory-and-market-evidence-2026-12-13",
+    "current_docs_pr": 192,
+    "current_code_pr": null,
+    "current_code_head": null,
     "code_merge_commit": "db07c168c4124c4743d8c611c5f50601d6c4117c",
     "docs_pr167_merge": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
     "docs_pr168_merge": "e83d494a5241e18226a587c685648a300556867c",
@@ -3413,10 +3413,15 @@
       "Re-read live PROJECT_STATE, architecture, roadmap, knowledge/risk schema, research and code boundaries before planning; confirmed L0-L6 and dual entry points remain correct.",
       "Reviewed current PR #188 and exact-head runs; merged B3-4 RTCP cross-observation correlation at db07c168c4124c4743d8c611c5f50601d6c4117c.",
       "Created docs/70 D2.5-A UDP/TCP/SCTP transport Findings implementation/acceptance contract; mapped existing parser modules and preserved prior docs/53 as source audit.",
-      "Refreshed README, docs index, roadmap, long-term control console, docs/69, community research and the dated handoff for the D2.5-A next work package."
+      "Refreshed README, docs index, roadmap, long-term control console, docs/69, community research and the dated handoff for the D2.5-A next work package.",
+      "Recovered latest live GitHub main after PR #191 merge 0e5c504e0f7204358a131656cd1189df94c05a13; confirmed no open PRs and post-merge Project Integrity 49123142320 SUCCESS.",
+      "Completed D2.5-A0 live-main source audit of decoder.py, protocols/tcp.py, sessions.py, stream.py, triage.py, protocols/sctp.py, communications.py, capture_observation.py, service.py and models.py; recorded exact source SHAs.",
+      "Identified the main D2.5-A gap: TCP session Findings already exist but do not yet have a shared transport_finding projection with Section/interface scoped capture completeness; existing capture quality helper is currently used for communication diagnostics.",
+      "Researched current Wireshark TCP analysis documentation, libpcap/tcpdump capture statistics, sngrep upstream TCP framing/resource TODO, RFC 9293/RFC 9260 and recent practitioner discussions; turned qualitative demand signals into A1 requirements.",
+      "Created docs/71 A0 source inventory, market evidence and A1 TCP compact projection design; updated docs/70, README, docs index, roadmap and control tower."
     ],
-    "validation_status": "PR #188 exact-head Parser CI 49120256118 / Project Integrity 49120256067 SUCCESS; main post-merge Parser CI 49121883329 / Project Integrity 49121883324 SUCCESS. PR #189 exact-head Project Integrity 49122602275 / main post-merge Project Integrity 49122658591 SUCCESS. PR #190 exact-head Project Integrity 49122814493 / main post-merge Project Integrity 49122882042 SUCCESS. PR #191 final state correction pending.",
-    "next_action": "Verify PR #191 exact-head and main post-merge Project Integrity. Then start D2.5-A0 on the latest live main: inspect decoder.py, protocols/tcp.py, sessions.py, stream.py, triage.py, protocols/sctp.py, communications.py and capture_observation.py; map existing logic and tests to docs/70 Finding contract; add characterization/API/Golden tests before code adapters. Keep the TCP parser/reassembly unchanged, UDP datagram semantics, SCTP association/stream/chunk semantics, backwards compatibility and evidence/unknown boundaries.",
+    "validation_status": "Live main 0e5c504e0f7204358a131656cd1189df94c05a13; main Parser CI 49121883329 and PR #191 post-merge Project Integrity 49123142320 SUCCESS. D2.5-A0 audit docs/71 prepared; docs PR #192 open, exact-head Project Integrity pending.",
+    "next_action": "After PR #192 exact-head and post-merge Project Integrity succeed, create a separate A1 code branch from the latest live main. Implement the compact TCP transport_finding projection, matching Section/interface capture completeness, and unit/service tests as defined in docs/71. Preserve old findings, TCP sequence/reassembly logic, privacy boundaries, and performance gates.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
       "total": 21,
@@ -3489,7 +3494,7 @@
   },
   "current_execution": {
     "updated_at": "2026-12-13",
-    "baseline_main": "415b895691a20a8f95dc154f68ba8b35c70b3c9f",
+    "baseline_main": "0e5c504e0f7204358a131656cd1189df94c05a13",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3521,7 +3526,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Start D2.5-A0 from the live main after verifying PR #188 main post-merge Parser CI 49121883329 final status. Re-read docs/70 and docs/53, inspect current decoder.py, protocols/tcp.py, sessions.py, stream.py, triage.py, protocols/sctp.py, communications.py and capture_observation.py on the exact main SHA. Map existing outputs to the shared transport Finding contract and add characterization/API/Golden tests first. Then implement in separate small PRs: D2.5-A1 TCP adapter (reuse existing parser/reassembly/triage); D2.5-A2 UDP datagram adapter; D2.5-A3 SCTP association/chunk/TSN adapter; D2.5-A4 shared projection and business API. Keep UDP datagram, TCP byte stream and SCTP association/stream/chunk semantics distinct; preserve old JSON/API; unknown/truncated/capture scope remain explicit. Do not rewrite communications.py wholesale, infer packet loss from single capture, or change device config.",
+    "next_action": "Start D2.5-A1 from the live main after the docs/A0 sync PR is merged and its Project Integrity passes. Add netparse/transport_findings.py as a pure, bounded projection of sessions[*].findings; then attach compact transport_findings to each TCP session in service.analyze_capture using the existing _capture_scope_evidence() for matching Section/interface. Preserve legacy findings and issues unchanged. Keep business_severity UNKNOWN until B4 business correlation, technical_alert separate, capture completeness PARTIAL/ONE_SIDE/UNKNOWN (never FULL without proof), evidence refs capped at 16, hash-only finding IDs with no endpoint/payload. Add positive/negative/unknown/partial/one-side/bounds/privacy/legacy-compatibility tests and check report bytes/RSS/A-B plus all existing CI gates.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3808,7 +3813,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "NEXT — B3-4 merged; D2.5-A design and acceptance contract synchronized. Code not started. First action is clean-main module/test inventory, then TCP adapter, UDP adapter, SCTP adapter.",
+    "current_work_package_status": "A0 COMPLETE — current code/source audit and qualitative research synchronized in docs/71. A1 NEXT — additive TCP finding projection with scoped capture completeness, preserving old findings; code implementation not started yet.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -4112,17 +4117,17 @@
       "b2_b_main_post_merge_integrity_status": "SUCCESS"
     },
     "d2_5_a": {
-      "status": "NEXT_WORK_PACKAGE; DESIGN_SYNCHRONIZED; CODE_NOT_STARTED",
+      "status": "A0_COMPLETE; A1_NEXT; CODE_NOT_STARTED",
       "title": "UDP/TCP/SCTP foundational transport Findings",
       "design_plan": "docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md",
       "prior_design": "docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md",
       "code_status": "NOT_IMPLEMENTED",
       "sequence": [
-        "D2.5-A0 inventory and characterization/API/Golden tests",
-        "D2.5-A1 TCP Finding adapter over existing sessions/stream/triage",
-        "D2.5-A2 UDP datagram Finding adapter",
-        "D2.5-A3 SCTP association/chunk/TSN Finding adapter",
-        "D2.5-A4 shared Finding projection and business API"
+        "D2.5-A0 COMPLETE: live-main module/test inventory and market evidence registered in docs/71",
+        "D2.5-A1 NEXT: compact TCP transport_finding projection; no TCP parser/session engine rewrite",
+        "D2.5-A2: UDP datagram Finding adapter",
+        "D2.5-A3: SCTP association/chunk/TSN Finding adapter",
+        "D2.5-A4: shared Finding projection and business API"
       ],
       "reuse": [
         "decoder.py",
@@ -4630,7 +4635,7 @@
         }
       }
     },
-    "current_subpackage": "D2.5-A0 Finding contract / existing code / characterization test inventory",
+    "current_subpackage": "D2.5-A1 TCP compact transport_finding projection",
     "latest_main_after_docs_sync": {
       "main_sha": "a2a276994c72322cf1299859a035a03f5668d65b",
       "pr": 120,
@@ -5299,17 +5304,42 @@
     "latest_project_integrity_run": 49114081281,
     "latest_project_integrity_status": "SUCCESS",
     "latest_parser_ci_run": 49110126196,
-    "latest_parser_ci_status": "SUCCESS_ON_PRODUCT_CODE_BASELINE_F633DAA; not rerun by documentation-only PR #186"
+    "latest_parser_ci_status": "SUCCESS_ON_PRODUCT_CODE_BASELINE_F633DAA; not rerun by documentation-only PR #186",
+    "a0_inventory_2026_12_13": {
+      "status": "COMPLETE_REVIEWED_FROM_LIVE_MAIN",
+      "baseline_main": "0e5c504e0f7204358a131656cd1189df94c05a13",
+      "source_files": {
+        "netparse/decoder.py": "ef94e111208feb90f09f2ab3fe069613a0f24900",
+        "netparse/protocols/tcp.py": "402c49dc1adbf862adacc049d3800b1ca2d1c3f8",
+        "netparse/sessions.py": "ea92e4fc408273177f044e13d66bfdff28696987",
+        "netparse/stream.py": "4ba7f416a92d690891c7c14386c817348ee72021",
+        "netparse/triage.py": "d47e01fcd788ad55fd8c4e4a3ba9111298cf188f",
+        "netparse/protocols/sctp.py": "170711b46f371dfc26c44a981e68aada294de3cb",
+        "netparse/communications.py": "cc54c3dffbe4e5d7855cc2127425c42fb353e10a",
+        "netparse/capture_observation.py": "32e0a11b66c428eda2806b49ce2c38a3d85166d6",
+        "netparse/service.py": "fe9c66b37478cbcd784d9b65846494b932a93209",
+        "netparse/models.py": "dfca34c83c39aa91b84ee80eeeade6e6b627242e",
+        "tests/test_ims_protocols.py": "2a1f1db958fe33df0ff6525e9292a483d9eb10a5"
+      },
+      "findings": [
+        "TCP parsing/session/reassembly is already mature enough for adapter; do not recreate.",
+        "Service has Section/interface scoped capture-quality helper, but that capture-quality projection currently annotates communication diagnostics rather than TCP session findings.",
+        "TCP findings retain legacy code/title/detail/recommendation/packet_indices and triage metadata; unified transport_finding contract is not projected yet.",
+        "Technical alert info/warning/error cannot stand in for business impact P0-P3; uncorrelated L2 transport findings must have business_severity UNKNOWN.",
+        "SIP/TCP framing and stream-gap boundaries already have synthetic regression in test_ims_protocols.py; A1 needs schema/compatibility/scope/completeness/bounds/privacy tests."
+      ],
+      "next_slice": "D2.5-A1 TCP compact transport_finding projection over existing sessions/stream/triage; preserve legacy finding and attach per-session scope-matched capture completeness."
+    }
   },
   "product_strategy_status": "Wired dispatch IMS POC remains v0.3.1 local Preview, not production. Current main baseline 3d814b0671f278ef4f95ffcdebf74846ba7fb790 includes PR #162 RTCP reporter-direction endpoint proof and PR #165 final-only compound padding (exact-head and main post-merge checks green). PR #166 is open at d89eccd39b4776e7826240f9567f0e9ffbc77615: unknown RTCP type continuity and report-block offsets. Initial Parser CI failed only same-run A/B TCP RSS acceptance (+4.6262% vs base; zero report/session/property JSON byte deltas, parity true, elapsed about 1.34% faster); failed job 151047826442 was rerun as 151052674960 and was IN_PROGRESS at state sync. Architecture remains L0-L6 dual-entrypoint/shared evidence; docs/66 specifies fault-bundle triage and implementation order. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only; field-confirmed=0, production-verified=0. D1-A blocked; D1-C decoder not selected.",
-  "latest_repository_main": "415b895691a20a8f95dc154f68ba8b35c70b3c9f",
-  "main_head_at_sync": "415b895691a20a8f95dc154f68ba8b35c70b3c9f",
+  "latest_repository_main": "0e5c504e0f7204358a131656cd1189df94c05a13",
+  "main_head_at_sync": "0e5c504e0f7204358a131656cd1189df94c05a13",
   "latest_code_pr": 188,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/188",
   "latest_code_head": "050faf9add6d3f4838e769ea6d6445fb10152909",
   "latest_code_branch": "feat/dispatch-b3-4-rtcp-cross-observation-2026-12-13",
   "latest_code_pr_status": "MERGED_TO_MAIN; exact-head Parser CI and Project Integrity SUCCESS; main post-merge Project Integrity SUCCESS; main Parser CI IN_PROGRESS_AT_LAST_SYNC",
-  "latest_sync_status": "Final state correction branch based on live main 415b895691a20a8f95dc154f68ba8b35c70b3c9f; records PR #190 merged and main post-merge Project Integrity 49122882042 SUCCESS. This final state-correction PR will be verified through exact-head and post-merge Project Integrity.",
+  "latest_sync_status": "PR #192 open; D2.5-A0 source audit, research evidence and A1 TCP projection plan synchronized in docs/71. Exact-head Project Integrity pending; merge only after it passes, then verify main post-merge Project Integrity.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5367,7 +5397,7 @@
     "status": "MERGED_MAIN_ALL_GATES_GREEN",
     "merge_commit": "f633daa4f4735866e04007e0c25f8afe8f0fad41"
   },
-  "latest_sync_branch": "docs/final-main-state-415b95-2026-12-13",
+  "latest_sync_branch": "docs/d2-5a0-inventory-and-market-evidence-2026-12-13",
   "global_architecture_review_2026_12_13": {
     "as_of": "2026-12-13",
     "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
@@ -5421,10 +5451,10 @@
     "main_post_merge_parser_ci_run": 49121883329,
     "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_SYNC"
   },
-  "latest_sync_pr_number": 191,
-  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/191",
-  "latest_sync_commit": null,
-  "latest_sync_exact_head": null,
+  "latest_sync_pr_number": 192,
+  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/192",
+  "latest_sync_commit": "c5db6a780f83ebb6ca850156086cb4873a113057",
+  "latest_sync_exact_head": "c5db6a780f83ebb6ca850156086cb4873a113057",
   "latest_sync_merge_commit": null,
   "latest_sync_exact_head_project_integrity_run": null,
   "latest_sync_post_merge_project_integrity_run": null,
@@ -5450,15 +5480,15 @@
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49121883329,
   "latest_parser_ci_status": "SUCCESS",
-  "latest_project_integrity_run": 49122882042,
+  "latest_project_integrity_run": 49123142320,
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49121883329,
   "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49122882042,
+  "latest_repository_main_project_integrity_run": 49123142320,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "GitHub live main after PR #190 final ledger sync",
+  "latest_repository_main_source": "GitHub live main after PR #191",
   "current_work_package": "DISPATCH-IMS-D2.5-A",
-  "current_work_package_status": "B3-4 PR #188 merged to main at db07c168c4124c4743d8c611c5f50601d6c4117c. Exact-head Parser CI 49120256118 and Project Integrity 49120256067 SUCCESS; main post-merge Project Integrity 49121883324 SUCCESS; main Parser CI 49121883329 IN_PROGRESS at last check. D2.5-A is the next code work package; detailed contract in docs/70. Code implementation has not started.",
+  "current_work_package_status": "A0 live-main source audit and market evidence refresh completed. A1 TCP compact transport_finding projection is the next code slice; code not yet started. Docs update in PR preparation.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -5471,7 +5501,7 @@
     "exact_head_project_integrity_status": "SUCCESS",
     "main_post_merge_project_integrity_run": 49122658591,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "status": "PR #189 MERGED; exact-head and post-merge Project Integrity SUCCESS",
+    "status": "PR #192 OPEN; exact-head Project Integrity pending",
     "files": [
       "docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md",
       "docs/conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md",
@@ -5498,10 +5528,23 @@
     "pr190_main_post_merge_project_integrity_run": 49122882042,
     "pr190_main_post_merge_project_integrity_status": "SUCCESS",
     "final_state_correction_pr": 191,
-    "final_state_correction_status": "OPEN; exact-head Project Integrity pending"
+    "final_state_correction_status": "OPEN; exact-head Project Integrity pending",
+    "latest_main_after_pr191": "0e5c504e0f7204358a131656cd1189df94c05a13",
+    "pr191_exact_head_project_integrity_run": 49123108051,
+    "pr191_exact_head_project_integrity_status": "SUCCESS",
+    "pr191_main_post_merge_project_integrity_run": 49123142320,
+    "pr191_main_post_merge_project_integrity_status": "SUCCESS",
+    "pr191_merge_commit": "0e5c504e0f7204358a131656cd1189df94c05a13",
+    "current_step": "D2.5-A0 complete; A1 TCP compact transport finding projection next",
+    "docs_pr": 192,
+    "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/192",
+    "docs_branch": "docs/d2-5a0-inventory-and-market-evidence-2026-12-13",
+    "docs_exact_head_before_state_update": "c5db6a780f83ebb6ca850156086cb4873a113057",
+    "docs_exact_head_project_integrity_status": "PENDING",
+    "docs_post_merge_project_integrity_status": "PENDING"
   },
-  "latest_docs_sync_pr": 191,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/191",
+  "latest_docs_sync_pr": 192,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/192",
   "latest_docs_sync_integrity_status": "PENDING",
   "latest_docs_sync_post_merge_integrity_status": "PENDING",
   "latest_sync_exact_head_project_integrity_status": "PENDING",

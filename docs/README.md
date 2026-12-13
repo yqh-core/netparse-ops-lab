@@ -22,6 +22,7 @@
 
 - [PR #188 B3-4 RTCP cross-observation correlation（已合并）](https://github.com/yqh-core/netparse-ops-lab/pull/188)
 - [docs/70 D2.5-A UDP/TCP/SCTP Findings 执行合同](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)
+- [docs/71 D2.5-A0 live-main 代码盘点、市场证据与 A1 TCP 首切片](71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md)
 - [本轮 B3-4 合并与 D2.5-A 接续纪要](conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md)
 
 - [docs/67 架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)
