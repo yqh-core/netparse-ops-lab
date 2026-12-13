@@ -989,6 +989,47 @@ def test_register_does_not_infer_granted_contact_expiry_from_request_or_response
     assert registration["latest_granted_bindings"] is None
 
 
+
+def test_register_single_contact_removal_does_not_mark_entire_aor_unregistered():
+    call_id = "register-partial-binding-removal"
+    from_header = "From: <sip:1001@ims.example>;tag=ue"
+    to_header = "To: <sip:1001@ims.example>"
+    request = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-partial-remove-1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 4 REGISTER",
+        'Contact: <sip:1001@ue-a.example>;expires=0, <sip:1001@ue-b.example>;expires=1800',
+    ])
+    response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-partial-remove-1",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 4 REGISTER",
+        "Contact: <sip:1001@ue-b.example>;expires=1200",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response),
+    ]))
+    registration = report["communication_analysis"]["registration"]["groups"][0]
+    transaction = registration["transactions"][0]
+
+    assert transaction["request_role"] == "contact_removal"
+    assert transaction["request_state"] == "contact_removal_observed"
+    assert transaction["unregistration_scope"] == "listed_contacts"
+    assert [item["requested_action"] for item in transaction["requested_bindings"]] == [
+        "remove", "register_or_refresh",
+    ]
+    assert transaction["granted_bindings"] == [{
+        "contact_ref": "contact-002",
+        "granted_expires_seconds": 1200,
+        "expiry_observed": True,
+        "binding_state": "active",
+    }]
+    assert registration["state"] == "success_observed"
+    assert "IMS_REGISTER_UNREGISTER_OBSERVED" not in {
+        item["code"] for item in report["communication_analysis"]["diagnostics"]
+    }
+
+
 def test_release_pending_is_not_reported_as_confirmed_release():
     call_id = "call-release-pending"
     invite = _sip("INVITE sip:1002@ims.example SIP/2.0", [
