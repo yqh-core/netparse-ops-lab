@@ -44,7 +44,7 @@ def test_rtp_flow_with_partial_timestamps_suppresses_all_wall_clock_metrics():
     ])
 
     assert stats["timestamp_completeness"] == "partial"
-    assert stats["timing_metrics_status"] == "unavailable_timestamp_partial"
+    assert stats["timing_metrics_status"] == "unavailable_timestamp_missing"
     assert stats["timestamp_frame_count"] == 3
     assert stats["timestamp_available_count"] == 2
     assert stats["timestamp_missing_count"] == 1
@@ -62,7 +62,7 @@ def test_rtp_flow_with_no_usable_timestamps_is_unavailable_not_partial():
     ])
 
     assert stats["timestamp_completeness"] == "unavailable"
-    assert stats["timing_metrics_status"] == "unavailable_timestamp_all_missing"
+    assert stats["timing_metrics_status"] == "unavailable_timestamp_missing"
     assert stats["timestamp_frame_count"] == 3
     assert stats["timestamp_available_count"] == 0
     assert stats["timestamp_missing_count"] == 3
@@ -132,7 +132,7 @@ def test_media_leg_exposes_timestamp_completeness_counts_and_timing_evidence():
     assert len(analysis["media"]["media_legs"]) == 1
     leg = analysis["media"]["media_legs"][0]
     assert leg["timestamp_completeness"] == "partial"
-    assert leg["timing_metrics_status"] == "unavailable_timestamp_partial"
+    assert leg["timing_metrics_status"] == "unavailable_timestamp_missing"
     assert leg["timestamp_frame_count"] == 3
     assert leg["timestamp_available_count"] == 2
     assert leg["timestamp_missing_count"] == 1

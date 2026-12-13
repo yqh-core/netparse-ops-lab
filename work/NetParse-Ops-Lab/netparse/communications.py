@@ -1078,13 +1078,12 @@ def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
     # sample for the complete flow and must not silently hide missing evidence.
     timestamps = sorted(timestamp_values) if timestamp_completeness == "complete" else []
     intervals_ms = [(b - a) * 1000 for a, b in zip(timestamps, timestamps[1:])]
+    # Preserve the established public status token for existing consumers.
+    # The new completeness enum and frame counts distinguish partial from
+    # wholly unavailable timestamps without changing the legacy status value.
     timing_metrics_status = (
         "available" if timestamp_completeness == "complete"
-        else (
-            "unavailable_timestamp_all_missing"
-            if timestamp_completeness == "unavailable"
-            else "unavailable_timestamp_partial"
-        )
+        else "unavailable_timestamp_missing"
     )
     timing_evidence_frame_count = (
         timestamp_frame_count if timestamp_completeness == "complete" else 0
