@@ -148,7 +148,7 @@ def test_scoped_media_legs_receive_matching_capture_quality_by_pcapng_section(mo
     assert result["status"] == "scope_partitioned"
     assert result["observation_count"] == 2
     by_section = {
-        item["observation_scope"]["section_index"]: item["analysis"]["media"]["media_legs"][0]
+        item["observation_scope"]["section_index"]: item["analysis"]
         for item in result["observations"]
     }
     assert by_section[0]["capture_completeness"]["status"] == "degraded_observed"
@@ -157,6 +157,8 @@ def test_scoped_media_legs_receive_matching_capture_quality_by_pcapng_section(mo
     assert by_section[1]["capture_completeness"]["packet_dropcount_total"] == 0
     assert by_section[0]["observation_scope"]["interface_id"] == 0
     assert by_section[1]["observation_scope"]["interface_id"] == 0
+    assert by_section[0]["media"]["media_legs"][0]["capture_completeness"]["status"] == "degraded_observed"
+    assert by_section[1]["media"]["media_legs"][0]["capture_completeness"]["status"] == "not_proven_complete"
 
     degraded_finding = by_section[0]["diagnostics"][0]
     assert degraded_finding["capture_quality"]["status"] == "degraded_observed"
