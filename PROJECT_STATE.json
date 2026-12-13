@@ -440,7 +440,7 @@
   "execution": {
     "current_milestone": "B3-2 RTP Findings strict stop evidence gate merged; next B3-3 RTCP reporter/target hardening, then B3-4 ClockEvidence, B4 lifecycle, D2.5 transports and D2.5-B cross-protocol KB.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3",
-    "current_work_package_status": "PR #159 RTP-STOP-01B merged at d72e0c7; exact-head Parser CI 49096271585 and Project Integrity 49096271607 SUCCESS. PR #160 protocol-analysis/KB contract merged at aa23b2c; exact-head Project Integrity 49097106973 SUCCESS. Runtime intentionally remains not_assessed without trusted recorder continuity, validated media policy and Dialog-state providers. KB v1.8.0 / 21 rules / 13 active / 8 planned; all active synthetic-only.",
+    "current_work_package_status": "RTP-STOP-01B implementation complete/merged; B3-3 is the next planned code package. PR #161 state sync corrected to register B3-3 in active_work_packages for PROJECT_STATE validator.",
     "next_action": "1) Verify main post-merge Project Integrity run 49097223197 and main Parser CI on aa23b2c220ae35cc11b0362897db750390996f2f; do not claim full post-merge green before checks complete. 2) Start B3-3 RTCP reporter/target hardening on a fresh branch, reusing existing parser; add bidirectional/multi-report/compound/direction/object/scope/time/malformed/truncated coverage. 3) Then B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB. Keep D1-A BLOCKED, D1-C NOT_SELECTED and KB maturity unchanged until independent field evidence.",
     "active_work_packages": [
       {
@@ -874,7 +874,7 @@
         "id": "DISPATCH-IMS-D2.4.3-B3-2",
         "title": "Observation-scoped RTP MediaLeg projection with direction, section, epoch and evidence provenance",
         "priority": "P0",
-        "status": "IN_PROGRESS_RTP_STOP_01B_STRICT_EVIDENCE_GATES_PR",
+        "status": "COMPLETED_RTP_STOP_01B_MERGED_MAIN",
         "acceptance_reference": "docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md §8; docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md §§3.3–4, 7–9",
         "scope": "Reuse existing RTP parser, SDP offer/answer effective media contracts, section-aware/directional matching and rtp_flows. Project each local observation's RTP flow into a bounded MediaLeg with scoped opaque identity, capture/observation/PCAPNG Section/interface provenance, direction, MediaSection/revision relation, endpoints, SSRC/PT/codec epoch, effective interval, sequence facts and frame evidence count/preview/truncated state. Keep candidate/unmatched/ambiguous/incomplete distinct.",
         "acceptance": [
@@ -893,8 +893,33 @@
           "No MOS, endpoint playback or root-cause claim from RTP visibility or sequence gaps alone.",
           "No widening of protocol scope to unrelated protocols absent field evidence."
         ],
-        "current_session_result": "RTP-STOP-01A merged at c9189f781453200b65d494e9af281616aa598518 via PR #158; PR exact-head Parser CI 49093069604 and Project Integrity 49093069596 passed. Current branch feat/rtp-stop-01b-strict-candidate-gates-2026-12-13 head 849a840b8e4f8b641fd8e2ef06b31188092f45ce contains netparse/rtp_stop.py, MediaLeg last-packet provenance and rtp_stop_assessment, plus positive/negative/unknown tests. Exact-head CI pending. In real analysis, missing external continuity attestation, media policy or Dialog state means not_assessed/unknown by design.",
-        "next_action": "Run exact-head Parser CI + Project Integrity, fix failures and rerun final head. Merge after all gates green, then integrate trusted capture continuity source, direction visibility, validated continuous-media profile and Dialog-state association before activating findings."
+        "current_session_result": "RTP-STOP-01A merged via PR #158 at c9189f7. RTP-STOP-01B merged via PR #159 at d72e0c7; exact-head Parser CI 49096271585 and Project Integrity 49096271607 SUCCESS. Strict evaluator and frame provenance are on main. Runtime remains not_assessed unless validated media profile, trusted recorder continuity/direction attestation and Dialog state are supplied. See docs/64 and the 2026-12-13 PR159/160 handoff.",
+        "next_action": "Completed for local evidence-gate implementation. The external trusted recorder continuity source, validated service/device media profile and runtime Dialog-state provider are a separate integration decision; do not enable candidates until supplied. Next package is B3-3 RTCP reporter/target hardening."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.4.3-B3-3",
+        "title": "RTCP reporter/target evidence hardening and operator diagnostics",
+        "status": "PLANNED_NEXT",
+        "priority": "P0",
+        "acceptance_reference": "docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md §3, §4, §5, §8; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md",
+        "scope": "Reuse netparse/protocols/rtcp.py compound parser and communications.py RTCP report evidence projection. Audit SR/RR report-block multiplicity, reporter vs target identity, reporter/target direction, SDP/media-section/negotiation scope, RTCP compound subpacket provenance, capture Section/interface/timestamp completeness, and output/summary evidence. Add targeted positive, negative, ambiguous, unknown, malformed and truncated tests; use fixed TShark 5.0.0 oracle where field semantics are exposed.",
+        "acceptance": [
+          "SR and RR packets with 0..31 report blocks preserve each report block's target SSRC, metrics and originating frame/subpacket offset.",
+          "Reporter SSRC and report-target SSRC remain distinct throughout parser, correlation, summary and UI; never infer same identity.",
+          "Direction and target association require a unique effective SDP media contract / MediaSection / negotiation; ambiguous BUNDLE, SSRC reuse, tuple overlap or missing RTP target remains unknown with reason codes.",
+          "Multiple report blocks, repeated compound subpackets and multi-port RTCP endpoint mapping preserve all evidence without collapsing packet and block counts.",
+          "Capture time unavailable, timestamps non-monotonic, PCAPNG Section/interface mismatch or incomplete observation scope cannot produce cross-scope timing or a false QoS claim.",
+          "Malformed/truncated SR/RR block count, SDES chunk, BYE reason, XR block, padding and compound trailing bytes fail closed with bounded diagnostics.",
+          "No RR/XR evidence means receiver-reported loss/jitter is unavailable; no single-point packet sequence observation is presented as network loss or end-to-end MOS.",
+          "Python 3.10–3.13, Project Integrity/plaintext guard, applicable TShark oracle, TCP 10/100 MiB, paging/export, same-run A/B and adversarial/high-cardinality gates remain green."
+        ],
+        "non_goals": [
+          "Do not rewrite RTCP parser or replace the communications.py association model.",
+          "Do not invent MOS, one-way delay or end-to-end loss from incomplete RTCP or a single capture observation.",
+          "Do not treat no RR as proof of no media, and do not promote KB maturity from synthetic-only tests.",
+          "Do not change production decoder selection or product version."
+        ],
+        "next_action": "First inspect current RTCP parser/tests and run targeted coverage audit. Fix only reproduced gaps in isolated PRs; keep reporter/target, capture completeness and severity/confidence distinct."
       }
     ],
     "milestone_status": {
