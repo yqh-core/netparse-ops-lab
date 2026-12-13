@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "B3-2 RTP Findings strict stop evidence gate merged; next B3-3 RTCP reporter/target hardening, then B3-4 ClockEvidence, B4 lifecycle, D2.5 transports and D2.5-B cross-protocol KB.",
+    "current_milestone": "B3-3 RTCP report-block evidence-location implementation in PR #177; Project Integrity green, Parser CI partial green and resource gates still running.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3",
-    "current_work_package_status": "B3-3 parent package remains the registered active_work_packages ID; current sub-slice: RTCP report-block evidence location. PR #166 merged at 4eba033; exact-head and main post-merge Parser CI / Project Integrity all SUCCESS. PR #170/#172 merged; latest main 76d96f5 with Project Integrity 49108019619 SUCCESS. PR #175 architecture audit docs/67 merged at b56c7af; main Project Integrity run 49108579295 SUCCESS.",
-    "next_action": "从当前 main b56c7af7edb1670e73acce7207d3c91e8d05cdf0 开始 B3-3 RTCP report-block evidence-location slice：为 SR/RR 每个 surfaced report block 建立紧凑 canonical source location，绑定 capture identity、PCAPNG Section/interface、frame、UDP tuple、RTCP packet/subpacket offsets/lengths、report-block index/offset/length 和可用时 absolute frame byte span；保留 raw timestamp/timestamp_available。复用 parent observation_scope/capture_completeness 与 D2.4.1/.2 ClockEvidence/timelines，不另建模型；无可信时间时 NOT_COMPARABLE，不把 frame order 当 wall time，不跨 capture/Section 按 SSRC/tuple/time proximity 合并。覆盖多 capture/PCAPNG、重复 frame、missing time、truncated/unknown RTCP、ambiguous reporter/target、ClockEvidence validity、输出大小和全套 CI/performance gates。",
+    "current_work_package_status": "PR #177 OPEN: feat/rtcp-report-block-evidence-locations-2026-12-13 @ 7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df. Project Integrity 49109146722 SUCCESS. Parser CI 49109146633 in progress at last read: Python 3.10/3.11/3.12/3.13 full suites SUCCESS; TShark 5.0.0 oracle SUCCESS; 10 MiB full-vs-diagnostics benchmark SUCCESS; inline-fields/on-demand-detail benchmark currently running. Do not merge until remaining 100 MiB, paging/export, same-run A/B, adversarial and high-cardinality checks are green.",
+    "next_action": "Check PR #177 Parser CI run 49109146633. If SUCCESS, verify exact head 7a3fe04 and merge with expected head; then check main post-merge Parser CI and Project Integrity. If failure, inspect exact failed job/step and fix only the evidence-location implementation/tests; do not relax thresholds. The code adds rtcp.udp_payload_frame_offset, one compact canonical location per surfaced SR/RR report block, and a short ID/status on report rows; tests cover exact frame/file spans, capture/Section/interface isolation, repeated frame identity, missing timestamp/file offset and invalid spans. After merge, sync final main SHA and B3-3 state. Next B3-4 reuses D2.4.1/.2 ClockEvidence/timelines; then B4 REGISTER-to-release, D2.5-A transport Findings and D2.5-B KB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -899,7 +899,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B3-3",
         "title": "RTCP reporter/target evidence hardening and operator diagnostics",
-        "status": "NEXT_SLICE_RTPC_REPORT_BLOCK_EVIDENCE_LOCATION",
+        "status": "IN_PROGRESS_PR177_CANONICAL_RTCP_REPORT_BLOCK_EVIDENCE_LOCATION",
         "priority": "P0",
         "acceptance_reference": "docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md §3, §4, §5, §8; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md",
         "scope": "Reuse netparse/protocols/rtcp.py compound parser and communications.py RTCP report evidence projection. Audit SR/RR report-block multiplicity, reporter vs target identity, reporter/target direction, SDP/media-section/negotiation scope, RTCP compound subpacket provenance, capture Section/interface/timestamp completeness, and output/summary evidence. Add targeted positive, negative, ambiguous, unknown, malformed and truncated tests; use fixed TShark 5.0.0 oracle where field semantics are exposed.",
@@ -919,8 +919,8 @@
           "Do not treat no RR as proof of no media, and do not promote KB maturity from synthetic-only tests.",
           "Do not change production decoder selection or product version."
         ],
-        "next_action": "从当前 main 76d96f5 开始 B3-3 RTCP report-block evidence-location slice：为 SR/RR 每个 surfaced report block 建立紧凑 canonical source location，绑定 capture identity、PCAPNG Section/interface、frame、UDP tuple、RTCP packet/subpacket offsets/lengths、report-block index/offset/length 和可用时 absolute frame byte span；保留 raw timestamp/timestamp_available。复用 parent observation_scope/capture_completeness 与 D2.4.1/.2 ClockEvidence/timelines，不另建模型；无可信时间时 NOT_COMPARABLE，不把 frame order 当 wall time，不跨 capture/Section 按 SSRC/tuple/time proximity 合并。覆盖多 capture/PCAPNG、重复 frame、missing time、truncated/unknown RTCP、ambiguous reporter/target、ClockEvidence validity、输出大小和全套 CI/performance gates。",
-        "current_session_result": "PR #162 merged at 79395634ac3137777eb59465de7e39e307565a3a: RTCP reporter direction now uses exact SDP RTP/RTCP endpoint pairs, not reporter IP only. Exact Parser CI 49097943883 + Project Integrity 49097943573 SUCCESS; main post-merge Parser CI 49098977066 + Project Integrity 49098977041 SUCCESS. PR #165 merged at 3d814b0671f278ef4f95ffcdebf74846ba7fb790: RTCP P bit only on final individual packet; final padding count non-zero, inside packet and multiple of four. Exact Parser CI 49102530603 + Project Integrity 49102530663 SUCCESS; main post-merge Parser CI 49103110415 + Project Integrity 49103110438 SUCCESS. PR #163 stale-base draft and PR #164 stale docs-sync branch closed unmerged and superseded. PR #166 open on current main. Adds bounded common-header parsing for assigned-but-unparsed and unknown RTCP PTs without guessing packet body fields; report block indices, offsets and absolute field-tree offsets; 31-block boundary tests. Exact PR head d89eccd39b4776e7826240f9567f0e9ffbc77615. Exact Project Integrity 49103793525 SUCCESS; Parser CI 49103793546 IN_PROGRESS. At PR166 head d89ecc: Python 3.10/3.11/3.12/3.13 full parser suites SUCCESS and TShark 5.0.0 oracle SUCCESS. An earlier head failed only because a test expectation used SMPTE_TC instead of IANA abbreviation SMPTETC; corrected in d89ecc. All performance gates remained running/pending at time of sync. First PR #166 Parser CI run 49103793546 completed with only the 100 MiB same-run A/B RSS acceptance failing: +4.6262% peak RSS vs base; report/session/property JSON deltas 0, parity true, runtime about 1.34% faster. Failed job 151047826442 was re-run; new job 151052674960 was IN_PROGRESS at latest sync. No gate waiver or merge. Second run 151052674960 on d89ecc completed FAILURE: baseline median peak RSS 830439424 B; PR median 868845568 B (+4.6248%); report/session/property JSON byte deltas 0; semantic parity true; elapsed improved 1.71%. `changed_tcp_pipeline_paths` still reports `netparse/communications.py` and `netparse/decoder.py`, despite scoped RTCP insertion allowlist. New PR head c62e1dc2cee0495ab24da0b62898df40267764e0 fixes a test assertion only; new Parser CI run 49105902249 IN_PROGRESS with Python 3.10–3.13 and TShark 5.0.0 green; A/B not yet rerun. Latest diagnostics-only head 84caf0ab4f1feb12b661a4bb071dcd97efe07839 adds source root/path, SHA, snippet-match count, exact baseline restoration and parent context diagnostics to the same-run A/B artifact. Project Integrity 49106548355 SUCCESS; Parser CI 49106548411 in progress. 10 MiB, inline/on-demand and 100 MiB full and paging/export passed; same-run A/B is running. Prior d89ecc A/B retry failed +4.6248% RSS; no gate waiver. Latest exact-head diagnostic run 49106548411 passed: changed_tcp_pipeline_paths=[], tcp_pipeline_changed=false, two scoped RTCP insertions eligible=true; A/B budget non_tcp_change_5_percent_rss_budget, RSS +4.6267% (below 5%), JSON byte deltas 0, parity true, elapsed +1.7504% (within 15%), all benchmark steps passed. PR #166 merged as 4eba033a312d4266bac422fdde6297359e6fbe74. Exact-head Parser CI 49106548411 and Project Integrity 49106548355 SUCCESS; main post-merge Parser CI 49107268375 and Project Integrity 49107268405 SUCCESS. Next narrow slice is RTCP SR/RR report-block evidence location tied directly to capture/Section/interface/frame/byte span, reusing D2.4.1/.2 context. PR #166 RTCP feature merged and exact-head/main post-merge gates all SUCCESS. Main docs sync PR #170 and PR #172 merged. Current unique next task: compact per-SR/RR report-block source location tied to capture identity/Section/interface/frame/tuple/byte spans, reusing existing observation_scope/capture_completeness/ClockEvidence.",
+        "next_action": "Check PR #177 Parser CI run 49109146633. If SUCCESS, verify exact head 7a3fe04 and merge with expected head; then check main post-merge Parser CI and Project Integrity. If failure, inspect exact failed job/step and fix only the evidence-location implementation/tests; do not relax thresholds. The code adds rtcp.udp_payload_frame_offset, one compact canonical location per surfaced SR/RR report block, and a short ID/status on report rows; tests cover exact frame/file spans, capture/Section/interface isolation, repeated frame identity, missing timestamp/file offset and invalid spans. After merge, sync final main SHA and B3-3 state. Next B3-4 reuses D2.4.1/.2 ClockEvidence/timelines; then B4 REGISTER-to-release, D2.5-A transport Findings and D2.5-B KB.",
+        "current_session_result": "PR #177 opened at exact head 7a3fe04. Added UDP payload frame offset, per-SR/RR canonical capture-scoped source location catalog and compact row references. Project Integrity 49109146722 SUCCESS; Parser CI 49109146633 partial green: Python 3.10–3.13, TShark 5.0.0 and 10 MiB full-vs-diagnostics benchmark SUCCESS; 10 MiB on-demand and subsequent scale gates pending.",
         "current_sub_slice": "DISPATCH-IMS-D2.4.3-B3-3-RTCP-EVIDENCE-SCOPE"
       }
     ],
@@ -2757,9 +2757,9 @@
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained.",
     "latest_verified_state": {
       "as_of": "2026-12-13",
-      "main_sha": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
+      "main_sha": "ad61456610e75b8696625eec01d4e93428892ed6",
       "workflow": "Project Integrity",
-      "main_project_integrity_run": 49108579295,
+      "main_project_integrity_run": 49108702218,
       "main_project_integrity_status": "SUCCESS",
       "plaintext_guard": "SUCCESS",
       "main_post_merge_parser_ci_run": 49107268375,
@@ -2773,7 +2773,7 @@
       "python_results": "Python 3.10–3.13 all SUCCESS on PR #153 exact head c444c24 and post-merge main 2ad94a4.",
       "tshark_5_0_0": "SUCCESS on PR exact head and post-merge main.",
       "tcp_scale_gates": "PR exact-head: 10 MiB full/diagnostics, on-demand details, 100 MiB full analysis, paging/export, same-run base/PR Session Facts A/B, adversarial interval complexity, high-cardinality reverse/shuffled all SUCCESS. Main push post-merge: 10 MiB, on-demand, 100 MiB full, paging/export and adversarial/high-cardinality all SUCCESS; PR-only same-run base/PR A/B correctly ran on PR exact head.",
-      "status": "PR #175 architecture audit docs merged at b56c7af; main Project Integrity 49108579295 SUCCESS. Product code PR #166 at 4eba033 remains exact-head/main post-merge Parser CI and Project Integrity SUCCESS.",
+      "status": "PR #176 state sync merged at ad614566; main Project Integrity 49108702218 SUCCESS. PR #177 feature implementation open at exact head 7a3fe04; Project Integrity SUCCESS; Parser CI partial green/in progress.",
       "main_product_code_merge": "4eba033a312d4266bac422fdde6297359e6fbe74"
     },
     "current_feature_branch_verification": {
@@ -3314,14 +3314,14 @@
   ],
   "last_session": {
     "date": "2026-12-13",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3-RTCP-EVIDENCE-SCOPE",
-    "main_head_at_session_start": "3d814b0671f278ef4f95ffcdebf74846ba7fb790",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3",
+    "main_head_at_session_start": "ad61456610e75b8696625eec01d4e93428892ed6",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
-    "current_docs_branch": "docs/final-main-state-2026-12-13",
-    "current_docs_pr": 175,
-    "current_code_pr": 166,
-    "current_code_head": "84caf0ab4f1feb12b661a4bb071dcd97efe07839",
-    "code_merge_commit": "4eba033a312d4266bac422fdde6297359e6fbe74",
+    "current_docs_branch": "docs/rtcp-evidence-location-session-state-2026-12-13",
+    "current_docs_pr": null,
+    "current_code_pr": 177,
+    "current_code_head": "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df",
+    "code_merge_commit": null,
     "docs_pr167_merge": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
     "docs_pr168_merge": "e83d494a5241e18226a587c685648a300556867c",
     "docs_pr170_merge": "ee66278b61a6769c408b697917431bd20e422471",
@@ -3334,10 +3334,13 @@
       "Inspected B3-3 next gap: RTCP SR/RR report-block records carry frame, timestamp availability, tuple and byte offsets; parent analysis has observation_scope/capture_completeness, but each report-block record lacks an explicit direct capture/Section/interface evidence location.",
       "Merged PR #172 state/handoff correction at 76d96f5f7ae676fa61304682f5ed1e819655e2bc; exact-head Project Integrity 49107955883 and main Project Integrity 49108019619 SUCCESS.",
       "Added source-level architecture audit docs/67 and refreshed README/docs navigation/long-term control console against current main 0aa5fab.",
-      "Merged architecture audit PR #175 at b56c7af; docs/67, handoff, README/docs index/long-term console and PROJECT_STATE references now on main. Main Project Integrity 49108579295 SUCCESS."
+      "Merged architecture audit PR #175 at b56c7af; docs/67, handoff, README/docs index/long-term console and PROJECT_STATE references now on main. Main Project Integrity 49108579295 SUCCESS.",
+      "Merged PR #175 source-level architecture audit docs/67 and PR #176 final main SHA/project-state synchronization; main Project Integrity 49108702218 SUCCESS.",
+      "Implemented B3-3 per-report-block canonical evidence locations in PR #177, with frame/file spans and capture/Section/interface/UDP tuple scope.",
+      "Added regression tests for exact offsets, repeated frame indexes across captures/Sections, missing timestamp/file offsets, invalid spans and duplicate frame ambiguity."
     ],
-    "validation_status": "PR #166 exact-head Parser CI 49106548411 and Project Integrity 49106548355 SUCCESS; main post-merge Parser CI 49107268375 and Project Integrity 49107268405 SUCCESS. PR #170 and #172 docs/state sync merged. PR #172 exact-head Project Integrity 49107955883 and main post-merge Project Integrity 49108019619 SUCCESS. Product v0.3.1 remains local Preview, not production. PR #175 exact-head Project Integrity and main post-merge Project Integrity 49108579295 SUCCESS.",
-    "next_action": "从当前 main b56c7af7edb1670e73acce7207d3c91e8d05cdf0 开始 B3-3 RTCP report-block evidence-location slice：为 SR/RR 每个 surfaced report block 建立紧凑 canonical source location，绑定 capture identity、PCAPNG Section/interface、frame、UDP tuple、RTCP packet/subpacket offsets/lengths、report-block index/offset/length 和可用时 absolute frame byte span；保留 raw timestamp/timestamp_available。复用 parent observation_scope/capture_completeness 与 D2.4.1/.2 ClockEvidence/timelines，不另建模型；无可信时间时 NOT_COMPARABLE，不把 frame order 当 wall time，不跨 capture/Section 按 SSRC/tuple/time proximity 合并。覆盖多 capture/PCAPNG、重复 frame、missing time、truncated/unknown RTCP、ambiguous reporter/target、ClockEvidence validity、输出大小和全套 CI/performance gates。",
+    "validation_status": "PR #177 Project Integrity 49109146722 SUCCESS. Parser CI 49109146633 partial green at last read: Python 3.10–3.13 full suites SUCCESS; fixed TShark 5.0.0 oracle SUCCESS; 10 MiB full-vs-diagnostics benchmark SUCCESS; inline-fields/on-demand-detail benchmark still in progress; 100 MiB, paging/export, same-run A/B and adversarial/high-cardinality steps pending. Do not merge until all required gates are green.",
+    "next_action": "Check PR #177 Parser CI run 49109146633. If SUCCESS, verify exact head 7a3fe04 and merge with expected head; then check main post-merge Parser CI and Project Integrity. If failure, inspect exact failed job/step and fix only the evidence-location implementation/tests; do not relax thresholds. The code adds rtcp.udp_payload_frame_offset, one compact canonical location per surfaced SR/RR report block, and a short ID/status on report rows; tests cover exact frame/file spans, capture/Section/interface isolation, repeated frame identity, missing timestamp/file offset and invalid spans. After merge, sync final main SHA and B3-3 state. Next B3-4 reuses D2.4.1/.2 ClockEvidence/timelines; then B4 REGISTER-to-release, D2.5-A transport Findings and D2.5-B KB.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
       "total": 21,
@@ -3398,7 +3401,10 @@
     "architecture_review_document": "docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md",
     "handoff_document": "docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md",
     "main_head_at_architecture_sync": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
-    "main_head_after_architecture_merge": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0"
+    "main_head_after_architecture_merge": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
+    "current_code_branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
+    "current_pr_parser_ci_run": 49109146633,
+    "current_pr_project_integrity_run": 49109146722
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -5017,6 +5023,66 @@
     }
   },
   "product_strategy_status": "Wired dispatch IMS POC remains v0.3.1 local Preview, not production. Current main baseline 3d814b0671f278ef4f95ffcdebf74846ba7fb790 includes PR #162 RTCP reporter-direction endpoint proof and PR #165 final-only compound padding (exact-head and main post-merge checks green). PR #166 is open at d89eccd39b4776e7826240f9567f0e9ffbc77615: unknown RTCP type continuity and report-block offsets. Initial Parser CI failed only same-run A/B TCP RSS acceptance (+4.6262% vs base; zero report/session/property JSON byte deltas, parity true, elapsed about 1.34% faster); failed job 151047826442 was rerun as 151052674960 and was IN_PROGRESS at state sync. Architecture remains L0-L6 dual-entrypoint/shared evidence; docs/66 specifies fault-bundle triage and implementation order. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only; field-confirmed=0, production-verified=0. D1-A blocked; D1-C decoder not selected.",
-  "latest_repository_main": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
-  "main_head_at_sync": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0"
+  "latest_repository_main": "ad61456610e75b8696625eec01d4e93428892ed6",
+  "main_head_at_sync": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
+  "latest_code_pr": 177,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/177",
+  "latest_code_head": "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df",
+  "latest_code_branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
+  "latest_code_pr_status": "OPEN_PROJECT_INTEGRITY_SUCCESS_PARSER_CI_IN_PROGRESS",
+  "latest_sync_status": "PR #175 architecture audit merged at b56c7af; PR #176 state sync merged at ad614566; main Project Integrity 49108702218 SUCCESS.",
+  "rtcp_report_block_evidence_location_2026_12_13": {
+    "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
+    "pr": 177,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/177",
+    "exact_head": "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df",
+    "base_main": "ad61456610e75b8696625eec01d4e93428892ed6",
+    "commits": [
+      "a7931cea431bd8cd437bf9f629da640efe8bdde3",
+      "4a2ff421727a7a974f4e05426bd4ff5110192096",
+      "231230092f2f677155eb1bf0d15d243fd7eba944",
+      "93bf7071eb56cdad274060edd0c7d7f3d40852df",
+      "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df"
+    ],
+    "files": [
+      "work/NetParse-Ops-Lab/netparse/decoder.py",
+      "work/NetParse-Ops-Lab/netparse/service.py",
+      "work/NetParse-Ops-Lab/tests/test_rtcp_evidence_locations.py"
+    ],
+    "behavior": [
+      "Store UDP payload start offset relative to captured frame in RTCP parser evidence.",
+      "Create one canonical compact rtcp_evidence_locations catalog entry per surfaced SR/RR report block.",
+      "Attach evidence_location_id and status to projected rows; do not duplicate large locations across arrays.",
+      "Bind capture ID, PCAPNG Section/interface, frame/captured length, UDP endpoints, RTCP subpacket range, report-block index/range, frame byte span, optional capture-file byte span and raw timestamp availability.",
+      "Reuse parent observation_scope/capture_completeness; no new ClockEvidence/timeline model.",
+      "No frame-order-to-wall-clock conversion, no cross-capture/Section/interface inference, no RTT/MOS/QoS claims."
+    ],
+    "tests": [
+      "Exact frame and capture-file byte ranges with UDP endpoints.",
+      "Same frame index across distinct capture IDs yields separate location IDs.",
+      "Distinct PCAPNG Sections/interfaces remain separate.",
+      "Missing data_offset omits capture-file span rather than inventing it.",
+      "Missing capture timestamp remains explicitly unavailable/null.",
+      "Invalid byte spans do not create locations.",
+      "Duplicate frame identities within one observation scope are rejected as ambiguous."
+    ],
+    "validation": {
+      "project_integrity_run": 49109146722,
+      "project_integrity_status": "SUCCESS",
+      "parser_ci_run": 49109146633,
+      "parser_ci_status": "IN_PROGRESS_AT_LAST_READ",
+      "python_3_10": "SUCCESS",
+      "python_3_11": "SUCCESS",
+      "python_3_12": "SUCCESS",
+      "python_3_13": "SUCCESS",
+      "tshark_5_0_0": "SUCCESS",
+      "ten_mib_full_vs_diagnostics": "SUCCESS",
+      "ten_mib_on_demand_benchmark": "IN_PROGRESS_AT_LAST_READ",
+      "hundred_mib_full": "PENDING",
+      "paging_export": "PENDING",
+      "same_run_ab": "PENDING",
+      "adversarial_high_cardinality": "PENDING"
+    },
+    "next_action": "Check PR #177 Parser CI run 49109146633. If SUCCESS, verify exact head 7a3fe04 and merge with expected head; then check main post-merge Parser CI and Project Integrity. If failure, inspect exact failed job/step and fix only the evidence-location implementation/tests; do not relax thresholds. The code adds rtcp.udp_payload_frame_offset, one compact canonical location per surfaced SR/RR report block, and a short ID/status on report rows; tests cover exact frame/file spans, capture/Section/interface isolation, repeated frame identity, missing timestamp/file offset and invalid spans. After merge, sync final main SHA and B3-3 state. Next B3-4 reuses D2.4.1/.2 ClockEvidence/timelines; then B4 REGISTER-to-release, D2.5-A transport Findings and D2.5-B KB."
+  }
 }
