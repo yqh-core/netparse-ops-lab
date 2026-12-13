@@ -577,6 +577,134 @@ def _attach_rtp_media_legs(
     media["media_legs_truncated"] = total_flow_count > len(media["media_legs"])
 
 
+def _rtcp_evidence_location_id(identity: tuple[Any, ...]) -> str:
+    """Return a deterministic compact identifier for one source report block."""
+    digest = hashlib.sha256(repr(identity).encode("utf-8")).hexdigest()[:24]
+    return f"rtcp-evidence-{digest}"
+
+
+def _attach_rtcp_report_block_evidence_locations(
+    analysis: dict[str, Any],
+    packets,
+    *,
+    capture_id: str,
+    scope: tuple[int | None, int | None],
+) -> list[dict[str, Any]]:
+    """Attach compact source locations to RTCP SR/RR report-block evidence."""
+    media = analysis.get("media")
+    if not isinstance(media, dict):
+        return []
+
+    packet_by_frame = {}
+    for packet in packets:
+        try:
+            packet_by_frame[int(packet.index)] = packet
+        except (AttributeError, TypeError, ValueError):
+            continue
+
+    report_lists = (
+        "rtcp_report_blocks",
+        "receiver_report_blocks",
+        "confirmed_rtcp_report_blocks",
+        "confirmed_receiver_report_blocks",
+    )
+    locations_by_id: dict[str, dict[str, Any]] = {}
+    for list_name in report_lists:
+        reports = media.get(list_name)
+        if not isinstance(reports, list):
+            continue
+        for report in reports:
+            if not isinstance(report, dict):
+                continue
+            try:
+                frame = int(report["frame"])
+                rtcp_packet_offset = int(report["rtcp_packet_offset"])
+                rtcp_packet_length = int(report["rtcp_packet_length"])
+                report_index = int(report["report_block_index"])
+                report_block_offset = int(report["report_block_offset"])
+                report_block_length = int(report["report_block_length"])
+                udp_payload_frame_offset = int(report["udp_payload_frame_offset"])
+                src_port = int(report["reporter_port"])
+                dst_port = int(report["peer_port"])
+            except (KeyError, TypeError, ValueError):
+                report["evidence_location_status"] = "insufficient_source_offsets"
+                continue
+
+            src_ip = report.get("reporter_ip")
+            dst_ip = report.get("peer_ip")
+            packet = packet_by_frame.get(frame)
+            if packet is None:
+                report["evidence_location_status"] = "source_frame_not_found"
+                continue
+
+            identity = (
+                capture_id, scope[0], scope[1], frame,
+                "UDP", src_ip, src_port, dst_ip, dst_port,
+                rtcp_packet_offset, report_index, report_block_offset,
+            )
+            location_id = _rtcp_evidence_location_id(identity)
+            report["evidence_location_id"] = location_id
+            report["evidence_location_status"] = "available"
+            if location_id in locations_by_id:
+                continue
+
+            captured_len = getattr(packet, "captured_len", None)
+            packet_start = udp_payload_frame_offset + rtcp_packet_offset
+            packet_end = packet_start + rtcp_packet_length
+            block_start = udp_payload_frame_offset + report_block_offset
+            block_end = block_start + report_block_length
+
+            def _span_status(start: int, end: int) -> str:
+                if start < 0 or end <= start:
+                    return "invalid_offset"
+                if not isinstance(captured_len, int):
+                    return "capture_length_unknown"
+                if end > captured_len:
+                    return "outside_captured_frame"
+                return "available"
+
+            packet_span_status = _span_status(packet_start, packet_end)
+            block_span_status = _span_status(block_start, block_end)
+            timestamp_available = bool(report.get("timestamp_available", True))
+            raw_timestamp = (
+                report.get("wall_timestamp")
+                if report.get("wall_timestamp") is not None
+                else report.get("timestamp")
+            ) if timestamp_available else None
+
+            locations_by_id[location_id] = {
+                "evidence_location_id": location_id,
+                "capture_id": capture_id,
+                "pcapng_section": scope[0],
+                "interface_id": scope[1],
+                "frame": frame,
+                "transport": "UDP",
+                "src_ip": src_ip,
+                "src_port": src_port,
+                "dst_ip": dst_ip,
+                "dst_port": dst_port,
+                "raw_capture_timestamp": raw_timestamp,
+                "timestamp_available": timestamp_available,
+                "timestamp_status": "available" if timestamp_available else "not_available",
+                "rtcp_packet_offset": rtcp_packet_offset,
+                "rtcp_packet_length": rtcp_packet_length,
+                "rtcp_packet_frame_byte_start": packet_start if packet_span_status == "available" else None,
+                "rtcp_packet_frame_byte_end_exclusive": packet_end if packet_span_status == "available" else None,
+                "rtcp_packet_frame_span_status": packet_span_status,
+                "report_block_index": report_index,
+                "report_block_offset": report_block_offset,
+                "report_block_length": report_block_length,
+                "report_block_frame_byte_start": block_start if block_span_status == "available" else None,
+                "report_block_frame_byte_end_exclusive": block_end if block_span_status == "available" else None,
+                "report_block_frame_span_status": block_span_status,
+            }
+
+    locations = list(locations_by_id.values())
+    if locations:
+        media["rtcp_evidence_locations"] = locations
+    return locations
+
+
 def _build_scoped_communication_analysis(
     packets, sessions, *, capture_id, tcp_mode,
     capture_observation: dict[str, Any] | None = None,
@@ -652,6 +780,9 @@ def _build_scoped_communication_analysis(
             analysis["capture_completeness"] = capture_scope_evidence
             _annotate_findings_with_capture_quality(
                 analysis, capture_scope_evidence,
+            )
+            _attach_rtcp_report_block_evidence_locations(
+                analysis, scoped_packets, capture_id=capture_id, scope=scope,
             )
             _attach_rtp_media_legs(analysis, capture_scope_evidence)
         observations.append({
