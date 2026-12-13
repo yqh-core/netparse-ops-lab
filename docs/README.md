@@ -287,3 +287,10 @@
 ## CI 终态补充（2026-12-13）
 
 - [B3-2.4 main post-merge CI 终态](conversations/2026-12-13_b3_2_4_final_ci_closeout.md)：Parser CI 49065103196 与 Project Integrity 49065103213 均 SUCCESS；Python 矩阵、TShark 5.0.0、TCP 10/100 MiB、paging/export、adversarial/high-cardinality 通过。说明了 main push 对 PR-only same-run A/B 的 skip 语义。
+
+
+## 2026-12-13 全局架构复核与 B3-4 执行设计
+
+- [69 · 有线调度通信运维全局复核与 B3-4 执行设计](69_有线调度通信运维全局复核与B3-4执行设计_2026-12-13.md)：本轮代码事实、B3-4 时钟可比性合同、UDP/TCP/SCTP → REGISTER-to-release → 跨协议知识库路线及 session sync 规则。
+- [成熟工具职责与故障信号研究](research/dispatch_tool_responsibility_and_failure_signal_review_2026-12-13.md)：Wireshark/TShark、sngrep、VoIPmonitor、HOMER/HEP、heplify、SIPp、Scapy 与社区故障场景映射；公开线索不作为故障频率统计。
+- [全局架构复核与 B3-4 计划同步纪要](conversations/2026-12-13_全局架构复核_B3-4计划同步与后续开发接续纪要.md)：main/Actions 精确基线、PR #180 关闭原因、B3-4 下一代码包和新会话恢复顺序。
