@@ -5465,3 +5465,18 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
         media = report["communication_analysis"]["media"]
         assert media["rtp_confirmed_by_sdp_packets"] == 0, call_id
         assert media["rtcp_confirmed_by_sdp_datagrams"] == 0, call_id
+        unlinked_rtp = media.get("rtp_unlinked_candidate_flows") or []
+        assert unlinked_rtp, call_id
+        assert unlinked_rtp[0]["sdp_match_status"] == (
+            "multiport_endpoint_association_unresolved"
+        ), call_id
+        rtcp_candidates = [
+            packet for packet in report["packets"]
+            if packet.get("rtcp", {}).get("status") == "candidate"
+        ]
+        assert rtcp_candidates, call_id
+        assert all(
+            packet.get("application", {}).get("sdp_match_status")
+            == "multiport_endpoint_association_unresolved"
+            for packet in rtcp_candidates
+        ), call_id
