@@ -15,8 +15,7 @@ def _padded_app(*, padding_count: int = 4, first_byte: int = 0xA0) -> bytes:
         bytes([first_byte, 204, 0, 3])
         + struct.pack("!I", 0x11223344)
         + b"TEST"
-        + bytes([0] * (padding_count - 1))
-        + bytes([padding_count])
+        + bytes([0, 0, 0, padding_count])
     )
 
 
@@ -52,8 +51,6 @@ def test_reduced_size_single_rtcp_packet_may_carry_final_padding():
 
 def test_final_rtcp_padding_count_must_be_nonzero_and_inside_packet():
     zero_padding = _padded_app(padding_count=0)
-    # Keep a valid APP packet length but set the final padding-count octet to zero.
-    zero_padding = zero_padding[:-1] + b"\x00"
     zero_result = parse_rtcp_compound(zero_padding)
     assert zero_result is not None
     assert zero_result["status"] == "malformed"
