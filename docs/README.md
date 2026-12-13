@@ -1,16 +1,16 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新全局执行基线（2026-12-13）：** [62 · 有线调度通信运维全局架构复核与协议精细化执行基线](62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。它补充了 B3-2.4 代码审查、SDP 多端口关联缺口、RTCP reporter/target 已有能力、stream-stop 证据条件和后续唯一执行顺序。
+**最新会话交接（2026-12-13）：** [PR #153 · SDP 多端口端到端关联实施与执行交接](conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md)。记录当前代码分支、实施范围、unknown 边界、exact-head CI 和后续执行顺序。
 
-**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main HEAD `5e12de1ba5d72c873dc2fa2b812a60ea67ae8060`；产品代码基线 `914fef07b77756d60880e51deb606039e5dbff82`；产品 Parser CI `49065103196` SUCCESS、Project Integrity `49065103213` SUCCESS；本轮状态同步后的 Project Integrity `49066009172` SUCCESS。
+**最新全局执行基线：** [62 · 有线调度通信运维全局架构复核与协议精细化执行基线](62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。它是端到端呼叫生命周期、单协议阶段分析、知识库成熟度、市场工具边界与唯一执行顺序的架构依据。
 
-**当前唯一主工作包：** `DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4`。PR #139/#141/#143/#144 已合并；下一步先收口 RTP Findings、严格 stream-stop candidate 与 SDP `port/number-of-ports` 的有效媒体端点关联。不得把 parser 能读取 `port_count` 误当作关联层已经支持全部 RTP/RTCP 端口对。
+**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main 基线 `600e94a88003427ffaeeae55cb82e01297e2c945`；产品代码基线 `914fef07b77756d60880e51deb606039e5dbff82`；当前 SDP 多端口 PR #153 HEAD `8c418fc2a3bd8b81feeea7845400ecd04ce11957`。PR 精确 HEAD Project Integrity run `49070585617` SUCCESS；Parser CI run `49070585621` 的 Python 3.10–3.13 全部 SUCCESS、TShark 5.0.0 oracle SUCCESS；100 MiB full analysis 和 paging/export SUCCESS；same-run base-vs-PR TCP A/B 在记录时仍 IN_PROGRESS，不能提前标成全部通过。
 
-**产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 均 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
+**当前唯一主工作包：** `DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4`。PR #153 将可安全建模的 SDP multi-port RTP/RTCP endpoint pairs 关联到 MediaContract；无法安全解释的 rtcp-mux/显式 RTCP/count mismatch/odd base/overflow/多地址 c= 场景明确 unknown，不生成假关联或根因结论。PR #153 仍是 draft，未合并 main。
 
-**下一阶段顺序：** B3-2.4 closeout → B3-3 RTCP reporter/target → B3-4 ClockEvidence cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
+**产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
-**本轮接续纪要：** [2026-12-13 全局架构复核、RTP 停止与 SDP 多端口审计](conversations/2026-12-13_全局架构复核_RTP停止与SDP多端口审计及执行计划.md)。
+**下一阶段顺序：** PR #153 完成 exact-head 性能 A/B 后合并 → 以新 main 重做/移植 PR #151（补充 multiport unknown 的 reason-specific 指引，不合并旧 base 冲突分支）→ RTP-STOP-01 严格证据规则 → B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
 
 ## 当前工作入口
 
