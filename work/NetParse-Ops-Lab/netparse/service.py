@@ -176,6 +176,123 @@ def _opaque_media_reference(prefix: str, *parts: Any) -> str:
     return f"{prefix}-{digest}"
 
 
+def _capture_scope_evidence(
+    capture_observation: dict[str, Any] | None,
+    scope: tuple[int | None, int | None],
+    capture_id: str,
+) -> dict[str, Any]:
+    """Return compact, scope-local capture quality facts for a MediaLeg.
+
+    Absence of degradation metadata never proves that the capture is complete.
+    This projection exposes evidence and unknowns, not a binary complete claim.
+    """
+    scope_identity = {
+        "capture_id": capture_id,
+        "section_index": scope[0],
+        "interface_id": scope[1],
+    }
+    interfaces = (
+        capture_observation.get("interfaces", [])
+        if isinstance(capture_observation, dict) else []
+    )
+    interface = next(
+        (
+            item for item in interfaces
+            if isinstance(item, dict)
+            and item.get("section_index", 0) == (scope[0] if scope[0] is not None else 0)
+            and item.get("interface_id") == scope[1]
+        ),
+        None,
+    )
+    if interface is None:
+        return {
+            "scope": scope_identity,
+            "status": "unknown",
+            "completeness_claim": "not_proven",
+            "metadata_status": "not_available_for_scope",
+            "degradation_signals": [],
+            "caveats": [
+                "No matching interface metadata row was available for this Section/interface scope.",
+                "Missing capture metadata is unknown; it does not establish zero drops or a complete capture.",
+            ],
+        }
+
+    statistics = interface.get("statistics_snapshots")
+    if not isinstance(statistics, list):
+        statistics = []
+    interface_dropped_values = [
+        snapshot.get("counters", {}).get("interface_dropped")
+        for snapshot in statistics
+        if isinstance(snapshot, dict)
+        and isinstance(snapshot.get("counters"), dict)
+        and snapshot.get("counters", {}).get("interface_dropped") is not None
+    ]
+    os_dropped_values = [
+        snapshot.get("counters", {}).get("os_dropped")
+        for snapshot in statistics
+        if isinstance(snapshot, dict)
+        and isinstance(snapshot.get("counters"), dict)
+        and snapshot.get("counters", {}).get("os_dropped") is not None
+    ]
+    packet_dropcount_total = int(interface.get("packet_dropcount_total") or 0)
+    truncated_packet_count = int(interface.get("truncated_packet_count") or 0)
+    interface_dropped_max = max(interface_dropped_values) if interface_dropped_values else None
+    os_dropped_max = max(os_dropped_values) if os_dropped_values else None
+    counter_values = [
+        value for value in (
+            packet_dropcount_total if int(interface.get("packet_dropcount_observations") or 0) else None,
+            interface_dropped_max,
+            os_dropped_max,
+        )
+        if value is not None
+    ]
+    drop_counter_status = (
+        "nonzero" if any(float(value) > 0 for value in counter_values)
+        else "observed_zero" if counter_values
+        else "not_recorded"
+    )
+    degradation_signals = []
+    if truncated_packet_count:
+        degradation_signals.append("truncated_packet_records")
+    if packet_dropcount_total:
+        degradation_signals.append("pcapng_packet_dropcount_nonzero")
+    if interface_dropped_max is not None and float(interface_dropped_max) > 0:
+        degradation_signals.append("interface_dropped_counter_nonzero")
+    if os_dropped_max is not None and float(os_dropped_max) > 0:
+        degradation_signals.append("os_dropped_counter_nonzero")
+
+    capture_filter = interface.get("capture_filter")
+    if not isinstance(capture_filter, dict):
+        capture_filter = {}
+    return {
+        "scope": scope_identity,
+        "status": "degraded_observed" if degradation_signals else "not_proven_complete",
+        "completeness_claim": "not_proven",
+        "metadata_status": interface.get("metadata_status", "unknown"),
+        "packet_count": int(interface.get("packet_count") or 0),
+        "link_type": interface.get("link_type"),
+        "snaplen": interface.get("snaplen"),
+        "truncated_packet_count": truncated_packet_count,
+        "timestamp_missing_count": int(interface.get("timestamp_missing_count") or 0),
+        "direction_metadata_coverage": interface.get("direction_metadata_coverage", "unknown"),
+        "direction_counts": interface.get("direction_counts"),
+        "packet_dropcount_total": packet_dropcount_total,
+        "packet_dropcount_observations": int(interface.get("packet_dropcount_observations") or 0),
+        "interface_statistics_snapshot_count": len(statistics),
+        "interface_dropped_max_observed": interface_dropped_max,
+        "os_dropped_max_observed": os_dropped_max,
+        "drop_counter_status": drop_counter_status,
+        "capture_filter_present": capture_filter.get("present"),
+        "capture_filter_metadata_status": capture_filter.get("metadata_status", "not_recorded"),
+        "degradation_signals": degradation_signals,
+        "caveats": [
+            "This is capture-file/interface evidence only; it does not locate where a packet was lost.",
+            "No observed truncation or non-zero drop counter does not prove end-to-end capture completeness.",
+            "Capture-filter expression is intentionally not copied into MediaLeg output.",
+        ],
+    }
+
+
 def _attach_rtp_media_legs(
     analysis: dict[str, Any],
     capture_scope_evidence: dict[str, Any] | None = None,
