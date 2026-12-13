@@ -1,7 +1,7 @@
 # NetParse Ops Lab · 文档与项目入口
 
 **最新全局执行校准：** [docs/68](68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md) · [本轮接续纪要](conversations/2026-12-13_全局需求复核与协议计划校准接续纪要.md)。保留 L0–L6、业务流程/单协议精细分析双入口；下一路线为 B3-4 → D2.5-A UDP/TCP/SCTP → B4 → D2.5-B。
-**当前仓库 main：** c6cb3ca71328137d9b1c05a4b6b8137f09ec1316。PR #177 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 均 SUCCESS；PR #182 文档架构校准已合并，main Project Integrity 49110473185 SUCCESS。
+**当前仓库 main：** d43e24a977270af9854f8d520f38da8ea59c0bde。PR #177 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 均 SUCCESS；PR #182 架构校准与 PR #183 最终状态同步均已合并；PR #183 exact-head Project Integrity 49110697905 / main post-merge Project Integrity 49110734496 均 SUCCESS。
 **协议分析事实入口：** [docs/68](68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md) · [docs/67](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [故障包闭环](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [协议分析合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · 根目录 PROJECT_STATE.json。
 
 ## D2.4 观察点/时钟证据合同入口

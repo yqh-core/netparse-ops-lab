@@ -2269,8 +2269,8 @@
     },
     "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md",
     "current_subpackage": "B3-2.1 MediaLeg evidence projection (merged); B3-2.2 completeness + RTP Findings (next)",
-    "docs_sync_pr": 182,
-    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/182",
+    "docs_sync_pr": 183,
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/183",
     "docs_sync_status": "MERGED_MAIN_EXACT_HEAD_AND_POST_MERGE_PROJECT_INTEGRITY_SUCCESS",
     "architecture_market_review_2026_12_13": {
       "document": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
@@ -2307,12 +2307,12 @@
       },
       "product_state": "v0.3.1 Preview; not production-ready."
     },
-    "docs_sync_branch": "docs/dispatch-architecture-protocol-plan-2026-12-13-v3",
-    "docs_sync_latest_head": "525368a3c061921bb5a02c8f186f90fb73920125",
-    "docs_sync_merge_commit": "c6cb3ca71328137d9b1c05a4b6b8137f09ec1316",
-    "docs_sync_exact_head_integrity_run": 49110435662,
+    "docs_sync_branch": "docs/final-session-state-2026-12-13",
+    "docs_sync_latest_head": "d954077b686143e074afba43a8f21703ed3eba94",
+    "docs_sync_merge_commit": "d43e24a977270af9854f8d520f38da8ea59c0bde",
+    "docs_sync_exact_head_integrity_run": 49110697905,
     "docs_sync_exact_head_integrity_status": "SUCCESS",
-    "docs_sync_post_merge_integrity_run": 49110473185,
+    "docs_sync_post_merge_integrity_run": 49110734496,
     "docs_sync_post_merge_integrity_status": "SUCCESS",
     "b3_2_4_timestamp_completeness_pr139": {
       "status": "MERGED_MAIN",
@@ -2496,13 +2496,13 @@
       "post_merge_project_integrity_status": "SUCCESS"
     },
     "latest_main_after_b3_2_4": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
-    "latest_repository_main": "268f68d3f4e9ce34a1fc41974b1ed6216a7a8633",
-    "latest_docs_sync_pr": 182,
-    "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/182",
-    "latest_docs_sync_merge_commit": "c6cb3ca71328137d9b1c05a4b6b8137f09ec1316",
-    "latest_docs_sync_integrity_run": 49110435662,
+    "latest_repository_main": "d43e24a977270af9854f8d520f38da8ea59c0bde",
+    "latest_docs_sync_pr": 183,
+    "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/183",
+    "latest_docs_sync_merge_commit": "d43e24a977270af9854f8d520f38da8ea59c0bde",
+    "latest_docs_sync_integrity_run": 49110697905,
     "latest_docs_sync_integrity_status": "SUCCESS",
-    "latest_docs_sync_post_merge_integrity_run": 49110473185,
+    "latest_docs_sync_post_merge_integrity_run": 49110734496,
     "latest_docs_sync_post_merge_integrity_status": "SUCCESS"
   },
   "project_controls": {
@@ -3335,7 +3335,7 @@
     "main_head_at_session_start": "ad61456610e75b8696625eec01d4e93428892ed6",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
     "current_docs_branch": "docs/final-session-state-2026-12-13",
-    "current_docs_pr": 182,
+    "current_docs_pr": 183,
     "current_code_pr": 177,
     "current_code_head": "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df",
     "code_merge_commit": "f633daa4f4735866e04007e0c25f8afe8f0fad41",
@@ -3365,9 +3365,11 @@
       "Main post-merge Parser CI 49110126196 and Project Integrity 49110126259 SUCCESS; B3-3 closed.",
       "Architecture / protocol calibration docs PR #182 merged at c6cb3ca71328137d9b1c05a4b6b8137f09ec1316; exact-head Project Integrity 49110435662 and main post-merge Project Integrity 49110473185 SUCCESS.",
       "Closed superseded stale documentation PRs #179 and #181 without merging.",
-      "Updated architecture, protocol matrix, REGISTER-to-release flow, market/tool boundaries, knowledge/risk model, roadmap and final project state."
+      "Updated architecture, protocol matrix, REGISTER-to-release flow, market/tool boundaries, knowledge/risk model, roadmap and final project state.",
+      "PR #183 final ledger correction merged to main at d43e24a977270af9854f8d520f38da8ea59c0bde; exact-head Project Integrity 49110697905 and main post-merge Project Integrity 49110734496 SUCCESS.",
+      "Corrected latest documentation PR / merge commit references and roadmap numbering; verified old PR #179/#181 remain closed."
     ],
-    "validation_status": "PR #177 code exact-head and main post-merge Parser CI/Project Integrity all SUCCESS. PR #182 docs exact-head Project Integrity and main post-merge Project Integrity both SUCCESS. Main current head before final state-sync PR: c6cb3ca71328137d9b1c05a4b6b8137f09ec1316.",
+    "validation_status": "PR #177 exact-head and main post-merge Parser CI / Project Integrity all SUCCESS. PR #182 architecture plan merged and post-merge Project Integrity SUCCESS. PR #183 final state sync merged at d43e24a; exact-head Project Integrity 49110697905 and main post-merge Project Integrity 49110734496 SUCCESS. Next work package B3-4.",
     "next_action": "Start B3-4: reuse D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent observation timelines to gate RTCP cross-observation comparability. Keep NOT_COMPARABLE when clocks are missing, invalid, or incompatible; do not infer delay/jitter/loss from frame order or SR/RR fields without valid evidence. Acceptance: positive/negative/unknown/wrong-scope/missing-clock cases, capture/Section/interface isolation, time offset/drift evidence, bounded findings, fixed TShark 5.0.0 oracle where applicable, Python 3.10–3.13, Project Integrity, and existing TCP 10/100 MiB/paging/export/A-B/adversarial/high-cardinality gates. After B3-4: D2.5-A UDP/TCP/SCTP transport Findings → B4 REGISTER-to-release lifecycle → D2.5-B cross-protocol KB. See docs/68.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
@@ -3389,7 +3391,7 @@
       "parity_all_true": true,
       "elapsed_increase_ratio": 0.017504
     },
-    "main_head_at_sync": "c6cb3ca71328137d9b1c05a4b6b8137f09ec1316",
+    "main_head_at_sync": "d43e24a977270af9854f8d520f38da8ea59c0bde",
     "docs_pr172_merge": "76d96f5f7ae676fa61304682f5ed1e819655e2bc",
     "docs_pr172_integrity_pr": 49107955883,
     "docs_pr172_integrity_main": 49108019619,
@@ -3433,10 +3435,10 @@
     "current_code_branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "current_pr_parser_ci_run": 49109146633,
     "current_pr_project_integrity_run": 49109146722,
-    "docs_pr_merge_commit": "c6cb3ca71328137d9b1c05a4b6b8137f09ec1316",
-    "docs_pr_integrity_run": 49110435662,
+    "docs_pr_merge_commit": "d43e24a977270af9854f8d520f38da8ea59c0bde",
+    "docs_pr_integrity_run": 49110697905,
     "docs_pr_integrity_status": "SUCCESS",
-    "docs_pr_post_merge_integrity_run": 49110473185,
+    "docs_pr_post_merge_integrity_run": 49110734496,
     "docs_pr_post_merge_integrity_status": "SUCCESS"
   },
   "current_execution": {
@@ -5039,7 +5041,7 @@
       ],
       "tracking": "GitHub Issues disabled (API 410); work is tracked through docs/66, PROJECT_STATE and PR workflow."
     },
-    "latest_repository_main": "c6cb3ca71328137d9b1c05a4b6b8137f09ec1316",
+    "latest_repository_main": "d43e24a977270af9854f8d520f38da8ea59c0bde",
     "latest_repository_main_source": "PR #172 merge",
     "latest_repository_main_project_integrity_run": 49108019619,
     "latest_repository_main_project_integrity_status": "SUCCESS",
@@ -5165,14 +5167,14 @@
     }
   },
   "product_strategy_status": "Wired dispatch IMS POC remains v0.3.1 local Preview, not production. Current main baseline 3d814b0671f278ef4f95ffcdebf74846ba7fb790 includes PR #162 RTCP reporter-direction endpoint proof and PR #165 final-only compound padding (exact-head and main post-merge checks green). PR #166 is open at d89eccd39b4776e7826240f9567f0e9ffbc77615: unknown RTCP type continuity and report-block offsets. Initial Parser CI failed only same-run A/B TCP RSS acceptance (+4.6262% vs base; zero report/session/property JSON byte deltas, parity true, elapsed about 1.34% faster); failed job 151047826442 was rerun as 151052674960 and was IN_PROGRESS at state sync. Architecture remains L0-L6 dual-entrypoint/shared evidence; docs/66 specifies fault-bundle triage and implementation order. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only; field-confirmed=0, production-verified=0. D1-A blocked; D1-C decoder not selected.",
-  "latest_repository_main": "c6cb3ca71328137d9b1c05a4b6b8137f09ec1316",
-  "main_head_at_sync": "c6cb3ca71328137d9b1c05a4b6b8137f09ec1316",
+  "latest_repository_main": "d43e24a977270af9854f8d520f38da8ea59c0bde",
+  "main_head_at_sync": "d43e24a977270af9854f8d520f38da8ea59c0bde",
   "latest_code_pr": 177,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/177",
   "latest_code_head": "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df",
   "latest_code_branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
   "latest_code_pr_status": "MERGED_MAIN_EXACT_HEAD_AND_MAIN_POST_MERGE_PARSER_CI_AND_PROJECT_INTEGRITY_ALL_SUCCESS",
-  "latest_sync_status": "PR #182 architecture/protocol docs merged at c6cb3ca; exact-head and main post-merge Project Integrity SUCCESS. PR #177 exact-head and main post-merge Parser CI/Project Integrity all SUCCESS. Superseded PRs #179 and #181 closed.",
+  "latest_sync_status": "PR #183 final ledger update merged at d43e24a977270af9854f8d520f38da8ea59c0bde. Exact-head Project Integrity 49110697905 and main post-merge Project Integrity 49110734496 SUCCESS. PR #177 code and PR #182 architecture plan are merged; B3-3 all exact-head and main post-merge Parser CI/Project Integrity gates SUCCESS. Superseded PR #179/#181 closed.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
