@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from statistics import median
+import math
 import re
 from typing import Any
 
@@ -1044,12 +1045,50 @@ def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
         if delta >= 0x8000 and delta != 0:
             reordered += 1
         previous = current
-    timestamps_complete = all(bool(item.get("timestamp_available", True)) for item in items)
-    timestamps = (
-        sorted(float(item.get("wall_timestamp", item["timestamp"])) for item in items)
-        if timestamps_complete else []
-    )
+    timestamp_values = []
+    for item in items:
+        if not bool(item.get("timestamp_available", True)):
+            continue
+        # Prefer the explicit capture wall-clock timestamp. If the field exists
+        # with None, do not fall back to the event-order timestamp: it may be a
+        # frame index substituted only to preserve chronology.
+        raw_timestamp = (
+            item.get("wall_timestamp")
+            if "wall_timestamp" in item else item.get("timestamp")
+        )
+        try:
+            timestamp_value = float(raw_timestamp)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if math.isfinite(timestamp_value):
+            timestamp_values.append(timestamp_value)
+
+    timestamp_frame_count = len(items)
+    timestamp_available_count = len(timestamp_values)
+    timestamp_missing_count = timestamp_frame_count - timestamp_available_count
+    if timestamp_missing_count == 0:
+        timestamp_completeness = "complete"
+    elif timestamp_available_count == 0:
+        timestamp_completeness = "unavailable"
+    else:
+        timestamp_completeness = "partial"
+
+    # Wall-clock timing is emitted only when every RTP packet in this flow has
+    # a valid capture timestamp. A partial subset is not a valid inter-arrival
+    # sample for the complete flow and must not silently hide missing evidence.
+    timestamps = sorted(timestamp_values) if timestamp_completeness == "complete" else []
     intervals_ms = [(b - a) * 1000 for a, b in zip(timestamps, timestamps[1:])]
+    timing_metrics_status = (
+        "available" if timestamp_completeness == "complete"
+        else (
+            "unavailable_timestamp_all_missing"
+            if timestamp_completeness == "unavailable"
+            else "unavailable_timestamp_partial"
+        )
+    )
+    timing_evidence_frame_count = (
+        timestamp_frame_count if timestamp_completeness == "complete" else 0
+    )
     # Count the RTP datagram and media payload bytes from decoded packet facts.
     # These are captured UDP payload lengths, not wire bytes or IP-layer totals.
     rtp_datagram_byte_count = sum(
@@ -1071,8 +1110,12 @@ def _sequence_stats(items: list[dict[str, Any]]) -> dict[str, Any]:
         "median_interarrival_ms": round(median(intervals_ms), 3) if intervals_ms else None,
         "first_timestamp": min(timestamps) if timestamps else None,
         "last_timestamp": max(timestamps) if timestamps else None,
-        "timestamp_completeness": "complete" if timestamps_complete else "partial",
-        "timing_metrics_status": "available" if timestamps_complete else "unavailable_timestamp_missing",
+        "timestamp_completeness": timestamp_completeness,
+        "timing_metrics_status": timing_metrics_status,
+        "timestamp_frame_count": timestamp_frame_count,
+        "timestamp_available_count": timestamp_available_count,
+        "timestamp_missing_count": timestamp_missing_count,
+        "timing_evidence_frame_count": timing_evidence_frame_count,
         "first_sequence": sequences[0],
         "last_sequence": sequences[-1],
     }
