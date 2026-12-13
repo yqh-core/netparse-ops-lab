@@ -2498,7 +2498,7 @@
     },
     "latest_main_after_b3_2_4": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
     "latest_repository_main": "d43e24a977270af9854f8d520f38da8ea59c0bde",
-    "latest_docs_sync_pr": 184,
+    "latest_docs_sync_pr": 186,
     "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/184",
     "latest_docs_sync_merge_commit": "d0c3fba9da7788c83cffac5b884c099dec1049a5",
     "latest_docs_sync_integrity_run": 49110885723,
@@ -4749,8 +4749,8 @@
       "merged_commit": "efbbb5ab2d8f042c0fc63b196b4dfc72c31c2445",
       "research_doc": "docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md §8"
     },
-    "latest_docs_sync_pr": 167,
-    "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/167",
+    "latest_docs_sync_pr": 186,
+    "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/186",
     "latest_docs_sync_integrity_run": 49105746734,
     "latest_docs_sync_integrity_status": "SUCCESS",
     "latest_docs_sync_post_merge_integrity_run": 49073024658,
@@ -5260,7 +5260,7 @@
   "latest_code_head": "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df",
   "latest_code_branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
   "latest_code_pr_status": "MERGED_MAIN_EXACT_HEAD_AND_MAIN_POST_MERGE_PARSER_CI_AND_PROJECT_INTEGRITY_ALL_SUCCESS",
-  "latest_sync_status": "GLOBAL_ARCHITECTURE_REVIEW_DOCS_SYNC_IN_PROGRESS",
+  "latest_sync_status": "DOCS_SYNC_PR_186_OPEN_FINAL_EXACT_HEAD_GATE_PENDING",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5355,6 +5355,12 @@
       "existing": "fixed offset + uncertainty + reference clock + time scale + evidence refs + bounded validity window",
       "drift_model": "NOT_IMPLEMENTED",
       "policy": "do not infer or extrapolate drift"
-    }
-  }
+    },
+    "docs_sync_pr": 186,
+    "docs_sync_head": "977dd3caabcd8f84bed32355d7955f32b3f66950"
+  },
+  "latest_sync_pr_number": 186,
+  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/186",
+  "latest_sync_commit": "977dd3caabcd8f84bed32355d7955f32b3f66950",
+  "latest_sync_exact_head": "977dd3caabcd8f84bed32355d7955f32b3f66950"
 }
