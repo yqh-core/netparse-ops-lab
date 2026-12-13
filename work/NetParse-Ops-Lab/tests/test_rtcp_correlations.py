@@ -81,6 +81,7 @@ def _capture_report(
     section_index: int = 0,
     interface_id: int = 0,
     location_section_index: int | None = None,
+    capture_quality: dict | None = None,
 ) -> dict:
     row_values = rows if rows is not None else [_row()]
     locations = []
@@ -143,6 +144,19 @@ def _capture_report(
             },
         },
         "communication_analysis": {
+            "capture_completeness": capture_quality or {
+                "status": "unknown",
+                "completeness_claim": "not_proven",
+                "metadata_status": "not_available_for_scope",
+                "timestamp_missing_count": 0,
+                "timestamp_invalid_count": None,
+                "capture_time_window": {"timestamp_completeness": "unknown"},
+                "direction_metadata_coverage": "unknown",
+                "packet_dropcount_total": 0,
+                "drop_counter_status": "not_recorded",
+                "degradation_signals": [],
+                "caveats": ["Capture quality is not proven complete."],
+            },
             "observation_scope": {
                 "capture_id": f"{capture_id}:0",
                 "section_index": section_index,
@@ -182,6 +196,40 @@ def test_exact_report_block_match_creates_candidate_with_original_frame_and_byte
     assert "LEFT_TIMESTAMP_UNAVAILABLE" in edge["time_comparability"]["reason_codes"]
     assert edge["time_comparability"]["delay_seconds"] is None
     assert edge["time_comparability"]["jitter_seconds"] is None
+
+
+def test_each_candidate_side_carries_scope_local_capture_completeness_evidence():
+    degraded = {
+        "status": "degraded_observed",
+        "completeness_claim": "not_proven",
+        "metadata_status": "pcapng_interface_statistics",
+        "packet_count": 124,
+        "link_type": 276,
+        "snaplen": 65535,
+        "truncated_packet_count": 2,
+        "timestamp_missing_count": 1,
+        "timestamp_invalid_count": 0,
+        "capture_time_window": {"timestamp_completeness": "partial"},
+        "direction_metadata_coverage": "partial",
+        "packet_dropcount_total": 4,
+        "drop_counter_status": "nonzero",
+        "capture_filter_present": True,
+        "degradation_signals": ["truncated_packet_records", "pcapng_packet_dropcount_nonzero"],
+        "caveats": ["Capture evidence is incomplete.", "Direction coverage is partial."],
+    }
+    left = _capture_report("capture-left", capture_quality=degraded)
+    right = _capture_report("capture-right")
+
+    edge = _analyse(left, right)["edges"][0]
+
+    assert edge["left"]["capture_completeness"]["status"] == "degraded_observed"
+    assert edge["left"]["capture_completeness"]["drop_counter_status"] == "nonzero"
+    assert edge["left"]["capture_completeness"]["timestamp_completeness"] == "partial"
+    assert edge["left"]["capture_completeness"]["degradation_signals"] == [
+        "truncated_packet_records", "pcapng_packet_dropcount_nonzero",
+    ]
+    assert edge["right"]["capture_completeness"]["status"] == "unknown"
+    assert edge["right"]["capture_completeness"]["completeness_claim"] == "not_proven"
 
 
 def test_ssrc_match_without_all_report_values_does_not_create_candidate():
