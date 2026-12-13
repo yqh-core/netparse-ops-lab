@@ -3903,7 +3903,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
     assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
 
     # Loopback is a separate hardware type; do not render its empty address as a MAC.
-    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\x00" * 8)
     loopback_frame = loopback_header + frame[20:]
     loopback = decode_packet(CapturePacket(
         1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
@@ -5356,7 +5356,7 @@ def test_unlinked_rtp_candidate_reason_distinguishes_payload_and_direction():
         ], answer_sdp)
         rtp = bytes([0x80, payload_type]) + struct.pack(
             "!HII", 500, 80000, 0xAABBCCDD
-        ) + b"\\x00" * 40
+        ) + b"\x00" * 40
         return analyze_capture(_pcap([
             _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
             _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
@@ -5384,8 +5384,8 @@ def test_unlinked_rtp_candidate_reason_distinguishes_payload_and_direction():
     assert pt_finding["metrics"]["candidate_reason"] == "payload_type_mismatch"
 
     # The SDP allows offerer->answerer only; the reverse packet is not allowed.
-    one_way_offer = offer.replace("a=mid:audio\\r\\n", "a=mid:audio\\r\\na=sendonly\\r\\n")
-    one_way_answer = answer.replace("a=mid:audio\\r\\n", "a=mid:audio\\r\\na=recvonly\\r\\n")
+    one_way_offer = offer.replace("a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n")
+    one_way_answer = answer.replace("a=mid:audio\r\n", "a=mid:audio\r\na=recvonly\r\n")
     direction = build_report(
         "direction-not-permitted", one_way_offer, one_way_answer,
         ("10.0.0.2", 50000), ("10.0.0.1", 40000), 0,
@@ -5406,14 +5406,14 @@ def test_unlinked_rtp_candidate_reason_endpoint_mismatch_when_multiple_sections_
     callee = "To: <sip:callee@example.invalid>;tag=callee"
     branch = "z9hG4bK-unlinked-endpoint-competition"
     offer_sdp = _sdp("10.0.0.1", 40000) + (
-        "m=audio 40002 RTP/AVP 0 101\\r\\n"
-        "a=rtpmap:0 PCMU/8000\\r\\n"
-        "a=rtpmap:101 telephone-event/8000\\r\\n"
+        "m=audio 40002 RTP/AVP 0 101\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=rtpmap:101 telephone-event/8000\r\n"
     )
     answer_sdp = _sdp("10.0.0.2", 50000) + (
-        "m=audio 50002 RTP/AVP 0 101\\r\\n"
-        "a=rtpmap:0 PCMU/8000\\r\\n"
-        "a=rtpmap:101 telephone-event/8000\\r\\n"
+        "m=audio 50002 RTP/AVP 0 101\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=rtpmap:101 telephone-event/8000\r\n"
     )
     offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
         f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
@@ -5427,7 +5427,7 @@ def test_unlinked_rtp_candidate_reason_endpoint_mismatch_when_multiple_sections_
     ], answer_sdp)
     rtp = bytes([0x80, 0x00]) + struct.pack(
         "!HII", 600, 96000, 0x11223344
-    ) + b"\\x00" * 40
+    ) + b"\x00" * 40
     communication = analyze_capture(_pcap([
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
         _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
@@ -5462,7 +5462,7 @@ def test_unlinked_rtp_candidate_reason_distinguishes_ambiguous_direction():
     ], _sdp("10.0.0.1", 40000))
     rtp = bytes([0x80, 0x00]) + struct.pack(
         "!HII", 700, 112000, 0x55667788
-    ) + b"\\x00" * 40
+    ) + b"\x00" * 40
     communication = analyze_capture(_pcap([
         _udp_frame("10.0.0.1", "10.0.0.1", 40000, 40000, offer),
         _udp_frame("10.0.0.1", "10.0.0.1", 40000, 40000, answer),
