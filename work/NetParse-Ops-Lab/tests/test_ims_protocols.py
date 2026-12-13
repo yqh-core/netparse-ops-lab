@@ -1934,6 +1934,7 @@ def test_ims_knowledge_catalog_has_twenty_one_unique_versioned_rules_and_clear_a
         "SIP-REL-001",
         "SIP-SESSION-001",
         "RTP-FLOW-001",
+        "RTP-MATCH-001",
         "SCTP-DIA-001",
     } <= active
     planned = {rule["id"]: rule for rule in rules if rule["status"] == "planned"}
