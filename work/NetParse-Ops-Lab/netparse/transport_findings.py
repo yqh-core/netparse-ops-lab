@@ -167,6 +167,7 @@ def project_udp_datagram_findings(
     packet: Any,
     capture_id: str,
     capture_completeness: str = "UNKNOWN",
+    capture_scope_evidence: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Project directly observed UDP datagram diagnostics into transport-finding.v1.
 
@@ -194,12 +195,58 @@ def project_udp_datagram_findings(
 
     section_index = getattr(packet, "section_index", None)
     interface_id = getattr(packet, "interface_id", None)
-    checksum_validation = (
-        "NOT_VERIFIED" if "checksum" in transport else "UNKNOWN"
+    raw_checksum = transport.get("checksum")
+    has_raw_checksum = (
+        isinstance(raw_checksum, int)
+        and not isinstance(raw_checksum, bool)
+        and 0 <= raw_checksum <= 0xFFFF
     )
     facts: dict[str, Any] = {
-        "checksum_validation": checksum_validation,
+        "checksum_validation": "NOT_VERIFIED" if has_raw_checksum else "UNKNOWN",
+        "capture_direction": {
+            "metadata_coverage": "unknown",
+            "counts": None,
+        },
     }
+    if has_raw_checksum:
+        # Preserve the exact 16-bit field without interpreting zero as invalid:
+        # IPv4 permits checksum omission and capture offload can affect visibility.
+        facts["udp_checksum_raw"] = raw_checksum
+
+    expected_scope = {
+        "capture_id": capture_id,
+        "section_index": section_index,
+        "interface_id": interface_id,
+    }
+    if isinstance(capture_scope_evidence, dict):
+        observed_scope = capture_scope_evidence.get("scope")
+        scope_matches = (
+            isinstance(observed_scope, dict)
+            and all(observed_scope.get(key) == value for key, value in expected_scope.items())
+        )
+        if scope_matches:
+            coverage = str(
+                capture_scope_evidence.get("direction_metadata_coverage") or "unknown"
+            )
+            if coverage not in {
+                "complete", "partial", "not_encoded_or_unavailable", "unknown"
+            }:
+                coverage = "unknown"
+            observed_counts = capture_scope_evidence.get("direction_counts")
+            counts = None
+            if isinstance(observed_counts, dict):
+                counts = {}
+                for direction in ("inbound", "outbound", "unknown"):
+                    value = observed_counts.get(direction)
+                    counts[direction] = (
+                        value if isinstance(value, int) and not isinstance(value, bool) and value >= 0
+                        else None
+                    )
+            facts["capture_direction"] = {
+                "metadata_coverage": coverage,
+                "counts": counts,
+            }
+
     if isinstance(transport.get("length"), int):
         facts["udp_length"] = transport["length"]
     if isinstance(transport.get("payload_length"), int):
