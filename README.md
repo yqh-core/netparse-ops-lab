@@ -16,7 +16,7 @@
 ## 当前阶段（2026-12-13；B3-3 已合并并通过 main 验收）
 
 - **本轮架构校准：** [docs/68 全局需求复核与协议执行路线校准](docs/68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md)；保留 L0–L6 与业务/协议双入口，不重建平台。
-- **当前 main：** d43e24a977270af9854f8d520f38da8ea59c0bde（PR #183 最终状态同步已合并）；main Parser CI 49110126196 / Project Integrity 49110473185 均 SUCCESS。
+- **当前 main：** d0c3fba9da7788c83cffac5b884c099dec1049a5（PR #184 最终路线与账本校正已合并）；main Parser CI 49110126196 / Project Integrity 49110473185 均 SUCCESS；PR #184 post-merge Project Integrity 49110930788 SUCCESS。
 - **代码工作包：** [PR #177 RTCP report-block evidence location](https://github.com/yqh-core/netparse-ops-lab/pull/177) 已合并，merge SHA f633daa4f4735866e04007e0c25f8afe8f0fad41。Exact-head Parser CI 49109146633 / Project Integrity 49109146722 均 SUCCESS；main post-merge Parser CI 49110126196 / Project Integrity 49110126259 均 SUCCESS。
 - **架构原则：** 两个入口共用同一解析事实、Finding 和 evidence model；communications.py 渐进拆分，不整体重写；TCP triage 与 IMS JSON KB 逐步映射统一 Finding，不建第三套规则库。
 - **下一路线：** B3-4 复用 D2.4.1/.2 ClockEvidence → D2.5-A UDP/TCP/SCTP Findings → B4 REGISTER-to-release → D2.5-B 跨协议知识库。
