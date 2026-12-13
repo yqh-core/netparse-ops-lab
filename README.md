@@ -15,13 +15,13 @@
 
 ## 当前阶段（2026-12-13；B3-2.4 / SDP-MULTIPORT-01）
 
-**项目状态：** v0.3.1 本地 Preview，非生产版本。当前 main：`2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14`。SDP 多端口实现 PR [#153](https://github.com/yqh-core/netparse-ops-lab/pull/153) 已合并，PR HEAD `c444c24`，merge SHA `2ad94a4a`。PR exact-head Parser CI `49071676020` / Project Integrity `49071676006` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/导出、same-run A/B、对抗性区间和高基数乱序门禁全绿。合并后 main Parser CI `49072296716` / Project Integrity `49072296683` 也全部 SUCCESS。上一版 100 MiB 和分页/A-B 结果不替代当前 HEAD 验收。
+**项目状态：** v0.3.1 本地 Preview，非生产版本。当前仓库 main：`268f68d3f4e9ce34a1fc41974b1ed6216a7a8633`（本次最终文档状态同步）；最近产品代码 merge 为 `2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14`。SDP 多端口 PR [#153](https://github.com/yqh-core/netparse-ops-lab/pull/153) 已合并。PR exact-head Parser CI `49071676020` / Project Integrity `49071676006` 全部 SUCCESS；Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/导出、same-run A/B、对抗性区间和高基数乱序均通过。产品代码合并后 Parser CI `49072296716` / Project Integrity `49072296683` SUCCESS；最新文档状态 main Project Integrity `49073024658` SUCCESS。
 
 - **架构：** L0–L6 分层与双入口已建立：一条是 REGISTER-to-release 固话/调度业务全生命周期；另一条是各协议独立深度分析。共用 CaptureObservation、PacketEvidence、TransportFlow、ProtocolFacts、Dialog/MediaLeg 和 Finding，不重复造协议状态机。
 - **本轮实现：** PR #153 将 SDP `port_count` 传入有效 MediaContract；对可证明的单地址偶数 RTP/RTCP 端口对展开全部端点并匹配 RTP/RTCP；对 rtcp-mux/显式 a=rtcp 多端口、端口数不一致、奇数起始、越界、重复 c=、地址后缀等无法安全展开的情况明确标记 unknown，不猜测端点。
 - **质量边界：** KB v1.8.0 为 21 条规则（13 active/8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A 授权现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
 - **成熟工具分工：** TShark 做字段/值/offset oracle；sngrep 借鉴 SIP ladder/Media Inspector；HOMER/HEP 作为多点采集、存储和查询组件；VoIPmonitor 的采集质量/RTP 排障顺序作为参考；SIPp/Scapy/Ostinato/Tcpreplay 用于受控场景和语料。
-- **当前工作包：** B3-2.4 SDP-MULTIPORT-01 已关闭；B3-2 RTP Findings 收口仍在进行。下一步基于新 main 重做/移植 PR #151 的 RTP unlinked-candidate reason（不得直接合并旧 base 冲突分支），加入 `multiport_endpoint_association_unresolved` 独立原因；随后按严格采集连续性、协商方向和时间证据完成 RTP-STOP-01。再推进 B3-3 RTCP、B3-4 ClockEvidence、B4 REGISTER-to-release、D2.5-A UDP/TCP/SCTP、D2.5-B 跨协议知识库。
+- **当前工作包：** B3-2.4 SDP-MULTIPORT-01 已关闭；B3-2 RTP Findings 收口仍在进行。下一步在当前 main 重建 PR #151 中有价值的 RTP unlinked-candidate reason 诊断（不合并旧冲突分支），加入 `multiport_endpoint_association_unresolved` 独立原因；随后按严格采集连续性、协商方向和时间证据完成 RTP-STOP-01。再推进 B3-3 RTCP、B3-4 ClockEvidence、B4 REGISTER-to-release、D2.5-A UDP/TCP/SCTP、D2.5-B 跨协议知识库。
 - **工程约束：** GitHub 原生远程工作流；不使用 WSL/TinyFish；代码先独立分支 + PR；不得提交原始现场 PCAP、号码、认证字段、密钥或语音载荷。
 
 [PR #153 多端口实现与会话交接](docs/conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md) · [全局架构与协议精细化执行基线](docs/62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md) · [前序全局架构审计](docs/conversations/2026-12-13_全局架构复核_RTP停止与SDP多端口审计及执行计划.md)
