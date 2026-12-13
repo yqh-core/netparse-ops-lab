@@ -132,6 +132,11 @@ def _sdp_rtp_port_endpoint_sets(
         )
     if rtp_endpoint is None:
         return [], [], "unknown", "rtp_endpoint_unavailable"
+    if section.get("connection_line_count", 1) != 1:
+        return [], [], "unknown", "multiple_connection_lines_unresolved"
+    connection = section.get("connection") or {}
+    if connection.get("has_address_suffix"):
+        return [], [], "unknown", "connection_address_suffix_unresolved"
     if section.get("rtcp_mux"):
         return [], [], "unknown", "rtcp_mux_multiport_unresolved"
     if section.get("rtcp_port_source") != "sdp-default-port-plus-one":
