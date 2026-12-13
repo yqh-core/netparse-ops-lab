@@ -105,3 +105,12 @@
 3. Registration 与 Call 不保证共享 Call-ID。业务关联需要 AoR/Contact/身份映射和证据边；仅 IP 或时间相近只能是 candidate。
 4. 用户期望的是“注册是否建立/是否续期、呼叫在哪个阶段停下、媒体是否按 SDP 生效、哪个 Dialog 是否释放”，不是冗长 SIP RFC 文本或把每条消息都标成故障。
 5. 没有授权现场 PCAP/设备日志时，规则保持 synthetic_validated 或 candidate；不得声称客户市场份额、故障发生率或现场根因已验证。
+
+
+## 8. B4-1 REGISTER Contact grant 事实与实施约束
+
+- [RFC 3261 §10.2.1.1–10.2.3、§10.3](https://www.rfc-editor.org/rfc/rfc3261.html) 明确区分 UA 请求的 expiry 与 registrar 根据本地策略选定的 expiry；请求可以在全局 Expires 或每个 Contact 的 expires 参数表达期望值。成功响应应返回当前完整 binding 列表，每个 Contact 都有 registrar 选定的 expires 参数。
+- RFC 3261 明确：单个 Contact 的 expiry=0 请求删除该 binding；Contact `*` 必须作为唯一 Contact 值出现，并且请求必须带 Expires:0，否则属于无效 REGISTER 请求。无 Contact 的 REGISTER 请求不会改变 binding 列表。
+- 因此 NetParse B4-1 只从匹配 2xx REGISTER response Contact 的 expires parameter 输出 Registrar-granted per-contact expiry；不把 request Expires 或 response global Expires 替代 per-contact grant；2xx 缺少 Contact list 时保留 `contact_list_not_observed`，不从请求倒推现状。
+- 原始 Contact URI 仅用于当前注册组内的内存映射；面向报告输出 opaque ref，以降低用户标识/终端地址暴露风险。多个 Contact 继续一对多，不压成一个终端。
+- 当前 PR #207 synthetic tests 验证多 Contact 不同 grant、wildcard unregister、单 Contact remove、混合删除/续期、invalid wildcard、缺失响应 Contact list、隐私。真实现场字段确认仍为 0。
