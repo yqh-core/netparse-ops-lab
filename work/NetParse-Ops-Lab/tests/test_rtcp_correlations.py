@@ -177,7 +177,7 @@ def test_exact_report_block_match_creates_candidate_with_original_frame_and_byte
         "start": 50, "end_exclusive": 74,
     }
     assert edge["time_comparability"]["status"] == "NOT_COMPARABLE"
-    assert "LEFT_CLOCK_EVIDENCE_UNUSABLE" in edge["time_comparability"]["reason_codes"]
+    assert "LEFT_TIMESTAMP_UNAVAILABLE" in edge["time_comparability"]["reason_codes"]
     assert edge["time_comparability"]["delay_seconds"] is None
     assert edge["time_comparability"]["jitter_seconds"] is None
 
