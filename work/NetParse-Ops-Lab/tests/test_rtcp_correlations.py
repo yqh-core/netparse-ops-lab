@@ -14,7 +14,7 @@ def _clock(
     *,
     offset: float = 0.0,
     uncertainty: float = 0.001,
-    resolution: float | None = None,
+    resolution: float | None = 0.000001,
     reference: str = "reference-clock-a",
     time_scale: str = "UTC",
     validity: str = "verified",
@@ -254,7 +254,7 @@ def test_valid_clocks_normalize_to_common_reference_and_expose_order_not_delay()
     assert timing["ordering"] == "left_before_right"
     assert abs(timing["left_normalized_timestamp"] - base) < 0.00001
     assert abs(timing["right_normalized_timestamp"] - (base + 5.0)) < 0.00001
-    assert timing["combined_uncertainty_seconds"] == 0.002
+    assert timing["combined_uncertainty_seconds"] == 0.002001
     assert timing["clock_model"]["drift_status"] == "NOT_MODELED"
     assert timing["delay_seconds"] is None
 
@@ -293,6 +293,25 @@ def test_timestamp_resolution_is_added_to_combined_time_uncertainty():
     timing = _analyse(left, right)["edges"][0]["time_comparability"]
     assert timing["status"] == "NORMALIZED_ORDER_AMBIGUOUS"
     assert timing["combined_uncertainty_seconds"] == 0.022
+
+
+def test_missing_timestamp_resolution_keeps_time_not_comparable():
+    base = _epoch("2026-12-13T12:00:00Z")
+    left = _capture_report(
+        "capture-left",
+        timestamp=base,
+        clock=_clock(resolution=None),
+    )
+    right = _capture_report(
+        "capture-right",
+        timestamp=base + 1.0,
+        clock=_clock(),
+    )
+
+    timing = _analyse(left, right)["edges"][0]["time_comparability"]
+    assert timing["status"] == "NOT_COMPARABLE"
+    assert "LEFT_TIMESTAMP_RESOLUTION_UNKNOWN" in timing["reason_codes"]
+    assert timing["clock_model"]["model"] == "not_applied"
 
 
 def test_missing_timestamp_expired_clock_and_different_reference_remain_not_comparable():
