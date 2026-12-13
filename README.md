@@ -13,19 +13,19 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；B3-4 已合并，下一代码包 D2.5-A）
+## 当前阶段（2026-12-13；D2.5-A1 TCP Finding 已合并，下一为 UDP A2）
 
-- **当前 main：** `415b895691a20a8f95dc154f68ba8b35c70b3c9f`；B3-4 PR [#188](https://github.com/yqh-core/netparse-ops-lab/pull/188) 已 squash merge。
-- **B3-4 实现：** RTCP SR/RR report-block 跨观察点候选关联；reporter/target/完整 report values 与双侧 source-location 必须匹配；身份候选与 ClockEvidence 时间可比性分离；未知精度/不可用时钟保持 NOT_COMPARABLE，不估计 drift、one-way delay、loss 或 MOS。
-- **精确 PR-head 门禁：** Parser CI run `49120256118` SUCCESS（Python 3.10–3.13、TShark 5.0.0 oracle、TCP 10 MiB benchmark）；Project Integrity run `49120256067` SUCCESS。
-- **main post-merge：** Project Integrity run `49121883324` SUCCESS；Parser CI run `49121883329` 在本次同步时仍 IN_PROGRESS，以后续 live Actions 终态为准。
-- **下一唯一代码工作包：** [docs/70 D2.5-A UDP/TCP/SCTP Findings](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。
-- **本轮 A0 盘点：** [docs/71 D2.5-A0 源码审计、市场证据与 A1 TCP 首切片](docs/71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md)。当前先做 compact Finding projection，复用 sessions/stream/triage 和 capture quality；未关联业务对象前 business_severity=UNKNOWN。顺序为 Finding 合同盘点 → TCP adapter → UDP adapter → SCTP adapter → 统一输出/业务接口；不重建现有 TCP 重组或 SCTP parser。
-- **全局架构：** 保留 L0–L6 与业务流程/单协议精细分析双入口，共享同一事实、Finding、证据和 KB；随后 B4 REGISTER-to-release，再 D2.5-B 跨协议故障知识库。
-- **市场/开源映射：** TShark/Wireshark 做 oracle；sngrep 做 SIP ladder 和 framing 边界参考；VoIPmonitor 做采集质量与媒体故障排查；HOMER/HEP 做多点接入检索参考；SIPp/Scapy 做可重复语料。不开新生产依赖，需独立审查许可证/安全/隐私/部署。
-- **质量边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
-- **接续纪要：** [B3-4 合并与 D2.5-A 计划](docs/conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md)。
-- **新会话入口：** PROJECT_STATE.json → docs/70 → docs/69 → docs/68 → docs/66 → docs/65 → docs/13 → live main/open PR/Actions。
+- **当前 main：** `8be08106904645a9f3c89bb21bf5f3eb001c3e82`；A1 clean-main PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) 已合并。
+- **A0 盘点与市场研究：** PR [#192](https://github.com/yqh-core/netparse-ops-lab/pull/192) 已合并，见 [docs/71](docs/71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md)。
+- **A1 实现：** 新增 `transport-finding.v1` 紧凑投影，并将 Section/interface scoped capture completeness 附到 TCP session。旧 `findings` 保持不变；business_severity 未关联业务前为 UNKNOWN；frame evidence 最多 16 个。
+- **A1 精确 head：** `f22a7b86e2ac8031cee90c8827283f20c66799bf`；Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS，Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全通过。
+- **100 MiB A/B：** baseline RSS 850,472,960 B → PR 830,210,048 B（-2.3825%）；elapsed 32.312494 s → 32.029967 s（-0.8744%）；report +119,864 B，全为预期 additive metadata，unexplained delta 0；semantic parity 全 true。
+- **main post-merge：** Project Integrity `49125627543` SUCCESS；Parser CI `49125627559` 在最后一次查询时 IN_PROGRESS，以后续 live Actions 终态为准。
+- **下一唯一代码工作包：** D2.5-A2 UDP datagram Finding；复用 UDP decode 与 fragment/capture quality 事实，先做 datagram 长度、截断、checksum-not-verified、方向与 scope；不造通用 UDP ACK/重传/事务关联。
+- **其后：** A3 SCTP association/chunk/TSN → A4 统一业务接口 → B4 REGISTER-to-release → D2.5-B 跨协议故障知识库。
+- **架构与质量边界：** 保留 L0–L6、业务流程/单协议深度双入口；v0.3.1 local Preview 非生产，KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
+- **接续纪要：** [D2.5-A1 TCP Finding 合并与 A2 UDP 接续](docs/conversations/2026-12-13_D2.5-A0代码盘点与A1_TCP首切片接续纪要.md)。
+- **新会话入口：** PROJECT_STATE.json → docs/70 → docs/71 → docs/53 → docs/27 → 最新 main/open PR/Actions。
 
 ## 有线调度端到端架构与执行入口
 
