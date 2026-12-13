@@ -87,3 +87,21 @@
 2. SCTP SACK gap、TCP sequence gap、Zeek capture-loss 事件均应区分“接收序列出现缺口”与“已定位到某条物理链路丢包”。
 3. HOMER 压测只说明该测试环境下的实现瓶颈和传输差异，不用于确定现场设备、链路或服务器容量。
 4. 本次不新增 Zeek/HOMER/sngrep 运行依赖；继续以固定版本 TShark 作字段/偏移 oracle，以 SIPp 生成合成场景，许可证和部署风险未完成审查前不打包第三方实现。
+
+
+## 7. 2026-12-14 B4 注册—呼叫—释放市场/标准证据补充
+
+| 来源 | 公开证据 | 对产品设计的约束 | 证据边界 |
+|---|---|---|---|
+| [RFC 3261 §10 Registration](https://www.rfc-editor.org/rfc/rfc3261.html) | REGISTER 管理的是 AoR 的 Contact bindings；binding 属于 soft state；Expires header 与 Contact expires 可以提供期望时长，Registrar 决定实际授予时长；Expires=0 请求删除 binding，Contact:* + Expires:0 请求清空 AoR bindings | 区分 requested expiry 与 granted expiry；一个 AoR 可有多个 Contact；刷新、移除与过期是不同事件；抓包窗口结束不能推断 binding 已过期 | 标准语义，不证明某一具体 IMS 厂商实现/现场配置 |
+| [Asterisk PJSIP Troubleshooting Guide](https://docs.asterisk.org/Configuration/Channel-Drivers/SIP/Configuring-res_pjsip/Asterisk-PJSIP-Troubleshooting-Guide/)（上游文档当前可访问） | 真实运维步骤检查 AoR 是否有 Contact、Registrar 模块状态、max_contacts 配置、Contact 上限、remove_existing，以及入站身份匹配；缺配置可导致 403 | KB 可设计“无绑定/Contact 上限/Registrar 未运行/身份匹配”检查分支，但必须标记为 Asterisk-specific 示例；其他厂商需要厂商日志/配置证据 | 厂商运维证据；配置选项不能泛化为所有 IMS/SBC |
+| [SIPp 官方项目与场景文档](https://sipp.sourceforge.net/) · [Digest/AKA authentication](https://github.com/SIPp/sipp/blob/master/docs/scenarios/sipauth.rst) · [verifyauth scenario](https://github.com/SIPp/sipp/blob/master/docs/scenarios/actions.rst) | SIPp 是可编写 XML 场景的 SIP 流量生成器，提供 UAC/UAS、INVITE/BYE、注册挑战/认证、Digest 与 AKA 测试，并可控制 TCP/UDP/TLS/SCTP 和 RTP 回放 | 以 SIPp 建立合成注册/呼叫/释放 corpus：401/407 → retry → 200、refresh、unregister、多个 Contact、Invite/PRACK/ACK/BYE；用结果回归 NetParse 状态与 frame evidence | 测试工具能力，不代表其状态判断可直接作为 NetParse 规则，也不提供真实市场需求规模 |
+| [docs/27 KB 规范](../27_通信运维故障知识库与风险诊断规范.md) · [docs/28 协议矩阵](../28_有线调度协议分析矩阵与验收计划.md) | 当前知识库已列 REG-001/002/003、SIP-001–006、SDP/RTP/RTCP 候选问题；业务矩阵明确 REGISTER 到 INVITE/PRACK/ACK/SDP/RTP/BYE 的逐阶段检查 | 本轮不再扩充新协议清单；把已有候选规则做成有证据的生命周期视图和 1–3 项操作建议 | 项目已有需求基线，不等同于现场频率统计 |
+
+### 7.1 对市场研究的结论
+
+1. 成熟工具分工明确：Wireshark/TShark 负责协议字段解码和帧级核验；sngrep 负责 SIP ladder/会话视图；SIPp 负责可重复测试流量；HOMER/VoIPmonitor 负责采集、VoIP 观测与运营。NetParse 应整合工作流，不重复造 dissector。
+2. 真实排障需要从“401/407 是不是失败”转向“challenge 后有没有认证重试与最终 grant”；从“200 是不是成功”转向按 CSeq method 和 transaction/Dialog 区分 REGISTER、INVITE、PRACK、BYE 的不同含义。
+3. Registration 与 Call 不保证共享 Call-ID。业务关联需要 AoR/Contact/身份映射和证据边；仅 IP 或时间相近只能是 candidate。
+4. 用户期望的是“注册是否建立/是否续期、呼叫在哪个阶段停下、媒体是否按 SDP 生效、哪个 Dialog 是否释放”，不是冗长 SIP RFC 文本或把每条消息都标成故障。
+5. 没有授权现场 PCAP/设备日志时，规则保持 synthetic_validated 或 candidate；不得声称客户市场份额、故障发生率或现场根因已验证。
