@@ -1030,6 +1030,38 @@ def test_register_single_contact_removal_does_not_mark_entire_aor_unregistered()
     }
 
 
+
+def test_register_wildcard_contact_with_other_contacts_is_not_full_unregistration():
+    call_id = "register-invalid-wildcard-combination"
+    from_header = "From: <sip:1001@ims.example>;tag=ue"
+    to_header = "To: <sip:1001@ims.example>"
+    request = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wildcard-invalid-1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 5 REGISTER",
+        "Expires: 0", "Contact: *, <sip:1001@ue-b.example>",
+    ])
+    response = _sip("SIP/2.0 400 Bad Request", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wildcard-invalid-1",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 5 REGISTER",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response),
+    ]))
+    registration = report["communication_analysis"]["registration"]["groups"][0]
+    transaction = registration["transactions"][0]
+
+    assert transaction["request_state"] == "failure_observed"
+    assert transaction["wildcard_contact_valid"] is False
+    assert transaction["unregistration_scope"] == "invalid_wildcard_request"
+    assert transaction["requested_bindings"][0]["requested_action"] == "invalid_wildcard_combination"
+    assert registration["state"] == "failure_observed"
+    assert "IMS_REGISTER_UNREGISTER_OBSERVED" not in {
+        item["code"] for item in report["communication_analysis"]["diagnostics"]
+    }
+
+
 def test_release_pending_is_not_reported_as_confirmed_release():
     call_id = "call-release-pending"
     invite = _sip("INVITE sip:1002@ims.example SIP/2.0", [
