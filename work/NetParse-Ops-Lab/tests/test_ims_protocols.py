@@ -5132,3 +5132,79 @@ def test_b3_2_unmatched_rtp_candidates_do_not_become_media_legs():
     assert media["rtp_unlinked_candidate_flow_count"] == 1
     assert media["media_leg_count"] == 0
     assert media["media_legs"] == []
+
+
+def test_rtp_payload_type_outside_unique_active_sdp_contract_is_reported():
+    call_id = "rtp-pt-outside-active-contract"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-rtp-pt-mismatch"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 71, 1))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 72, 1))
+    # PT 8 (PCMA) is structurally valid but the accepted SDP m-line lists PT 0 only.
+    rtp_pt8 = bytes([0x80, 0x08]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\\x00" * 40
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp_pt8),
+    ]))["communication_analysis"]
+
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_PAYLOAD_TYPE_NOT_NEGOTIATED"
+    )
+    assert finding["severity"] == "warning"
+    assert finding["confidence"] == "medium"
+    assert finding["metrics"]["observed_payload_type"] == 8
+    assert finding["metrics"]["accepted_payload_types"] == [0]
+    assert finding["evidence"] == [1, 2, 3]
+    assert finding["knowledge"]["rule_id"] == "RTP-PT-001"
+    assert finding["knowledge"]["validation_status"] == "synthetic_regression_only"
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    assert communication["media"]["rtp_unlinked_candidate_flow_count"] == 1
+
+
+def test_rtp_payload_type_mismatch_requires_exact_endpoint_pair_and_permitted_direction():
+    call_id = "rtp-pt-mismatch-boundary"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-rtp-pt-mismatch-boundary"
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 81, 1).replace(
+        "a=mid:audio\\r\\n", "a=mid:audio\\r\\na=sendonly\\r\\n"
+    ))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 82, 1).replace(
+        "a=mid:audio\\r\\n", "a=mid:audio\\r\\na=recvonly\\r\\n"
+    ))
+    rtp_pt8_wrong_port = bytes([0x80, 0x08]) + struct.pack("!HII", 101, 320, 0x22222222) + b"\\x00" * 40
+    rtp_pt8_disallowed_reverse = bytes([0x80, 0x08]) + struct.pack("!HII", 102, 480, 0x33333333) + b"\\x00" * 40
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        # One endpoint differs from SDP.
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50001, rtp_pt8_wrong_port),
+        # Exact endpoint pair, but reverse direction is disallowed by sendonly/recvonly.
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp_pt8_disallowed_reverse),
+    ]))["communication_analysis"]
+
+    codes = {item["code"] for item in communication["diagnostics"]}
+    assert "IMS_MEDIA_RTP_PAYLOAD_TYPE_NOT_NEGOTIATED" not in codes
+    assert "IMS_MEDIA_RTP_UNLINKED_CANDIDATE" in codes
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0

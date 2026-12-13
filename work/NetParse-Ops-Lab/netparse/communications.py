@@ -2853,6 +2853,30 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             media_section_identity(contract): (contract, direction)
             for contract, direction in matched
         }
+        payload_type_mismatch_contracts: dict[tuple[Any, ...], dict[str, Any]] = {}
+        if not unique_matches:
+            # Classify a PT mismatch only when the complete observed endpoint
+            # pair exactly equals one effective SDP endpoint pair and the packet
+            # direction is permitted. Shared BUNDLE tuples or endpoint-only
+            # overlap are not enough to identify a media section.
+            for contract in effective_contracts_at(timestamp):
+                expected_endpoints = set(contract.get("rtp_endpoints", []))
+                if not expected_endpoints or endpoints != expected_endpoints:
+                    continue
+                permitted_destinations = set()
+                directions = set(contract.get("rtp_allowed_directions") or [])
+                if "offerer_to_answerer" in directions:
+                    permitted_destinations.add(tuple(contract.get("answer_rtp_endpoint") or ()))
+                if "answerer_to_offerer" in directions:
+                    permitted_destinations.add(tuple(contract.get("offer_rtp_endpoint") or ()))
+                if destination not in permitted_destinations:
+                    continue
+                accepted_payload_types = {
+                    int(value) for value in (contract.get("payload_types") or [])
+                    if isinstance(value, int) or str(value).isdigit()
+                }
+                if accepted_payload_types and payload_type not in accepted_payload_types:
+                    payload_type_mismatch_contracts[media_section_identity(contract)] = contract
         if len(unique_matches) == 1:
             matched_contract, matched_rtp_direction = next(iter(unique_matches.values()))
             mapped_codec = (
@@ -2903,10 +2927,25 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         else:
             item["application"]["rtp_confirmed_by_sdp"] = False
             item["application"]["rtp_classification"] = "RTP candidate"
-            item["application"]["sdp_match_status"] = (
-                "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
-                else "no_effective_sdp_contract_at_packet_time"
-            )
+            if len(payload_type_mismatch_contracts) == 1:
+                mismatch_contract = next(iter(payload_type_mismatch_contracts.values()))
+                item["application"]["sdp_match_status"] = "payload_type_not_in_active_contract"
+                item["application"]["sdp_payload_type_mismatch"] = {
+                    "offer_frame": mismatch_contract.get("offer_frame"),
+                    "answer_frame": mismatch_contract.get("answer_frame"),
+                    "media_index": mismatch_contract.get("media_index"),
+                    "mid": mismatch_contract.get("mid"),
+                    "observed_payload_type": payload_type,
+                    "accepted_payload_types": sorted(
+                        int(value) for value in (mismatch_contract.get("payload_types") or [])
+                        if isinstance(value, int) or str(value).isdigit()
+                    ),
+                }
+            else:
+                item["application"]["sdp_match_status"] = (
+                    "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
+                    else "no_effective_sdp_contract_at_packet_time"
+                )
             # Keep structurally valid RTP candidates visible even when SIP/SDP
             # is absent or cannot be associated. This is a media-only evidence
             # view, not a claim that the datagram is confirmed RTP or call media.
@@ -3123,6 +3162,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "dst_ip": key[3], "dst_port": key[4],
             "ssrc": key[5], "payload_type": key[6],
             "codec": None, "clock_rate": None,
+            "sdp_payload_type_mismatch": (
+                (group[0].get("application") or {}).get("sdp_payload_type_mismatch")
+            ),
             **_sequence_stats(group),
             "evidence_frames": [item["frame"] for item in group[:32]],
         }
@@ -4110,6 +4152,42 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
 
     for flow in rtp_unlinked_flows:
         status = flow.get("sdp_match_status")
+        if status == "payload_type_not_in_active_contract":
+            mismatch = flow.get("sdp_payload_type_mismatch") or {}
+            evidence_frames = list(flow.get("evidence_frames", [])[:32])
+            evidence_frames.extend(
+                frame for frame in (mismatch.get("offer_frame"), mismatch.get("answer_frame"))
+                if frame is not None
+            )
+            accepted = mismatch.get("accepted_payload_types") or []
+            communication_diagnostics.append({
+                "severity": "warning",
+                "code": "IMS_MEDIA_RTP_PAYLOAD_TYPE_NOT_NEGOTIATED",
+                "confidence": "medium",
+                "title": "Observed RTP payload type is not in the effective SDP contract",
+                "detail": (
+                    f"RTP candidate packets use PT {mismatch.get('observed_payload_type')}, "
+                    f"but the unique active SDP media section accepts PT values {accepted}. "
+                    "The observed source/destination endpoint pair and packet direction match that media section."
+                ),
+                "recommendation": "Compare the active offer/answer m-line payload-type lists and rtpmap/fmtp parameters. Verify whether an SBC/RTP relay rewrites payload types and whether the corresponding SDP is visible at this capture point.",
+                "standard": "RFC 3264; RFC 8866; RFC 3550",
+                "evidence": sorted(set(evidence_frames)),
+                "caveats": [
+                    "This is an exact endpoint-pair and permitted-direction mismatch against one effective SDP section; it does not prove the endpoint failed to decode audio.",
+                    "An intermediary may rewrite payload types when signaling for that hop is outside the capture.",
+                    "No codec is assigned to the unaccepted payload type, and no MOS/playback conclusion is made.",
+                ],
+                "metrics": {
+                    "observed_payload_type": mismatch.get("observed_payload_type"),
+                    "accepted_payload_types": accepted,
+                    "packet_count": flow.get("packet_count"),
+                    "ssrc": flow.get("ssrc"),
+                    "media_index": mismatch.get("media_index"),
+                    "mid": mismatch.get("mid"),
+                },
+            })
+            continue
         detail = (
             "A structurally valid RTP-header candidate was observed, but it matched more than one effective SDP media contract at that packet time."
             if status == "ambiguous_effective_sdp_contract" else

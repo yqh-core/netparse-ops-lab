@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "catalog_id": "wired_dispatch_ims",
-  "catalog_version": "1.6.0",
-  "updated_at": "2026-12-12",
-  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation. Version 1.5.0 adds four source-backed planned/draft candidates for INVITE 2xx Contact, SDP rejected media-section port 0, Diameter Grouped/Vendor-Specific AVP context, and RTP tuple/SSRC epochs. These rules do not emit findings; all 12 existing active rules remain synthetic_regression_only pending authorized field validation. Version 1.6.0 adds RFC 3264 SDP direction-pair validation, directional RTP permission and separate RTCP eligibility for valid inactive media. Direction mismatches reuse SDP-OA-001; all active rules remain synthetic_regression_only pending authorized field validation.",
+  "catalog_version": "1.7.0",
+  "updated_at": "2026-12-13",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation. Version 1.5.0 adds four source-backed planned/draft candidates for INVITE 2xx Contact, SDP rejected media-section port 0, Diameter Grouped/Vendor-Specific AVP context, and RTP tuple/SSRC epochs. These rules do not emit findings; all 12 existing active rules remain synthetic_regression_only pending authorized field validation. Version 1.6.0 adds RFC 3264 SDP direction-pair validation, directional RTP permission and separate RTCP eligibility for valid inactive media. Direction mismatches reuse SDP-OA-001; all active rules remain synthetic_regression_only pending authorized field validation. Version 1.7.0 adds a conservative RTP payload-type mismatch finding only when the exact endpoint pair and permitted direction map to one active SDP media section; the new rule remains synthetic_regression_only pending authorized field validation.",
   "impact_model": {
     "business_severity": [
       "critical",
@@ -546,6 +546,48 @@
       "validation_status": "synthetic_regression_only"
     },
     {
+      "id": "RTP-PT-001",
+      "version": 1,
+      "status": "active",
+      "title": "Observed RTP payload type is outside the unique effective SDP media contract",
+      "stage": "media_negotiation",
+      "protocols": [
+        "SIP",
+        "SDP",
+        "RTP",
+        "UDP"
+      ],
+      "diagnostic_codes": [
+        "IMS_MEDIA_RTP_PAYLOAD_TYPE_NOT_NEGOTIATED"
+      ],
+      "code_prefixes": [],
+      "symptom": "RTP-header candidate packets use a payload type that is not listed in the active SDP media section.",
+      "applicability": "Emit only when the observed source/destination endpoint pair exactly equals one unique active SDP media endpoint pair, the packet direction is permitted by that section, the effective contract has an accepted payload-type set, and the observed PT is outside that set. Shared BUNDLE tuples, endpoint-only overlap, disallowed direction or multiple possible sections remain candidates and do not trigger this rule.",
+      "evidence_requirements": [
+        "Unique effective SDP offer/answer and m-line/MID at the packet event order",
+        "Offer/answer accepted payload-type set and offer/answer frame references",
+        "Observed RTP PT, SSRC, source/destination endpoint pair and candidate frame references",
+        "Observation Section/interface and capture completeness metadata when available"
+      ],
+      "next_checks": [
+        "Compare the active offer/answer m-line payload-type lists and rtpmap/fmtp parameters.",
+        "Verify whether an SBC/RTP relay rewrites payload types and whether the matching hop's SDP is present in the capture.",
+        "Compare the same media leg at an authorized adjacent observation point before assigning a device or network root cause."
+      ],
+      "false_positive_limits": [
+        "The finding is not emitted from endpoint-only overlap or ambiguous BUNDLE/media-section association.",
+        "An intermediary may rewrite payload types while the corresponding signaling is outside the capture.",
+        "A PT mismatch observation does not prove endpoint playback failure, one-way audio or network packet loss.",
+        "The unaccepted payload type is not assigned a codec and MOS is not inferred."
+      ],
+      "standards": [
+        "RFC 3264",
+        "RFC 8866",
+        "RFC 3550"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
       "id": "RTP-SEQ-001",
       "version": 1,
       "status": "active",
@@ -837,4 +879,4 @@
     }
   ],
   "validation_scope": "No authorized sanitized field-PCAP rule validation is claimed yet. Field evidence and production acceptance are separate gates."
-}
+}\n
