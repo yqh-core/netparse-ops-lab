@@ -13,19 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；B3-2.4 RTP MediaLeg 收口）
+## 当前阶段（2026-12-13；B3-2.4 / SDP-MULTIPORT-01）
 
-**项目状态：** v0.3.1 本地 Preview，非生产版本。当前 main HEAD：`5e12de1ba5d72c873dc2fa2b812a60ea67ae8060`；产品代码基线：`914fef07b77756d60880e51deb606039e5dbff82`。产品代码主线 Parser CI `49065103196`、Project Integrity `49065103213` SUCCESS；最新 docs/state Project Integrity `49066009172` SUCCESS。
+**项目状态：** v0.3.1 本地 Preview，非生产版本。当前 main 基线：`600e94a88003427ffaeeae55cb82e01297e2c945`；本轮 SDP 多端口改动在独立 PR [#153](https://github.com/yqh-core/netparse-ops-lab/pull/153)，当前分支 HEAD：`c444c24d25303c24ceadad24c7bb0ccf9732f925`，尚未合并。最新 Parser CI run 49071676020 的 Python 3.10–3.13 四版本通过，Project Integrity run 49071676006 通过；TShark 5.0.0 oracle 与 TCP 性能门禁正在对当前 HEAD 重跑，暂不标记全部通过。上一版 100 MiB 和分页/A-B 结果不替代当前 HEAD 验收。
 
-- **架构：** 保留 L0–L6 分层；业务流程入口与单协议深度入口共用 CaptureObservation、PacketEvidence、TransportFlow、ProtocolFacts、Dialog/MediaLeg 和 Finding 模型。不重建解析器。
-- **已合并代码：** PR #139 RTP timestamp completeness；#141 PCAPNG Section/interface capture-quality scope；#143 Finding-level completeness；#144 conservative RTP endpoint/PT mismatch candidates + RTP-MATCH-001。
-- **当前唯一代码工作包：** B3-2.4 RTP Findings 收口，先完成 unknown/truncated 去重边界、严格 stream-stop candidate 规则和 SDP multi-port association。代码审计发现 sdp.py 已解析 port_count，但 communications.py 的有效 MediaContract 仍只建模基础端口对；详见 [docs/62](docs/62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。
-- **后续顺序：** B3-3 RTCP reporter/target hardening → B3-4 ClockEvidence cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP transport Findings → D2.5-B cross-protocol KB。
-- **工具整合：** TShark 做字段/偏移 oracle；sngrep 借鉴 SIP 梯形图/媒体浏览；HOMER/HEP 作为可选多点采集/存储/检索；VoIPmonitor 的采集质量排障顺序作诊断参考；SIPp/Scapy/Ostinato/Tcpreplay 用于受控语料和实验场景，不重复造轮子。
-- **质量边界：** Knowledge Base v1.7.0 有 21 条规则（13 active/8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A 授权现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
-- **工程约束：** GitHub 原生远程工作流；不使用 WSL/TinyFish；代码通过短分支 + PR；不把原始 PCAP、号码、认证信息、密钥或语音载荷提交到公共仓库。
+- **架构：** L0–L6 分层与双入口已建立：一条是 REGISTER-to-release 固话/调度业务全生命周期；另一条是各协议独立深度分析。共用 CaptureObservation、PacketEvidence、TransportFlow、ProtocolFacts、Dialog/MediaLeg 和 Finding，不重复造协议状态机。
+- **本轮实现：** PR #153 将 SDP `port_count` 传入有效 MediaContract；对可证明的单地址偶数 RTP/RTCP 端口对展开全部端点并匹配 RTP/RTCP；对 rtcp-mux/显式 a=rtcp 多端口、端口数不一致、奇数起始、越界、重复 c=、地址后缀等无法安全展开的情况明确标记 unknown，不猜测端点。
+- **质量边界：** KB v1.8.0 为 21 条规则（13 active/8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A 授权现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
+- **成熟工具分工：** TShark 做字段/值/offset oracle；sngrep 借鉴 SIP ladder/Media Inspector；HOMER/HEP 作为多点采集、存储和查询组件；VoIPmonitor 的采集质量/RTP 排障顺序作为参考；SIPp/Scapy/Ostinato/Tcpreplay 用于受控场景和语料。
+- **下一步：** PR #153 完成 exact-head same-run A/B 后合并；随后基于新 main 重做/移植 PR #151 的 RTP unlinked-candidate reason（不得直接合并旧 base 冲突分支），补齐 RTP-STOP-01 的严格采集连续性/方向/时钟证据，再推进 B3-3 RTCP、B3-4 ClockEvidence、B4 REGISTER-to-release、D2.5-A UDP/TCP/SCTP、D2.5-B 跨协议知识库。
+- **工程约束：** GitHub 原生远程工作流；不使用 WSL/TinyFish；代码先独立分支 + PR；不得提交原始现场 PCAP、号码、认证字段、密钥或语音载荷。
 
-[本轮全局架构与协议精细化执行基线](docs/62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md) · [本轮接续纪要](docs/conversations/2026-12-13_全局架构复核_RTP停止与SDP多端口审计及执行计划.md)
+[PR #153 多端口实现与会话交接](docs/conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md) · [全局架构与协议精细化执行基线](docs/62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md) · [前序全局架构审计](docs/conversations/2026-12-13_全局架构复核_RTP停止与SDP多端口审计及执行计划.md)
 
 ## 有线调度端到端架构与执行入口
 
