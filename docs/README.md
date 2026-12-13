@@ -1,10 +1,10 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新交接（2026-12-13）：** [B3-3 RTCP 与故障包分析架构交接](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)。Main docs commit ee66278；产品代码 merge commit 4eba033。PR #162/#165 已合并且 main post-merge CI 全绿；PR #166 A/B RSS 门禁连续两次失败（+4.62%），最新 head c62e1dc 的完整 CI 正在重跑，未合并。 PR #167 已合并。
+**最新架构复核：** [docs/67 · 有线调度通信运维架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [本轮接续纪要](conversations/2026-12-13_架构复核与PR166合并接续纪要.md)。当前 main `76d96f5f7ae676fa61304682f5ed1e819655e2bc`（PR #172 已合并）；产品代码 PR #166 merge `4eba033a312d4266bac422fdde6297359e6fbe74`，exact-head 与 main post-merge Parser CI / Project Integrity 全 SUCCESS。
 
-**当前可执行架构补充：** [docs/66 · 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。**协议分析合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。
+**下一唯一代码切片：** [docs/66 §8.2 RTCP report-block evidence location](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md#82-下一实施切片rtcp-report-block-evidence-location)。为每条 SR/RR report block 增加紧凑、可单独追溯的 capture/Section/interface/frame/UDP tuple/byte-span 引用；复用现有 capture completeness 与 D2.4.1/.2 ClockEvidence，不重建时钟模型。
 
-**最新市场/社区研究：** [2026-12-13 open-source signal refresh](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)。**机器状态权威文件：** 根目录 PROJECT_STATE.json。KB v1.8.0（21 条；13 active / 8 planned；active synthetic-only），产品 v0.3.1 local Preview，非生产。
+**协议合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。**机器状态权威文件：** 根目录 PROJECT_STATE.json。KB v1.8.0（21 条；13 active / 8 planned；active synthetic-only），产品 v0.3.1 local Preview，非生产。
 
 ## D2.4 观察点/时钟证据合同入口
 
@@ -13,6 +13,9 @@
 - [docs/52 D2.4.3 Evidence-bound Cross-observation Correlation](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
 
 ## 当前工作入口
+
+- [docs/67 架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)
+- [docs/66 B3-3 RTCP report-block evidence location](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md#82-下一实施切片rtcp-report-block-evidence-location)
 
 - [docs/66 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)
 - [docs/65 有线调度协议分析包与故障知识库扩展合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)
