@@ -3163,9 +3163,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         flow = {
             "classification": "unlinked_rtp_candidate",
             "sdp_match_status": key[0],
-            "src_ip": key[1], "src_port": key[2],
-            "dst_ip": key[3], "dst_port": key[4],
-            "ssrc": key[5], "payload_type": key[6],
+            "src_ip": key[5], "src_port": key[6],
+            "dst_ip": key[7], "dst_port": key[8],
+            "ssrc": key[9], "payload_type": key[10],
             "codec": None, "clock_rate": None,
             "sdp_payload_type_mismatch": (
                 (group[0].get("application") or {}).get("sdp_payload_type_mismatch")

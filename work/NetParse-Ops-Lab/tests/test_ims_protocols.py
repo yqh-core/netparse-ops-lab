@@ -1692,7 +1692,7 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
         if item["code"] == "IMS_REGISTER_NOT_CONFIRMED"
     )
     assert registration_finding["rule_id"] == "SIP-REG-001"
-    assert registration_finding["knowledge"]["catalog_version"] == "1.6.0"
+    assert registration_finding["knowledge"]["catalog_version"] == get_ims_rule_catalog()["catalog_version"]
     assert registration_finding["knowledge"]["status"] == "active"
     assert registration_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
@@ -1913,8 +1913,8 @@ def test_ims_knowledge_catalog_has_twenty_unique_versioned_rules_and_clear_activ
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.6.0"
-    assert len(rules) == 20
+    assert catalog["catalog_version"] == get_ims_rule_catalog()["catalog_version"]
+    assert len(rules) == 21
     assert len(set(identifiers)) == len(identifiers)
     assert all(isinstance(rule["version"], int) and rule["version"] >= 1 for rule in rules)
     versions = {rule["id"]: rule["version"] for rule in rules}
@@ -1934,10 +1934,11 @@ def test_ims_knowledge_catalog_has_twenty_unique_versioned_rules_and_clear_activ
         "SIP-REL-001",
         "SIP-SESSION-001",
         "RTP-FLOW-001",
+        "RTP-PT-001",
         "SCTP-DIA-001",
     } <= active
     planned = {rule["id"]: rule for rule in rules if rule["status"] == "planned"}
-    assert len(active) == 12
+    assert len(active) == 13
     assert len(planned) == 8
     assert {"SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"} <= set(planned)
     assert all(planned[rid]["validation_status"] == "draft" for rid in (
@@ -3290,7 +3291,7 @@ def test_reinvite_491_glare_does_not_replace_the_last_accepted_sdp_contract():
     assert finding["severity"] == "info"
     assert finding["evidence"] == [4, 5]
     assert finding["knowledge"]["rule_id"] == "SDP-OA-001"
-    assert finding["knowledge"]["catalog_version"] == "1.6.0"
+    assert finding["knowledge"]["catalog_version"] == get_ims_rule_catalog()["catalog_version"]
 
 
 def test_update_491_glare_is_correlated_to_its_own_cseq_and_dialog_without_creating_media():
@@ -3421,7 +3422,7 @@ def test_sip_session_timer_422_min_se_retry_is_linked_by_call_id_method_cseq_and
     assert record_finding["severity"] == "info"
     assert record_finding["evidence"] == [1, 2, 3, 4]
     assert record_finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
-    assert record_finding["knowledge"]["catalog_version"] == "1.6.0"
+    assert record_finding["knowledge"]["catalog_version"] == get_ims_rule_catalog()["catalog_version"]
     assert "Session-Expires" in record_finding["detail"]
     assert communication["sip"]["transactions"][0]["final_response_code"] == 422
 
@@ -3583,7 +3584,7 @@ def test_sip_session_timer_retry_uses_largest_prior_422_min_se_for_initial_call_
     assert finding["metrics"]["required_min_se_seconds"] == 180
     assert finding["metrics"]["retry_min_se_seconds"] == 150
     assert finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
-    assert finding["knowledge"]["catalog_version"] == "1.6.0"
+    assert finding["knowledge"]["catalog_version"] == get_ims_rule_catalog()["catalog_version"]
 
 
 def test_sip_session_timer_retry_after_422_must_include_min_se_header():
