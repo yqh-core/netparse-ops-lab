@@ -1,8 +1,8 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新交接（2026-12-13）：** [B3-3 RTCP 与故障包分析架构交接](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)。Main 状态同步 commit e83d494；产品代码 baseline 3d814b0。PR #162/#165 已合并且 main post-merge CI 全绿；PR #166 A/B RSS 门禁连续两次失败（+4.62%），最新 head c62e1dc 的完整 CI 正在重跑，未合并。 PR #167 已合并。
+**最新架构复核与接续：** [docs/67 · 有线调度通信运维架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [本轮接续纪要](conversations/2026-12-13_架构复核与PR166合并接续纪要.md)。Main docs HEAD `ee66278b61a6769c408b697917431bd20e422471`；PR #166 产品代码 merge commit `4eba033a312d4266bac422fdde6297359e6fbe74`。main post-merge Project Integrity `49107268405` SUCCESS；Parser CI `49107268375` 在上次读取时仍执行 10 MiB/规模基准步骤，最终状态以 Actions 实时结果为准。
 
-**当前可执行架构补充：** [docs/66 · 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。**协议分析合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。
+**统一故障包分析闭环：** [docs/66](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。**协议分析合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。**D2.4 观察点/时钟证据合同：** docs/50–52。它们共同约束单协议与业务全流程两种入口共用同一证据底座。
 
 **最新市场/社区研究：** [2026-12-13 open-source signal refresh](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)。**机器状态权威文件：** 根目录 PROJECT_STATE.json。KB v1.8.0（21 条；13 active / 8 planned；active synthetic-only），产品 v0.3.1 local Preview，非生产。
 
@@ -14,9 +14,9 @@
 
 ## 当前工作入口
 
-- [docs/66 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)
+- [docs/67 架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)\n- [docs/66 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)
 - [docs/65 有线调度协议分析包与故障知识库扩展合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)
-- [B3-3 PR #166 RTCP unknown types / report-block offsets](https://github.com/yqh-core/netparse-ops-lab/pull/166)
+- [B3-3 PR #166 RTCP unknown types / report-block offsets — merged at 4eba033](https://github.com/yqh-core/netparse-ops-lab/pull/166)(https://github.com/yqh-core/netparse-ops-lab/pull/166)
 - [B3-3 最新交接纪要](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)
 - [2026-12-13 开源社区与 VoIP 运维研究](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)
 - [长期研发总控台](11_长期研发总控台.md)
