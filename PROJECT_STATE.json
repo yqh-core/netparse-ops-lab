@@ -60,7 +60,7 @@
     "engine_selection_status": "NOT_SELECTED — no production decoder approved; D1-C awaits runtime evidence and license, distribution, platform, privacy, resource, timeout/cancellation and fallback review.",
     "product_profiles": {
       "wired_dispatch_ims": {
-        "status": "B2-A/B, PR #105 and PR #108 merged; B3-1 PR #110 section-aware RTP/RTCP matching and RTCP report-target scoping under final exact-head TCP A/B/adversarial validation. Next B3-1 MID/BUNDLE membership validation, B3-2 RTP MediaLeg, B3-3 RTCP relation, B3-4 cross-observation media candidate, B4 lifecycle, then D2.5-A transport Findings and D2.5-B KB. D1-A field parity blocked; D1-C decoder not selected; active KB synthetic only; HOMER security compatibility pending.",
+        "status": "B3-3 RTCP unknown-type and report-block provenance feature PR #166 merged at 4eba033; main post-merge Parser CI pending final size/performance step. Next B3-3 capture scope/time/report provenance, B3-4 reuse existing ClockEvidence/timelines, B4 REGISTER-to-release, D2.5-A transport Findings, D2.5-B cross-protocol KB. D1-A field parity BLOCKED; D1-C production decoder NOT_SELECTED; KB active rules synthetic-only.",
         "goal": "Analyze a complete wired dispatch endpoint communication lifecycle from network access/registration through SIP call setup, SDP negotiation, RTP/RTCP media and release.",
         "initial_protocol_candidates": [
           "Ethernet",
@@ -197,21 +197,21 @@
           }
         },
         "code_modularity": {
-          "status": "REFACTOR_DECISION_DOCUMENTED",
+          "status": "INCREMENTAL_EXTRACTION_REQUIRED — no wholesale rewrite",
           "file": "work/NetParse-Ops-Lab/netparse/communications.py",
-          "approximate_lines": 3980,
-          "approximate_bytes": 223000,
-          "decision": "Keep the current entry as a compatibility facade. Freeze JSON/golden/frame contracts and gradually extract SIP transactions, Dialogs, RegistrationBinding, SDP timeline, media mapping, SCTP/Diameter correlation, DispatchCall lifecycle and diagnostics one responsibility per PR. Do not rewrite wholesale."
+          "line_count": 4854,
+          "approximate_bytes": 270164,
+          "decision": "Keep the compatibility facade. Add characterization/golden/API/performance tests, then extract one responsibility per PR: SIP stream framing; SIP transaction/Dialog/REGISTER; SDP revisions/MediaSections; RTP MediaLeg; RTCP reports; SCTP/Diameter; DispatchCall lifecycle."
         },
         "knowledge_catalog_status": {
-          "version": "1.5.0",
-          "total_rules": 20,
-          "active": 12,
+          "version": "1.8.0",
+          "total_rules": 21,
+          "active": 13,
           "planned": 8,
           "active_validation_status": "synthetic_regression_only",
           "field_confirmed_rules": 0,
           "production_verified_rules": 0,
-          "note": "Verified directly from work/NetParse-Ops-Lab/netparse/knowledge/ims_rules_v1.json on 2026-12-10. Active means enabled in the POC rule directory, not field-confirmed or production-verified."
+          "note": "Active means enabled in the POC rule directory, not field-confirmed or production-verified. TCP scenario explanations in triage.py and IMS JSON catalog must converge on one Finding/Rule output contract without creating a third ruleset."
         },
         "mature_tool_snapshot": {
           "as_of": "2026-12-11",
@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "B3-2 RTP Findings strict stop evidence gate merged; next B3-3 RTCP reporter/target hardening, then B3-4 ClockEvidence, B4 lifecycle, D2.5 transports and D2.5-B cross-protocol KB.",
+    "current_milestone": "PR #166 RTCP unknown-type/report-block provenance merged; finish B3-3 scope/time provenance, then B3-4 ClockEvidence integration, B4 REGISTER-to-release, D2.5-A transports and D2.5-B cross-protocol KB.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3",
-    "current_work_package_status": "PR #166 exact head 84caf0ab4f1feb12b661a4bb071dcd97efe07839 的 Parser CI 49106548411 和 Project Integrity 49106548355 均 SUCCESS。 same-run A/B 诊断确认 changed_tcp_pipeline_paths=[]、tcp_pipeline_changed=false；communications.py 与 decoder.py 两处 RTCP 精确插入均 eligible=true，reason=exact_insertion_and_parent_context_match，因此按 non_tcp_change_5_percent_rss_budget 验收。 本轮 A/B baseline median RSS 830,410,752 B，PR median 868,831,232 B，增幅 4.6267%，低于 5% 预算；report/session/property JSON delta 全部为 0，全部 parity 项 true，elapsed 增幅 1.7504%，在 15% 限制内。10 MiB、inline/on-demand、100 MiB full、100 MiB paging/export、adversarial interval、high-cardinality reverse/shuffled 全部通过。 这解释了此前两次 +4.62% 失败：此前执行日志未输出可见分类诊断，最新诊断证明精确 RTCP 白名单已生效、当前变更不触及 TCP pipeline；不是放宽原 TCP 门禁。",
-    "next_action": "PR #166 exact-head 和所有 CI 已全绿，可合并；合并后检查 main post-merge Parser CI + Project Integrity。完成后更新 PROJECT_STATE 的 main merge SHA 和 post-merge checks，再推进 B3-3 capture scope/time/report-block provenance 余项，B3-4 复用 D2.4.1/.2 已合并的 ClockEvidence/独立时间线，不重建模型。",
+    "current_work_package_status": "PR #166 merged to main at 4eba033a312d4266bac422fdde6297359e6fbe74. Exact-head Parser CI 49106548411 and Project Integrity 49106548355 SUCCESS; A/B confirms changed_tcp_pipeline_paths=[] and exact RTCP insertions eligible. RSS +4.6267% within non-TCP 5% budget; elapsed +1.7504% within 15%; JSON byte deltas 0; semantic parity true; 10/100 MiB, paging/export, adversarial and high-cardinality gates passed. Main post-merge Project Integrity 49107268405 SUCCESS; Parser CI 49107268375 was still running its 10 MiB/scale benchmark at last read.",
+    "next_action": "Re-read main post-merge Parser CI 49107268375. If SUCCESS, sync final main gate state and continue B3-3 capture/Section/interface/time/report-block provenance closure. If failure, diagnose the exact failed step and repair without changing thresholds. Then B3-4 must reuse merged D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent timelines; next B4 REGISTER-to-release, D2.5-A UDP/TCP/SCTP Findings, D2.5-B cross-protocol KB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -847,7 +847,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B3",
         "title": "Evidence-bound SDP revision, media-section, RTP MediaLeg and RTCP reporter-target correlation",
-        "status": "IN_PROGRESS_B3_2_MEDIALEG_AND_RTP_FINDINGS",
+        "status": "IN_PROGRESS_B3_3_RTPC_REPORT_PROVENANCE",
         "priority": "P0",
         "acceptance_reference": "docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md; docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
         "scope": "Reuse existing SIP/SDP/RTP/RTCP decoders, offer/answer state machine, effective media contract, local RTP/RTCP matching, B2 Dialog/fork candidate projection and CaptureObservation/ClockEvidence. Add scoped opaque revision/section/leg refs, precise ambiguity semantics, then cross-observation media candidate edges.",
@@ -899,7 +899,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B3-3",
         "title": "RTCP reporter/target evidence hardening and operator diagnostics",
-        "status": "READY_TO_MERGE_PR166_POST_MERGE_CHECKS_PENDING",
+        "status": "MERGED_MAIN_POST_MERGE_PARSER_CI_PENDING",
         "priority": "P0",
         "acceptance_reference": "docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md §3, §4, §5, §8; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md",
         "scope": "Reuse netparse/protocols/rtcp.py compound parser and communications.py RTCP report evidence projection. Audit SR/RR report-block multiplicity, reporter vs target identity, reporter/target direction, SDP/media-section/negotiation scope, RTCP compound subpacket provenance, capture Section/interface/timestamp completeness, and output/summary evidence. Add targeted positive, negative, ambiguous, unknown, malformed and truncated tests; use fixed TShark 5.0.0 oracle where field semantics are exposed.",
@@ -919,8 +919,9 @@
           "Do not treat no RR as proof of no media, and do not promote KB maturity from synthetic-only tests.",
           "Do not change production decoder selection or product version."
         ],
-        "next_action": "PR #166 exact-head 和所有 CI 已全绿，可合并；合并后检查 main post-merge Parser CI + Project Integrity。完成后更新 PROJECT_STATE 的 main merge SHA 和 post-merge checks，再推进 B3-3 capture scope/time/report-block provenance 余项，B3-4 复用 D2.4.1/.2 已合并的 ClockEvidence/独立时间线，不重建模型。",
-        "current_session_result": "PR #162 merged at 79395634ac3137777eb59465de7e39e307565a3a: RTCP reporter direction now uses exact SDP RTP/RTCP endpoint pairs, not reporter IP only. Exact Parser CI 49097943883 + Project Integrity 49097943573 SUCCESS; main post-merge Parser CI 49098977066 + Project Integrity 49098977041 SUCCESS. PR #165 merged at 3d814b0671f278ef4f95ffcdebf74846ba7fb790: RTCP P bit only on final individual packet; final padding count non-zero, inside packet and multiple of four. Exact Parser CI 49102530603 + Project Integrity 49102530663 SUCCESS; main post-merge Parser CI 49103110415 + Project Integrity 49103110438 SUCCESS. PR #163 stale-base draft and PR #164 stale docs-sync branch closed unmerged and superseded. PR #166 open on current main. Adds bounded common-header parsing for assigned-but-unparsed and unknown RTCP PTs without guessing packet body fields; report block indices, offsets and absolute field-tree offsets; 31-block boundary tests. Exact PR head d89eccd39b4776e7826240f9567f0e9ffbc77615. Exact Project Integrity 49103793525 SUCCESS; Parser CI 49103793546 IN_PROGRESS. At PR166 head d89ecc: Python 3.10/3.11/3.12/3.13 full parser suites SUCCESS and TShark 5.0.0 oracle SUCCESS. An earlier head failed only because a test expectation used SMPTE_TC instead of IANA abbreviation SMPTETC; corrected in d89ecc. All performance gates remained running/pending at time of sync. First PR #166 Parser CI run 49103793546 completed with only the 100 MiB same-run A/B RSS acceptance failing: +4.6262% peak RSS vs base; report/session/property JSON deltas 0, parity true, runtime about 1.34% faster. Failed job 151047826442 was re-run; new job 151052674960 was IN_PROGRESS at latest sync. No gate waiver or merge. Second run 151052674960 on d89ecc completed FAILURE: baseline median peak RSS 830439424 B; PR median 868845568 B (+4.6248%); report/session/property JSON byte deltas 0; semantic parity true; elapsed improved 1.71%. `changed_tcp_pipeline_paths` still reports `netparse/communications.py` and `netparse/decoder.py`, despite scoped RTCP insertion allowlist. New PR head c62e1dc2cee0495ab24da0b62898df40267764e0 fixes a test assertion only; new Parser CI run 49105902249 IN_PROGRESS with Python 3.10–3.13 and TShark 5.0.0 green; A/B not yet rerun. Latest diagnostics-only head 84caf0ab4f1feb12b661a4bb071dcd97efe07839 adds source root/path, SHA, snippet-match count, exact baseline restoration and parent context diagnostics to the same-run A/B artifact. Project Integrity 49106548355 SUCCESS; Parser CI 49106548411 in progress. 10 MiB, inline/on-demand and 100 MiB full and paging/export passed; same-run A/B is running. Prior d89ecc A/B retry failed +4.6248% RSS; no gate waiver. Latest exact-head diagnostic run 49106548411 passed: changed_tcp_pipeline_paths=[], tcp_pipeline_changed=false, two scoped RTCP insertions eligible=true; A/B budget non_tcp_change_5_percent_rss_budget, RSS +4.6267% (below 5%), JSON byte deltas 0, parity true, elapsed +1.7504% (within 15%), all benchmark steps passed."
+        "next_action": "Verify main post-merge Parser CI 49107268375. Then finish B3-3 scope/time/report-block evidence integration.",
+        "current_session_result": "PR #162 merged at 79395634ac3137777eb59465de7e39e307565a3a: RTCP reporter direction now uses exact SDP RTP/RTCP endpoint pairs, not reporter IP only. Exact Parser CI 49097943883 + Project Integrity 49097943573 SUCCESS; main post-merge Parser CI 49098977066 + Project Integrity 49098977041 SUCCESS. PR #165 merged at 3d814b0671f278ef4f95ffcdebf74846ba7fb790: RTCP P bit only on final individual packet; final padding count non-zero, inside packet and multiple of four. Exact Parser CI 49102530603 + Project Integrity 49102530663 SUCCESS; main post-merge Parser CI 49103110415 + Project Integrity 49103110438 SUCCESS. PR #163 stale-base draft and PR #164 stale docs-sync branch closed unmerged and superseded. PR #166 open on current main. Adds bounded common-header parsing for assigned-but-unparsed and unknown RTCP PTs without guessing packet body fields; report block indices, offsets and absolute field-tree offsets; 31-block boundary tests. Exact PR head d89eccd39b4776e7826240f9567f0e9ffbc77615. Exact Project Integrity 49103793525 SUCCESS; Parser CI 49103793546 IN_PROGRESS. At PR166 head d89ecc: Python 3.10/3.11/3.12/3.13 full parser suites SUCCESS and TShark 5.0.0 oracle SUCCESS. An earlier head failed only because a test expectation used SMPTE_TC instead of IANA abbreviation SMPTETC; corrected in d89ecc. All performance gates remained running/pending at time of sync. First PR #166 Parser CI run 49103793546 completed with only the 100 MiB same-run A/B RSS acceptance failing: +4.6262% peak RSS vs base; report/session/property JSON deltas 0, parity true, runtime about 1.34% faster. Failed job 151047826442 was re-run; new job 151052674960 was IN_PROGRESS at latest sync. No gate waiver or merge. Second run 151052674960 on d89ecc completed FAILURE: baseline median peak RSS 830439424 B; PR median 868845568 B (+4.6248%); report/session/property JSON byte deltas 0; semantic parity true; elapsed improved 1.71%. `changed_tcp_pipeline_paths` still reports `netparse/communications.py` and `netparse/decoder.py`, despite scoped RTCP insertion allowlist. New PR head c62e1dc2cee0495ab24da0b62898df40267764e0 fixes a test assertion only; new Parser CI run 49105902249 IN_PROGRESS with Python 3.10–3.13 and TShark 5.0.0 green; A/B not yet rerun. Latest diagnostics-only head 84caf0ab4f1feb12b661a4bb071dcd97efe07839 adds source root/path, SHA, snippet-match count, exact baseline restoration and parent context diagnostics to the same-run A/B artifact. Project Integrity 49106548355 SUCCESS; Parser CI 49106548411 in progress. 10 MiB, inline/on-demand and 100 MiB full and paging/export passed; same-run A/B is running. Prior d89ecc A/B retry failed +4.6248% RSS; no gate waiver. Latest exact-head diagnostic run 49106548411 passed: changed_tcp_pipeline_paths=[], tcp_pipeline_changed=false, two scoped RTCP insertions eligible=true; A/B budget non_tcp_change_5_percent_rss_budget, RSS +4.6267% (below 5%), JSON byte deltas 0, parity true, elapsed +1.7504% (within 15%), all benchmark steps passed.",
+        "detail": "PR #166 merged at 4eba033a312d4266bac422fdde6297359e6fbe74. Exact-head Parser CI and Project Integrity SUCCESS; strict A/B scope classified only declared RTCP insertions, RSS +4.6267% within non-TCP 5% budget, parity true. Main post-merge Project Integrity SUCCESS; Parser CI run 49107268375 still in progress at last read."
       }
     ],
     "milestone_status": {
@@ -941,7 +942,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md",
     "latest_sync_commit": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -2756,13 +2757,13 @@
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained.",
     "latest_verified_state": {
       "as_of": "2026-12-13",
-      "main_sha": "268f68d3f4e9ce34a1fc41974b1ed6216a7a8633",
+      "main_sha": "ee66278b61a6769c408b697917431bd20e422471",
       "workflow": "Project Integrity",
-      "main_project_integrity_run": 49073024658,
+      "main_project_integrity_run": 49107332537,
       "main_project_integrity_status": "SUCCESS",
       "plaintext_guard": "SUCCESS",
-      "main_post_merge_parser_ci_run": 49072296716,
-      "main_post_merge_parser_ci_status": "SUCCESS",
+      "main_post_merge_parser_ci_run": 49107268375,
+      "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_READ",
       "pr135_exact_head_project_integrity_run": 49058907331,
       "pr135_exact_head_project_integrity_status": "SUCCESS",
       "pr134_exact_head_parser_ci_run": 49057960360,
@@ -2772,8 +2773,8 @@
       "python_results": "Python 3.10–3.13 all SUCCESS on PR #153 exact head c444c24 and post-merge main 2ad94a4.",
       "tshark_5_0_0": "SUCCESS on PR exact head and post-merge main.",
       "tcp_scale_gates": "PR exact-head: 10 MiB full/diagnostics, on-demand details, 100 MiB full analysis, paging/export, same-run base/PR Session Facts A/B, adversarial interval complexity, high-cardinality reverse/shuffled all SUCCESS. Main push post-merge: 10 MiB, on-demand, 100 MiB full, paging/export and adversarial/high-cardinality all SUCCESS; PR-only same-run base/PR A/B correctly ran on PR exact head.",
-      "status": "Product PR #153 merged at 2ad94a4; exact-head Parser CI/Project Integrity and product post-merge main Parser CI/Project Integrity all SUCCESS. Subsequent docs-only main head 268f68d Project Integrity run 49073024658 SUCCESS.",
-      "main_product_code_merge": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14"
+      "status": "PR #166 merged; main post-merge Project Integrity SUCCESS; Parser CI 49107268375 still in progress at last read.",
+      "main_product_code_merge": "4eba033a312d4266bac422fdde6297359e6fbe74"
     },
     "current_feature_branch_verification": {
       "pr": 153,
@@ -3313,26 +3314,28 @@
   ],
   "last_session": {
     "date": "2026-12-13",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3 / RTCP unknown types, report-block provenance and A/B scope diagnosis",
-    "main_head_at_session_start": "3d814b0671f278ef4f95ffcdebf74846ba7fb790",
-    "main_head_before_pr169": "e83d494a5241e18226a587c685648a300556867c",
-    "current_docs_branch": "docs/sync-final-status-architecture-correction-2026-12-13",
-    "current_docs_pr": 169,
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3 / PR #166 merged; architecture audit and protocol execution baseline",
+    "main_head_at_session_start": "e83d494a5241e18226a587c685648a300556867c",
+    "main_head_after_docs_sync": "ee66278b61a6769c408b697917431bd20e422471",
+    "current_docs_branch": "docs/architecture-convergence-2026-12-13",
+    "current_docs_pr": null,
     "current_code_pr": 166,
     "current_code_head": "84caf0ab4f1feb12b661a4bb071dcd97efe07839",
-    "docs_pr167_merge": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
-    "docs_pr168_merge": "e83d494a5241e18226a587c685648a300556867c",
+    "current_code_merge_commit": "4eba033a312d4266bac422fdde6297359e6fbe74",
+    "docs_pr170_merge": "ee66278b61a6769c408b697917431bd20e422471",
+    "architecture_review_document": "docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md",
     "completed_work": [
-      "Merged docs/66 architecture/triage plan and state sync PR #167 at d9d77fb; exact Project Integrity 49105746734 SUCCESS.",
-      "Merged PR #168 post-merge state correction at e83d494; Project Integrity 49106481779 SUCCESS.",
-      "Re-read docs/50–52 and confirmed D2.4.1 ClockEvidence and D2.4.2 independent observation timelines are already merged; B3-4 must reuse them.",
-      "Verified PR #166 A/B retry on d89ecc: base median 830439424 B, PR median 868845568 B, RSS +4.6248%, report/session/property JSON delta 0, parity true, elapsed improved ~1.71%.",
-      "Added diagnostic-only A/B comparator output at PR #166 head 84caf0a; no runtime parser behavior or RSS threshold changed.",
-      "Refreshed official release baselines: Wireshark 5.0.0, HOMER 11.0.391, sngrep 1.10.0, SIPp 3.8.0, heplify 2.1.2, Tcpreplay 4.6.4."
+      "Re-read live main, PROJECT_STATE, docs/60–67, D2.4 docs/50–52, current PR/Actions, source modules, tests, knowledge catalogue and current upstream tool research.",
+      "Confirmed the architecture is L0–L6 with business-workflow and protocol-deep-dive entrypoints on one evidence foundation; no platform rewrite.",
+      "Inspected current source boundaries: communications.py 4,854 lines; service.py, communication_correlations.py, observation modules, triage.py and IMS knowledge JSON.",
+      "Identified incremental refactor strategy: characterization/golden/API/performance tests first; then extract one business responsibility per PR; keep compatibility facade.",
+      "Identified knowledge governance gap: TCP triage catalog and IMS JSON must converge on one Finding/Rule metadata contract; do not create a third catalogue.",
+      "Merged PR #166 RTCP unknown types/report-block offsets at 4eba033a312d4266bac422fdde6297359e6fbe74.",
+      "Added docs/67 architecture review and 2026-12-13 session handoff; updated docs index, long-term control console, README and machine state on a feature branch."
     ],
-    "validation_status": "PR #166 exact head: Parser CI 49106548411 SUCCESS; Project Integrity 49106548355 SUCCESS; A/B scope classification changed_tcp_pipeline_paths empty, RTCP insertion eligibility true, RSS +4.6267% within 5% non-TCP budget, elapsed +1.7504% within 15%, all parity true, all size/paging/adversarial/high-cardinality gates SUCCESS. Ready to merge; main post-merge checks pending.",
-    "current_code_change": "Diagnostic-only comparator change in PR #166; runtime parser changes remain the earlier RTCP feature slice, not merged.",
-    "next_action": "PR #166 exact-head 和所有 CI 已全绿，可合并；合并后检查 main post-merge Parser CI + Project Integrity。完成后更新 PROJECT_STATE 的 main merge SHA 和 post-merge checks，再推进 B3-3 capture scope/time/report-block provenance 余项，B3-4 复用 D2.4.1/.2 已合并的 ClockEvidence/独立时间线，不重建模型。",
+    "validation_status": "PR #166 exact-head Parser CI 49106548411 and Project Integrity 49106548355 SUCCESS; A/B RSS +4.6267% within non-TCP 5% budget, elapsed +1.7504%, JSON deltas 0, parity true. Main post-merge Project Integrity 49107268405 SUCCESS. Main post-merge Parser CI 49107268375 in progress at last check.",
+    "current_code_change": "PR #166 runtime RTCP parser/report-block provenance enhancement merged; current branch is documentation/state-only.",
+    "next_action": "Verify main Parser CI 49107268375. If green, continue B3-3 capture scope/time/report-block provenance. Then B3-4 reuse D2.4 ClockEvidence, B4 registration-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings and D2.5-B cross-protocol KB.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
       "total": 21,
@@ -3343,47 +3346,12 @@
     },
     "product_version": "v0.3.1 local Preview",
     "field_validation": "D1-A BLOCKED; D1-C NOT_SELECTED",
-    "performance_gate_incident": {
-      "baseline_median_peak_rss_bytes": 830439424,
-      "pr_median_peak_rss_bytes": 868845568,
-      "regression_ratio": 0.046248,
-      "report_bytes_delta": 0,
-      "semantic_parity": true,
-      "elapsed_change_ratio": -0.017092
-    },
     "latest_code_parser_ci_run": 49106548411,
     "latest_code_parser_ci_status": "SUCCESS",
-    "latest_ab_acceptance": {
-      "parser_ci_run": 49106548411,
-      "project_integrity_run": 49106548355,
-      "changed_tcp_pipeline_paths": [],
-      "tcp_pipeline_changed": false,
-      "communications_scoped_insertion_eligible": true,
-      "decoder_scoped_insertion_eligible": true,
-      "rss_acceptance_mode": "non_tcp_change_5_percent_rss_budget",
-      "baseline_median_peak_rss_bytes": 830410752,
-      "pr_median_peak_rss_bytes": 868831232,
-      "rss_regression_ratio": 0.046267,
-      "rss_budget_ratio": 0.05,
-      "rss_acceptable": true,
-      "elapsed_increase_ratio": 0.017504,
-      "elapsed_budget_ratio": 0.15,
-      "elapsed_acceptable": true,
-      "report_bytes_delta": 0,
-      "session_json_bytes_delta": 0,
-      "all_property_json_deltas": 0,
-      "parity_all_true": true,
-      "benchmark_steps": [
-        "10 MiB full vs diagnostics-only",
-        "inline fields vs selected-frame on-demand",
-        "100 MiB full analysis",
-        "100 MiB paging/export",
-        "same-run base/PR A/B",
-        "adversarial TCP interval insertion complexity",
-        "high-cardinality reverse/shuffled intervals"
-      ],
-      "overall": "SUCCESS"
-    }
+    "latest_main_parser_ci_run": 49107268375,
+    "latest_main_parser_ci_status": "IN_PROGRESS_AT_LAST_READ",
+    "latest_main_project_integrity_run": 49107268405,
+    "latest_main_project_integrity_status": "SUCCESS"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -4952,5 +4920,56 @@
       "project_integrity_status": "PENDING"
     }
   },
-  "product_strategy_status": "Wired dispatch IMS POC remains v0.3.1 local Preview, not production. Current main baseline 3d814b0671f278ef4f95ffcdebf74846ba7fb790 includes PR #162 RTCP reporter-direction endpoint proof and PR #165 final-only compound padding (exact-head and main post-merge checks green). PR #166 is open at d89eccd39b4776e7826240f9567f0e9ffbc77615: unknown RTCP type continuity and report-block offsets. Initial Parser CI failed only same-run A/B TCP RSS acceptance (+4.6262% vs base; zero report/session/property JSON byte deltas, parity true, elapsed about 1.34% faster); failed job 151047826442 was rerun as 151052674960 and was IN_PROGRESS at state sync. Architecture remains L0-L6 dual-entrypoint/shared evidence; docs/66 specifies fault-bundle triage and implementation order. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only; field-confirmed=0, production-verified=0. D1-A blocked; D1-C decoder not selected."
+  "product_strategy_status": "PR #166 RTCP unknown-type/report-block provenance merged to main at 4eba033a312d4266bac422fdde6297359e6fbe74. Exact-head Parser CI/Project Integrity and same-run A/B passed: RSS +4.6267% within non-TCP 5% budget, elapsed +1.7504%, JSON byte deltas 0 and parity true. Main post-merge Project Integrity 49107268405 SUCCESS; Parser CI 49107268375 pending final 10 MiB/scale benchmark at last read. Retain L0-L6 architecture. docs/67 records code-level architecture audit: communications.py ~4,854 lines needs incremental extraction after characterization tests; TCP triage and IMS KB need a unified Finding metadata contract. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only; field-confirmed=0, production-verified=0. D1-A blocked; D1-C decoder not selected. Product remains v0.3.1 local Preview, not production.",
+  "latest_repository_main": "ee66278b61a6769c408b697917431bd20e422471",
+  "latest_docs_sync_pr": 170,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/170",
+  "latest_docs_sync_merge_commit": "ee66278b61a6769c408b697917431bd20e422471",
+  "latest_docs_sync_integrity_run": 49107115401,
+  "latest_docs_sync_integrity_status": "SUCCESS",
+  "latest_docs_sync_post_merge_integrity_run": 49107332537,
+  "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
+  "latest_code_pr": 166,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/166",
+  "latest_code_merge_commit": "4eba033a312d4266bac422fdde6297359e6fbe74",
+  "latest_code_head": "84caf0ab4f1feb12b661a4bb071dcd97efe07839",
+  "latest_code_branch": "main",
+  "latest_code_pr_status": "MERGED_MAIN_EXACT_HEAD_GATES_GREEN_MAIN_PARSER_CI_PENDING_AT_STATE_SYNC",
+  "architecture_review_2026_12_13": {
+    "document": "docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md",
+    "handoff": "docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md",
+    "base_main": "ee66278b61a6769c408b697917431bd20e422471",
+    "product_merge": "4eba033a312d4266bac422fdde6297359e6fbe74",
+    "conclusion": "Retain L0-L6 and dual entrypoints; no platform rewrite. Keep one shared evidence data flow for business lifecycle and protocol deep-dive.",
+    "code_audit": {
+      "communications_py": {
+        "lines": 4854,
+        "bytes": 270164,
+        "status": "maintenance hotspot; preserve compatibility facade and incrementally extract after characterization tests"
+      },
+      "triage_py": {
+        "lines": 596,
+        "role": "TCP scenario catalog"
+      },
+      "ims_rules": {
+        "version": "1.8.0",
+        "total": 21,
+        "active": 13,
+        "planned": 8,
+        "active_maturity": "synthetic_regression_only",
+        "field_confirmed": 0,
+        "production_verified": 0
+      }
+    },
+    "next_order": [
+      "B3-3 RTCP capture scope/time/report-block provenance",
+      "B3-4 reuse D2.4.1/.2 ClockEvidence and independent timelines",
+      "B4 REGISTER-to-release lifecycle",
+      "D2.5-A UDP/TCP/SCTP Findings",
+      "D2.5-B cross-protocol knowledge rules",
+      "Evidence-led ARP/IP/ICMP/DNS/NTP/SNMP"
+    ],
+    "production_status": "v0.3.1 local Preview; D1-A BLOCKED; D1-C NOT_SELECTED",
+    "no_wsl": true
+  }
 }
