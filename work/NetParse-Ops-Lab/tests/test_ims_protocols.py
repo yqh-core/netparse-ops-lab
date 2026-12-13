@@ -5331,14 +5331,14 @@ def test_rtp_payload_type_mismatch_requires_exact_endpoint_pair_and_permitted_di
 def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown():
     def multiport_sdp(address: str, port_spec: str, extra_attributes: str = "") -> str:
         return (
-            "v=0\\r\\n"
-            "o=- 77 1 IN IP4 " + address + "\\r\\n"
-            "s=dispatch-multiport\\r\\n"
-            "c=IN IP4 " + address + "\\r\\n"
-            "t=0 0\\r\\n"
-            "m=audio " + port_spec + " RTP/AVP 0\\r\\n"
-            "a=mid:audio\\r\\n"
-            "a=rtpmap:0 PCMU/8000\\r\\n"
+            "v=0\r\n"
+            "o=- 77 1 IN IP4 " + address + "\r\n"
+            "s=dispatch-multiport\r\n"
+            "c=IN IP4 " + address + "\r\n"
+            "t=0 0\r\n"
+            "m=audio " + port_spec + " RTP/AVP 0\r\n"
+            "a=mid:audio\r\n"
+            "a=rtpmap:0 PCMU/8000\r\n"
             + extra_attributes
         )
 
@@ -5369,7 +5369,7 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
         ]
         if include_rtp:
             def rtp(sequence: int) -> bytes:
-                return bytes([0x80, 0x00]) + struct.pack("!HII", sequence, 160, 0x01020304) + b"\\x00" * 32
+                return bytes([0x80, 0x00]) + struct.pack("!HII", sequence, 160, 0x01020304) + b"\x00" * 32
             frames.extend([
                 _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp(1)),
                 _udp_frame("10.0.0.1", "10.0.0.2", 40002, 50002, rtp(2)),
@@ -5399,9 +5399,9 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
 
     unsupported_cases = [
         ("multiport-explicit-rtcp", "40000/2", "50000/2",
-         "a=rtcp:40010\\r\\n", "a=rtcp:50010\\r\\n"),
+         "a=rtcp:40010\r\n", "a=rtcp:50010\r\n"),
         ("multiport-rtcp-mux", "40000/2", "50000/2",
-         "a=rtcp-mux\\r\\n", "a=rtcp-mux\\r\\n"),
+         "a=rtcp-mux\r\n", "a=rtcp-mux\r\n"),
         ("multiport-count-mismatch", "40000/2", "50000",
          "", ""),
         ("multiport-odd-base", "40001/2", "50000/2",
