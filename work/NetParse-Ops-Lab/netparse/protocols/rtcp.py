@@ -11,7 +11,7 @@ _PACKET_TYPES = {
 # common-header facts. Their type/length boundaries are valid, but their
 # packet-specific bodies are not decoded here.
 _REGISTERED_UNPARSED_PACKET_TYPES = {
-    194: "SMPTE_TC",
+    194: "SMPTETC",
     195: "IJ",
     208: "AVB",
     209: "RSI",
