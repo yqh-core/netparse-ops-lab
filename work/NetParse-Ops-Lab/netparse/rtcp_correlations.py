@@ -169,12 +169,16 @@ def _time_comparability(left: dict[str, Any], right: dict[str, Any]) -> dict[str
             reasons.append("LEFT_CLOCK_EVIDENCE_MISSING")
         elif not left_clock.is_usable(left_at):
             reasons.append("LEFT_" + _clock_unusable_reason(left_clock, left_at))
+        elif left_clock.timestamp_resolution_seconds is None:
+            reasons.append("LEFT_TIMESTAMP_RESOLUTION_UNKNOWN")
 
     if right_timestamp is not None and right_at is not None:
         if right_clock is None:
             reasons.append("RIGHT_CLOCK_EVIDENCE_MISSING")
         elif not right_clock.is_usable(right_at):
             reasons.append("RIGHT_" + _clock_unusable_reason(right_clock, right_at))
+        elif right_clock.timestamp_resolution_seconds is None:
+            reasons.append("RIGHT_TIMESTAMP_RESOLUTION_UNKNOWN")
 
     both_clocks_usable = (
         left_timestamp is not None
@@ -185,6 +189,8 @@ def _time_comparability(left: dict[str, Any], right: dict[str, Any]) -> dict[str
         and right_clock is not None
         and left_clock.is_usable(left_at)
         and right_clock.is_usable(right_at)
+        and left_clock.timestamp_resolution_seconds is not None
+        and right_clock.timestamp_resolution_seconds is not None
     )
     reference_clock_id = None
     time_scale = None
@@ -236,7 +242,7 @@ def _time_comparability(left: dict[str, Any], right: dict[str, Any]) -> dict[str
         "combined_uncertainty_seconds": combined_uncertainty,
         "ordering": ordering,
         "clock_model": {
-            "model": "fixed_offset",
+            "model": "fixed_offset" if reference_clock_id is not None else "not_applied",
             "drift_status": "NOT_MODELED",
         },
         "delay_seconds": None,
