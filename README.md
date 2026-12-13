@@ -13,18 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；B3-3 合并，B3-4 为下一代码包）
+## 当前阶段（2026-12-13；B3-4 已合并，下一代码包 D2.5-A）
 
-- **全局执行基线：** [docs/69 全局复核与 B3-4 执行设计](docs/69_有线调度通信运维全局复核与B3-4执行设计_2026-12-13.md)；保留 L0–L6 与“业务流程 + 单协议精细分析”双入口，不推倒重建。
-- **审查起点 main：** `ea0654393d7433641dcde1920e953257b995700b`；本轮 Project Integrity run `49111100697` SUCCESS。
-- **产品代码基线：** PR #177 已合并，merge SHA `f633daa4f4735866e04007e0c25f8afe8f0fad41`；其 Parser CI run `49110126196` SUCCESS。Parser CI 对应产品代码 SHA，不能误写为最新文档 HEAD 的新运行。
-- **当前工作包：** `DISPATCH-IMS-D2.4.3-B3-4`，复用 D2.4.1/.2 的 CaptureContext、ClockEvidence 与 independent observation timelines；时钟缺失/失效/不同 reference clock 时必须 NOT_COMPARABLE，不估计 drift。
-- **后续顺序：** B3-4 → D2.5-A UDP/TCP/SCTP Findings → B4 REGISTER-to-release → D2.5-B 跨协议故障知识库。
-- **市场/开源映射：** TShark/Wireshark 做解析 oracle，sngrep 做 SIP ladder 导航参考，VoIPmonitor 做采集质量与媒体排障参考，HOMER/HEP 做多点接入参考，SIPp/Scapy 做可重复测试语料；不把它们全部变成运行依赖。
-- **质量边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
-- **PR 清理：** 旧 PR #180 因 #177 已交付主体、剩余重复字段不被 canonical builder 消费且分支落后 55 commits，已评论后关闭（未合并）。
-- **接续纪要：** [全局架构复核与 B3-4 计划同步](docs/conversations/2026-12-13_全局架构复核_B3-4计划同步与后续开发接续纪要.md)。
-- **新会话入口：** PROJECT_STATE.json → docs/69 → docs/68 → docs/67 → docs/66 → docs/65 → docs/50–52 → 最新研究/纪要 → live main/PR/Actions。
+- **当前 main：** `db07c168c4124c4743d8c611c5f50601d6c4117c`；B3-4 PR [#188](https://github.com/yqh-core/netparse-ops-lab/pull/188) 已 squash merge。
+- **B3-4 实现：** RTCP SR/RR report-block 跨观察点候选关联；reporter/target/完整 report values 与双侧 source-location 必须匹配；身份候选与 ClockEvidence 时间可比性分离；未知精度/不可用时钟保持 NOT_COMPARABLE，不估计 drift、one-way delay、loss 或 MOS。
+- **精确 PR-head 门禁：** Parser CI run `49120256118` SUCCESS（Python 3.10–3.13、TShark 5.0.0 oracle、TCP 10 MiB benchmark）；Project Integrity run `49120256067` SUCCESS。
+- **main post-merge：** Project Integrity run `49121883324` SUCCESS；Parser CI run `49121883329` 在本次同步时仍 IN_PROGRESS，以后续 live Actions 终态为准。
+- **下一唯一代码工作包：** [docs/70 D2.5-A UDP/TCP/SCTP Findings](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。顺序为 Finding 合同盘点 → TCP adapter → UDP adapter → SCTP adapter → 统一输出/业务接口；不重建现有 TCP 重组或 SCTP parser。
+- **全局架构：** 保留 L0–L6 与业务流程/单协议精细分析双入口，共享同一事实、Finding、证据和 KB；随后 B4 REGISTER-to-release，再 D2.5-B 跨协议故障知识库。
+- **市场/开源映射：** TShark/Wireshark 做 oracle；sngrep 做 SIP ladder 和 framing 边界参考；VoIPmonitor 做采集质量与媒体故障排查；HOMER/HEP 做多点接入检索参考；SIPp/Scapy 做可重复语料。不开新生产依赖，需独立审查许可证/安全/隐私/部署。
+- **质量边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
+- **接续纪要：** [B3-4 合并与 D2.5-A 计划](docs/conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md)。
+- **新会话入口：** PROJECT_STATE.json → docs/70 → docs/69 → docs/68 → docs/66 → docs/65 → docs/13 → live main/open PR/Actions。
 
 ## 有线调度端到端架构与执行入口
 

@@ -1,8 +1,16 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新全局执行校准：** [docs/68](68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md) · [本轮接续纪要](conversations/2026-12-13_全局需求复核与协议计划校准接续纪要.md)。保留 L0–L6、业务流程/单协议精细分析双入口；下一路线为 B3-4 → D2.5-A UDP/TCP/SCTP → B4 → D2.5-B。
-**当前仓库 main：** d0c3fba9da7788c83cffac5b884c099dec1049a5。PR #177 已合并，exact-head 和 main post-merge Parser CI / Project Integrity 均 SUCCESS；PR #182 架构校准与 PR #183 最终状态同步与 PR #184 路线/账本校正均已合并；PR #184 exact-head Project Integrity 49110885723 / main post-merge Project Integrity 49110930788 均 SUCCESS。
+**最新执行状态（2026-12-13）：** main `db07c168c4124c4743d8c611c5f50601d6c4117c`；B3-4 PR [#188](https://github.com/yqh-core/netparse-ops-lab/pull/188) 已合并。PR exact-head Parser CI `49120256118` / Project Integrity `49120256067` SUCCESS；main post-merge Project Integrity `49121883324` 与 Parser CI `49121883329` 均 SUCCESS。
+**下一唯一代码工作包：** [docs/70 D2.5-A UDP/TCP/SCTP Findings](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)，其后 B4 REGISTER-to-release，再 D2.5-B 跨协议 KB。保留 L0–L6、业务流程/单协议精细分析双入口；共享事实与 Finding，不重建解析器。
+**接续纪要：** [B3-4 合并与 D2.5-A 计划接续](conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md)。
 **协议分析事实入口：** [docs/68](68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md) · [docs/67](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [故障包闭环](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [协议分析合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · 根目录 PROJECT_STATE.json。
+
+
+## 2026-12-13 B3-4 合并与 D2.5-A 接续
+
+- [docs/70 · D2.5-A UDP/TCP/SCTP Findings](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)：统一 Finding 合同、三种承载协议分开的故障范围、误判禁区、测试矩阵和工具整合边界。
+- [B3-4 合并与 D2.5-A 接续纪要](conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md)：PR #188、merge SHA、精确 head 与 post-merge Actions、下一工作包和新会话入口。
+- [PR #188](https://github.com/yqh-core/netparse-ops-lab/pull/188)：ClockEvidence-gated RTCP SR/RR report-block cross-observation candidates，已合并。
 
 ## D2.4 观察点/时钟证据合同入口
 
@@ -12,7 +20,9 @@
 
 ## 当前工作入口
 
-- [PR #177 B3-3 RTCP report-block evidence location（CI 中）](https://github.com/yqh-core/netparse-ops-lab/pull/177)
+- [PR #188 B3-4 RTCP cross-observation correlation（已合并）](https://github.com/yqh-core/netparse-ops-lab/pull/188)
+- [docs/70 D2.5-A UDP/TCP/SCTP Findings 执行合同](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)
+- [本轮 B3-4 合并与 D2.5-A 接续纪要](conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md)
 
 - [docs/67 架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)
 - [2026-12-13 架构复核与 PR #166 合并交接](conversations/2026-12-13_架构复核与PR166合并接续纪要.md)
