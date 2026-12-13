@@ -121,3 +121,62 @@ heplify LICENSE 为 AGPL-3.0。任何二进制打包、源码修改、网络服�
 ## 7. 本轮实现反馈（2026-12-13）
 
 对单向 RTP Findings 增加 SDP 合同前提的修正已由 PR #126 合并（main SHA e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4）。此修正将论坛/工具中的“单向观察”经验约束为：必须先确认最终有效 SDP 是否允许双向 RTP，再对照当前 capture scope 实际可见的方向；合法 sendonly/recvonly 不应作为单向媒体故障提示。RFC 3264/8866 为方向属性解释依据。规则仍为 synthetic_regression_only。
+
+
+## 8. 新增 GitHub issue 个案与工具边界复核（2026-12-13）
+
+本节补充从 HOMER、sngrep、SIPp 的上游 issue 直接读取的个案细节，以及 Ostinato、Scapy、Tcpreplay 的工程职责。所有 issue 只作为可复现问题形态，不代表发生率或市场排名。
+
+### 8.1 真实 issue 中暴露的诊断陷阱
+
+| 上游案例 | 实际问题线索 | 转成 NetParse 的产品/测试要求 |
+|---|---|---|
+| [HOMER #536](https://github.com/sipcapture/homer/issues/536)（2022-04） | RTCP Receiver Report 出现后，部分呼叫 QoS tab 变空；排查最终定位到 RTCP HEP 封装 JSON 末尾多余逗号，修正 rtpproxy 模块后 QoS 恢复。维护者要求用可脱敏完整样本复现，单凭截图不足以定位。 | 对 RTCP SR/RR/SDES/compound packet 与 HEP/JSON 适配分别做结构校验；malformed 要标明字节/字段位置并保留原始证据；不能把“解析结果为空”说成“没有 RTCP”。缺少完整上下文时明确要求脱敏 PCAP/HEP 样本，不要求公开上传敏感语料。 |
+| [HOMER #412](https://github.com/sipcapture/homer/issues/412)（2020-08） | 页面 QoS 只显示一个方向，但浏览器数据层可见两个方向的 RTCP 记录。 | 区分 parser facts、存储/关联层和 UI 投影；展示源数据条数与展示条数，能识别“数据显示缺失”并回链原始 RTCP 记录。 |
+| [sngrep #331](https://github.com/irontec/sngrep/issues/331)（2020-09） | SIP 信令和 RTP 媒体使用不同 IP 家族（混合 IPv4/IPv6），媒体流无法显示/关联。 | SIP signaling endpoint 和 SDP/RTP endpoint 必须分开建模；每个 m-line 的地址家族、端口、方向独立；禁止假设信令与媒体同 IP 或同地址族。 |
+| [SIPp #838](https://github.com/SIPp/sipp/issues/838)（2026-01） | 媒体场景发生器处理 SDP `m=audio 30000/2 RTP/AVP ...` 时，把带斜线的服务端口交给地址解析，导致 RTP 发流失败。 | SDP RFC 8866 的 `m=` 端口语法允许 `port[/number-of-ports]`。解析器必须将 port 与 number-of-ports 分字段保存；测试 `30000`、`30000/2`、无效端口、端口 0/拒绝媒体，不可直接对整个字符串做整数转换。 |
+
+### 8.2 sngrep 的维护 TODO 也是能力边界信号
+
+上游 [sngrep TODO](https://github.com/irontec/sngrep/blob/master/TODO) 仍明确列出 IP fragmentation 顺序处理、未完成片段内存可能长期保留、TCP reassembly 不能把 PSH 视作 SIP 消息完整边界、一个 stream 可能包含多条 SIP 消息、长期运行内存占用、RTP stream direction 匹配和 RTCP 信息呈现等改进项。
+
+这不是把 sngrep 描述为不可靠；相反，它说明呼叫梯形图和快速查看非常有价值，但不能把任何单一工具输出当成端到端真值。NetParse 的回归语料应覆盖：
+- IP fragment 缺片/乱序/重叠/截断时的 L4 识别边界；
+- TCP 一个 SIP message 跨多段、多个 SIP message 合并在同一 byte stream、Content-Length 不合法/截断；
+- 同一 m-line 双向 RTP、不同 m-line、不同 IP family、NAT/relay 映射；
+- 长时间/高基数 capture 的内存、时间和 evidence-cap 限制；
+- SR/RR 与 report target/reporter 的关系以及 malformed RTCP。
+
+### 8.3 工具整合矩阵：每个工具只承担它擅长的角色
+
+| 工具 | 成熟能力 | 适合承担的环节 | 不应承担的环节 / 风险 |
+|---|---|---|---|
+| Wireshark/TShark 5.0.0 | PCAP/PCAPNG 读取、dissector、字段过滤、字节/字段输出；capture filter 与 display filter 分属不同语法 | 固定版本字段/值/offset oracle、独立复核、专家下钻 | 不把其完整字段树直接复制成普通用户界面；live capture 时昂贵 display filter 可能增加丢包风险 |
+| sngrep | SIP Call List、呼叫梯形图、媒体查看 | UI 工作流参考、SIP 事务排查 | 不当作 RTP/RTCP、TCP framing、跨观察点完整性的唯一 oracle |
+| HOMER / HEP | HEP ingest、SIP/RTCP 数据接入、呼叫检索、集中存储/查询；另支持可选 VQ-RTCPXR/SIPREC 接入 | 可选 HEP 互操作和多观察点数据后端参考 | 不作为 NetParse 本地 PCAP parser 的默认运行时依赖；要单独审计版本、安全、权限、数据驻留、保留周期及许可证 |
+| VoIPmonitor | 媒体侧运维排查：方向覆盖、接口/VLAN、NAT、relay、端口与缓冲区 | RTP/RTCP 候选故障排查顺序与操作提示 | 运行时 NIC/CPU/I/O 根因需实时指标；不能从离线 PCAP 凭空推断 |
+| SIPp | 可脚本化 UAC/UAS 呼叫、事务、多 Dialog、RTP/PCAP media 和 QoS 场景 | REGISTER→INVITE→180/183→200/ACK→媒体→BYE 的可重复语料 | 发生器本身的 RTP/SDP 限制不是协议标准；生成成功不等于解析正确 |
+| Ostinato 2.1 | 多 stream L2/L3 生成、字段构造、VLAN/QinQ、PCAP replay、速率/丢包/延迟统计；官方说明 TCP 是 stateless，不支持 stateful TCP connection | VLAN、封装、转发/QoS、链路和负载测试 | 不用于真实 SIP Dialog/TCP byte-stream 行为场景；不能替代 SIPp |
+| Scapy 2.8.0 | 读写 PCAP、分层构包、字段修改、十六进制/JSON 展示 | 构造小型、可控、边界/恶意长度测试包和独立测试夹具 | 不作为最终字段 oracle；构包代码也需要独立协议对照 |
+| Tcpreplay | 将已有 PCAP 按速率回放、重写 L2/L3、双网卡 replay | 在隔离实验网复现设备路径、ACL/QoS/IDS 和采集行为 | 会把真实捕获包注入指定接口；禁止在生产网或管理链路回放，必须先脱敏并限定到隔离实验段 |
+
+### 8.4 由此收敛的具体执行项
+
+1. **优先补 parser correctness，不扩张协议名称：** SDP `port[/number-of-ports]`、RTP/SIP mixed IPv4/IPv6、RTCP malformed、RTCP reporter/report target、TCP SIP framing。
+2. **补齐跨层错误分类：** 区分 raw capture 没有包、L2/L3 不可解析、transport 不完整、协议 payload malformed、session 关联失败、存储/展示缺失；不把它们统一显示为“协议不存在”。
+3. **界面输出证据链：** 默认显示业务阶段、方向/端点、风险/置信度/完整度、1–3 个下一步检查；可展开原始帧、byte offset、TShark 对照和 parser error。
+4. **测试语料来源多样化：** SIPp 负责呼叫/媒体状态机，Scapy 负责精细字节夹具，Ostinato 负责 L2/L3/QinQ 负载场景，Tcpreplay 只在隔离网络重放，TShark 固定版本做独立 oracle。
+5. **不能复制工具运行时前先做许可证/部署审查：** sngrep、HOMER、heplify、Scapy、Tcpreplay 等采用不同许可证和部署方式；当前选择“语义对标/独立测试/可选互操作”，不直接引入新的生产运行依赖。
+
+### 8.5 新增可复核来源
+
+- [HOMER issue #536](https://github.com/sipcapture/homer/issues/536) / [issue #412](https://github.com/sipcapture/homer/issues/412)
+- [sngrep issue #331](https://github.com/irontec/sngrep/issues/331) / [sngrep TODO](https://github.com/irontec/sngrep/blob/master/TODO)
+- [SIPp issue #838](https://github.com/SIPp/sipp/issues/838)
+- [HOMER VQ-RTCPXR documentation](https://github.com/sipcapture/homer/blob/homer11/docs/VQRTCP.md)
+- [TShark manual](https://www.wireshark.org/docs/man-pages/tshark.html) / [Wireshark display filter reference](https://www.wireshark.org/docs/man-pages/wireshark-filter)
+- [Ostinato features](https://ostinato.org/features) / [Ostinato docs](https://ostinato.org/docs/)
+- [Scapy 2.8.0 usage](https://scapy.readthedocs.io/en/stable/usage.html)
+- [Tcpreplay README](https://github.com/appneta/tcpreplay) / [safe replay quickstart](https://github.com/appneta/tcpreplay/blob/master/docs/guide/getting-started/quickstart.md)
+
+**证据边界：** 上游 issue 是个案证据；官方手册/TODO/release 是功能和限制证据。它们足以形成测试场景与架构约束，但不用于声称某问题最常见、估算市场规模或提高任何 KB 规则的 field/production maturity。
