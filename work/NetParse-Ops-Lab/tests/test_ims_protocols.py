@@ -5877,7 +5877,7 @@ def test_rtcp_report_cannot_borrow_sdp_contract_across_pcapng_scope():
         assert media["rtcp_confirmed_by_sdp_datagrams"] == 0
         assert media["confirmed_receiver_report_blocks"] == []
         assert media["unmatched_receiver_report_packet_count"] == 1
-        assert any("not uniquely linked" in item for item in media["quality_limitations"])
+        assert any("could not be uniquely linked" in item for item in media["quality_limitations"])
     # The interface-1 packet has no timestamp; it must not be assigned the
     # wall-clock time of the valid Section-0/interface-0 SDP exchange.
     interface_report = by_scope[(0, 1)]
