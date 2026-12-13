@@ -353,6 +353,7 @@ def _sctp_finding(
         ",".join(str(frame) for frame in selected_frames),
         str((facts or {}).get("status", "")),
         str((facts or {}).get("chunk_index", "")),
+        repr(sorted((facts or {}).items())),
     ))
     return {
         "schema_version": TRANSPORT_FINDING_SCHEMA_VERSION,
