@@ -3400,7 +3400,7 @@
     "main_head_at_session_start": "2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
     "current_docs_branch": "docs/d2-5-a2-session-sync-2026-12-13",
-    "current_docs_pr": 196,
+    "current_docs_pr": 198,
     "current_code_pr": 197,
     "current_code_head": "0f5cb9fee233a1ba7fb06a3b1d73fa9b321b9050",
     "code_merge_commit": null,
@@ -3434,7 +3434,11 @@
         "report_bytes_delta": 0,
         "semantic_parity": true
       },
-      "latest_head_ab": "PENDING"
+      "latest_head_ab": "PENDING",
+      "docs_exact_head_project_integrity": {
+        "run": 49130592152,
+        "status": "SUCCESS"
+      }
     },
     "next_action": "Continue PR #197 exact-head Parser CI run 49130110356. Project Integrity 49130110397 is SUCCESS. Confirm the full same-run A/B, adversarial interval and high-cardinality results; if any gate fails, fix and rerun without relaxing thresholds. Only merge after all checks pass and branch is current with main. Then verify main post-merge Parser CI and Project Integrity. Do not start A3 until A2 is accepted; next package is SCTP association/chunk/TSN.",
     "knowledge_catalog_version": "1.8.0",
@@ -3506,7 +3510,10 @@
     "docs_pr_integrity_run": 49110885723,
     "docs_pr_integrity_status": "SUCCESS",
     "docs_pr_post_merge_integrity_run": 49110930788,
-    "docs_pr_post_merge_integrity_status": "SUCCESS"
+    "docs_pr_post_merge_integrity_status": "SUCCESS",
+    "docs_pr_exact_head_before_state_update": "f192ff0a8dd28b87a9d48623732bf9172fe2aec4",
+    "docs_pr_exact_head_project_integrity_run": 49130592152,
+    "docs_pr_exact_head_project_integrity_status": "SUCCESS"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -4322,8 +4329,8 @@
     },
     "docs_sync_branch": "docs/d2-5-a2-session-sync-2026-12-13",
     "docs_sync_latest_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
-    "docs_sync_status": "IN_PROGRESS_OPEN_PR_NOT_CREATED",
-    "docs_sync_pr": 137,
+    "docs_sync_status": "OPEN_PR198_EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS",
+    "docs_sync_pr": 198,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 49058907331,
     "docs_sync_integrity_status": "SUCCESS",
@@ -4334,7 +4341,7 @@
     "latest_code_head": "0f5cb9fee233a1ba7fb06a3b1d73fa9b321b9050",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
-    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137",
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/198",
     "docs_sync_head": "93b667db40295bd4b2b86431651076c6da491d39",
     "d2_4_3_b2_ui_hardening": {
       "status": "COMPLETED_MERGED_AND_MAIN_POSTMERGE_GREEN",
@@ -4814,7 +4821,7 @@
     "latest_session_memo": "docs/conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md",
     "docs_sync_latest_pr": 148,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
-    "docs_sync_latest_head": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
+    "docs_sync_latest_head": "f192ff0a8dd28b87a9d48623732bf9172fe2aec4",
     "docs_sync_post_merge_integrity_run": 49065828905,
     "docs_sync_post_merge_integrity_status": "SUCCESS",
     "rtp_one_way_visibility_fix": {
@@ -5712,11 +5719,11 @@
     "pr191_main_post_merge_project_integrity_status": "SUCCESS",
     "pr191_merge_commit": "0e5c504e0f7204358a131656cd1189df94c05a13",
     "current_step": "A2 UDP datagram Finding implemented in PR #197; await exact-head Parser CI/A-B/adversarial/high-cardinality and post-merge checks before A3.",
-    "docs_pr": 192,
-    "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/192",
+    "docs_pr": 198,
+    "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/198",
     "docs_branch": "docs/d2-5-a2-session-sync-2026-12-13",
-    "docs_exact_head_before_state_update": "c5db6a780f83ebb6ca850156086cb4873a113057",
-    "docs_exact_head_project_integrity_status": "PENDING",
+    "docs_exact_head_before_state_update": "f192ff0a8dd28b87a9d48623732bf9172fe2aec4",
+    "docs_exact_head_project_integrity_status": "SUCCESS",
     "docs_post_merge_project_integrity_status": "PENDING",
     "latest_main_after_a1": "8be08106904645a9f3c89bb21bf5f3eb001c3e82",
     "a1_pr": 194,
@@ -5760,13 +5767,16 @@
       "semantic_parity": true,
       "waived": false
     },
-    "handoff": "docs/conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md"
+    "handoff": "docs/conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md",
+    "docs_exact_head_project_integrity_run": 49130592152,
+    "docs_status": "OPEN_AWAITING_FINAL_STATE_UPDATE_AND_MERGE"
   },
-  "latest_docs_sync_pr": 196,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/196",
-  "latest_docs_sync_integrity_status": "PENDING",
+  "latest_docs_sync_pr": 198,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/198",
+  "latest_docs_sync_integrity_status": "SUCCESS",
   "latest_docs_sync_post_merge_integrity_status": "PENDING",
   "latest_sync_exact_head_project_integrity_status": "PENDING",
-  "latest_docs_sync_integrity_run": null,
-  "latest_docs_sync_post_merge_integrity_run": null
+  "latest_docs_sync_integrity_run": 49130592152,
+  "latest_docs_sync_post_merge_integrity_run": null,
+  "latest_docs_sync_pr_status": "OPEN; exact-head Project Integrity SUCCESS; state includes PR reference and awaiting merge/post-merge readback"
 }
