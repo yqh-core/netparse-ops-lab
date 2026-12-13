@@ -940,6 +940,31 @@
         ],
         "next_action": "Start B3-4: reuse D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent observation timelines to gate RTCP cross-observation comparability. Keep NOT_COMPARABLE when clocks are missing, invalid, or incompatible; do not infer delay/jitter/loss from frame order or SR/RR fields without valid evidence. Acceptance: positive/negative/unknown/wrong-scope/missing-clock cases, capture/Section/interface isolation, time offset/drift evidence, bounded findings, fixed TShark 5.0.0 oracle where applicable, Python 3.10–3.13, Project Integrity, and existing TCP 10/100 MiB/paging/export/A-B/adversarial/high-cardinality gates. After B3-4: D2.5-A UDP/TCP/SCTP transport Findings → B4 REGISTER-to-release lifecycle → D2.5-B cross-protocol KB. See docs/68.",
         "next": "Implement test-first on clean main branch per docs/69; reuse existing CaptureContext/ClockEvidence and per-scope timelines; no drift inference."
+      },
+      {
+        "id": "DISPATCH-IMS-D2.5-A2",
+        "title": "UDP datagram transport Finding adapter",
+        "status": "IN_PROGRESS_PR197_VALIDATION_PENDING",
+        "priority": "P1",
+        "parent_work_package": "DISPATCH-IMS-D2.5-A",
+        "acceptance_reference": "docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md §4.2, §7, §12",
+        "scope": "Normalize existing UDP decoder diagnostics into transport-finding.v1 with frame and capture/Section/interface evidence, raw checksum plus NOT_VERIFIED status, scope-level direction metadata and compatible inline/on-demand/sink packet reports.",
+        "acceptance": [
+          "Positive normal datagram creates no Finding; malformed/truncated/incomplete UDP datagram diagnostics map to the four allowlisted rule IDs.",
+          "Frame, capture ID, Section/interface and legacy diagnostic index are stable and scope-correct.",
+          "Raw checksum is preserved but not interpreted as verified; unknown direction/interface remain unknown; ONE_SIDE is explicit.",
+          "No generic UDP connection, ACK, retransmission, request/response timeout or root-cause inference.",
+          "Legacy report/API remains compatible, packet summary/on-demand/sink work, evidence is bounded and private.",
+          "Python 3.10–3.13, TShark 5.0.0 where applicable, Project Integrity, TCP 10/100 MiB, same-run A/B and adversarial/high-cardinality gates pass."
+        ],
+        "non_goals": [
+          "No UDP session/connection state or generic transaction matcher.",
+          "No new UDP decoder or IP fragment reassembly.",
+          "No checksum validity claim from the raw field.",
+          "No business lifecycle conclusion before A4/B4 correlation."
+        ],
+        "current_session_result": "PR #197 OPEN at head 0f5cb9fee233a1ba7fb06a3b1d73fa9b321b9050. Project Integrity SUCCESS; Parser CI IN_PROGRESS. Old head same-run A/B RSS +4.6255% failed and was not waived; latest head restores original TCP-only serialization and collects only UDP diagnostic candidates.",
+        "next_action": "Finish latest-head Parser CI including 10/100 MiB, paging/export, same-run A/B, adversarial intervals and high-cardinality tests. Merge only if every exact-head gate passes; then verify main post-merge gates before starting A3."
       }
     ],
     "milestone_status": {
