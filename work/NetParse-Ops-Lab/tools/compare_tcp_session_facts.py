@@ -32,22 +32,15 @@ PARITY_KEYS = (
 # to prove the PacketSessionFact peak-RSS optimization, not merely stay within
 # a tolerance. The sole protocol-only exemption is the RTCP wire parser:
 # it is imported by the shared decoder but is not executed by TCP-only captures.
-TCP_PIPELINE_SENSITIVE_PATHS = (
-    "netparse/service.py",
-    "netparse/models.py",
-    "netparse/sessions.py",
-    "netparse/stream.py",
-    "netparse/resource_budget.py",
-    "netparse/decoder.py",
-    "netparse/pcap.py",
-    "netparse/communications.py",
-    "netparse/triage.py",
-    "netparse/field_schema.py",
-    "netparse/localization.py",
-    "netparse/protocols/tcp.py",
-    "netparse/protocols/common.py",
-    "tools/tcp_scale_poc.py",
-    "tools/compare_tcp_session_facts.py",
+# The A/B acceptance remains strict for every runtime source change except
+# the RTCP leaf parser, which is not executed by the deterministic TCP-only
+# capture. Any other changed/added Python module under netparse/ or tools/
+# remains TCP-pipeline-sensitive by default (safe failure for new modules).
+NON_TCP_PROTOCOL_ONLY_PATHS = {
+    "netparse/protocols/rtcp.py",
+}
+RUNTIME_ROOTS = ("netparse", "tools")
+RUNTIME_CONFIG_PATHS = (
     "pyproject.toml",
     "requirements.txt",
     "requirements-dev.txt",
@@ -66,15 +59,29 @@ def file_sha256(path: Path) -> str:
 
 
 def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str]:
-    """Return changed sources that can affect the TCP session-facts pipeline.
+    """Return changed runtime sources that can affect the shared TCP pipeline.
 
-    The A/B run still executes for every PR. Protocol-only changes outside the
-    TCP pipeline are checked for exact semantic/report parity and a bounded RSS
-    budget; changes to these shared/TCP sources must retain the strict RSS
-    improvement that this benchmark was introduced to protect.
+    The only leaf-parser exemption is protocols/rtcp.py: it is imported by the
+    shared decoder but is not executed by a TCP-only capture. Any other changed
+    or newly added Python module under netparse/ or tools/ is treated as
+    TCP-sensitive by default, so newly introduced shared modules fail safely.
     """
+    relative_paths: set[str] = set()
+    for source_root in RUNTIME_ROOTS:
+        for base in (baseline_root, head_root):
+            root = base / source_root
+            if root.exists():
+                relative_paths.update(
+                    path.relative_to(base).as_posix()
+                    for path in root.rglob("*.py")
+                    if "__pycache__" not in path.parts
+                )
+    relative_paths.update(RUNTIME_CONFIG_PATHS)
+
     changed: list[str] = []
-    for relative in TCP_PIPELINE_SENSITIVE_PATHS:
+    for relative in sorted(relative_paths):
+        if relative in NON_TCP_PROTOCOL_ONLY_PATHS:
+            continue
         baseline_path = baseline_root / relative
         head_path = head_root / relative
         if baseline_path.is_file() != head_path.is_file():
