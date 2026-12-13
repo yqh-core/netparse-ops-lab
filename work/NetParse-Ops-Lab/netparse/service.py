@@ -612,6 +612,7 @@ def _attach_rtcp_report_block_evidence_locations(
         if not isinstance(report, dict):
             unavailable += 1
             continue
+        report["evidence_location_id"] = None
         report["evidence_location_status"] = "unavailable"
         try:
             frame = int(report.get("frame"))
