@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "B3-2 RTP Findings strict stop evidence gate merged; next B3-3 RTCP reporter/target hardening, then B3-4 ClockEvidence, B4 lifecycle, D2.5 transports and D2.5-B cross-protocol KB.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3",
-    "current_work_package_status": "B3-3 in progress: first evidence hardening slice uses both negotiated RTP endpoint pairs to resolve the direction described by an RTCP report block. Existing parser is reused; new regression covers same media IP and SSRC across both directions.",
-    "next_action": "Validate the RTCP reporter-direction regression on exact PR head (Python 3.10–3.13, TShark 5.0.0 applicable oracle, Project Integrity and applicable performance/security gates). Then extend B3-3 with report-block offset provenance, multiple reports/31-block boundaries and compound padding/unknown packet classification only where tests reproduce a gap.",
+    "current_work_package_status": "PR #166 exact-head：Project Integrity、Python 3.10–3.13、TShark 5.0.0 通过；首次 same-run TCP A/B RSS gate 失败（+4.6262% peak RSS vs base，report/session/property JSON delta 为 0，parity=true，elapsed 约改善 1.34%）。失败 job 151047826442 已重跑为 151052674960，当前 IN_PROGRESS。不可合并，直到重跑及全部 exact-head 门禁全绿。",
+    "next_action": "重新查询 PR #166 exact-head Actions，重点检查 job 151052674960 的 A/B 指标。若通过，核实所有 exact-head jobs 后才合并，并验证 main post-merge Parser CI + Project Integrity。若再次失败，分析可复现的 RSS 差异并修复，不降低阈值。随后完成 B3-3 capture scope/time/report provenance，再进入 B3-4 ClockEvidence。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -899,7 +899,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B3-3",
         "title": "RTCP reporter/target evidence hardening and operator diagnostics",
-        "status": "IN_PROGRESS_RTCP_DIRECTION_EVIDENCE_SLICE",
+        "status": "IN_PROGRESS_PR166_A_B_RERUN_REQUIRED",
         "priority": "P0",
         "acceptance_reference": "docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md §3, §4, §5, §8; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md",
         "scope": "Reuse netparse/protocols/rtcp.py compound parser and communications.py RTCP report evidence projection. Audit SR/RR report-block multiplicity, reporter vs target identity, reporter/target direction, SDP/media-section/negotiation scope, RTCP compound subpacket provenance, capture Section/interface/timestamp completeness, and output/summary evidence. Add targeted positive, negative, ambiguous, unknown, malformed and truncated tests; use fixed TShark 5.0.0 oracle where field semantics are exposed.",
@@ -919,8 +919,8 @@
           "Do not treat no RR as proof of no media, and do not promote KB maturity from synthetic-only tests.",
           "Do not change production decoder selection or product version."
         ],
-        "next_action": "Run exact-head Parser CI across Python 3.10–3.13 plus Project Integrity; fix only reproduced failures. Next B3-3 slices: RTCP compound padding/unknown-type classification, report block byte-offset provenance, 31-block/multiple RR coverage, scope/time and multi-section ambiguity.",
-        "current_session_result": "B3-3 audit confirmed existing compound SR/RR/SDES/BYE/APP/XR parser, SR/RR multi-block extraction, media-section scoping and reporter/target identity tests. A concrete edge was identified in communications.py: inbound direction was inferred from reporter IP only, which can include reverse-direction RTP flows when offerer/answerer media IPs overlap. This branch tightens the relation to exact negotiated RTP endpoint pairs and adds a regression fixture with overlapping IPs and same SSRC in both directions."
+        "next_action": "重新查询 PR #166 exact-head Actions，重点检查 job 151052674960 的 A/B 指标。若通过，核实所有 exact-head jobs 后才合并，并验证 main post-merge Parser CI + Project Integrity。若再次失败，分析可复现的 RSS 差异并修复，不降低阈值。随后完成 B3-3 capture scope/time/report provenance，再进入 B3-4 ClockEvidence。",
+        "current_session_result": "PR #162 merged at 79395634ac3137777eb59465de7e39e307565a3a: RTCP reporter direction now uses exact SDP RTP/RTCP endpoint pairs, not reporter IP only. Exact Parser CI 49097943883 + Project Integrity 49097943573 SUCCESS; main post-merge Parser CI 49098977066 + Project Integrity 49098977041 SUCCESS. PR #165 merged at 3d814b0671f278ef4f95ffcdebf74846ba7fb790: RTCP P bit only on final individual packet; final padding count non-zero, inside packet and multiple of four. Exact Parser CI 49102530603 + Project Integrity 49102530663 SUCCESS; main post-merge Parser CI 49103110415 + Project Integrity 49103110438 SUCCESS. PR #163 stale-base draft and PR #164 stale docs-sync branch closed unmerged and superseded. PR #166 open on current main. Adds bounded common-header parsing for assigned-but-unparsed and unknown RTCP PTs without guessing packet body fields; report block indices, offsets and absolute field-tree offsets; 31-block boundary tests. Exact PR head d89eccd39b4776e7826240f9567f0e9ffbc77615. Exact Project Integrity 49103793525 SUCCESS; Parser CI 49103793546 IN_PROGRESS. At PR166 head d89ecc: Python 3.10/3.11/3.12/3.13 full parser suites SUCCESS and TShark 5.0.0 oracle SUCCESS. An earlier head failed only because a test expectation used SMPTE_TC instead of IANA abbreviation SMPTETC; corrected in d89ecc. All performance gates remained running/pending at time of sync. First PR #166 Parser CI run 49103793546 completed with only the 100 MiB same-run A/B RSS acceptance failing: +4.6262% peak RSS vs base; report/session/property JSON deltas 0, parity true, runtime about 1.34% faster. Failed job 151047826442 was re-run; new job 151052674960 was IN_PROGRESS at latest sync. No gate waiver or merge."
       }
     ],
     "milestone_status": {
@@ -941,7 +941,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md",
     "latest_sync_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -3313,39 +3313,39 @@
   ],
   "last_session": {
     "date": "2026-12-13",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3 / RTCP reporter-direction endpoint proof",
-    "main_head_at_session_start": "a3af3d5b819e411f8edd24a42253765484685362",
-    "main_head_after_code_merge": "d72e0c7b52bfbcd604be4c353ccbe069df62eb43",
-    "main_head_at_sync": "aa23b2c220ae35cc11b0362897db750390996f2f",
-    "product_code_baseline": "d72e0c7b52bfbcd604be4c353ccbe069df62eb43",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3 / RTCP unknown-type continuity + report-block provenance; fault-bundle analysis plan",
+    "main_head_at_session_start": "3d814b0671f278ef4f95ffcdebf74846ba7fb790",
+    "main_head_at_sync": "3d814b0671f278ef4f95ffcdebf74846ba7fb790",
+    "current_work_branch": "docs/handoff-sync-pr162-pr165-pr166-2026-12-13",
+    "current_work_pr": 167,
+    "current_code_pr": 166,
+    "current_code_head": "d89eccd39b4776e7826240f9567f0e9ffbc77615",
     "completed_work": [
-      "PR #159 RTP-STOP-01B exact-head Parser CI 49096271585 SUCCESS and Project Integrity 49096271607 SUCCESS; merged at d72e0c7b52bfbcd604be4c353ccbe069df62eb43.",
-      "Added strict RTP stop evaluator, default not_assessed MediaLeg integration, last RTP frame provenance and positive/negative/unknown evidence-gate tests; no runtime provider exists for trusted recorder continuity, validated media policy or Dialog state.",
-      "PR #160 added docs/65 protocol analysis and fault knowledge contract; merged at aa23b2c220ae35cc11b0362897db750390996f2f.",
-      "PR #160 exact-head Project Integrity 49097106973 SUCCESS; main post-merge Project Integrity 49097223197 QUEUED at sync time; main post-merge Parser CI not yet confirmed.",
-      "Reused the existing 2026-12-13 OSS/operator signal research document; did not duplicate it.",
-      "Knowledge catalog v1.8.0: 21 rules, 13 active/8 planned; all active synthetic_regression_only; field-confirmed 0, production-verified 0."
+      "Re-read live repository metadata, main commits, README, docs index, docs/62, docs/65, research register, PROJECT_STATE, open PRs and exact-head Actions.",
+      "Confirmed PR #162 and PR #165 merged with exact-head and main post-merge Parser CI and Project Integrity SUCCESS.",
+      "Audited PR #166 exact diff and CI: bounded unknown RTCP type handling/report-block offsets implemented; Project Integrity, Python 3.10–3.13 and TShark 5.0.0 oracle pass.",
+      "Found first-run TCP 100 MiB same-run A/B RSS acceptance failure: PR peak RSS +4.6262% vs base, JSON/report byte deltas 0, parity true, elapsed about 1.34% faster; reran failed job 151047826442 as 151052674960.",
+      "Reviewed and retained L0–L6 dual-entrypoint architecture; added docs/66 fault-bundle triage pipeline and protocol implementation order.",
+      "Updated docs/state-sync PR #167 with current gate status, architecture plan, handoff and canonical doc links."
     ],
-    "current_code_change": "RTP-STOP-01B merged; no active code PR. Next code package: B3-3 RTCP reporter/target hardening.",
-    "main_post_merge_project_integrity": "PR #160 main run 49097223197 QUEUED at sync time; verify before claiming success.",
-    "next_action": "Verify exact-head CI for RTCP direction endpoint proof; after completion update state and next B3-3 slice.",
-    "latest_session_memo": "docs/conversations/2026-12-13_PR159_PR160合并与协议主线交接纪要.md",
+    "validation_status": "PR #166 not merged. Exact-head Project Integrity 49103793525 SUCCESS; Python 3.10–3.13 and TShark 5.0.0 oracle SUCCESS. Initial Parser CI 49103793546 failed only A/B RSS acceptance; single-job rerun 151052674960 was IN_PROGRESS at sync. PR #167 remains an open documentation sync PR.",
+    "current_code_change": "No new product code committed in this turn. PR #166 remains active at d89eccd39b4776e7826240f9567f0e9ffbc77615.",
+    "next_action": "重新查询 PR #166 exact-head Actions，重点检查 job 151052674960 的 A/B 指标。若通过，核实所有 exact-head jobs 后才合并，并验证 main post-merge Parser CI + Project Integrity。若再次失败，分析可复现的 RSS 差异并修复，不降低阈值。随后完成 B3-3 capture scope/time/report provenance，再进入 B3-4 ClockEvidence。",
+    "latest_session_memo": "docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
       "total": 21,
       "active": 13,
       "planned": 8,
       "field_confirmed": 0,
-      "production_verified": 0,
-      "active_validation": "synthetic_regression_only"
+      "production_verified": 0
     },
-    "current_work_branch": "feat/rtcp-reporter-direction-exact-endpoints-2026-12-13",
-    "current_work_commit": "pending first GitHub commit",
-    "validation_status": "PR161_SYNC_MERGED_AND_PROJECT_INTEGRITY_SUCCESS; PR159_POSTMERGE_PARSER_CI_AND_PROJECT_INTEGRITY_SUCCESS; PR160_POSTMERGE_PROJECT_INTEGRITY_SUCCESS; B3-3_DIRECTION_SLICE_PENDING_EXACT_HEAD_CI"
+    "product_version": "v0.3.1 local Preview",
+    "field_validation": "D1-A BLOCKED; D1-C NOT_SELECTED"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
-    "baseline_main": "aa23b2c220ae35cc11b0362897db750390996f2f",
+    "baseline_main": "3d814b0671f278ef4f95ffcdebf74846ba7fb790",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3359,7 +3359,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B3-3 — RTCP reporter/target hardening",
+    "current_code_work_package": "DISPATCH-IMS-D2.4.3-B3-3 — PR #166 RTCP unknown PT and report-block offsets",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -3377,7 +3377,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Verify current main post-merge checks for aa23b2c220ae35cc11b0362897db750390996f2f; then begin B3-3 RTCP reporter/target hardening using existing parser and add positive/negative/unknown/malformed/truncated evidence-scoped tests.",
+    "next_action": "重新查询 PR #166 exact-head Actions，重点检查 job 151052674960 的 A/B 指标。若通过，核实所有 exact-head jobs 后才合并，并验证 main post-merge Parser CI + Project Integrity。若再次失败，分析可复现的 RSS 差异并修复，不降低阈值。随后完成 B3-3 capture scope/time/report provenance，再进入 B3-4 ClockEvidence。",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3664,7 +3664,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "B3-2.4 SDP-MULTIPORT-01 complete and merged; B3-2 RTP Findings closeout remains IN_PROGRESS.",
+    "current_work_package_status": "PR #166 exact-head：Project Integrity、Python 3.10–3.13、TShark 5.0.0 通过；首次 same-run TCP A/B RSS gate 失败（+4.6262% peak RSS vs base，report/session/property JSON delta 为 0，parity=true，elapsed 约改善 1.34%）。失败 job 151047826442 已重跑为 151052674960，当前 IN_PROGRESS。不可合并，直到重跑及全部 exact-head 门禁全绿。",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3850,7 +3850,7 @@
       "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
       "next_work_package": "DISPATCH-IMS-D2.4.3-B2"
     },
-    "last_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
+    "last_session_memo": "docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md",
     "d2_4_3_b2": {
       "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
       "code_status": "MERGED_AND_ACCEPTED_CORE_UI",
@@ -4769,7 +4769,49 @@
       "latest_docs_sync_pr": 155,
       "latest_docs_sync_merge_commit": "268f68d3f4e9ce34a1fc41974b1ed6216a7a8633"
     },
-    "current_branch_status": "PR #159 RTP-STOP-01B merged; PR #160 protocol contract merged; verify main post-merge Project Integrity and Parser CI before B3-3."
+    "current_branch_status": "PR #166 open/not merged at d89eccd39b4776e7826240f9567f0e9ffbc77615; initial Parser CI A/B RSS acceptance failed (+4.6262%); rerun job 151052674960 in progress. PR #167 docs/state sync open and updated with docs/66.",
+    "architecture_fault_bundle_flow_2026_12_13": {
+      "document": "docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md",
+      "decision": "Retain L0-L6 and dual entrypoints; one shared evidence model; no platform rewrite.",
+      "pipeline": [
+        "L0 capture integrity and observation provenance",
+        "L1 link/network and fragment facts",
+        "L2 UDP datagram / TCP byte stream / SCTP association-stream-chunk",
+        "L3 protocol facts",
+        "L4 registration, SIP transaction/Dialog/fork, SDP revision/MediaSection, RTP MediaLeg, RTCP reporter/target",
+        "L5 evidence-linked fault rules, counter-evidence and risk",
+        "L6 operator timeline, plain-language next checks and expert drilldown"
+      ],
+      "workflow": [
+        "capture/access",
+        "optional DNS/NTP/DHCP",
+        "transport",
+        "REGISTER/auth/refresh",
+        "INVITE/progress/fork/PRACK",
+        "final response/ACK or CANCEL",
+        "SDP negotiation",
+        "RTP/RTCP",
+        "in-call change",
+        "BYE/release"
+      ],
+      "no_false_inference": [
+        "not observed in capture is not proof of not sent",
+        "RTP at a capture point is not proof of playback",
+        "sequence gap is not automatically network loss",
+        "no RR/XR does not yield receiver QoS/MOS",
+        "business BYE is distinct from TCP FIN/RST and PCAP EOF"
+      ],
+      "implementation_order": [
+        "finish PR166 CI gate",
+        "B3-3 capture scope/time/report evidence",
+        "B3-4 ClockEvidence",
+        "B4 REGISTER-to-release",
+        "D2.5-A UDP/TCP/SCTP findings",
+        "D2.5-B cross-protocol KB",
+        "evidence-driven ARP/IP/DNS/NTP/SNMP/DHCP and conditional protocols"
+      ],
+      "product_code_changed": false
+    }
   },
-  "product_strategy_status": "Wired-dispatch IMS POC remains v0.3.1 local Preview. L0-L6 dual entrypoints remain. Main c9189f781453200b65d494e9af281616aa598518 includes RTP-STOP-01A capture-time window evidence (PR #158 merged; exact-head full gates green; post-merge Project Integrity green, Parser CI last seen running). RTP-STOP-01B strict evaluator on branch feat/rtp-stop-01b-strict-candidate-gates-2026-12-13; exact-head checks pending. It requires validated continuous-media policy, VAD explicitly disabled, matching SDP MediaLeg/epoch, complete scope-local timestamps/capture quality, independent recorder continuity and direction-visibility attestation, and active/non-held/non-released Dialog. Actual MediaLegs remain not_assessed until those external sources are integrated. KB v1.8.0 unchanged: 21 rules (13 active/8 planned), synthetic-only; field-confirmed=0, production-verified=0. D1-A field parity BLOCKED; D1-C decoder NOT_SELECTED."
+  "product_strategy_status": "Wired dispatch IMS POC remains v0.3.1 local Preview, not production. Current main baseline 3d814b0671f278ef4f95ffcdebf74846ba7fb790 includes PR #162 RTCP reporter-direction endpoint proof and PR #165 final-only compound padding (exact-head and main post-merge checks green). PR #166 is open at d89eccd39b4776e7826240f9567f0e9ffbc77615: unknown RTCP type continuity and report-block offsets. Initial Parser CI failed only same-run A/B TCP RSS acceptance (+4.6262% vs base; zero report/session/property JSON byte deltas, parity true, elapsed about 1.34% faster); failed job 151047826442 was rerun as 151052674960 and was IN_PROGRESS at state sync. Architecture remains L0-L6 dual-entrypoint/shared evidence; docs/66 specifies fault-bundle triage and implementation order. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only; field-confirmed=0, production-verified=0. D1-A blocked; D1-C decoder not selected."
 }
