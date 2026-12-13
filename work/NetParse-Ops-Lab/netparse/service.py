@@ -5,6 +5,7 @@ from typing import Any
 from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
+from .transport_findings import project_tcp_session_findings, transport_capture_completeness
 from .triage import scenario_catalog
 import hashlib
 import math
@@ -943,6 +944,26 @@ def analyze_capture(
         capture_index=capture_index, capture_point=capture_point,
         capture_id=capture_scope_id,
     )
+    # Project existing TCP session findings into the shared transport contract.
+    # Reuse the Section/interface-scoped capture evidence; never infer FULL from
+    # an offline file that merely contains no recorded degradation signal.
+    capture_quality_by_scope = {}
+    for session in sessions:
+        observation_scope = session.get("observation_scope") or {}
+        scope = (
+            observation_scope.get("section_index"),
+            observation_scope.get("interface_id"),
+        )
+        if scope not in capture_quality_by_scope:
+            capture_quality_by_scope[scope] = _capture_scope_evidence(
+                capture_observation, scope, capture_scope_id,
+            )
+        capture_quality = capture_quality_by_scope[scope]
+        completeness = transport_capture_completeness(capture_quality)
+        session["capture_completeness"] = completeness
+        session["transport_findings"] = project_tcp_session_findings(
+            session, capture_completeness=completeness,
+        )
     # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
     communication_analysis = _build_scoped_communication_analysis(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
