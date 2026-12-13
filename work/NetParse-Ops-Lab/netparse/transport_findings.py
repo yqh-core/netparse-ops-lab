@@ -127,6 +127,7 @@ def project_tcp_session_findings(
 
         projected.append({
             "schema_version": TRANSPORT_FINDING_SCHEMA_VERSION,
+            "layer": "L2",
             "finding_id": finding_id,
             "rule_id": code,
             "rule_version": 1,
@@ -293,6 +294,7 @@ def project_udp_datagram_findings(
 
         projected.append({
             "schema_version": TRANSPORT_FINDING_SCHEMA_VERSION,
+            "layer": "L2",
             "finding_id": finding_id,
             "rule_id": str(code),
             "rule_version": 1,
@@ -357,6 +359,7 @@ def _sctp_finding(
     ))
     return {
         "schema_version": TRANSPORT_FINDING_SCHEMA_VERSION,
+        "layer": "L2",
         "finding_id": sha256(identity.encode("utf-8")).hexdigest()[:24],
         "rule_id": rule_id,
         "rule_version": 1,
@@ -574,6 +577,9 @@ def project_sctp_reassembly_findings(
         if not frames:
             continue
         facts: dict[str, Any] = {"status": status}
+        association_id = item.get("association_id")
+        if isinstance(association_id, str) and association_id and len(association_id) <= 128:
+            facts["association_id"] = association_id
         for key, maximum in (
             ("stream_id", 0xFFFF), ("stream_sequence", 0xFFFF),
             ("ppid", 0xFFFFFFFF),

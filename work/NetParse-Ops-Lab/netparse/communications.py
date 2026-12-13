@@ -973,7 +973,12 @@ def _extract_sctp_diameter_messages(
         total_conflicts += association["conflicting_tsn_count"]
         total_complete_user_messages += association["complete_user_message_count"]
         total_diameter_user_messages += association["diameter_user_message_count"]
-        incomplete_messages.extend(association["incomplete"])
+        # Keep the association identity on each derived reassembly item so
+        # downstream Finding consumers never merge independent associations.
+        incomplete_messages.extend(
+            {**item, "association_id": association["association_id"]}
+            for item in association["incomplete"]
+        )
         association_summaries.append({
             "association_id": association["association_id"],
             "handshake_observed": association["handshake_observed"],
