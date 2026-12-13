@@ -13,17 +13,16 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-14；A3 SCTP Findings 已合并，等待 main post-merge Parser CI 终态）
+## 2026-12-14 当前执行状态（A4 已合并；B4 生命周期为下一唯一工作包）
 
-- **当前 main：** `82e4c68feaca40f58e85fea36b75a98d6bef9d9d`；A3 PR [#203](https://github.com/yqh-core/netparse-ops-lab/pull/203) 已合并。
-- **A3 精确 head：** `d835d03e8addbf8eaf319cf5103d5d079c045405`；Parser CI `49134291774` 与 Project Integrity `49134291767` 均 SUCCESS。
-- **main post-merge：** Project Integrity `49136093654` SUCCESS；Parser CI `49136093604` 在本次记录时仍 IN_PROGRESS。以 Actions 终态为准，未完成前不启动 A4 产品代码。
-- **A3 交付：** SCTP packet-local OBSERVED 与 association-level DERIVED Findings；INIT/INIT ACK、ABORT/SHUTDOWN、SACK gap、DATA fragment、I-DATA unsupported、malformed/unknown chunk、TSN conflict/incomplete/orphan/interleaving/resource limit；接入 inline/on-demand 与 Section/interface scope。
-- **下一唯一代码工作包：** A4 shared transport Finding consumer。复核发现 TCP/UDP/SCTP Findings 的序列化路径分散，且 SCTP reassembly Finding 缺少显式 association 引用；A4 建立惰性、只读、可回溯来源的统一 iterator，补 association_id，不复制完整 Finding 或 payload。
-- **后续顺序：** A3 main post-merge gates → A4 shared reader → B4 REGISTER-to-release → D2.5-B common-fault KB；按现场证据选择辅助协议，不扩成协议大杂烩。
-- **全局架构：** 保留 L0–L6、业务流程/协议深度双入口与共享证据内核；先采集质量与观察点，再链路/网络、承载、业务阶段和 Findings。单点缺失仅表达 `NOT_OBSERVED_IN_CAPTURE`。
-- **成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0，production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
-- **研究与架构入口：** [docs/72](docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md) · [市场/运维研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [A3/A4 接续纪要](docs/conversations/2026-12-14_A3合并后验证与A4统一接口设计接续纪要.md)。
+- **main：** `a6ced5840f933e701df805929f6c2d2f0d92e2eb`；A4 PR [#205](https://github.com/yqh-core/netparse-ops-lab/pull/205) 已合并。
+- **A4 exact head：** `ad7a56b96a2284bc47e17ffe0ed0478eaf7825c0`；Parser CI `49137552403` 与 Project Integrity `49137552415` 均 SUCCESS。Parser CI 覆盖 Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/导出、same-run A/B、adversarial 与 high-cardinality。
+- **main post-merge：** Project Integrity `49138416965` SUCCESS；Parser CI `49138417019` 已完成 Python 3.10–3.13、TShark oracle，10 MiB / on-demand / 100 MiB / paging 仍在收尾；以 Actions 最终结论为准，当前记录时尚未终结。
+- **A4 交付：** `netparse/transport_index.py` 新增惰性、只读 `iter_transport_finding_records(report, ...)`，统一读取 TCP session、UDP/SCTP packet、SCTP association Findings，保留原对象引用、source path/index/frame/scope；补 SCTP `association_id` 和 L2 layer；不搬移旧 JSON 路径、不复制 payload/evidence 大数组。
+- **下一唯一代码工作包：** B4 REGISTER→呼叫→媒体→释放生命周期投影，复用现有 REGISTER challenge/retry、SIP transaction/Dialog、SDP revision、RTP/RTCP 和 A4 Finding reader，不重写 SIP 解码。
+- **全局原则：** L0 抓包质量与观察范围先行；不同 PCAPNG Section/interface 不串线；不同 SIP Call-ID、Dialog fork、注册绑定不得凭时间接近或单 IP 自动合并；“未观察到”不等于“未发生”。
+- **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
+- **权威入口：** [docs/72](docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md) · [D2.5-A合同](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md) · [B4协议矩阵](docs/28_有线调度协议分析矩阵与验收计划.md) · [市场/开源研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [A4/B4交接](docs/conversations/2026-12-14_A4合并与B4生命周期实施计划接续纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 
