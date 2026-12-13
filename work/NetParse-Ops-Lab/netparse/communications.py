@@ -3307,7 +3307,6 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         media_index = media_match.get("media_index")
         mid = media_match.get("mid")
         target_ssrc = report.get("report_target_ssrc")
-        reporter_ip = report.get("reporter_ip")
         matched_streams = [
             flow for flow in rtp_flows
             if flow.get("call_id") == call_id
@@ -3316,9 +3315,72 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             and flow.get("mid") == mid
             and flow.get("ssrc") == target_ssrc
         ]
+        reporter_endpoint = (report.get("reporter_ip"), report.get("reporter_port"))
+        offer_rtcp_endpoint = tuple(media_match.get("offer_rtcp_endpoint") or ())
+        answer_rtcp_endpoint = tuple(media_match.get("answer_rtcp_endpoint") or ())
+        offer_rtp_endpoint = tuple(media_match.get("offer_rtp_endpoint") or ())
+        answer_rtp_endpoint = tuple(media_match.get("answer_rtp_endpoint") or ())
+        expected_offer_rtcp_endpoints = {
+            tuple(endpoint)
+            for endpoint in (media_match.get("offer_rtcp_endpoints") or [])
+            if isinstance(endpoint, (tuple, list)) and len(endpoint) == 2
+        }
+        expected_answer_rtcp_endpoints = {
+            tuple(endpoint)
+            for endpoint in (media_match.get("answer_rtcp_endpoints") or [])
+            if isinstance(endpoint, (tuple, list)) and len(endpoint) == 2
+        }
+        expected_offer_rtp_endpoints = {
+            tuple(endpoint)
+            for endpoint in (media_match.get("offer_rtp_endpoints") or [])
+            if isinstance(endpoint, (tuple, list)) and len(endpoint) == 2
+        }
+        expected_answer_rtp_endpoints = {
+            tuple(endpoint)
+            for endpoint in (media_match.get("answer_rtp_endpoints") or [])
+            if isinstance(endpoint, (tuple, list)) and len(endpoint) == 2
+        }
+        if not expected_offer_rtcp_endpoints and len(offer_rtcp_endpoint) == 2:
+            expected_offer_rtcp_endpoints.add(offer_rtcp_endpoint)
+        if not expected_answer_rtcp_endpoints and len(answer_rtcp_endpoint) == 2:
+            expected_answer_rtcp_endpoints.add(answer_rtcp_endpoint)
+        if not expected_offer_rtp_endpoints and len(offer_rtp_endpoint) == 2:
+            expected_offer_rtp_endpoints.add(offer_rtp_endpoint)
+        if not expected_answer_rtp_endpoints and len(answer_rtp_endpoint) == 2:
+            expected_answer_rtp_endpoints.add(answer_rtp_endpoint)
+        if media_match.get("rtcp_mux"):
+            expected_offer_rtcp_endpoints.update(expected_offer_rtp_endpoints)
+            expected_answer_rtcp_endpoints.update(expected_answer_rtp_endpoints)
+
+        reporter_is_offerer = reporter_endpoint in expected_offer_rtcp_endpoints
+        reporter_is_answerer = reporter_endpoint in expected_answer_rtcp_endpoints
+        reporter_side = (
+            "offerer" if reporter_is_offerer and not reporter_is_answerer
+            else (
+                "answerer" if reporter_is_answerer and not reporter_is_offerer
+                else "unresolved"
+            )
+        )
+        report["reporter_side"] = reporter_side
+
+        # An RR/SR report block describes an RTP source received by the
+        # reporter. Resolve that direction using both negotiated endpoint
+        # pairs, not the reporter IP alone: the two SDP media endpoints may
+        # share an IP while using distinct RTP/RTCP ports (or an SSRC may be
+        # reused by competing directional candidates).
+        expected_inbound_sources: set[tuple[Any, ...]] = set()
+        expected_inbound_destinations: set[tuple[Any, ...]] = set()
+        if media_match.get("multiport_endpoint_status") != "unknown":
+            if reporter_side == "offerer":
+                expected_inbound_sources = expected_answer_rtp_endpoints
+                expected_inbound_destinations = expected_offer_rtp_endpoints
+            elif reporter_side == "answerer":
+                expected_inbound_sources = expected_offer_rtp_endpoints
+                expected_inbound_destinations = expected_answer_rtp_endpoints
         matching_destination_streams = [
             flow for flow in matched_streams
-            if flow.get("dst_ip") == reporter_ip
+            if (flow.get("src_ip"), flow.get("src_port")) in expected_inbound_sources
+            and (flow.get("dst_ip"), flow.get("dst_port")) in expected_inbound_destinations
         ]
         observed_clock_rates = {
             flow.get("clock_rate") for flow in matched_streams
@@ -3339,36 +3401,6 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         report["reported_stream_direction"] = (
             "inbound_to_reporter" if matching_destination_streams
             else ("stream_observed_but_reporter_direction_unresolved" if matched_streams else "target_stream_not_observed")
-        )
-        reporter_endpoint = (report.get("reporter_ip"), report.get("reporter_port"))
-        offer_rtcp_endpoint = tuple(media_match.get("offer_rtcp_endpoint") or ())
-        answer_rtcp_endpoint = tuple(media_match.get("answer_rtcp_endpoint") or ())
-        offer_rtp_endpoint = tuple(media_match.get("offer_rtp_endpoint") or ())
-        answer_rtp_endpoint = tuple(media_match.get("answer_rtp_endpoint") or ())
-        expected_offer_endpoints = {
-            tuple(endpoint) for endpoint in media_match.get("offer_rtcp_endpoints", [])
-        }
-        expected_answer_endpoints = {
-            tuple(endpoint) for endpoint in media_match.get("answer_rtcp_endpoints", [])
-        }
-        if not expected_offer_endpoints and offer_rtcp_endpoint:
-            expected_offer_endpoints.add(offer_rtcp_endpoint)
-        if not expected_answer_endpoints and answer_rtcp_endpoint:
-            expected_answer_endpoints.add(answer_rtcp_endpoint)
-        if media_match.get("rtcp_mux"):
-            expected_offer_endpoints.update(
-                tuple(endpoint) for endpoint in media_match.get("offer_rtp_endpoints", [])
-            )
-            expected_answer_endpoints.update(
-                tuple(endpoint) for endpoint in media_match.get("answer_rtp_endpoints", [])
-            )
-            if not media_match.get("offer_rtp_endpoints") and offer_rtp_endpoint:
-                expected_offer_endpoints.add(offer_rtp_endpoint)
-            if not media_match.get("answer_rtp_endpoints") and answer_rtp_endpoint:
-                expected_answer_endpoints.add(answer_rtp_endpoint)
-        report["reporter_side"] = (
-            "offerer" if reporter_endpoint in expected_offer_endpoints
-            else ("answerer" if reporter_endpoint in expected_answer_endpoints else "unresolved")
         )
         report["reported_stream_evidence_frames"] = sorted({
             frame for flow in matching_destination_streams or matched_streams
