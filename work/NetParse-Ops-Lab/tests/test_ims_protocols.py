@@ -870,6 +870,125 @@ def test_sdp_field_spans_keep_exact_crlf_offsets():
 
 
 
+
+def test_register_reports_registrar_granted_contact_bindings_separately_from_request():
+    call_id = "register-binding-grant"
+    from_header = "From: <sip:1001@ims.example>;tag=ue"
+    to_header = "To: <sip:1001@ims.example>"
+    request = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-binding-1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 REGISTER",
+        "Expires: 7200",
+        'Contact: "Desk, east" <sip:1001@ue-a.example>;expires=3600, <sip:1001@ue-b.example>;expires=1800',
+    ])
+    response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-binding-1",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 1 REGISTER",
+        "Contact: <sip:1001@ue-a.example>;expires=2400, <sip:1001@ue-b.example>;expires=600",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response),
+    ]))
+    communication = report["communication_analysis"]
+    registration = communication["registration"]["groups"][0]
+    transaction = registration["transactions"][0]
+
+    assert transaction["requested_bindings"] == [
+        {
+            "contact_ref": "contact-001",
+            "requested_expires_seconds": 3600,
+            "requested_action": "register_or_refresh",
+        },
+        {
+            "contact_ref": "contact-002",
+            "requested_expires_seconds": 1800,
+            "requested_action": "register_or_refresh",
+        },
+    ]
+    assert transaction["granted_bindings"] == [
+        {
+            "contact_ref": "contact-001",
+            "granted_expires_seconds": 2400,
+            "expiry_observed": True,
+            "binding_state": "active",
+        },
+        {
+            "contact_ref": "contact-002",
+            "granted_expires_seconds": 600,
+            "expiry_observed": True,
+            "binding_state": "active",
+        },
+    ]
+    assert transaction["granted_binding_snapshot_status"] == "observed"
+    assert registration["latest_granted_bindings"] == transaction["granted_bindings"]
+    # Contact URIs are used only for in-memory correlation; they are not emitted.
+    assert "ue-a.example" not in repr(communication)
+    assert "ue-b.example" not in repr(communication)
+
+
+def test_register_wildcard_unregister_is_explicit_and_does_not_reuse_stale_binding_snapshot():
+    call_id = "register-wildcard-unregister"
+    from_header = "From: <sip:1001@ims.example>;tag=ue"
+    to_header = "To: <sip:1001@ims.example>"
+    unregister = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wildcard-1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 2 REGISTER",
+        "Expires: 0", "Contact: *",
+    ])
+    response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-wildcard-1",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 2 REGISTER",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, unregister),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response),
+    ]))
+    registration = report["communication_analysis"]["registration"]["groups"][0]
+    transaction = registration["transactions"][0]
+
+    assert transaction["request_state"] == "unregistration_observed"
+    assert transaction["unregistration_scope"] == "all_bindings"
+    assert transaction["requested_bindings"] == [{
+        "contact_ref": "all_contacts",
+        "requested_expires_seconds": 0,
+        "requested_action": "remove_all",
+    }]
+    assert transaction["granted_binding_snapshot_status"] == "contact_list_not_observed"
+    assert registration["latest_granted_bindings"] is None
+    assert registration["latest_granted_binding_snapshot_status"] == "contact_list_not_observed"
+
+
+def test_register_does_not_infer_granted_contact_expiry_from_request_or_response_expires_header():
+    call_id = "register-grant-not-observed"
+    from_header = "From: <sip:1001@ims.example>;tag=ue"
+    to_header = "To: <sip:1001@ims.example>"
+    request = _sip("REGISTER sip:ims.example SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-no-grant-1",
+        from_header, to_header, f"Call-ID: {call_id}", "CSeq: 1 REGISTER",
+        "Expires: 3600", "Contact: <sip:1001@ue-a.example>;expires=3600",
+    ])
+    response = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-no-grant-1",
+        from_header, to_header + ";tag=registrar", f"Call-ID: {call_id}",
+        "CSeq: 1 REGISTER", "Expires: 300",
+    ])
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, request),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, response),
+    ]))
+    registration = report["communication_analysis"]["registration"]["groups"][0]
+    transaction = registration["transactions"][0]
+
+    assert transaction["requested_bindings"][0]["requested_expires_seconds"] == 3600
+    assert transaction["registrar_expires_header"] == 300
+    assert transaction["granted_bindings"] == []
+    assert transaction["granted_binding_snapshot_status"] == "contact_list_not_observed"
+    assert registration["latest_granted_bindings"] is None
+
+
 def test_release_pending_is_not_reported_as_confirmed_release():
     call_id = "call-release-pending"
     invite = _sip("INVITE sip:1002@ims.example SIP/2.0", [
