@@ -7,14 +7,43 @@ _PACKET_TYPES = {
     204: "APP", 205: "RTPFB", 206: "PSFB", 207: "XR",
 }
 
+# IANA-assigned packet types for which this parser deliberately retains only
+# common-header facts. Their type/length boundaries are valid, but their
+# packet-specific bodies are not decoded here.
+_REGISTERED_UNPARSED_PACKET_TYPES = {
+    194: "SMPTE_TC",
+    195: "IJ",
+    208: "AVB",
+    209: "RSI",
+    210: "TOKEN",
+    211: "IDMS",
+    212: "RGRS",
+    213: "SNM",
+}
+_RESERVED_PACKET_TYPES = {
+    192: "RESERVED_HISTORIC_FIR",
+    193: "RESERVED_HISTORIC_NACK",
+}
 
-def _report_block(data: bytes, offset: int) -> dict[str, int] | None:
+
+def _report_block(
+    data: bytes,
+    offset: int,
+    *,
+    packet_offset: int,
+    index: int,
+) -> dict[str, int] | None:
     if len(data) < offset + 24:
         return None
     cumulative = int.from_bytes(data[offset + 5:offset + 8], "big", signed=False)
     if cumulative & 0x800000:
         cumulative -= 0x1000000
+    absolute_offset = packet_offset + offset
     return {
+        "report_block_index": index,
+        "report_block_offset": absolute_offset,
+        "report_block_end_offset": absolute_offset + 24,
+        "report_block_length": 24,
         "ssrc": int.from_bytes(data[offset:offset + 4], "big"),
         "fraction_lost": data[offset + 4],
         "cumulative_packets_lost": cumulative,
@@ -76,7 +105,7 @@ def parse_rtcp_compound(payload: bytes) -> dict[str, Any] | None:
         padded = bool(first & 0x20)
         words_minus_one = int.from_bytes(payload[offset + 2:offset + 4], "big")
         packet_length = (words_minus_one + 1) * 4
-        if version != 2 or packet_type not in _PACKET_TYPES:
+        if version != 2 or not (192 <= packet_type <= 223):
             return {"status": "malformed", "error": "RTCP version or packet type is invalid", "packets": packets}
         if packet_length < 4 or offset + packet_length > len(payload):
             return {"status": "malformed", "error": "RTCP length exceeds the compound datagram", "packets": packets}
@@ -92,10 +121,23 @@ def parse_rtcp_compound(payload: bytes) -> dict[str, Any] | None:
             if pad == 0 or pad % 4 != 0 or pad > len(part) - 4:
                 return {"status": "malformed", "error": "RTCP padding length is invalid", "packets": packets}
             part = part[:-pad]
-        name = _PACKET_TYPES[packet_type]
+        if packet_type in _PACKET_TYPES:
+            name = _PACKET_TYPES[packet_type]
+            decode_status = "partially_supported" if packet_type in {205, 206} else "supported"
+        elif packet_type in _REGISTERED_UNPARSED_PACKET_TYPES:
+            name = _REGISTERED_UNPARSED_PACKET_TYPES[packet_type]
+            decode_status = "registered_unparsed"
+        elif packet_type in _RESERVED_PACKET_TYPES:
+            name = _RESERVED_PACKET_TYPES[packet_type]
+            decode_status = "reserved_unparsed"
+        else:
+            # Unknown types inside the RTCP-mux-safe range remain bounded
+            # common-header facts and do not invalidate later compound packets.
+            name = f"UNKNOWN_{packet_type}"
+            decode_status = "unknown_type_ignored"
         item: dict[str, Any] = {
-            "type": packet_type, "name": name, "count": count,
-            "length": packet_length, "padding": padded,
+            "type": packet_type, "name": name, "decode_status": decode_status,
+            "count": count, "length": packet_length, "padding": padded,
             # Offset of this RTCP sub-packet relative to the UDP datagram payload.
             # The decoder uses it to preserve every compound rtcp.pt field span.
             "packet_offset": offset,
@@ -111,13 +153,19 @@ def parse_rtcp_compound(payload: bytes) -> dict[str, Any] | None:
                 "sender_packet_count": int.from_bytes(part[20:24], "big"),
                 "sender_octet_count": int.from_bytes(part[24:28], "big"),
             })
-            blocks = [_report_block(part, 28 + index * 24) for index in range(count)]
+            blocks = [
+                _report_block(part, 28 + index * 24, packet_offset=offset, index=index)
+                for index in range(count)
+            ]
             item["report_blocks"] = [block for block in blocks if block is not None]
         elif packet_type == 201:  # Receiver Report
             if len(part) < 8 + count * 24:
                 return {"status": "malformed", "error": "RTCP RR report blocks are truncated", "packets": packets}
             item["ssrc"] = int.from_bytes(part[4:8], "big")
-            blocks = [_report_block(part, 8 + index * 24) for index in range(count)]
+            blocks = [
+                _report_block(part, 8 + index * 24, packet_offset=offset, index=index)
+                for index in range(count)
+            ]
             item["report_blocks"] = [block for block in blocks if block is not None]
         elif packet_type == 202:  # SDES
             try:
@@ -160,10 +208,12 @@ def parse_rtcp_compound(payload: bytes) -> dict[str, Any] | None:
                 blocks.append({"type": block_type, "length": block_bytes})
                 pos += block_bytes
             item["blocks"] = blocks
-        else:
-            # RTPFB / PSFB / unknown extension formats are retained as bounded type facts.
+        elif packet_type in {205, 206}:  # RTPFB / PSFB common sender SSRC
             if len(part) >= 8:
                 item["ssrc"] = int.from_bytes(part[4:8], "big")
+        # Registered-but-unparsed and unknown types intentionally retain only
+        # their common header and bounded length. Do not guess that body[4:8]
+        # is an SSRC for packet formats whose structure is not implemented.
         packets.append(item)
         counts[name] = counts.get(name, 0) + 1
         offset += packet_length
