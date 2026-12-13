@@ -14,7 +14,7 @@
 
 ## 当前工作入口
 
-- [docs/67 架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)\n- [docs/66 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)
+- [docs/67 架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)\n- [docs/66 B3-3 下一切片：RTCP report-block evidence location](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md#82-下一实施切片rtcp-report-block-evidence-location)\n- [docs/66 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)
 - [docs/65 有线调度协议分析包与故障知识库扩展合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)
 - [B3-3 PR #166 RTCP unknown types / report-block offsets — merged at 4eba033](https://github.com/yqh-core/netparse-ops-lab/pull/166)(https://github.com/yqh-core/netparse-ops-lab/pull/166)
 - [B3-3 最新交接纪要](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)
