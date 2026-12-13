@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-13；B3-2.4 / SDP-MULTIPORT-01）
 
-**项目状态：** v0.3.1 本地 Preview，非生产版本。当前 main 基线：`600e94a88003427ffaeeae55cb82e01297e2c945`；本轮 SDP 多端口改动在独立 PR [#153](https://github.com/yqh-core/netparse-ops-lab/pull/153)，当前分支 HEAD：`8c418fc2a3bd8b81feeea7845400ecd04ce11957`，尚未合并。最新 Parser CI 四个 Python 版本通过、TShark 5.0.0 oracle 通过、Project Integrity 通过；100 MiB TCP full/paging 通过；same-run TCP A/B 在交接时仍执行，未记为通过。
+**项目状态：** v0.3.1 本地 Preview，非生产版本。当前 main 基线：`600e94a88003427ffaeeae55cb82e01297e2c945`；本轮 SDP 多端口改动在独立 PR [#153](https://github.com/yqh-core/netparse-ops-lab/pull/153)，当前分支 HEAD：`c444c24d25303c24ceadad24c7bb0ccf9732f925`，尚未合并。最新 Parser CI run 49071676020 的 Python 3.10–3.13 四版本通过，Project Integrity run 49071676006 通过；TShark 5.0.0 oracle 与 TCP 性能门禁正在对当前 HEAD 重跑，暂不标记全部通过。上一版 100 MiB 和分页/A-B 结果不替代当前 HEAD 验收。
 
 - **架构：** L0–L6 分层与双入口已建立：一条是 REGISTER-to-release 固话/调度业务全生命周期；另一条是各协议独立深度分析。共用 CaptureObservation、PacketEvidence、TransportFlow、ProtocolFacts、Dialog/MediaLeg 和 Finding，不重复造协议状态机。
 - **本轮实现：** PR #153 将 SDP `port_count` 传入有效 MediaContract；对可证明的单地址偶数 RTP/RTCP 端口对展开全部端点并匹配 RTP/RTCP；对 rtcp-mux/显式 a=rtcp 多端口、端口数不一致、奇数起始、越界、重复 c=、地址后缀等无法安全展开的情况明确标记 unknown，不猜测端点。
