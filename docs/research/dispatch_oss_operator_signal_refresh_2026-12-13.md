@@ -180,3 +180,31 @@ heplify LICENSE 为 AGPL-3.0。任何二进制打包、源码修改、网络服�
 - [Tcpreplay README](https://github.com/appneta/tcpreplay) / [safe replay quickstart](https://github.com/appneta/tcpreplay/blob/master/docs/guide/getting-started/quickstart.md)
 
 **证据边界：** 上游 issue 是个案证据；官方手册/TODO/release 是功能和限制证据。它们足以形成测试场景与架构约束，但不用于声称某问题最常见、估算市场规模或提高任何 KB 规则的 field/production maturity。
+
+## 9. 官方版本与安全/功能边界复核（2026-12-13）
+
+本节以官方 Release/API、项目文档复核版本。版本号用于固定研究基线，不意味着 NetParse 必须将这些工具作为运行时依赖。
+
+| 项目 | 已核实版本/发布日期 | 可转化的产品要求 | 集成边界 |
+|---|---|---|---|
+| Wireshark/TShark | 5.0.0，2026-12-02 | 固定版本用作独立 dissector、字段和值/offset oracle；CI 不随意漂移版本 | oracle 通过不代表现场验证；需保留 oracle 版本元数据 |
+| HOMER | 11.0.391，2026-12-11 | HEP/HTTP ingest、登录、SIPREC、raw SQL 权限与查询/请求体/解压内容边界体现出明确的安全治理要求 | 仍是可选 HEP 多点存储/查询平台，不是本地 PCAP parser；互操作前审查权限、数据驻留、输入大小、查询结果、资源与升级兼容 |
+| sngrep | 1.10.0，2026-11-25 | Media Inspector、SIP-free RTP inspection、RTPengine session display、协商 codec 列和 HEP3 TCP listen 已覆盖部分快速媒体浏览能力 | 借鉴 call/media inspector，不复制界面；NetParse 差异化重点是跨观察点证据、SIP/SDP/RTCP 对象状态及不可确认原因 |
+| SIPp | 3.8.0，2026-10-13 | 多 Dialog/事务、WebSocket、DNS NAPTR/SRV、RTP/SRTP、PCAP playback、RTP stats/QoS 可生成可重复的信令/媒体场景 | 用于 REGISTER→呼叫→媒体→BYE 正反/竞态语料，不作为现场根因分析器 |
+| heplify | 2.1.2，2026-11-25 | 可作为 HEP fan-out、分片/重组和采集指标能力参考 | 可选采集组件候选，需审查部署、安全和许可证；不重复实现其成熟采集功能 |
+| Tcpreplay | 4.6.4，2026-11-23 | 隔离实验中可重复回放脱敏 PCAP，验证设备路径、镜像和采集行为 | 仅限隔离实验网；禁止向生产/管理网络回放真实业务包 |
+
+### 9.1 本次上游复核的产品约束
+
+- HOMER 11.0.391 的安全更新涉及 raw SQL 默认管理权限及 HEP/HTTP 请求、解压体和查询返回范围的限制。NetParse 的普通用户视图不应暴露任意 SQL/过滤表达式；导入报文长度、解压、分页、导出、关联缓存都必须有明确上限。
+- sngrep 1.10.0 已覆盖独立 RTP Inspector 与 HEP3 TCP listen；NetParse 不应重复堆媒体列表，而应把媒体对象、SDP revision、观察点/接口、reporter/target 证据串起来，明确显示“无法确认”的原因。
+- SIPp 3.8.0 足以承担大多数可重复呼叫/媒体语料生成；优先使用成熟场景发生器，Scapy 用于小型 malformed/byte-offset fixtures，不自建复杂发生器。
+- Tcpreplay 仅在隔离实验网络验证端到端采集路径；构造单包边界测试优先用合成 fixture。
+
+官方来源：
+- Wireshark [5.0.0 release/news](https://www.wireshark.org/news/)
+- HOMER [11.0.391 release](https://github.com/sipcapture/homer/releases/tag/11.0.391)
+- sngrep [1.10.0 release](https://github.com/irontec/sngrep/releases/tag/v1.10.0)
+- SIPp [3.8.0 release](https://github.com/SIPp/sipp/releases/tag/v3.8.0)
+- heplify [2.1.2 release](https://github.com/sipcapture/heplify/releases/tag/2.1.2)
+- Tcpreplay [4.6.4 release](https://github.com/appneta/tcpreplay/releases/tag/v4.6.4)

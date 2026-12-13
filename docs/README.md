@@ -1,10 +1,16 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新交接（2026-12-13）：** [B3-3 RTCP 与故障包分析架构交接](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)。Main docs sync d9d77fb；产品代码 baseline 3d814b0。PR #162/#165 已合并且 main post-merge CI 全绿；PR #166 A/B RSS 门禁连续两次失败（+4.62%），最新 head c62e1dc 的完整 CI 正在重跑，未合并。 PR #167 已合并。
+**最新交接（2026-12-13）：** [B3-3 RTCP 与故障包分析架构交接](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)。Main 状态同步 commit e83d494；产品代码 baseline 3d814b0。PR #162/#165 已合并且 main post-merge CI 全绿；PR #166 A/B RSS 门禁连续两次失败（+4.62%），最新 head c62e1dc 的完整 CI 正在重跑，未合并。 PR #167 已合并。
 
 **当前可执行架构补充：** [docs/66 · 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。**协议分析合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。
 
 **最新市场/社区研究：** [2026-12-13 open-source signal refresh](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)。**机器状态权威文件：** 根目录 PROJECT_STATE.json。KB v1.8.0（21 条；13 active / 8 planned；active synthetic-only），产品 v0.3.1 local Preview，非生产。
+
+## D2.4 观察点/时钟证据合同入口
+
+- [docs/50 D2.4 Multi-Observation / Clock Evidence](50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md)
+- [docs/51 D2.4.2 Independent Observation Timeline](51_D2.4.2_Independent_Observation_Timeline_实施设计.md)
+- [docs/52 D2.4.3 Evidence-bound Cross-observation Correlation](52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md)
 
 ## 当前工作入口
 

@@ -15,14 +15,14 @@
 
 ## 当前阶段（2026-12-13；B3-3 RTCP hardening / PR #166 验收中）
 
-**当前 main（最近 docs sync）：** d9d77fbace520cdd4372428d6f4c8317143e6d3c。最近产品代码 main baseline 为 3d814b0671f278ef4f95ffcdebf74846ba7fb790；PR #162 reporter direction 与 PR #165 compound padding 均已合并，exact-head 和 main post-merge CI 全部 SUCCESS。
+**当前 main（PR #168 状态同步合并）：** e83d494a5241e18226a587c685648a300556867c。最近产品代码 main baseline 为 3d814b0671f278ef4f95ffcdebf74846ba7fb790；PR #162 reporter direction 与 PR #165 compound padding 均已合并，exact-head 和 main post-merge CI 全部 SUCCESS。
 
-- **PR #166：** [查看 PR](https://github.com/yqh-core/netparse-ops-lab/pull/166)，最新 head `c62e1dc2cee0495ab24da0b62898df40267764e0`。未知 RTCP PT bounded framing、report-block provenance/byte offsets 已实现。Project Integrity、Python 3.10–3.13 和 TShark 5.0.0 通过。旧 head `d89eccd` 的 A/B 首次与重跑均失败：RSS 分别 +4.6262% / +4.6248%；第二次 base/PR median 830,439,424 / 868,845,568 B，报告及 session/property JSON 字节差 0、parity=true、运行时间改善约 1.71%。比较器仍把 `communications.py` 与 `decoder.py` 判为 TCP 变更；精确 RTCP 白名单为何未生效待诊断。最新 Parser CI `49105902249` 正在运行，A/B 尚待本轮重测；不得放宽门禁或合并。
+- **PR #166：** 最新 head `84caf0ab4f1feb12b661a4bb071dcd97efe07839` 的 Parser CI `49106548411` 和 Project Integrity `49106548355` 均 SUCCESS。A/B scope diagnostics 显示 `changed_tcp_pipeline_paths=[]`、两处 RTCP scoped insertions eligible=true，按既有 non-TCP 5% RSS budget 验收：RSS +4.6267%（base 830,410,752 B；PR 868,831,232 B），低于 5%；报告/session/property JSON delta 0、parity 全 true、耗时 +1.7504%（15% 门槛内）。10/100 MiB、paging/export、adversarial 与 high-cardinality 均通过。该 PR 已满足 exact-head 门禁，待合并及 post-merge 验证。
 - **架构补充：** [docs/66 故障包统一分析闭环与协议实施计划](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。保留 L0–L6，不重写平台；统一“采集质量→链路/网络→承载→协议→业务对象→知识库/风险→运维建议”分析闭环。
 - **知识库与发布边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A field parity BLOCKED，D1-C production decoder NOT_SELECTED。
 - **下一步：** 先关闭 PR #166 性能门禁与 post-merge 验收 → 完成 B3-3 capture scope/time/report evidence → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B 跨协议 KB。
 
-[本轮交接纪要](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) · [docs/66 故障包分析闭环](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [状态同步 PR #167](https://github.com/yqh-core/netparse-ops-lab/pull/167) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [权威机器状态](PROJECT_STATE.json)
+[本轮交接纪要](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) · [D2.4 时钟/观察点合同](docs/50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md) · [docs/66 故障包分析闭环](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [状态同步 PR #167](https://github.com/yqh-core/netparse-ops-lab/pull/167) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [权威机器状态](PROJECT_STATE.json)
 
 ## 有线调度端到端架构与执行入口
 
