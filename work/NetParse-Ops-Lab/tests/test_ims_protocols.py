@@ -5442,6 +5442,7 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
                 if call_id == "multiport-connection-address-suffix"
                 else (
                     "c=IN IP4 10.0.0.9\r\n"
+                    "c=IN IP4 10.0.0.10\r\n"
                     if call_id == "multiport-multiple-connection-lines" else ""
                 )
             ),
@@ -5450,6 +5451,7 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
                 if call_id == "multiport-connection-address-suffix"
                 else (
                     "c=IN IP4 10.0.0.8\r\n"
+                    "c=IN IP4 10.0.0.11\r\n"
                     if call_id == "multiport-multiple-connection-lines" else ""
                 )
             ),
