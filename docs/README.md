@@ -6,7 +6,7 @@
 
 **机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。核对时 main `ff9a032bb12f33de2427983c7972e82867a63bce`；Parser CI `49075224738` 与 Project Integrity `49075224743` SUCCESS。旧 `268f68d` 基线已过期。PR #153 exact-head Parser CI `49071676020`、Project Integrity `49071676006` 全部 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。产品代码 post-merge main Parser CI `49072296716`、Project Integrity `49072296683` SUCCESS；最新 main docs-state Project Integrity `49073024658` SUCCESS。
 
-**当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。unlinked RTP 候选原因分类已在 `ff9a032`；当前分支 `${branch}` 开始 RTP-STOP-01A，补齐 Section/interface raw timestamp window 投影，并保持 continuity unknown/not-proven。
+**当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。unlinked RTP 候选原因分类已在 `ff9a032`；当前分支 `feat/rtp-stop-capture-window-evidence-2026-12-13` 开始 RTP-STOP-01A，补齐 Section/interface raw timestamp window 投影，并保持 continuity unknown/not-proven。
 
 **产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
