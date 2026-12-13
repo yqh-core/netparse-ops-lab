@@ -13,6 +13,8 @@
 
 ## 当前工作入口
 
+- [PR #177 B3-3 RTCP report-block evidence location（CI 中）](https://github.com/yqh-core/netparse-ops-lab/pull/177)
+
 - [docs/67 架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)
 - [2026-12-13 架构复核与 PR #166 合并交接](conversations/2026-12-13_架构复核与PR166合并接续纪要.md)
 
