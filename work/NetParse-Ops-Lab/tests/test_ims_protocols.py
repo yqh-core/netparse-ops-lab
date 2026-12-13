@@ -5661,7 +5661,7 @@ def test_unlinked_rtp_candidate_reason_preserves_multiport_unknown_and_scopes_it
     ], answer_sdp)
     rtp = bytes([0x80, 0x00]) + struct.pack(
         "!HII", 800, 128000, 0xAABBCCDD
-    ) + b"\\x00" * 40
+    ) + b"\x00" * 40
 
     communication = analyze_capture(_pcap([
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
@@ -5670,7 +5670,7 @@ def test_unlinked_rtp_candidate_reason_preserves_multiport_unknown_and_scopes_it
         # rtcp-mux + multi-port mapping is deliberately unresolved.
         _udp_frame("10.0.0.1", "10.0.0.2", 40002, 50002, rtp),
         # Same PT, unrelated addresses: must not inherit the multi-port reason.
-        _udp_frame("10.0.0.3", "10.0.0.4", 60000, 70000, rtp),
+        _udp_frame("10.0.0.3", "10.0.0.4", 60000, 60001, rtp),
     ]))["communication_analysis"]
     media = communication["media"]
     assert media["rtp_flow_count"] == 0
