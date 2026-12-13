@@ -2981,7 +2981,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
                     else "no_effective_sdp_contract_at_packet_time"
                 )
-                if len(unique_matches) > 1:
+                if len(unique_matches) > 1 or len(endpoint_matches) > 1 or len(payload_matches) > 1:
                     candidate_reason = "ambiguous_effective_sdp_contract"
                 elif not active_contracts:
                     candidate_reason = "no_active_sdp_contract"
