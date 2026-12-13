@@ -942,7 +942,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md",
     "latest_sync_commit": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -3317,7 +3317,7 @@
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3-RTCP-EVIDENCE-SCOPE",
     "main_head_at_session_start": "3d814b0671f278ef4f95ffcdebf74846ba7fb790",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
-    "current_docs_branch": "docs/finalize-rtcp-provenance-handoff-2026-12-13",
+    "current_docs_branch": "docs/architecture-audit-final-2026-12-13",
     "current_docs_pr": 173,
     "current_code_pr": 166,
     "current_code_head": "84caf0ab4f1feb12b661a4bb071dcd97efe07839",
@@ -3332,7 +3332,8 @@
       "Main post-merge Parser CI 49107268375 and Project Integrity 49107268405 both SUCCESS; 10/100 MiB, paging/export, adversarial and high-cardinality tests all passed.",
       "Merged docs PR #170 at ee66278; updated docs/66 to reuse D2.4.1/.2 ClockEvidence/timelines; updated official release research and project handoff. PR Integrity 49107251619 and main Project Integrity 49107332537 SUCCESS.",
       "Inspected B3-3 next gap: RTCP SR/RR report-block records carry frame, timestamp availability, tuple and byte offsets; parent analysis has observation_scope/capture_completeness, but each report-block record lacks an explicit direct capture/Section/interface evidence location.",
-      "Merged PR #172 state/handoff correction at 76d96f5f7ae676fa61304682f5ed1e819655e2bc; exact-head Project Integrity 49107955883 and main Project Integrity 49108019619 SUCCESS."
+      "Merged PR #172 state/handoff correction at 76d96f5f7ae676fa61304682f5ed1e819655e2bc; exact-head Project Integrity 49107955883 and main Project Integrity 49108019619 SUCCESS.",
+      "Added source-level architecture audit docs/67 and refreshed README/docs navigation/long-term control console against current main 0aa5fab."
     ],
     "validation_status": "PR #166 exact-head Parser CI 49106548411 and Project Integrity 49106548355 SUCCESS; main post-merge Parser CI 49107268375 and Project Integrity 49107268405 SUCCESS. PR #170 and #172 docs/state sync merged. PR #172 exact-head Project Integrity 49107955883 and main post-merge Project Integrity 49108019619 SUCCESS. Product v0.3.1 remains local Preview, not production.",
     "next_action": "从当前 main 76d96f5 开始 B3-3 RTCP report-block evidence-location slice：为 SR/RR 每个 surfaced report block 建立紧凑 canonical source location，绑定 capture identity、PCAPNG Section/interface、frame、UDP tuple、RTCP packet/subpacket offsets/lengths、report-block index/offset/length 和可用时 absolute frame byte span；保留 raw timestamp/timestamp_available。复用 parent observation_scope/capture_completeness 与 D2.4.1/.2 ClockEvidence/timelines，不另建模型；无可信时间时 NOT_COMPARABLE，不把 frame order 当 wall time，不跨 capture/Section 按 SSRC/tuple/time proximity 合并。覆盖多 capture/PCAPNG、重复 frame、missing time、truncated/unknown RTCP、ambiguous reporter/target、ClockEvidence validity、输出大小和全套 CI/performance gates。",
@@ -3392,7 +3393,10 @@
         "output limits",
         "full existing CI and perf gates"
       ]
-    }
+    },
+    "architecture_review_document": "docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md",
+    "handoff_document": "docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md",
+    "main_head_at_architecture_sync": "0aa5fab42bcda39eeba6b134fdb402f31594cb87"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
