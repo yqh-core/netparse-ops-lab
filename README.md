@@ -18,10 +18,10 @@
 **当前 main 文档 HEAD：** `ee66278b61a6769c408b697917431bd20e422471`（PR #170 文档/研究同步已合并）。**产品代码 merge：** PR #166 → `4eba033a312d4266bac422fdde6297359e6fbe74`。v0.3.1 local Preview 仍不是生产发布。
 
 - **PR #166 RTCP slice：** exact-head Parser CI `49106548411`、Project Integrity `49106548355` 全绿。scope classifier 确认 TCP pipeline 未变化；RSS +4.6267% 低于适用的 5% non-TCP 预算，报告/session/property JSON delta=0，semantic parity 全 true，elapsed +1.7504%，10/100 MiB、分页/导出及 adversarial/high-cardinality 全通过。
-- **main post-merge 验收：** Project Integrity `49107268405` SUCCESS；Parser CI `49107268375` 上次读取时仍在 10 MiB/规模基准步骤中。完成状态请以 [Actions run](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49107268375) 实时结果为准。
+- **main post-merge 验收：** Project Integrity `49107268405` SUCCESS；Parser CI `49107268375` SUCCESS（Python 3.10–3.13、TShark 5.0.0、10 MiB benchmark 全通过）；文档同步 HEAD 的 Project Integrity `49107332537` SUCCESS。
 - **最新架构复核：** [docs/67](docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)。不推倒重建；保留 L0–L6 与业务/单协议双入口；将 4,854 行 `communications.py` 按职责渐进拆分；统一 TCP triage 与 IMS KB 的 Finding 元数据输出。
 - **故障包分析闭环：** 采集质量 → 链路/网络 → UDP/TCP/SCTP 承载 → SIP/SDP/RTP/RTCP 等协议 → 注册/呼叫/媒体/释放业务对象 → Finding/风险/知识规则 → 运维下一步。
-- **下一顺序：** B3-3 RTCP scope/time/report-block provenance → B3-4 复用既有 D2.4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议 KB。
+- **下一顺序：** B3-3 剩余 RTCP capture scope/time/report-block provenance 收口 → B3-4 复用既有 D2.4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议 KB。
 - **知识库与生产边界：** KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field parity BLOCKED，D1-C production decoder NOT_SELECTED。
 
 [架构复核与接续纪要](docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md) · [docs/67 架构与协议工作包](docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [docs/66 故障包分析闭环](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [docs/65 协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [机器状态](PROJECT_STATE.json)。
