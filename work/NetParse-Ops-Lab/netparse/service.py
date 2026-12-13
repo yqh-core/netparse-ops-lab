@@ -5,7 +5,11 @@ from typing import Any
 from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
-from .transport_findings import project_tcp_session_findings, transport_capture_completeness
+from .transport_findings import (
+    project_tcp_session_findings,
+    project_udp_datagram_findings,
+    transport_capture_completeness,
+)
 from .triage import scenario_catalog
 import hashlib
 import math
@@ -156,6 +160,19 @@ def _packet_summary_dict(packet) -> dict:
     return summary
 
 
+
+
+def _packet_output_dict(packet, packet_detail_mode, udp_findings_by_frame):
+    """Serialize one packet and attach its bounded UDP Finding projection when present."""
+    result = (
+        _packet_summary_dict(packet)
+        if packet_detail_mode == "on_demand"
+        else packet.to_dict()
+    )
+    findings = udp_findings_by_frame.get(int(packet.index), [])
+    if findings:
+        result["transport_findings"] = findings
+    return result
 
 
 def _packet_observation_scope(packet):
@@ -964,6 +981,30 @@ def analyze_capture(
         session["transport_findings"] = project_tcp_session_findings(
             session, capture_completeness=completeness,
         )
+
+    # UDP has no connection/session object. Project only the decoder's direct
+    # datagram diagnostics onto their own packet frame and Section/interface.
+    # Reuse the same scope-local capture evidence as the TCP adapter.
+    udp_findings_by_frame = {}
+    for packet in parsed:
+        protocol_stack = getattr(packet, "protocol_stack", []) or []
+        ip = getattr(packet, "ip", None) or {}
+        if ip.get("protocol") != 17 and "UDP" not in protocol_stack:
+            continue
+        scope = _packet_observation_scope(packet)
+        if scope not in capture_quality_by_scope:
+            capture_quality_by_scope[scope] = _capture_scope_evidence(
+                capture_observation, scope, capture_scope_id,
+            )
+        completeness = transport_capture_completeness(
+            capture_quality_by_scope[scope],
+        )
+        findings = project_udp_datagram_findings(
+            packet, capture_scope_id, capture_completeness=completeness,
+        )
+        if findings:
+            udp_findings_by_frame[int(packet.index)] = findings
+
     # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
     communication_analysis = _build_scoped_communication_analysis(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
@@ -1018,7 +1059,10 @@ def analyze_capture(
         "communication_analysis": communication_analysis,
         "packet_detail_mode":packet_detail_mode,
         "packet_detail_endpoint":"/api/packet-detail" if packet_detail_mode == "on_demand" else None,
-        "packets":[] if packet_summary_sink is not None else ([_packet_summary_dict(p) for p in parsed] if packet_detail_mode == "on_demand" else [p.to_dict() for p in parsed]),
+        "packets":[] if packet_summary_sink is not None else [
+            _packet_output_dict(p, packet_detail_mode, udp_findings_by_frame)
+            for p in parsed
+        ],
         "capabilities":{"capture_formats":["PCAP","PCAPNG"],"link_types":["Ethernet","Raw IP","Linux SLL","Linux SLL2"],
                         "decoded_protocols":["Ethernet","VLAN","IPv4","IPv6","ARP","TCP","UDP","SCTP","SIP (UDP/TCP)","SDP","RTP header candidates","RTCP compound candidates","Diameter (complete SCTP DATA chunk)"],
                         "identified_not_yet_decoded":["OSPF","DNS","DHCP","SNMP","HTTP","FTP"],
@@ -1038,7 +1082,9 @@ def analyze_capture(
         if packet_detail_mode != "on_demand":
             raise ValueError("packet_summary_sink requires packet_detail_mode='on_demand'")
         for packet in parsed:
-            packet_summary_sink(_packet_summary_dict(packet))
+            packet_summary_sink(
+                _packet_output_dict(packet, packet_detail_mode, udp_findings_by_frame)
+            )
     resource_events = [
         event
         for session in sessions
