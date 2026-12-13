@@ -13,15 +13,16 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；B3-3 RTCP unknown-type/offset 已合入，进入 report-block evidence-location）
+## 当前阶段（2026-12-13；B3-3 RTCP evidence-location 在验收）
 
-- **当前 main：** `b56c7af7edb1670e73acce7207d3c91e8d05cdf0`（PR #175 架构审查文档同步已合并；此前 PR #172/#173 状态同步已合并）。产品代码 PR #166 已合并，代码 merge `4eba033a312d4266bac422fdde6297359e6fbe74`；PR #170/#172/#173 文档与状态同步均已合并；PR #175 架构审查同步已合并。
-- **最新文档主线验收：** PR #175 merge `b56c7af7edb1670e73acce7207d3c91e8d05cdf0`，main Project Integrity `49108579295` SUCCESS。
-- **PR #166 验收：** Exact-head Parser CI `49106548411` / Project Integrity `49106548355`，main post-merge Parser CI `49107268375` / Project Integrity `49107268405` 全部 SUCCESS。A/B `changed_tcp_pipeline_paths=[]`，RSS +4.6267% 符合原有 5% non-TCP 预算，JSON delta 0、parity 全 true、elapsed +1.7504% 在 15% 内；10/100 MiB、paging/export、adversarial/high-cardinality 全通过。
-- **下一唯一工作包：** 给每条 SR/RR report block 补紧凑、稳定的 capture/PCAPNG Section/interface/frame/UDP tuple/RTCP byte-span evidence location；保留原始 timestamp 与可用性，复用 capture completeness。详见 [docs/66 §8.2](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。
-- **架构复核：** [docs/67 有线调度通信运维架构复核与协议工作包执行基线](docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)。保留 L0–L6，不重写平台；B3-4 复用已合并 D2.4.1/.2 的 ClockEvidence 和独立观察点时间线，不创建第二套模型；未知时间保持 NOT_COMPARABLE，不跨 capture/Section 按 SSRC/tuple/时间近似合并。
-- **知识库与发布边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
-- **新会话入口：** [PROJECT_STATE.json](PROJECT_STATE.json) → [docs/66](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) → [docs/65](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) → [docs/50–52 D2.4 历史合同](docs/50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md) → [架构复核交接](docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md) · [B3-3 技术交接](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) → 最新 main/PR/Actions。
+- **本轮文档计划：** [docs/68 全局需求复核与协议执行路线校准](docs/68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md)；保留 L0–L6 与业务/协议双入口，不重建平台。
+- **main 基线：** ad61456610e75b8696625eec01d4e93428892ed6；main Project Integrity run 49108702218 SUCCESS。
+- **代码主线：** [PR #177](https://github.com/yqh-core/netparse-ops-lab/pull/177)，head 7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df。Project Integrity 49109146722 SUCCESS；Parser CI 49109146633 的 Python 3.10–3.13 与 TShark 5.0.0 oracle 已通过，完整资源/性能门禁仍在运行，未合并。
+- **架构原则：** 两个入口共用同一解析事实、Finding 和 evidence model；communications.py 渐进拆分，不整体重写；TCP triage 与 IMS JSON KB 逐步映射统一 Finding，不建第三套规则库。
+- **校准后路线：** PR #177 B3-3 → B3-4 复用 D2.4.1/.2 ClockEvidence → D2.5-A UDP/TCP/SCTP Findings → B4 REGISTER-to-release → D2.5-B 跨协议知识库。
+- **质量边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
+- **接续纪要：** [本轮全局需求复核与协议计划校准](docs/conversations/2026-12-13_全局需求复核与协议计划校准接续纪要.md)。
+- **新会话入口：** PROJECT_STATE.json → docs/68 → docs/67 → docs/66 → docs/65 → docs/50–52 → live main/PR/Actions。
 
 ## 有线调度端到端架构与执行入口
 
