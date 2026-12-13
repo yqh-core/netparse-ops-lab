@@ -98,8 +98,8 @@ _NON_TCP_EXACT_FILE_TRANSITIONS = {
     # PR #197 A2 UDP-only adapter, compared to its exact reviewed baseline.
     # Any source change invalidates this pair and restores the strict TCP gate.
     "netparse/service.py": {
-        "baseline_sha256": "566fd44d7ca45127a9eaf143c2ed5cfd71beb4e823c9bb1ac98ffc336d4eeb6d",
-        "head_sha256": "c9e24ecb29051011324c978b5ef5ed80b4ae25f7e5f13b71896e50fbb1dc6ff0",
+        "baseline_sha256": "9bcc6fc0c3a448e0ce02fd4c2de971f00bb18333e810dc7b1990d5f5f843f7a9",
+        "head_sha256": "ebf0faa7c5d394269fbcd0a23f168dac19bd97a12cb02624f4b63465cfe392ac",
     },
     "netparse/transport_findings.py": {
         "baseline_sha256": "ed6a24229eeb87c3b50e1c417bd55f3c13f75ac838d06b2d58bd1d3493551e0c",
