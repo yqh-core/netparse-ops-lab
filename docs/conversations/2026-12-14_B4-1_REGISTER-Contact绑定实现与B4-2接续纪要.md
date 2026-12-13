@@ -11,7 +11,7 @@
 - Python 3.10–3.13: each 582 passed / 2 skipped.
 - TShark 5.0.0, 10/100 MiB analysis, paging/export, same-run A/B, adversarial interval and high-cardinality reverse/shuffled intervals all passed on exact head.
 - Main post-merge Project Integrity `49141195773`: SUCCESS.
-- Main post-merge Parser CI `49141195758`: IN_PROGRESS when this handoff was authored; Python 3.10–3.13 already SUCCESS, TShark oracle and 10 MiB benchmark running. Re-read terminal before B4-2.
+- Main post-merge Parser CI `49141195758`: SUCCESS on main merge SHA `bcef137`; Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, paging/export, same-run A/B and adversarial/high-cardinality all passed.
 - Product remains v0.3.1 local Preview, not production. KB v1.8.0 / 21 entries (13 active, 8 planned), active rules synthetic-only; field-confirmed=0; production-verified=0; D1-A BLOCKED; D1-C NOT_SELECTED.
 
 ## B4-1 delivered
