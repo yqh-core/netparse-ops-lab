@@ -13,28 +13,19 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；产品代码基线 PR #134 已合并，架构复核 PR 单独跟踪）
+## 当前阶段（2026-12-13；B3-2.4 RTP MediaLeg 收口）
 
-**产品基线：v0.3.1 本地 Preview；最新 main 产品代码提交：ab977cbe2ab4d262a164c02b7de775d07e826019（PR #134 合并）。PR #134 exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS；Python 3.10–3.13 各 480 passed / 2 skipped，TShark 5.0.0 与 TCP 10/100 MiB、分页导出、A/B、adversarial、高基数乱序/反向门禁全部通过。main post-merge Project Integrity 49058627644 与 Parser CI 49058627688 均 SUCCESS；PR #135 最终文档同步合并后 Project Integrity 49059141297 SUCCESS。
+**项目状态：** v0.3.1 本地 Preview，非生产版本。当前 main HEAD：`5e12de1ba5d72c873dc2fa2b812a60ea67ae8060`；产品代码基线：`914fef07b77756d60880e51deb606039e5dbff82`。产品代码主线 Parser CI `49065103196`、Project Integrity `49065103213` SUCCESS；最新 docs/state Project Integrity `49066009172` SUCCESS。
 
-- **B3-1 已完成并合并：** PR #108（offer/answer m-line count/order）、#110（section-aware RTP/RTCP unique matching）、#115（MID/BUNDLE 结构校验）、#118（完整 SDP media sections 与解析资源边界）、#119（RFC 3264 方向协商和 RTP/RTCP eligibility）。PR #115/#118/#119 均已合并；当前无开放 PR。
-- **最近代码能力：** SDP offer/answer direction matrix；分别表达 negotiated、RTP active/allowed directions、RTCP eligibility；有效 inactive media 不激活 RTP，但保留 RTCP eligibility。知识目录已升至 1.6.0，SDP-OA-001 version 2。
-- **B3-2 首片已合并：** PR #122 将已由 SDP 唯一确认的 RTP flows 投影为 observation/Section/interface scoped MediaLeg；记录协商 epoch、方向、MediaSection、SSRC/PT/codec、packet/byte statistics，以及有界 32-frame 证据预览/截断状态。re-INVITE 切换不同 epoch；共享 BUNDLE tuple 无可解码 MID 时保持 ambiguous；未关联 RTP candidate 不生成已确认 MediaLeg。
-- **最新交付：** PR #126 已合并，修复合法 SDP 单向协商下的 RTP 单向误报；PR #128 全局架构基线与 PR #130 开源社区证据图谱均已合并。旧 PR #127 因文档基线并发更新关闭，由 #130 的研究文档进入 main。
-- **B3-2 仍在进行：** #126 已合并，继续补多观察作用域/时间戳完整度边界与 RTP common-fault Findings；之后 B3-3 RTCP reporter/target、B3-4 ClockEvidence-gated cross-observation candidate、B4 REGISTER-to-release lifecycle。
-- **后续顺序：** B3-2 RTP MediaLeg → B3-3 RTCP reporter/target → B3-4 跨观察点媒体 candidate → B4 REGISTER 到释放完整生命周期 → D2.5-A UDP/TCP/SCTP transport Findings → D2.5-B 跨协议故障知识库。
-- **质量边界：** D1-A 授权脱敏现场 PCAP 字段/值/offset parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED；知识库 20 条（12 active/8 planned）field-confirmed=0、production-verified=0，active 规则仍 synthetic-only；HOMER 11.0.391 需隔离安全/兼容验证后再决定部署。
+- **架构：** 保留 L0–L6 分层；业务流程入口与单协议深度入口共用 CaptureObservation、PacketEvidence、TransportFlow、ProtocolFacts、Dialog/MediaLeg 和 Finding 模型。不重建解析器。
+- **已合并代码：** PR #139 RTP timestamp completeness；#141 PCAPNG Section/interface capture-quality scope；#143 Finding-level completeness；#144 conservative RTP endpoint/PT mismatch candidates + RTP-MATCH-001。
+- **当前唯一代码工作包：** B3-2.4 RTP Findings 收口，先完成 unknown/truncated 去重边界、严格 stream-stop candidate 规则和 SDP multi-port association。代码审计发现 sdp.py 已解析 port_count，但 communications.py 的有效 MediaContract 仍只建模基础端口对；详见 [docs/62](docs/62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。
+- **后续顺序：** B3-3 RTCP reporter/target hardening → B3-4 ClockEvidence cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP transport Findings → D2.5-B cross-protocol KB。
+- **工具整合：** TShark 做字段/偏移 oracle；sngrep 借鉴 SIP 梯形图/媒体浏览；HOMER/HEP 作为可选多点采集/存储/检索；VoIPmonitor 的采集质量排障顺序作诊断参考；SIPp/Scapy/Ostinato/Tcpreplay 用于受控语料和实验场景，不重复造轮子。
+- **质量边界：** Knowledge Base v1.7.0 有 21 条规则（13 active/8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A 授权现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
+- **工程约束：** GitHub 原生远程工作流；不使用 WSL/TinyFish；代码通过短分支 + PR；不把原始 PCAP、号码、认证信息、密钥或语音载荷提交到公共仓库。
 
-- [2026-12-13 最新架构复核、市场对标与下一阶段执行基线](docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)
-- [2026-12-13 全局架构复核与执行基线（前序版本）](docs/60_全局架构复核与执行基线_2026-12-13.md)
-- [2026-12-13 开源社区与 VoIP 运维论坛信号复核](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md)
-- [2026-12-13 B3-2 RTP 方向纠偏与会话交接](docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md)
-- [2026-12-13 B3-2 缺失时间戳诊断修正交接](docs/conversations/2026-12-13_B3-2_缺失时间戳下RTP未观察诊断修正交接.md)
-- [最新全局接续基线与 B3-2 执行计划](docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md)
-- [全局架构、协议矩阵与诊断流程基线](docs/57_全局架构基线与协议诊断路线_2026-12-12.md)
-- [B3-1 SDP / MediaSection / MediaLeg 实施合同](docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
-- [B3-2 RTP MediaLeg 首片实施与验收](docs/conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md)
-- [本轮全局架构复核与 PR #119 接续纪要](docs/conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md)
+[本轮全局架构与协议精细化执行基线](docs/62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md) · [本轮接续纪要](docs/conversations/2026-12-13_全局架构复核_RTP停止与SDP多端口审计及执行计划.md)
 
 ## 有线调度端到端架构与执行入口
 
