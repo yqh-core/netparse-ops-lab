@@ -5704,3 +5704,65 @@ def test_unlinked_rtp_candidate_reason_preserves_multiport_unknown_and_scopes_it
     assert "IMS_MEDIA_RTP_ENDPOINT_MISMATCH_CANDIDATE" not in {
         item["code"] for item in communication["diagnostics"]
     }
+
+
+def test_rtcp_report_direction_uses_exact_sdp_endpoint_pairs_when_media_ips_overlap():
+    call_id = "rtcp-direction-overlapping-ips"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.10:5060;branch=z9hG4bK-rtcp-overlap",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    answer = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.10:5060;branch=z9hG4bK-rtcp-overlap",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 50000))
+
+    # The same SSRC appears on two distinct negotiated directions. Because
+    # both media peers share an IP, reporter-IP-only matching would include
+    # both flows as inbound to the answerer.
+    target_ssrc = 0x33333333
+    rtp_forward = (
+        bytes([0x80, 0x00])
+        + struct.pack("!HII", 100, 160, target_ssrc)
+        + b"\\x00" * 32
+    )
+    rtp_reverse = (
+        bytes([0x80, 0x00])
+        + struct.pack("!HII", 200, 320, target_ssrc)
+        + b"\\x00" * 32
+    )
+    reporter_ssrc = 0x22222222
+    report_block = (
+        target_ssrc.to_bytes(4, "big")
+        + bytes([128])
+        + bytes([0, 0, 3])
+        + (100).to_bytes(4, "big")
+        + (80).to_bytes(4, "big")
+        + (1).to_bytes(4, "big")
+        + (2).to_bytes(4, "big")
+    )
+    rr = bytes([0x81, 201, 0, 7]) + reporter_ssrc.to_bytes(4, "big") + report_block
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.10", "10.0.0.20", 5060, 5060, invite),
+        _udp_frame("10.0.0.20", "10.0.0.10", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.1", 40000, 50000, rtp_forward),
+        _udp_frame("10.0.0.1", "10.0.0.1", 50000, 40000, rtp_reverse),
+        _udp_frame("10.0.0.1", "10.0.0.1", 50001, 40001, rr),
+    ]))
+    media = report["communication_analysis"]["media"]
+    rr_blocks = media["confirmed_receiver_report_blocks"]
+    assert len(rr_blocks) == 1
+    rr_block = rr_blocks[0]
+    assert rr_block["reporter_side"] == "answerer"
+    assert rr_block["report_target_ssrc"] == target_ssrc
+    assert rr_block["reported_stream_count"] == 2
+    assert rr_block["reported_stream_direction"] == "inbound_to_reporter"
+    # Only the offerer->answerer flow is inbound to the answerer. Do not
+    # include the reverse flow simply because both endpoints share an IP.
+    assert rr_block["reported_stream_evidence_frames"] == [3]
