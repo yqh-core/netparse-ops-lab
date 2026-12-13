@@ -106,16 +106,16 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _is_declared_non_tcp_scoped_insertion(
+def _diagnose_non_tcp_scoped_insertion(
     relative_path: str,
     baseline_text: str,
     head_text: str,
-) -> bool:
-    """Accept only an exact insertion inside a declared RTCP-only context."""
+) -> dict:
+    """Explain whether a shared-file delta is the exact declared RTCP insertion."""
     expected = _NON_TCP_SCOPED_INSERTIONS.get(relative_path)
     context_markers = _NON_TCP_SCOPED_CONTEXT.get(relative_path)
     if expected is None or context_markers is None:
-        return False
+        return {"eligible": False, "reason": "no_declared_allowlist"}
 
     baseline_lines = baseline_text.splitlines()
     head_lines = head_text.splitlines()
@@ -126,23 +126,96 @@ def _is_declared_non_tcp_scoped_insertion(
         if tuple(head_lines[index:index + width]) == expected
     ]
     if len(starts) != 1:
-        return False
+        return {
+            "eligible": False,
+            "reason": "expected_snippet_match_count_not_one",
+            "snippet_match_count": len(starts),
+            "expected_snippet_line_count": width,
+        }
     start = starts[0]
-    # Removing this one exact insertion must reproduce the baseline byte-for-line.
     if head_lines[:start] + head_lines[start + width:] != baseline_lines:
-        return False
+        return {
+            "eligible": False,
+            "reason": "removing_snippet_does_not_reproduce_baseline",
+            "snippet_match_count": 1,
+            "insertion_start_line": start + 1,
+            "baseline_line_count": len(baseline_lines),
+            "head_line_count": len(head_lines),
+        }
 
     prefix = head_lines[max(0, start - 120):start]
     cursor = -1
+    found_markers = []
     for marker in context_markers:
         found = next(
             (index for index in range(cursor + 1, len(prefix)) if marker in prefix[index]),
             None,
         )
+        found_markers.append(found + 1 if found is not None else None)
         if found is None:
-            return False
+            return {
+                "eligible": False,
+                "reason": "required_parent_context_not_found_in_preceding_120_lines",
+                "snippet_match_count": 1,
+                "insertion_start_line": start + 1,
+                "matched_context_marker_lines": found_markers,
+                "context_marker_count": len(context_markers),
+            }
         cursor = found
-    return True
+    return {
+        "eligible": True,
+        "reason": "exact_insertion_and_parent_context_match",
+        "snippet_match_count": 1,
+        "insertion_start_line": start + 1,
+        "matched_context_marker_lines": found_markers,
+        "baseline_line_count": len(baseline_lines),
+        "head_line_count": len(head_lines),
+    }
+
+
+def _is_declared_non_tcp_scoped_insertion(
+    relative_path: str,
+    baseline_text: str,
+    head_text: str,
+) -> bool:
+    """Accept only an exact insertion inside a declared RTCP-only context."""
+    return bool(
+        _diagnose_non_tcp_scoped_insertion(relative_path, baseline_text, head_text).get("eligible")
+    )
+
+
+def scoped_insertion_diagnostics(
+    baseline_root: Path,
+    head_root: Path,
+) -> dict[str, dict]:
+    """Expose exact runtime source classification evidence in the A/B artifact."""
+    result: dict[str, dict] = {}
+    for relative in sorted(_NON_TCP_SCOPED_INSERTIONS):
+        baseline_path = baseline_root / relative
+        head_path = head_root / relative
+        if not baseline_path.is_file() or not head_path.is_file():
+            result[relative] = {
+                "eligible": False,
+                "reason": "source_file_missing",
+                "baseline_path": str(baseline_path),
+                "head_path": str(head_path),
+                "baseline_exists": baseline_path.is_file(),
+                "head_exists": head_path.is_file(),
+            }
+            continue
+        baseline_text = baseline_path.read_text(encoding="utf-8")
+        head_text = head_path.read_text(encoding="utf-8")
+        diagnostic = _diagnose_non_tcp_scoped_insertion(relative, baseline_text, head_text)
+        diagnostic.update({
+            "baseline_path": str(baseline_path),
+            "head_path": str(head_path),
+            "baseline_sha256": file_sha256(baseline_path),
+            "head_sha256": file_sha256(head_path),
+            "same_file_text": baseline_text == head_text,
+        })
+        result[relative] = diagnostic
+    return result
+
 
 def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str]:
     """Return changed runtime sources that can affect the shared TCP pipeline.
@@ -415,6 +488,7 @@ def main() -> int:
         "capture_sha256_verified": observed_sha,
         "baseline_ref": args.baseline_ref,
         "changed_tcp_pipeline_paths": changed_tcp_paths,
+        "scoped_insertion_diagnostics": scoped_insertion_diagnostics(baseline_root, ROOT),
         "tcp_pipeline_changed": tcp_pipeline_changed,
         "rss_acceptance_mode": rss_gate["mode"],
         "api_contract": "analyze_capture_batch_single_capture",
