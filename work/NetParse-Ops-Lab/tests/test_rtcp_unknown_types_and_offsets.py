@@ -38,7 +38,7 @@ def test_registered_unparsed_and_unknown_rtcp_types_do_not_break_following_packe
     assert [packet["packet_offset"] for packet in parsed["packets"]] == [0, 8, 16, 24]
     assert [packet["type"] for packet in parsed["packets"]] == [201, 194, 214, 201]
     assert [packet["name"] for packet in parsed["packets"]] == [
-        "RR", "SMPTE_TC", "UNKNOWN_214", "RR"
+        "RR", "SMPTETC", "UNKNOWN_214", "RR"
     ]
     assert parsed["packets"][1]["decode_status"] == "registered_unparsed"
     assert parsed["packets"][2]["decode_status"] == "unknown_type_ignored"
