@@ -5283,3 +5283,44 @@ def test_rtp_mismatch_candidate_stays_generic_when_multiple_media_sections_match
     assert "IMS_MEDIA_RTP_UNLINKED_CANDIDATE" in codes
     assert "IMS_MEDIA_RTP_ENDPOINT_MISMATCH_CANDIDATE" not in codes
     assert "IMS_MEDIA_RTP_PAYLOAD_TYPE_MISMATCH_CANDIDATE" not in codes
+
+
+
+def test_rtp_payload_type_mismatch_requires_exact_endpoint_pair_and_permitted_direction():
+    call_id = "rtp-pt-mismatch-boundary"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-rtp-pt-mismatch-boundary"
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 81, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n"
+    ))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 82, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=recvonly\r\n"
+    ))
+    rtp_pt8_wrong_port = bytes([0x80, 0x08]) + struct.pack(
+        "!HII", 101, 320, 0x22222222
+    ) + b"\x00" * 40
+    rtp_pt8_disallowed_reverse = bytes([0x80, 0x08]) + struct.pack(
+        "!HII", 102, 480, 0x33333333
+    ) + b"\x00" * 40
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50001, rtp_pt8_wrong_port),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp_pt8_disallowed_reverse),
+    ]))["communication_analysis"]
+
+    codes = {item["code"] for item in communication["diagnostics"]}
+    assert "IMS_MEDIA_RTP_PAYLOAD_TYPE_MISMATCH_CANDIDATE" not in codes
+    assert communication["media"]["rtp_match_mismatch_candidate_flow_count"] == 0
+    assert communication["media"]["rtp_unlinked_candidate_flow_count"] == 2
+    assert "IMS_MEDIA_RTP_UNLINKED_CANDIDATE" in codes
