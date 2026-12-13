@@ -142,6 +142,8 @@ def test_pcapng_observation_preserves_sections_interface_packet_and_drop_facts()
     assert interface["timestamp_offset_seconds"] == 2
     assert interface["capture_filter"]["present"] is True
     assert interface["capture_filter"]["expression_redacted"] is True
+    assert interface["packet_dropcount_total"] == 3
+    assert interface["packet_dropcount_observations"] == 1
     assert "udp port 5060" not in str(observation)
 
     stats = observation["packet_statistics"]
