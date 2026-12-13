@@ -176,7 +176,10 @@ def _opaque_media_reference(prefix: str, *parts: Any) -> str:
     return f"{prefix}-{digest}"
 
 
-def _attach_rtp_media_legs(analysis: dict[str, Any]) -> None:
+def _attach_rtp_media_legs(
+    analysis: dict[str, Any],
+    capture_scope_evidence: dict[str, Any] | None = None,
+) -> None:
     """Project SDP-confirmed RTP flows into bounded, observation-scoped MediaLegs.
 
     A MediaLeg is local to one capture/Section/interface and one negotiated
@@ -192,6 +195,20 @@ def _attach_rtp_media_legs(analysis: dict[str, Any]) -> None:
     scope = analysis.get("observation_scope")
     if not isinstance(scope, dict):
         scope = {}
+    if not isinstance(capture_scope_evidence, dict):
+        capture_scope_evidence = {
+            "scope": {
+                "capture_id": scope.get("capture_id"),
+                "section_index": scope.get("section_index"),
+                "interface_id": scope.get("interface_id"),
+            },
+            "status": "unknown",
+            "completeness_claim": "not_proven",
+            "metadata_status": "capture_observation_not_supplied",
+            "degradation_signals": [],
+            "caveats": ["Capture completeness cannot be established without scope-matched capture metadata."],
+        }
+    analysis["capture_completeness"] = capture_scope_evidence
 
     media_legs: list[dict[str, Any]] = []
     for flow_index, flow in enumerate(flows):
@@ -241,6 +258,7 @@ def _attach_rtp_media_legs(analysis: dict[str, Any]) -> None:
                 "section_index": scope.get("section_index"),
                 "interface_id": scope.get("interface_id"),
             },
+            "capture_completeness": capture_scope_evidence,
             "media_section": {
                 "media_index": flow.get("media_index"),
                 "mid": flow.get("mid"),
@@ -303,6 +321,7 @@ def _attach_rtp_media_legs(analysis: dict[str, Any]) -> None:
 
 def _build_scoped_communication_analysis(
     packets, sessions, *, capture_id, tcp_mode,
+    capture_observation: dict[str, Any] | None = None,
     include_sip_evidence_locations: bool = False,
 ):
     """Build communication analysis independently for each Section/interface scope."""
@@ -369,7 +388,10 @@ def _build_scoped_communication_analysis(
                             })
                         message["evidence_locations"] = locations
             analysis["observation_scope"] = _scope_report_identity(scope, capture_id)
-            _attach_rtp_media_legs(analysis)
+            capture_scope_evidence = _capture_scope_evidence(
+                capture_observation, scope, capture_id,
+            )
+            _attach_rtp_media_legs(analysis, capture_scope_evidence)
         observations.append({
             "observation_scope": _scope_report_identity(scope, capture_id),
             "packet_count": len(scoped_packets),
@@ -480,6 +502,7 @@ def analyze_capture(
     # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
     communication_analysis = _build_scoped_communication_analysis(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
+        capture_observation=capture_observation,
         include_sip_evidence_locations=include_sip_evidence_locations,
     )
     # SCTP DATA bytes are needed transiently for association-level reassembly,

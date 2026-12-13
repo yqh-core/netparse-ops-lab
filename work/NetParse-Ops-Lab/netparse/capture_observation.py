@@ -46,6 +46,8 @@ class CaptureObservationBuilder:
         self.direction_metadata_observations = 0
         self.epb_dropcount_total = 0
         self.epb_dropcount_observations = 0
+        self._interface_epb_dropcount_total: Counter[tuple[int, int | None]] = Counter()
+        self._interface_epb_dropcount_observations: Counter[tuple[int, int | None]] = Counter()
         self.epb_dropcount_samples: list[dict[str, Any]] = []
         self.non_monotonic_samples: list[dict[str, Any]] = []
         self._last_timestamp: dict[tuple[int, int | None], float] = {}
@@ -172,6 +174,8 @@ class CaptureObservationBuilder:
             count = max(0, int(dropcount))
             self.epb_dropcount_total += count
             self.epb_dropcount_observations += 1
+            self._interface_epb_dropcount_total[key] += count
+            self._interface_epb_dropcount_observations[key] += 1
             if count and len(self.epb_dropcount_samples) < 10:
                 self.epb_dropcount_samples.append({
                     "frame": packet.index,
@@ -216,6 +220,8 @@ class CaptureObservationBuilder:
                 "original_bytes": self._interface_original_bytes.get(key, 0),
                 "truncated_packet_count": self._interface_truncated.get(key, 0),
                 "timestamp_missing_count": self._interface_timestamp_missing.get(key, 0),
+                "packet_dropcount_total": self._interface_epb_dropcount_total.get(key, 0),
+                "packet_dropcount_observations": self._interface_epb_dropcount_observations.get(key, 0),
                 "timestamp_first_observed": self._interface_first_timestamp.get(key),
                 "timestamp_last_observed": self._interface_last_timestamp.get(key),
                 "timestamp_min_observed": self._interface_timestamp_min.get(key),
