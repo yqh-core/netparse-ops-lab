@@ -577,6 +577,185 @@ def _attach_rtp_media_legs(
     media["media_legs_truncated"] = total_flow_count > len(media["media_legs"])
 
 
+def _attach_rtcp_report_block_evidence_locations(
+    analysis: dict[str, Any],
+    packets: list[Any],
+    scope: tuple[int | None, int | None],
+    capture_id: str | None,
+) -> None:
+    """Attach one compact, capture-scoped location per surfaced SR/RR report block.
+
+    The report arrays may project the same block more than once. They therefore
+    carry only an opaque location ID; the canonical source span is stored once
+    in media.rtcp_evidence_locations.
+    """
+    media = analysis.get("media")
+    if not isinstance(media, dict):
+        return
+    report_blocks = media.get("rtcp_report_blocks")
+    if not isinstance(report_blocks, list) or not report_blocks:
+        return
+
+    packets_by_frame: dict[int, list[Any]] = defaultdict(list)
+    for packet in packets:
+        try:
+            frame = int(getattr(packet, "index"))
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            continue
+        packets_by_frame[frame].append(packet)
+
+    locations: list[dict[str, Any]] = []
+    unavailable = 0
+    section_index, interface_id = scope
+
+    for report in report_blocks:
+        if not isinstance(report, dict):
+            unavailable += 1
+            continue
+        report["evidence_location_id"] = None
+        report["evidence_location_status"] = "unavailable"
+        try:
+            frame = int(report.get("frame"))
+        except (TypeError, ValueError, OverflowError):
+            report["evidence_location_status"] = "frame_identity_missing"
+            unavailable += 1
+            continue
+
+        frame_packets = packets_by_frame.get(frame, [])
+        if len(frame_packets) != 1:
+            report["evidence_location_status"] = (
+                "ambiguous_frame_identity" if frame_packets else "source_frame_not_found"
+            )
+            unavailable += 1
+            continue
+        packet = frame_packets[0]
+        application = getattr(packet, "application", None)
+        if not isinstance(application, dict):
+            report["evidence_location_status"] = "application_source_missing"
+            unavailable += 1
+            continue
+        rtcp = application.get("rtcp")
+        if not isinstance(rtcp, dict):
+            report["evidence_location_status"] = "rtcp_source_missing"
+            unavailable += 1
+            continue
+
+        try:
+            udp_payload_frame_offset = int(rtcp["udp_payload_frame_offset"])
+            rtcp_packet_offset = int(report["rtcp_packet_offset"])
+            rtcp_packet_length = int(report["rtcp_packet_length"])
+            report_block_index = int(report["report_block_index"])
+            report_block_offset = int(report["report_block_offset"])
+            report_block_length = int(report["report_block_length"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            report["evidence_location_status"] = "byte_span_metadata_missing"
+            unavailable += 1
+            continue
+
+        report_block_end = report_block_offset + report_block_length
+        rtcp_packet_end = rtcp_packet_offset + rtcp_packet_length
+        frame_byte_start = udp_payload_frame_offset + report_block_offset
+        frame_byte_end = udp_payload_frame_offset + report_block_end
+        try:
+            captured_len = int(getattr(packet, "captured_len"))
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            captured_len = None
+
+        if (
+            not capture_id
+            or udp_payload_frame_offset < 0
+            or rtcp_packet_offset < 0
+            or rtcp_packet_length <= 0
+            or report_block_index < 0
+            or report_block_length <= 0
+            or report_block_offset < rtcp_packet_offset
+            or report_block_end > rtcp_packet_end
+            or frame_byte_start < 0
+            or (captured_len is not None and frame_byte_end > captured_len)
+        ):
+            report["evidence_location_status"] = "invalid_or_unscoped_byte_span"
+            unavailable += 1
+            continue
+
+        ip = getattr(packet, "ip", None) or {}
+        transport = getattr(packet, "transport", None) or {}
+        source_endpoint = {
+            "ip": ip.get("src") if isinstance(ip, dict) else None,
+            "port": transport.get("src_port") if isinstance(transport, dict) else None,
+        }
+        destination_endpoint = {
+            "ip": ip.get("dst") if isinstance(ip, dict) else None,
+            "port": transport.get("dst_port") if isinstance(transport, dict) else None,
+        }
+        timestamp_available = report.get("timestamp_available", True) is not False
+        raw_timestamp = report.get("wall_timestamp") if timestamp_available else None
+
+        location_id = _opaque_media_reference(
+            "rtcp-rb",
+            capture_id, section_index, interface_id, frame,
+            source_endpoint["ip"], source_endpoint["port"],
+            destination_endpoint["ip"], destination_endpoint["port"],
+            rtcp_packet_offset, rtcp_packet_length,
+            report_block_index, report_block_offset, report_block_length,
+        )
+        location: dict[str, Any] = {
+            "id": location_id,
+            "kind": "rtcp_report_block",
+            "capture": {
+                "capture_id": capture_id,
+                "section_index": section_index,
+                "interface_id": interface_id,
+            },
+            "frame": {
+                "index": frame,
+                "captured_length": captured_len,
+                "data_offset": getattr(packet, "data_offset", None),
+            },
+            "transport": {
+                "protocol": "UDP",
+                "source_endpoint": source_endpoint,
+                "destination_endpoint": destination_endpoint,
+                "udp_payload_frame_offset": udp_payload_frame_offset,
+            },
+            "rtcp_subpacket": {
+                "offset_from_udp_payload": rtcp_packet_offset,
+                "length": rtcp_packet_length,
+            },
+            "report_block": {
+                "index": report_block_index,
+                "offset_from_udp_payload": report_block_offset,
+                "length": report_block_length,
+            },
+            "frame_byte_span": {
+                "start": frame_byte_start,
+                "end_exclusive": frame_byte_end,
+            },
+            "capture_timestamp": {
+                "available": timestamp_available,
+                "value": raw_timestamp,
+                "semantics": "raw_capture_timestamp",
+            },
+            "capture_completeness_ref": "analysis.capture_completeness",
+        }
+        try:
+            data_offset = int(getattr(packet, "data_offset"))
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            data_offset = None
+        if data_offset is not None and data_offset >= 0:
+            location["capture_file_byte_span"] = {
+                "start": data_offset + frame_byte_start,
+                "end_exclusive": data_offset + frame_byte_end,
+            }
+
+        locations.append(location)
+        report["evidence_location_id"] = location_id
+        report["evidence_location_status"] = "available"
+
+    media["rtcp_evidence_locations"] = locations
+    media["rtcp_evidence_location_count"] = len(locations)
+    media["rtcp_evidence_location_unavailable_count"] = unavailable
+
+
 def _build_scoped_communication_analysis(
     packets, sessions, *, capture_id, tcp_mode,
     capture_observation: dict[str, Any] | None = None,
@@ -650,6 +829,9 @@ def _build_scoped_communication_analysis(
                 capture_observation, scope, capture_id,
             )
             analysis["capture_completeness"] = capture_scope_evidence
+            _attach_rtcp_report_block_evidence_locations(
+                analysis, scoped_packets, scope, capture_id,
+            )
             _annotate_findings_with_capture_quality(
                 analysis, capture_scope_evidence,
             )

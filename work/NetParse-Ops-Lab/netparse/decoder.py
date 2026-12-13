@@ -530,6 +530,10 @@ def _dispatch_l4(proto: int, payload: bytes, abs_off: int, out: ParsedPacket, co
             out.summary = f"{out.ip['src']}:{src} → {out.ip['dst']}:{dst} SIP {sip_label}"
         else:
             rtcp = parse_rtcp_compound(udp_payload)
+            if rtcp is not None:
+                # Keep the UDP payload origin relative to the captured frame so
+                # downstream report-block evidence can resolve frame/file spans.
+                rtcp["udp_payload_frame_offset"] = abs_off + 8
             rtp = parse_rtp_packet(udp_payload)
             if rtp is not None and rtcp is not None:
                 # RTP marker + payload type values can overlap the RTCP packet-type
