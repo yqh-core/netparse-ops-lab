@@ -2,7 +2,7 @@
 
 **2026-12-13 最新接续基线：** [全局架构复核与执行基线](60_全局架构复核与执行基线_2026-12-13.md)。PR #126 已合并（`e7abb4f`，修复 SDP 合同感知 RTP 单向诊断）；PR #128 全局架构/状态同步与 PR #130 开源研究均已合并；旧 PR #127 已关闭，由 #130 替代。
 
-**项目状态入口：** PROJECT_STATE.json 是唯一机器状态源。最新产品代码 main SHA 为 ab977cbe2ab4d262a164c02b7de775d07e826019（PR #134）；exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS，main post-merge Project Integrity 49058627644 SUCCESS。main Parser CI 49058627688 在本轮交接时运行，恢复会话时核对最终状态。
+**项目状态入口：** PROJECT_STATE.json 是唯一机器状态源。最新产品代码 main SHA 为 ab977cbe2ab4d262a164c02b7de775d07e826019（PR #134）；exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS，main post-merge Project Integrity 49058627644 与 Parser CI 49058627688 均 SUCCESS；最终文档同步 PR #135 合并后 Project Integrity 49059141297 SUCCESS。
 
 **当前代码工作包：** DISPATCH-IMS-D2.4.3-B3-2（IN_PROGRESS；PR #122 MediaLeg 首片、PR #126 SDP direction-gated one-way RTP Finding、PR #134 缺失时间戳下 no-RTP Finding 均已合并）。下一项是 MediaLeg complete/partial/unavailable 时间戳语义、Section/interface scope、capture completeness 和剩余 RTP Findings；之后按 docs/60 顺序进入 RTCP、跨观察点、完整呼叫生命周期和 transport Findings。
 
