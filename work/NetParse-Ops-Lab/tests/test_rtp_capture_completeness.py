@@ -180,6 +180,9 @@ def test_scoped_media_legs_receive_matching_capture_quality_by_pcapng_section(mo
     assert by_section[1]["observation_scope"]["interface_id"] == 0
     assert by_section[0]["media"]["media_legs"][0]["capture_completeness"]["status"] == "degraded_observed"
     assert by_section[1]["media"]["media_legs"][0]["capture_completeness"]["status"] == "not_proven_complete"
+    assert by_section[0]["media"]["media_legs"][0]["rtp_stop_assessment"]["status"] == "not_assessed"
+    assert by_section[0]["media"]["media_legs"][0]["rtp_stop_assessment"]["candidate"] is False
+    assert "expected_media_policy_not_configured" in by_section[0]["media"]["media_legs"][0]["rtp_stop_assessment"]["reason_codes"]
 
     degraded_finding = by_section[0]["diagnostics"][0]
     assert degraded_finding["capture_quality"]["status"] == "degraded_observed"
