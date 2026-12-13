@@ -154,3 +154,167 @@ def project_tcp_session_findings(
         })
 
     return projected
+
+_UDP_DIAGNOSTIC_CATEGORIES = {
+    "UDP_HEADER_TRUNCATED": "format",
+    "UDP_LENGTH_LT8": "format",
+    "UDP_TRUNCATED": "capture_quality",
+    "IP_FRAGMENT_UPPER_LAYER_NOT_DECODED": "capture_quality",
+}
+
+
+def project_udp_datagram_findings(
+    packet: Any,
+    capture_id: str,
+    capture_completeness: str = "UNKNOWN",
+    capture_scope_evidence: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Project directly observed UDP datagram diagnostics into transport-finding.v1.
+
+    UDP remains datagram-oriented: this adapter does not invent connections,
+    acknowledgements, retransmissions, or generic request/response relations.
+    It intentionally omits endpoint identities and diagnostic prose; the
+    packet's legacy diagnostic remains the source of operator-facing text.
+    """
+    if not packet:
+        return []
+
+    protocol_stack = getattr(packet, "protocol_stack", []) or []
+    ip = getattr(packet, "ip", None) or {}
+    if ip.get("protocol") != 17 and "UDP" not in protocol_stack:
+        return []
+
+    transport = getattr(packet, "transport", None) or {}
+    diagnostics = getattr(packet, "diagnostics", None) or []
+    frame_index = getattr(packet, "index", None)
+    if isinstance(frame_index, bool) or not isinstance(frame_index, int) or frame_index < 1:
+        return []
+
+    if capture_completeness not in {"FULL", "ONE_SIDE", "PARTIAL", "UNKNOWN"}:
+        capture_completeness = "UNKNOWN"
+
+    section_index = getattr(packet, "section_index", None)
+    interface_id = getattr(packet, "interface_id", None)
+    raw_checksum = transport.get("checksum")
+    has_raw_checksum = (
+        isinstance(raw_checksum, int)
+        and not isinstance(raw_checksum, bool)
+        and 0 <= raw_checksum <= 0xFFFF
+    )
+    facts: dict[str, Any] = {
+        "checksum_validation": "NOT_VERIFIED" if has_raw_checksum else "UNKNOWN",
+        "capture_direction": {
+            "metadata_coverage": "unknown",
+            "counts": None,
+        },
+    }
+    if has_raw_checksum:
+        # Preserve the exact 16-bit field without interpreting zero as invalid:
+        # IPv4 permits checksum omission and capture offload can affect visibility.
+        facts["udp_checksum_raw"] = raw_checksum
+
+    expected_scope = {
+        "capture_id": capture_id,
+        "section_index": section_index,
+        "interface_id": interface_id,
+    }
+    if isinstance(capture_scope_evidence, dict):
+        observed_scope = capture_scope_evidence.get("scope")
+        scope_matches = (
+            isinstance(observed_scope, dict)
+            and all(observed_scope.get(key) == value for key, value in expected_scope.items())
+        )
+        if scope_matches:
+            coverage = str(
+                capture_scope_evidence.get("direction_metadata_coverage") or "unknown"
+            )
+            if coverage not in {
+                "complete", "partial", "not_encoded_or_unavailable", "unknown"
+            }:
+                coverage = "unknown"
+            observed_counts = capture_scope_evidence.get("direction_counts")
+            counts = None
+            if isinstance(observed_counts, dict):
+                counts = {}
+                for direction in ("inbound", "outbound", "unknown"):
+                    value = observed_counts.get(direction)
+                    counts[direction] = (
+                        value if isinstance(value, int) and not isinstance(value, bool) and value >= 0
+                        else None
+                    )
+            facts["capture_direction"] = {
+                "metadata_coverage": coverage,
+                "counts": counts,
+            }
+
+    if isinstance(transport.get("length"), int):
+        facts["udp_length"] = transport["length"]
+    if isinstance(transport.get("payload_length"), int):
+        facts["captured_payload_length"] = transport["payload_length"]
+    if "ip_fragmented" in transport:
+        facts["ip_fragmented"] = bool(transport["ip_fragmented"])
+    if "payload_complete" in transport:
+        facts["payload_complete"] = bool(transport["payload_complete"])
+
+    projected: list[dict[str, Any]] = []
+    for diagnostic_index, diagnostic in enumerate(diagnostics):
+        code = (
+            diagnostic.get("code")
+            if isinstance(diagnostic, dict)
+            else getattr(diagnostic, "code", None)
+        )
+        category = _UDP_DIAGNOSTIC_CATEGORIES.get(str(code))
+        if category is None:
+            continue
+
+        severity = (
+            diagnostic.get("severity")
+            if isinstance(diagnostic, dict)
+            else getattr(diagnostic, "severity", "info")
+        )
+        confidence = (
+            diagnostic.get("confidence")
+            if isinstance(diagnostic, dict)
+            else getattr(diagnostic, "confidence", "medium")
+        )
+        confidence = str(confidence or "medium").upper()
+        if confidence not in {"HIGH", "MEDIUM", "LOW"}:
+            confidence = "MEDIUM"
+
+        identity = "|".join((
+            str(capture_id or "unknown-capture"),
+            str(section_index),
+            str(interface_id),
+            str(frame_index),
+            str(code),
+            str(diagnostic_index),
+        ))
+        finding_id = sha256(identity.encode("utf-8")).hexdigest()[:24]
+
+        projected.append({
+            "schema_version": TRANSPORT_FINDING_SCHEMA_VERSION,
+            "finding_id": finding_id,
+            "rule_id": str(code),
+            "rule_version": 1,
+            "protocol": "UDP",
+            "category": category,
+            "technical_alert": str(severity or "info"),
+            "business_severity": "UNKNOWN",
+            "confidence": confidence,
+            "capture_completeness": capture_completeness,
+            "evidence_kind": "OBSERVED",
+            "relation_status": "not_applicable",
+            "scope": {
+                "capture_id": capture_id,
+                "section_index": section_index,
+                "interface_id": interface_id,
+            },
+            "evidence_refs": [{"type": "frame", "frame": frame_index}],
+            "evidence_total_count": 1,
+            "evidence_truncated": False,
+            "facts": dict(facts),
+            "legacy_diagnostic_index": diagnostic_index,
+        })
+
+    return projected
+

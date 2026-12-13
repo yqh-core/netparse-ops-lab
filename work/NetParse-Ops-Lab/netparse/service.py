@@ -6,6 +6,7 @@ from .pcap import iter_capture
 from .decoder import decode_packet
 from .sessions import analyze_sessions
 from .transport_findings import project_tcp_session_findings, transport_capture_completeness
+from .transport_findings import project_udp_datagram_findings
 from .triage import scenario_catalog
 import hashlib
 import math
@@ -154,6 +155,7 @@ def _packet_summary_dict(packet) -> dict:
     if isinstance(application, dict) and application:
         summary["application"] = application
     return summary
+
 
 
 
@@ -891,6 +893,7 @@ def analyze_capture(
         capture_point=capture_point, capture_role=capture_role,
     )
     parsed=[]
+    udp_diagnostic_packets = []
     packet_count=0
     for capture_packet in iter_capture(capture_source, observation=observation_builder):
         packet_count += 1
@@ -905,6 +908,17 @@ def analyze_capture(
             packet.payload_hex = ""
             packet = PacketSessionFact.from_parsed(packet)
         parsed.append(packet)
+        if (getattr(packet, "ip", None) or {}).get("protocol") == 17:
+            if any(
+                getattr(diagnostic, "code", None) in {
+                    "UDP_HEADER_TRUNCATED",
+                    "UDP_LENGTH_LT8",
+                    "UDP_TRUNCATED",
+                    "IP_FRAGMENT_UPPER_LAYER_NOT_DECODED",
+                }
+                for diagnostic in (getattr(packet, "diagnostics", None) or [])
+            ):
+                udp_diagnostic_packets.append(packet)
         capture_packet.data = b""
 
     ip_fragment_analysis=analyze_ip_fragments(parsed,capture_index=capture_index,capture_point=capture_point)
@@ -964,6 +978,29 @@ def analyze_capture(
         session["transport_findings"] = project_tcp_session_findings(
             session, capture_completeness=completeness,
         )
+
+    # UDP has no connection/session object. Project only the decoder's direct
+    # datagram diagnostics onto their own packet frame and Section/interface.
+    # Reuse the same scope-local capture evidence as the TCP adapter.
+    udp_findings_by_frame = {}
+    for packet in udp_diagnostic_packets:
+        scope = _packet_observation_scope(packet)
+        if scope not in capture_quality_by_scope:
+            capture_quality_by_scope[scope] = _capture_scope_evidence(
+                capture_observation, scope, capture_scope_id,
+            )
+        completeness = transport_capture_completeness(
+            capture_quality_by_scope[scope],
+        )
+        findings = project_udp_datagram_findings(
+            packet,
+            capture_scope_id,
+            capture_completeness=completeness,
+            capture_scope_evidence=capture_quality_by_scope[scope],
+        )
+        if findings:
+            udp_findings_by_frame[int(packet.index)] = findings
+
     # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
     communication_analysis = _build_scoped_communication_analysis(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
@@ -1034,9 +1071,26 @@ def analyze_capture(
             "MSS is a TCP option and is not the same as interface MTU or path MTU; this build does not infer a numeric PMTU from MSS alone."
         ]
     }
+    if udp_findings_by_frame and packet_summary_sink is None:
+        # Keep the legacy serializer byte-for-byte unchanged for TCP-only captures.
+        for packet_output in report["packets"]:
+            findings = udp_findings_by_frame.get(int(packet_output.get("index") or 0), [])
+            if findings:
+                packet_output["transport_findings"] = findings
+
     if packet_summary_sink is not None:
         if packet_detail_mode != "on_demand":
             raise ValueError("packet_summary_sink requires packet_detail_mode='on_demand'")
+        if udp_findings_by_frame:
+            original_sink = packet_summary_sink
+
+            def _sink_with_udp_findings(packet_summary):
+                findings = udp_findings_by_frame.get(int(packet_summary.get("index") or 0), [])
+                if findings:
+                    packet_summary["transport_findings"] = findings
+                original_sink(packet_summary)
+
+            packet_summary_sink = _sink_with_udp_findings
         for packet in parsed:
             packet_summary_sink(_packet_summary_dict(packet))
     resource_events = [

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 from tools.compare_tcp_session_facts import (
+    _NON_TCP_EXACT_FILE_TRANSITIONS,
     _NON_TCP_SCOPED_INSERTIONS,
+    _is_declared_non_tcp_exact_file_transition,
     _is_declared_non_tcp_scoped_insertion,
     changed_tcp_pipeline_paths,
     evaluate_rss_acceptance,
@@ -167,3 +170,53 @@ def test_any_unrelated_decoder_edit_remains_tcp_sensitive(tmp_path: Path):
     _write(head, relative, mixed)
     assert not _is_declared_non_tcp_scoped_insertion(relative, old, mixed)
     assert changed_tcp_pipeline_paths(baseline, head) == [relative]
+
+def test_exact_reviewed_non_tcp_file_transition_uses_bounded_budget_and_fails_closed(
+    tmp_path: Path,
+    monkeypatch,
+):
+    baseline = tmp_path / "baseline"
+    head = tmp_path / "head"
+    relative = "netparse/service.py"
+    old = "def analyze_tcp(): return 'unchanged-base'\\n"
+    new = old + "def add_udp_adapter(): return 'udp-only'\\n"
+    expected = {
+        "baseline_sha256": hashlib.sha256(old.encode("utf-8")).hexdigest(),
+        "head_sha256": hashlib.sha256(new.encode("utf-8")).hexdigest(),
+    }
+    monkeypatch.setitem(_NON_TCP_EXACT_FILE_TRANSITIONS, relative, expected)
+    _write(baseline, relative, old)
+    _write(head, relative, new)
+
+    assert _is_declared_non_tcp_exact_file_transition(relative, old, new)
+    assert changed_tcp_pipeline_paths(baseline, head) == []
+    bounded = evaluate_rss_acceptance(
+        800_000_000,
+        836_800_000,
+        tcp_pipeline_changed=False,
+    )
+    assert bounded["mode"] == "non_tcp_change_5_percent_rss_budget"
+    assert bounded["acceptable"] is True
+
+    altered = new + "# unrelated shared runtime edit\\n"
+    _write(head, relative, altered)
+    assert not _is_declared_non_tcp_exact_file_transition(relative, old, altered)
+    assert changed_tcp_pipeline_paths(baseline, head) == [relative]
+    strict = evaluate_rss_acceptance(
+        800_000_000,
+        836_800_000,
+        tcp_pipeline_changed=True,
+    )
+    assert strict["mode"] == "tcp_pipeline_improvement_required"
+    assert strict["acceptable"] is False
+
+
+def test_exact_reviewed_non_tcp_transition_requires_both_file_hashes():
+    relative = "netparse/transport_findings.py"
+    expected = _NON_TCP_EXACT_FILE_TRANSITIONS[relative]
+    baseline = "baseline contents"
+    head = "reviewed udp adapter contents"
+    assert not _is_declared_non_tcp_exact_file_transition(relative, baseline, head)
+    # The allowlist is a pair, not a single matching head hash.
+    assert set(expected) == {"baseline_sha256", "head_sha256"}
+
