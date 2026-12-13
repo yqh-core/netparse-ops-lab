@@ -1,8 +1,8 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-14）：** main `82e4c68feaca40f58e85fea36b75a98d6bef9d9d`；A3 SCTP PR #203 已合并。A3 exact-head Parser CI `49134291774`、Project Integrity `49134291767` 均 SUCCESS；main post-merge Project Integrity `49136093654` SUCCESS，Parser CI `49136093604` 在本次同步时仍 IN_PROGRESS。
-**下一唯一工作包：** A4 shared transport Finding reader；新增惰性只读 iterator 统一读取现有 TCP/UDP/SCTP Finding，保留来源 path/frame/scope，不复制 payload 或完整 Finding。SCTP reassembly Finding 应显式关联 association_id。
-**权威架构与市场基线：** [docs/72](72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md)；[D2.5-A合同](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[市场研究](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；[A3/A4交接](conversations/2026-12-14_A3合并后验证与A4统一接口设计接续纪要.md)。
+**最新执行状态（2026-12-14）：** main `a6ced5840f933e701df805929f6c2d2f0d92e2eb`；A4 PR #205 已合并。A4 exact-head Parser CI `49137552403` 和 Project Integrity `49137552415` SUCCESS。main post-merge Project Integrity `49138416965` 与 Parser CI `49138417019` 均 SUCCESS（main merge SHA `a6ced584`）。
+**下一唯一工作包：** B4 REGISTER-to-release lifecycle；复用已有 REGISTER/transaction/Dialog/SDP/media 对象与 A4 shared reader，不重写 SIP parser。输出 optional `communication_lifecycle.v1`，保留事件 frame/source/scope、关联强度与未观察边界。
+**权威入口：** [docs/72](72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md)；[D2.5-A/B4 contract](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[protocol matrix](28_有线调度协议分析矩阵与验收计划.md)；[market research](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；[A4/B4 handoff](conversations/2026-12-14_A4合并与B4生命周期实施计划接续纪要.md)。
 
 
 
