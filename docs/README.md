@@ -1,14 +1,16 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行基线（2026-12-13）：** [61 · 架构复核、市场对标与下一阶段执行基线](61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)。不重建既有架构；当前唯一代码切片仍为 B3-2.4 MediaLeg 完整度与 RTP Findings。
+**最新全局执行基线（2026-12-13）：** [62 · 有线调度通信运维全局架构复核与协议精细化执行基线](62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。它补充了 B3-2.4 代码审查、SDP 多端口关联缺口、RTCP reporter/target 已有能力、stream-stop 证据条件和后续唯一执行顺序。
 
-**2026-12-13 最新接续基线：** [全局架构复核与执行基线](60_全局架构复核与执行基线_2026-12-13.md)。PR #126 已合并（`e7abb4f`，修复 SDP 合同感知 RTP 单向诊断）；PR #128 全局架构/状态同步与 PR #130 开源研究均已合并；旧 PR #127 已关闭，由 #130 替代。
+**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main HEAD `db6104cf383a274e93738110445e1cda18d0e4b5`；产品代码基线 `914fef07b77756d60880e51deb606039e5dbff82`；产品 Parser CI `49065103196` SUCCESS、Project Integrity `49065103213` SUCCESS；本轮状态同步后的 Project Integrity `49066009172` SUCCESS。
 
-**项目状态入口：** PROJECT_STATE.json 是唯一机器状态源。最新产品代码 main SHA 为 ab977cbe2ab4d262a164c02b7de775d07e826019（PR #134）；exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS，main post-merge Project Integrity 49058627644 与 Parser CI 49058627688 均 SUCCESS；最终文档同步 PR #135 合并后 Project Integrity 49059141297 SUCCESS。
+**当前唯一主工作包：** `DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4`。PR #139/#141/#143/#144 已合并；下一步先收口 RTP Findings、严格 stream-stop candidate 与 SDP `port/number-of-ports` 的有效媒体端点关联。不得把 parser 能读取 `port_count` 误当作关联层已经支持全部 RTP/RTCP 端口对。
 
-**当前代码工作包：** DISPATCH-IMS-D2.4.3-B3-2（IN_PROGRESS；PR #122 MediaLeg 首片、PR #126 SDP direction-gated one-way RTP Finding、PR #134 缺失时间戳下 no-RTP Finding 均已合并）。下一项是 MediaLeg complete/partial/unavailable 时间戳语义、Section/interface scope、capture completeness 和剩余 RTP Findings；之后按 docs/60 顺序进入 RTCP、跨观察点、完整呼叫生命周期和 transport Findings。
+**产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.7.0 为 21 rules（13 active/8 planned），active rules 均 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
-**架构入口：** [最新全局接续基线与 B3-2 计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md) · [全局架构与协议诊断路线](57_全局架构基线与协议诊断路线_2026-12-12.md) · [B3 实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)。
+**下一阶段顺序：** B3-2.4 closeout → B3-3 RTCP reporter/target → B3-4 ClockEvidence cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
+
+**本轮接续纪要：** [2026-12-13 全局架构复核、RTP 停止与 SDP 多端口审计](conversations/2026-12-13_全局架构复核_RTP停止与SDP多端口审计及执行计划.md)。
 
 ## 当前工作入口
 
