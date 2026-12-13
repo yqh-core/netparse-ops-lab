@@ -208,3 +208,28 @@ heplify LICENSE 为 AGPL-3.0。任何二进制打包、源码修改、网络服�
 - SIPp [3.8.0 release](https://github.com/SIPp/sipp/releases/tag/v3.8.0)
 - heplify [2.1.2 release](https://github.com/sipcapture/heplify/releases/tag/2.1.2)
 - Tcpreplay [4.6.4 release](https://github.com/appneta/tcpreplay/releases/tag/v4.6.4)
+
+
+## 10. 采集链路排障路径增量核验（2026-12-13）
+
+再次核对 [VoIPmonitor Sniffer troubleshooting](https://www.voipmonitor.org/doc/Sniffer_troubleshooting) 后，产品需要把“没有看到流量”拆成若干不同层次，而不是直接输出“网络中断”或“RTP 未发送”：
+
+1. **接口是否收到流量：** 先核实选中的 NIC、接口状态、promiscuous 模式、bond/物理口和底层接口选择。
+2. **镜像路径是否完整：** SPAN/TAP 是否同时覆盖 ingress/egress，VLAN tag 是否保留，是否只观察到一个方向。
+3. **采集器是否接住：** NIC RX error/drop、采集进程丢包、内部 ring/buffer saturation、CPU/I/O 压力与时间戳来源要分开记录。
+4. **配置是否过滤掉报文：** capture filter/BPF、snaplen 和截断范围必须出现在报告中；过滤器造成的缺失不能写成网络丢包。
+5. **多采集点身份是否一致：** sensor/agent identity 和 interface mapping 必须保留；同一报文在多个 agent 出现，不能因为 payload 相同就丢失 observation provenance。
+6. **媒体路径是否与协商一致：** 对照 SDP endpoint/port、NAT/media relay 和每个观察点实际看到的 RTP tuple；单点看见一个方向，不证明另一端没有发送。
+
+**转为 NetParse 的最小需求：** 每个 Finding 必须引用其观察点/方向/Section/interface，并把 drop counter 标注为“已记录的数值”或“未提供”，不能把缺失计数当 0。若只有一侧或 capture coverage unknown，风险可以提示优先核查，但 confidence/completeness 必须降级。
+
+该运维手册是成熟产品的排查流程参考，不提供本部署故障频率或根因统计；不将其转写为自动化设备配置建议。
+
+## 11. 本轮转化为 D2.5-A 的工程约束
+
+- TShark 5.0.0 继续作为可适用字段/值/offset 的独立 oracle；缺少 runner 或不适用字段时明确写 unavailable。
+- sngrep issue #466 与 TODO 将 TCP SIP stream framing 列为回归场景；必须允许一条 stream 多条 SIP 消息，不以 PSH/segment 边界拆分。
+- SCTP 的 association/stream/chunk/TSN 语义与 UDP datagram、TCP byte stream 分离；未知 I-DATA/extension chunk 保留 incomplete 状态。
+- SIPp 负责完整呼叫状态机的可重复场景；Scapy 负责小型 malformed/boundary fixtures；不要自建一个功能重叠的庞大流量发生器。
+- VoIPmonitor/HOMER/heplify 的功能属于采集/媒体/多点平台参考；不在 D2.5-A 直接将它们全部变成 NetParse 运行依赖。
+
