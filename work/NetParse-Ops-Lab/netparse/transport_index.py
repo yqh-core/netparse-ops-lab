@@ -52,6 +52,8 @@ def _evidence_frames(finding: dict[str, Any]) -> tuple[int, ...]:
         frame = item.get("frame")
         if isinstance(frame, int) and not isinstance(frame, bool) and frame > 0:
             frames.append(frame)
+        if len(frames) >= 16:
+            break
     return tuple(frames)
 
 
@@ -155,7 +157,7 @@ def iter_transport_finding_records(
     scope_filter = scope or None
 
     sessions = report.get("sessions")
-    if isinstance(sessions, list):
+    if protocol_filter in (None, "TCP") and isinstance(sessions, list):
         for session_index, session in enumerate(sessions):
             if not isinstance(session, dict):
                 continue
@@ -269,9 +271,10 @@ def iter_transport_finding_records(
             container_index=None,
             observation_index=None,
         )
-
-    observations = communication.get("observations")
-    if isinstance(observations, list):
+    else:
+        observations = communication.get("observations")
+        if not isinstance(observations, list):
+            return
         for observation_index, observation in enumerate(observations):
             if not isinstance(observation, dict):
                 continue
@@ -287,3 +290,8 @@ def iter_transport_finding_records(
                 container_index=observation_index,
                 observation_index=observation_index,
             )
+
+    # A report has either a direct SCTP summary or scope-partitioned summaries.
+    # Avoid yielding the same association findings twice if a caller supplies a
+    # hybrid/legacy report that happens to contain both shapes.
+    return
