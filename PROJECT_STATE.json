@@ -5744,7 +5744,7 @@
   "latest_repository_main_project_integrity_status": "SUCCESS_ON_MAIN_MERGE_bcef137",
   "latest_repository_main_source": "A4 PR #205 post-merge",
   "current_work_package": "DISPATCH-IMS-B4-2-PER-DIALOG-CALL-RELEASE-LIFECYCLE",
-  "current_work_package_status": "B4-1 REGISTER Contact binding observations merged as bcef137bda6123c151a42e566d270cc9ee5ad72e. Exact-head Parser CI 49140414253 and Project Integrity 49140414239 SUCCESS (Python 3.10-3.13 each 582 passed/2 skipped; TShark, 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality all passed). Main post-merge Project Integrity 49141195773 SUCCESS; Parser CI 49141195758 was IN_PROGRESS at docs sync (Python matrix passed, TShark and 10 MiB benchmark still running). Next unique package B4-2 per-Dialog call/release lifecycle using existing transaction/Dialog/fork facts.",
+  "current_work_package_status": "B4-1 REGISTER Contact binding observations merged as bcef137bda6123c151a42e566d270cc9ee5ad72e. Exact-head Parser CI 49140414253 and Project Integrity 49140414239 SUCCESS (Python 3.10-3.13 each 582 passed/2 skipped; TShark, 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality all passed). Main post-merge Parser CI 49141195758 and Project Integrity 49141195773 SUCCESS. Next unique package B4-2 per-Dialog call/release lifecycle using existing transaction/Dialog/fork facts.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6061,7 +6061,7 @@
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
   "latest_repository_main_parser_ci_run": 49141195758,
-  "latest_repository_main_parser_ci_status": "IN_PROGRESS_AT_DOC_SYNC; Python 3.10-3.13 passed; TShark 5.0.0 oracle and 10 MiB benchmark still running.",
+  "latest_repository_main_parser_ci_status": "SUCCESS_ON_MAIN_MERGE_bcef137; Python 3.10-3.13, TShark 5.0.0, 10/100 MiB, on-demand, paging/export, same-run A/B, adversarial and high-cardinality all passed.",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -6133,7 +6133,7 @@
     "exact_head_project_integrity": 49140414239,
     "exact_head_project_integrity_status": "SUCCESS",
     "main_postmerge_parser_ci": 49141195758,
-    "main_postmerge_parser_ci_status": "IN_PROGRESS_AT_DOC_SYNC",
+    "main_postmerge_parser_ci_status": "SUCCESS",
     "main_postmerge_project_integrity": 49141195773,
     "main_postmerge_project_integrity_status": "SUCCESS",
     "next_work_package": "DISPATCH-IMS-B4-2-PER-DIALOG-CALL-RELEASE-LIFECYCLE",
@@ -6151,6 +6151,7 @@
       "docs/README.md",
       "PROJECT_STATE.json",
       "docs/conversations/2026-12-14_B4-1_REGISTER-Contact绑定实现与B4-2接续纪要.md"
-    ]
+    ],
+    "main_postmerge_parser_ci_status_detail": "SUCCESS on main merge bcef137; Python 3.10-3.13, TShark 5.0.0, 10/100 MiB, on-demand, paging/export, same-run A/B, adversarial and high-cardinality passed."
   }
 }
