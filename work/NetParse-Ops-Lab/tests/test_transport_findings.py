@@ -8,6 +8,8 @@ from netparse.transport_findings import (
     MAX_TRANSPORT_EVIDENCE_FRAMES,
     project_tcp_session_findings,
     project_udp_datagram_findings,
+    project_sctp_packet_findings,
+    project_sctp_reassembly_findings,
     transport_capture_completeness,
 )
 
@@ -423,4 +425,234 @@ def test_udp_finding_uses_one_side_metadata_and_keeps_section_interface_scopes()
     assert [
         finding["evidence_refs"][0]["frame"] for finding in findings
     ] == [1, 2, 3]
+
+def _sctp_frame(
+    src_ip: str, dst_ip: str, chunks: list[bytes], *,
+    src_port: int = 3868, dst_port: int = 3868,
+    verification_tag: int = 0x11223344,
+) -> bytes:
+    sctp = (
+        src_port.to_bytes(2, "big")
+        + dst_port.to_bytes(2, "big")
+        + verification_tag.to_bytes(4, "big")
+        + bytes(4)
+        + b"".join(chunks)
+    )
+    src = ipaddress.ip_address(src_ip).packed
+    dst = ipaddress.ip_address(dst_ip).packed
+    total_length = 20 + len(sctp)
+    ip = struct.pack(
+        "!BBHHHBBH4s4s",
+        0x45, 0, total_length, 9, 0x4000, 64, 132, 0, src, dst,
+    ) + sctp
+    sll2 = struct.pack(
+        "!HHIHBB8s", 0x0800, 0, 4, 1, 0, 6,
+        bytes.fromhex("0011223344550000"),
+    )
+    return sll2 + ip
+
+
+def _sctp_data_chunk(
+    payload: bytes = b"synthetic-data", *, tsn: int = 100,
+    stream_id: int = 1, stream_sequence: int = 1,
+    ppid: int = 46, flags: int = 0x03,
+) -> bytes:
+    length = 16 + len(payload)
+    chunk = (
+        bytes([0, flags]) + length.to_bytes(2, "big")
+        + tsn.to_bytes(4, "big") + stream_id.to_bytes(2, "big")
+        + stream_sequence.to_bytes(2, "big") + ppid.to_bytes(4, "big")
+        + payload
+    )
+    return chunk + bytes((-len(chunk)) % 4)
+
+
+def _sctp_idata_chunk(
+    payload: bytes = b"synthetic", *, tsn: int = 101,
+    stream_id: int = 1, message_id: int = 7,
+    ppid_or_fsn: int = 46, flags: int = 0x03,
+) -> bytes:
+    length = 20 + len(payload)
+    chunk = (
+        bytes([64, flags]) + length.to_bytes(2, "big")
+        + tsn.to_bytes(4, "big") + stream_id.to_bytes(2, "big")
+        + bytes(2) + message_id.to_bytes(4, "big")
+        + ppid_or_fsn.to_bytes(4, "big") + payload
+    )
+    return chunk + bytes((-len(chunk)) % 4)
+
+
+def _sctp_sack_chunk(
+    gap_blocks: list[tuple[int, int]], *, cumulative_tsn_ack: int = 99,
+) -> bytes:
+    length = 16 + len(gap_blocks) * 4
+    chunk = (
+        bytes([3, 0]) + length.to_bytes(2, "big")
+        + cumulative_tsn_ack.to_bytes(4, "big")
+        + (65535).to_bytes(4, "big")
+        + len(gap_blocks).to_bytes(2, "big") + bytes(2)
+        + b"".join(start.to_bytes(2, "big") + end.to_bytes(2, "big")
+                   for start, end in gap_blocks)
+    )
+    return chunk + bytes((-len(chunk)) % 4)
+
+
+def _sctp_control_chunk(chunk_type: int) -> bytes:
+    return bytes([chunk_type, 0, 0, 4])
+
+
+def test_sctp_packet_findings_are_observed_scoped_and_payload_free():
+    data = _sctp_data_chunk(b"private synthetic payload", flags=0x02)
+    idata = _sctp_idata_chunk(b"private I-DATA payload")
+    frame = _sctp_frame(
+        "192.0.2.10", "192.0.2.20", [data, idata],
+    )
+    report = analyze_capture(_pcap([frame]), filename="sctp-findings.pcap")
+
+    packet = report["packets"][0]
+    findings = packet["transport_findings"]
+    by_rule = {item["rule_id"]: item for item in findings}
+    assert "SCTP_DATA_FRAGMENT_OBSERVED" in by_rule
+    assert "SCTP_IDATA_UNSUPPORTED" in by_rule
+    fragment = by_rule["SCTP_DATA_FRAGMENT_OBSERVED"]
+    assert fragment["schema_version"] == "transport-finding.v1"
+    assert fragment["protocol"] == "SCTP"
+    assert fragment["evidence_kind"] == "OBSERVED"
+    assert fragment["evidence_refs"] == [{"type": "frame", "frame": 1}]
+    assert fragment["capture_completeness"] == "UNKNOWN"
+    assert fragment["scope"]["section_index"] == 0
+    assert fragment["scope"]["interface_id"] == 0
+    assert fragment["facts"]["tsn"] == 100
+    assert fragment["facts"]["checksum_validation"] == "NOT_VERIFIED"
+    assert by_rule["SCTP_IDATA_UNSUPPORTED"]["facts"]["support_status"] == "UNSUPPORTED_INTERLEAVING"
+    assert "private synthetic payload" not in repr(report)
+    assert "private I-DATA payload" not in repr(report)
+    for chunk in packet["application"]["sctp"]["chunks"]:
+        assert "user_data" not in chunk
+        assert "payload_bytes" not in chunk
+
+
+def test_sctp_control_findings_cover_sack_gap_and_abort_without_loss_claim():
+    frame = _sctp_frame(
+        "192.0.2.10", "192.0.2.20",
+        [_sctp_sack_chunk([(2, 4), (8, 8)]), _sctp_control_chunk(6)],
+    )
+    report = analyze_capture(_pcap([frame]), filename="sctp-control.pcap")
+    findings = {item["rule_id"]: item for item in report["packets"][0]["transport_findings"]}
+    assert findings["SCTP_SACK_GAP_BLOCKS_OBSERVED"]["facts"]["gap_block_count"] == 2
+    assert findings["SCTP_SACK_GAP_BLOCKS_OBSERVED"]["relation_status"] == "candidate"
+    assert findings["SCTP_ABORT_OBSERVED"]["technical_alert"] == "warning"
+    assert all("packet_loss" not in item for item in findings.values())
+
+
+def test_sctp_reassembly_findings_are_derived_and_scoped_to_their_frames():
+    # An E(ending) DATA chunk without a captured B(beginning) chunk is an
+    # observed orphan fragment; the association analyzer reports it as a
+    # derived reassembly outcome without fabricating a complete user message.
+    frame = _sctp_frame(
+        "192.0.2.10", "192.0.2.20",
+        [_sctp_data_chunk(b"tail", tsn=102, flags=0x01)],
+    )
+    report = analyze_capture(_pcap([frame]), filename="sctp-orphan.pcap")
+    sctp = report["communication_analysis"]["sctp"]
+    findings = {
+        item["rule_id"]: item
+        for item in sctp["transport_findings"]
+    }
+    orphan = findings["SCTP_DATA_ORPHAN_FRAGMENT"]
+    assert orphan["evidence_kind"] == "DERIVED"
+    assert orphan["relation_status"] == "candidate"
+    assert orphan["evidence_refs"] == [{"type": "frame", "frame": 1}]
+    assert orphan["scope"]["section_index"] == 0
+    assert orphan["scope"]["interface_id"] == 0
+    assert orphan["capture_completeness"] == "UNKNOWN"
+    assert sctp["complete_user_message_count"] == 0
+
+
+def test_sctp_findings_survive_on_demand_packet_summary_and_sink():
+    frame = _sctp_frame(
+        "192.0.2.10", "192.0.2.20",
+        [_sctp_idata_chunk()],
+    )
+    report = analyze_capture(
+        _pcap([frame]), filename="sctp-on-demand.pcap",
+        packet_detail_mode="on_demand",
+    )
+    assert any(
+        item["rule_id"] == "SCTP_IDATA_UNSUPPORTED"
+        for item in report["packets"][0]["transport_findings"]
+    )
+    summaries = []
+    sink_report = analyze_capture(
+        _pcap([frame]), filename="sctp-on-demand-sink.pcap",
+        packet_detail_mode="on_demand",
+        packet_summary_sink=summaries.append,
+    )
+    assert sink_report["packets"] == []
+    assert any(
+        item["rule_id"] == "SCTP_IDATA_UNSUPPORTED"
+        for item in summaries[0]["transport_findings"]
+    )
+
+
+def test_sctp_findings_keep_section_and_interface_scopes_separate():
+    frame = _sctp_frame(
+        "192.0.2.10", "192.0.2.20",
+        [_sctp_idata_chunk()],
+    )
+    report = analyze_capture(
+        _pcapng_with_udp_scopes([
+            [(0, frame, None), (1, frame, None)],
+            [(0, frame, None)],
+        ]),
+        filename="sctp-multiple-observation-scopes.pcapng",
+    )
+    packet_findings = [
+        packet["transport_findings"][0]
+        for packet in report["packets"]
+    ]
+    scopes = [
+        (item["scope"]["section_index"], item["scope"]["interface_id"])
+        for item in packet_findings
+    ]
+    assert scopes == [(0, 0), (0, 1), (1, 0)]
+    communication = report["communication_analysis"]
+    assert communication["status"] == "scope_partitioned"
+    scoped_findings = [
+        observation["analysis"]["sctp"]["transport_findings"]
+        for observation in communication["observations"]
+    ]
+    assert all(items for items in scoped_findings)
+    assert [
+        items[0]["scope"]["section_index"] for items in scoped_findings
+    ] == [0, 0, 1]
+
+
+def test_sctp_reassembly_projection_bounds_and_stably_identifies_evidence():
+    incomplete = [{
+        "status": "conflicting_tsn",
+        "frame_indices": list(range(1, 30)),
+        "stream_id": 4,
+        "stream_sequence": 9,
+        "ppid": 46,
+    }]
+    sctp = {"incomplete_messages": incomplete}
+    first = project_sctp_reassembly_findings(
+        sctp, "capture-digest", 2, 3, "PARTIAL",
+    )
+    second = project_sctp_reassembly_findings(
+        sctp, "capture-digest", 2, 3, "PARTIAL",
+    )
+    assert len(first) == 1
+    assert first[0]["finding_id"] == second[0]["finding_id"]
+    assert len(first[0]["evidence_refs"]) == MAX_TRANSPORT_EVIDENCE_FRAMES
+    assert first[0]["evidence_total_count"] == 29
+    assert first[0]["evidence_truncated"] is True
+    assert first[0]["capture_completeness"] == "PARTIAL"
+    assert first[0]["facts"] == {
+        "status": "conflicting_tsn",
+        "stream_id": 4,
+        "stream_sequence": 9,
+        "ppid": 46,
+    }
 
