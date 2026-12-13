@@ -1692,7 +1692,7 @@ def test_register_challenge_retry_then_refresh_failure_is_not_reported_as_succes
         if item["code"] == "IMS_REGISTER_NOT_CONFIRMED"
     )
     assert registration_finding["rule_id"] == "SIP-REG-001"
-    assert registration_finding["knowledge"]["catalog_version"] == "1.6.0"
+    assert registration_finding["knowledge"]["catalog_version"] == "1.7.0"
     assert registration_finding["knowledge"]["status"] == "active"
     assert registration_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
     assert registration_finding["knowledge"]["business_impact_severity"] == "unknown"
@@ -1906,15 +1906,15 @@ def test_100rel_require_comma_list_and_invalid_rseq_are_explicit():
     assert invalid_rseq_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
 
 
-def test_ims_knowledge_catalog_has_twenty_unique_versioned_rules_and_clear_active_scope():
+def test_ims_knowledge_catalog_has_twenty_one_unique_versioned_rules_and_clear_active_scope():
     from netparse.knowledge import get_ims_rule_catalog
 
     catalog = get_ims_rule_catalog()
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.6.0"
-    assert len(rules) == 20
+    assert catalog["catalog_version"] == "1.7.0"
+    assert len(rules) == 21
     assert len(set(identifiers)) == len(identifiers)
     assert all(isinstance(rule["version"], int) and rule["version"] >= 1 for rule in rules)
     versions = {rule["id"]: rule["version"] for rule in rules}
@@ -1934,10 +1934,11 @@ def test_ims_knowledge_catalog_has_twenty_unique_versioned_rules_and_clear_activ
         "SIP-REL-001",
         "SIP-SESSION-001",
         "RTP-FLOW-001",
+        "RTP-MATCH-001",
         "SCTP-DIA-001",
     } <= active
     planned = {rule["id"]: rule for rule in rules if rule["status"] == "planned"}
-    assert len(active) == 12
+    assert len(active) == 13
     assert len(planned) == 8
     assert {"SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"} <= set(planned)
     assert all(planned[rid]["validation_status"] == "draft" for rid in (
@@ -3290,7 +3291,7 @@ def test_reinvite_491_glare_does_not_replace_the_last_accepted_sdp_contract():
     assert finding["severity"] == "info"
     assert finding["evidence"] == [4, 5]
     assert finding["knowledge"]["rule_id"] == "SDP-OA-001"
-    assert finding["knowledge"]["catalog_version"] == "1.6.0"
+    assert finding["knowledge"]["catalog_version"] == "1.7.0"
 
 
 def test_update_491_glare_is_correlated_to_its_own_cseq_and_dialog_without_creating_media():
@@ -3421,7 +3422,7 @@ def test_sip_session_timer_422_min_se_retry_is_linked_by_call_id_method_cseq_and
     assert record_finding["severity"] == "info"
     assert record_finding["evidence"] == [1, 2, 3, 4]
     assert record_finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
-    assert record_finding["knowledge"]["catalog_version"] == "1.6.0"
+    assert record_finding["knowledge"]["catalog_version"] == "1.7.0"
     assert "Session-Expires" in record_finding["detail"]
     assert communication["sip"]["transactions"][0]["final_response_code"] == 422
 
@@ -3583,7 +3584,7 @@ def test_sip_session_timer_retry_uses_largest_prior_422_min_se_for_initial_call_
     assert finding["metrics"]["required_min_se_seconds"] == 180
     assert finding["metrics"]["retry_min_se_seconds"] == 150
     assert finding["knowledge"]["rule_id"] == "SIP-SESSION-001"
-    assert finding["knowledge"]["catalog_version"] == "1.6.0"
+    assert finding["knowledge"]["catalog_version"] == "1.7.0"
 
 
 def test_sip_session_timer_retry_after_422_must_include_min_se_header():
@@ -5132,3 +5133,194 @@ def test_b3_2_unmatched_rtp_candidates_do_not_become_media_legs():
     assert media["rtp_unlinked_candidate_flow_count"] == 1
     assert media["media_leg_count"] == 0
     assert media["media_legs"] == []
+
+
+
+def test_rtp_endpoint_mismatch_candidate_requires_one_pt_compatible_active_section():
+    call_id = "rtp-endpoint-mismatch-candidate"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-rtp-endpoint-mismatch"
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.2", 50000))
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+    ]
+    for sequence in (100, 101):
+        rtp = bytes([0x80, 0x00]) + struct.pack(
+            "!HII", sequence, sequence * 160, 0xAABBCCDD
+        ) + b"\x00" * 40
+        frames.append(_udp_frame("10.0.0.1", "10.0.0.2", 41000, 51000, rtp))
+
+    report = analyze_capture(_pcap(frames))
+    communication = report["communication_analysis"]
+    media = communication["media"]
+    assert media["rtp_flow_count"] == 0
+    assert media["rtp_unlinked_candidate_flow_count"] == 0
+    assert media["rtp_match_mismatch_candidate_flow_count"] == 1
+    candidate = media["rtp_match_mismatch_candidate_flows"][0]
+    assert candidate["mismatch_type"] == "endpoint_mismatch_candidate"
+    assert candidate["packet_count"] == 2
+    assert candidate["src_port"] == 41000
+    assert candidate["dst_port"] == 51000
+    assert candidate["accepted_payload_types"] == [0, 101]
+    assert candidate["expected_rtp_endpoints"] == [
+        {"ip": "10.0.0.1", "port": 40000},
+        {"ip": "10.0.0.2", "port": 50000},
+    ]
+
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_ENDPOINT_MISMATCH_CANDIDATE"
+    )
+    assert finding["severity"] == "info"
+    assert finding["confidence"] == "low"
+    assert finding["finding_basis"] == "DERIVED"
+    assert finding["evidence"] == [1, 2, 3, 4]
+    assert finding["knowledge"]["rule_id"] == "RTP-MATCH-001"
+    assert finding["knowledge"]["validation_status"] == "synthetic_regression_only"
+    assert any("NAT" in caveat or "relay" in caveat for caveat in finding["caveats"])
+    assert "IMS_MEDIA_RTP_ENDPOINT_MISMATCH_CANDIDATE" not in {
+        item["code"] for item in communication["diagnostics"]
+        if item["confidence"] == "high"
+    }
+
+
+def test_rtp_payload_type_mismatch_candidate_requires_unique_endpoint_overlap():
+    call_id = "rtp-payload-type-mismatch-candidate"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-rtp-payload-mismatch"
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.2", 50000))
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+    ]
+    for sequence in (200, 201):
+        rtp = bytes([0x80, 0x08]) + struct.pack(
+            "!HII", sequence, sequence * 160, 0x11223344
+        ) + b"\x00" * 40
+        frames.append(_udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp))
+
+    report = analyze_capture(_pcap(frames))
+    communication = report["communication_analysis"]
+    media = communication["media"]
+    assert media["rtp_flow_count"] == 0
+    assert media["rtp_match_mismatch_candidate_flow_count"] == 1
+    candidate = media["rtp_match_mismatch_candidate_flows"][0]
+    assert candidate["mismatch_type"] == "payload_type_mismatch_candidate"
+    assert candidate["payload_type"] == 8
+    assert candidate["accepted_payload_types"] == [0, 101]
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_PAYLOAD_TYPE_MISMATCH_CANDIDATE"
+    )
+    assert finding["severity"] == "info"
+    assert finding["confidence"] == "low"
+    assert finding["finding_basis"] == "DERIVED"
+    assert finding["evidence"] == [1, 2, 3, 4]
+    assert finding["knowledge"]["rule_id"] == "RTP-MATCH-001"
+    assert finding["knowledge"]["validation_status"] == "synthetic_regression_only"
+    assert "codec-negotiation fault" in finding["recommendation"]
+
+
+def test_rtp_mismatch_candidate_stays_generic_when_multiple_media_sections_match_payload_type():
+    call_id = "rtp-mismatch-ambiguous-media-sections"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-rtp-mismatch-ambiguous"
+    offer_sdp = _sdp("10.0.0.1", 40000) + (
+        "m=audio 40002 RTP/AVP 0 101\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=rtpmap:101 telephone-event/8000\r\n"
+    )
+    answer_sdp = _sdp("10.0.0.2", 50000) + (
+        "m=audio 50002 RTP/AVP 0 101\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=rtpmap:101 telephone-event/8000\r\n"
+    )
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], answer_sdp)
+    rtp = bytes([0x80, 0x00]) + struct.pack(
+        "!HII", 300, 48000, 0x55667788
+    ) + b"\x00" * 40
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 41000, 51000, rtp),
+    ]))
+    communication = report["communication_analysis"]
+    media = communication["media"]
+    assert media["rtp_match_mismatch_candidate_flow_count"] == 0
+    assert media["rtp_unlinked_candidate_flow_count"] == 1
+    codes = {item["code"] for item in communication["diagnostics"]}
+    assert "IMS_MEDIA_RTP_UNLINKED_CANDIDATE" in codes
+    assert "IMS_MEDIA_RTP_ENDPOINT_MISMATCH_CANDIDATE" not in codes
+    assert "IMS_MEDIA_RTP_PAYLOAD_TYPE_MISMATCH_CANDIDATE" not in codes
+
+
+
+def test_rtp_payload_type_mismatch_requires_exact_endpoint_pair_and_permitted_direction():
+    call_id = "rtp-pt-mismatch-boundary"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-rtp-pt-mismatch-boundary"
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 81, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n"
+    ))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 82, 1).replace(
+        "a=mid:audio\r\n", "a=mid:audio\r\na=recvonly\r\n"
+    ))
+    rtp_pt8_wrong_port = bytes([0x80, 0x08]) + struct.pack(
+        "!HII", 101, 320, 0x22222222
+    ) + b"\x00" * 40
+    rtp_pt8_disallowed_reverse = bytes([0x80, 0x08]) + struct.pack(
+        "!HII", 102, 480, 0x33333333
+    ) + b"\x00" * 40
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50001, rtp_pt8_wrong_port),
+        _udp_frame("10.0.0.2", "10.0.0.1", 50000, 40000, rtp_pt8_disallowed_reverse),
+    ]))["communication_analysis"]
+
+    codes = {item["code"] for item in communication["diagnostics"]}
+    assert "IMS_MEDIA_RTP_PAYLOAD_TYPE_MISMATCH_CANDIDATE" not in codes
+    assert communication["media"]["rtp_match_mismatch_candidate_flow_count"] == 0
+    assert communication["media"]["rtp_unlinked_candidate_flow_count"] == 2
+    assert "IMS_MEDIA_RTP_UNLINKED_CANDIDATE" in codes
