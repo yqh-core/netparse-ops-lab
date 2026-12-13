@@ -144,6 +144,9 @@ def test_pcapng_observation_preserves_sections_interface_packet_and_drop_facts()
     assert interface["capture_filter"]["expression_redacted"] is True
     assert interface["packet_dropcount_total"] == 3
     assert interface["packet_dropcount_observations"] == 1
+    assert interface["timestamp_invalid_count"] == 0
+    assert interface["timestamp_first_observed"] == 5.0
+    assert interface["timestamp_last_observed"] == 5.0
     assert "udp port 5060" not in str(observation)
 
     stats = observation["packet_statistics"]
@@ -276,6 +279,33 @@ def test_complete_one_direction_metadata_creates_caveated_capture_finding():
     )
     assert finding["observed"]["observed_direction"] == "inbound"
     assert "does not prove" in finding["caveat"]
+
+
+def test_invalid_timestamps_are_counted_per_section_and_interface():
+    builder = CaptureObservationBuilder(
+        filename="invalid-timestamp.pcapng",
+        file_size_bytes=0,
+        capture_point="TAP-A",
+        capture_role="tap",
+    )
+    builder.observe_packet(CapturePacket(
+        index=1, timestamp=float("nan"), captured_len=1, original_len=1,
+        link_type=1, data=b"x", interface_id=2, section_index=0,
+    ))
+    builder.observe_packet(CapturePacket(
+        index=2, timestamp=3.0, captured_len=1, original_len=1,
+        link_type=1, data=b"y", interface_id=2, section_index=1,
+    ))
+    observation = builder.build("a" * 64)
+    rows = {
+        (row["section_index"], row["interface_id"]): row
+        for row in observation["interfaces"]
+    }
+
+    assert rows[(0, 2)]["timestamp_invalid_count"] == 1
+    assert rows[(1, 2)]["timestamp_invalid_count"] == 0
+    assert rows[(0, 2)]["timestamp_missing_count"] == 0
+    assert observation["packet_statistics"]["timestamp_invalid_count"] == 1
 
 
 def test_timestamp_validity_propagates_through_decode_and_on_demand_fact():
