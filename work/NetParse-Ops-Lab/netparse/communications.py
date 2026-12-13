@@ -3091,21 +3091,24 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 rtp_match_mismatch_contracts[mismatch_key] = mismatch_contract
             else:
                 endpoint_candidate_ids = set(endpoint_matches)
-                payload_candidate_ids = set(payload_matches)
-                unknown_payload_ids = set(unknown_payload_contracts)
-                unresolved_multiport_ids = set(unresolved_multiport_contracts)
                 candidate_contract_ids = (
                     endpoint_candidate_ids
-                    | payload_candidate_ids
-                    | unknown_payload_ids
+                    | set(payload_matches)
+                    | set(unknown_payload_contracts)
                 )
-                competing_multiport_scope = bool(unresolved_multiport_ids) and not (
-                    candidate_contract_ids.issubset(unresolved_multiport_ids)
+                unresolved_multiport_ids = set(unresolved_multiport_contracts)
+                competing_contract_scope = (
+                    bool(endpoint_candidate_ids)
+                    and bool(candidate_contract_ids - endpoint_candidate_ids)
+                )
+                competing_multiport_scope = (
+                    bool(unresolved_multiport_ids)
+                    and bool(candidate_contract_ids - unresolved_multiport_ids)
                 )
                 if (
                     len(unique_matches) > 1
                     or len(endpoint_matches) > 1
-                    or len(payload_matches) > 1
+                    or competing_contract_scope
                     or len(unresolved_multiport_contracts) > 1
                     or competing_multiport_scope
                 ):
