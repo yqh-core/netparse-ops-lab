@@ -11,7 +11,7 @@ from typing import Any
 
 
 SUPPORTED_TRANSPORT_PROTOCOLS = frozenset({"TCP", "UDP", "SCTP"})
-SUPPORTED_SCOPE_KEYS = frozenset({"capture_id", "section_index", "interface_id"})
+SUPPORTED_SCOPE_KEYS = frozenset({"capture_id", "section_index", "interface_id", "connection_generation"})
 
 
 def _valid_finding(value: Any, protocol: str | None, rule_id: str | None) -> bool:
