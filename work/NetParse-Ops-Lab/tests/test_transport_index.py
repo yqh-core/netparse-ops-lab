@@ -85,7 +85,7 @@ def test_reader_yields_original_tcp_udp_sctp_packet_and_association_findings():
 
 
 def test_reader_filters_by_protocol_rule_and_scope_without_mutating_report():
-    tcp_scope = {"capture_id": "capture-a", "section_index": 0, "interface_id": 0}
+    tcp_scope = {"capture_id": "capture-a", "section_index": 0, "interface_id": 0, "connection_generation": 3}
     sctp_scope = {"capture_id": "capture-a", "section_index": 1, "interface_id": 2}
     tcp = _finding("TCP", "TCP_RST_SEEN", tcp_scope, 1)
     sctp = _finding("SCTP", "SCTP_ABORT_OBSERVED", sctp_scope, 2)
