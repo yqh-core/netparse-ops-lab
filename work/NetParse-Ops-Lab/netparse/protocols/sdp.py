@@ -20,7 +20,8 @@ def _connection(value: str) -> dict[str, Any] | None:
     if len(parts) < 3:
         return None
     net_type, address_type, address_value = parts[:3]
-    address = address_value.split("/", 1)[0]
+    address_parts = address_value.split("/")
+    address = address_parts[0]
     try:
         parsed = ipaddress.ip_address(address)
     except ValueError:
@@ -31,6 +32,9 @@ def _connection(value: str) -> dict[str, Any] | None:
         "address": address,
         "ip_version": parsed.version if parsed else None,
         "multicast": bool(parsed and parsed.is_multicast),
+        # Multi-address/TTL suffix semantics must not be collapsed into one
+        # endpoint when a multi-port RTP m-line is being associated.
+        "has_address_suffix": len(address_parts) > 1,
     }
 
 
@@ -51,6 +55,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
 
     session: dict[str, Any] = {
         "connection": None,
+        "connection_line_count": 0,
         "direction": "sendrecv",
         "origin_username": None,
         "origin_session_id": None,
@@ -108,8 +113,10 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
         elif kind == "c":
             conn = _connection(value)
             if current is None:
+                session["connection_line_count"] += 1
                 session["connection"] = conn
             else:
+                current["connection_line_count"] += 1
                 current["connection"] = conn
             offsets.append({"name": "SDP Connection", "value": conn["address"] if conn else value,
                             "line": line_number, "byte_offset": byte_offset, "raw_line": line, "raw_length": len(encoded)})
@@ -140,6 +147,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
                     "protocol": parts[2],
                     "payload_types": payload_types,
                     "connection": None,
+                    "connection_line_count": 0,
                     "direction": None,
                     "rtpmap": {},
                     "fmtp": {},
@@ -398,6 +406,7 @@ def parse_sdp(payload: bytes | str) -> dict[str, Any]:
     for section in media_sections:
         if section["connection"] is None:
             section["connection"] = session["connection"]
+            section["connection_line_count"] = session["connection_line_count"]
         if section["direction"] is None:
             section["direction"] = session["direction"]
         if section["rtcp_mux"]:

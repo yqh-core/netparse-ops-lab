@@ -5325,3 +5325,158 @@ def test_rtp_payload_type_mismatch_requires_exact_endpoint_pair_and_permitted_di
     assert communication["media"]["rtp_match_mismatch_candidate_flow_count"] == 0
     assert communication["media"]["rtp_unlinked_candidate_flow_count"] == 2
     assert "IMS_MEDIA_RTP_UNLINKED_CANDIDATE" in codes
+
+
+
+def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown():
+    def multiport_sdp(
+        address: str,
+        port_spec: str,
+        extra_attributes: str = "",
+        extra_connection_lines: str = "",
+    ) -> str:
+        return (
+            "v=0\r\n"
+            "o=- 77 1 IN IP4 " + address + "\r\n"
+            "s=dispatch-multiport\r\n"
+            "c=IN IP4 " + address + "\r\n"
+            "t=0 0\r\n"
+            "m=audio " + port_spec + " RTP/AVP 0\r\n"
+            + extra_connection_lines
+            + "a=mid:audio\r\n"
+            "a=rtpmap:0 PCMU/8000\r\n"
+            + extra_attributes
+        )
+
+    def build_report(
+        call_id: str,
+        offer_port_spec: str,
+        answer_port_spec: str,
+        offer_attributes: str = "",
+        answer_attributes: str = "",
+        include_media: bool = False,
+        offer_extra_connection_lines: str = "",
+        answer_extra_connection_lines: str = "",
+    ):
+        from_header = "From: <sip:caller@example.invalid>;tag=caller"
+        invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+            "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-multiport-" + call_id,
+            from_header, "To: <sip:callee@example.invalid>",
+            "Call-ID: " + call_id, "CSeq: 1 INVITE",
+            "Content-Type: application/sdp",
+        ], multiport_sdp(
+            "10.0.0.1", offer_port_spec, offer_attributes, offer_extra_connection_lines
+        ))
+        answer = _sip("SIP/2.0 200 OK", [
+            "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-multiport-" + call_id,
+            from_header, "To: <sip:callee@example.invalid>;tag=callee",
+            "Call-ID: " + call_id, "CSeq: 1 INVITE",
+            "Content-Type: application/sdp",
+        ], multiport_sdp(
+            "10.0.0.2", answer_port_spec, answer_attributes, answer_extra_connection_lines
+        ))
+        frames = [
+            _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+            _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        ]
+        if include_media:
+            def rtp(sequence: int) -> bytes:
+                return bytes([0x80, 0x00]) + struct.pack("!HII", sequence, 160, 0x01020304) + b"\x00" * 32
+            def rtcp(ssrc: int) -> bytes:
+                return bytes([0x80, 200, 0, 6]) + struct.pack(
+                    "!IIIIII", ssrc, 1, 2, 3, 4, 5
+                )
+            frames.extend([
+                _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp(1)),
+                _udp_frame("10.0.0.1", "10.0.0.2", 40002, 50002, rtp(2)),
+                _udp_frame("10.0.0.1", "10.0.0.2", 40001, 50001, rtcp(0x11111111)),
+                _udp_frame("10.0.0.1", "10.0.0.2", 40003, 50003, rtcp(0x22222222)),
+            ])
+        return analyze_capture(_pcap(frames))
+
+    supported = build_report(
+        "multiport-supported", "40000/2", "50000/2", include_media=True,
+    )
+    supported_communication = supported["communication_analysis"]
+    supported_contract = supported_communication["sdp"]["effective_media_contracts"][0]
+    assert supported_contract["offer_port_count"] == 2
+    assert supported_contract["answer_port_count"] == 2
+    assert supported_contract["multiport_endpoint_status"] == "supported_rtp_rtcp_pairs"
+    assert supported_contract["offer_rtp_endpoints"] == [
+        ("10.0.0.1", 40000), ("10.0.0.1", 40002),
+    ]
+    assert supported_contract["answer_rtp_endpoints"] == [
+        ("10.0.0.2", 50000), ("10.0.0.2", 50002),
+    ]
+    assert supported_contract["rtcp_endpoints"] == [
+        ("10.0.0.1", 40001), ("10.0.0.1", 40003),
+        ("10.0.0.2", 50001), ("10.0.0.2", 50003),
+    ]
+    assert supported_communication["media"]["rtp_confirmed_by_sdp_packets"] == 2
+    assert supported_communication["media"]["rtp_flow_count"] == 2
+    assert supported_communication["media"]["rtcp_candidate_datagrams"] == 2
+    assert supported_communication["media"]["rtcp_confirmed_by_sdp_datagrams"] == 2
+
+    unsupported_cases = [
+        ("multiport-explicit-rtcp", "40000/2", "50000/2",
+         "a=rtcp:40010\r\n", "a=rtcp:50010\r\n"),
+        ("multiport-rtcp-mux", "40000/2", "50000/2",
+         "a=rtcp-mux\r\n", "a=rtcp-mux\r\n"),
+        ("multiport-count-mismatch", "40000/2", "50000",
+         "", ""),
+        ("multiport-odd-base", "40001/2", "50000/2",
+         "", ""),
+        ("multiport-range-overflow", "65534/2", "50000/2",
+         "", ""),
+        ("multiport-multiple-connection-lines", "40000/2", "50000/2",
+         "", ""),
+        ("multiport-connection-address-suffix", "40000/2", "50000/2",
+         "", ""),
+    ]
+    for call_id, offer_port, answer_port, offer_attrs, answer_attrs in unsupported_cases:
+        report = build_report(
+            call_id, offer_port, answer_port, offer_attrs, answer_attrs,
+            include_media=True,
+            offer_extra_connection_lines=(
+                "c=IN IP4 10.0.0.9/127/2\r\n"
+                if call_id == "multiport-connection-address-suffix"
+                else (
+                    "c=IN IP4 10.0.0.9\r\n"
+                    "c=IN IP4 10.0.0.10\r\n"
+                    if call_id == "multiport-multiple-connection-lines" else ""
+                )
+            ),
+            answer_extra_connection_lines=(
+                "c=IN IP4 10.0.0.8/127/2\r\n"
+                if call_id == "multiport-connection-address-suffix"
+                else (
+                    "c=IN IP4 10.0.0.8\r\n"
+                    "c=IN IP4 10.0.0.11\r\n"
+                    if call_id == "multiport-multiple-connection-lines" else ""
+                )
+            ),
+        )
+        contract = report["communication_analysis"]["sdp"]["effective_media_contracts"][0]
+        assert contract["multiport_endpoint_status"] == "unknown", call_id
+        assert contract["multiport_endpoint_reason"] is not None, call_id
+        assert contract["rtp_endpoints"] == [], call_id
+        assert contract["rtcp_endpoints"] == [], call_id
+        assert contract["state"] == "multiport_endpoint_association_unresolved", call_id
+        media = report["communication_analysis"]["media"]
+        assert media["rtp_confirmed_by_sdp_packets"] == 0, call_id
+        assert media["rtcp_confirmed_by_sdp_datagrams"] == 0, call_id
+        unlinked_rtp = media.get("rtp_unlinked_candidate_flows") or []
+        assert unlinked_rtp, call_id
+        assert unlinked_rtp[0]["sdp_match_status"] == (
+            "multiport_endpoint_association_unresolved"
+        ), call_id
+        rtcp_candidates = [
+            packet for packet in report["packets"]
+            if packet.get("application", {}).get("rtcp", {}).get("status") == "candidate"
+        ]
+        assert rtcp_candidates, call_id
+        assert all(
+            packet.get("application", {}).get("sdp_match_status")
+            == "multiport_endpoint_association_unresolved"
+            for packet in rtcp_candidates
+        ), call_id
