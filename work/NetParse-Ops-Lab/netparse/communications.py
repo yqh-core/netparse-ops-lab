@@ -2949,8 +2949,13 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             # Keep structurally valid RTP candidates visible even when SIP/SDP
             # is absent or cannot be associated. This is a media-only evidence
             # view, not a claim that the datagram is confirmed RTP or call media.
+            mismatch_identity = item["application"].get("sdp_payload_type_mismatch") or {}
             unlinked_key = (
                 item["application"]["sdp_match_status"],
+                mismatch_identity.get("offer_frame"),
+                mismatch_identity.get("answer_frame"),
+                mismatch_identity.get("media_index"),
+                mismatch_identity.get("mid"),
                 item.get("src_ip"), item.get("src_port"),
                 item.get("dst_ip"), item.get("dst_port"),
                 rtp.get("ssrc"), payload_type,
