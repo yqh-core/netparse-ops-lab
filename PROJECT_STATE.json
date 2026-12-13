@@ -3374,8 +3374,8 @@
     "current_work_package": "DISPATCH-IMS-D2.5-A",
     "main_head_at_session_start": "35dcb77c85f1b5b96997a6fc51abd01a5986e9ac",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
-    "current_docs_branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
-    "current_docs_pr": 189,
+    "current_docs_branch": "docs/final-session-ledger-b3-4-d2-5a-2026-12-13",
+    "current_docs_pr": 190,
     "current_code_pr": 188,
     "current_code_head": "050faf9add6d3f4838e769ea6d6445fb10152909",
     "code_merge_commit": "db07c168c4124c4743d8c611c5f50601d6c4117c",
@@ -3415,8 +3415,8 @@
       "Created docs/70 D2.5-A UDP/TCP/SCTP transport Findings implementation/acceptance contract; mapped existing parser modules and preserved prior docs/53 as source audit.",
       "Refreshed README, docs index, roadmap, long-term control console, docs/69, community research and the dated handoff for the D2.5-A next work package."
     ],
-    "validation_status": "PR #188: exact-head Parser CI 49120256118 SUCCESS; Project Integrity 49120256067 SUCCESS; main post-merge Parser CI 49121883329 SUCCESS; Project Integrity 49121883324 SUCCESS. PR #189: exact-head Project Integrity 49122602275 SUCCESS; merge commit e1f8eca680af4423af51e0412c60de07849fd3e4; main post-merge Project Integrity 49122658591 SUCCESS.",
-    "next_action": "Start D2.5-A0 from live main. Read docs/70 and docs/53, inspect the current versions of decoder.py, protocols/tcp.py, sessions.py, stream.py, triage.py, protocols/sctp.py, communications.py and capture_observation.py; build a mapping from existing findings to the shared transport contract and add characterization/API/Golden tests before adding the TCP adapter. Preserve the existing parser, old API/JSON compatibility, observation provenance, bounded-resource gates and the UDP/TCP/SCTP semantic distinctions.",
+    "validation_status": "B3-4 PR #188 exact-head Parser CI 49120256118 / Project Integrity 49120256067 SUCCESS; main post-merge Parser CI 49121883329 / Project Integrity 49121883324 SUCCESS. Docs PR #189 exact-head Project Integrity 49122602275 and main post-merge Project Integrity 49122658591 SUCCESS. Final session ledger PR #190 open; exact-head Project Integrity pending.",
+    "next_action": "After PR #190's exact-head and main post-merge Project Integrity checks complete, start D2.5-A0 from live main: inspect decoder.py, protocols/tcp.py, sessions.py, stream.py, triage.py, protocols/sctp.py, communications.py and capture_observation.py; map existing code and tests into the shared transport Finding contract; add characterization/API/Golden tests before implementing small protocol adapters.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
       "total": 21,
@@ -5309,7 +5309,7 @@
   "latest_code_head": "050faf9add6d3f4838e769ea6d6445fb10152909",
   "latest_code_branch": "feat/dispatch-b3-4-rtcp-cross-observation-2026-12-13",
   "latest_code_pr_status": "MERGED_TO_MAIN; exact-head Parser CI and Project Integrity SUCCESS; main post-merge Project Integrity SUCCESS; main Parser CI IN_PROGRESS_AT_LAST_SYNC",
-  "latest_sync_status": "PR #189 merged to main; exact-head Project Integrity 49122602275 and main post-merge Project Integrity 49122658591 SUCCESS. This PR is the final state/README/docs navigation synchronization after B3-4 PR #188.",
+  "latest_sync_status": "Final session ledger PR #190 opened against main e1f8eca680af4423af51e0412c60de07849fd3e4; exact-head Project Integrity pending. PR #189 final state sync and post-merge Project Integrity are successful.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5367,7 +5367,7 @@
     "status": "MERGED_MAIN_ALL_GATES_GREEN",
     "merge_commit": "f633daa4f4735866e04007e0c25f8afe8f0fad41"
   },
-  "latest_sync_branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
+  "latest_sync_branch": "docs/final-session-ledger-b3-4-d2-5a-2026-12-13",
   "global_architecture_review_2026_12_13": {
     "as_of": "2026-12-13",
     "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
@@ -5421,14 +5421,14 @@
     "main_post_merge_parser_ci_run": 49121883329,
     "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_SYNC"
   },
-  "latest_sync_pr_number": 189,
-  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/189",
-  "latest_sync_commit": "dec8028d72e9107acbcbbcf5d97ba3f9199095fa",
-  "latest_sync_exact_head": "dec8028d72e9107acbcbbcf5d97ba3f9199095fa",
-  "latest_sync_merge_commit": "e1f8eca680af4423af51e0412c60de07849fd3e4",
-  "latest_sync_exact_head_project_integrity_run": 49122602275,
-  "latest_sync_post_merge_project_integrity_run": 49122658591,
-  "latest_sync_post_merge_project_integrity_status": "SUCCESS",
+  "latest_sync_pr_number": 190,
+  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/190",
+  "latest_sync_commit": "60e46e3a63c822c453cf28555c0d12d400c1bacf",
+  "latest_sync_exact_head": "60e46e3a63c822c453cf28555c0d12d400c1bacf",
+  "latest_sync_merge_commit": null,
+  "latest_sync_exact_head_project_integrity_run": null,
+  "latest_sync_post_merge_project_integrity_run": null,
+  "latest_sync_post_merge_project_integrity_status": "PENDING",
   "session_state_sync_2026_12_13": {
     "pr": 187,
     "url": "https://github.com/yqh-core/netparse-ops-lab/pull/187",
@@ -5486,13 +5486,18 @@
     ],
     "docs_merge_commit": "e1f8eca680af4423af51e0412c60de07849fd3e4",
     "main_post_merge_parser_ci_run": 49121883329,
-    "main_post_merge_parser_ci_status": "SUCCESS"
+    "main_post_merge_parser_ci_status": "SUCCESS",
+    "final_ledger_pr": 190,
+    "final_ledger_url": "https://github.com/yqh-core/netparse-ops-lab/pull/190",
+    "final_ledger_base_main": "e1f8eca680af4423af51e0412c60de07849fd3e4",
+    "final_ledger_head_before_state_update": "60e46e3a63c822c453cf28555c0d12d400c1bacf",
+    "final_ledger_status": "OPEN; exact-head Project Integrity pending"
   },
-  "latest_docs_sync_pr": 189,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/189",
-  "latest_docs_sync_integrity_status": "SUCCESS",
-  "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
+  "latest_docs_sync_pr": 190,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/190",
+  "latest_docs_sync_integrity_status": "PENDING",
+  "latest_docs_sync_post_merge_integrity_status": "PENDING",
   "latest_sync_exact_head_project_integrity_status": "SUCCESS",
-  "latest_docs_sync_integrity_run": 49122602275,
-  "latest_docs_sync_post_merge_integrity_run": 49122658591
+  "latest_docs_sync_integrity_run": null,
+  "latest_docs_sync_post_merge_integrity_run": null
 }
