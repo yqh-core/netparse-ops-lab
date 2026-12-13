@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import datetime, timezone
 
 from netparse.observation_context import ClockEvidence
+from netparse.service import analyze_capture_batch
 from netparse.rtcp_correlations import build_rtcp_report_block_correlations
 
 
@@ -420,6 +422,37 @@ def test_invalid_timestamp_and_scope_mismatch_do_not_create_false_time_or_identi
     result = _analyse(right, wrong_scope)
     assert result["edge_count"] == 0
     assert result["skipped_counts"]["evidence_location_scope_mismatch"] == 1
+
+
+def test_batch_service_exposes_rtcp_candidates_only_when_explicitly_enabled(monkeypatch):
+    left_report = _capture_report("capture-left")
+    right_report = _capture_report("capture-right")
+
+    def fake_analyze_capture(data, filename, capture_point, capture_role, **kwargs):
+        source = left_report if capture_point == "left" else right_report
+        report = deepcopy(source)
+        report.update({
+            "filename": filename,
+            "capture_point": capture_point,
+            "capture_role": capture_role,
+            "packet_count": 1,
+            "session_count": 0,
+            "sessions": [],
+        })
+        return report
+
+    monkeypatch.setattr("netparse.service.analyze_capture", fake_analyze_capture)
+    captures = [
+        {"data": b"a", "filename": "left.pcap", "capture_point": "left", "capture_role": "caller"},
+        {"data": b"b", "filename": "right.pcap", "capture_point": "right", "capture_role": "peer"},
+    ]
+
+    default_result = analyze_capture_batch(captures)
+    assert "rtcp_report_block_correlations" not in default_result
+
+    enabled_result = analyze_capture_batch(captures, include_rtcp_correlations=True)
+    assert enabled_result["rtcp_report_block_correlations"]["edge_count"] == 1
+    assert enabled_result["rtcp_report_block_correlations"]["edges"][0]["status"] == "candidate"
 
 
 def test_candidate_output_is_bounded_under_high_cardinality():
