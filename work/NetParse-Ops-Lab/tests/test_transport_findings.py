@@ -253,7 +253,7 @@ def test_udp_datagram_findings_project_only_observed_decoder_diagnostics():
         assert packet["diagnostics"][legacy_index]["code"] == rule_id
         assert finding["scope"]["capture_id"] == report["capture_sha256"] + ":0"
         assert finding["scope"]["section_index"] == 0
-        assert finding["scope"]["interface_id"] == 0
+        assert finding["scope"]["interface_id"] is None  # classic PCAP has no interface ID metadata
         assert finding["facts"]["checksum_validation"] in {"NOT_VERIFIED", "UNKNOWN"}
         assert "10.0.0.1" not in repr(finding)
         assert "10.0.0.2" not in repr(finding)
