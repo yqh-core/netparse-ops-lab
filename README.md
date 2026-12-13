@@ -13,18 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；PR #159 / #160 已合并）
+## 当前阶段（2026-12-13；B3-3 RTCP hardening / PR #166 进行中）
 
-**当前 main：** `aa23b2c220ae35cc11b0362897db750390996f2f`。PR #159 RTP-STOP-01B 已合入 `d72e0c7`；PR #160 协议分析/知识库合同已合入当前 main。
+**当前 main：** `3d814b0671f278ef4f95ffcdebf74846ba7fb790`。PR #162 的 reporter 方向证据修正和 PR #165 的 compound padding 修正均已合并，且各自 main post-merge Parser CI 与 Project Integrity 全部 SUCCESS。
 
-- **RTP-STOP-01B 已合并：** exact-head Parser CI `49096271585` 与 Project Integrity `49096271607` 均 SUCCESS。严格门禁要求验证过的媒体策略、同一 capture/Section/interface 的连续采集和方向证明、完整时间戳、有效 SDP epoch 与活跃 Dialog。当前 runtime 未接入可信 recorder continuity、validated media policy 或 Dialog provider，因此默认 `not_assessed`，不使用通用静默秒数误报。
-- **协议分析合同：** [docs/65](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) 定义业务全流程/单协议深度双入口、协议级故障覆盖、证据和验收合同。
-- **市场研究：** [2026-12-13 开源社区故障信号与工具整合复核](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md)，记录 HOMER #536/#412、sngrep #331、SIPp #838 等定性案例和工具职责，不把单个 issue 当故障频率。
-- **质量边界：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active / 8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0。D1-A field PCAP parity 仍 BLOCKED；D1-C production decoder NOT_SELECTED。
-- **Actions 状态：** PR #160 exact-head Project Integrity `49097106973` SUCCESS；main post-merge Project Integrity `49097223197` 在本轮同步时 QUEUED，main post-merge Parser CI 尚未确认。不得将主线描述为 post-merge 全绿，直到对应 SHA 的运行完成。
-- **下一步：** 验证 main post-merge 检查 → B3-3 RTCP reporter/target hardening → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB。
+- **PR #162：** RTCP reporter 侧和 RTP 报告方向使用精确 SDP RTCP/RTP endpoint pair，不只比较 reporter IP。Exact CI 与 main post-merge CI 均通过。
+- **PR #165：** RTCP P bit 只能出现在最后一个 compound 子包；padding count 必须为非零、包内有效并且是 4 字节倍数。保留 single reduced-size RTCP packet。Exact CI 与 main post-merge CI 均通过。
+- **PR #166：** [查看 PR](https://github.com/yqh-core/netparse-ops-lab/pull/166)，head `d89eccd39b4776e7826240f9567f0e9ffbc77615`。补充未知/未解码 RTCP PT 的安全连续解析、report block 索引/偏移及逐字段 frame offset。Project Integrity、Python 3.10–3.13、TShark 5.0.0 已通过；Parser CI `49103793546` 仍运行，未合并。
+- **知识库与发布边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A field parity BLOCKED，D1-C production decoder NOT_SELECTED。
+- **下一步：** 完成 PR #166 exact-head 全部性能/回归门禁 → 合并并验证 main post-merge → 完成 B3-3 capture scope/time 与多 section ambiguity 边界 → B3-4 ClockEvidence → B4 REGISTER-to-release → UDP/TCP/SCTP Findings → 跨协议 KB。
 
-[RTP-STOP-01B 证据门禁](docs/64_RTP-STOP-01B严格停止候选证据门禁与执行说明_2026-12-13.md) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [最新交接纪要](docs/conversations/2026-12-13_PR159_PR160合并与协议主线交接纪要.md) · [权威机器状态](PROJECT_STATE.json)
+[本轮交接纪要](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [权威机器状态](PROJECT_STATE.json)
+
 
 ## 有线调度端到端架构与执行入口
 
