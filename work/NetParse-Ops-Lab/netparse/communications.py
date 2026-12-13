@@ -2428,7 +2428,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 item.get("requested_action") == "remove" for item in requested_bindings
                 if item.get("contact_ref") != "all_contacts"
             )
-            unregister_requested = wildcard_unregister or specific_contact_removal
+            # Removing one Contact binding does not mean that the AoR is
+            # globally unregistered. Only the wildcard form removes all bindings.
+            unregister_requested = wildcard_unregister
             if wildcard_unregister:
                 unregister_scope = "all_bindings"
             elif specific_contact_removal:
@@ -2441,8 +2443,15 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             if final is None:
                 request_state = "final_response_not_observed"
             elif 200 <= final["status_code"] < 300:
-                request_state = "unregistration_observed" if unregister_requested else "success_observed"
-                successful_binding_seen = not unregister_requested
+                request_state = (
+                    "unregistration_observed" if unregister_requested
+                    else "contact_removal_observed" if specific_contact_removal
+                    else "success_observed"
+                )
+                if unregister_requested:
+                    successful_binding_seen = False
+                elif not specific_contact_removal:
+                    successful_binding_seen = True
             elif final["status_code"] in {401, 407}:
                 request_state = "challenge_observed"
             else:
@@ -2479,7 +2488,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "response_codes": [m.get("status_code") for m in tx_responses],
                 "final_response_code": final.get("status_code") if final else None,
                 "request_state": request_state,
-                "request_role": "unregister" if unregister_requested else ("refresh" if previous_success else "initial_or_auth_retry"),
+                "request_role": (
+                    "unregister" if unregister_requested
+                    else "contact_removal" if specific_contact_removal
+                    else "refresh" if previous_success else "initial_or_auth_retry"
+                ),
                 "expires": expires,
                 "contact_expires": contact_expires,
                 "contact_observed": bool(contact_values),
