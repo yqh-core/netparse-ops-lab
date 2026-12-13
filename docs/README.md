@@ -259,3 +259,6 @@
 
 - [docs/61 §13 · RTP timestamp completeness slice](61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)：PR #139 merge 状态、代码边界和验收结果。
 - [2026-12-13 架构复核、市场对标与 B3-2.4 接续纪要](conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md)：当前代码 PR、精确 SHA、CI 和下一工作包。
+
+
+**PR #139 主线验收最终结果：** main post-merge Project Integrity `49062174047` 与 Parser CI `49062174072` 均 SUCCESS。PR-only base/PR A/B 在 PR exact-head run `49061547288` SUCCESS。

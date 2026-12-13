@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "Architecture and market audit synchronized; existing L0-L6 architecture retained. Next unique code slice remains B3-2.4 MediaLeg timestamp/scope/completeness and RTP Findings.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "current_work_package_status": "IN_PROGRESS — B3-2.4 timestamp-completeness first slice merged as PR #139. Exact-head Parser CI/Project Integrity SUCCESS; main post-merge Project Integrity and Parser CI SUCCESS.",
-    "next_action": "Continue B3-2.4 after merged PR #139: verify PCAPNG Section/interface isolation, capture completeness and evidence-cap semantics; then add RTP Findings for negotiated direction with no observed flow, endpoint/PT mismatch, unmatched candidate, stream stop and sequence-gap candidate with positive/negative/unknown/truncated fixtures. Keep Severity, Confidence, Completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Do not infer loss/playback/MOS from one-sided visibility or sequence gaps. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
+    "current_work_package_status": "IN_PROGRESS — B3-2.4 timestamp-completeness first slice merged as PR #139. Exact-head Parser CI/Project Integrity SUCCESS; main post-merge Project Integrity run 49062174047 SUCCESS and main post-merge Parser CI run 49062174072 SUCCESS.",
+    "next_action": "Continue B3-2.4: add scope-local capture completeness evidence (truncation, observed drop counters, direction coverage, snaplen/filter metadata) to each MediaLeg without claiming that absence of recorded drops proves a complete capture; verify same tuples/Call-IDs/SSRCs in different PCAPNG Sections/interfaces remain separate; then continue evidence-backed RTP Findings (negotiated direction/no observed flow, endpoint/PT mismatch, unmatched candidates, stream-stop only where a valid closing observation window exists, and sequence-gap candidates), with positive/negative/unknown/truncated tests. Keep severity, confidence, completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Then B3-3 → B3-4 → B4 → D2.5-A → D2.5-B.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -2333,7 +2333,28 @@
     "latest_code_pr": 139,
     "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/139",
     "latest_code_merge_commit": "a11e0cbe962759decc6f823a0a6c95563dd93435",
-    "latest_code_head": "689334756947ccba540fc68672a0af3ba910bc1a"
+    "latest_code_head": "689334756947ccba540fc68672a0af3ba910bc1a",
+    "b3_2_4_timestamp_completeness_main_ci": {
+      "run": 49062174072,
+      "status": "SUCCESS",
+      "all_jobs": [
+        "parser-tests Python 3.10",
+        "parser-tests Python 3.11",
+        "parser-tests Python 3.12",
+        "parser-tests Python 3.13",
+        "ims-tshark-oracle Wireshark 5.0.0",
+        "tcp-mode-benchmark (10 MiB)"
+      ],
+      "gates": [
+        "10 MiB full vs diagnostics-only",
+        "10 MiB inline vs selected-frame on-demand",
+        "100 MiB full TCP on-demand",
+        "100 MiB server-side paging/page latency/full export",
+        "adversarial TCP interval insertion",
+        "high-cardinality reverse/shuffled intervals"
+      ],
+      "same_run_base_pr_ab": "PR-only gate on PR #139 exact-head run 49061547288 SUCCESS; skipped on post-merge push run by design"
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -3068,7 +3089,8 @@
       "Implemented B3-2.4 per-RTP-flow timestamp completeness tri-state and explicit evidence counts; projected the metrics to MediaLeg.",
       "Added five focused synthetic regression tests: complete, partial, unavailable, non-finite and MediaLeg projection.",
       "Preserved the legacy timing_metrics_status token after CI caught a backwards-compatibility assertion.",
-      "Merged code PR #139 after exact-head Parser CI and Project Integrity passed."
+      "Merged code PR #139 after exact-head Parser CI and Project Integrity passed.",
+      "Verified main post-merge Parser CI 49062174072: Python 3.10–3.13, TShark 5.0.0 oracle, and TCP performance/regression gates all SUCCESS."
     ],
     "pr139": {
       "status": "MERGED_MAIN",
@@ -3119,8 +3141,11 @@
       "main_parser_ci_status": "SUCCESS"
     },
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Continue B3-2.4 after merged PR #139: verify PCAPNG Section/interface isolation, capture completeness and evidence-cap semantics; then add RTP Findings for negotiated direction with no observed flow, endpoint/PT mismatch, unmatched candidate, stream stop and sequence-gap candidate with positive/negative/unknown/truncated fixtures. Keep Severity, Confidence, Completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Do not infer loss/playback/MOS from one-sided visibility or sequence gaps. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
-    "latest_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md"
+    "next_action": "Continue B3-2.4: add scope-local capture completeness evidence (truncation, observed drop counters, direction coverage, snaplen/filter metadata) to each MediaLeg without claiming that absence of recorded drops proves a complete capture; verify same tuples/Call-IDs/SSRCs in different PCAPNG Sections/interfaces remain separate; then continue evidence-backed RTP Findings (negotiated direction/no observed flow, endpoint/PT mismatch, unmatched candidates, stream-stop only where a valid closing observation window exists, and sequence-gap candidates), with positive/negative/unknown/truncated tests. Keep severity, confidence, completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Then B3-3 → B3-4 → B4 → D2.5-A → D2.5-B.",
+    "latest_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
+    "documentation_sync_pr": 140,
+    "documentation_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/140",
+    "documentation_sync_status": "OPEN — exact-head Project Integrity SUCCESS; merge pending"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -3156,7 +3181,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Continue B3-2.4 after merged PR #139: verify PCAPNG Section/interface isolation, capture completeness and evidence-cap semantics; then add RTP Findings for negotiated direction with no observed flow, endpoint/PT mismatch, unmatched candidate, stream stop and sequence-gap candidate with positive/negative/unknown/truncated fixtures. Keep Severity, Confidence, Completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Do not infer loss/playback/MOS from one-sided visibility or sequence gaps. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
+    "next_action": "Continue B3-2.4: add scope-local capture completeness evidence (truncation, observed drop counters, direction coverage, snaplen/filter metadata) to each MediaLeg without claiming that absence of recorded drops proves a complete capture; verify same tuples/Call-IDs/SSRCs in different PCAPNG Sections/interfaces remain separate; then continue evidence-backed RTP Findings (negotiated direction/no observed flow, endpoint/PT mismatch, unmatched candidates, stream-stop only where a valid closing observation window exists, and sequence-gap candidates), with positive/negative/unknown/truncated tests. Keep severity, confidence, completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Then B3-3 → B3-4 → B4 → D2.5-A → D2.5-B.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -4039,7 +4064,7 @@
         "no cross-observation media merge or uncalibrated time math",
         "no MOS/playback/root-cause claim from packet presence or sequence gap alone"
       ],
-      "next_action": "Continue B3-2.4 after merged PR #139: verify PCAPNG Section/interface isolation, capture completeness and evidence-cap semantics; then add RTP Findings for negotiated direction with no observed flow, endpoint/PT mismatch, unmatched candidate, stream stop and sequence-gap candidate with positive/negative/unknown/truncated fixtures. Keep Severity, Confidence, Completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Do not infer loss/playback/MOS from one-sided visibility or sequence gaps. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
+      "next_action": "Continue B3-2.4: add scope-local capture completeness evidence (truncation, observed drop counters, direction coverage, snaplen/filter metadata) to each MediaLeg without claiming that absence of recorded drops proves a complete capture; verify same tuples/Call-IDs/SSRCs in different PCAPNG Sections/interfaces remain separate; then continue evidence-backed RTP Findings (negotiated direction/no observed flow, endpoint/PT mismatch, unmatched candidates, stream-stop only where a valid closing observation window exists, and sequence-gap candidates), with positive/negative/unknown/truncated tests. Keep severity, confidence, completeness and OBSERVED/DERIVED/HYPOTHESIS independent. Then B3-3 → B3-4 → B4 → D2.5-A → D2.5-B.",
       "first_slice": {
         "status": "MERGED_MAIN_FULL_PR_CI_GREEN",
         "pr": 122,
@@ -4133,9 +4158,27 @@
           "main_post_merge_project_integrity_status": "SUCCESS",
           "main_post_merge_parser_ci_run": 49062174072,
           "main_post_merge_parser_ci_status": "SUCCESS",
-          "main_post_merge_parser_ci_url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/49062174072"
+          "main_post_merge_parser_ci_url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/49062174072",
+          "main_post_merge_parser_ci_jobs": [
+            "parser-tests Python 3.10",
+            "parser-tests Python 3.11",
+            "parser-tests Python 3.12",
+            "parser-tests Python 3.13",
+            "ims-tshark-oracle Wireshark 5.0.0",
+            "tcp-mode-benchmark (10 MiB)"
+          ],
+          "main_post_merge_tcp_gates": [
+            "10 MiB full vs diagnostics-only",
+            "10 MiB inline vs selected-frame on-demand",
+            "100 MiB full TCP on-demand",
+            "100 MiB server-side paging/page latency/full export",
+            "adversarial TCP interval insertion",
+            "high-cardinality reverse/shuffled intervals"
+          ]
         }
-      }
+      },
+      "post_merge_parser_ci_run": 49062174072,
+      "post_merge_parser_ci_status": "SUCCESS"
     },
     "current_subpackage": "B3-2.4 next: MediaLeg timestamp completeness, Section/interface scope, capture completeness/evidence caps and remaining RTP Findings.",
     "latest_main_after_docs_sync": {

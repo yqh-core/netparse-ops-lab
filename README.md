@@ -61,3 +61,6 @@
 ### B3-2.4 RTP timestamp evidence update (2026-12-13)
 
 Code PR [#139](https://github.com/yqh-core/netparse-ops-lab/pull/139) has been merged. RTP MediaLegs now distinguish complete / partial / unavailable capture timestamps, expose valid/missing evidence-frame counts and suppress wall-clock timing metrics unless every RTP frame in that flow is timestamped. Exact-head Parser CI and Project Integrity passed; main post-merge Project Integrity and Parser CI both passed. See [docs/61 §13](docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md) and the [dated handoff](docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md). B3-2.4 remains in progress; Section/interface scope, capture completeness/evidence cap and RTP Findings remain next.
+
+
+PR #139 的 main post-merge Parser CI `49062174072` 已 SUCCESS（Python 3.10–3.13、TShark 5.0.0、TCP 性能/回归门禁全通过）。后续唯一工作包仍为 B3-2.4 的采集质量证据透传与 RTP 常见故障 Findings。
