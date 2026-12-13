@@ -238,3 +238,34 @@ def test_candidate_scope_and_evidence_identity_are_not_serialized_from_other_leg
     result = _assess(leg=leg)
     assert result["status"] == "unknown"
     assert "rtp_stream_identity_incomplete" in result["reason_codes"]
+
+def test_missing_zero_valued_capture_metadata_is_unknown_not_assumed_clean():
+    quality = _capture_quality()
+    quality.pop("timestamp_invalid_count")
+    result = _assess(quality=quality)
+    assert result["status"] == "unknown"
+    assert "capture_timestamps_invalid_or_unreported" in result["reason_codes"]
+
+    continuity = _continuity()
+    continuity.pop("dropped_packet_count")
+    result = _assess(continuity=continuity)
+    assert result["status"] == "unknown"
+    assert "capture_continuity_drop_count_nonzero_or_unknown" in result["reason_codes"]
+
+
+def test_unknown_capture_quality_status_cannot_pass_on_zero_counters_alone():
+    quality = _capture_quality()
+    quality["status"] = "unknown"
+    result = _assess(quality=quality)
+    assert result["status"] == "unknown"
+    assert "capture_quality_not_eligible_for_stop_assessment" in result["reason_codes"]
+
+
+def test_policy_requires_explicit_positive_threshold_with_no_global_default():
+    policy = _policy()
+    policy.pop("max_silence_ms")
+    result = _assess(policy=policy)
+    assert result["status"] == "not_assessed"
+    assert "validated_max_silence_interval_missing" in result["reason_codes"]
+    assert result.get("max_silence_ms") is None
+
