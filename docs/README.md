@@ -259,3 +259,9 @@
 
 - [docs/61 §13 · RTP timestamp completeness slice](61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)：PR #139 merge 状态、代码边界和验收结果。
 - [2026-12-13 架构复核、市场对标与 B3-2.4 接续纪要](conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md)：当前代码 PR、精确 SHA、CI 和下一工作包。
+
+
+## 2026-12-13 B3-2.4 MediaLeg 抓包质量证据接续
+
+- [B3-2.4 MediaLeg 抓包质量证据与市场需求接续纪要](conversations/2026-12-13_B3-2.4_MediaLeg抓包质量证据与市场需求接续纪要.md)：PR #141 精确 SHA、CI 状态、Section/interface 证据范围审查、VoIPmonitor/sngrep/SIPp/TShark 市场映射和下一唯一工作包。
+- [docs/61 §14](61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)：架构基线增量、市场信号到产品验收的映射与 B3-2.4 顺序。
