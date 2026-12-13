@@ -5365,7 +5365,7 @@ def test_unlinked_rtp_candidate_reason_distinguishes_payload_and_direction():
         return analyze_capture(_pcap([
             _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
             _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
-            _udp_frame(*source, *destination, rtp),
+            _udp_frame(source[0], destination[0], source[1], destination[1], rtp),
         ]))["communication_analysis"]
 
     offer = _sdp_revision("10.0.0.1", 40000, 91, 1)
