@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新架构复核与接续：** [docs/67 · 有线调度通信运维架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [本轮接续纪要](conversations/2026-12-13_架构复核与PR166合并接续纪要.md)。Main docs HEAD `ee66278b61a6769c408b697917431bd20e422471`；PR #166 产品代码 merge commit `4eba033a312d4266bac422fdde6297359e6fbe74`。main post-merge Project Integrity `49107268405` SUCCESS；Parser CI `49107268375` 在上次读取时仍执行 10 MiB/规模基准步骤，最终状态以 Actions 实时结果为准。
+**最新架构复核与接续：** [docs/67 · 有线调度通信运维架构复核与协议工作包执行基线](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [本轮接续纪要](conversations/2026-12-13_架构复核与PR166合并接续纪要.md)。Main docs HEAD `ee66278b61a6769c408b697917431bd20e422471`；PR #166 产品代码 merge commit `4eba033a312d4266bac422fdde6297359e6fbe74`。main post-merge Project Integrity `49107268405` SUCCESS；Parser CI `49107268375` SUCCESS；PR #170 文档同步 main commit `ee66278b61a6769c408b697917431bd20e422471` 的 Project Integrity `49107332537` SUCCESS。
 
 **统一故障包分析闭环：** [docs/66](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。**协议分析合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。**D2.4 观察点/时钟证据合同：** docs/50–52。它们共同约束单协议与业务全流程两种入口共用同一证据底座。
 
