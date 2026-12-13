@@ -67,3 +67,23 @@
 - sngrep v1.10.0: https://github.com/irontec/sngrep/releases/tag/v1.10.0
 - SIPp v3.8.0: https://github.com/SIPp/sipp/releases/tag/v3.8.0
 - HOMER v11.0.391: https://github.com/sipcapture/homer/releases/tag/11.0.391
+
+
+## 6. 2026-12-14 增量：SCTP 接收缺口与采集/摄取链路证据
+
+本节补充 A3 SCTP Finding 语义和 A4 工作包的外部依据。以下来源用于定义“能观察到什么”，不作为现场根因或市场规模统计。
+
+| 来源 | 可复核事实 | 转化为产品约束 |
+|---|---|---|
+| [RFC 9260 §3.3.4 / §6.7](https://www.rfc-editor.org/rfc/rfc9260.html) | SACK 的 Cumulative TSN Ack 表示连续收到的最后一个 TSN；Gap Ack Blocks 说明其后哪些 TSN 已收到，接收端在缺口未填补时可继续报告 gap | SACK gap 是接收端报告的 TSN 序列缺口证据。工具可以提示“观察到 gap”，但不能只凭一个 SACK 确认网络哪一段丢包；需联合反向报文、重传、观察点和采集完整度 |
+| [Zeek CaptureLoss](https://docs.zeek.org/en/master/scripts/policy/misc/capture-loss.zeek.html) | CaptureLoss 根据 ACK 跨越序列缺口生成测量丢失线索；文档明确指出原因既可能在抓包主机/NIC，也可能在主机之外，SPAN 端口也可能过载 | 将 capture loss 与 on-wire loss 分开呈现；主机/NIC/SPAN 计数器属于 L0 证据，不能混写成端到端链路根因 |
+| [VoIPmonitor Sniffer troubleshooting](https://www.voipmonitor.org/doc/Sniffer_troubleshooting) | 运维顺序先确认报文到达采集接口，再检查 SPAN 双向、VLAN、RX drop、ring buffer、bond/物理接口、offload 和报文顺序 | L0 首先回答“采集点有没有收到包、收到哪个方向、接口是否丢包”；采集点没有看到流量时先检查镜像/链路，不要先调解析器 |
+| [HOMER 11 HEP ingest benchmark](https://github.com/sipcapture/homer/blob/homer11/docs/HEP_INGEST_MPPS.md)（基准日期 2026-05-19） | 上游在 Linux 6.8 loopback、22 逻辑核、调优 UDP receive buffer 的特定压测中报告 UDP HEP 单发送端与多发送端 drop 差异；TCP HEP 借助 backpressure 避免同类 UDP 丢包，但仍受 worker/decoder/writer 竞争限制 | 不能将该实验数值当成现场容量指标。它说明 HEP ingest 是独立于现场网络的测量链路，NetParse 必须分开记录采集、HEP 接收、后端处理/存储和查询展示状态 |
+| [sngrep issue #466](https://github.com/irontec/sngrep/issues/466) 与 [上游 TODO](https://github.com/irontec/sngrep/blob/master/TODO) | TCP byte-stream 可能承载多个 SIP message；分片/乱序和长期缓存是实现边界，PSH/segment 不应被误用为 SIP framing | 保留 TCP stream → SIP Content-Length framing 正反例；不得将 PSH 或单个 TCP segment 作为消息边界 |
+
+### 6.1 研究结论与不做事项
+
+1. 采集端、HEP 传输、存储和 UI 查询是四个不同观察/故障域。没有对应层的来源证据，不得从“报告未显示”推断“网络没发送”。
+2. SCTP SACK gap、TCP sequence gap、Zeek capture-loss 事件均应区分“接收序列出现缺口”与“已定位到某条物理链路丢包”。
+3. HOMER 压测只说明该测试环境下的实现瓶颈和传输差异，不用于确定现场设备、链路或服务器容量。
+4. 本次不新增 Zeek/HOMER/sngrep 运行依赖；继续以固定版本 TShark 作字段/偏移 oracle，以 SIPp 生成合成场景，许可证和部署风险未完成审查前不打包第三方实现。
