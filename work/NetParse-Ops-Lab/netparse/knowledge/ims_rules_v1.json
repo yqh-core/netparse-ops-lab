@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "catalog_id": "wired_dispatch_ims",
-  "catalog_version": "1.7.0",
+  "catalog_version": "1.8.0",
   "updated_at": "2026-12-13",
-  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation. Version 1.5.0 adds four source-backed planned/draft candidates for INVITE 2xx Contact, SDP rejected media-section port 0, Diameter Grouped/Vendor-Specific AVP context, and RTP tuple/SSRC epochs. These rules do not emit findings; all 12 existing active rules remain synthetic_regression_only pending authorized field validation. Version 1.6.0 adds RFC 3264 SDP direction-pair validation, directional RTP permission and separate RTCP eligibility for valid inactive media. Direction mismatches reuse SDP-OA-001; all active rules remain synthetic_regression_only pending authorized field validation. Version 1.7.0 adds two low-confidence RTP endpoint/PT mismatch candidate findings only when one effective active SDP section is uniquely identified; ambiguous sections and incomplete payload maps remain generic unlinked candidates. All 13 active rules have synthetic regression coverage only and require authorized field validation before production claims.",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation. Version 1.5.0 adds four source-backed planned/draft candidates for INVITE 2xx Contact, SDP rejected media-section port 0, Diameter Grouped/Vendor-Specific AVP context, and RTP tuple/SSRC epochs. These rules do not emit findings; all 12 existing active rules remain synthetic_regression_only pending authorized field validation. Version 1.6.0 adds RFC 3264 SDP direction-pair validation, directional RTP permission and separate RTCP eligibility for valid inactive media. Direction mismatches reuse SDP-OA-001; all active rules remain synthetic_regression_only pending authorized field validation. Version 1.7.0 adds two low-confidence RTP endpoint/PT mismatch candidate findings only when one effective active SDP section is uniquely identified; ambiguous sections and incomplete payload maps remain generic unlinked candidates. All 13 active rules have synthetic regression coverage only and require authorized field validation before production claims. Version 1.8.0 adds reason-specific operator guidance and scoped contract candidate counts to generic unlinked RTP candidates; unique endpoint/PT mismatches remain under RTP-MATCH-001. All active rules remain synthetic_regression_only pending authorized field validation.",
   "impact_model": {
     "business_severity": [
       "critical",
@@ -507,7 +507,7 @@
     },
     {
       "id": "RTP-FLOW-001",
-      "version": 1,
+      "version": 2,
       "status": "active",
       "title": "Unlinked RTP candidate stream is visible without a unique SDP association",
       "stage": "media",
@@ -521,23 +521,27 @@
         "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
       ],
       "code_prefixes": [],
-      "symptom": "A structurally valid RTP-header candidate is observed, but no unique effective SIP/SDP media contract can associate it with a call or media section.",
-      "applicability": "Applies only to unlinked RTP-header candidates that do not match one unique active SDP media contract at the packet time. Keep these streams independent; do not apply this rule to an active SDP contract with no matching RTP or only one visible direction.",
+      "symptom": "A structurally valid RTP-header candidate is observed, but no unique effective SIP/SDP media contract associates it with a call or media section; the report also explains the evidence-based reason for remaining unlinked.",
+      "applicability": "Applies only to RTP-header candidates that do not match one unique active SDP media contract at packet time and are not emitted as the dedicated RTP-MATCH-001 endpoint/PT mismatch candidates. The candidate reason is derived from effective contract visibility, endpoint overlap, accepted PT mappings and permitted direction. Keep streams independent; do not apply this rule to an active SDP contract with no matching RTP or only one visible direction.",
       "evidence_requirements": [
         "RTP candidate frame references, observed source/destination IP and UDP ports",
-        "RTP version/header validity, payload type, SSRC and packet timestamps",
-        "Whether any effective SDP negotiation exists at the packet time and why no unique media section matched",
-        "Capture point, direction and capture-window limitations"
+        "RTP header validity, payload type, SSRC and packet timestamps",
+        "Effective active SDP contract count, endpoint-candidate count, PT-candidate count, direction-match/ambiguity counts and unknown PT-map count",
+        "Capture point, direction, time window, Section/interface scope and capture completeness limitations"
       ],
       "next_checks": [
-        "Check whether SIP/SDP signaling is absent from this capture, filtered, encrypted or outside the capture window.",
-        "Compare the observed RTP candidate tuple with effective SDP endpoints at the same packet time; inspect possible SBC, RTP relay or NAT rewriting using adjacent authorized capture points.",
-        "Keep SSRC, payload type, endpoints and frame evidence visible; do not assign Call-ID, codec, media direction or business identity without matching evidence."
+        "No active SDP contract: check whether SIP/SDP signaling is absent, filtered, encrypted or outside the capture window; do not assign a Call-ID from endpoint proximity alone.",
+        "Endpoint mismatch: compare full tuple with every active c=/m= endpoint at the packet time; inspect NAT, SBC/media relay, port reuse and adjacent authorized capture points.",
+        "PT mismatch or unknown PT map: compare the PT with the exact accepted format list and rtpmap/fmtp in the latest offer/answer; obtain full untruncated SDP before assigning a codec.",
+        "Direction not permitted/ambiguous: compare session- and media-level sendrecv/sendonly/recvonly/inactive attributes, offerer/answerer roles, hold/resume and latest accepted revision.",
+        "Multiple effective contracts: disambiguate dialog/fork, MID, media index, SDP revision and relay mapping before associating the stream."
       ],
       "false_positive_limits": [
         "RTP header structure alone is a candidate classification, not proof that the UDP payload belongs to a call.",
-        "A media-only capture, missing signaling path, capture filter or encrypted media can leave a valid stream without a unique SDP association.",
-        "A candidate stream must not be treated as proof of a call, codec, endpoint fault or network loss."
+        "Reason and candidate counts explain why association is not unique; they do not select a call, codec, media direction or business identity.",
+        "A media-only capture, missing signaling path, filter, encryption or incomplete capture scope can leave a valid stream without SDP association.",
+        "A candidate stream must not be treated as proof of a call, endpoint fault, network loss, media playback failure or MOS degradation.",
+        "Unique endpoint/PT mismatch cases are emitted separately under RTP-MATCH-001."
       ],
       "standards": [
         "RFC 3550",
