@@ -276,6 +276,12 @@ def _attach_rtp_media_legs(analysis: dict[str, Any]) -> None:
             "last_sequence": flow.get("last_sequence"),
             "timestamp_completeness": flow.get("timestamp_completeness"),
             "timing_metrics_status": flow.get("timing_metrics_status"),
+            "timestamp_frame_count": flow.get("timestamp_frame_count", packet_count),
+            "timestamp_available_count": flow.get("timestamp_available_count"),
+            "timestamp_missing_count": flow.get("timestamp_missing_count"),
+            "timing_evidence_frame_count": flow.get("timing_evidence_frame_count", 0),
+            "first_timestamp": flow.get("first_timestamp"),
+            "last_timestamp": flow.get("last_timestamp"),
             "median_interarrival_ms": flow.get("median_interarrival_ms"),
             "evidence": {
                 "frame_count": packet_count,
