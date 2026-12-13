@@ -5194,6 +5194,13 @@ def test_unlinked_rtp_candidate_explains_sdp_endpoint_pt_and_direction_mismatch_
 
     one_way_offer = offer.replace("a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n")
     one_way_answer = answer.replace("a=mid:audio\r\n", "a=mid:audio\r\na=recvonly\r\n")
+    valid_direction = build_report(
+        "valid-direction", offer, answer,
+        ("10.0.0.1", 40000), ("10.0.0.2", 50000), 0,
+    )
+    assert valid_direction["media"]["rtp_flow_count"] == 1
+    assert valid_direction["media"]["rtp_unlinked_candidate_flow_count"] == 0
+
     direction_mismatch = build_report(
         "direction-mismatch", one_way_offer, one_way_answer,
         ("10.0.0.2", 50000), ("10.0.0.1", 40000), 0,
@@ -5223,6 +5230,7 @@ def test_unlinked_rtp_candidate_without_active_sdp_remains_unassociated():
 
     assert flow["sdp_candidate_reason"] == "no_active_sdp_contract"
     assert communication["media"]["media_leg_count"] == 0
+
 
 def test_b3_2_unmatched_rtp_candidates_do_not_become_media_legs():
     rtp = bytes([0x80, 0x00]) + struct.pack("!HII", 7, 1120, 0xAABBCCDD) + b"\x00" * 40
