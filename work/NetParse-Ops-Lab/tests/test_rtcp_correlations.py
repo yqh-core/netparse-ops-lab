@@ -213,7 +213,11 @@ def test_duplicate_identical_report_blocks_in_one_observation_are_ambiguous():
 
 
 def test_identical_file_uploads_need_distinct_sensor_or_observation_identity():
-    same_bytes_left = _capture_report("capture-left", input_sha256="same-file-sha")
+    same_bytes_left = _capture_report(
+        "capture-left",
+        input_sha256="same-file-sha",
+        sensor_id="sensor-a",
+    )
     same_bytes_right = _capture_report("capture-right", input_sha256="same-file-sha")
 
     result = _analyse(same_bytes_left, same_bytes_right)
