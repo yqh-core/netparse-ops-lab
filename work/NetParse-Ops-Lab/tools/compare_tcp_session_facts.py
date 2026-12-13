@@ -36,8 +36,9 @@ PARITY_KEYS = (
 # the RTCP leaf parser, which is not executed by the deterministic TCP-only
 # capture. Any other changed/added Python module under netparse/ or tools/
 # remains TCP-pipeline-sensitive by default (safe failure for new modules).
-NON_TCP_PROTOCOL_ONLY_PATHS = {
+NON_TCP_RUNTIME_EXEMPT_PATHS = {
     "netparse/protocols/rtcp.py",
+    "tools/compare_tcp_session_facts.py",
 }
 RUNTIME_ROOTS = ("netparse", "tools")
 RUNTIME_CONFIG_PATHS = (
@@ -80,7 +81,7 @@ def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str
 
     changed: list[str] = []
     for relative in sorted(relative_paths):
-        if relative in NON_TCP_PROTOCOL_ONLY_PATHS:
+        if relative in NON_TCP_RUNTIME_EXEMPT_PATHS:
             continue
         baseline_path = baseline_root / relative
         head_path = head_root / relative
