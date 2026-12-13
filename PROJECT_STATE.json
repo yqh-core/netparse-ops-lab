@@ -3304,7 +3304,7 @@
     "latest_session_memo": "docs/conversations/2026-12-13_主线校正_RTP停止证据与抓包观察窗口实施交接.md",
     "main_head_at_sync": "ff9a032bb12f33de2427983c7972e82867a63bce",
     "knowledge_catalog_version": "1.8.0",
-    "knowledge_catalog_commit": "5e12de1ba5d72c873dc2fa2b812b9cbeb18cf14",
+    "knowledge_catalog_commit": "5e12de1ba5d72c873dc2fa2b812a60ea67ae8060",
     "current_work_branch": "feat/rtp-stop-capture-window-evidence-2026-12-13",
     "current_work_commit": "3cffc5ebf9b0b3b55e9533358dc1223f97d03a6e",
     "validation_status": "PENDING_EXACT_HEAD_CI"
