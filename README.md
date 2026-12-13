@@ -13,16 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；B3-3 RTCP hardening / PR #166 验收中）
+## 当前阶段（2026-12-13；PR #166 已合并，B3-3 继续收口）
 
-**当前 main（PR #168 状态同步合并）：** e83d494a5241e18226a587c685648a300556867c。最近产品代码 main baseline 为 3d814b0671f278ef4f95ffcdebf74846ba7fb790；PR #162 reporter direction 与 PR #165 compound padding 均已合并，exact-head 和 main post-merge CI 全部 SUCCESS。
+**当前 main 文档 HEAD：** `ee66278b61a6769c408b697917431bd20e422471`（PR #170 文档/研究同步已合并）。**产品代码 merge：** PR #166 → `4eba033a312d4266bac422fdde6297359e6fbe74`。v0.3.1 local Preview 仍不是生产发布。
 
-- **PR #166：** 最新 head `84caf0ab4f1feb12b661a4bb071dcd97efe07839` 的 Parser CI `49106548411` 和 Project Integrity `49106548355` 均 SUCCESS。A/B scope diagnostics 显示 `changed_tcp_pipeline_paths=[]`、两处 RTCP scoped insertions eligible=true，按既有 non-TCP 5% RSS budget 验收：RSS +4.6267%（base 830,410,752 B；PR 868,831,232 B），低于 5%；报告/session/property JSON delta 0、parity 全 true、耗时 +1.7504%（15% 门槛内）。10/100 MiB、paging/export、adversarial 与 high-cardinality 均通过。该 PR 已满足 exact-head 门禁，待合并及 post-merge 验证。
-- **架构补充：** [docs/66 故障包统一分析闭环与协议实施计划](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。保留 L0–L6，不重写平台；统一“采集质量→链路/网络→承载→协议→业务对象→知识库/风险→运维建议”分析闭环。
-- **知识库与发布边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A field parity BLOCKED，D1-C production decoder NOT_SELECTED。
-- **下一步：** 先关闭 PR #166 性能门禁与 post-merge 验收 → 完成 B3-3 capture scope/time/report evidence → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B 跨协议 KB。
+- **PR #166 RTCP slice：** exact-head Parser CI `49106548411`、Project Integrity `49106548355` 全绿。scope classifier 确认 TCP pipeline 未变化；RSS +4.6267% 低于适用的 5% non-TCP 预算，报告/session/property JSON delta=0，semantic parity 全 true，elapsed +1.7504%，10/100 MiB、分页/导出及 adversarial/high-cardinality 全通过。
+- **main post-merge 验收：** Project Integrity `49107268405` SUCCESS；Parser CI `49107268375` 上次读取时仍在 10 MiB/规模基准步骤中。完成状态请以 [Actions run](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49107268375) 实时结果为准。
+- **最新架构复核：** [docs/67](docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md)。不推倒重建；保留 L0–L6 与业务/单协议双入口；将 4,854 行 `communications.py` 按职责渐进拆分；统一 TCP triage 与 IMS KB 的 Finding 元数据输出。
+- **故障包分析闭环：** 采集质量 → 链路/网络 → UDP/TCP/SCTP 承载 → SIP/SDP/RTP/RTCP 等协议 → 注册/呼叫/媒体/释放业务对象 → Finding/风险/知识规则 → 运维下一步。
+- **下一顺序：** B3-3 RTCP scope/time/report-block provenance → B3-4 复用既有 D2.4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B 跨协议 KB。
+- **知识库与生产边界：** KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field parity BLOCKED，D1-C production decoder NOT_SELECTED。
 
-[本轮交接纪要](docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md) · [D2.4 时钟/观察点合同](docs/50_D2.4_Multi_Observation与Clock_Evidence设计与实施计划.md) · [docs/66 故障包分析闭环](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [状态同步 PR #167](https://github.com/yqh-core/netparse-ops-lab/pull/167) · [协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [权威机器状态](PROJECT_STATE.json)
+[架构复核与接续纪要](docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md) · [docs/67 架构与协议工作包](docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [docs/66 故障包分析闭环](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [docs/65 协议分析合同](docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · [开源社区研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md) · [机器状态](PROJECT_STATE.json)。
 
 ## 有线调度端到端架构与执行入口
 
