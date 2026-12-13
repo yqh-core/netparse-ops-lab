@@ -13,19 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；RTP-STOP-01A / B3-2）
+## 当前阶段（2026-12-13；RTP-STOP-01B / B3-2）
 
-**核验基线：** 当前 main 为 `ff9a032bb12f33de2427983c7972e82867a63bce`；Parser CI `49075224738` 与 Project Integrity `49075224743` 均 SUCCESS。旧文档写入的 `268f68d` 已过期。当前分支 `feat/rtp-stop-capture-window-evidence-2026-12-13` 已提交代码首切片 `3cffc5e`，待 PR exact-head 校验，尚未合并。
+**主干：** PR #158 已合并至 `c9189f781453200b65d494e9af281616aa598518`；exact-head Project Integrity、Python 3.10–3.13、TShark 5.0.0 和 TCP 全套性能门禁通过。main post-merge Project Integrity 已通过，Parser CI 正在复验。
 
-- **架构：** 保留 L0–L6 与双入口：端到端 REGISTER-to-release 生命周期、单协议细化分析；共用抓包证据、传输流、协议事实、Dialog/MediaLeg 和 Finding，不重复开发协议解析器。
-- **状态纠偏：** RTP 未关联候选的原因分类已由 main `ff9a032` 实现，不再重复开发旧 PR #151。SDP 多端口支持范围已在 PR #153 合入。
-- **本轮实现：** RTP-STOP-01A 把每个 Section/interface 的 raw timestamp 首末/最小/最大、跨度、缺失/无效/非单调证据透传到诊断范围；连续性始终是 `not_proven`。暂不加固定停止阈值，不把 EOF、序列缺口或单点不可见解释成网络丢包/终端无声。
-- **完整流程：** 抓包质量 → Ethernet/VLAN/IP → UDP/TCP/SCTP → SIP 注册/认证 → INVITE/早期媒体/PRACK/ACK/fork → SDP revision/MediaSection → RTP MediaLeg → RTCP reporter/target → hold/re-INVITE/UPDATE → BYE/release。
-- **质量边界：** v0.3.1 本地 Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active 均 synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
-- **下一顺序：** RTP-STOP-01A exact-head CI → RTP-STOP-01B 严格停止候选 → B3-3 RTCP → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B 跨协议知识库。
+- **RTP-STOP-01A 已关闭：** Section/interface raw timestamp window、missing/invalid/non-monotonic 证据已在主干。
+- **RTP-STOP-01B 当前分支：** `feat/rtp-stop-01b-strict-candidate-gates-2026-12-13`，HEAD `849a840`，exact-head CI 待执行。实现严格证据评估器并挂载到 MediaLeg，缺少 validated media policy、独立 capture continuity attestation 或 Dialog 活跃状态时默认 `not_assessed`。
+- **禁止误报：** 不设通用 RTP 停止秒数；EOF、VAD/DTX、hold/release、采集 drop/filter/truncation、单向镜像、时间戳异常或 SDP epoch 变化必须 unknown。全部门禁通过也只输出低置信度“该观察点未再见到匹配 RTP”的候选。
+- **架构：** 保留 L0–L6 与业务生命周期/协议深度双入口，底层共用 CaptureObservation、MediaLeg、协议事实和 Finding。
+- **质量边界：** v0.3.1 local Preview；KB v1.8.0 21 rules（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
+- **下一步：** RTP-STOP-01B exact-head CI → merge + main CI → recorder continuity evidence 数据源 → validated media profile → candidate Finding integration → B3-3 RTCP → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP。
 
-[当前执行基线与协议矩阵](docs/63_有线调度通信运维主线校正与RTP停止证据执行计划_2026-12-13.md) · [本轮接续纪要](docs/conversations/2026-12-13_主线校正_RTP停止证据与抓包观察窗口实施交接.md) · [机器状态](PROJECT_STATE.json) · [长期总控台](docs/11_长期研发总控台.md)
-
+[01B 证据门禁说明](docs/64_RTP-STOP-01B严格停止候选证据门禁与执行说明_2026-12-13.md) · [本轮交接纪要](docs/conversations/2026-12-13_PR158合并与RTP-STOP-01B严格证据门禁接续纪要.md) · [机器状态](PROJECT_STATE.json)
 
 ## 有线调度端到端架构与执行入口
 

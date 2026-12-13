@@ -1,18 +1,21 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新会话交接（2026-12-13）：** [主线校正与 RTP 停止证据 / 抓包观察窗口实施](conversations/2026-12-13_主线校正_RTP停止证据与抓包观察窗口实施交接.md)。核对 main `ff9a032`、修正旧状态偏差，记录 RTP-STOP-01A 分支改动与后续严格证据门禁。
+**最新会话交接（2026-12-13）：** [PR #158 合并与 RTP-STOP-01B 严格证据门禁](conversations/2026-12-13_PR158合并与RTP-STOP-01B严格证据门禁接续纪要.md)。记录 main `c9189f7`、PR #158 全部 exact-head 检查通过、01A 合并和 01B 严格门禁分支。
 
-**最新全局执行基线：** [63 · 有线调度通信运维主线校正与 RTP 停止证据执行计划](63_有线调度通信运维主线校正与RTP停止证据执行计划_2026-12-13.md)。docs/62 保留为前一轮审查记录；docs/63 更新真实 main 状态、完整协议矩阵和当前唯一执行顺序。
+**最新全局执行基线：** [64 · RTP-STOP-01B 严格停止候选证据门禁](64_RTP-STOP-01B严格停止候选证据门禁与执行说明_2026-12-13.md)。docs/63 是全局协议矩阵；docs/64 规定当前实现级别的停止候选证据契约。
 
-**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。核对时 main `ff9a032bb12f33de2427983c7972e82867a63bce`；Parser CI `49075224738` 与 Project Integrity `49075224743` SUCCESS。旧 `268f68d` 基线已过期。PR #153 exact-head Parser CI `49071676020`、Project Integrity `49071676006` 全部 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。产品代码 post-merge main Parser CI `49072296716`、Project Integrity `49072296683` SUCCESS；最新 main docs-state Project Integrity `49073024658` SUCCESS。
+**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main `c9189f781453200b65d494e9af281616aa598518`；PR #158 exact-head Parser CI `49093069604` + Project Integrity `49093069596` 均 SUCCESS；main post-merge Project Integrity `49095646116` SUCCESS，Parser CI `49095646159` 在上次检查时运行中。PR #153 exact-head Parser CI `49071676020`、Project Integrity `49071676006` 全部 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。产品代码 post-merge main Parser CI `49072296716`、Project Integrity `49072296683` SUCCESS；最新 main docs-state Project Integrity `49073024658` SUCCESS。
 
-**当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。unlinked RTP 候选原因分类已在 `ff9a032`；当前分支 `feat/rtp-stop-capture-window-evidence-2026-12-13` 开始 RTP-STOP-01A，补齐 Section/interface raw timestamp window 投影，并保持 continuity unknown/not-proven。
+**当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。RTP-STOP-01A 已由 PR #158 合并到 `c9189f7`；当前分支 `feat/rtp-stop-01b-strict-candidate-gates-2026-12-13` 在实现严格停止候选评估器，默认无策略/无连续采集佐证时为 not_assessed/unknown。
 
 **产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
-**下一阶段顺序：** RTP-STOP-01A exact-head CI → RTP-STOP-01B 严格停止候选门禁 → B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
+**下一阶段顺序：** RTP-STOP-01B exact-head CI → merge + main CI → recorder continuity metadata source → validated media policy → candidate Finding integration → B3-3 RTCP → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB。
 
 ## 当前工作入口
+
+- [RTP-STOP-01B 严格停止候选证据门禁](64_RTP-STOP-01B严格停止候选证据门禁与执行说明_2026-12-13.md)
+- [PR #158 合并与 RTP-STOP-01B 接续纪要](conversations/2026-12-13_PR158合并与RTP-STOP-01B严格证据门禁接续纪要.md)
 
 - [本轮主线与协议执行计划（docs/63）](63_有线调度通信运维主线校正与RTP停止证据执行计划_2026-12-13.md)
 - [本轮接续纪要](conversations/2026-12-13_主线校正_RTP停止证据与抓包观察窗口实施交接.md)
