@@ -210,8 +210,14 @@ def _time_comparability(left: dict[str, Any], right: dict[str, Any]) -> dict[str
                 time_scale = left_clock.reference_time_scale
                 assert left_clock.uncertainty_seconds is not None
                 assert right_clock.uncertainty_seconds is not None
+                # Clock offsets are bounded by their uncertainty values.
+                # Capture timestamp quantization contributes up to half a tick
+                # on each side when the source supplies its resolution.
                 combined_uncertainty = (
-                    left_clock.uncertainty_seconds + right_clock.uncertainty_seconds
+                    left_clock.uncertainty_seconds
+                    + right_clock.uncertainty_seconds
+                    + (left_clock.timestamp_resolution_seconds or 0.0) / 2.0
+                    + (right_clock.timestamp_resolution_seconds or 0.0) / 2.0
                 )
                 delta = normalized_right - normalized_left
                 if abs(delta) <= combined_uncertainty:
