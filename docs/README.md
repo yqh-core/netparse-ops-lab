@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-14）：** main `bcef137bda6123c151a42e566d270cc9ee5ad72e`；B4-1 PR #207 已合并。B4-1 exact-head Parser CI `49140414253` 与 Project Integrity `49140414239` 均 SUCCESS；四版本各 582 passed / 2 skipped，TShark 5.0.0、10/100 MiB、paging/export、A/B 和 adversarial/high-cardinality 全通过。Main post-merge Project Integrity `49141195773` SUCCESS；Parser CI `49141195758` 在同步时仍运行。
+**最新执行状态（2026-12-14）：** main `bcef137bda6123c151a42e566d270cc9ee5ad72e`；B4-1 PR #207 已合并。B4-1 exact-head Parser CI `49140414253` 与 Project Integrity `49140414239` 均 SUCCESS；四版本各 582 passed / 2 skipped，TShark 5.0.0、10/100 MiB、paging/export、A/B 和 adversarial/high-cardinality 全通过。Main post-merge Parser CI `49141195758` 与 Project Integrity `49141195773` 均 SUCCESS。
 **下一唯一工作包：** B4-2 per-Dialog call/release lifecycle；复用现有 transaction/Dialog/fork、SDP facts 与 A4 shared Finding reader，不重写 SIP parser，不按 IP/时间或 Call-ID alone 强行关联。
 **权威入口：** [docs/70 §15](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[docs/72](72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md)；[protocol matrix](28_有线调度协议分析矩阵与验收计划.md)；[market research §8](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；[B4-1 handoff](conversations/2026-12-14_B4-1_REGISTER-Contact绑定实现与B4-2接续纪要.md)。
 
