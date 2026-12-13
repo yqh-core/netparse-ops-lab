@@ -3375,7 +3375,7 @@
     "main_head_at_session_start": "0e5c504e0f7204358a131656cd1189df94c05a13",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
     "current_docs_branch": "docs/d2-5a0-inventory-and-market-evidence-2026-12-13",
-    "current_docs_pr": null,
+    "current_docs_pr": 192,
     "current_code_pr": null,
     "current_code_head": null,
     "code_merge_commit": "db07c168c4124c4743d8c611c5f50601d6c4117c",
@@ -3420,8 +3420,8 @@
       "Researched current Wireshark TCP analysis documentation, libpcap/tcpdump capture statistics, sngrep upstream TCP framing/resource TODO, RFC 9293/RFC 9260 and recent practitioner discussions; turned qualitative demand signals into A1 requirements.",
       "Created docs/71 A0 source inventory, market evidence and A1 TCP compact projection design; updated docs/70, README, docs index, roadmap and control tower."
     ],
-    "validation_status": "Current live main 0e5c504e0f7204358a131656cd1189df94c05a13; main Parser CI 49121883329 SUCCESS; PR #191 post-merge Project Integrity 49123142320 SUCCESS. A0 code audit and qualitative external research complete; no product code changed yet.",
-    "next_action": "Start D2.5-A1 from the live main after the docs/A0 sync PR is merged and its Project Integrity passes. Add netparse/transport_findings.py as a pure, bounded projection of sessions[*].findings; then attach compact transport_findings to each TCP session in service.analyze_capture using the existing _capture_scope_evidence() for matching Section/interface. Preserve legacy findings and issues unchanged. Keep business_severity UNKNOWN until B4 business correlation, technical_alert separate, capture completeness PARTIAL/ONE_SIDE/UNKNOWN (never FULL without proof), evidence refs capped at 16, hash-only finding IDs with no endpoint/payload. Add positive/negative/unknown/partial/one-side/bounds/privacy/legacy-compatibility tests and check report bytes/RSS/A-B plus all existing CI gates.",
+    "validation_status": "Live main 0e5c504e0f7204358a131656cd1189df94c05a13; main Parser CI 49121883329 and PR #191 post-merge Project Integrity 49123142320 SUCCESS. D2.5-A0 audit docs/71 prepared; docs PR #192 open, exact-head Project Integrity pending.",
+    "next_action": "After PR #192 exact-head and post-merge Project Integrity succeed, create a separate A1 code branch from the latest live main. Implement the compact TCP transport_finding projection, matching Section/interface capture completeness, and unit/service tests as defined in docs/71. Preserve old findings, TCP sequence/reassembly logic, privacy boundaries, and performance gates.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
       "total": 21,
@@ -5339,7 +5339,7 @@
   "latest_code_head": "050faf9add6d3f4838e769ea6d6445fb10152909",
   "latest_code_branch": "feat/dispatch-b3-4-rtcp-cross-observation-2026-12-13",
   "latest_code_pr_status": "MERGED_TO_MAIN; exact-head Parser CI and Project Integrity SUCCESS; main post-merge Project Integrity SUCCESS; main Parser CI IN_PROGRESS_AT_LAST_SYNC",
-  "latest_sync_status": "Final state correction branch based on live main 415b895691a20a8f95dc154f68ba8b35c70b3c9f; records PR #190 merged and main post-merge Project Integrity 49122882042 SUCCESS. This final state-correction PR will be verified through exact-head and post-merge Project Integrity.",
+  "latest_sync_status": "PR #192 open; D2.5-A0 source audit, research evidence and A1 TCP projection plan synchronized in docs/71. Exact-head Project Integrity pending; merge only after it passes, then verify main post-merge Project Integrity.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5397,7 +5397,7 @@
     "status": "MERGED_MAIN_ALL_GATES_GREEN",
     "merge_commit": "f633daa4f4735866e04007e0c25f8afe8f0fad41"
   },
-  "latest_sync_branch": "docs/final-main-state-415b95-2026-12-13",
+  "latest_sync_branch": "docs/d2-5a0-inventory-and-market-evidence-2026-12-13",
   "global_architecture_review_2026_12_13": {
     "as_of": "2026-12-13",
     "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
@@ -5451,10 +5451,10 @@
     "main_post_merge_parser_ci_run": 49121883329,
     "main_post_merge_parser_ci_status": "IN_PROGRESS_AT_LAST_SYNC"
   },
-  "latest_sync_pr_number": 191,
-  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/191",
-  "latest_sync_commit": null,
-  "latest_sync_exact_head": null,
+  "latest_sync_pr_number": 192,
+  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/192",
+  "latest_sync_commit": "c5db6a780f83ebb6ca850156086cb4873a113057",
+  "latest_sync_exact_head": "c5db6a780f83ebb6ca850156086cb4873a113057",
   "latest_sync_merge_commit": null,
   "latest_sync_exact_head_project_integrity_run": null,
   "latest_sync_post_merge_project_integrity_run": null,
@@ -5501,7 +5501,7 @@
     "exact_head_project_integrity_status": "SUCCESS",
     "main_post_merge_project_integrity_run": 49122658591,
     "main_post_merge_project_integrity_status": "SUCCESS",
-    "status": "PR #189 MERGED; exact-head and post-merge Project Integrity SUCCESS",
+    "status": "PR #192 OPEN; exact-head Project Integrity pending",
     "files": [
       "docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md",
       "docs/conversations/2026-12-13_B3-4合并与D2.5-A承载层计划接续纪要.md",
@@ -5535,10 +5535,16 @@
     "pr191_main_post_merge_project_integrity_run": 49123142320,
     "pr191_main_post_merge_project_integrity_status": "SUCCESS",
     "pr191_merge_commit": "0e5c504e0f7204358a131656cd1189df94c05a13",
-    "current_step": "D2.5-A0 complete; A1 TCP compact transport finding projection next"
+    "current_step": "D2.5-A0 complete; A1 TCP compact transport finding projection next",
+    "docs_pr": 192,
+    "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/192",
+    "docs_branch": "docs/d2-5a0-inventory-and-market-evidence-2026-12-13",
+    "docs_exact_head_before_state_update": "c5db6a780f83ebb6ca850156086cb4873a113057",
+    "docs_exact_head_project_integrity_status": "PENDING",
+    "docs_post_merge_project_integrity_status": "PENDING"
   },
-  "latest_docs_sync_pr": 191,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/191",
+  "latest_docs_sync_pr": 192,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/192",
   "latest_docs_sync_integrity_status": "PENDING",
   "latest_docs_sync_post_merge_integrity_status": "PENDING",
   "latest_sync_exact_head_project_integrity_status": "PENDING",
