@@ -6,6 +6,17 @@ import netparse.service as service
 
 def _media_analysis():
     return {
+        "diagnostics": [{
+            "code": "IMS_MEDIA_RTP_NOT_OBSERVED",
+            "severity": "warning",
+            "confidence": "medium",
+            "knowledge": {
+                "business_impact_severity": "unknown",
+                "technical_alert_level": "warning",
+                "diagnostic_confidence": "medium",
+                "evidence_completeness": "unknown",
+            },
+        }],
         "media": {
             "rtp_flow_count": 1,
             "rtp_flows": [{
@@ -137,7 +148,7 @@ def test_scoped_media_legs_receive_matching_capture_quality_by_pcapng_section(mo
     assert result["status"] == "scope_partitioned"
     assert result["observation_count"] == 2
     by_section = {
-        item["observation_scope"]["section_index"]: item["analysis"]["media"]["media_legs"][0]
+        item["observation_scope"]["section_index"]: item["analysis"]
         for item in result["observations"]
     }
     assert by_section[0]["capture_completeness"]["status"] == "degraded_observed"
@@ -146,6 +157,23 @@ def test_scoped_media_legs_receive_matching_capture_quality_by_pcapng_section(mo
     assert by_section[1]["capture_completeness"]["packet_dropcount_total"] == 0
     assert by_section[0]["observation_scope"]["interface_id"] == 0
     assert by_section[1]["observation_scope"]["interface_id"] == 0
+    assert by_section[0]["media"]["media_legs"][0]["capture_completeness"]["status"] == "degraded_observed"
+    assert by_section[1]["media"]["media_legs"][0]["capture_completeness"]["status"] == "not_proven_complete"
+
+    degraded_finding = by_section[0]["diagnostics"][0]
+    assert degraded_finding["capture_quality"]["status"] == "degraded_observed"
+    assert degraded_finding["capture_quality"]["evidence_completeness"] == "partial"
+    assert "packet_truncation_observed" in degraded_finding["capture_quality"]["coverage_limitations"]
+    assert degraded_finding["knowledge"]["evidence_completeness"] == "partial"
+    assert degraded_finding["knowledge"]["business_impact_severity"] == "unknown"
+    assert degraded_finding["knowledge"]["technical_alert_level"] == "warning"
+
+    zero_counters_finding = by_section[1]["diagnostics"][0]
+    assert zero_counters_finding["capture_quality"]["status"] == "not_proven_complete"
+    assert zero_counters_finding["capture_quality"]["evidence_completeness"] == "unknown"
+    assert zero_counters_finding["knowledge"]["evidence_completeness"] == "unknown"
+    assert zero_counters_finding["knowledge"]["business_impact_severity"] == "unknown"
+    assert "complete" not in zero_counters_finding["capture_quality"]["evidence_completeness"]
 
 
 def test_missing_scope_metadata_stays_unknown_instead_of_becoming_zero_drops():
@@ -160,3 +188,31 @@ def test_missing_scope_metadata_stays_unknown_instead_of_becoming_zero_drops():
     assert evidence["metadata_status"] == "not_available_for_scope"
     assert "drop_counter_status" not in evidence
     assert evidence["degradation_signals"] == []
+
+
+
+def test_unknown_capture_scope_keeps_finding_evidence_completeness_unknown():
+    analysis = {
+        "diagnostics": [{
+            "code": "IMS_MEDIA_RTP_NOT_OBSERVED",
+            "severity": "warning",
+            "knowledge": {
+                "business_impact_severity": "unknown",
+                "evidence_completeness": "unknown",
+            },
+        }],
+    }
+    evidence = service._capture_scope_evidence(
+        {"interfaces": []},
+        (3, 7),
+        "capture-one",
+    )
+
+    service._annotate_findings_with_capture_quality(analysis, evidence)
+
+    finding = analysis["diagnostics"][0]
+    assert finding["capture_quality"]["status"] == "unknown"
+    assert finding["capture_quality"]["evidence_completeness"] == "unknown"
+    assert finding["knowledge"]["evidence_completeness"] == "unknown"
+    assert finding["knowledge"]["business_impact_severity"] == "unknown"
+    assert finding["knowledge"]["capture_quality_status"] == "unknown"

@@ -293,6 +293,58 @@ def _capture_scope_evidence(
     }
 
 
+def _annotate_findings_with_capture_quality(
+    analysis: dict[str, Any],
+    capture_scope_evidence: dict[str, Any],
+) -> None:
+    """Attach scope-local capture quality without overstating completeness.
+
+    A positive truncation/drop signal makes evidence completeness partial.
+    Absence of a recorded degradation signal remains unknown, never complete.
+    Business impact severity and the existing technical alert level are kept
+    unchanged.
+    """
+    status = str(capture_scope_evidence.get("status") or "unknown")
+    degradation_signals = list(capture_scope_evidence.get("degradation_signals") or [])
+    evidence_completeness = (
+        "partial" if status == "degraded_observed" or degradation_signals
+        else "unknown"
+    )
+    coverage_limitations = []
+    if int(capture_scope_evidence.get("truncated_packet_count") or 0):
+        coverage_limitations.append("packet_truncation_observed")
+    if int(capture_scope_evidence.get("timestamp_missing_count") or 0):
+        coverage_limitations.append("capture_timestamps_missing")
+    if (
+        capture_scope_evidence.get("capture_filter_present") is True
+    ):
+        coverage_limitations.append("capture_filter_applied")
+    if capture_scope_evidence.get("direction_metadata_coverage") != "complete":
+        coverage_limitations.append("packet_direction_metadata_incomplete_or_unknown")
+    if capture_scope_evidence.get("drop_counter_status") == "not_recorded":
+        coverage_limitations.append("capture_drop_counters_not_recorded")
+    quality_summary = {
+        "scope": capture_scope_evidence.get("scope"),
+        "status": status,
+        "completeness_claim": "not_proven",
+        "evidence_completeness": evidence_completeness,
+        "degradation_signals": degradation_signals,
+        "coverage_limitations": coverage_limitations,
+    }
+    diagnostics = analysis.get("diagnostics")
+    if not isinstance(diagnostics, list):
+        return
+    for finding in diagnostics:
+        if not isinstance(finding, dict):
+            continue
+        finding["capture_quality"] = dict(quality_summary)
+        knowledge = finding.get("knowledge")
+        if isinstance(knowledge, dict):
+            knowledge["evidence_completeness"] = evidence_completeness
+            knowledge["capture_quality_status"] = status
+            knowledge["capture_quality_limitations"] = list(coverage_limitations)
+
+
 def _attach_rtp_media_legs(
     analysis: dict[str, Any],
     capture_scope_evidence: dict[str, Any] | None = None,
@@ -507,6 +559,10 @@ def _build_scoped_communication_analysis(
             analysis["observation_scope"] = _scope_report_identity(scope, capture_id)
             capture_scope_evidence = _capture_scope_evidence(
                 capture_observation, scope, capture_id,
+            )
+            analysis["capture_completeness"] = capture_scope_evidence
+            _annotate_findings_with_capture_quality(
+                analysis, capture_scope_evidence,
             )
             _attach_rtp_media_legs(analysis, capture_scope_evidence)
         observations.append({
