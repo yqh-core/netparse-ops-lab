@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "B3-2 RTP Findings closeout: RTP-STOP-01A scoped capture time-window evidence, then test-first RTP-STOP-01B candidate gates; after closeout B3-3 RTCP, B3-4 ClockEvidence, B4 lifecycle, D2.5 transports.",
+    "current_milestone": "B3-2 RTP Findings closeout: RTP-STOP-01A merged; implement and validate RTP-STOP-01B strict evidence gates, then complete trusted recorder continuity/media-policy input integration before enabling business Findings; after B3-2 proceed B3-3 RTCP, B3-4 ClockEvidence, B4 lifecycle, D2.5 transports.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "current_work_package_status": "RTP unlinked-candidate reason-specific findings (including multiport_endpoint_association_unresolved) are already on main ff9a032bb12f33de2427983c7972e82867a63bce; current branch feat/rtp-stop-capture-window-evidence-2026-12-13 commit 3cffc5ebf9b0b3b55e9533358dc1223f97d03a6e adds Section/interface capture time-window evidence and invalid timestamp counts. PR exact-head Parser CI and Project Integrity pending; do not merge until green.",
-    "next_action": "1) Create PR from feat/rtp-stop-capture-window-evidence-2026-12-13 and pass exact-head Parser CI + Project Integrity, then merge and verify main post-merge CI. 2) RTP-STOP-01B test-first candidate gate: same capture/Section/interface/sensor/direction, unique effective SDP revision and permitted direction, stable RTP tuple/SSRC/PT/epoch, trustworthy timestamps and sufficient observation scope; EOF, drop/filter/truncation, one-way, missing/invalid/non-monotonic timestamps, hold/inactive/VAD/silence or epoch changes remain unknown/not_proven. Do not use an uncalibrated global timeout. 3) B3-3 RTCP reporter/target hardening → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB. Keep all active KB rules synthetic-only until authorized field evidence and independent validation.",
+    "current_work_package_status": "RTP-STOP-01A is MERGED_MAIN at c9189f781453200b65d494e9af281616aa598518 via PR #158. PR #158 exact-head Parser CI 49093069604 and Project Integrity 49093069596 SUCCESS; main post-merge Project Integrity 49095646116 SUCCESS; main post-merge Parser CI 49095646159 was still in progress at last check. Current branch feat/rtp-stop-01b-strict-candidate-gates-2026-12-13 head 849a840b8e4f8b641fd8e2ef06b31188092f45ce adds a strict RTP stop assessment evaluator and MediaLeg integration; exact-head CI pending. Because CaptureObservation does not yet carry independent recorder continuity attestation and no validated media-activity policy/Dialog state is connected, actual MediaLegs default to not_assessed and cannot produce a stop candidate.",
+    "next_action": "1) Complete current branch exact-head Project Integrity + Parser CI for RTP-STOP-01B; inspect and fix actual failures, then rerun on final HEAD. 2) If green, mark PR ready, merge and verify main post-merge Parser CI + Project Integrity. 3) Design a trusted recorder continuity/visibility data source and a validated device/service continuous-media profile; do not add a user self-attestation checkbox or generic timeout. 4) Only after those sources are integrated can a low-confidence observation-point RTP stop candidate feed business Findings. 5) Then B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB. Keep KB v1.8.0 maturity unchanged until field evidence.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -857,8 +857,8 @@
           "No heuristic association by single SSRC/PT/port/Call-ID/timestamp",
           "No unproven cross-point delay/path/loss/MOS or endpoint playback claims"
         ],
-        "current_session_result": "B3-1 and B3-2 media/SDP contracts are on main. Actual current main ff9a032 already includes RTP-FLOW-001 v2 reason-specific unlinked-candidate diagnostics (including multiport endpoint association unresolved); this is complete, not a next action. Current B3-2 closure is RTP-STOP-01A scoped capture time-window evidence followed by strict RTP-STOP-01B candidate gates. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release. See docs/63 and current handoff.",
-        "next_action": "Finish RTP-STOP-01A PR exact-head and main post-merge gates, then test-first RTP-STOP-01B. Preserve candidate/unknown semantics; no fixed generic stop threshold until calibrated."
+        "current_session_result": "PR #158 merged at c9189f7; RTP-STOP-01A capture-time window evidence is on main. Current 01B branch introduces a strict candidate evaluator, but real capture-continuity attestation, validated media policy and Dialog-state sources are not integrated; actual MediaLeg defaults to not_assessed. See docs/64.",
+        "next_action": "Validate 01B exact-head CI/merge; then integrate trusted recorder continuity, visibility and validated media profile before enabling candidate Findings; proceed B3-3 only after 01B data contract is stable."
       },
       {
         "id": "DISPATCH-IMS-D2.4.3-B3-1",
@@ -874,7 +874,7 @@
         "id": "DISPATCH-IMS-D2.4.3-B3-2",
         "title": "Observation-scoped RTP MediaLeg projection with direction, section, epoch and evidence provenance",
         "priority": "P0",
-        "status": "IN_PROGRESS_RTP_STOP_01A_CAPTURE_WINDOW_EVIDENCE_PR",
+        "status": "IN_PROGRESS_RTP_STOP_01B_STRICT_EVIDENCE_GATES_PR",
         "acceptance_reference": "docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md §8; docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md §§3.3–4, 7–9",
         "scope": "Reuse existing RTP parser, SDP offer/answer effective media contracts, section-aware/directional matching and rtp_flows. Project each local observation's RTP flow into a bounded MediaLeg with scoped opaque identity, capture/observation/PCAPNG Section/interface provenance, direction, MediaSection/revision relation, endpoints, SSRC/PT/codec epoch, effective interval, sequence facts and frame evidence count/preview/truncated state. Keep candidate/unmatched/ambiguous/incomplete distinct.",
         "acceptance": [
@@ -893,8 +893,8 @@
           "No MOS, endpoint playback or root-cause claim from RTP visibility or sequence gaps alone.",
           "No widening of protocol scope to unrelated protocols absent field evidence."
         ],
-        "current_session_result": "Main ff9a032 already contains reason-specific RTP unlinked-candidate findings, including multiport_endpoint_association_unresolved. New branch feat/rtp-stop-capture-window-evidence-2026-12-13 commit 3cffc5e adds per-Section/interface invalid timestamp counts and capture_time_window projection (first/last/min/max/span, missing/invalid/non-monotonic, explicit continuity_claim=not_proven) into capture-scope evidence. Exact-head CI pending. After this, implement RTP-STOP-01B strict evidence gate; never infer loss/playback/MOS from a single observation.",
-        "next_action": "Open PR and verify exact-head Parser CI + Project Integrity. After merge verify main CI. Then design/test RTP-STOP-01B strict stop-candidate gate; EOF, truncation/drop/filter, one-way scope, timestamp uncertainty, SDP/direction ambiguity, hold/VAD and SSRC/tuple/PT epoch changes remain unknown/not_proven."
+        "current_session_result": "RTP-STOP-01A merged at c9189f781453200b65d494e9af281616aa598518 via PR #158; PR exact-head Parser CI 49093069604 and Project Integrity 49093069596 passed. Current branch feat/rtp-stop-01b-strict-candidate-gates-2026-12-13 head 849a840b8e4f8b641fd8e2ef06b31188092f45ce contains netparse/rtp_stop.py, MediaLeg last-packet provenance and rtp_stop_assessment, plus positive/negative/unknown tests. Exact-head CI pending. In real analysis, missing external continuity attestation, media policy or Dialog state means not_assessed/unknown by design.",
+        "next_action": "Run exact-head Parser CI + Project Integrity, fix failures and rerun final head. Merge after all gates green, then integrate trusted capture continuity source, direction visibility, validated continuous-media profile and Dialog-state association before activating findings."
       }
     ],
     "milestone_status": {
@@ -3287,26 +3287,26 @@
   ],
   "last_session": {
     "date": "2026-12-13",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2 / RTP-STOP-01A capture time-window evidence",
-    "main_head_at_session_start": "ff9a032bb12f33de2427983c7972e82867a63bce",
-    "main_head_after_code_merge": null,
-    "product_code_baseline": "ff9a032bb12f33de2427983c7972e82867a63bce",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2 / RTP-STOP-01B strict evidence gates",
+    "main_head_at_session_start": "c9189f781453200b65d494e9af281616aa598518",
+    "main_head_after_code_merge": "c9189f781453200b65d494e9af281616aa598518",
+    "product_code_baseline": "c9189f781453200b65d494e9af281616aa598518",
     "completed_work": [
-      "Re-read GitHub main, PROJECT_STATE, README, docs index, long-term control console, active RTP/capture-observation code and Actions.",
-      "Found stale state: README/PROJECT_STATE showed 268f68d while actual main was ff9a032; existing RTP unlinked candidate reason-specific diagnostics were already merged and must not be repeated.",
-      "Confirmed main Parser CI 49075224738 and Project Integrity 49075224743 SUCCESS.",
-      "Reconfirmed L0-L6 and dual entrypoints; documented end-to-end REGISTER-to-release stages, protocol matrix, fault/knowledge model, risk semantics, maturity gates and market tool integration boundaries in docs/63.",
-      "Implemented RTP-STOP-01A branch slice: per-Section/interface invalid timestamp count, raw capture timestamp window projection and regression tests; continuity remains not_proven."
+      "Verified PR #158 exact-head Parser CI 49093069604 and Project Integrity 49093069596 SUCCESS, including Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, paging/export, same-run A/B and adversarial TCP gates.",
+      "Merged PR #158 at c9189f781453200b65d494e9af281616aa598518; verified main post-merge Project Integrity 49095646116 SUCCESS; main Parser CI 49095646159 was running at last check.",
+      "Re-read current RTP flow, MediaLeg, capture time window, SDP relation and candidate code; corrected the 01A stale state.",
+      "Implemented RTP-STOP-01B strict assessment evaluator in netparse/rtp_stop.py; attached assessment to each MediaLeg; added last RTP frame provenance and positive/negative/unknown tests.",
+      "Confirmed current real capture path lacks recorder continuity attestation, validated media policy and Dialog state integration, so default output is not_assessed and the code cannot false-trigger."
     ],
-    "current_code_change": "RTP-STOP-01A capture window evidence projection on a separate GitHub branch. Commit 3cffc5ebf9b0b3b55e9533358dc1223f97d03a6e. PR exact-head and main post-merge checks pending.",
-    "main_post_sync_project_integrity": "Pending PR",
-    "next_action": "Create PR, pass final-head Parser CI and Project Integrity, merge, verify post-merge main CI; then implement strict RTP-STOP-01B candidate gating and continue B3-3/B3-4/B4/D2.5 sequence.",
-    "latest_session_memo": "docs/conversations/2026-12-13_主线校正_RTP停止证据与抓包观察窗口实施交接.md",
-    "main_head_at_sync": "ff9a032bb12f33de2427983c7972e82867a63bce",
+    "current_code_change": "RTP-STOP-01B strict evidence candidate gate on a separate branch. Current head 849a840b8e4f8b641fd8e2ef06b31188092f45ce. Exact-head Parser CI and Project Integrity pending.",
+    "main_post_sync_project_integrity": "SUCCESS run 49095646116",
+    "next_action": "Run exact-head Parser CI + Project Integrity, fix actual failures, rerun final HEAD, create PR and merge only when all gates green. Then integrate trusted recorder continuity/direction visibility and validated device/service media-activity policy; only then feed a low-confidence observation-point candidate into business Findings.",
+    "latest_session_memo": "docs/conversations/2026-12-13_PR158合并与RTP-STOP-01B严格证据门禁接续纪要.md",
+    "main_head_at_sync": "c9189f781453200b65d494e9af281616aa598518",
     "knowledge_catalog_version": "1.8.0",
-    "knowledge_catalog_commit": "5e12de1ba5d72c873dc2fa2b812a60ea67ae8060",
-    "current_work_branch": "feat/rtp-stop-capture-window-evidence-2026-12-13",
-    "current_work_commit": "3cffc5ebf9b0b3b55e9533358dc1223f97d03a6e",
+    "knowledge_catalog_commit": "5e12de1ba5d72c873dc2fa2b812b9cbeb18cf14",
+    "current_work_branch": "feat/rtp-stop-01b-strict-candidate-gates-2026-12-13",
+    "current_work_commit": "849a840b8e4f8b641fd8e2ef06b31188092f45ce",
     "validation_status": "PENDING_EXACT_HEAD_CI"
   },
   "current_execution": {
@@ -4736,5 +4736,5 @@
       "latest_docs_sync_merge_commit": "268f68d3f4e9ce34a1fc41974b1ed6216a7a8633"
     }
   },
-  "product_strategy_status": "Wired-dispatch IMS POC v0.3.1 local Preview, not production. L0-L6 dual entrypoints remain the architecture. Current main baseline at 2026-12-13 review: ff9a032bb12f33de2427983c7972e82867a63bce; Parser CI 49075224738 and Project Integrity 49075224743 SUCCESS. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only, field-confirmed=0, production-verified=0. Unlinked RTP candidate reason findings are already in main. Current branch implements scoped raw capture time-window evidence for RTP-STOP-01A; stop-candidate threshold remains uncalibrated and is not yet emitted. D1-A field parity BLOCKED; D1-C decoder NOT_SELECTED."
+  "product_strategy_status": "Wired-dispatch IMS POC remains v0.3.1 local Preview. L0-L6 dual entrypoints remain. Main c9189f781453200b65d494e9af281616aa598518 includes RTP-STOP-01A capture-time window evidence (PR #158 merged; exact-head full gates green; post-merge Project Integrity green, Parser CI last seen running). RTP-STOP-01B strict evaluator on branch feat/rtp-stop-01b-strict-candidate-gates-2026-12-13; exact-head checks pending. It requires validated continuous-media policy, VAD explicitly disabled, matching SDP MediaLeg/epoch, complete scope-local timestamps/capture quality, independent recorder continuity and direction-visibility attestation, and active/non-held/non-released Dialog. Actual MediaLegs remain not_assessed until those external sources are integrated. KB v1.8.0 unchanged: 21 rules (13 active/8 planned), synthetic-only; field-confirmed=0, production-verified=0. D1-A field parity BLOCKED; D1-C decoder NOT_SELECTED."
 }

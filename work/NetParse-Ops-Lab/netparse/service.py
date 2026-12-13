@@ -16,6 +16,7 @@ from .communications import build_communication_report
 from .ip_fragments import analyze_ip_fragments
 from .capture_observation import CaptureObservationBuilder
 from .observation_context import capture_context_from_metadata
+from .rtp_stop import assess_rtp_stop_candidate
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -499,7 +500,7 @@ def _attach_rtp_media_legs(
         flow["media_epoch_id"] = media_epoch_id
         flow["media_leg_id"] = media_leg_id
 
-        media_legs.append({
+        media_leg = {
             "media_leg_id": media_leg_id,
             "media_epoch_id": media_epoch_id,
             "relation_state": "matched_local_sdp",
@@ -550,6 +551,8 @@ def _attach_rtp_media_legs(
             "timing_evidence_frame_count": flow.get("timing_evidence_frame_count", 0),
             "first_timestamp": flow.get("first_timestamp"),
             "last_timestamp": flow.get("last_timestamp"),
+            "first_packet_frame": flow.get("first_packet_frame"),
+            "last_packet_frame": flow.get("last_packet_frame"),
             "median_interarrival_ms": flow.get("median_interarrival_ms"),
             "evidence": {
                 "frame_count": packet_count,
@@ -557,7 +560,12 @@ def _attach_rtp_media_legs(
                 "truncated": evidence_truncated,
             },
             "rtp_flow_index": flow_index,
-        })
+        }
+        media_leg["rtp_stop_assessment"] = assess_rtp_stop_candidate(
+            media_leg=media_leg,
+            capture_quality=capture_scope_evidence,
+        )
+        media_legs.append(media_leg)
 
     total_flow_count = media.get("rtp_flow_count")
     try:
