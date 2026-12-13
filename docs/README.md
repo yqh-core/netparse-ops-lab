@@ -1,16 +1,15 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新会话交接（2026-12-13）：** [PR #158 合并与 RTP-STOP-01B 严格证据门禁](conversations/2026-12-13_PR158合并与RTP-STOP-01B严格证据门禁接续纪要.md)。记录 main `c9189f7`、PR #158 全部 exact-head 检查通过、01A 合并和 01B 严格门禁分支。
+**最新会话交接（2026-12-13）：** [PR #159/#160 合并与协议主线交接纪要](conversations/2026-12-13_PR159_PR160合并与协议主线交接纪要.md)。当前 main `aa23b2c`；PR #159、PR #160 均已合并。PR #159 exact-head Parser CI `49096271585` 与 Project Integrity `49096271607` SUCCESS；PR #160 exact-head Project Integrity `49097106973` SUCCESS。main post-merge Project Integrity `49097223197` 在交接时 QUEUED，Parser CI 状态待核实。
 
-**最新全局执行基线：** [64 · RTP-STOP-01B 严格停止候选证据门禁](64_RTP-STOP-01B严格停止候选证据门禁与执行说明_2026-12-13.md)。docs/63 是全局协议矩阵；docs/64 规定当前实现级别的停止候选证据契约。
+**最新协议分析合同：** [docs/65 · 有线调度协议分析包与故障知识库扩展合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。定义双入口、注册到释放流程、协议级常见故障、知识库覆盖和风险输出。
 
-**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main `c9189f781453200b65d494e9af281616aa598518`；PR #158 exact-head Parser CI `49093069604` + Project Integrity `49093069596` 均 SUCCESS；main post-merge Project Integrity `49095646116` SUCCESS，Parser CI `49095646159` 在上次检查时运行中。PR #153 exact-head Parser CI `49071676020`、Project Integrity `49071676006` 全部 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。产品代码 post-merge main Parser CI `49072296716`、Project Integrity `49072296683` SUCCESS；最新 main docs-state Project Integrity `49073024658` SUCCESS。
+**当前执行基线：** [docs/63](63_有线调度通信运维主线校正与RTP停止证据执行计划_2026-12-13.md) 与 [docs/64](64_RTP-STOP-01B严格停止候选证据门禁与执行说明_2026-12-13.md)。
 
-**当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。RTP-STOP-01A 已由 PR #158 合并到 `c9189f7`；当前分支 `feat/rtp-stop-01b-strict-candidate-gates-2026-12-13` 在实现严格停止候选评估器，默认无策略/无连续采集佐证时为 not_assessed/unknown。
+**最新市场研究：** [2026-12-13 开源社区故障信号与工具整合复核](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)。包括 HOMER #536/#412、sngrep #331、SIPp #838 与成熟工具职责边界。
 
-**产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
+**机器状态：** 根目录 `PROJECT_STATE.json` 为权威状态。KB v1.8.0（21 条，13 active/8 planned；active synthetic-only；field-confirmed=0、production-verified=0）。产品 v0.3.1 local Preview，非生产版本。
 
-**下一阶段顺序：** RTP-STOP-01B exact-head CI → merge + main CI → recorder continuity metadata source → validated media policy → candidate Finding integration → B3-3 RTCP → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB。
 
 ## 当前工作入口
 
