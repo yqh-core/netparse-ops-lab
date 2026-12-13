@@ -27,15 +27,11 @@ PARITY_KEYS = (
     "packet_detail_mode",
 )
 
-# These sources participate in TCP packet decoding, session/stream analysis,
-# resource accounting or the TCP report contract. Changes here must continue
-# to prove the PacketSessionFact peak-RSS optimization, not merely stay within
-# a tolerance. The sole protocol-only exemption is the RTCP wire parser:
-# it is imported by the shared decoder but is not executed by TCP-only captures.
-# The A/B acceptance remains strict for every runtime source change except
-# the RTCP leaf parser, which is not executed by the deterministic TCP-only
-# capture. Any other changed/added Python module under netparse/ or tools/
-# remains TCP-pipeline-sensitive by default (safe failure for new modules).
+# All changed runtime modules under netparse/ and tools/ are conservatively
+# treated as TCP-sensitive except the RTCP leaf parser and this A/B orchestrator.
+# RTCP is imported by the shared decoder but is not executed by TCP-only captures;
+# the orchestrator only measures the workers and is not part of their application.
+# Any new runtime module is TCP-sensitive by default (safe failure).
 NON_TCP_RUNTIME_EXEMPT_PATHS = {
     "netparse/protocols/rtcp.py",
     "tools/compare_tcp_session_facts.py",
