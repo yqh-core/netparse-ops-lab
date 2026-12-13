@@ -1,7 +1,7 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新架构复核：** [docs/67](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [本轮接续纪要](conversations/2026-12-13_架构复核与PR166合并接续纪要.md)。当前 main 为 `0aa5fab`（PR #173 状态同步已合并）；下一唯一代码切片见 docs/66 §8.2。
-**当前仓库 main：** `76d96f5f7ae676fa61304682f5ed1e819655e2bc`。PR #166 产品代码已合并；exact-head 与 main post-merge Parser CI/Project Integrity 全部成功。PR #170/#172 文档状态同步已合并。**下一唯一工作包：** B3-3 RTCP report-block evidence location，见 [docs/66 §8.2](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。
+**最新架构复核：** [docs/67](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [本轮接续纪要](conversations/2026-12-13_架构复核与PR166合并接续纪要.md)。当前 main 为 `b56c7af`（PR #175 架构复核已合并）；下一唯一代码切片见 docs/66 §8.2。
+**当前仓库 main：** `b56c7af7edb1670e73acce7207d3c91e8d05cdf0`。PR #166 产品代码已合并；exact-head 与 main post-merge Parser CI/Project Integrity 全部成功。PR #170/#172 文档状态同步已合并。**下一唯一工作包：** B3-3 RTCP report-block evidence location，见 [docs/66 §8.2](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。
 
 **协议分析架构：** [docs/66](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · **协议分析合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · **机器状态权威入口：** 根目录 `PROJECT_STATE.json`。
 
@@ -21,6 +21,7 @@
 - [B3-3 PR #166 RTCP unknown types / report-block offsets（已合并）](https://github.com/yqh-core/netparse-ops-lab/pull/166)
 - [PR #170 D2.4 复用与市场研究同步（已合并）](https://github.com/yqh-core/netparse-ops-lab/pull/170)
 - [PR #172 当前 main 状态与下一工作包同步（已合并）](https://github.com/yqh-core/netparse-ops-lab/pull/172)
+- [PR #175 架构审查与项目结构复核（已合并）](https://github.com/yqh-core/netparse-ops-lab/pull/175)
 - [B3-3 最新交接纪要](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)
 - [2026-12-13 开源社区与 VoIP 运维研究](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)
 - [长期研发总控台](11_长期研发总控台.md)
