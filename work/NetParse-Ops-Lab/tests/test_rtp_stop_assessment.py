@@ -93,13 +93,16 @@ def _dialog():
     }
 
 
-def _assess(leg=None, quality=None, policy=None, continuity=None, dialog=None):
+_MISSING = object()
+
+
+def _assess(leg=_MISSING, quality=_MISSING, policy=_MISSING, continuity=_MISSING, dialog=_MISSING):
     return assess_rtp_stop_candidate(
-        media_leg=deepcopy(_media_leg() if leg is None else leg),
-        capture_quality=deepcopy(_capture_quality() if quality is None else quality),
-        expected_media_policy=deepcopy(_policy() if policy is None else policy),
-        continuity_evidence=deepcopy(_continuity() if continuity is None else continuity),
-        dialog_state=deepcopy(_dialog() if dialog is None else dialog),
+        media_leg=deepcopy(_media_leg() if leg is _MISSING else leg),
+        capture_quality=deepcopy(_capture_quality() if quality is _MISSING else quality),
+        expected_media_policy=deepcopy(_policy() if policy is _MISSING else policy),
+        continuity_evidence=deepcopy(_continuity() if continuity is _MISSING else continuity),
+        dialog_state=deepcopy(_dialog() if dialog is _MISSING else dialog),
     )
 
 
