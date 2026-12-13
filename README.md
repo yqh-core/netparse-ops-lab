@@ -13,12 +13,14 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；D2.5-A1 TCP Finding 已合并，下一为 UDP A2）
+## 当前阶段（2026-12-13；D2.5-A2 UDP Finding 实现中，PR #197 验收未完成）
 
 - **当前 main（最新文档/状态提交）：** `2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe`；**最新产品代码合并：** A1 PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。PR #195 docs closeout exact-head Project Integrity `49126346719` 与 main post-merge `49126450720` SUCCESS。
 - **A0 盘点与市场研究：** PR [#192](https://github.com/yqh-core/netparse-ops-lab/pull/192) 已合并，见 [docs/71](docs/71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md)。
 - **A1 实现：** 新增 `transport-finding.v1` 紧凑投影，并将 Section/interface scoped capture completeness 附到 TCP session。旧 `findings` 保持不变；business_severity 未关联业务前为 UNKNOWN；frame evidence 最多 16 个。
 - **A1 精确 head：** `f22a7b86e2ac8031cee90c8827283f20c66799bf`；Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS，Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全通过。
+- **A2 当前实现：** PR [#197](https://github.com/yqh-core/netparse-ops-lab/pull/197)，head `0f5cb9fee233a1ba7fb06a3b1d73fa9b321b9050`。已新增 UDP datagram `transport-finding.v1` 投影、原始 checksum 保留/NOT_VERIFIED、scope 级方向事实、经典 PCAP/PCAPNG 与 on-demand/sink 测试。Project Integrity `49130110397` SUCCESS；Parser CI `49130110356` 仍在跑，**未合并/未验收**。
+- **A2 性能纠偏：** 旧 head A/B 显示 semantic/report parity 全部通过，但 RSS +4.6255%（超过 TCP-sensitive 0% budget），未豁免。最新 head 保留纯 TCP 原始序列化/sink 路径并仅收集有 UDP 诊断的候选包；必须以最新 head 的 A/B 结果为准。
 - **100 MiB A/B：** baseline RSS 850,472,960 B → PR 830,210,048 B（-2.3825%）；elapsed 32.312494 s → 32.029967 s（-0.8744%）；report +119,864 B，全为预期 additive metadata，unexplained delta 0；semantic parity 全 true。
 - **main post-merge：** Project Integrity `49125627543` SUCCESS；Parser CI `49125627559` 在最后一次查询时 IN_PROGRESS，以后续 live Actions 终态为准。
 - **下一唯一代码工作包：** D2.5-A2 UDP datagram Finding；复用 UDP decode 与 fragment/capture quality 事实，先做 datagram 长度、截断、checksum-not-verified、方向与 scope；不造通用 UDP ACK/重传/事务关联。

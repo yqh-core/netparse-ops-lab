@@ -1,11 +1,16 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-13）：** main `2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe`（最新文档/状态提交）；D2.5-A1 产品代码 PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。精确 head Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS；main post-merge Project Integrity `49125627543` 与 Parser CI `49125627559` 均 SUCCESS；PR #195 docs closeout exact-head `49126346719` 和 main post-merge `49126450720` Project Integrity 均 SUCCESS。
+**最新执行状态（2026-12-13）：** main `210fbb1b98bc4f3308431bf06f8ecec8eecbc677`（最新文档/状态提交）；D2.5-A1 产品代码 PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。精确 head Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS；main post-merge Project Integrity `49125627543` 与 Parser CI `49125627559` 均 SUCCESS；PR #195 docs closeout exact-head `49126346719` 和 main post-merge `49126450720` Project Integrity 均 SUCCESS。
 **A0 盘点与研究：** PR [#192](https://github.com/yqh-core/netparse-ops-lab/pull/192) 已合并；[docs/71](71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md) 记录 live-main 源码 SHA、TCP/UDP/SCTP 现状和市场证据。
-**下一唯一代码包：** D2.5-A2 UDP datagram Finding → A3 SCTP association/chunk/TSN → A4 shared projection → B4 REGISTER-to-release → D2.5-B 跨协议 KB。
+**当前代码包：** D2.5-A2 UDP datagram Finding，PR [#197](https://github.com/yqh-core/netparse-ops-lab/pull/197) OPEN，head `0f5cb9fee233a1ba7fb06a3b1d73fa9b321b9050`；Project Integrity run `49130110397` SUCCESS，Parser CI run `49130110356` IN_PROGRESS。A2 尚未合并/验收；旧 head A/B 曾失败，最新 head 已收窄 TCP-only 路径，等待最新基准。通过后顺序为 A3 SCTP → A4 shared projection → B4 REGISTER-to-release → D2.5-B 跨协议 KB。
 **接续纪要：** [D2.5-A1 TCP Finding 合并与 A2 UDP 接续](conversations/2026-12-13_D2.5-A0代码盘点与A1_TCP首切片接续纪要.md)。
 **协议分析事实入口：** [docs/68](68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md) · [docs/67](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [故障包闭环](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [协议分析合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · 根目录 PROJECT_STATE.json。
 
+
+## 2026-12-13 D2.5-A2 实施与会话接续
+
+- [D2.5-A2 UDP adapter 实施与 A3 接续纪要](conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md)：PR #197 head、实现边界、回归/性能门禁和下一步。
+- [docs/70](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md) 与 [docs/71](71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md) 已补充 A2 当前状态。
 
 ## 2026-12-13 B3-4 合并与 D2.5-A 接续
 
