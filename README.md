@@ -13,13 +13,13 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；B3-3 证据定位已合并，main Parser CI 复核中）
+## 当前阶段（2026-12-13；B3-3 已合并并通过 main 验收）
 
 - **本轮架构校准：** [docs/68 全局需求复核与协议执行路线校准](docs/68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md)；保留 L0–L6 与业务/协议双入口，不重建平台。
-- **当前 main：** f633daa4f4735866e04007e0c25f8afe8f0fad41（PR #177 合并）；main Project Integrity 49110126259 SUCCESS，main Parser CI 49110126196 在最新查询时 IN_PROGRESS。
-- **代码工作包：** [PR #177 RTCP report-block evidence location](https://github.com/yqh-core/netparse-ops-lab/pull/177) 已合并，merge SHA f633daa4。Exact-head Parser CI 49109146633 / Project Integrity 49109146722 均 SUCCESS；覆盖 Python 3.10–3.13、TShark 5.0.0 oracle 和 TCP/大抓包资源门禁。
+- **当前 main：** c6cb3ca71328137d9b1c05a4b6b8137f09ec1316（PR #182 文档校准已合并）；main Parser CI 49110126196 / Project Integrity 49110473185 均 SUCCESS。
+- **代码工作包：** [PR #177 RTCP report-block evidence location](https://github.com/yqh-core/netparse-ops-lab/pull/177) 已合并，merge SHA f633daa4f4735866e04007e0c25f8afe8f0fad41。Exact-head Parser CI 49109146633 / Project Integrity 49109146722 均 SUCCESS；main post-merge Parser CI 49110126196 / Project Integrity 49110126259 均 SUCCESS。
 - **架构原则：** 两个入口共用同一解析事实、Finding 和 evidence model；communications.py 渐进拆分，不整体重写；TCP triage 与 IMS JSON KB 逐步映射统一 Finding，不建第三套规则库。
-- **校准后路线：** B3-3 post-merge 收口 → B3-4 复用 D2.4.1/.2 ClockEvidence → D2.5-A UDP/TCP/SCTP Findings → B4 REGISTER-to-release → D2.5-B 跨协议知识库。
+- **下一路线：** B3-4 复用 D2.4.1/.2 ClockEvidence → D2.5-A UDP/TCP/SCTP Findings → B4 REGISTER-to-release → D2.5-B 跨协议知识库。
 - **质量边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
 - **接续纪要：** [本轮全局需求复核与协议计划校准](docs/conversations/2026-12-13_全局需求复核与协议计划校准接续纪要.md)。
 - **新会话入口：** PROJECT_STATE.json → docs/68 → docs/67 → docs/66 → docs/65 → docs/50–52 → live main/PR/Actions。
