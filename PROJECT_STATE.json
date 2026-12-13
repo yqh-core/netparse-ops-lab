@@ -961,7 +961,7 @@
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
     "latest_session_memo": "docs/conversations/2026-12-13_全局架构复核_B3-4计划同步与后续开发接续纪要.md",
-    "latest_sync_commit": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
+    "latest_sync_commit": "7e51970ef33d5aa1ec591a1f90807a54364a0f83",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2428,7 +2428,7 @@
     },
     "latest_sync_pr": 148,
     "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/148",
-    "latest_sync_status": "MERGED_MAIN_POST_MERGE_INTEGRITY_SUCCESS",
+    "latest_sync_status": "PR #186 merged; exact-head and post-merge Project Integrity both SUCCESS; docs-only, no new Parser CI run.",
     "latest_code_pr_status": "MERGED_MAIN_ALL_EXACT_HEAD_AND_POST_MERGE_CHECKS_GREEN",
     "open_sdp_multiport_pr": {
       "pr": 153,
@@ -5083,7 +5083,7 @@
       ],
       "tracking": "GitHub Issues disabled (API 410); work is tracked through docs/66, PROJECT_STATE and PR workflow."
     },
-    "latest_repository_main": "d0c3fba9da7788c83cffac5b884c099dec1049a5",
+    "latest_repository_main": "7e51970ef33d5aa1ec591a1f90807a54364a0f83",
     "latest_repository_main_source": "PR #172 merge",
     "latest_repository_main_project_integrity_run": 49108019619,
     "latest_repository_main_project_integrity_status": "SUCCESS",
@@ -5247,20 +5247,20 @@
       }
     },
     "latest_repository_main_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
-    "latest_project_integrity_run": 49111100697,
+    "latest_project_integrity_run": 49114081281,
     "latest_project_integrity_status": "SUCCESS",
     "latest_parser_ci_run": 49110126196,
-    "latest_parser_ci_status": "SUCCESS_ON_PRODUCT_CODE_BASELINE_F633DAA"
+    "latest_parser_ci_status": "SUCCESS_ON_PRODUCT_CODE_BASELINE_F633DAA; not rerun by documentation-only PR #186"
   },
   "product_strategy_status": "Wired dispatch IMS POC remains v0.3.1 local Preview, not production. Current main baseline 3d814b0671f278ef4f95ffcdebf74846ba7fb790 includes PR #162 RTCP reporter-direction endpoint proof and PR #165 final-only compound padding (exact-head and main post-merge checks green). PR #166 is open at d89eccd39b4776e7826240f9567f0e9ffbc77615: unknown RTCP type continuity and report-block offsets. Initial Parser CI failed only same-run A/B TCP RSS acceptance (+4.6262% vs base; zero report/session/property JSON byte deltas, parity true, elapsed about 1.34% faster); failed job 151047826442 was rerun as 151052674960 and was IN_PROGRESS at state sync. Architecture remains L0-L6 dual-entrypoint/shared evidence; docs/66 specifies fault-bundle triage and implementation order. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only; field-confirmed=0, production-verified=0. D1-A blocked; D1-C decoder not selected.",
-  "latest_repository_main": "ea0654393d7433641dcde1920e953257b995700b",
-  "main_head_at_sync": "ea0654393d7433641dcde1920e953257b995700b",
+  "latest_repository_main": "7e51970ef33d5aa1ec591a1f90807a54364a0f83",
+  "main_head_at_sync": "7e51970ef33d5aa1ec591a1f90807a54364a0f83",
   "latest_code_pr": 177,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/177",
   "latest_code_head": "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df",
   "latest_code_branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
   "latest_code_pr_status": "MERGED_MAIN_EXACT_HEAD_AND_MAIN_POST_MERGE_PARSER_CI_AND_PROJECT_INTEGRITY_ALL_SUCCESS",
-  "latest_sync_status": "DOCS_SYNC_PR_186_OPEN_FINAL_EXACT_HEAD_GATE_PENDING",
+  "latest_sync_status": "PR_186_MERGED; exact-head Project Integrity SUCCESS; main post-merge Project Integrity SUCCESS; docs-only, Parser CI remains on product code SHA f633daa4.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5357,10 +5357,20 @@
       "policy": "do not infer or extrapolate drift"
     },
     "docs_sync_pr": 186,
-    "docs_sync_head": "977dd3caabcd8f84bed32355d7955f32b3f66950"
+    "docs_sync_head": "977dd3caabcd8f84bed32355d7955f32b3f66950",
+    "docs_sync_status": "MERGED",
+    "docs_sync_merge_sha": "7e51970ef33d5aa1ec591a1f90807a54364a0f83",
+    "exact_head_project_integrity_run": 49114031286,
+    "post_merge_project_integrity_run": 49114081281,
+    "post_merge_project_integrity_status": "SUCCESS",
+    "parser_ci_note": "Parser CI run 49110126196 passed on product code SHA f633daa4; PR #186 is docs/state-only, so it did not rerun Parser CI."
   },
   "latest_sync_pr_number": 186,
   "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/186",
-  "latest_sync_commit": "977dd3caabcd8f84bed32355d7955f32b3f66950",
-  "latest_sync_exact_head": "977dd3caabcd8f84bed32355d7955f32b3f66950"
+  "latest_sync_commit": "7e51970ef33d5aa1ec591a1f90807a54364a0f83",
+  "latest_sync_exact_head": "718d9bf5fb92a94c46594b009f64163459cd8fcf",
+  "latest_sync_merge_commit": "7e51970ef33d5aa1ec591a1f90807a54364a0f83",
+  "latest_sync_exact_head_project_integrity_run": 49114031286,
+  "latest_sync_post_merge_project_integrity_run": 49114081281,
+  "latest_sync_post_merge_project_integrity_status": "SUCCESS"
 }
