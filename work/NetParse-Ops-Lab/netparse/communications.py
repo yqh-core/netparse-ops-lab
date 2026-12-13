@@ -2291,6 +2291,68 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     for negotiation in sdp_negotiations:
         negotiation.pop("_answer_media_signature", None)
 
+    def _sip_header_values(message: dict[str, Any], name: str) -> list[str]:
+        headers = message.get("headers")
+        raw = headers.get(name) if isinstance(headers, dict) else None
+        if isinstance(raw, str):
+            return [raw]
+        if isinstance(raw, list):
+            return [item for item in raw if isinstance(item, str)]
+        return []
+
+    def _split_contact_header_values(values: list[str]) -> list[str]:
+        """Split Contact values without splitting commas inside quoted names or <URI>."""
+        result: list[str] = []
+        for value in values:
+            start = 0
+            angle_depth = 0
+            in_quotes = False
+            escaped = False
+            for index, char in enumerate(value):
+                if escaped:
+                    escaped = False
+                    continue
+                if char == "\\" and in_quotes:
+                    escaped = True
+                    continue
+                if char == '"':
+                    in_quotes = not in_quotes
+                elif not in_quotes:
+                    if char == "<":
+                        angle_depth += 1
+                    elif char == ">" and angle_depth:
+                        angle_depth -= 1
+                    elif char == "," and angle_depth == 0:
+                        item = value[start:index].strip()
+                        if item:
+                            result.append(item)
+                        start = index + 1
+            item = value[start:].strip()
+            if item:
+                result.append(item)
+        return result
+
+    def _contact_uri_and_expires(value: str) -> tuple[str | None, int | None, bool]:
+        """Return a private in-memory Contact key, Contact expires param and wildcard."""
+        token = value.strip()
+        if token == "*":
+            return None, None, True
+        left = token.find("<")
+        right = token.find(">", left + 1) if left >= 0 else -1
+        if left >= 0 and right > left:
+            uri = token[left + 1:right].strip()
+            parameters = token[right + 1:]
+        else:
+            # A bare addr-spec is the URI itself; RFC Contact header parameters
+            # require name-addr brackets when parameters are present.
+            uri = token
+            parameters = ""
+        if not uri:
+            return None, None, False
+        match = re.search(r"(?:^|;)\s*expires\s*=\s*(\d+)", parameters, re.IGNORECASE)
+        expiry = int(match.group(1)) if match else None
+        return uri, expiry, False
+
     registrations = []
     for key, group in registrations_by_key.items():
         group.sort(key=lambda item: (item["timestamp"], item["frame"]))
@@ -2327,13 +2389,54 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             final = final_responses[-1] if final_responses else None
             expires = request.get("expires")
             headers = request.get("headers") or {}
-            contact = headers.get("contact")
-            contact_values = contact if isinstance(contact, list) else ([contact] if contact else [])
-            contact_expires = []
-            for contact_value in contact_values:
-                for match in re.finditer(r"(?:^|;)\s*expires\s*=\s*(\d+)", str(contact_value), re.IGNORECASE):
-                    contact_expires.append(int(match.group(1)))
-            unregister_requested = expires == 0 or 0 in contact_expires
+            contact_values = _sip_header_values(request, "contact")
+            requested_bindings: list[dict[str, Any]] = []
+            wildcard_contact = False
+            contact_expires: list[int] = []
+            for contact_value in _split_contact_header_values(contact_values)[:32]:
+                contact_uri, contact_expiry, is_wildcard = _contact_uri_and_expires(contact_value)
+                if is_wildcard:
+                    wildcard_contact = True
+                    requested_bindings.append({
+                        "contact_ref": "all_contacts",
+                        "requested_expires_seconds": expires,
+                        "requested_action": "remove_all" if expires == 0 else "wildcard_without_zero_expiry",
+                    })
+                    continue
+                if not contact_uri:
+                    continue
+                contact_ref = contact_refs.get(contact_uri)
+                if contact_ref is None:
+                    contact_ref = f"contact-{len(contact_refs) + 1:03d}"
+                    contact_refs[contact_uri] = contact_ref
+                requested_expiry = contact_expiry if contact_expiry is not None else expires
+                if contact_expiry is not None:
+                    contact_expires.append(contact_expiry)
+                requested_bindings.append({
+                    "contact_ref": contact_ref,
+                    "requested_expires_seconds": requested_expiry,
+                    "requested_action": (
+                        "remove" if requested_expiry == 0
+                        else "register_or_refresh" if requested_expiry is not None
+                        else "requested_expiry_unspecified"
+                    ),
+                })
+            wildcard_unregister = wildcard_contact and expires == 0
+            specific_contact_removal = any(
+                item.get("requested_action") == "remove" for item in requested_bindings
+                if item.get("contact_ref") != "all_contacts"
+            )
+            unregister_requested = wildcard_unregister or specific_contact_removal or (
+                expires == 0 and not contact_values
+            )
+            if wildcard_unregister:
+                unregister_scope = "all_bindings"
+            elif specific_contact_removal:
+                unregister_scope = "listed_contacts"
+            elif expires == 0 and not contact_values:
+                unregister_scope = "ambiguous_without_contact"
+            else:
+                unregister_scope = None
             previous_success = successful_binding_seen
             if final is None:
                 request_state = "final_response_not_observed"
@@ -2345,6 +2448,30 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             else:
                 request_state = "failure_observed"
 
+            granted_contact_values = (
+                _sip_header_values(final, "contact")
+                if final is not None and 200 <= int(final.get("status_code") or 0) < 300
+                else []
+            )
+            granted_bindings: list[dict[str, Any]] = []
+            for contact_value in _split_contact_header_values(granted_contact_values)[:32]:
+                contact_uri, granted_expiry, is_wildcard = _contact_uri_and_expires(contact_value)
+                if is_wildcard or not contact_uri:
+                    continue
+                contact_ref = contact_refs.get(contact_uri)
+                if contact_ref is None:
+                    contact_ref = f"contact-{len(contact_refs) + 1:03d}"
+                    contact_refs[contact_uri] = contact_ref
+                granted_bindings.append({
+                    "contact_ref": contact_ref,
+                    "granted_expires_seconds": granted_expiry,
+                    "expiry_observed": granted_expiry is not None,
+                    "binding_state": (
+                        "active" if granted_expiry is not None and granted_expiry > 0
+                        else "removed" if granted_expiry == 0
+                        else "binding_observed_expiry_unknown"
+                    ),
+                })
             registration_transactions.append({
                 "cseq_number": cseq.get("number"),
                 "request_frame": request["frame"],
@@ -2356,6 +2483,18 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "expires": expires,
                 "contact_expires": contact_expires,
                 "contact_observed": bool(contact_values),
+                "requested_bindings": requested_bindings,
+                "unregistration_scope": unregister_scope,
+                "granted_bindings": granted_bindings,
+                "granted_binding_snapshot_status": (
+                    "observed" if granted_contact_values else
+                    "contact_list_not_observed" if final is not None and 200 <= int(final.get("status_code") or 0) < 300
+                    else "not_applicable"
+                ),
+                "registrar_expires_header": (
+                    final.get("expires") if final is not None and 200 <= int(final.get("status_code") or 0) < 300
+                    else None
+                ),
                 "authorization_present": bool(request.get("authorization_present")),
                 "proxy_authorization_present": bool(request.get("proxy_authorization_present")),
                 "transaction_correlation_quality": next(
@@ -2454,6 +2593,22 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "last_cseq_number": (latest_request.get("cseq") or {}).get("number") if latest_request else None,
             "latest_response_code": latest_final_code,
             "transactions": registration_transactions,
+            "latest_granted_bindings": next(
+                (
+                    item["granted_bindings"]
+                    for item in reversed(registration_transactions)
+                    if item["granted_binding_snapshot_status"] == "observed"
+                ),
+                None,
+            ),
+            "latest_granted_binding_snapshot_status": next(
+                (
+                    item["granted_binding_snapshot_status"]
+                    for item in reversed(registration_transactions)
+                    if item["request_state"] == "success_observed"
+                ),
+                "not_observed",
+            ),
             "state": state,
             "expires_values": [m.get("expires") for m in requests if m.get("expires") is not None],
         })
