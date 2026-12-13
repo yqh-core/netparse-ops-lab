@@ -82,8 +82,14 @@ def parse_rtcp_compound(payload: bytes) -> dict[str, Any] | None:
             return {"status": "malformed", "error": "RTCP length exceeds the compound datagram", "packets": packets}
         part = payload[offset:offset + packet_length]
         if padded:
+            if offset + packet_length < len(payload):
+                return {
+                    "status": "malformed",
+                    "error": "RTCP padding bit is set on a non-final compound packet",
+                    "packets": packets,
+                }
             pad = part[-1]
-            if pad == 0 or pad > len(part) - 4:
+            if pad == 0 or pad % 4 != 0 or pad > len(part) - 4:
                 return {"status": "malformed", "error": "RTCP padding length is invalid", "packets": packets}
             part = part[:-pad]
         name = _PACKET_TYPES[packet_type]
