@@ -147,10 +147,11 @@ def _is_declared_non_tcp_scoped_insertion(
 def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str]:
     """Return changed runtime sources that can affect the shared TCP pipeline.
 
-    The only leaf-parser exemption is protocols/rtcp.py: it is imported by the
-    shared decoder but is not executed by a TCP-only capture. Any other changed
-    or newly added Python module under netparse/ or tools/ is treated as
-    TCP-sensitive by default, so newly introduced shared modules fail safely.
+    The RTCP leaf parser is non-TCP. Two narrowly declared insertions in shared
+    files are also classified as non-TCP only when the exact insertion is the
+    sole file diff and its RTCP parent context is unchanged. Any other changed
+    or newly added Python module under netparse/ or tools/ is TCP-sensitive by
+    default, so new shared modules and mixed-scope edits fail safely.
     """
     relative_paths: set[str] = set()
     for source_root in RUNTIME_ROOTS:
