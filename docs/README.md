@@ -1,9 +1,10 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-14）：** main `ee507ae81b148b98705f2791ecc5c4d136e4026d`；A2 PR #197 已合并且 exact-head / main post-merge Parser CI 与 Project Integrity 均通过。文档 PR #202 亦已合并。
-**当前代码主线：** [PR #203 · A3 SCTP Findings](https://github.com/yqh-core/netparse-ops-lab/pull/203)。首轮 Project Integrity `49134011758` SUCCESS；Parser CI `49134011696` 在旧 head `9060ee3` 上因经典 PCAP interface ID 断言不符合格式元数据失败。已修正为保留 `interface_id=None` 并推送 head `b2914fd`，该精确 head 的 CI 尚待重跑；不把旧失败算作通过。
-**A3 实施内容：** 单帧 OBSERVED Findings + association-level DERIVED reassembly Findings；复用已存在 SCTP 解码/重组，不重复实现 dissector，I-DATA 保持 unsupported/incomplete，Finding evidence 最多 16 帧且不含用户 payload。
-**权威架构与市场基线：** [docs/72](72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md)；[研究记录](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；[交接纪要](conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md)。
+**最新执行状态（2026-12-14）：** main `82e4c68feaca40f58e85fea36b75a98d6bef9d9d`；A3 SCTP PR #203 已合并。A3 exact-head Parser CI `49134291774`、Project Integrity `49134291767` 均 SUCCESS；main post-merge Project Integrity `49136093654` SUCCESS，Parser CI `49136093604` 在本次同步时仍 IN_PROGRESS。
+**下一唯一工作包：** A4 shared transport Finding reader；新增惰性只读 iterator 统一读取现有 TCP/UDP/SCTP Finding，保留来源 path/frame/scope，不复制 payload 或完整 Finding。SCTP reassembly Finding 应显式关联 association_id。
+**权威架构与市场基线：** [docs/72](72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md)；[D2.5-A合同](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[市场研究](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；[A3/A4交接](conversations/2026-12-14_A3合并后验证与A4统一接口设计接续纪要.md)。
+
+
 
 ## 2026-12-13 D2.5-A2 实施与会话接续
 
