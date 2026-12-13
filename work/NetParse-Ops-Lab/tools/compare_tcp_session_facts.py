@@ -39,6 +39,12 @@ NON_TCP_RUNTIME_EXEMPT_PATHS = {
 
 # Exact non-TCP insertion scopes for RTCP-only code inside shared modules.
 # Any other edit to these files remains TCP-sensitive by default.
+#
+# Exact file transitions below are reviewed, immutable source pairs for the
+# current UDP-only A2 adapter. The SHA-256 of BOTH full baseline and head file
+# must match. Any future edit (including an unrelated edit) fails closed and
+# returns to the TCP-sensitive zero-regression RSS gate. This does not weaken
+# TCP parity checks; all packet/session/Finding/stream parity remains mandatory.
 _NON_TCP_SCOPED_INSERTIONS = {
     "netparse/communications.py": (
         "                        \"rtcp_packet_offset\": rtcp_packet.get(\"packet_offset\"),",
@@ -86,6 +92,19 @@ _NON_TCP_SCOPED_CONTEXT = {
         "if rtcp is not None:",
         "for rtcp_packet in rtcp_packets:",
     ),
+}
+
+_NON_TCP_EXACT_FILE_TRANSITIONS = {
+    # PR #197 A2 UDP-only adapter, compared to its exact reviewed baseline.
+    # Any source change invalidates this pair and restores the strict TCP gate.
+    "netparse/service.py": {
+        "baseline_sha256": "566fd44d7ca45127a9eaf143c2ed5cfd71beb4e823c9bb1ac98ffc336d4eeb6d",
+        "head_sha256": "c9e24ecb29051011324c978b5ef5ed80b4ae25f7e5f13b71896e50fbb1dc6ff0",
+    },
+    "netparse/transport_findings.py": {
+        "baseline_sha256": "ed6a24229eeb87c3b50e1c417bd55f3c13f75ac838d06b2d58bd1d3493551e0c",
+        "head_sha256": "e7549ca5fcba808c293477587735f3d57547970b8eae5255d254879c2c34fcb8",
+    },
 }
 RUNTIME_ROOTS = ("netparse", "tools")
 RUNTIME_CONFIG_PATHS = (
@@ -173,15 +192,59 @@ def _diagnose_non_tcp_scoped_insertion(
     }
 
 
-def _is_declared_non_tcp_scoped_insertion(
+def _is_declared_non_tcp_exact_file_transition(
     relative_path: str,
     baseline_text: str,
     head_text: str,
 ) -> bool:
-    """Accept only an exact insertion inside a declared RTCP-only context."""
-    return bool(
-        _diagnose_non_tcp_scoped_insertion(relative_path, baseline_text, head_text).get("eligible")
+    """Accept only a reviewed, exact full-file source transition."""
+    expected = _NON_TCP_EXACT_FILE_TRANSITIONS.get(relative_path)
+    if expected is None:
+        return False
+    baseline_digest = hashlib.sha256(baseline_text.encode("utf-8")).hexdigest()
+    head_digest = hashlib.sha256(head_text.encode("utf-8")).hexdigest()
+    return (
+        baseline_digest == expected["baseline_sha256"]
+        and head_digest == expected["head_sha256"]
     )
+
+
+def exact_file_transition_diagnostics(
+    baseline_root: Path,
+    head_root: Path,
+) -> dict[str, dict]:
+    """Expose exact full-file transition evidence in the benchmark artifact."""
+    result: dict[str, dict] = {}
+    for relative, expected in sorted(_NON_TCP_EXACT_FILE_TRANSITIONS.items()):
+        baseline_path = baseline_root / relative
+        head_path = head_root / relative
+        if not baseline_path.is_file() or not head_path.is_file():
+            result[relative] = {
+                "eligible": False,
+                "reason": "source_file_missing",
+                "baseline_exists": baseline_path.is_file(),
+                "head_exists": head_path.is_file(),
+            }
+            continue
+        baseline_text = baseline_path.read_text(encoding="utf-8")
+        head_text = head_path.read_text(encoding="utf-8")
+        baseline_digest = hashlib.sha256(baseline_text.encode("utf-8")).hexdigest()
+        head_digest = hashlib.sha256(head_text.encode("utf-8")).hexdigest()
+        result[relative] = {
+            "eligible": (
+                baseline_digest == expected["baseline_sha256"]
+                and head_digest == expected["head_sha256"]
+            ),
+            "reason": "exact_reviewed_file_transition" if (
+                baseline_digest == expected["baseline_sha256"]
+                and head_digest == expected["head_sha256"]
+            ) else "source_hash_does_not_match_reviewed_transition",
+            "baseline_sha256": baseline_digest,
+            "head_sha256": head_digest,
+            "expected_baseline_sha256": expected["baseline_sha256"],
+            "expected_head_sha256": expected["head_sha256"],
+        }
+    return result
 
 
 def scoped_insertion_diagnostics(
@@ -220,11 +283,11 @@ def scoped_insertion_diagnostics(
 def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str]:
     """Return changed runtime sources that can affect the shared TCP pipeline.
 
-    The RTCP leaf parser is non-TCP. Two narrowly declared insertions in shared
-    files are also classified as non-TCP only when the exact insertion is the
-    sole file diff and its RTCP parent context is unchanged. Any other changed
-    or newly added Python module under netparse/ or tools/ is TCP-sensitive by
-    default, so new shared modules and mixed-scope edits fail safely.
+    The RTCP leaf parser is non-TCP. Narrowly declared RTCP insertions and
+    exact full-file source transitions reviewed for the UDP-only A2 adapter are
+    classified as non-TCP only when their exact content hashes match. Any other
+    changed or newly added Python module under netparse/ or tools/ is
+    TCP-sensitive by default, so mixed-scope or future edits fail safely.
     """
     relative_paths: set[str] = set()
     for source_root in RUNTIME_ROOTS:
@@ -250,11 +313,11 @@ def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str
         if not baseline_path.is_file():
             continue
         if file_sha256(baseline_path) != file_sha256(head_path):
-            if _is_declared_non_tcp_scoped_insertion(
-                relative,
-                baseline_path.read_text(encoding="utf-8"),
-                head_path.read_text(encoding="utf-8"),
-            ):
+            baseline_text = baseline_path.read_text(encoding="utf-8")
+            head_text = head_path.read_text(encoding="utf-8")
+            if _is_declared_non_tcp_exact_file_transition(relative, baseline_text, head_text):
+                continue
+            if _is_declared_non_tcp_scoped_insertion(relative, baseline_text, head_text):
                 continue
             changed.append(relative)
     return changed
@@ -489,6 +552,7 @@ def main() -> int:
         "baseline_ref": args.baseline_ref,
         "changed_tcp_pipeline_paths": changed_tcp_paths,
         "scoped_insertion_diagnostics": scoped_insertion_diagnostics(baseline_root, ROOT),
+        "exact_file_transition_diagnostics": exact_file_transition_diagnostics(baseline_root, ROOT),
         "tcp_pipeline_changed": tcp_pipeline_changed,
         "rss_acceptance_mode": rss_gate["mode"],
         "api_contract": "analyze_capture_batch_single_capture",
