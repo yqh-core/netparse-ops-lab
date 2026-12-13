@@ -3904,7 +3904,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
     assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
 
     # Loopback is a separate hardware type; do not render its empty address as a MAC.
-    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\x00" * 8)
     loopback_frame = loopback_header + frame[20:]
     loopback = decode_packet(CapturePacket(
         1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
@@ -5132,6 +5132,18 @@ def test_b3_2_unmatched_rtp_candidates_do_not_become_media_legs():
     ]), filename="b3-2-unmatched-candidate.pcap")
     media = report["communication_analysis"]["media"]
     assert media["rtp_unlinked_candidate_flow_count"] == 1
+    candidate = media["rtp_unlinked_candidate_flows"][0]
+    assert candidate["sdp_candidate_reason"] == "no_active_sdp_contract"
+    assert candidate["sdp_candidate_counts"]["active_sdp_contract_count"] == 0
+    finding = next(
+        item for item in report["communication_analysis"]["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
+    )
+    assert "No effective SDP media contract" in finding["detail"]
+    assert finding["severity"] == "info"
+    assert finding["confidence"] == "low"
+    assert finding["finding_basis"] == "DERIVED"
+    assert finding["metrics"]["candidate_reason"] == "no_active_sdp_contract"
     assert media["media_leg_count"] == 0
     assert media["media_legs"] == []
 
@@ -5375,6 +5387,16 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
         ], multiport_sdp(
             "10.0.0.2", answer_port_spec, answer_attributes, answer_extra_connection_lines
         ))
+        offer_media_ip = (
+            "10.0.0.10" if call_id == "multiport-multiple-connection-lines"
+            else "10.0.0.9" if call_id == "multiport-connection-address-suffix"
+            else "10.0.0.1"
+        )
+        answer_media_ip = (
+            "10.0.0.11" if call_id == "multiport-multiple-connection-lines"
+            else "10.0.0.8" if call_id == "multiport-connection-address-suffix"
+            else "10.0.0.2"
+        )
         frames = [
             _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
             _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
@@ -5387,10 +5409,10 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
                     "!IIIIII", ssrc, 1, 2, 3, 4, 5
                 )
             frames.extend([
-                _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp(1)),
-                _udp_frame("10.0.0.1", "10.0.0.2", 40002, 50002, rtp(2)),
-                _udp_frame("10.0.0.1", "10.0.0.2", 40001, 50001, rtcp(0x11111111)),
-                _udp_frame("10.0.0.1", "10.0.0.2", 40003, 50003, rtcp(0x22222222)),
+                _udp_frame(offer_media_ip, answer_media_ip, 40000, 50000, rtp(1)),
+                _udp_frame(offer_media_ip, answer_media_ip, 40002, 50002, rtp(2)),
+                _udp_frame(offer_media_ip, answer_media_ip, 40001, 50001, rtcp(0x11111111)),
+                _udp_frame(offer_media_ip, answer_media_ip, 40003, 50003, rtcp(0x22222222)),
             ])
         return analyze_capture(_pcap(frames))
 
@@ -5480,3 +5502,205 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
             == "multiport_endpoint_association_unresolved"
             for packet in rtcp_candidates
         ), call_id
+
+
+def test_unlinked_rtp_candidate_reason_distinguishes_payload_and_direction():
+    def build_report(call_id, offer_sdp, answer_sdp, source, destination, payload_type):
+        caller = "From: <sip:caller@example.invalid>;tag=caller"
+        callee = "To: <sip:callee@example.invalid>;tag=callee"
+        branch = "z9hG4bK-unlinked-reason-" + call_id
+        offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+            f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+            caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+            "CSeq: 1 INVITE", "Content-Type: application/sdp",
+        ], offer_sdp)
+        answer = _sip("SIP/2.0 200 OK", [
+            f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+            caller, callee, f"Call-ID: {call_id}",
+            "CSeq: 1 INVITE", "Content-Type: application/sdp",
+        ], answer_sdp)
+        rtp = bytes([0x80, payload_type]) + struct.pack(
+            "!HII", 500, 80000, 0xAABBCCDD
+        ) + b"\x00" * 40
+        return analyze_capture(_pcap([
+            _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+            _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+            _udp_frame(source[0], destination[0], source[1], destination[1], rtp),
+        ]))["communication_analysis"]
+
+    offer = _sdp_revision("10.0.0.1", 40000, 91, 1)
+    answer = _sdp_revision("10.0.0.2", 50000, 92, 1)
+
+    # PT overlaps the SDP endpoint only partially; the unique mismatch
+    # finding is intentionally not emitted because the complete tuple differs.
+    pt_mismatch = build_report(
+        "partial-tuple-pt-mismatch", offer, answer,
+        ("10.0.0.1", 40000), ("10.0.0.2", 50001), 8,
+    )
+    pt_flow = pt_mismatch["media"]["rtp_unlinked_candidate_flows"][0]
+    assert pt_flow["sdp_candidate_reason"] == "payload_type_mismatch"
+    assert pt_flow["sdp_candidate_counts"]["endpoint_candidate_count"] == 1
+    assert pt_flow["sdp_candidate_counts"]["payload_type_candidate_count"] == 0
+    pt_finding = next(
+        item for item in pt_mismatch["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
+    )
+    assert "payload type" in pt_finding["detail"].lower()
+    assert pt_finding["metrics"]["candidate_reason"] == "payload_type_mismatch"
+
+    # The SDP allows offerer->answerer only; the reverse packet is not allowed.
+    one_way_offer = offer.replace("a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n")
+    one_way_answer = answer.replace("a=mid:audio\r\n", "a=mid:audio\r\na=recvonly\r\n")
+    direction = build_report(
+        "direction-not-permitted", one_way_offer, one_way_answer,
+        ("10.0.0.2", 50000), ("10.0.0.1", 40000), 0,
+    )
+    direction_flow = direction["media"]["rtp_unlinked_candidate_flows"][0]
+    assert direction_flow["sdp_candidate_reason"] == "direction_not_permitted"
+    assert direction_flow["sdp_candidate_counts"]["direction_match_candidate_count"] == 0
+    direction_finding = next(
+        item for item in direction["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
+    )
+    assert "direction is not permitted" in direction_finding["detail"].lower()
+
+
+def test_unlinked_rtp_candidate_reason_endpoint_mismatch_when_multiple_sections_compete():
+    call_id = "unlinked-endpoint-mismatch-competing-sections"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-unlinked-endpoint-competition"
+    offer_sdp = _sdp("10.0.0.1", 40000) + (
+        "m=audio 40002 RTP/AVP 0 101\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=rtpmap:101 telephone-event/8000\r\n"
+    )
+    answer_sdp = _sdp("10.0.0.2", 50000) + (
+        "m=audio 50002 RTP/AVP 0 101\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=rtpmap:101 telephone-event/8000\r\n"
+    )
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], answer_sdp)
+    rtp = bytes([0x80, 0x00]) + struct.pack(
+        "!HII", 600, 96000, 0x11223344
+    ) + b"\x00" * 40
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        _udp_frame("10.0.0.1", "10.0.0.2", 41000, 51000, rtp),
+    ]))["communication_analysis"]
+    flow = communication["media"]["rtp_unlinked_candidate_flows"][0]
+    assert flow["sdp_candidate_reason"] == "endpoint_mismatch"
+    assert flow["sdp_candidate_counts"]["payload_type_candidate_count"] == 2
+    assert flow["sdp_candidate_counts"]["endpoint_candidate_count"] == 0
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
+    )
+    assert "endpoint" in finding["detail"].lower()
+    assert "NAT" in finding["recommendation"] or "relay" in finding["recommendation"]
+
+
+def test_unlinked_rtp_candidate_reason_distinguishes_ambiguous_direction():
+    call_id = "unlinked-direction-ambiguous"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-unlinked-direction-ambiguous"
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    rtp = bytes([0x80, 0x00]) + struct.pack(
+        "!HII", 700, 112000, 0x55667788
+    ) + b"\x00" * 40
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.1", 40000, 40000, offer),
+        _udp_frame("10.0.0.1", "10.0.0.1", 40000, 40000, answer),
+        _udp_frame("10.0.0.1", "10.0.0.1", 40000, 40000, rtp),
+    ]))["communication_analysis"]
+    flow = communication["media"]["rtp_unlinked_candidate_flows"][0]
+    assert flow["sdp_candidate_reason"] == "direction_ambiguous"
+    assert flow["sdp_candidate_counts"]["direction_ambiguous_candidate_count"] == 1
+
+
+def test_unlinked_rtp_candidate_reason_preserves_multiport_unknown_and_scopes_it_by_address():
+    call_id = "unlinked-multiport-unknown-scope"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    branch = "z9hG4bK-unlinked-multiport-unknown"
+    offer_sdp = _sdp_revision("10.0.0.1", 40000, 901, 1).replace(
+        "m=audio 40000 RTP/AVP 0", "m=audio 40000/2 RTP/AVP 0"
+    ).replace("a=mid:audio\r\n", "a=mid:audio\r\na=rtcp-mux\r\n")
+    answer_sdp = _sdp_revision("10.0.0.2", 50000, 902, 1).replace(
+        "m=audio 50000 RTP/AVP 0", "m=audio 50000/2 RTP/AVP 0"
+    ).replace("a=mid:audio\r\n", "a=mid:audio\r\na=rtcp-mux\r\n")
+    offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], offer_sdp)
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], answer_sdp)
+    rtp = bytes([0x80, 0x00]) + struct.pack(
+        "!HII", 800, 128000, 0xAABBCCDD
+    ) + b"\x00" * 40
+
+    communication = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+        # This is a plausible later pair under the SDP address scope, but
+        # rtcp-mux + multi-port mapping is deliberately unresolved.
+        _udp_frame("10.0.0.1", "10.0.0.2", 40002, 50002, rtp),
+        # Same PT, unrelated addresses: must not inherit the multi-port reason.
+        _udp_frame("10.0.0.3", "10.0.0.4", 60000, 60001, rtp),
+    ]))["communication_analysis"]
+    media = communication["media"]
+    assert media["rtp_flow_count"] == 0
+    assert media["media_leg_count"] == 0
+    assert media["rtp_unlinked_candidate_flow_count"] == 2
+    flows = {flow["sdp_candidate_reason"]: flow for flow in media["rtp_unlinked_candidate_flows"]}
+
+    unresolved = flows["multiport_endpoint_association_unresolved"]
+    assert unresolved["sdp_match_status"] == "multiport_endpoint_association_unresolved"
+    assert unresolved["sdp_candidate_counts"]["active_sdp_contract_count"] == 1
+    assert unresolved["sdp_candidate_counts"]["unresolved_multiport_candidate_count"] == 1
+    assert unresolved["codec"] is None
+
+    unrelated = flows["endpoint_mismatch"]
+    assert unrelated["sdp_match_status"] == "no_effective_sdp_contract_at_packet_time"
+    assert unrelated["sdp_candidate_counts"]["unresolved_multiport_candidate_count"] == 0
+
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_UNLINKED_CANDIDATE"
+        and item["metrics"]["candidate_reason"] == "multiport_endpoint_association_unresolved"
+    )
+    assert finding["severity"] == "info"
+    assert finding["confidence"] == "low"
+    assert finding["finding_basis"] == "DERIVED"
+    assert "multi-port" in finding["detail"].lower()
+    assert "do not associate by the base port" in finding["recommendation"].lower()
+    assert finding["metrics"]["candidate_counts"]["unresolved_multiport_candidate_count"] == 1
+    assert "Call-ID" in " ".join(finding["caveats"])
+    assert "RTP-MATCH-001" in " ".join(finding["caveats"])
+    assert "IMS_MEDIA_RTP_ENDPOINT_MISMATCH_CANDIDATE" not in {
+        item["code"] for item in communication["diagnostics"]
+    }

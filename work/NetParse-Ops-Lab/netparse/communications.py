@@ -2937,7 +2937,26 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             for contract in active_contracts
             if not contract.get("payload_types")
         }
+        candidate_ips = {item.get("src_ip"), item.get("dst_ip")}
+        unresolved_multiport_contracts = {
+            media_section_identity(contract): contract
+            for contract in active_contracts
+            if contract.get("multiport_endpoint_status") == "unknown"
+            and candidate_ips.intersection({
+                tuple(endpoint)[0]
+                for endpoint in (
+                    contract.get("offer_rtp_endpoint"),
+                    contract.get("answer_rtp_endpoint"),
+                )
+                if endpoint and len(tuple(endpoint)) == 2 and tuple(endpoint)[0] is not None
+            })
+            and (
+                not contract.get("payload_types")
+                or payload_type in set(contract.get("payload_types") or [])
+            )
+        }
         matched: list[tuple[dict[str, Any], str]] = []
+        direction_ambiguous_count = 0
         destination = (item.get("dst_ip"), item.get("dst_port"))
         for contract in active_contracts:
             if not endpoints.intersection(set(contract.get("rtp_endpoints") or [])):
@@ -2963,6 +2982,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 permitted_directions.append("answerer_to_offerer")
             if len(permitted_directions) == 1:
                 matched.append((contract, permitted_directions[0]))
+            elif len(permitted_directions) > 1:
+                direction_ambiguous_count += 1
         unique_matches = {
             media_section_identity(contract): (contract, direction)
             for contract, direction in matched
@@ -3069,20 +3090,74 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 rtp_match_mismatch_groups[mismatch_key].append(item)
                 rtp_match_mismatch_contracts[mismatch_key] = mismatch_contract
             else:
-                unresolved_multiport = any(
-                    contract.get("multiport_endpoint_status") == "unknown"
-                    for contract in active_contracts
+                endpoint_candidate_ids = set(endpoint_matches)
+                candidate_contract_ids = (
+                    endpoint_candidate_ids
+                    | set(payload_matches)
+                    | set(unknown_payload_contracts)
                 )
+                unresolved_multiport_ids = set(unresolved_multiport_contracts)
+                competing_contract_scope = (
+                    bool(endpoint_candidate_ids)
+                    and bool(candidate_contract_ids - endpoint_candidate_ids)
+                )
+                competing_multiport_scope = (
+                    bool(unresolved_multiport_ids)
+                    and bool(candidate_contract_ids - unresolved_multiport_ids)
+                )
+                if (
+                    len(unique_matches) > 1
+                    or len(endpoint_matches) > 1
+                    or competing_contract_scope
+                    or len(unresolved_multiport_contracts) > 1
+                    or competing_multiport_scope
+                ):
+                    candidate_reason = "ambiguous_effective_sdp_contract"
+                elif not active_contracts:
+                    candidate_reason = "no_active_sdp_contract"
+                elif unresolved_multiport_contracts:
+                    candidate_reason = "multiport_endpoint_association_unresolved"
+                elif not endpoint_matches:
+                    candidate_reason = "endpoint_mismatch"
+                elif not payload_matches and unknown_payload_contracts:
+                    candidate_reason = "payload_type_mapping_unknown"
+                elif not payload_matches:
+                    candidate_reason = "payload_type_mismatch"
+                elif direction_ambiguous_count:
+                    candidate_reason = "direction_ambiguous"
+                else:
+                    candidate_reason = "direction_not_permitted"
+
+                candidate_counts = {
+                    "active_sdp_contract_count": len(active_contracts),
+                    "endpoint_candidate_count": len(endpoint_matches),
+                    "payload_type_candidate_count": len(payload_matches),
+                    "direction_match_candidate_count": len(matched),
+                    "direction_ambiguous_candidate_count": direction_ambiguous_count,
+                    "unknown_payload_map_count": len(unknown_payload_contracts),
+                    "unresolved_multiport_contract_count": sum(
+                        contract.get("multiport_endpoint_status") == "unknown"
+                        for contract in active_contracts
+                    ),
+                    "unresolved_multiport_candidate_count": len(unresolved_multiport_contracts),
+                }
+                item["application"]["sdp_candidate_reason"] = candidate_reason
+                item["application"]["sdp_candidate_counts"] = candidate_counts
                 item["application"]["sdp_match_status"] = (
-                    "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
-                    else "multiport_endpoint_association_unresolved" if unresolved_multiport
-                    else "no_effective_sdp_contract_at_packet_time"
+                    "multiport_endpoint_association_unresolved"
+                    if candidate_reason == "multiport_endpoint_association_unresolved"
+                    else (
+                        "ambiguous_effective_sdp_contract"
+                        if len(unique_matches) > 1
+                        else "no_effective_sdp_contract_at_packet_time"
+                    )
                 )
-                # Keep structurally valid RTP candidates visible even when SIP/SDP
-                # is absent or cannot be uniquely associated. This is a media-only
-                # evidence view, not a claim that the datagram is confirmed call media.
+                # Keep structurally valid RTP candidates visible without assigning
+                # them to a call. Specific unique endpoint/PT mismatches are emitted
+                # by RTP-MATCH-001; multi-port uncertainty remains explicitly unknown.
                 unlinked_key = (
                     item["application"]["sdp_match_status"],
+                    candidate_reason,
                     item.get("src_ip"), item.get("src_port"),
                     item.get("dst_ip"), item.get("dst_port"),
                     rtp.get("ssrc"), payload_type,
@@ -3313,12 +3388,31 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     # codec or SDP direction. Sequence counters remain capture observations.
     rtp_unlinked_flows = []
     for key, group in unlinked_rtp_groups.items():
+        count_names = (
+            "active_sdp_contract_count",
+            "endpoint_candidate_count",
+            "payload_type_candidate_count",
+            "direction_match_candidate_count",
+            "direction_ambiguous_candidate_count",
+            "unknown_payload_map_count",
+            "unresolved_multiport_contract_count",
+            "unresolved_multiport_candidate_count",
+        )
+        candidate_counts = {
+            name: max(
+                int(((item.get("application") or {}).get("sdp_candidate_counts") or {}).get(name, 0) or 0)
+                for item in group
+            )
+            for name in count_names
+        }
         flow = {
             "classification": "unlinked_rtp_candidate",
             "sdp_match_status": key[0],
-            "src_ip": key[1], "src_port": key[2],
-            "dst_ip": key[3], "dst_port": key[4],
-            "ssrc": key[5], "payload_type": key[6],
+            "sdp_candidate_reason": key[1],
+            "sdp_candidate_counts": candidate_counts,
+            "src_ip": key[2], "src_port": key[3],
+            "dst_ip": key[4], "dst_port": key[5],
+            "ssrc": key[6], "payload_type": key[7],
             "codec": None, "clock_rate": None,
             **_sequence_stats(group),
             "evidence_frames": [item["frame"] for item in group[:32]],
@@ -4341,23 +4435,76 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         })
 
     for flow in rtp_unlinked_flows:
-        status = flow.get("sdp_match_status")
-        detail = (
-            "A structurally valid RTP-header candidate was observed, but it matched more than one effective SDP media contract at that packet time."
-            if status == "ambiguous_effective_sdp_contract" else
-            "A structurally valid RTP-header candidate was observed without a unique active SDP media contract at that packet time."
+        reason = flow.get("sdp_candidate_reason")
+        reason_details = {
+            "no_active_sdp_contract": (
+                "No effective SDP media contract was active at the RTP candidate packet time.",
+                "Check whether SIP/SDP signaling is absent, filtered, encrypted or outside the capture window, or whether this is a media-only capture. Do not assign a Call-ID from endpoint proximity alone.",
+            ),
+            "endpoint_mismatch": (
+                "The RTP candidate payload type is present in active SDP media sections, but its observed IP/port tuple does not intersect any effective RTP endpoint pair.",
+                "Compare the full tuple with each active c=/m= endpoint at the same packet time. Check NAT, SBC/media-relay anchoring, port reuse and capture point; compare an authorized adjacent capture before assigning a call-path fault.",
+            ),
+            "payload_type_mismatch": (
+                "The candidate overlaps an active SDP endpoint, but its payload type is not accepted by the candidate media section; no unique full endpoint/PT/direction mapping is proven.",
+                "Compare the RTP PT with the accepted format list and rtpmap/fmtp in the exact offer/answer revision. Confirm the full source/destination tuple and direction; do not assign a codec from PT alone.",
+            ),
+            "payload_type_mapping_unknown": (
+                "An active SDP section overlaps the candidate endpoint, but its payload-type map is unavailable, so the candidate PT cannot be verified against that section.",
+                "Obtain the complete, untruncated SDP offer/answer and inspect the m= format list plus rtpmap/fmtp. Keep codec identity unknown until the mapping is explicit or safely standardized.",
+            ),
+            "direction_not_permitted": (
+                "The candidate overlaps an active SDP section and accepted payload type, but the observed packet direction is not permitted by the effective offer/answer direction contract.",
+                "Compare session-level and media-level sendrecv/sendonly/recvonly/inactive attributes, offerer/answerer roles, hold/resume and the latest accepted SDP revision. Check capture direction before reporting a media fault.",
+            ),
+            "direction_ambiguous": (
+                "The candidate overlaps an active SDP section, but the observed tuple resolves to more than one permitted media direction.",
+                "Inspect symmetric or duplicate endpoint tuples, MID/m-line identity, offer/answer roles and the effective SDP revision. Keep direction unknown until one direction is unambiguous.",
+            ),
+            "ambiguous_effective_sdp_contract": (
+                "The RTP candidate remains compatible with more than one effective SDP media contract or more than one unresolved association scope at that packet time.",
+                "Disambiguate the active Dialog/fork, MID and media index, SDP revision and relay endpoint mapping. Do not choose a media section solely by matching PT or nearest frame.",
+            ),
+            "multiport_endpoint_association_unresolved": (
+                "The RTP candidate shares an address scope and compatible payload type with an active multi-port SDP media section, but that section's RTP/RTCP endpoint mapping is unresolved. The candidate cannot be bound to a specific negotiated port pair.",
+                "Inspect the exact offer/answer port-count, a=rtcp and rtcp-mux attributes, c= address scope and capture point. Obtain complete SDP or an authorized relay mapping; do not associate by the base port or infer a network fault.",
+            ),
+        }
+        detail, recommendation = reason_details.get(
+            reason,
+            (
+                "A structurally valid RTP-header candidate was observed without a unique active SDP media contract at that packet time.",
+                "Check signaling visibility, effective SDP endpoints/PT/direction and capture scope before assigning this candidate to a call.",
+            ),
         )
         communication_diagnostics.append({
-            "severity": "info", "code": "IMS_MEDIA_RTP_UNLINKED_CANDIDATE",
+            "severity": "info",
+            "code": "IMS_MEDIA_RTP_UNLINKED_CANDIDATE",
             "confidence": "low",
+            "finding_basis": "DERIVED",
             "title": "RTP candidate stream is visible without a unique SIP/SDP association",
             "detail": detail,
-            "recommendation": "Check whether signaling is missing, whether this is a media-only capture, or whether an SBC/RTP relay rewrote the endpoint. Compare authorized adjacent capture points or relay session evidence before assigning a call, codec or business cause.",
-            "standard": "RFC 3550; RFC 3264",
+            "recommendation": recommendation,
+            "standard": "RFC 3550; RFC 3264; RFC 8866",
             "evidence": flow.get("evidence_frames", [])[:32],
+            "metrics": {
+                "candidate_reason": reason,
+                "candidate_counts": flow.get("sdp_candidate_counts", {}),
+                "candidate_count_aggregation": "maximum candidate-contract counts at any packet time in this grouped flow",
+                "src_ip": flow.get("src_ip"),
+                "src_port": flow.get("src_port"),
+                "dst_ip": flow.get("dst_ip"),
+                "dst_port": flow.get("dst_port"),
+                "ssrc": flow.get("ssrc"),
+                "payload_type": flow.get("payload_type"),
+                "packet_count": flow.get("packet_count", 0),
+                "evidence_frame_count": len(flow.get("evidence_frames", [])),
+            },
             "caveats": [
                 "RTP header structure alone is a candidate classification, not proof that this UDP payload belongs to a call.",
-                "No Call-ID, codec, SDP media direction or business call is inferred.",
+                "No Call-ID, codec, negotiated media direction or business identity is inferred.",
+                "A multi-port unresolved reason indicates an association limitation, not proof that the candidate belongs to that call or media section.",
+                "Unique endpoint/PT mismatch cases are emitted separately by RTP-MATCH-001.",
                 "Sequence gaps and interarrival intervals are observation-point statistics, not proof of network loss or end-user media quality.",
             ],
         })
