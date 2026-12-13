@@ -3129,6 +3129,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "answer_rtp_endpoint": matched_contract.get("answer_rtp_endpoint"),
                 "offer_rtcp_endpoint": matched_contract.get("offer_rtcp_endpoint"),
                 "answer_rtcp_endpoint": matched_contract.get("answer_rtcp_endpoint"),
+                "offer_rtp_endpoints": matched_contract.get("offer_rtp_endpoints", []),
+                "answer_rtp_endpoints": matched_contract.get("answer_rtp_endpoints", []),
+                "offer_rtcp_endpoints": matched_contract.get("offer_rtcp_endpoints", []),
+                "answer_rtcp_endpoints": matched_contract.get("answer_rtcp_endpoints", []),
+                "multiport_endpoint_status": matched_contract.get("multiport_endpoint_status", "single_port"),
                 "payload_types": matched_contract.get("payload_types", []),
                 "offer_rtpmap": matched_contract.get("offer_rtpmap", {}),
                 "answer_rtpmap": matched_contract.get("answer_rtpmap", {}),
@@ -3143,8 +3148,13 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         else:
             item["application"]["rtcp_confirmed_by_sdp"] = False
             item["application"]["rtcp_classification"] = "RTCP candidate"
+            unresolved_multiport = any(
+                contract.get("multiport_endpoint_status") == "unknown"
+                for contract in effective_rtcp_contracts_at(timestamp)
+            )
             item["application"]["sdp_match_status"] = (
                 "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
+                else "multiport_endpoint_association_unresolved" if unresolved_multiport
                 else "no_effective_sdp_contract_at_packet_time"
             )
         for rtcp_packet in rtcp.get("packets", []):
@@ -3250,11 +3260,27 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         answer_rtcp_endpoint = tuple(media_match.get("answer_rtcp_endpoint") or ())
         offer_rtp_endpoint = tuple(media_match.get("offer_rtp_endpoint") or ())
         answer_rtp_endpoint = tuple(media_match.get("answer_rtp_endpoint") or ())
-        expected_offer_endpoints = {offer_rtcp_endpoint}
-        expected_answer_endpoints = {answer_rtcp_endpoint}
+        expected_offer_endpoints = {
+            tuple(endpoint) for endpoint in media_match.get("offer_rtcp_endpoints", [])
+        }
+        expected_answer_endpoints = {
+            tuple(endpoint) for endpoint in media_match.get("answer_rtcp_endpoints", [])
+        }
+        if not expected_offer_endpoints and offer_rtcp_endpoint:
+            expected_offer_endpoints.add(offer_rtcp_endpoint)
+        if not expected_answer_endpoints and answer_rtcp_endpoint:
+            expected_answer_endpoints.add(answer_rtcp_endpoint)
         if media_match.get("rtcp_mux"):
-            expected_offer_endpoints.add(offer_rtp_endpoint)
-            expected_answer_endpoints.add(answer_rtp_endpoint)
+            expected_offer_endpoints.update(
+                tuple(endpoint) for endpoint in media_match.get("offer_rtp_endpoints", [])
+            )
+            expected_answer_endpoints.update(
+                tuple(endpoint) for endpoint in media_match.get("answer_rtp_endpoints", [])
+            )
+            if not media_match.get("offer_rtp_endpoints") and offer_rtp_endpoint:
+                expected_offer_endpoints.add(offer_rtp_endpoint)
+            if not media_match.get("answer_rtp_endpoints") and answer_rtp_endpoint:
+                expected_answer_endpoints.add(answer_rtp_endpoint)
         report["reporter_side"] = (
             "offerer" if reporter_endpoint in expected_offer_endpoints
             else ("answerer" if reporter_endpoint in expected_answer_endpoints else "unresolved")
