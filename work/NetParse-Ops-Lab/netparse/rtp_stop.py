@@ -14,6 +14,11 @@ def _finite_number(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def _is_explicit_zero(value: Any) -> bool:
+    number = _finite_number(value)
+    return number is not None and number == 0.0
+
+
 def _scope_is_complete(scope: Any) -> bool:
     return (
         isinstance(scope, dict)
@@ -125,7 +130,9 @@ def assess_rtp_stop_candidate(
         capture_quality = {}
     if not _same_scope(scope, capture_quality.get("scope")):
         reason_codes.append("capture_quality_scope_mismatch")
-    if int(capture_quality.get("truncated_packet_count") or 0) != 0:
+    if capture_quality.get("status") != "not_proven_complete":
+        reason_codes.append("capture_quality_not_eligible_for_stop_assessment")
+    if not _is_explicit_zero(capture_quality.get("truncated_packet_count")):
         reason_codes.append("capture_truncation_observed_or_unresolved")
     if capture_quality.get("capture_filter_present") is not False:
         reason_codes.append("capture_filter_absence_not_proven")
@@ -133,18 +140,18 @@ def assess_rtp_stop_candidate(
         reason_codes.append("capture_drop_counters_not_verified_zero")
     if capture_quality.get("direction_metadata_coverage") != "complete":
         reason_codes.append("packet_direction_metadata_incomplete")
-    if int(capture_quality.get("timestamp_missing_count") or 0) != 0:
-        reason_codes.append("capture_timestamps_missing")
-    if int(capture_quality.get("timestamp_invalid_count") or 0) != 0:
-        reason_codes.append("capture_timestamps_invalid")
+    if not _is_explicit_zero(capture_quality.get("timestamp_missing_count")):
+        reason_codes.append("capture_timestamps_missing_or_unreported")
+    if not _is_explicit_zero(capture_quality.get("timestamp_invalid_count")):
+        reason_codes.append("capture_timestamps_invalid_or_unreported")
 
     time_window = capture_quality.get("capture_time_window")
     if not isinstance(time_window, dict):
         time_window = {}
     if time_window.get("timestamp_completeness") != "complete":
         reason_codes.append("capture_window_timestamps_not_complete")
-    if int(time_window.get("timestamp_non_monotonic_count") or 0) != 0:
-        reason_codes.append("capture_timestamps_non_monotonic")
+    if not _is_explicit_zero(time_window.get("timestamp_non_monotonic_count")):
+        reason_codes.append("capture_timestamps_non_monotonic_or_unreported")
     window_end = _finite_number(time_window.get("last_observed_timestamp"))
     if window_end is None:
         reason_codes.append("capture_observation_end_timestamp_missing")
@@ -162,9 +169,9 @@ def assess_rtp_stop_candidate(
         reason_codes.append("capture_direction_scope_mismatch")
     if attestation.get("direction_visibility_verified") is not True:
         reason_codes.append("expected_rtp_direction_visibility_not_verified")
-    if int(attestation.get("dropped_packet_count") or 0) != 0:
+    if not _is_explicit_zero(attestation.get("dropped_packet_count")):
         reason_codes.append("capture_continuity_drop_count_nonzero_or_unknown")
-    if int(attestation.get("truncated_packet_count") or 0) != 0:
+    if not _is_explicit_zero(attestation.get("truncated_packet_count")):
         reason_codes.append("capture_continuity_truncation_nonzero_or_unknown")
     if attestation.get("filter_applied") is not False:
         reason_codes.append("capture_continuity_filter_absence_not_verified")
