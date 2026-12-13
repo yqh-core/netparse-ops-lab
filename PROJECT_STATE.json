@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "B3-2 RTP Findings strict stop evidence gate merged; next B3-3 RTCP reporter/target hardening, then B3-4 ClockEvidence, B4 lifecycle, D2.5 transports and D2.5-B cross-protocol KB.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3",
-    "current_work_package_status": "RTP-STOP-01B implementation complete/merged; B3-3 is the next planned code package. PR #161 state sync corrected to register B3-3 in active_work_packages for PROJECT_STATE validator.",
-    "next_action": "1) Verify main post-merge Project Integrity run 49097223197 and main Parser CI on aa23b2c220ae35cc11b0362897db750390996f2f; do not claim full post-merge green before checks complete. 2) Start B3-3 RTCP reporter/target hardening on a fresh branch, reusing existing parser; add bidirectional/multi-report/compound/direction/object/scope/time/malformed/truncated coverage. 3) Then B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB. Keep D1-A BLOCKED, D1-C NOT_SELECTED and KB maturity unchanged until independent field evidence.",
+    "current_work_package_status": "B3-3 in progress: first evidence hardening slice uses both negotiated RTP endpoint pairs to resolve the direction described by an RTCP report block. Existing parser is reused; new regression covers same media IP and SSRC across both directions.",
+    "next_action": "Validate the RTCP reporter-direction regression on exact PR head (Python 3.10–3.13, TShark 5.0.0 applicable oracle, Project Integrity and applicable performance/security gates). Then extend B3-3 with report-block offset provenance, multiple reports/31-block boundaries and compound padding/unknown packet classification only where tests reproduce a gap.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -899,7 +899,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B3-3",
         "title": "RTCP reporter/target evidence hardening and operator diagnostics",
-        "status": "PLANNED_NEXT",
+        "status": "IN_PROGRESS_RTCP_DIRECTION_EVIDENCE_SLICE",
         "priority": "P0",
         "acceptance_reference": "docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md §3, §4, §5, §8; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md",
         "scope": "Reuse netparse/protocols/rtcp.py compound parser and communications.py RTCP report evidence projection. Audit SR/RR report-block multiplicity, reporter vs target identity, reporter/target direction, SDP/media-section/negotiation scope, RTCP compound subpacket provenance, capture Section/interface/timestamp completeness, and output/summary evidence. Add targeted positive, negative, ambiguous, unknown, malformed and truncated tests; use fixed TShark 5.0.0 oracle where field semantics are exposed.",
@@ -919,7 +919,8 @@
           "Do not treat no RR as proof of no media, and do not promote KB maturity from synthetic-only tests.",
           "Do not change production decoder selection or product version."
         ],
-        "next_action": "First inspect current RTCP parser/tests and run targeted coverage audit. Fix only reproduced gaps in isolated PRs; keep reporter/target, capture completeness and severity/confidence distinct."
+        "next_action": "Run exact-head Parser CI across Python 3.10–3.13 plus Project Integrity; fix only reproduced failures. Next B3-3 slices: RTCP compound padding/unknown-type classification, report block byte-offset provenance, 31-block/multiple RR coverage, scope/time and multi-section ambiguity.",
+        "current_session_result": "B3-3 audit confirmed existing compound SR/RR/SDES/BYE/APP/XR parser, SR/RR multi-block extraction, media-section scoping and reporter/target identity tests. A concrete edge was identified in communications.py: inbound direction was inferred from reporter IP only, which can include reverse-direction RTP flows when offerer/answerer media IPs overlap. This branch tightens the relation to exact negotiated RTP endpoint pairs and adds a regression fixture with overlapping IPs and same SSRC in both directions."
       }
     ],
     "milestone_status": {
@@ -3312,8 +3313,8 @@
   ],
   "last_session": {
     "date": "2026-12-13",
-    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2 / RTP-STOP-01B closeout and protocol contract sync",
-    "main_head_at_session_start": "c9189f781453200b65d494e9af281616aa598518",
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3 / RTCP reporter-direction endpoint proof",
+    "main_head_at_session_start": "a3af3d5b819e411f8edd24a42253765484685362",
     "main_head_after_code_merge": "d72e0c7b52bfbcd604be4c353ccbe069df62eb43",
     "main_head_at_sync": "aa23b2c220ae35cc11b0362897db750390996f2f",
     "product_code_baseline": "d72e0c7b52bfbcd604be4c353ccbe069df62eb43",
@@ -3327,7 +3328,7 @@
     ],
     "current_code_change": "RTP-STOP-01B merged; no active code PR. Next code package: B3-3 RTCP reporter/target hardening.",
     "main_post_merge_project_integrity": "PR #160 main run 49097223197 QUEUED at sync time; verify before claiming success.",
-    "next_action": "Verify main post-merge checks for aa23b2c; start B3-3 RTCP reporter/target hardening without rewriting parser; then ClockEvidence and full lifecycle.",
+    "next_action": "Verify exact-head CI for RTCP direction endpoint proof; after completion update state and next B3-3 slice.",
     "latest_session_memo": "docs/conversations/2026-12-13_PR159_PR160合并与协议主线交接纪要.md",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
@@ -3338,9 +3339,9 @@
       "production_verified": 0,
       "active_validation": "synthetic_regression_only"
     },
-    "current_work_branch": null,
-    "current_work_commit": null,
-    "validation_status": "PR159_EXACT_HEAD_PARSER_CI_AND_PROJECT_INTEGRITY_SUCCESS; PR160_EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS; PR160_MAIN_POST_MERGE_PROJECT_INTEGRITY_QUEUED; MAIN_POST_MERGE_PARSER_CI_NOT_CONFIRMED"
+    "current_work_branch": "feat/rtcp-reporter-direction-exact-endpoints-2026-12-13",
+    "current_work_commit": "pending first GitHub commit",
+    "validation_status": "PR161_SYNC_MERGED_AND_PROJECT_INTEGRITY_SUCCESS; PR159_POSTMERGE_PARSER_CI_AND_PROJECT_INTEGRITY_SUCCESS; PR160_POSTMERGE_PROJECT_INTEGRITY_SUCCESS; B3-3_DIRECTION_SLICE_PENDING_EXACT_HEAD_CI"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
