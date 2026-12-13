@@ -3904,7 +3904,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
     assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
 
     # Loopback is a separate hardware type; do not render its empty address as a MAC.
-    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\x00" * 8)
     loopback_frame = loopback_header + frame[20:]
     loopback = decode_packet(CapturePacket(
         1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
@@ -5387,6 +5387,16 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
         ], multiport_sdp(
             "10.0.0.2", answer_port_spec, answer_attributes, answer_extra_connection_lines
         ))
+        offer_media_ip = (
+            "10.0.0.10" if call_id == "multiport-multiple-connection-lines"
+            else "10.0.0.9" if call_id == "multiport-connection-address-suffix"
+            else "10.0.0.1"
+        )
+        answer_media_ip = (
+            "10.0.0.11" if call_id == "multiport-multiple-connection-lines"
+            else "10.0.0.8" if call_id == "multiport-connection-address-suffix"
+            else "10.0.0.2"
+        )
         frames = [
             _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
             _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
@@ -5399,10 +5409,10 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
                     "!IIIIII", ssrc, 1, 2, 3, 4, 5
                 )
             frames.extend([
-                _udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp(1)),
-                _udp_frame("10.0.0.1", "10.0.0.2", 40002, 50002, rtp(2)),
-                _udp_frame("10.0.0.1", "10.0.0.2", 40001, 50001, rtcp(0x11111111)),
-                _udp_frame("10.0.0.1", "10.0.0.2", 40003, 50003, rtcp(0x22222222)),
+                _udp_frame(offer_media_ip, answer_media_ip, 40000, 50000, rtp(1)),
+                _udp_frame(offer_media_ip, answer_media_ip, 40002, 50002, rtp(2)),
+                _udp_frame(offer_media_ip, answer_media_ip, 40001, 50001, rtcp(0x11111111)),
+                _udp_frame(offer_media_ip, answer_media_ip, 40003, 50003, rtcp(0x22222222)),
             ])
         return analyze_capture(_pcap(frames))
 
@@ -5635,10 +5645,10 @@ def test_unlinked_rtp_candidate_reason_preserves_multiport_unknown_and_scopes_it
     branch = "z9hG4bK-unlinked-multiport-unknown"
     offer_sdp = _sdp_revision("10.0.0.1", 40000, 901, 1).replace(
         "m=audio 40000 RTP/AVP 0", "m=audio 40000/2 RTP/AVP 0"
-    ).replace("a=mid:audio\\r\\n", "a=mid:audio\\r\\na=rtcp-mux\\r\\n")
+    ).replace("a=mid:audio\r\n", "a=mid:audio\r\na=rtcp-mux\r\n")
     answer_sdp = _sdp_revision("10.0.0.2", 50000, 902, 1).replace(
         "m=audio 50000 RTP/AVP 0", "m=audio 50000/2 RTP/AVP 0"
-    ).replace("a=mid:audio\\r\\n", "a=mid:audio\\r\\na=rtcp-mux\\r\\n")
+    ).replace("a=mid:audio\r\n", "a=mid:audio\r\na=rtcp-mux\r\n")
     offer = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
         f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
         caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
