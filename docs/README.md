@@ -1,8 +1,9 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-14）：** main `bdbf1c5af75d32c345e92d71bef352187f935431`；main Project Integrity `49131592163` SUCCESS。当前代码 PR [#197](https://github.com/yqh-core/netparse-ops-lab/pull/197) 为 D2.5-A2 UDP Findings，head `8c3d949d0f279277a0c538238e71316006f492cc`；Project Integrity `49131289797` SUCCESS，Parser CI `49131289773` 查询时 IN_PROGRESS，A2 未合并/未验收。最新检查已通过 Python 3.10–3.13 与 TShark 5.0.0 jobs，10 MiB TCP mode benchmark 尚未终态。
+**最新执行状态（2026-12-14）：** main `bdbf1c5af75d32c345e92d71bef352187f935431`；main Project Integrity `49131592163` SUCCESS。当前代码 PR [#197](https://github.com/yqh-core/netparse-ops-lab/pull/197) 最新 head `d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c`；Project Integrity `49131738970` SUCCESS，Parser CI `49131738940` IN_PROGRESS。前一 head `8c3d949` 的 Parser CI `49131289773` 因 A/B RSS +3.9759% 超出当时 TCP 0% 门槛失败；新 head 尚未终态验收。
 **本轮新基线：** [docs/72 全局架构复核与下一阶段实施基线](72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md)；[2026-12-14 开源社区/运维信号复核](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；[本会话交接纪要](conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md)。
-**接续顺序：** A2 验收/合并 → A3 SCTP → A4 shared Finding → B4 REGISTER-to-release → D2.5-B 知识库。v0.3.1 仍是 local Preview；KB active rules 仍为 synthetic-only，field-confirmed=0，production-verified=0。
+**接续顺序：** A2 exact-head 验收/合并 → main post-merge gates → A3 SCTP → A4 shared Finding → B4 REGISTER-to-release → D2.5-B 知识库。v0.3.1 仍是 local Preview；KB active rules 仍为 synthetic-only，field-confirmed=0，production-verified=0。
+
 ## 2026-12-13 D2.5-A2 实施与会话接续
 
 - [D2.5-A2 UDP adapter 实施与 A3 接续纪要](conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md)：PR #197 head、实现边界、回归/性能门禁和下一步。
