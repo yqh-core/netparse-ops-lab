@@ -174,6 +174,7 @@ def test_analyze_capture_adds_tcp_transport_findings_without_removing_legacy_fin
     )
     legacy_rst = session["findings"][normalized_rst["legacy_finding_index"]]
     assert legacy_rst["code"] == "TCP_RST_SEEN"
+    assert normalized_rst["layer"] == "L2"
     assert normalized_rst["evidence_kind"] == "OBSERVED"
     assert normalized_rst["technical_alert"] == legacy_rst["severity"]
     assert normalized_rst["capture_completeness"] == session["capture_completeness"]
@@ -245,6 +246,7 @@ def test_udp_datagram_findings_project_only_observed_decoder_diagnostics():
         assert len(findings) == 1
         finding = findings[0]
         assert finding["schema_version"] == "transport-finding.v1"
+        assert finding["layer"] == "L2"
         assert finding["protocol"] == "UDP"
         assert finding["rule_id"] == rule_id
         assert finding["evidence_kind"] == "OBSERVED"
@@ -523,6 +525,7 @@ def test_sctp_packet_findings_are_observed_scoped_and_payload_free():
     assert "SCTP_IDATA_UNSUPPORTED" in by_rule
     fragment = by_rule["SCTP_DATA_FRAGMENT_OBSERVED"]
     assert fragment["schema_version"] == "transport-finding.v1"
+    assert fragment["layer"] == "L2"
     assert fragment["protocol"] == "SCTP"
     assert fragment["evidence_kind"] == "OBSERVED"
     assert fragment["evidence_refs"] == [{"type": "frame", "frame": 1}]
@@ -568,6 +571,9 @@ def test_sctp_reassembly_findings_are_derived_and_scoped_to_their_frames():
         for item in sctp["transport_findings"]
     }
     orphan = findings["SCTP_DATA_ORPHAN_FRAGMENT"]
+    assert orphan["layer"] == "L2"
+    assert orphan["facts"]["association_id"] == sctp["incomplete_messages"][0]["association_id"]
+    assert orphan["facts"]["association_id"].startswith("sctp-association-")
     assert orphan["evidence_kind"] == "DERIVED"
     assert orphan["relation_status"] == "candidate"
     assert orphan["evidence_refs"] == [{"type": "frame", "frame": 1}]
