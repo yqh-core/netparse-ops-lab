@@ -177,7 +177,7 @@ def test_filter_drop_or_truncation_uncertainty_blocks_assessment():
     for key, value, reason in (
         ("capture_filter_present", True, "capture_filter_absence_not_proven"),
         ("drop_counter_status", "not_recorded", "capture_drop_counters_not_verified_zero"),
-        ("truncated_packet_count", 1, "capture_truncation_observed_or_unresolved"),
+        ("truncated_packet_count", 1, "capture_truncation_observed"),
     ):
         quality = _capture_quality()
         quality[key] = value
@@ -244,13 +244,13 @@ def test_missing_zero_valued_capture_metadata_is_unknown_not_assumed_clean():
     quality.pop("timestamp_invalid_count")
     result = _assess(quality=quality)
     assert result["status"] == "unknown"
-    assert "capture_timestamps_invalid_or_unreported" in result["reason_codes"]
+    assert "capture_timestamp_invalid_count_unreported" in result["reason_codes"]
 
     continuity = _continuity()
     continuity.pop("dropped_packet_count")
     result = _assess(continuity=continuity)
     assert result["status"] == "unknown"
-    assert "capture_continuity_drop_count_nonzero_or_unknown" in result["reason_codes"]
+    assert "capture_continuity_drop_count_unreported" in result["reason_codes"]
 
 
 def test_unknown_capture_quality_status_cannot_pass_on_zero_counters_alone():
