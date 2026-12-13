@@ -2207,9 +2207,9 @@
     },
     "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md",
     "current_subpackage": "B3-2.1 MediaLeg evidence projection (merged); B3-2.2 completeness + RTP Findings (next)",
-    "docs_sync_pr": 135,
-    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/135",
-    "docs_sync_status": "MERGED_MAIN; exact-head Project Integrity 49058907331 SUCCESS; post-merge main Project Integrity 49059141297 SUCCESS.",
+    "docs_sync_pr": 137,
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137",
+    "docs_sync_status": "OPEN — exact-head Project Integrity pending",
     "architecture_market_review_2026_12_13": {
       "document": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
       "handoff": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
@@ -2244,7 +2244,9 @@
         "production_decoder": "NOT_SELECTED"
       },
       "product_state": "v0.3.1 Preview; not production-ready."
-    }
+    },
+    "docs_sync_branch": "docs/architecture-audit-market-baseline-2026-12-13",
+    "docs_sync_latest_head": "e7f4b8f928048c1732d9bd37048ece64fc2946a4"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2437,7 +2439,9 @@
       "handoff": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
       "decision": "Retain current architecture; no redesign or product rewrite.",
       "next_unique_work_package": "B3-2.4",
-      "main_protection_api_status": "protected=false"
+      "main_protection_api_status": "protected=false",
+      "pull_request": 137,
+      "pull_request_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137"
     }
   },
   "known_risks": [
@@ -2974,8 +2978,11 @@
     "next_action": "B3-2.4: model MediaLeg timestamp completeness as complete/partial/unavailable; prove each timing metric uses timestamp-valid evidence frames; verify PCAPNG Section/interface scope, capture completeness, bounded evidence preview; then add RTP no-flow, endpoint/PT mismatch, unmatched candidate, stream-stop and sequence-gap candidate Findings with positive/negative/unknown/truncated coverage. Frame-order fallback is ordering only, never wall-clock duration/jitter/loss. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
     "latest_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
     "documentation_sync_branch": "docs/architecture-audit-market-baseline-2026-12-13",
-    "documentation_sync_status": "BRANCH_COMMITTED_PR_PENDING",
-    "open_prs_on_main_at_start": 0
+    "documentation_sync_status": "OPEN — exact-head Project Integrity pending",
+    "open_prs_on_main_at_start": 0,
+    "documentation_sync_pr": 137,
+    "documentation_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137",
+    "documentation_sync_head_before_state_reference": "e7f4b8f928048c1732d9bd37048ece64fc2946a4"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -3609,10 +3616,10 @@
       "code_status": "NOT_IMPLEMENTED",
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
-    "docs_sync_branch": "docs/b3-2-medialeg-postmerge-state-2026-12-12",
+    "docs_sync_branch": "docs/architecture-audit-market-baseline-2026-12-13",
     "docs_sync_latest_commit": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
-    "docs_sync_status": "MERGED_MAIN",
-    "docs_sync_pr": 135,
+    "docs_sync_status": "OPEN — exact-head Project Integrity pending",
+    "docs_sync_pr": 137,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 49058907331,
     "docs_sync_integrity_status": "SUCCESS",
@@ -3623,7 +3630,7 @@
     "latest_code_head": "ff627eee49a2696065078944d73672efb96132af",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
-    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/135",
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/137",
     "docs_sync_head": "93b667db40295bd4b2b86431651076c6da491d39",
     "d2_4_3_b2_ui_hardening": {
       "status": "COMPLETED_MERGED_AND_MAIN_POSTMERGE_GREEN",
