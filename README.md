@@ -17,7 +17,7 @@
 
 **当前 main（最近 docs sync）：** d9d77fbace520cdd4372428d6f4c8317143e6d3c。最近产品代码 main baseline 为 3d814b0671f278ef4f95ffcdebf74846ba7fb790；PR #162 reporter direction 与 PR #165 compound padding 均已合并，exact-head 和 main post-merge CI 全部 SUCCESS。
 
-- **PR #166：** [查看 PR](https://github.com/yqh-core/netparse-ops-lab/pull/166)，head d89eccd39b4776e7826240f9567f0e9ffbc77615。未知 RTCP PT bounded framing、report-block provenance/byte offsets 已实现。Project Integrity 49103793525、Python 3.10–3.13 和 TShark 5.0.0 oracle 通过；Parser CI 首次运行仅 TCP same-run A/B RSS 门禁失败：PR 峰值 RSS 比 base 高 4.6262%，报告/会话/属性 JSON 字节无差异、语义 parity true，耗时约改善 1.34%。失败 job 已单独重跑，当前重跑进行中；未满足全绿前不得合并。
+- **PR #166：** [查看 PR](https://github.com/yqh-core/netparse-ops-lab/pull/166)，最新 head `c62e1dc2cee0495ab24da0b62898df40267764e0`。未知 RTCP PT bounded framing、report-block provenance/byte offsets 已实现。Project Integrity、Python 3.10–3.13 和 TShark 5.0.0 通过。旧 head `d89eccd` 的 A/B 首次与重跑均失败：RSS 分别 +4.6262% / +4.6248%；第二次 base/PR median 830,439,424 / 868,845,568 B，报告及 session/property JSON 字节差 0、parity=true、运行时间改善约 1.71%。比较器仍把 `communications.py` 与 `decoder.py` 判为 TCP 变更；精确 RTCP 白名单为何未生效待诊断。最新 Parser CI `49105902249` 正在运行，A/B 尚待本轮重测；不得放宽门禁或合并。
 - **架构补充：** [docs/66 故障包统一分析闭环与协议实施计划](docs/66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。保留 L0–L6，不重写平台；统一“采集质量→链路/网络→承载→协议→业务对象→知识库/风险→运维建议”分析闭环。
 - **知识库与发布边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A field parity BLOCKED，D1-C production decoder NOT_SELECTED。
 - **下一步：** 先关闭 PR #166 性能门禁与 post-merge 验收 → 完成 B3-3 capture scope/time/report evidence → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B 跨协议 KB。
