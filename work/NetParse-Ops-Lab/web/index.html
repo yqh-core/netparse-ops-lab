@@ -467,7 +467,8 @@ function renderRtcpCorrelations(){
   const frame=Number(side.frame||0);
   const start=Number(span.start),end=Number(span.end_exclusive);
   const byteSpan=Number.isFinite(start)&&Number.isFinite(end)?start+'–'+end:'—';
-  return '<div class="comm-box"><div class="comm-call-head"><strong>'+esc(label||point)+'</strong><span class="pill">'+esc(side.capture_role||'unknown')+'</span></div><div class="field-meta">'+esc(scope)+' · '+esc(side.report_type||'RTCP')+'</div><div class="field-meta">Reporter SSRC → Target SSRC: <span class="mono">'+esc(side.reporter_ssrc??'—')+' → '+esc(side.report_target_ssrc??'—')+'</span></div><div class="field-meta">'+esc(t('rtcpCorrelationEvidence'))+': '+(frame?'#'+frame:'—')+' · '+esc(byteSpan)+' B · block '+esc(block.index??'—')+'</div></div>';
+  const frameButton=communicationFrameButtons(frame?[frame]:[],Number(side.observation_index||0),1);
+  return '<div class="comm-box"><div class="comm-call-head"><strong>'+esc(label||point)+'</strong><span class="pill">'+esc(side.capture_role||'unknown')+'</span></div><div class="field-meta">'+esc(scope)+' · '+esc(side.report_type||'RTCP')+'</div><div class="field-meta">Reporter SSRC → Target SSRC: <span class="mono">'+esc(side.reporter_ssrc??'—')+' → '+esc(side.report_target_ssrc??'—')+'</span></div><div class="field-meta">'+esc(t('rtcpCorrelationEvidence'))+': '+esc(byteSpan)+' B · block '+esc(block.index??'—')+'</div><div class="comm-evidence">'+frameButton+'</div></div>';
  };
  root.innerHTML=edges.length?edges.slice(0,100).map(function(edge){
   const time=edge.time_comparability||{};
@@ -484,6 +485,12 @@ function renderRtcpCorrelations(){
  const skippedText=Object.entries(skipped).map(function(entry){return entry[0]+': '+entry[1];}).join(' · ');
  skippedRoot.textContent+=(skippedText?(lang==='zh'?'跳过计数 · ':'Skipped · ')+skippedText+' · ':'')+esc(t('rtcpCorrelationLimits'));
 }
+ root.querySelectorAll('[data-comm-frame]').forEach(function(button){
+  button.addEventListener('click',function(){
+   jumpToCommunicationFrame(Number(button.dataset.commCapture),Number(button.dataset.commFrame));
+  });
+ });
+
 function renderCommunication(){
  const panel=$('communicationPanel'),summary=$('communicationSummary'),findingsRoot=$('communicationFindings'),callsRoot=$('communicationCalls');
  const captures=(analysis&&analysis.captures||[]).map(function(capture,index){return {capture:capture,index:index,communication:capture.communication_analysis};}).filter(function(item){return item.communication&&item.communication.status==='analyzed';});
