@@ -2843,6 +2843,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             if contract.get("payload_types")
             and payload_type in set(contract.get("payload_types") or [])
         }
+        unknown_payload_contracts = {
+            media_section_identity(contract): contract
+            for contract in active_contracts
+            if not contract.get("payload_types")
+        }
         matched: list[tuple[dict[str, Any], str]] = []
         destination = (item.get("dst_ip"), item.get("dst_port"))
         for contract in active_contracts:
@@ -2930,10 +2935,14 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     accepted_payload_types
                     and payload_type not in accepted_payload_types
                     and not competing_payload_matches
+                    and not unknown_payload_contracts
                 ):
                     mismatch_type = "payload_type_mismatch_candidate"
                     mismatch_contract = endpoint_contract
-            elif not unique_matches and not endpoint_matches and len(payload_matches) == 1:
+            elif (
+                not unique_matches and not endpoint_matches
+                and len(payload_matches) == 1 and not unknown_payload_contracts
+            ):
                 payload_contract = next(iter(payload_matches.values()))
                 if payload_contract.get("rtp_endpoints"):
                     mismatch_type = "endpoint_mismatch_candidate"
