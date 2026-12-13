@@ -1,29 +1,23 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新交接（2026-12-13）：** [PR #162/#165 合并与 PR #166 接续纪要](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)。Main `3d814b0`；PR #162/#165 已合并且 main post-merge CI 全绿；PR #166 head `d89eccd` 正在跑 Parser CI，尚未合并。
+**最新交接（2026-12-13）：** [B3-3 RTCP 与故障包分析架构交接](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)。Main 3d814b0；PR #162/#165 已合并且 main post-merge CI 全绿；PR #166 首轮仅 A/B RSS 门禁失败，已请求重跑，未合并。
 
-**当前协议分析合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。**最新市场/社区研究：** [2026-12-13 open-source signal refresh](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)。
+**当前可执行架构补充：** [docs/66 · 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)。**协议分析合同：** [docs/65](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)。
 
-**主线基线：** docs/58、docs/63、docs/64。**机器状态权威文件：** 根目录 `PROJECT_STATE.json`。KB v1.8.0（21 条；13 active / 8 planned；active synthetic-only），产品 v0.3.1 local Preview。
-
+**最新市场/社区研究：** [2026-12-13 open-source signal refresh](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)。**机器状态权威文件：** 根目录 PROJECT_STATE.json。KB v1.8.0（21 条；13 active / 8 planned；active synthetic-only），产品 v0.3.1 local Preview，非生产。
 
 ## 当前工作入口
 
-- [RTP-STOP-01B 严格停止候选证据门禁](64_RTP-STOP-01B严格停止候选证据门禁与执行说明_2026-12-13.md)
-- [PR #158 合并与 RTP-STOP-01B 接续纪要](conversations/2026-12-13_PR158合并与RTP-STOP-01B严格证据门禁接续纪要.md)
-
-- [本轮主线与协议执行计划（docs/63）](63_有线调度通信运维主线校正与RTP停止证据执行计划_2026-12-13.md)
-- [本轮接续纪要](conversations/2026-12-13_主线校正_RTP停止证据与抓包观察窗口实施交接.md)
-
-- [B3-2 RTP MediaLeg 执行计划](58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md#8-下一工作包b3-2-rtp-medialeg)
-- [B3-2 RTP MediaLeg 首片实施与验收](conversations/2026-12-12_B3-2_RTP_MediaLeg首片实施与验收.md)
-- [D2.4.3-B3 SDP Revision / MediaSection / RTP-RTCP MediaLeg 关联实施合同](56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
-- [本轮全局架构复核与 PR #119 接续纪要](conversations/2026-12-12_全局架构复核_PR119验收与B3-2计划.md)
-- [2026-12-13 开源社区与 VoIP 运维论坛信号复核](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)
-- [2026-12-12 市场研究刷新](research/dispatch_market_signal_refresh_2026-12-12.md)
-- [GitHub issue/PR 市场信号](research/dispatch_github_issue_signal_refresh_2026-12-12.md)
-- [2026-12-13 RTP 方向纠偏与会话交接](conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md)
-- [2026-12-13 缺失时间戳下 RTP 未观察诊断修正](conversations/2026-12-13_B3-2_缺失时间戳下RTP未观察诊断修正交接.md)
+- [docs/66 故障包统一分析闭环与协议实施计划](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md)
+- [docs/65 有线调度协议分析包与故障知识库扩展合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md)
+- [B3-3 PR #166 RTCP unknown types / report-block offsets](https://github.com/yqh-core/netparse-ops-lab/pull/166)
+- [B3-3 最新交接纪要](conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md)
+- [2026-12-13 开源社区与 VoIP 运维研究](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)
+- [长期研发总控台](11_长期研发总控台.md)
+- [开发架构与模块边界](12_开发架构与模块边界.md)
+- [研发工作流与每次会话 GitHub 同步协议](13_研发工作流与每次会话 GitHub 同步协议.md)
+- [成熟项目研究、竞品对标与能力整合方法](14_成熟项目研究与竞品对标方法.md)
+- [新会话启动指令](15_新会话启动指令.md)
 
 ## 新接手者建议阅读顺序
 
