@@ -2946,7 +2946,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     payload_type_mismatch_contracts[
                         media_section_identity(candidate_contract)
                     ] = candidate_contract
-            if not unique_matches and len(payload_type_mismatch_contracts) == 1:
+            if (
+                not unique_matches
+                and len(payload_type_mismatch_contracts) == 1
+                and not unknown_payload_contracts
+            ):
                 mismatch_type = "payload_type_mismatch_candidate"
                 mismatch_contract = next(iter(payload_type_mismatch_contracts.values()))
             elif (
