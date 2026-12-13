@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-13",
+  "last_updated": "2026-12-14",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -3395,131 +3395,60 @@
     }
   ],
   "last_session": {
-    "date": "2026-12-13",
+    "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-D2.5-A2",
-    "main_head_at_session_start": "2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe",
-    "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
-    "current_docs_branch": "docs/d2-5-a2-exact-hash-sync-2026-12-13",
-    "current_docs_pr": 200,
+    "initial_main_head": "bdbf1c5af75d32c345e92d71bef352187f935431",
+    "latest_main_head": "d928dad68e4bc3aa96acf008870edecceee0afad",
+    "main_project_integrity_run": 49132303696,
+    "current_docs_branch": "docs/dispatch-architecture-refresh-2026-12-14-v2",
+    "current_docs_pr": null,
     "current_code_pr": 197,
     "current_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
-    "code_merge_commit": null,
-    "docs_pr167_merge": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
-    "docs_pr168_merge": "e83d494a5241e18226a587c685648a300556867c",
-    "docs_pr170_merge": "ee66278b61a6769c408b697917431bd20e422471",
     "completed_work": [
-      "Revalidated live repo and architecture; active execution is L0-L6 dual-entry, not legacy L0-L7 draft.",
-      "Reviewed open-source/operator evidence and refreshed integration boundary across Wireshark/TShark, sngrep, VoIPmonitor, HOMER/HEP, SIPp and Zeek.",
-      "Implemented UDP datagram transport-finding.v1 adapter, scope/frame provenance, raw checksum/NOT_VERIFIED and scope-level direction facts.",
-      "Added classic PCAP unknown metadata, PCAPNG one-side and multi-Section/interface, truncation, fragment, no-noise, stable identity, on-demand and sink tests.",
-      "Refined pure TCP-only path to retain original serializer/sink and only collect UDP diagnostic candidates.",
-      "Updated docs/70, docs/71, docs/68, docs/24, docs/27 and docs/48 with A2 status, architecture hierarchy and knowledge maturity boundaries.",
-      "Merged docs PR #198 into main ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4; main Project Integrity run 49130820558 SUCCESS.",
-      "Extended A/B classifier with exact dual-SHA full-file transition for the reviewed UDP-only service/transport-finding files; any future file edit invalidates it and restores TCP 0% RSS gate.",
-      "Added policy tests verifying exact reviewed transition uses existing 5% non-TCP budget and any additional change fails closed.",
-      "Restored the pre-existing RTCP scoped-insertion helper after the first CI exposed an import regression."
+      "Re-read repository main, PROJECT_STATE, current PRs, commit history and Actions; main moved during the session when PR #200 merged, so docs branch was rebuilt on latest main d928dad.",
+      "Reviewed L0-L6, dual entrypoints, protocol facts, evidence contracts and D2.5-A execution order; no platform rewrite or duplicated protocol parser.",
+      "Researched VoIPmonitor capture troubleshooting, HOMER HEP ingestion performance, sngrep issue/TODO and release, VoIPmonitor issues #117/#123, SIPp v3.8.0 and HOMER v11.0.391.",
+      "Created docs/72 architecture baseline, 2026-12-14 research note and session handoff; refreshed README, docs index, roadmap, R&D control tower and PROJECT_STATE.",
+      "Recorded A2 previous-head failure: 10 MiB A/B report parity true and report delta 0, but RSS +3.9759% exceeded TCP 0% gate; latest head d31fc72 is still under Parser CI."
     ],
     "validation_status": {
-      "code_pr": "OPEN_NOT_MERGED",
-      "exact_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
-      "project_integrity": {
+      "main_project_integrity": {
+        "run": 49132303696,
+        "status": "SUCCESS",
+        "head": "d928dad68e4bc3aa96acf008870edecceee0afad"
+      },
+      "a2_previous_head_parser_ci": {
+        "run": 49131289773,
+        "status": "FAILURE",
+        "head": "8c3d949d0f279277a0c538238e71316006f492cc"
+      },
+      "a2_latest_head_project_integrity": {
         "run": 49131738970,
-        "status": "SUCCESS"
+        "status": "SUCCESS",
+        "head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c"
       },
-      "parser_ci": {
+      "a2_latest_head_parser_ci": {
         "run": 49131738940,
-        "status": "IN_PROGRESS"
-      },
-      "python_matrix": "Python 3.10–3.13 all SUCCESS",
-      "tshark_5_0_0_oracle": "SUCCESS",
-      "resource_gates": "10 MiB inline/on-demand running; 100 MiB/paging/A-B/adversarial/high-cardinality pending"
+        "status": "IN_PROGRESS_AT_SESSION_CHECK",
+        "head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c"
+      }
     },
-    "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3.",
-    "knowledge_catalog_version": "1.8.0",
-    "knowledge_catalog_counts": {
-      "total": 21,
-      "active": 13,
-      "planned": 8,
-      "field_confirmed": 0,
-      "production_verified": 0,
-      "active_validation": "synthetic_regression_only"
-    },
-    "product_version": "0.3.1 local Preview; not production",
-    "field_validation": "D1-A BLOCKED; D1-C NOT_SELECTED; no field-confirmed KB rules",
-    "performance_gate_incident": {
-      "baseline_median_peak_rss_bytes": 830410752,
-      "pr_median_peak_rss_bytes": 868831232,
-      "regression_ratio": 0.046267,
-      "rss_budget_ratio": 0.05,
-      "changed_tcp_pipeline_paths": [],
-      "tcp_pipeline_changed": false,
-      "parity_all_true": true,
-      "elapsed_increase_ratio": 0.017504
-    },
-    "main_head_at_sync": "bdbf1c5af75d32c345e92d71bef352187f935431",
-    "docs_pr172_merge": "76d96f5f7ae676fa61304682f5ed1e819655e2bc",
-    "docs_pr172_integrity_pr": 49107955883,
-    "docs_pr172_integrity_main": 49108019619,
-    "docs_pr172_integrity_status": "SUCCESS",
-    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; performance/A-B/adversarial/high-cardinality pending; not merged/accepted.",
-    "latest_repository_main": "210fbb1b98bc4f3308431bf06f8ecec8eecbc677",
-    "next_slice_contract": {
-      "id": "DISPATCH-IMS-D2.4.3-B3-3-RTCP-EVIDENCE-SCOPE",
-      "objective": "Per-report-block source location tying capture identity, PCAPNG Section/interface, frame, UDP tuple and RTCP/report-block byte spans.",
-      "preserve": [
-        "raw capture timestamp",
-        "timestamp_available",
-        "parent observation_scope",
-        "capture_completeness"
-      ],
-      "reuse": [
-        "D2.4.1 CaptureContext/ClockEvidence",
-        "D2.4.2 independent observation timelines"
-      ],
-      "forbidden_inference": [
-        "frame order as wall clock",
-        "SSRC/tuple/time-nearness cross-capture merge",
-        "SR NTP or RR LSR/DLSR as capture timestamp",
-        "RTT/MOS/QoS without required evidence"
-      ],
-      "acceptance": [
-        "multi-capture/PCAPNG sections/interfaces",
-        "duplicate frame numbers",
-        "missing time",
-        "unknown/truncated compound",
-        "ambiguous reporter/target",
-        "ClockEvidence validity",
-        "output limits",
-        "full existing CI and perf gates"
-      ]
-    },
-    "architecture_review_document": "docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md",
-    "handoff_document": "docs/conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md",
-    "main_head_at_architecture_sync": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
-    "main_head_after_architecture_merge": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
-    "current_code_branch": "feat/dispatch-d2-5-a2-udp-findings-2026-12-13",
-    "current_pr_parser_ci_run": 49109146633,
-    "current_pr_project_integrity_run": 49109146722,
-    "docs_pr_merge_commit": "d0c3fba9da7788c83cffac5b884c099dec1049a5",
-    "docs_pr_integrity_run": 49110885723,
-    "docs_pr_integrity_status": "SUCCESS",
-    "docs_pr_post_merge_integrity_run": 49110930788,
-    "docs_pr_post_merge_integrity_status": "SUCCESS",
-    "docs_pr_exact_head_before_state_update": "f192ff0a8dd28b87a9d48623732bf9172fe2aec4",
-    "docs_pr_exact_head_project_integrity_run": 49130592152,
-    "docs_pr_exact_head_project_integrity_status": "SUCCESS",
-    "docs_pr_198_status": "MERGED",
-    "docs_merge_sha": "bdbf1c5af75d32c345e92d71bef352187f935431",
-    "docs_post_merge_integrity": {
-      "run": 49131592163,
-      "status": "SUCCESS"
-    },
-    "docs_pr_199_status": "MERGED",
-    "docs_pr_200_status": "PREPARING"
+    "next_action": "Complete PR #197 exact-head Parser CI/A-B/adversarial/high-cardinality gates on d31fc72; merge only if all pass, verify main post-merge checks, then start A3 SCTP.",
+    "docs_files": [
+      "README.md",
+      "docs/README.md",
+      "docs/07_路线图.md",
+      "docs/11_长期研发总控台.md",
+      "docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md",
+      "docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md",
+      "docs/conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md",
+      "PROJECT_STATE.json"
+    ],
+    "note": "Session summary, not a verbatim transcript."
   },
   "current_execution": {
-    "updated_at": "2026-12-13",
-    "baseline_main": "bdbf1c5af75d32c345e92d71bef352187f935431",
+    "updated_at": "2026-12-14",
+    "baseline_main": "d928dad68e4bc3aa96acf008870edecceee0afad",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3551,7 +3480,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3.",
+    "next_action": "Finish PR #197 exact-head Parser CI run 49131738940 for head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c. Project Integrity 49131738970 is SUCCESS and Python 3.10–3.13 plus TShark 5.0.0 jobs have passed. Complete 10 MiB inline/on-demand and A/B, 100 MiB full, paging/export, adversarial interval and high-cardinality gates. The prior head 8c3d949 failed A/B with RSS +3.9759% against the TCP 0% budget; retain the failure. Do not relax thresholds or widen the exact dual-file SHA allowlist. Merge only after all exact-head gates pass, branch is current with main, and main post-merge Parser CI plus Project Integrity pass; only then start A3 SCTP.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -5227,8 +5156,8 @@
       "project_integrity_status": "SUCCESS"
     },
     "latest_code_pr_status": "PR166_MERGED_MAIN_POST_MERGE_ALL_GATES_SUCCESS",
-    "latest_code_parser_ci_run": 49106548411,
-    "latest_code_parser_ci_status": "SUCCESS",
+    "latest_code_parser_ci_run": 49131738940,
+    "latest_code_parser_ci_status": "IN_PROGRESS",
     "pr166_ab_retest_failure_2026_12_13": {
       "source_head": "d89eccd39b4776e7826240f9567f0e9ffbc77615",
       "initial_job": 151047826442,
@@ -5296,7 +5225,7 @@
     },
     "main_head_before_pr169": "e83d494a5241e18226a587c685648a300556867c",
     "last_docs_sync_merge_commit": "ee66278b61a6769c408b697917431bd20e422471",
-    "latest_code_project_integrity_run": 49106548355,
+    "latest_code_project_integrity_run": 49131738970,
     "latest_code_project_integrity_status": "SUCCESS",
     "architecture_reuse_decision_2026_12_13": {
       "d2_4_1": "CaptureContext/ClockEvidence contract and compatibility integration already merged",
@@ -5551,17 +5480,33 @@
         "SIP/TCP framing and stream-gap boundaries already have synthetic regression in test_ims_protocols.py; A1 needs schema/compatibility/scope/completeness/bounds/privacy tests."
       ],
       "next_slice": "D2.5-A1 TCP compact transport_finding projection over existing sessions/stream/triage; preserve legacy finding and attach per-session scope-matched capture completeness."
+    },
+    "previous_head_failure_8c3d": {
+      "head": "8c3d949d0f279277a0c538238e71316006f492cc",
+      "parser_ci_run": 49131289773,
+      "status": "FAILURE",
+      "failed_gate": "same-run 10 MiB TCP session-facts A/B",
+      "baseline_median_rss_bytes": 836679680,
+      "pr_median_rss_bytes": 869945344,
+      "rss_increase_ratio": 0.039759,
+      "elapsed_increase_ratio": 0.009143,
+      "report_bytes_delta": 0,
+      "unexplained_report_bytes_delta": 0,
+      "semantic_parity": true,
+      "rss_budget_ratio": 0,
+      "classification": "tcp_pipeline_improvement_required",
+      "note": "Failed the unchanged TCP-sensitive 0% RSS budget; next head d31fc72 is rerunning the full gate. Do not waive or hide this failure."
     }
   },
   "product_strategy_status": "L0-L6 dual-entry architecture retained. A0/A1 merged; D2.5-A2 UDP datagram Finding is current implementation package; exact-head functional CI mostly green, performance acceptance pending. Keep ordinary operator workflow concise and evidence-bound; no field/production maturity promotion.",
-  "latest_repository_main": "bdbf1c5af75d32c345e92d71bef352187f935431",
-  "main_head_at_sync": "bdbf1c5af75d32c345e92d71bef352187f935431",
+  "latest_repository_main": "d928dad68e4bc3aa96acf008870edecceee0afad",
+  "main_head_at_sync": "d928dad68e4bc3aa96acf008870edecceee0afad",
   "latest_code_pr": 197,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/197",
   "latest_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
   "latest_code_branch": "feat/dispatch-d2-5-a2-udp-findings-2026-12-13",
-  "latest_code_pr_status": "OPEN_NOT_MERGED_A2_VALIDATION_PENDING; Project Integrity SUCCESS; Python 3.10-3.13 SUCCESS; TShark 5.0.0 SUCCESS; resource/A-B/adversarial/high-cardinality pending",
-  "latest_sync_status": "PR #196 open; final D2.5-A1 acceptance/A2 handoff and main SHA ledger sync. Exact-head Project Integrity pending. Base main 2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe; merge only after exact-head Project Integrity succeeds, then verify main post-merge Project Integrity.",
+  "latest_code_pr_status": "OPEN_NOT_MERGED_A2_VALIDATION_PENDING; latest head d31fc72; Project Integrity 49131738970 SUCCESS; Parser CI 49131738940 IN_PROGRESS; prior head 8c3d949 Parser CI 49131289773 failed A/B due RSS +3.9759% above TCP 0% budget",
+  "latest_sync_status": "Documentation and research files committed on a clean branch based on latest main d928dad; PR creation and exact-head Project Integrity pending.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5619,7 +5564,7 @@
     "status": "MERGED_MAIN_ALL_GATES_GREEN",
     "merge_commit": "f633daa4f4735866e04007e0c25f8afe8f0fad41"
   },
-  "latest_sync_branch": "docs/final-main-ledger-a2-udp-handoff-2026-12-13",
+  "latest_sync_branch": "docs/dispatch-architecture-refresh-2026-12-14-v2",
   "global_architecture_review_2026_12_13": {
     "as_of": "2026-12-13",
     "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
@@ -5688,9 +5633,9 @@
       "project_integrity_status": "SUCCESS"
     }
   },
-  "latest_sync_pr_number": 196,
-  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/196",
-  "latest_sync_commit": "c05aff3e426b5c5113adf5ac125d28c9ae6f1b5c",
+  "latest_sync_pr_number": null,
+  "latest_sync_pr_url": null,
+  "latest_sync_commit": "baae2ad55152e4dbb21039d588acf5216cd52afc",
   "latest_sync_exact_head": "c05aff3e426b5c5113adf5ac125d28c9ae6f1b5c",
   "latest_sync_merge_commit": null,
   "latest_sync_exact_head_project_integrity_run": null,
@@ -5717,15 +5662,15 @@
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49131738940,
   "latest_parser_ci_status": "IN_PROGRESS",
-  "latest_project_integrity_run": 49131738970,
-  "latest_project_integrity_status": "SUCCESS",
+  "latest_project_integrity_run": 49132303696,
+  "latest_project_integrity_status": "SUCCESS_ON_MAIN_D928DAD",
   "latest_main_parser_ci_run": 49125627559,
   "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49131592163,
+  "latest_repository_main_project_integrity_run": 49132303696,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #199 final D2.5-A2 status and exact-hash sync merged",
+  "latest_repository_main_source": "PR #200 merged; main HEAD d928dad68e4bc3aa96acf008870edecceee0afad",
   "current_work_package": "DISPATCH-IMS-D2.5-A2",
-  "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; performance/A-B/adversarial/high-cardinality pending; not merged/accepted.",
+  "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 jobs SUCCESS; 10 MiB A/B and subsequent adversarial/high-cardinality still in progress; not merged/accepted. Prior head 8c3d949 CI failed A/B RSS +3.9759% vs TCP 0% budget.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -5864,5 +5809,250 @@
   "latest_sync_exact_head_project_integrity_status": "PENDING",
   "latest_docs_sync_integrity_run": 49131528384,
   "latest_docs_sync_post_merge_integrity_run": 49131592163,
-  "latest_docs_sync_pr_status": "MERGED; merge/main SHA bdbf1c5af75d32c345e92d71bef352187f935431; main post-merge Project Integrity SUCCESS"
+  "latest_docs_sync_pr_status": "MERGED; merge/main SHA bdbf1c5af75d32c345e92d71bef352187f935431; main post-merge Project Integrity SUCCESS",
+  "previous_last_session_2026_12_13": {
+    "date": "2026-12-13",
+    "current_work_package": "DISPATCH-IMS-D2.5-A2",
+    "main_head_at_session_start": "2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe",
+    "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
+    "current_docs_branch": "docs/d2-5-a2-exact-hash-sync-2026-12-13",
+    "current_docs_pr": 200,
+    "current_code_pr": 197,
+    "current_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
+    "code_merge_commit": null,
+    "docs_pr167_merge": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
+    "docs_pr168_merge": "e83d494a5241e18226a587c685648a300556867c",
+    "docs_pr170_merge": "ee66278b61a6769c408b697917431bd20e422471",
+    "completed_work": [
+      "Revalidated live repo and architecture; active execution is L0-L6 dual-entry, not legacy L0-L7 draft.",
+      "Reviewed open-source/operator evidence and refreshed integration boundary across Wireshark/TShark, sngrep, VoIPmonitor, HOMER/HEP, SIPp and Zeek.",
+      "Implemented UDP datagram transport-finding.v1 adapter, scope/frame provenance, raw checksum/NOT_VERIFIED and scope-level direction facts.",
+      "Added classic PCAP unknown metadata, PCAPNG one-side and multi-Section/interface, truncation, fragment, no-noise, stable identity, on-demand and sink tests.",
+      "Refined pure TCP-only path to retain original serializer/sink and only collect UDP diagnostic candidates.",
+      "Updated docs/70, docs/71, docs/68, docs/24, docs/27 and docs/48 with A2 status, architecture hierarchy and knowledge maturity boundaries.",
+      "Merged docs PR #198 into main ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4; main Project Integrity run 49130820558 SUCCESS.",
+      "Extended A/B classifier with exact dual-SHA full-file transition for the reviewed UDP-only service/transport-finding files; any future file edit invalidates it and restores TCP 0% RSS gate.",
+      "Added policy tests verifying exact reviewed transition uses existing 5% non-TCP budget and any additional change fails closed.",
+      "Restored the pre-existing RTCP scoped-insertion helper after the first CI exposed an import regression."
+    ],
+    "validation_status": {
+      "code_pr": "OPEN_NOT_MERGED",
+      "exact_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
+      "project_integrity": {
+        "run": 49131738970,
+        "status": "SUCCESS"
+      },
+      "parser_ci": {
+        "run": 49131738940,
+        "status": "IN_PROGRESS"
+      },
+      "python_matrix": "Python 3.10–3.13 all SUCCESS",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "resource_gates": "10 MiB inline/on-demand running; 100 MiB/paging/A-B/adversarial/high-cardinality pending"
+    },
+    "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3.",
+    "knowledge_catalog_version": "1.8.0",
+    "knowledge_catalog_counts": {
+      "total": 21,
+      "active": 13,
+      "planned": 8,
+      "field_confirmed": 0,
+      "production_verified": 0,
+      "active_validation": "synthetic_regression_only"
+    },
+    "product_version": "0.3.1 local Preview; not production",
+    "field_validation": "D1-A BLOCKED; D1-C NOT_SELECTED; no field-confirmed KB rules",
+    "performance_gate_incident": {
+      "baseline_median_peak_rss_bytes": 830410752,
+      "pr_median_peak_rss_bytes": 868831232,
+      "regression_ratio": 0.046267,
+      "rss_budget_ratio": 0.05,
+      "changed_tcp_pipeline_paths": [],
+      "tcp_pipeline_changed": false,
+      "parity_all_true": true,
+      "elapsed_increase_ratio": 0.017504
+    },
+    "main_head_at_sync": "bdbf1c5af75d32c345e92d71bef352187f935431",
+    "docs_pr172_merge": "76d96f5f7ae676fa61304682f5ed1e819655e2bc",
+    "docs_pr172_integrity_pr": 49107955883,
+    "docs_pr172_integrity_main": 49108019619,
+    "docs_pr172_integrity_status": "SUCCESS",
+    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; performance/A-B/adversarial/high-cardinality pending; not merged/accepted.",
+    "latest_repository_main": "210fbb1b98bc4f3308431bf06f8ecec8eecbc677",
+    "next_slice_contract": {
+      "id": "DISPATCH-IMS-D2.4.3-B3-3-RTCP-EVIDENCE-SCOPE",
+      "objective": "Per-report-block source location tying capture identity, PCAPNG Section/interface, frame, UDP tuple and RTCP/report-block byte spans.",
+      "preserve": [
+        "raw capture timestamp",
+        "timestamp_available",
+        "parent observation_scope",
+        "capture_completeness"
+      ],
+      "reuse": [
+        "D2.4.1 CaptureContext/ClockEvidence",
+        "D2.4.2 independent observation timelines"
+      ],
+      "forbidden_inference": [
+        "frame order as wall clock",
+        "SSRC/tuple/time-nearness cross-capture merge",
+        "SR NTP or RR LSR/DLSR as capture timestamp",
+        "RTT/MOS/QoS without required evidence"
+      ],
+      "acceptance": [
+        "multi-capture/PCAPNG sections/interfaces",
+        "duplicate frame numbers",
+        "missing time",
+        "unknown/truncated compound",
+        "ambiguous reporter/target",
+        "ClockEvidence validity",
+        "output limits",
+        "full existing CI and perf gates"
+      ]
+    },
+    "architecture_review_document": "docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md",
+    "handoff_document": "docs/conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md",
+    "main_head_at_architecture_sync": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
+    "main_head_after_architecture_merge": "b56c7af7edb1670e73acce7207d3c91e8d05cdf0",
+    "current_code_branch": "feat/dispatch-d2-5-a2-udp-findings-2026-12-13",
+    "current_pr_parser_ci_run": 49109146633,
+    "current_pr_project_integrity_run": 49109146722,
+    "docs_pr_merge_commit": "d0c3fba9da7788c83cffac5b884c099dec1049a5",
+    "docs_pr_integrity_run": 49110885723,
+    "docs_pr_integrity_status": "SUCCESS",
+    "docs_pr_post_merge_integrity_run": 49110930788,
+    "docs_pr_post_merge_integrity_status": "SUCCESS",
+    "docs_pr_exact_head_before_state_update": "f192ff0a8dd28b87a9d48623732bf9172fe2aec4",
+    "docs_pr_exact_head_project_integrity_run": 49130592152,
+    "docs_pr_exact_head_project_integrity_status": "SUCCESS",
+    "docs_pr_198_status": "MERGED",
+    "docs_merge_sha": "bdbf1c5af75d32c345e92d71bef352187f935431",
+    "docs_post_merge_integrity": {
+      "run": 49131592163,
+      "status": "SUCCESS"
+    },
+    "docs_pr_199_status": "MERGED",
+    "docs_pr_200_status": "PREPARING"
+  },
+  "architecture_review_2026_12_14": {
+    "as_of": "2026-12-14",
+    "initial_main": "bdbf1c5af75d32c345e92d71bef352187f935431",
+    "latest_main": "d928dad68e4bc3aa96acf008870edecceee0afad",
+    "main_project_integrity_run": 49132303696,
+    "main_project_integrity_status": "SUCCESS",
+    "document": "docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md",
+    "handoff": "docs/conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md",
+    "decisions": [
+      "Retain L0-L6 and dual entrypoints: wired-dispatch business lifecycle for operators and protocol deep dive for experts; both share facts, Findings, EvidenceRefs and knowledge rules.",
+      "Capture and observation quality is mandatory context for every higher-layer diagnosis.",
+      "UDP datagrams, TCP connection/byte-stream and SCTP association/chunk/TSN semantics remain distinct.",
+      "A single capture's absence is NOT_OBSERVED_IN_CAPTURE, not proof of remote non-transmission or network loss.",
+      "Keep business severity, technical alert, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate.",
+      "Keep operator summary concise with one to three next checks; advanced fields and offsets stay in drilldown.",
+      "Do not rebuild platform, rewrite TCP/SIP parsers or add new runtime dependencies based only on candidate lists."
+    ],
+    "next_order": "Complete D2.5-A2 PR #197 exact-head gates and merge/main post-merge gates; then A3 SCTP -> A4 shared transport Finding API -> B4 REGISTER-to-release -> D2.5-B common fault knowledge base -> evidence-driven auxiliary protocols.",
+    "current_code_pr": 197,
+    "current_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
+    "current_parser_ci_run": 49131738940,
+    "current_parser_ci_status": "IN_PROGRESS_AT_SESSION_CHECK",
+    "current_project_integrity_run": 49131738970,
+    "current_project_integrity_status": "SUCCESS",
+    "previous_head_failure": {
+      "head": "8c3d949d0f279277a0c538238e71316006f492cc",
+      "parser_ci_run": 49131289773,
+      "status": "FAILURE",
+      "rss_increase_ratio": 0.039759,
+      "elapsed_increase_ratio": 0.009143,
+      "report_bytes_delta": 0,
+      "semantic_parity": true,
+      "rss_budget_ratio": 0
+    }
+  },
+  "market_research_refresh_2026_12_14": {
+    "date": "2026-12-14",
+    "document": "docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md",
+    "evidence_policy": "Public issues/TODOs/releases/vendor manuals and benchmarks are qualitative signals, not market size or incident-frequency statistics; a single issue does not prove a current release defect or target-site root cause.",
+    "reviewed_sources": [
+      {
+        "name": "VoIPmonitor Sniffer troubleshooting",
+        "url": "https://www.voipmonitor.org/doc/Sniffer_troubleshooting",
+        "signal": "Check traffic at capture interface first; SPAN/TAP direction, VLAN, snaplen, RX drops, bond/offload, packet ordering and processing buffers.",
+        "grade": "B"
+      },
+      {
+        "name": "HOMER HEP ingest performance",
+        "url": "https://github.com/sipcapture/homer/blob/master/docs/HEP_INGEST_MPPS.md",
+        "signal": "UDP HEP ingest can drop under receive-buffer/burst load; TCP avoids the same UDP drop symptom but has throughput limits.",
+        "grade": "B"
+      },
+      {
+        "name": "sngrep issue #466",
+        "url": "https://github.com/irontec/sngrep/issues/466",
+        "signal": "Historical user report on multiple SIP messages in a TCP stream; preserve stream/framing regression cases; do not assert latest-release defect.",
+        "grade": "C"
+      },
+      {
+        "name": "VoIPmonitor issue #117",
+        "url": "https://github.com/voipmonitor/sniffer/issues/117",
+        "signal": "Reported analyzer/media-quality mismatch under busy sensor/SBC load; separate instrumentation health from network-quality claims.",
+        "grade": "C"
+      },
+      {
+        "name": "VoIPmonitor issue #123",
+        "url": "https://github.com/voipmonitor/sniffer/issues/123",
+        "signal": "Reported A/B call-leg linking affected by 100 Trying arriving before INVITE; correlation must handle reordering.",
+        "grade": "C"
+      },
+      {
+        "name": "sngrep v1.10.0",
+        "url": "https://github.com/irontec/sngrep/releases/tag/v1.10.0",
+        "published": "2026-11-25",
+        "grade": "B"
+      },
+      {
+        "name": "SIPp v3.8.0",
+        "url": "https://github.com/SIPp/sipp/releases/tag/v3.8.0",
+        "published": "2026-10-13",
+        "grade": "B"
+      },
+      {
+        "name": "HOMER v11.0.391 security release",
+        "url": "https://github.com/sipcapture/homer/releases/tag/11.0.391",
+        "published": "2026-12-11",
+        "grade": "B"
+      }
+    ],
+    "resulting_priority": "Capture/observation health first; distinguish capture, HEP transport, backend ingest/storage and query/display; retain SIP-over-TCP stream framing and call-leg reordering tests; keep third-party tools optional with license/security review."
+  },
+  "session_state_sync_2026_12_14": {
+    "branch": "docs/dispatch-architecture-refresh-2026-12-14-v2",
+    "base_main": "d928dad68e4bc3aa96acf008870edecceee0afad",
+    "current_branch_head": "baae2ad55152e4dbb21039d588acf5216cd52afc",
+    "pr_number": null,
+    "pr_url": null,
+    "status": "FILES_COMMITTED_PR_PENDING",
+    "files": [
+      "README.md",
+      "docs/README.md",
+      "docs/07_路线图.md",
+      "docs/11_长期研发总控台.md",
+      "docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md",
+      "docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md",
+      "docs/conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md",
+      "PROJECT_STATE.json"
+    ],
+    "a2_latest_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
+    "a2_latest_parser_ci_run": 49131738940,
+    "a2_latest_parser_ci_status": "IN_PROGRESS",
+    "a2_latest_project_integrity_run": 49131738970,
+    "a2_latest_project_integrity_status": "SUCCESS",
+    "a2_previous_head_failure": {
+      "head": "8c3d949d0f279277a0c538238e71316006f492cc",
+      "run": 49131289773,
+      "rss_increase_ratio": 0.039759,
+      "report_bytes_delta": 0,
+      "semantic_parity": true
+    },
+    "note": "Documentation-only update; no product code or version change. Main advanced during the session; this branch is based on latest main d928dad."
+  }
 }
