@@ -5430,18 +5430,28 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
          "", ""),
         ("multiport-multiple-connection-lines", "40000/2", "50000/2",
          "", ""),
+        ("multiport-connection-address-suffix", "40000/2", "50000/2",
+         "", ""),
     ]
     for call_id, offer_port, answer_port, offer_attrs, answer_attrs in unsupported_cases:
         report = build_report(
             call_id, offer_port, answer_port, offer_attrs, answer_attrs,
             include_media=True,
             offer_extra_connection_lines=(
-                "c=IN IP4 10.0.0.9\r\n"
-                if call_id == "multiport-multiple-connection-lines" else ""
+                "c=IN IP4 10.0.0.9/127/2\r\n"
+                if call_id == "multiport-connection-address-suffix"
+                else (
+                    "c=IN IP4 10.0.0.9\r\n"
+                    if call_id == "multiport-multiple-connection-lines" else ""
+                )
             ),
             answer_extra_connection_lines=(
-                "c=IN IP4 10.0.0.8\r\n"
-                if call_id == "multiport-multiple-connection-lines" else ""
+                "c=IN IP4 10.0.0.8/127/2\r\n"
+                if call_id == "multiport-connection-address-suffix"
+                else (
+                    "c=IN IP4 10.0.0.8\r\n"
+                    if call_id == "multiport-multiple-connection-lines" else ""
+                )
             ),
         )
         contract = report["communication_analysis"]["sdp"]["effective_media_contracts"][0]
