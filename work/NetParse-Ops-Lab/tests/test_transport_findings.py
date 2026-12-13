@@ -215,7 +215,7 @@ def test_udp_datagram_findings_project_only_observed_decoder_diagnostics():
         # Header has fewer than the required eight bytes.
         _ethernet_udp_frame(b"\x13\x88\x13\x89\x00\x10\x00"),
         # The UDP Length field is below the protocol minimum.
-        _ethernet_udp_frame(_udp_header(5060, 5060, 7)),
+        _ethernet_udp_frame(_udp_header(5060, 5060, 7, checksum=0xA55A)),
         # Declared datagram length exceeds captured transport payload.
         _ethernet_udp_frame(_udp_header(5060, 5060, 13, b"ab")),
         # First IP fragment contains the UDP header but not the full datagram.
@@ -255,8 +255,15 @@ def test_udp_datagram_findings_project_only_observed_decoder_diagnostics():
         assert finding["scope"]["section_index"] == 0
         assert finding["scope"]["interface_id"] is None  # classic PCAP has no interface ID metadata
         assert finding["facts"]["checksum_validation"] in {"NOT_VERIFIED", "UNKNOWN"}
+        direction = finding["facts"]["capture_direction"]
+        assert direction["metadata_coverage"] == "not_encoded_or_unavailable"
+        assert direction["counts"] == {"inbound": 0, "outbound": 0, "unknown": 5}
         assert "10.0.0.1" not in repr(finding)
         assert "10.0.0.2" not in repr(finding)
+
+    length_finding = packets[2]["transport_findings"][0]
+    assert length_finding["facts"]["udp_checksum_raw"] == 0xA55A
+    assert length_finding["facts"]["checksum_validation"] == "NOT_VERIFIED"
 
     fragment_finding = packets[4]["transport_findings"][0]
     assert fragment_finding["facts"]["ip_fragmented"] is True
@@ -383,6 +390,10 @@ def test_udp_finding_uses_one_side_metadata_and_keeps_section_interface_scopes()
     assert one_side_finding["capture_completeness"] == "ONE_SIDE"
     assert one_side_finding["scope"]["section_index"] == 0
     assert one_side_finding["scope"]["interface_id"] == 0
+    assert one_side_finding["facts"]["capture_direction"] == {
+        "metadata_coverage": "complete",
+        "counts": {"inbound": 1, "outbound": 0, "unknown": 0},
+    }
 
     multi_scope_report = analyze_capture(
         _pcapng_with_udp_scopes([
@@ -402,6 +413,13 @@ def test_udp_finding_uses_one_side_metadata_and_keeps_section_interface_scopes()
     assert scopes == [(0, 0), (0, 1), (1, 0)]
     assert len({finding["scope"]["capture_id"] for finding in findings}) == 1
     assert all(finding["capture_completeness"] == "UNKNOWN" for finding in findings)
+    assert all(
+        finding["facts"]["capture_direction"] == {
+            "metadata_coverage": "not_encoded_or_unavailable",
+            "counts": {"inbound": 0, "outbound": 0, "unknown": 1},
+        }
+        for finding in findings
+    )
     assert [
         finding["evidence_refs"][0]["frame"] for finding in findings
     ] == [1, 2, 3]
