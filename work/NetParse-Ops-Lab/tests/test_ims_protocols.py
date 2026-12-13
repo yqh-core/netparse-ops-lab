@@ -5221,7 +5221,6 @@ def test_unlinked_rtp_candidate_without_active_sdp_remains_unassociated():
     ]))["communication_analysis"]
     flow = communication["media"]["rtp_unlinked_candidate_flows"][0]
 
-    assert flow["sdp_match_reason"] if "sdp_match_reason" in flow else flow["sdp_candidate_reason"] == "no_active_sdp_contract"
     assert flow["sdp_candidate_reason"] == "no_active_sdp_contract"
     assert communication["media"]["media_leg_count"] == 0
 
