@@ -484,12 +484,12 @@ function renderRtcpCorrelations(){
  if(edges.length>100)skippedRoot.textContent=lang==='zh'?'界面仅展示前 100 条候选。':'UI shows the first 100 candidates.';
  const skippedText=Object.entries(skipped).map(function(entry){return entry[0]+': '+entry[1];}).join(' · ');
  skippedRoot.textContent+=(skippedText?(lang==='zh'?'跳过计数 · ':'Skipped · ')+skippedText+' · ':'')+esc(t('rtcpCorrelationLimits'));
-}
  root.querySelectorAll('[data-comm-frame]').forEach(function(button){
   button.addEventListener('click',function(){
    jumpToCommunicationFrame(Number(button.dataset.commCapture),Number(button.dataset.commFrame));
   });
  });
+}
 
 function renderCommunication(){
  const panel=$('communicationPanel'),summary=$('communicationSummary'),findingsRoot=$('communicationFindings'),callsRoot=$('communicationCalls');
