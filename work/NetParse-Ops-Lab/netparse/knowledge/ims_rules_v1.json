@@ -522,7 +522,7 @@
       ],
       "code_prefixes": [],
       "symptom": "A structurally valid RTP-header candidate is observed, but no unique effective SIP/SDP media contract associates it with a call or media section; the report also explains the evidence-based reason for remaining unlinked.",
-      "applicability": "Applies only to RTP-header candidates that do not match one unique active SDP media contract at packet time and are not emitted as the dedicated RTP-MATCH-001 endpoint/PT mismatch candidates. The candidate reason is derived from effective contract visibility, endpoint overlap, accepted PT mappings and permitted direction. Keep streams independent; do not apply this rule to an active SDP contract with no matching RTP or only one visible direction.",
+      "applicability": "Applies only to RTP-header candidates that do not match one unique active SDP media contract at packet time and are not emitted as the dedicated RTP-MATCH-001 endpoint/PT mismatch candidates. The candidate reason is derived from effective contract visibility, endpoint overlap, accepted PT mappings and permitted direction. Keep streams independent; do not apply this rule to an active SDP contract with no matching RTP or only one visible direction. Explicit candidate reason values are no_active_sdp_contract, endpoint_mismatch, payload_type_mismatch, payload_type_mapping_unknown, direction_not_permitted, direction_ambiguous and ambiguous_effective_sdp_contract.",
       "evidence_requirements": [
         "RTP candidate frame references, observed source/destination IP and UDP ports",
         "RTP header validity, payload type, SSRC and packet timestamps",
