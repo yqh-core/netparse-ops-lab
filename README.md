@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-13；PR #126/#128/#130 已合并）
 
-**产品基线：v0.3.1 本地 Preview；最新产品代码提交：e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4（PR #126 合并）。PR #126 exact-head Parser CI 49001655126 / Project Integrity 49001655127 SUCCESS；main post-merge Parser CI 49002409676 / Project Integrity 49002409591 SUCCESS。Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页导出、A/B、adversarial、高基数乱序/反向门禁均通过。
+**产品基线：v0.3.1 本地 Preview；最新 main 产品代码提交：ab977cbe2ab4d262a164c02b7de775d07e826019（PR #134 合并）。PR #134 exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS；Python 3.10–3.13 各 480 passed / 2 skipped，TShark 5.0.0 与 TCP 10/100 MiB、分页导出、A/B、adversarial、高基数乱序/反向门禁全部通过。main post-merge Project Integrity 49058627644 SUCCESS；main Parser CI 49058627688 在本轮文档同步时运行中。
 
 - **B3-1 已完成并合并：** PR #108（offer/answer m-line count/order）、#110（section-aware RTP/RTCP unique matching）、#115（MID/BUNDLE 结构校验）、#118（完整 SDP media sections 与解析资源边界）、#119（RFC 3264 方向协商和 RTP/RTCP eligibility）。PR #115/#118/#119 均已合并；当前无开放 PR。
 - **最近代码能力：** SDP offer/answer direction matrix；分别表达 negotiated、RTP active/allowed directions、RTCP eligibility；有效 inactive media 不激活 RTP，但保留 RTCP eligibility。知识目录已升至 1.6.0，SDP-OA-001 version 2。
@@ -28,6 +28,7 @@
 - [2026-12-13 全局架构复核与执行基线](docs/60_全局架构复核与执行基线_2026-12-13.md)
 - [2026-12-13 开源社区与 VoIP 运维论坛信号复核](docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md)
 - [2026-12-13 B3-2 RTP 方向纠偏与会话交接](docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md)
+- [2026-12-13 B3-2 缺失时间戳诊断修正交接](docs/conversations/2026-12-13_B3-2_缺失时间戳下RTP未观察诊断修正交接.md)
 - [最新全局接续基线与 B3-2 执行计划](docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md)
 - [全局架构、协议矩阵与诊断流程基线](docs/57_全局架构基线与协议诊断路线_2026-12-12.md)
 - [B3-1 SDP / MediaSection / MediaLeg 实施合同](docs/56_D2.4.3-B3_SDP_Revision_MediaLeg关联实施合同.md)
