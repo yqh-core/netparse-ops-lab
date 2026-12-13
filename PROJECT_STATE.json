@@ -5744,7 +5744,7 @@
   "latest_repository_main_project_integrity_status": "SUCCESS_ON_MAIN_MERGE_a6ced584",
   "latest_repository_main_source": "A4 PR #205 post-merge",
   "current_work_package": "DISPATCH-IMS-B4-REGISTER-TO-RELEASE-LIFECYCLE",
-  "current_work_package_status": "A4 shared lazy transport Finding reader merged as a6ced5840f933e701df805929f6c2d2f0d92e2eb. Exact-head Parser CI 49137552403 and Project Integrity 49137552415 SUCCESS, including all benchmarks. Main post-merge Project Integrity 49138416965 SUCCESS; Parser CI 49138417019 was IN_PROGRESS at docs sync (Python matrix and TShark passed; benchmark chain still running). Next unique package B4: characterize existing REGISTER/transaction/Dialog/SDP/media outputs, then implement optional communication_lifecycle.v1 without rewriting SIP parser; verify Contact granted expiry before asserting binding lifetime.",
+  "current_work_package_status": "A4 shared lazy transport Finding reader merged as a6ced5840f933e701df805929f6c2d2f0d92e2eb. Exact-head Parser CI 49137552403 and Project Integrity 49137552415 SUCCESS, including all benchmarks. Main post-merge Project Integrity 49138416965 SUCCESS; Parser CI 49138417019 SUCCESS on main merge a6ced584; exact post-merge Parser CI and Project Integrity gates are both closed. Next unique package B4: characterize existing REGISTER/transaction/Dialog/SDP/media outputs, then implement optional communication_lifecycle.v1 without rewriting SIP parser; verify Contact granted expiry before asserting binding lifetime.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6061,7 +6061,7 @@
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
   "latest_repository_main_parser_ci_run": 49138417019,
-  "latest_repository_main_parser_ci_status": "IN_PROGRESS_AT_DOC_SYNC; Python 3.10-3.13 and TShark 5.0.0 jobs SUCCESS; benchmark chain still running; must re-read terminal conclusion.",
+  "latest_repository_main_parser_ci_status": "SUCCESS_ON_MAIN_MERGE_a6ced584; Python 3.10-3.13, TShark 5.0.0, 10/100 MiB, on-demand detail, paging/export, same-run A/B, adversarial and high-cardinality all passed.",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -6102,7 +6102,7 @@
     "exact_head_project_integrity": 49137552415,
     "exact_head_project_integrity_status": "SUCCESS",
     "main_postmerge_parser_ci": 49138417019,
-    "main_postmerge_parser_ci_status": "IN_PROGRESS_AT_DOC_SYNC",
+    "main_postmerge_parser_ci_status": "SUCCESS",
     "main_postmerge_project_integrity": 49138416965,
     "main_postmerge_project_integrity_status": "SUCCESS",
     "next_work_package": "DISPATCH-IMS-B4-REGISTER-TO-RELEASE-LIFECYCLE",
@@ -6120,6 +6120,7 @@
       "docs/48_有线调度通信运维全局架构与协议执行计划.md",
       "PROJECT_STATE.json",
       "docs/conversations/2026-12-14_A4合并与B4生命周期实施计划接续纪要.md"
-    ]
+    ],
+    "main_postmerge_parser_ci_status_detail": "SUCCESS on a6ced584; Python 3.10-3.13, TShark 5.0.0, 10/100 MiB, on-demand, paging/export, same-run A/B, adversarial and high-cardinality passed."
   }
 }
