@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-13；B3-4 已合并，下一代码包 D2.5-A）
 
-- **当前 main：** `db07c168c4124c4743d8c611c5f50601d6c4117c`；B3-4 PR [#188](https://github.com/yqh-core/netparse-ops-lab/pull/188) 已 squash merge。
+- **当前 main：** `e1f8eca680af4423af51e0412c60de07849fd3e4`；B3-4 PR [#188](https://github.com/yqh-core/netparse-ops-lab/pull/188) 已 squash merge。
 - **B3-4 实现：** RTCP SR/RR report-block 跨观察点候选关联；reporter/target/完整 report values 与双侧 source-location 必须匹配；身份候选与 ClockEvidence 时间可比性分离；未知精度/不可用时钟保持 NOT_COMPARABLE，不估计 drift、one-way delay、loss 或 MOS。
 - **精确 PR-head 门禁：** Parser CI run `49120256118` SUCCESS（Python 3.10–3.13、TShark 5.0.0 oracle、TCP 10 MiB benchmark）；Project Integrity run `49120256067` SUCCESS。
 - **main post-merge：** Project Integrity run `49121883324` SUCCESS；Parser CI run `49121883329` 在本次同步时仍 IN_PROGRESS，以后续 live Actions 终态为准。
