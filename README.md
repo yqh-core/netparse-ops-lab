@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-13；D2.5-A1 TCP Finding 已合并，下一为 UDP A2）
 
-- **当前 main：** `8be08106904645a9f3c89bb21bf5f3eb001c3e82`；A1 clean-main PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) 已合并。
+- **当前 main（最新文档/状态提交）：** `2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe`；**最新产品代码合并：** A1 PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。PR #195 docs closeout exact-head Project Integrity `49126346719` 与 main post-merge `49126450720` SUCCESS。
 - **A0 盘点与市场研究：** PR [#192](https://github.com/yqh-core/netparse-ops-lab/pull/192) 已合并，见 [docs/71](docs/71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md)。
 - **A1 实现：** 新增 `transport-finding.v1` 紧凑投影，并将 Section/interface scoped capture completeness 附到 TCP session。旧 `findings` 保持不变；business_severity 未关联业务前为 UNKNOWN；frame evidence 最多 16 个。
 - **A1 精确 head：** `f22a7b86e2ac8031cee90c8827283f20c66799bf`；Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS，Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全通过。

@@ -1,6 +1,6 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-13）：** main `8be08106904645a9f3c89bb21bf5f3eb001c3e82`；D2.5-A1 TCP compact Finding projection 已由 PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) 合并。精确 head Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS；main post-merge Project Integrity `49125627543` SUCCESS，main Parser CI `49125627559` 最后查询时 IN_PROGRESS。
+**最新执行状态（2026-12-13）：** main `2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe`（最新文档/状态提交）；D2.5-A1 产品代码 PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。精确 head Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS；main post-merge Project Integrity `49125627543` 与 Parser CI `49125627559` 均 SUCCESS；PR #195 docs closeout exact-head `49126346719` 和 main post-merge `49126450720` Project Integrity 均 SUCCESS。
 **A0 盘点与研究：** PR [#192](https://github.com/yqh-core/netparse-ops-lab/pull/192) 已合并；[docs/71](71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md) 记录 live-main 源码 SHA、TCP/UDP/SCTP 现状和市场证据。
 **下一唯一代码包：** D2.5-A2 UDP datagram Finding → A3 SCTP association/chunk/TSN → A4 shared projection → B4 REGISTER-to-release → D2.5-B 跨协议 KB。
 **接续纪要：** [D2.5-A1 TCP Finding 合并与 A2 UDP 接续](conversations/2026-12-13_D2.5-A0代码盘点与A1_TCP首切片接续纪要.md)。
