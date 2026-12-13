@@ -19,7 +19,8 @@
 - **B3-4 实现：** RTCP SR/RR report-block 跨观察点候选关联；reporter/target/完整 report values 与双侧 source-location 必须匹配；身份候选与 ClockEvidence 时间可比性分离；未知精度/不可用时钟保持 NOT_COMPARABLE，不估计 drift、one-way delay、loss 或 MOS。
 - **精确 PR-head 门禁：** Parser CI run `49120256118` SUCCESS（Python 3.10–3.13、TShark 5.0.0 oracle、TCP 10 MiB benchmark）；Project Integrity run `49120256067` SUCCESS。
 - **main post-merge：** Project Integrity run `49121883324` SUCCESS；Parser CI run `49121883329` 在本次同步时仍 IN_PROGRESS，以后续 live Actions 终态为准。
-- **下一唯一代码工作包：** [docs/70 D2.5-A UDP/TCP/SCTP Findings](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。顺序为 Finding 合同盘点 → TCP adapter → UDP adapter → SCTP adapter → 统一输出/业务接口；不重建现有 TCP 重组或 SCTP parser。
+- **下一唯一代码工作包：** [docs/70 D2.5-A UDP/TCP/SCTP Findings](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。
+- **本轮 A0 盘点：** [docs/71 D2.5-A0 源码审计、市场证据与 A1 TCP 首切片](docs/71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md)。当前先做 compact Finding projection，复用 sessions/stream/triage 和 capture quality；未关联业务对象前 business_severity=UNKNOWN。顺序为 Finding 合同盘点 → TCP adapter → UDP adapter → SCTP adapter → 统一输出/业务接口；不重建现有 TCP 重组或 SCTP parser。
 - **全局架构：** 保留 L0–L6 与业务流程/单协议精细分析双入口，共享同一事实、Finding、证据和 KB；随后 B4 REGISTER-to-release，再 D2.5-B 跨协议故障知识库。
 - **市场/开源映射：** TShark/Wireshark 做 oracle；sngrep 做 SIP ladder 和 framing 边界参考；VoIPmonitor 做采集质量与媒体故障排查；HOMER/HEP 做多点接入检索参考；SIPp/Scapy 做可重复语料。不开新生产依赖，需独立审查许可证/安全/隐私/部署。
 - **质量边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
