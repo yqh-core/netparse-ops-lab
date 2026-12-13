@@ -34,7 +34,8 @@ def test_compound_rtcp_allows_padding_on_final_individual_packet_only():
     assert result is not None
     assert result["status"] == "candidate"
     assert result["packet_count"] == 2
-    assert [packet["name"] for packet in result["packets"]] == ["RR", "APP"]
+    assert [packet["type"] for packet in result["packets"]] == [201, 204]
+    assert result["packets"][-1]["name"] == "TEST"  # RTCP APP's four-byte application name
     assert [packet["packet_offset"] for packet in result["packets"]] == [0, 8]
     assert result["packets"][-1]["padding"] is True
     assert result["packets"][-1]["length"] == 16
