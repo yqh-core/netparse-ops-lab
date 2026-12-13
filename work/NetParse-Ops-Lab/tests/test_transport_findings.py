@@ -336,3 +336,73 @@ def test_udp_finding_projection_is_deterministic_and_rejects_non_udp_packets():
     })()
     assert project_udp_datagram_findings(non_udp, "capture") == []
 
+def _pcapng_block(block_type: int, body: bytes) -> bytes:
+    length = 12 + len(body)
+    return struct.pack("<II", block_type, length) + body + struct.pack("<I", length)
+
+
+def _pcapng_with_udp_scopes(
+    sections: list[list[tuple[int, bytes, int | None]]],
+) -> bytes:
+    output = bytearray()
+    packet_index = 0
+    for section_packets in sections:
+        section_header = struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1)
+        output.extend(_pcapng_block(0x0A0D0D0A, section_header))
+        interface_count = max((item[0] for item in section_packets), default=0) + 1
+        for _ in range(interface_count):
+            output.extend(_pcapng_block(1, struct.pack("<HHI", 1, 0, 262144)))
+        for interface_id, frame, direction_flags in section_packets:
+            packet_index += 1
+            padded_frame = frame + (b"\x00" * ((-len(frame)) % 4))
+            options = b""
+            if direction_flags is not None:
+                options = (
+                    struct.pack("<HHI", 2, 4, direction_flags)
+                    + struct.pack("<HH", 0, 0)
+                )
+            epb = (
+                struct.pack(
+                    "<IIIII", interface_id, 0,
+                    packet_index * 1_000_000, len(frame), len(frame),
+                )
+                + padded_frame
+                + options
+            )
+            output.extend(_pcapng_block(6, epb))
+    return bytes(output)
+
+
+def test_udp_finding_uses_one_side_metadata_and_keeps_section_interface_scopes():
+    truncated = _ethernet_udp_frame(_udp_header(5060, 5060, 13, b"ab"))
+    one_side_report = analyze_capture(
+        _pcapng_with_udp_scopes([[(0, truncated, 1)]]),
+        filename="udp-one-side.pcapng",
+    )
+    one_side_finding = one_side_report["packets"][0]["transport_findings"][0]
+    assert one_side_finding["capture_completeness"] == "ONE_SIDE"
+    assert one_side_finding["scope"]["section_index"] == 0
+    assert one_side_finding["scope"]["interface_id"] == 0
+
+    multi_scope_report = analyze_capture(
+        _pcapng_with_udp_scopes([
+            [(0, truncated, None), (1, truncated, None)],
+            [(0, truncated, None)],
+        ]),
+        filename="udp-multi-scope.pcapng",
+    )
+    findings = [
+        packet["transport_findings"][0]
+        for packet in multi_scope_report["packets"]
+    ]
+    scopes = [
+        (finding["scope"]["section_index"], finding["scope"]["interface_id"])
+        for finding in findings
+    ]
+    assert scopes == [(0, 0), (0, 1), (1, 0)]
+    assert len({finding["scope"]["capture_id"] for finding in findings}) == 1
+    assert all(finding["capture_completeness"] == "UNKNOWN" for finding in findings)
+    assert [
+        finding["evidence_refs"][0]["frame"] for finding in findings
+    ] == [1, 2, 3]
+
