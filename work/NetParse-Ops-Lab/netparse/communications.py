@@ -2371,6 +2371,9 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
         registration_transactions = []
         successful_binding_seen = False
         challenge_retry_pairs = []
+        # Raw Contact URIs remain in-memory only; public reports use opaque
+        # references scoped to this registration group and capture analysis.
+        contact_refs: dict[str, str] = {}
         challenge_responses = [m for m in responses if m.get("status_code") in {401, 407}]
         all_request_frames = {m["frame"] for m in requests}
 
@@ -2388,7 +2391,6 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             ]
             final = final_responses[-1] if final_responses else None
             expires = request.get("expires")
-            headers = request.get("headers") or {}
             contact_values = _sip_header_values(request, "contact")
             requested_bindings: list[dict[str, Any]] = []
             wildcard_contact = False
@@ -2426,15 +2428,13 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 item.get("requested_action") == "remove" for item in requested_bindings
                 if item.get("contact_ref") != "all_contacts"
             )
-            unregister_requested = wildcard_unregister or specific_contact_removal or (
-                expires == 0 and not contact_values
-            )
+            unregister_requested = wildcard_unregister or specific_contact_removal
             if wildcard_unregister:
                 unregister_scope = "all_bindings"
             elif specific_contact_removal:
                 unregister_scope = "listed_contacts"
             elif expires == 0 and not contact_values:
-                unregister_scope = "ambiguous_without_contact"
+                unregister_scope = "no_contact_header_not_confirmed"
             else:
                 unregister_scope = None
             previous_success = successful_binding_seen
@@ -2596,8 +2596,11 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "latest_granted_bindings": next(
                 (
                     item["granted_bindings"]
-                    for item in reversed(registration_transactions)
                     if item["granted_binding_snapshot_status"] == "observed"
+                    else None
+                    for item in reversed(registration_transactions)
+                    if item["final_response_code"] is not None
+                    and 200 <= item["final_response_code"] < 300
                 ),
                 None,
             ),
@@ -2605,7 +2608,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 (
                     item["granted_binding_snapshot_status"]
                     for item in reversed(registration_transactions)
-                    if item["request_state"] == "success_observed"
+                    if item["final_response_code"] is not None
+                    and 200 <= item["final_response_code"] < 300
                 ),
                 "not_observed",
             ),
