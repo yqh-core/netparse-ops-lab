@@ -2924,21 +2924,31 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             item["application"]["rtp_classification"] = "RTP candidate"
             mismatch_type = None
             mismatch_contract = None
-            if not unique_matches and len(endpoint_matches) == 1:
-                endpoint_contract = next(iter(endpoint_matches.values()))
-                accepted_payload_types = set(endpoint_contract.get("payload_types") or [])
-                competing_payload_matches = {
-                    identity for identity in payload_matches
-                    if identity != media_section_identity(endpoint_contract)
-                }
-                if (
-                    accepted_payload_types
-                    and payload_type not in accepted_payload_types
-                    and not competing_payload_matches
-                    and not unknown_payload_contracts
-                ):
-                    mismatch_type = "payload_type_mismatch_candidate"
-                    mismatch_contract = endpoint_contract
+            payload_type_mismatch_contracts = {}
+            for candidate_contract in active_contracts:
+                expected_endpoints = set(candidate_contract.get("rtp_endpoints") or [])
+                if not expected_endpoints or endpoints != expected_endpoints:
+                    continue
+                permitted_destinations = set()
+                permitted_directions = set(candidate_contract.get("rtp_allowed_directions") or [])
+                if "offerer_to_answerer" in permitted_directions:
+                    permitted_destinations.add(
+                        tuple(candidate_contract.get("answer_rtp_endpoint") or ())
+                    )
+                if "answerer_to_offerer" in permitted_directions:
+                    permitted_destinations.add(
+                        tuple(candidate_contract.get("offer_rtp_endpoint") or ())
+                    )
+                if destination not in permitted_destinations:
+                    continue
+                accepted_payload_types = set(candidate_contract.get("payload_types") or [])
+                if accepted_payload_types and payload_type not in accepted_payload_types:
+                    payload_type_mismatch_contracts[
+                        media_section_identity(candidate_contract)
+                    ] = candidate_contract
+            if not unique_matches and len(payload_type_mismatch_contracts) == 1:
+                mismatch_type = "payload_type_mismatch_candidate"
+                mismatch_contract = next(iter(payload_type_mismatch_contracts.values()))
             elif (
                 not unique_matches and not endpoint_matches
                 and len(payload_matches) == 1 and not unknown_payload_contracts
