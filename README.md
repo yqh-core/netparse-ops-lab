@@ -15,7 +15,7 @@
 
 ## 当前阶段（2026-12-13；B3-2.4 RTP MediaLeg 收口）
 
-**项目状态：** v0.3.1 本地 Preview，非生产版本。当前 main HEAD：`db6104cf383a274e93738110445e1cda18d0e4b5`；产品代码基线：`914fef07b77756d60880e51deb606039e5dbff82`。产品代码主线 Parser CI `49065103196`、Project Integrity `49065103213` SUCCESS；最新 docs/state Project Integrity `49066009172` SUCCESS。
+**项目状态：** v0.3.1 本地 Preview，非生产版本。当前 main HEAD：`5e12de1ba5d72c873dc2fa2b812a60ea67ae8060`；产品代码基线：`914fef07b77756d60880e51deb606039e5dbff82`。产品代码主线 Parser CI `49065103196`、Project Integrity `49065103213` SUCCESS；最新 docs/state Project Integrity `49066009172` SUCCESS。
 
 - **架构：** 保留 L0–L6 分层；业务流程入口与单协议深度入口共用 CaptureObservation、PacketEvidence、TransportFlow、ProtocolFacts、Dialog/MediaLeg 和 Finding 模型。不重建解析器。
 - **已合并代码：** PR #139 RTP timestamp completeness；#141 PCAPNG Section/interface capture-quality scope；#143 Finding-level completeness；#144 conservative RTP endpoint/PT mismatch candidates + RTP-MATCH-001。

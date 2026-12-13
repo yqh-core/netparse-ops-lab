@@ -2,11 +2,11 @@
 
 **最新全局执行基线（2026-12-13）：** [62 · 有线调度通信运维全局架构复核与协议精细化执行基线](62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。它补充了 B3-2.4 代码审查、SDP 多端口关联缺口、RTCP reporter/target 已有能力、stream-stop 证据条件和后续唯一执行顺序。
 
-**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main HEAD `db6104cf383a274e93738110445e1cda18d0e4b5`；产品代码基线 `914fef07b77756d60880e51deb606039e5dbff82`；产品 Parser CI `49065103196` SUCCESS、Project Integrity `49065103213` SUCCESS；本轮状态同步后的 Project Integrity `49066009172` SUCCESS。
+**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main HEAD `5e12de1ba5d72c873dc2fa2b812a60ea67ae8060`；产品代码基线 `914fef07b77756d60880e51deb606039e5dbff82`；产品 Parser CI `49065103196` SUCCESS、Project Integrity `49065103213` SUCCESS；本轮状态同步后的 Project Integrity `49066009172` SUCCESS。
 
 **当前唯一主工作包：** `DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4`。PR #139/#141/#143/#144 已合并；下一步先收口 RTP Findings、严格 stream-stop candidate 与 SDP `port/number-of-ports` 的有效媒体端点关联。不得把 parser 能读取 `port_count` 误当作关联层已经支持全部 RTP/RTCP 端口对。
 
-**产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.7.0 为 21 rules（13 active/8 planned），active rules 均 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
+**产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 均 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
 **下一阶段顺序：** B3-2.4 closeout → B3-3 RTCP reporter/target → B3-4 ClockEvidence cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
 
