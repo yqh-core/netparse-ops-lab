@@ -4,13 +4,13 @@
 
 **最新全局执行基线：** [62 · 有线调度通信运维全局架构复核与协议精细化执行基线](62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。它是端到端呼叫生命周期、单协议阶段分析、知识库成熟度、市场工具边界与唯一执行顺序的架构依据。
 
-**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main `2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14`，即 PR #153 merge commit。PR exact-head Parser CI `49071676020`、Project Integrity `49071676006` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。Post-merge main Parser CI `49072296716`、Project Integrity `49072296683` 也均 SUCCESS。
+**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前仓库 main `268f68d3f4e9ce34a1fc41974b1ed6216a7a8633`；最近产品代码 merge `2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14`。PR #153 exact-head Parser CI `49071676020`、Project Integrity `49071676006` 全部 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。产品代码 post-merge main Parser CI `49072296716`、Project Integrity `49072296683` SUCCESS；最新 main docs-state Project Integrity `49073024658` SUCCESS。
 
 **当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。B3-2.4 SDP-MULTIPORT-01 已通过 PR #153 合并到 main：支持等量 offer/answer、单一连接地址、标准偶数 RTP/RTCP 对的完整端点关联；rtcp-mux/显式 RTCP/count mismatch/odd base/overflow/多地址 c= 等暂不支持语义明确 unknown。当前继续 B3-2 RTP Findings 收口。
 
 **产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
-**下一阶段顺序：** 基于当前 main 重做/移植旧 PR #151 中有价值的 RTP unlinked-candidate reason-specific guidance（不得合并其过期冲突分支，并加入 multiport unknown reason）→ RTP-STOP-01 严格证据规则 → B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
+**下一阶段顺序：** 在当前 main 重建旧 PR #151 中有价值的 RTP unlinked-candidate reason-specific guidance（不得合并其过期冲突分支，并加入 multiport unknown reason）→ RTP-STOP-01 严格证据规则 → B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
 
 ## 当前工作入口
 
