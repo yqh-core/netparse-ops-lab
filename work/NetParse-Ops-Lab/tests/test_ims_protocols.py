@@ -3902,7 +3902,7 @@ def test_sll2_metadata_fields_and_on_demand_summary_preserve_capture_interface_p
     assert pcapng_parsed.link_metadata["sll2"]["interface_index"] == 4
 
     # Loopback is a separate hardware type; do not render its empty address as a MAC.
-    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\\x00" * 8)
+    loopback_header = struct.pack("!HHIHBB8s", 0x0800, 0, 1, 772, 4, 0, b"\x00" * 8)
     loopback_frame = loopback_header + frame[20:]
     loopback = decode_packet(CapturePacket(
         1, 1.0, len(loopback_frame), len(loopback_frame), 276, loopback_frame
@@ -5150,7 +5150,7 @@ def test_rtp_payload_type_outside_unique_active_sdp_contract_is_reported():
         "CSeq: 1 INVITE", "Content-Type: application/sdp",
     ], _sdp_revision("10.0.0.2", 50000, 72, 1))
     # PT 8 (PCMA) is structurally valid but the accepted SDP m-line lists PT 0 only.
-    rtp_pt8 = bytes([0x80, 0x08]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\\x00" * 40
+    rtp_pt8 = bytes([0x80, 0x08]) + struct.pack("!HII", 100, 160, 0x11111111) + b"\x00" * 40
 
     communication = analyze_capture(_pcap([
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
@@ -5183,17 +5183,17 @@ def test_rtp_payload_type_mismatch_requires_exact_endpoint_pair_and_permitted_di
         caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
         "CSeq: 1 INVITE", "Content-Type: application/sdp",
     ], _sdp_revision("10.0.0.1", 40000, 81, 1).replace(
-        "a=mid:audio\\r\\n", "a=mid:audio\\r\\na=sendonly\\r\\n"
+        "a=mid:audio\r\n", "a=mid:audio\r\na=sendonly\r\n"
     ))
     answer = _sip("SIP/2.0 200 OK", [
         f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
         caller, callee, f"Call-ID: {call_id}",
         "CSeq: 1 INVITE", "Content-Type: application/sdp",
     ], _sdp_revision("10.0.0.2", 50000, 82, 1).replace(
-        "a=mid:audio\\r\\n", "a=mid:audio\\r\\na=recvonly\\r\\n"
+        "a=mid:audio\r\n", "a=mid:audio\r\na=recvonly\r\n"
     ))
-    rtp_pt8_wrong_port = bytes([0x80, 0x08]) + struct.pack("!HII", 101, 320, 0x22222222) + b"\\x00" * 40
-    rtp_pt8_disallowed_reverse = bytes([0x80, 0x08]) + struct.pack("!HII", 102, 480, 0x33333333) + b"\\x00" * 40
+    rtp_pt8_wrong_port = bytes([0x80, 0x08]) + struct.pack("!HII", 101, 320, 0x22222222) + b"\x00" * 40
+    rtp_pt8_disallowed_reverse = bytes([0x80, 0x08]) + struct.pack("!HII", 102, 480, 0x33333333) + b"\x00" * 40
 
     communication = analyze_capture(_pcap([
         _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, offer),
