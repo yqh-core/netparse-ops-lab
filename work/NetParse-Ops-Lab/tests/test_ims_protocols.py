@@ -1143,6 +1143,53 @@ def test_sdp_answer_with_extra_media_section_does_not_activate_offer_contracts()
     assert mismatch_findings[0]["evidence"] == [sdp["revisions"][-1]["frame"]]
 
 
+def test_sdp_media_no_rtp_finding_uses_frame_order_when_capture_timestamps_are_missing():
+    call_id = "sdp-media-no-rtp-missing-time"
+    from_header = "From: <sip:caller@example.invalid>;tag=caller"
+    to_base = "To: <sip:callee@example.invalid>"
+    to_tagged = to_base + ";tag=callee"
+    branch = "z9hG4bK-sdp-media-no-rtp-missing-time"
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_base, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={branch}",
+        from_header, to_tagged, f"Call-ID: {call_id}", "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.2", 50000))
+    frames = [
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),
+    ]
+    packets = [
+        decode_packet(CapturePacket(
+            index=index,
+            timestamp=0.0,
+            captured_len=len(frame),
+            original_len=len(frame),
+            link_type=276,
+            data=frame,
+            timestamp_available=False,
+        ))
+        for index, frame in enumerate(frames, start=1)
+    ]
+
+    communication = build_communication_report(packets)
+    assert communication["chronology"]["source"] == "capture_frame_order_fallback"
+    assert communication["chronology"]["timestamp_completeness"] == "partial"
+    assert communication["sdp"]["effective_media_contract_count"] == 1
+    assert communication["media"]["rtp_confirmed_by_sdp_packets"] == 0
+    finding = next(
+        item for item in communication["diagnostics"]
+        if item["code"] == "IMS_MEDIA_RTP_NOT_OBSERVED"
+    )
+    assert finding["severity"] == "warning"
+    assert finding["evidence"] == [1, 2]
+    assert any("does not prove" in caveat.lower() for caveat in finding["caveats"])
+
+
 def test_sdp_offer_without_answer_does_not_confirm_rtp_candidate():
     offer_sdp = _sdp_revision("10.0.0.1", 40000, 10, 1)
     invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
