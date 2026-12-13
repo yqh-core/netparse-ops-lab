@@ -1,5 +1,7 @@
 # NetParse Ops Lab · 文档与项目入口
 
+**最新执行基线（2026-12-13）：** [61 · 架构复核、市场对标与下一阶段执行基线](61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)。不重建既有架构；当前唯一代码切片仍为 B3-2.4 MediaLeg 完整度与 RTP Findings。
+
 **2026-12-13 最新接续基线：** [全局架构复核与执行基线](60_全局架构复核与执行基线_2026-12-13.md)。PR #126 已合并（`e7abb4f`，修复 SDP 合同感知 RTP 单向诊断）；PR #128 全局架构/状态同步与 PR #130 开源研究均已合并；旧 PR #127 已关闭，由 #130 替代。
 
 **项目状态入口：** PROJECT_STATE.json 是唯一机器状态源。最新产品代码 main SHA 为 ab977cbe2ab4d262a164c02b7de775d07e826019（PR #134）；exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS，main post-merge Project Integrity 49058627644 与 Parser CI 49058627688 均 SUCCESS；最终文档同步 PR #135 合并后 Project Integrity 49059141297 SUCCESS。
@@ -238,3 +240,9 @@
 
 - [D2.2 clean-base 合并与验收记录](conversations/2026-12-11_D2.2_IP分片事实首切片实现与接续纪要.md)：PR #62、main merge commit、exact-head Parser CI/Project Integrity、100 MiB A/B 与 post-merge CI。
 - [D2.3 CaptureObservation / 抓包质量与覆盖度执行基线](45_有线调度通信运维架构复核与协议工作包执行基线.md)：PCAP/PCAPNG 观察事实、外部采集元数据、方向/截断/时间/接口覆盖、风险提示和验收语料。
+
+
+## 2026-12-13 最新架构/市场复核
+
+- [61 · 有线调度通信运维工具架构复核、市场对标与下一阶段执行基线](61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)：统一代码事实、L0–L6、注册到释放流程、协议矩阵、KB/Risk 规范、开源工具边界和下一唯一工作包。
+- [2026-12-13 架构复核、市场对标与 B3-2.4 接续纪要](conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md)：本轮精确 main/CI 基线、上游核验和下次执行事项。

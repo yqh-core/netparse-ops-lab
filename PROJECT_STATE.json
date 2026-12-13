@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "B3-2 first observation-scoped RTP MediaLeg slice and two RTP diagnostic correctness fixes are merged. Continue MediaLeg timestamp/scope/completeness boundaries and remaining RTP Findings.",
+    "current_milestone": "Architecture and market audit synchronized; existing L0-L6 architecture retained. Next unique code slice remains B3-2.4 MediaLeg timestamp/scope/completeness and RTP Findings.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "current_work_package_status": "IN_PROGRESS — PR #122 MediaLeg first slice, PR #126 SDP direction-gated one-way RTP correction, and PR #134 missing-timestamp no-RTP finding correction are merged. PR #134 exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS; main post-merge Parser CI 49058627688 and Project Integrity 49058627644 SUCCESS. Final handoff PR #135 merged at 09017182403a9adb72b2959bb31332ebb90ccc97; main Project Integrity 49059141297 SUCCESS.",
-    "next_action": "Continue B3-2: separate MediaLeg timestamp completeness into complete/partial/unavailable and prove each timing metric requires timestamps on its own evidence frames; then verify per-PCAPNG Section/interface scope, capture completeness and 32-frame evidence truncation. After that add positive/negative/unknown/truncated RTP Findings for negotiated direction with no flow, endpoint/PT mismatch, unmatched candidate, stream stop and sequence-gap candidates. Preserve frame-order fallback only for event sequencing; never expose it as wall time or use it for jitter/duration. Then B3-3 RTCP reporter/target, B3-4 ClockEvidence-gated cross-observation, B4 REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings and D2.5-B cross-protocol KB. D1-A authorized field parity remains BLOCKED; D1-C production decoder NOT_SELECTED.",
+    "current_work_package_status": "IN_PROGRESS — PR #122 MediaLeg first slice, PR #126 SDP-direction one-way RTP correction, and PR #134 missing-timestamp no-RTP correction are merged. Architecture/market audit is recorded in docs/61; next unique code slice B3-2.4 is defined there.",
+    "next_action": "B3-2.4: model MediaLeg timestamp completeness as complete/partial/unavailable; prove each timing metric uses timestamp-valid evidence frames; verify PCAPNG Section/interface scope, capture completeness, bounded evidence preview; then add RTP no-flow, endpoint/PT mismatch, unmatched candidate, stream-stop and sequence-gap candidate Findings with positive/negative/unknown/truncated coverage. Frame-order fallback is ordering only, never wall-clock duration/jitter/loss. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -893,7 +893,7 @@
           "No MOS, endpoint playback or root-cause claim from RTP visibility or sequence gaps alone.",
           "No widening of protocol scope to unrelated protocols absent field evidence."
         ],
-        "current_session_result": "PR #122 merged to main as ff627eee49a2696065078944d73672efb96132af. Observation-scoped RTP MediaLeg projection now derives only from unique local SDP-matched RTP flows; carries scope, MediaSection, direction, epoch, SSRC/PT/codec, packet/datagram/payload byte counts, sequence facts and bounded evidence. PR exact-head Parser CI #839 and Project Integrity green, all TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality gates green. B3-2 overall remains IN_PROGRESS; next add timestamp/multi-scope/completeness boundaries and RTP common-fault Findings.",
+        "current_session_result": "2026-12-13 architecture/market review recorded in docs/61. Existing architecture retained; next B3-2.4 scope and evidence acceptance matrix specified. No product code changed in this docs-only batch.",
         "next_action": "Continue B3-2 after PR #122: strengthen MediaLeg completeness/epoch handling for missing timestamps and multiple Section/interface scopes, then add evidence-derived RTP Findings for one-way visibility, negotiated direction with no observed flow, endpoint/PT mismatch, unmatched flow, stream-stop and sequence-gap candidates. Keep severity, confidence, capture completeness and OBSERVED/DERIVED/HYPOTHESIS separate; keep recommendations limited to 1–3 evidence-backed operator checks. Do not infer packet loss/playback/MOS, do not add RFC8285 MID decoding or cross-observation time math without evidence. Once B3-2 contract and Findings are covered, proceed B3-3 RTCP reporter/target, then B3-4 ClockEvidence-gated cross-observation candidate and B4 REGISTER-to-release lifecycle."
       }
     ],
@@ -915,7 +915,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_B3-2_缺失时间戳下RTP未观察诊断修正交接.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
     "latest_sync_commit": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -2209,7 +2209,42 @@
     "current_subpackage": "B3-2.1 MediaLeg evidence projection (merged); B3-2.2 completeness + RTP Findings (next)",
     "docs_sync_pr": 135,
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/135",
-    "docs_sync_status": "MERGED_MAIN; exact-head Project Integrity 49058907331 SUCCESS; post-merge main Project Integrity 49059141297 SUCCESS."
+    "docs_sync_status": "MERGED_MAIN; exact-head Project Integrity 49058907331 SUCCESS; post-merge main Project Integrity 49059141297 SUCCESS.",
+    "architecture_market_review_2026_12_13": {
+      "document": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
+      "handoff": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
+      "main_base_sha": "410cccb2eeb3e7bfd544dc53af2595f11b75346a",
+      "product_code_baseline": "ab977cbe2ab4d262a164c02b7de775d07e826019",
+      "repo_status_at_review": "No open PRs or issues on main before this documentation branch; latest main Project Integrity 49059459457 SUCCESS.",
+      "conclusion": "Retain existing L0-L6 architecture and shared evidence model; no platform rewrite.",
+      "next_unique_code_slice": "B3-2.4 MediaLeg timestamp completeness, observation scope/capture completeness/evidence caps and RTP common Findings.",
+      "market_review": [
+        "sngrep 1.10.0 offers Media Inspector and SIP-free RTP inspection; do not clone basic SIP ladder/RTP inspector.",
+        "VoIPmonitor troubleshooting stresses capture interface, RX drops, SPAN direction/VLAN, filter/snaplen, NAT/relay and SDP/RTP tuple.",
+        "HOMER 11.0.391 is a security release; HEP data/query platform, not offline PCAP parser.",
+        "heplify 2.1.2 is HEP capture/forwarder under AGPL-3.0; no code/binary bundling without license review.",
+        "SIPp 3.8.0 is a repeatable scenario generator, not a parser/diagnoser.",
+        "sngrep issues #466/#499/#505/#428/#510 are qualitative engineering signals, not frequency or root-cause evidence."
+      ],
+      "architecture_hotspots": [
+        "Preserve strict packet/observation/Section/interface/time provenance and distinguish duplicates from retransmissions.",
+        "Preserve UDP datagram, TCP byte stream and SCTP association semantics.",
+        "Keep registration binding, SIP transaction, Dialog/fork, SDP revision, MediaSection, RTP MediaLeg and RTCP reporter/target distinct.",
+        "Keep Severity, Confidence, Completeness and OBSERVED/DERIVED/HYPOTHESIS independent.",
+        "Gradually decompose communications.py only after characterization tests; no wholesale rewrite.",
+        "main API currently reports protected=false; branch-protection/required-check governance remains follow-up."
+      ],
+      "validation_maturity": {
+        "kb_rules": 20,
+        "active": 12,
+        "planned": 8,
+        "field_confirmed": 0,
+        "production_verified": 0,
+        "field_pcap_parity": "BLOCKED",
+        "production_decoder": "NOT_SELECTED"
+      },
+      "product_state": "v0.3.1 Preview; not production-ready."
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -2224,7 +2259,7 @@
     "github_issues_enabled": false,
     "work_backlog_location": "docs/11_长期研发总控台.md and PROJECT_STATE.json",
     "branch_rulesets_status": "Not configured; GitHub API returned 403 stating private-repository rulesets require GitHub Pro or public visibility.",
-    "branch_protection_status": "Not verified by the connected GitHub integration; do not claim branch protection is enabled.",
+    "branch_protection_status": "Main branch API currently reports protected=false at the 2026-12-13 review. PR and CI discipline is documented but not enforced by branch protection/required checks; follow-up governance task remains open.",
     "ci_status": "GREEN for merged PR #5 (merge 9f2755fc, head d047824b): Parser CI 46473773819, Python 3.10–3.13 each 151 passed/2 skipped, TShark golden value/position/frame diff 0. Project integrity 46473773919 passed machine state, JSON syntax and transparent-encryption plaintext guard. Initial PR5 test failure was a fixture with unchanged window expecting SACK alternative; fixture corrected and full matrix passed.",
     "release_tags": [
       "v0.1.0",
@@ -2396,6 +2431,13 @@
       "project_integrity_run": 48980898704,
       "project_integrity_status": "SUCCESS",
       "merge_allowed": false
+    },
+    "architecture_review_2026_12_13": {
+      "document": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
+      "handoff": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
+      "decision": "Retain current architecture; no redesign or product rewrite.",
+      "next_unique_work_package": "B3-2.4",
+      "main_protection_api_status": "protected=false"
     }
   },
   "known_risks": [
@@ -2920,69 +2962,20 @@
   "last_session": {
     "date": "2026-12-13",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
-    "main_head": "09017182403a9adb72b2959bb31332ebb90ccc97",
+    "main_head_at_session_start": "410cccb2eeb3e7bfd544dc53af2595f11b75346a",
     "product_code_baseline": "ab977cbe2ab4d262a164c02b7de775d07e826019",
-    "merged_prs": [
-      {
-        "number": 126,
-        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/126",
-        "status": "MERGED",
-        "merge_commit": "e7abb4f836727d9ac395e9a7e9d0f4f5a3cc2fb4",
-        "parser_ci_run": 49001655126,
-        "parser_ci_status": "SUCCESS",
-        "project_integrity_run": 49001655127,
-        "project_integrity_status": "SUCCESS"
-      },
-      {
-        "number": 128,
-        "status": "MERGED",
-        "purpose": "Global architecture and execution baseline",
-        "merge_commit": "3edf34cec71364082fb2126d176bc80fb1872566",
-        "project_integrity_run": 49002775953,
-        "project_integrity_status": "SUCCESS"
-      },
-      {
-        "number": 130,
-        "status": "MERGED",
-        "purpose": "Open-source/community troubleshooting evidence map",
-        "merge_commit": "5c497c522d4901519ee4c6c33fbf426bc1fe07a2",
-        "project_integrity_run": 49002980248,
-        "project_integrity_status": "SUCCESS"
-      },
-      {
-        "number": 134,
-        "url": "https://github.com/yqh-core/netparse-ops-lab/pull/134",
-        "status": "MERGED",
-        "exact_head": "c32d52783de91e6ab2c408fdf37920789487ff5f",
-        "merge_commit": "ab977cbe2ab4d262a164c02b7de775d07e826019",
-        "parser_ci_run": 49057960360,
-        "parser_ci_status": "SUCCESS",
-        "project_integrity_run": 49057960359,
-        "project_integrity_status": "SUCCESS"
-      }
+    "completed_work": [
+      "Verified repository main, active source/worktree, current state, latest PR/Actions and project CI evidence.",
+      "Audited actual modules for capture observation/context, communication correlations, SIP/SDP/RTP/RTCP/SCTP/Diameter and IMS KB.",
+      "Rechecked mature upstream tools and community signals; recorded license/security and non-replacement boundaries.",
+      "Created a consolidated architecture/market baseline and this dated handoff; no product code or KB rule changed."
     ],
-    "completed_work": "PR #134 fixed an active-SDP lookup inconsistency in IMS_MEDIA_RTP_NOT_OBSERVED: missing-timestamp captures use the same frame-order basis for final active-media selection as for SIP/SDP correlation. Regression asserts partial timestamp completeness, active contract, zero matched RTP and finding evidence frames [1,2]. Exact-head Python 3.10–3.13 each 480 passed/2 skipped; TShark 5.0.0 and all TCP scale/paging/A-B/adversarial/high-cardinality gates SUCCESS. Main post-merge Project Integrity SUCCESS; Parser CI running at docs sync.",
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
-    "next_action": "Continue B3-2: separate MediaLeg timestamp completeness into complete/partial/unavailable and prove each timing metric requires timestamps on its own evidence frames; then verify per-PCAPNG Section/interface scope, capture completeness and 32-frame evidence truncation. After that add positive/negative/unknown/truncated RTP Findings for negotiated direction with no flow, endpoint/PT mismatch, unmatched candidate, stream stop and sequence-gap candidates. Preserve frame-order fallback only for event sequencing; never expose it as wall time or use it for jitter/duration. Then B3-3 RTCP reporter/target, B3-4 ClockEvidence-gated cross-observation, B4 REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings and D2.5-B cross-protocol KB. D1-A authorized field parity remains BLOCKED; D1-C production decoder NOT_SELECTED.",
-    "latest_session_memo": "docs/conversations/2026-12-13_B3-2_缺失时间戳下RTP未观察诊断修正交接.md",
-    "latest_main_project_integrity_run": 49058627644,
-    "latest_main_project_integrity_status": "SUCCESS",
-    "latest_main_post_merge_parser_ci_run": 49058627688,
-    "latest_main_post_merge_parser_ci_status": "IN_PROGRESS_AT_DOC_SYNC",
-    "documentation_sync_branch": "docs/2026-12-13-b3-2-missing-timestamp-handoff",
-    "documentation_sync_status": "MERGED_MAIN",
-    "main_post_merge_parser_ci_run": 49058627688,
-    "main_post_merge_parser_ci_status": "SUCCESS",
-    "main_post_merge_project_integrity_run": 49058627644,
-    "main_post_merge_project_integrity_status": "SUCCESS",
-    "documentation_sync_pr": 135,
-    "documentation_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/135",
-    "documentation_sync_merge_commit": "09017182403a9adb72b2959bb31332ebb90ccc97",
-    "documentation_sync_integrity_run": 49058907331,
-    "documentation_sync_integrity_status": "SUCCESS",
-    "main_post_handoff_integrity_run": 49059141297,
-    "main_post_handoff_integrity_status": "SUCCESS",
-    "open_prs": []
+    "next_action": "B3-2.4: model MediaLeg timestamp completeness as complete/partial/unavailable; prove each timing metric uses timestamp-valid evidence frames; verify PCAPNG Section/interface scope, capture completeness, bounded evidence preview; then add RTP no-flow, endpoint/PT mismatch, unmatched candidate, stream-stop and sequence-gap candidate Findings with positive/negative/unknown/truncated coverage. Frame-order fallback is ordering only, never wall-clock duration/jitter/loss. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
+    "latest_session_memo": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
+    "documentation_sync_branch": "docs/architecture-audit-market-baseline-2026-12-13",
+    "documentation_sync_status": "BRANCH_COMMITTED_PR_PENDING",
+    "open_prs_on_main_at_start": 0
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -3018,7 +3011,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Continue B3-2: separate MediaLeg timestamp completeness into complete/partial/unavailable and prove each timing metric requires timestamps on its own evidence frames; then verify per-PCAPNG Section/interface scope, capture completeness and 32-frame evidence truncation. After that add positive/negative/unknown/truncated RTP Findings for negotiated direction with no flow, endpoint/PT mismatch, unmatched candidate, stream stop and sequence-gap candidates. Preserve frame-order fallback only for event sequencing; never expose it as wall time or use it for jitter/duration. Then B3-3 RTCP reporter/target, B3-4 ClockEvidence-gated cross-observation, B4 REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings and D2.5-B cross-protocol KB. D1-A authorized field parity remains BLOCKED; D1-C production decoder NOT_SELECTED.",
+    "next_action": "B3-2.4: model MediaLeg timestamp completeness as complete/partial/unavailable; prove each timing metric uses timestamp-valid evidence frames; verify PCAPNG Section/interface scope, capture completeness, bounded evidence preview; then add RTP no-flow, endpoint/PT mismatch, unmatched candidate, stream-stop and sequence-gap candidate Findings with positive/negative/unknown/truncated coverage. Frame-order fallback is ordering only, never wall-clock duration/jitter/loss. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence-gated cross-observation → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3306,7 +3299,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "IN_PROGRESS — PR #122 MediaLeg first slice, PR #126 SDP direction-gated one-way RTP correction, and PR #134 missing-timestamp no-RTP finding correction are merged. PR #134 exact-head Parser CI 49057960360 / Project Integrity 49057960359 SUCCESS; main post-merge Parser CI 49058627688 and Project Integrity 49058627644 SUCCESS. Final handoff PR #135 merged at 09017182403a9adb72b2959bb31332ebb90ccc97; main Project Integrity 49059141297 SUCCESS.",
+    "current_work_package_status": "IN_PROGRESS — PR #122 MediaLeg first slice, PR #126 SDP-direction one-way RTP correction, and PR #134 missing-timestamp no-RTP correction are merged. Architecture/market audit is recorded in docs/61; next unique code slice B3-2.4 is defined there.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3859,20 +3852,7 @@
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
     "latest_docs_sync_commit": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
-    "latest_execution_baseline_doc": {
-      "document": "docs/58_有线调度通信运维全局接续基线与B3-2执行计划_2026-12-12.md",
-      "status": "BRANCH_SYNC_PENDING_PR",
-      "branch": "docs/dispatch-global-handoff-pr119-2026-12-12",
-      "base_main": "dafa6c075a133955b22bd3d4df411be9760b73f6",
-      "content_scope": [
-        "L0-L6 global architecture",
-        "wired dispatch end-to-end call lifecycle",
-        "multi-protocol and single-protocol analysis matrix",
-        "operator-friendly failure KB and risk model",
-        "mature OSS integration boundary",
-        "B3-2 RTP MediaLeg implementation contract and gates"
-      ]
-    },
+    "latest_execution_baseline_doc": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
     "docs_sync_parent": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b3_2": {
       "status": "IN_PROGRESS_FIRST_SLICE_MERGED_MAIN",
@@ -3969,7 +3949,7 @@
         "After B3-2 closeout proceed to B3-3 RTCP reporter/target."
       ]
     },
-    "current_subpackage": "B3-2.1 MediaLeg projection merged; B3-2.2 SDP direction gating merged; B3-2.3 no-RTP active-contract lookup now shares capture timestamp/frame-order chronology; B3-2.4 timestamp completeness and remaining RTP Findings next.",
+    "current_subpackage": "B3-2.4 next: MediaLeg timestamp completeness, Section/interface scope, capture completeness/evidence caps and remaining RTP Findings.",
     "latest_main_after_docs_sync": {
       "main_sha": "a2a276994c72322cf1299859a035a03f5668d65b",
       "pr": 120,
@@ -4083,6 +4063,41 @@
       "docs_handoff_exact_head_integrity_status": "SUCCESS",
       "main_post_handoff_integrity_run": 49059141297,
       "main_post_handoff_integrity_status": "SUCCESS"
+    },
+    "architecture_market_review_2026_12_13": {
+      "document": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
+      "handoff": "docs/conversations/2026-12-13_架构复核_市场对标与B3-2.4执行接续纪要.md",
+      "main_base_sha": "410cccb2eeb3e7bfd544dc53af2595f11b75346a",
+      "product_code_baseline": "ab977cbe2ab4d262a164c02b7de775d07e826019",
+      "repo_status_at_review": "No open PRs or issues on main before this documentation branch; latest main Project Integrity 49059459457 SUCCESS.",
+      "conclusion": "Retain existing L0-L6 architecture and shared evidence model; no platform rewrite.",
+      "next_unique_code_slice": "B3-2.4 MediaLeg timestamp completeness, observation scope/capture completeness/evidence caps and RTP common Findings.",
+      "market_review": [
+        "sngrep 1.10.0 offers Media Inspector and SIP-free RTP inspection; do not clone basic SIP ladder/RTP inspector.",
+        "VoIPmonitor troubleshooting stresses capture interface, RX drops, SPAN direction/VLAN, filter/snaplen, NAT/relay and SDP/RTP tuple.",
+        "HOMER 11.0.391 is a security release; HEP data/query platform, not offline PCAP parser.",
+        "heplify 2.1.2 is HEP capture/forwarder under AGPL-3.0; no code/binary bundling without license review.",
+        "SIPp 3.8.0 is a repeatable scenario generator, not a parser/diagnoser.",
+        "sngrep issues #466/#499/#505/#428/#510 are qualitative engineering signals, not frequency or root-cause evidence."
+      ],
+      "architecture_hotspots": [
+        "Preserve strict packet/observation/Section/interface/time provenance and distinguish duplicates from retransmissions.",
+        "Preserve UDP datagram, TCP byte stream and SCTP association semantics.",
+        "Keep registration binding, SIP transaction, Dialog/fork, SDP revision, MediaSection, RTP MediaLeg and RTCP reporter/target distinct.",
+        "Keep Severity, Confidence, Completeness and OBSERVED/DERIVED/HYPOTHESIS independent.",
+        "Gradually decompose communications.py only after characterization tests; no wholesale rewrite.",
+        "main API currently reports protected=false; branch-protection/required-check governance remains follow-up."
+      ],
+      "validation_maturity": {
+        "kb_rules": 20,
+        "active": 12,
+        "planned": 8,
+        "field_confirmed": 0,
+        "production_verified": 0,
+        "field_pcap_parity": "BLOCKED",
+        "production_decoder": "NOT_SELECTED"
+      },
+      "product_state": "v0.3.1 Preview; not production-ready."
     }
   },
   "product_strategy_status": "Wired-dispatch IMS POC remains v0.3.1 local Preview, not production. Shared-evidence dual entrypoints remain: end-to-end registration/call/media/release lifecycle and per-protocol phase-level deep analysis. PR #122 merged observation-scoped RTP MediaLeg; PR #126 corrected SDP-direction one-way RTP false positive; PR #134 fixed no-RTP finding suppression when capture timestamps are unavailable by aligning active SDP lookup with frame-order fallback. B3-2 continues with MediaLeg timestamp completeness, Section/interface isolation, capture completeness/evidence bounds and remaining RTP Findings; then B3-3 RTCP reporter/target, B3-4 ClockEvidence cross-observation candidate, B4 full REGISTER-to-release lifecycle, D2.5-A UDP/TCP/SCTP Findings and D2.5-B cross-protocol KB. D1-A field PCAP parity BLOCKED; D1-C production decoder NOT_SELECTED. KB remains 20 rules (12 active/8 planned), field-confirmed=0, production-verified=0."
