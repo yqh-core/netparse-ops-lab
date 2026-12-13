@@ -46,7 +46,7 @@ def test_registered_unparsed_and_unknown_rtcp_types_do_not_break_following_packe
     assert "ssrc" not in parsed["packets"][2]
     assert parsed["packets"][3]["ssrc"] == 0xAABBCCDD
     assert parsed["type_counts"] == {
-        "RR": 2, "SMPTE_TC": 1, "UNKNOWN_214": 1
+        "RR": 2, "SMPTETC": 1, "UNKNOWN_214": 1
     }
 
 
