@@ -1913,18 +1913,23 @@ def test_ims_knowledge_catalog_has_twenty_one_unique_versioned_rules_and_clear_a
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.7.0"
+    assert catalog["catalog_version"] == "1.8.0"
     assert len(rules) == 21
     assert len(set(identifiers)) == len(identifiers)
     assert all(isinstance(rule["version"], int) and rule["version"] >= 1 for rule in rules)
     versions = {rule["id"]: rule["version"] for rule in rules}
     assert versions["SDP-OA-001"] == 2
     assert versions["SDP-MEDIA-001"] == 2
+    assert versions["RTP-FLOW-001"] == 2
     assert all(
         rule["version"] == 1
         for rule in rules
-        if rule["id"] not in {"SDP-OA-001", "SDP-MEDIA-001"}
+        if rule["id"] not in {"SDP-OA-001", "SDP-MEDIA-001", "RTP-FLOW-001"}
     )
+    rtp_flow_rule = next(rule for rule in rules if rule["id"] == "RTP-FLOW-001")
+    assert rtp_flow_rule["validation_status"] == "synthetic_regression_only"
+    assert "payload_type_mapping_unknown" in rtp_flow_rule["applicability"]
+    assert "RTP-MATCH-001" in " ".join(rtp_flow_rule["false_positive_limits"])
     active = {rule["id"] for rule in rules if rule["status"] == "active"}
     assert {
         "TCP-STREAM-001",
