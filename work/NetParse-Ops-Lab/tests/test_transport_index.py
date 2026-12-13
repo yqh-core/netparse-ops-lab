@@ -19,7 +19,7 @@ def _finding(protocol: str, rule_id: str, scope: dict, frame: int, **facts) -> d
 
 
 def test_reader_yields_original_tcp_udp_sctp_packet_and_association_findings():
-    tcp_scope = {"capture_id": "capture-a", "section_index": 0, "interface_id": 0}
+    tcp_scope = {"capture_id": "capture-a", "section_index": 0, "interface_id": 0, "connection_generation": 3}
     udp_scope = {"capture_id": "capture-a", "section_index": 0, "interface_id": 0}
     sctp_scope = {"capture_id": "capture-a", "section_index": 1, "interface_id": 2}
 
@@ -103,6 +103,9 @@ def test_reader_filters_by_protocol_rule_and_scope_without_mutating_report():
     assert [r["finding"] for r in iter_transport_finding_records(
         report, scope={"section_index": 1, "interface_id": 2},
     )] == [sctp]
+    assert [r["finding"] for r in iter_transport_finding_records(
+        report, scope={"connection_generation": 3},
+    )] == [tcp]
     assert report["sessions"][0]["transport_findings"][0] is tcp
     assert report["packets"][0]["transport_findings"][0] is sctp
 
