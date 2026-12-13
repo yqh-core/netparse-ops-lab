@@ -5472,7 +5472,7 @@ def test_sdp_rtp_multiport_endpoint_pairs_are_correlated_or_explicitly_unknown()
         ), call_id
         rtcp_candidates = [
             packet for packet in report["packets"]
-            if packet.get("rtcp", {}).get("status") == "candidate"
+            if packet.get("application", {}).get("rtcp", {}).get("status") == "candidate"
         ]
         assert rtcp_candidates, call_id
         assert all(
