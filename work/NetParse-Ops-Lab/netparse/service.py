@@ -1000,7 +1000,10 @@ def analyze_capture(
             capture_quality_by_scope[scope],
         )
         findings = project_udp_datagram_findings(
-            packet, capture_scope_id, capture_completeness=completeness,
+            packet,
+            capture_scope_id,
+            capture_completeness=completeness,
+            capture_scope_evidence=capture_quality_by_scope[scope],
         )
         if findings:
             udp_findings_by_frame[int(packet.index)] = findings
