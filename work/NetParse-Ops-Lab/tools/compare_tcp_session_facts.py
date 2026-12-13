@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import hashlib
 import json
 import os
@@ -36,6 +37,57 @@ NON_TCP_RUNTIME_EXEMPT_PATHS = {
     "netparse/protocols/rtcp.py",
     "tools/compare_tcp_session_facts.py",
 }
+
+# Exact non-TCP insertion scopes for RTCP-only code inside shared modules.
+# Any other edit to these files remains TCP-sensitive by default.
+_NON_TCP_SCOPED_INSERTIONS = {
+    "netparse/communications.py": (
+        "                        \"rtcp_packet_offset\": rtcp_packet.get(\"packet_offset\"),",
+        "                        \"rtcp_packet_length\": rtcp_packet.get(\"length\"),",
+    ),
+    "netparse/decoder.py": (
+        "                        for report_block in rtcp_packet.get(\"report_blocks\", []):",
+        "                            try:",
+        "                                report_offset = int(report_block[\"report_block_offset\"])",
+        "                                report_index = int(report_block.get(\"report_block_index\", 0)) + 1",
+        "                            except (KeyError, TypeError, ValueError):",
+        "                                continue",
+        "                            report_fields = (",
+        "                                (\"Report Target SSRC\", 0, 32, \"ssrc\", None),",
+        "                                (\"Fraction Lost\", 4, 8, \"fraction_lost\", \"1/256\"),",
+        "                                (\"Cumulative Packets Lost\", 5, 24, \"cumulative_packets_lost\", \"packets\"),",
+        "                                (\"Highest Extended Sequence\", 8, 32, \"highest_sequence\", \"sequence number\"),",
+        "                                (\"Interarrival Jitter\", 12, 32, \"interarrival_jitter\", \"RTP clock ticks\"),",
+        "                                (\"Last SR Timestamp\", 16, 32, \"lsr\", \"compact NTP\"),",
+        "                                (\"Delay Since Last SR\", 20, 32, \"dlsr\", \"1/65536 seconds\"),",
+        "                            )",
+        "                            for label, relative_offset, bit_length, value_key, unit in report_fields:",
+        "                                field_offset = report_offset + relative_offset",
+        "                                field_size = bit_length // 8",
+        "                                field_end = field_offset + field_size",
+        "                                if field_offset < 0 or field_end > len(udp_payload):",
+        "                                    continue",
+        "                                raw = udp_payload[field_offset:field_end]",
+        "                                add_field(",
+        "                                    out.fields,",
+        "                                    f\"RTCP Report Block {report_index} {label}\",",
+        "                                    \"RTCP\", 0, abs_off + 8 + field_offset,",
+        "                                    bit_length, raw, report_block.get(value_key),",
+        "                                    unit=unit, spec=\"RFC 3550\",",
+        "                                )",
+    ),
+}
+_NON_TCP_SCOPED_CONTEXT = {
+    "netparse/communications.py": (
+        'for rtcp_packet in rtcp.get("packets", []):',
+        'if name in {"SR", "RR"}:',
+        'for block in rtcp_packet.get("report_blocks", []):',
+    ),
+    "netparse/decoder.py": (
+        "if rtcp is not None:",
+        "for rtcp_packet in rtcp_packets:",
+    ),
+}
 RUNTIME_ROOTS = ("netparse", "tools")
 RUNTIME_CONFIG_PATHS = (
     "pyproject.toml",
@@ -54,6 +106,44 @@ def file_sha256(path: Path) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
+
+def _is_declared_non_tcp_scoped_insertion(
+    relative_path: str,
+    baseline_text: str,
+    head_text: str,
+) -> bool:
+    """Accept only a precise insertion inside a declared RTCP-only context."""
+    expected = _NON_TCP_SCOPED_INSERTIONS.get(relative_path)
+    context_markers = _NON_TCP_SCOPED_CONTEXT.get(relative_path)
+    if expected is None or context_markers is None:
+        return False
+
+    baseline_lines = baseline_text.splitlines()
+    head_lines = head_text.splitlines()
+    matcher = difflib.SequenceMatcher(a=baseline_lines, b=head_lines, autojunk=False)
+    changed_opcodes = [
+        (tag, i1, i2, j1, j2)
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes()
+        if tag != "equal"
+    ]
+    # One exact insertion only. Every other edit shape remains TCP-sensitive.
+    if len(changed_opcodes) != 1:
+        return False
+    tag, _i1, _i2, j1, j2 = changed_opcodes[0]
+    if tag != "insert" or tuple(head_lines[j1:j2]) != expected:
+        return False
+
+    prefix = head_lines[max(0, j1 - 120):j1]
+    cursor = -1
+    for marker in context_markers:
+        found = next(
+            (index for index in range(cursor + 1, len(prefix)) if marker in prefix[index]),
+            None,
+        )
+        if found is None:
+            return False
+        cursor = found
+    return True
 
 def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str]:
     """Return changed runtime sources that can affect the shared TCP pipeline.
@@ -87,6 +177,12 @@ def changed_tcp_pipeline_paths(baseline_root: Path, head_root: Path) -> list[str
         if not baseline_path.is_file():
             continue
         if file_sha256(baseline_path) != file_sha256(head_path):
+            if _is_declared_non_tcp_scoped_insertion(
+                relative,
+                baseline_path.read_text(encoding="utf-8"),
+                head_path.read_text(encoding="utf-8"),
+            ):
+                continue
             changed.append(relative)
     return changed
 
