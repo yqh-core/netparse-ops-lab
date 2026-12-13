@@ -248,7 +248,9 @@ def test_udp_datagram_findings_project_only_observed_decoder_diagnostics():
         assert finding["business_severity"] == "UNKNOWN"
         assert finding["capture_completeness"] != "FULL"
         assert finding["evidence_refs"] == [{"type": "frame", "frame": frame}]
-        assert finding["legacy_diagnostic_index"] == 0
+        legacy_index = finding["legacy_diagnostic_index"]
+        assert 0 <= legacy_index < len(packet["diagnostics"])
+        assert packet["diagnostics"][legacy_index]["code"] == rule_id
         assert finding["scope"]["capture_id"] == report["capture_sha256"] + ":0"
         assert finding["scope"]["section_index"] == 0
         assert finding["scope"]["interface_id"] == 0
