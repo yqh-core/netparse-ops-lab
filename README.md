@@ -17,7 +17,7 @@
 
 - **main：** `bcef137bda6123c151a42e566d270cc9ee5ad72e`；B4-1 PR [#207](https://github.com/yqh-core/netparse-ops-lab/pull/207) 已合并。
 - **B4-1 exact head：** `ce025a45b89913113d85bd68b726995f02bd96c6`；Parser CI `49140414253` 与 Project Integrity `49140414239` 均 SUCCESS。四个 Python 版本各 582 passed / 2 skipped；TShark 5.0.0、10/100 MiB、分页/导出、same-run A/B、adversarial/high-cardinality 均通过。
-- **main post-merge：** Project Integrity `49141195773` SUCCESS；Parser CI `49141195758` 在本次同步时仍运行，Python 3.10–3.13 已成功；TShark oracle 和 10 MiB benchmark 尚在执行。不能把 exact-head CI 代替 main post-merge 门禁。
+- **main post-merge：** Parser CI `49141195758` 与 Project Integrity `49141195773` 均 SUCCESS，对应 main merge SHA `bcef137`。
 - **B4-1 交付：** 从匹配的 2xx REGISTER 响应 Contact 读取 Registrar-granted per-Contact expiry；请求侧 requested expiry 与授予值分开；Contact URI 只作进程内关联键，对外只输出组内 opaque Contact refs；通配符注销、单 Contact 删除、非法 wildcard 组合与缺失响应 Contact 列表明确区分。
 - **下一唯一工作包：** B4-2 per-Dialog 呼叫建立/释放生命周期；复用现有 transaction/Dialog/fork/SDP facts，不重写 SIP parser，不按 Call-ID/时间/IP 近似合并。
 - **全局原则：** L0 采集质量与观察范围先行；PCAPNG Section/interface 不串线；未观察到不等于未发生；普通 NOC 视图给阶段、现象、证据、可信度和最多 1–3 项检查建议。
