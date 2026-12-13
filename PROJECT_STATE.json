@@ -441,7 +441,7 @@
     "current_milestone": "B3-2.4 RTP Findings 收口：先处理现有 Finding 去重与 unknown/truncated 边界，再完成 RTP stream-stop 证据规则和 SDP port/number-of-ports 的有效媒体端点关联；之后按 B3-3、B3-4、B4、D2.5 顺序推进。",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-2",
     "current_work_package_status": "IN_PROGRESS — PR #139/#141/#143/#144 merged; product Parser CI 49065103196 and Project Integrity 49065103213 SUCCESS; current main docs/state Project Integrity 49066009172 SUCCESS. Code audit found SDP parser stores port_count but MediaContract endpoint matching still models only the base RTP/RTCP pair. RTCP reporter/target parsing and basic correlation already exist. No dedicated RTP stream-stop finding exists. No product code changed in this documentation session. Concurrent main update 5e12de1 upgraded knowledge catalog to v1.8.0 (RTP-FLOW-001 v2); all active rules remain synthetic-only.",
-    "next_action": "B3-2.4 closeout: (1) audit RTP Finding dedupe and unknown/truncated/scope limits; (2) test-first RTP-STOP-01 with strict same-scope, active SDP direction, capture-continuity and timestamp conditions; (3) SDP-MULTIPORT-01 to propagate number-of-ports through MediaContract and endpoint matching, or explicitly report unknown/unsupported. Then B3-3 RTCP reporter/target boundary hardening → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
+    "next_action": "B3-2.4 closeout: audit RTP Finding deduplication and scope/unknown/truncated limits; add reason-specific guidance for unlinked RTP candidates; test-first RTP-STOP-01 with strict same-scope, active-SDP, direction, capture-continuity and timestamp conditions; implement/declare unknown for SDP-MULTIPORT-01 port_count semantics. Then B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -3118,7 +3118,7 @@
       "id": "DISPATCH-KB-SEED-VALIDATION",
       "title": "Turn candidate troubleshooting catalogue into tested, versioned KB rules",
       "status": "OPEN — 13 ACTIVE RULES ARE SYNTHETIC-ONLY",
-      "detail": "Knowledge catalog v1.7.0 contains 21 rules (13 active / 8 planned). All 13 active rules remain synthetic_regression_only; field-confirmed=0 and production-verified=0. Includes RTP-MATCH-001 endpoint/PT mismatch candidates. Add authorized field data, positive/negative/capture-boundary/malformed fixtures, counter-evidence and 1–3 next checks before maturity promotion."
+      "detail": "Knowledge catalog v1.8.0 contains 21 rules (13 active / 8 planned). RTP-FLOW-001 is v2 with reason-specific unlinked RTP candidate guidance; RTP-MATCH-001 remains a separate endpoint/PT mismatch candidate. All 13 active rules remain synthetic_regression_only; field-confirmed=0 and production-verified=0. Add authorized field evidence and negative/capture-boundary/malformed fixtures before any maturity promotion."
     },
     {
       "id": "DISPATCH-IMS-D1",
@@ -3280,8 +3280,7 @@
       "production_verified": 0,
       "active_validation": "synthetic_regression_only",
       "catalog_version": "1.8.0",
-      "last_updated": "2026-12-13",
-      "note": "RTP-FLOW-001 v2 adds reason-specific diagnostic explanations and next checks for unlinked RTP candidates; RTP-MATCH-001 remains a separate unique endpoint/PT mismatch candidate. No rule maturity promotion; all active rules remain synthetic-only."
+      "note": "RTP-FLOW-001 v2 adds reason-specific unlinked-candidate guidance; RTP-MATCH-001 remains separate. No field/production maturity promotion."
     },
     "clean_base_pr": {
       "number": 74,
