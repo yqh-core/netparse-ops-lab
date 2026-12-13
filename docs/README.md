@@ -265,3 +265,15 @@
 
 - [B3-2.4 MediaLeg 抓包质量证据与市场需求接续纪要](conversations/2026-12-13_B3-2.4_MediaLeg抓包质量证据与市场需求接续纪要.md)：PR #141 精确 SHA、CI 状态、Section/interface 证据范围审查、VoIPmonitor/sngrep/SIPp/TShark 市场映射和下一唯一工作包。
 - [docs/61 §14](61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md)：架构基线增量、市场信号到产品验收的映射与 B3-2.4 顺序。
+
+
+## 2026-12-13 B3-2.4 合并后接续
+
+- [B3-2.4 合并后基线、RTP Findings 与下一工作包接续纪要](conversations/2026-12-13_B3-2.4_PostMerge-RTP-Findings与下一工作包接续纪要.md)：PR #141/#143/#144 已合并、当前主线 CI 状态、KB v1.7.0、市场调研和下一唯一执行顺序。
+- [2026-12-13 开源社区故障信号与工具整合研究](research/dispatch_oss_operator_signal_refresh_2026-12-13.md)：HOMER #536/#412、sngrep #331、SIPp #838，以及 TShark/HOMER/VoIPmonitor/SIPp/Ostinato/Scapy/Tcpreplay 的职责边界。
+
+
+
+## CI 终态补充（2026-12-13）
+
+- [B3-2.4 main post-merge CI 终态](conversations/2026-12-13_b3_2_4_final_ci_closeout.md)：Parser CI 49065103196 与 Project Integrity 49065103213 均 SUCCESS；Python 矩阵、TShark 5.0.0、TCP 10/100 MiB、paging/export、adversarial/high-cardinality 通过。说明了 main push 对 PR-only same-run A/B 的 skip 语义。
