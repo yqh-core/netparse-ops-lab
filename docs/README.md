@@ -1,16 +1,16 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新会话交接（2026-12-13）：** [PR #153 · SDP 多端口端到端关联实施与执行交接](conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md)。记录当前代码分支、实施范围、unknown 边界、exact-head CI 和后续执行顺序。
+**最新会话交接（2026-12-13）：** [SDP 多端口 PR #153 合并与 B3-2.4 交接](conversations/2026-12-13_SDP多端口端到端关联PR153执行交接.md)。记录已合并代码范围、unknown 边界、exact-head 与 post-merge CI 结果及下一工作包。
 
 **最新全局执行基线：** [62 · 有线调度通信运维全局架构复核与协议精细化执行基线](62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。它是端到端呼叫生命周期、单协议阶段分析、知识库成熟度、市场工具边界与唯一执行顺序的架构依据。
 
-**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main 基线 `600e94a88003427ffaeeae55cb82e01297e2c945`；产品代码基线 `914fef07b77756d60880e51deb606039e5dbff82`；当前 SDP 多端口 PR #153 HEAD `c444c24d25303c24ceadad24c7bb0ccf9732f925`。PR 精确 HEAD Project Integrity run `49071676006` SUCCESS；Parser CI run `49071676020` 的 Python 3.10–3.13 全部 SUCCESS；TShark 5.0.0 oracle 与 TCP performance 门禁对当前 HEAD 仍在执行。上一提交的 100 MiB/A-B 结果不替代当前 HEAD 验收。
+**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main `2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14`，即 PR #153 merge commit。PR exact-head Parser CI `49071676020`、Project Integrity `49071676006` 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB、分页/导出、same-run A/B、对抗性与高基数门禁均通过。Post-merge main Parser CI `49072296716`、Project Integrity `49072296683` 也均 SUCCESS。
 
-**当前唯一主工作包：** `DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4`。PR #153 将可安全建模的 SDP multi-port RTP/RTCP endpoint pairs 关联到 MediaContract；无法安全解释的 rtcp-mux/显式 RTCP/count mismatch/odd base/overflow/多地址 c= 场景明确 unknown，不生成假关联或根因结论。PR #153 仍是 draft，未合并 main。
+**当前主工作包：** `DISPATCH-IMS-D2.4.3-B3-2`。B3-2.4 SDP-MULTIPORT-01 已通过 PR #153 合并到 main：支持等量 offer/answer、单一连接地址、标准偶数 RTP/RTCP 对的完整端点关联；rtcp-mux/显式 RTCP/count mismatch/odd base/overflow/多地址 c= 等暂不支持语义明确 unknown。当前继续 B3-2 RTP Findings 收口。
 
 **产品与质量状态：** v0.3.1 local Preview，非生产版本；KB v1.8.0 为 21 rules（13 active/8 planned），active rules 全部 synthetic-only；field-confirmed=0、production-verified=0；D1-A field PCAP parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
-**下一阶段顺序：** PR #153 完成 exact-head 性能 A/B 后合并 → 以新 main 重做/移植 PR #151（补充 multiport unknown 的 reason-specific 指引，不合并旧 base 冲突分支）→ RTP-STOP-01 严格证据规则 → B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
+**下一阶段顺序：** 基于当前 main 重做/移植旧 PR #151 中有价值的 RTP unlinked-candidate reason-specific guidance（不得合并其过期冲突分支，并加入 multiport unknown reason）→ RTP-STOP-01 严格证据规则 → B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB。
 
 ## 当前工作入口
 
