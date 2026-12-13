@@ -2884,7 +2884,10 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
     def effective_rtcp_contracts_at(timestamp: float) -> list[dict[str, Any]]:
         return [
             contract for contract in effective_media_contracts
-            if contract.get("rtcp_eligible")
+            if (
+                contract.get("rtcp_eligible")
+                or contract.get("multiport_endpoint_status") == "unknown"
+            )
             and timestamp >= contract["effective_from"]
             and (
                 contract.get("effective_until") is None
