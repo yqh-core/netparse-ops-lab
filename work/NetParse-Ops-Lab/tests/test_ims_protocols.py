@@ -1920,10 +1920,11 @@ def test_ims_knowledge_catalog_has_twenty_one_unique_versioned_rules_and_clear_a
     versions = {rule["id"]: rule["version"] for rule in rules}
     assert versions["SDP-OA-001"] == 2
     assert versions["SDP-MEDIA-001"] == 2
+    assert versions["RTP-FLOW-001"] == 2
     assert all(
         rule["version"] == 1
         for rule in rules
-        if rule["id"] not in {"SDP-OA-001", "SDP-MEDIA-001"}
+        if rule["id"] not in {"SDP-OA-001", "SDP-MEDIA-001", "RTP-FLOW-001"}
     )
     active = {rule["id"] for rule in rules if rule["status"] == "active"}
     assert {
