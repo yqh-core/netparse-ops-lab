@@ -502,6 +502,12 @@ def _sctp_control_chunk(chunk_type: int) -> bytes:
     return bytes([chunk_type, 0, 0, 4])
 
 
+def _ethernet_sctp_frame(src_ip: str, dst_ip: str, chunks: list[bytes]) -> bytes:
+    sll2_frame = _sctp_frame(src_ip, dst_ip, chunks)
+    ethernet = bytes.fromhex("00112233445566778899aabb0800")
+    return ethernet + sll2_frame[20:]
+
+
 def test_sctp_packet_findings_are_observed_scoped_and_payload_free():
     data = _sctp_data_chunk(b"private synthetic payload", flags=0x02)
     idata = _sctp_idata_chunk(b"private I-DATA payload")
@@ -597,7 +603,7 @@ def test_sctp_findings_survive_on_demand_packet_summary_and_sink():
 
 
 def test_sctp_findings_keep_section_and_interface_scopes_separate():
-    frame = _sctp_frame(
+    frame = _ethernet_sctp_frame(
         "192.0.2.10", "192.0.2.20",
         [_sctp_data_chunk(b"tail", tsn=102, flags=0x01)],
     )
@@ -680,11 +686,11 @@ def test_sctp_packet_projection_uses_unknown_scope_completeness_and_stable_ids()
         },
         diagnostics=[],
     )
-    first = project_sctp_packet_findings(packet, "capture-digest", "FULL")
-    second = project_sctp_packet_findings(packet, "capture-digest", "FULL")
+    first = project_sctp_packet_findings(packet, "capture-digest", "UNKNOWN")
+    second = project_sctp_packet_findings(packet, "capture-digest", "UNKNOWN")
     assert len(first) == 1
     assert first[0]["finding_id"] == second[0]["finding_id"]
-    assert first[0]["capture_completeness"] == "FULL"
+    assert first[0]["capture_completeness"] == "UNKNOWN"
     assert first[0]["scope"] == {
         "capture_id": "capture-digest",
         "section_index": 2,
