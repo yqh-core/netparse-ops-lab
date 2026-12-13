@@ -4,7 +4,7 @@
 
 **最新全局执行基线：** [62 · 有线调度通信运维全局架构复核与协议精细化执行基线](62_有线调度通信运维全局架构复核与协议精细化执行基线_2026-12-13.md)。它是端到端呼叫生命周期、单协议阶段分析、知识库成熟度、市场工具边界与唯一执行顺序的架构依据。
 
-**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main 基线 `600e94a88003427ffaeeae55cb82e01297e2c945`；产品代码基线 `914fef07b77756d60880e51deb606039e5dbff82`；当前 SDP 多端口 PR #153 HEAD `8c418fc2a3bd8b81feeea7845400ecd04ce11957`。PR 精确 HEAD Project Integrity run `49070585617` SUCCESS；Parser CI run `49070585621` 的 Python 3.10–3.13 全部 SUCCESS、TShark 5.0.0 oracle SUCCESS；100 MiB full analysis 和 paging/export SUCCESS；same-run base-vs-PR TCP A/B 在记录时仍 IN_PROGRESS，不能提前标成全部通过。
+**机器状态：** 根目录 `PROJECT_STATE.json` 是权威状态。当前 main 基线 `600e94a88003427ffaeeae55cb82e01297e2c945`；产品代码基线 `914fef07b77756d60880e51deb606039e5dbff82`；当前 SDP 多端口 PR #153 HEAD `c444c24d25303c24ceadad24c7bb0ccf9732f925`。PR 精确 HEAD Project Integrity run `49071676006` SUCCESS；Parser CI run `49071676020` 的 Python 3.10–3.13 全部 SUCCESS；TShark 5.0.0 oracle 与 TCP performance 门禁对当前 HEAD 仍在执行。上一提交的 100 MiB/A-B 结果不替代当前 HEAD 验收。
 
 **当前唯一主工作包：** `DISPATCH-IMS-D2.4.3-B3-2 / B3-2.4`。PR #153 将可安全建模的 SDP multi-port RTP/RTCP endpoint pairs 关联到 MediaContract；无法安全解释的 rtcp-mux/显式 RTCP/count mismatch/odd base/overflow/多地址 c= 场景明确 unknown，不生成假关联或根因结论。PR #153 仍是 draft，未合并 main。
 
