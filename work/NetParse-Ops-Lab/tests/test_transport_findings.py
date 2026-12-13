@@ -584,6 +584,39 @@ def test_sctp_reassembly_findings_are_derived_and_scoped_to_their_frames():
     assert sctp["complete_user_message_count"] == 0
 
 
+def test_sctp_reassembly_findings_keep_distinct_association_identity():
+    frames = [
+        _sctp_frame(
+            "192.0.2.10", "192.0.2.20",
+            [_sctp_data_chunk(b"tail-a", tsn=102, flags=0x01)],
+        ),
+        _sctp_frame(
+            "192.0.2.30", "192.0.2.40",
+            [_sctp_data_chunk(b"tail-b", tsn=202, flags=0x01)],
+        ),
+    ]
+    report = analyze_capture(_pcap(frames), filename="sctp-two-associations.pcap")
+    sctp = report["communication_analysis"]["sctp"]
+    incomplete = [
+        item for item in sctp["incomplete_messages"]
+        if item["status"] == "orphan_fragment"
+    ]
+    findings = [
+        item for item in sctp["transport_findings"]
+        if item["rule_id"] == "SCTP_DATA_ORPHAN_FRAGMENT"
+    ]
+
+    assert len(sctp["associations"]) == 2
+    assert len(incomplete) == 2
+    assert len(findings) == 2
+    association_ids = {item["association_id"] for item in incomplete}
+    finding_association_ids = {
+        item["facts"]["association_id"] for item in findings
+    }
+    assert len(association_ids) == 2
+    assert finding_association_ids == association_ids
+    assert [item["evidence_refs"][0]["frame"] for item in findings] == [1, 2]
+
 def test_sctp_findings_survive_on_demand_packet_summary_and_sink():
     frame = _sctp_frame(
         "192.0.2.10", "192.0.2.20",
