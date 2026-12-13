@@ -916,7 +916,7 @@
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
     "latest_session_memo": "docs/conversations/2026-12-13_B3-2.4_PostMerge-RTP-Findings与下一工作包接续纪要.md",
-    "latest_sync_commit": "PENDING_PR148_MERGE",
+    "latest_sync_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2397,7 +2397,10 @@
         },
         "note": "Main push workflow skips PR-base checkout and same-run PR A/B by design. Both PR #143 and #144 exact-head A/B checks passed."
       }
-    }
+    },
+    "latest_sync_pr": 148,
+    "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/148",
+    "latest_sync_status": "MERGED_MAIN_POST_MERGE_INTEGRITY_SUCCESS"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -3075,7 +3078,15 @@
         "main_push_same_run_pr_ab": "SKIPPED_BY_DESIGN_PR_ONLY",
         "exact_pr_head_same_run_pr_ab": "SUCCESS_ON_PR143_AND_PR144"
       },
-      "note": "Main push Parser CI completed SUCCESS. Push workflow skips PR-base checkout and same-run PR A/B steps by design; exact-head A/B on PR #143/#144 passed."
+      "note": "Main push Parser CI completed SUCCESS. Push workflow skips PR-base checkout and same-run PR A/B steps by design; exact-head A/B on PR #143/#144 passed.",
+      "docs_sync_pr148": {
+        "pr": 148,
+        "merge_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
+        "exact_head_integrity_run": 49065784042,
+        "exact_head_integrity_status": "SUCCESS",
+        "main_post_merge_integrity_run": 49065828905,
+        "main_post_merge_integrity_status": "SUCCESS"
+      }
     }
   },
   "open_items": [
@@ -3257,7 +3268,17 @@
     },
     "next_session_trigger": "按 GitHub 的项目计划和工作方法进行推进。",
     "next_action": "B3-2.4 收口：审查 RTP Findings 去重与 unknown/truncated 边界，定义严格证据条件的 stream-stop candidate；核验 SDP m-line port/number-of-ports；随后 B3-3 RTCP reporter/target → B3-4 ClockEvidence → B4 REGISTER-to-release → D2.5-A UDP/TCP/SCTP → D2.5-B cross-protocol KB。",
-    "latest_session_memo": "docs/conversations/2026-12-13_B3-2.4_PostMerge-RTP-Findings与下一工作包接续纪要.md"
+    "latest_session_memo": "docs/conversations/2026-12-13_B3-2.4_PostMerge-RTP-Findings与下一工作包接续纪要.md",
+    "docs_sync": {
+      "pr": 148,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/148",
+      "merge_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
+      "exact_head_integrity_run": 49065784042,
+      "exact_head_integrity_status": "SUCCESS",
+      "main_post_merge_integrity_run": 49065828905,
+      "main_post_merge_integrity_status": "SUCCESS"
+    },
+    "docs_artifacts_note": "Two session handoff/CI note files were created with the GitHub file-create action, which committed those documentation-only additions directly to main despite the supplied docs branch. Both main Project Integrity runs (49065446828 and 49065758696) passed. The canonical state/README/architecture/control-tower/index updates were subsequently merged through PR #148."
   },
   "current_execution": {
     "updated_at": "2026-12-13",
@@ -3892,7 +3913,7 @@
       "rationale": "B2 can use existing SIP-over-UDP/TCP parsing, CaptureObservation/ClockEvidence and local Dialog objects; shared transport Finding normalization is not a B2 prerequisite."
     },
     "docs_sync_branch": "main",
-    "docs_sync_latest_commit": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
+    "docs_sync_latest_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
     "docs_sync_status": "MERGED_MAIN",
     "docs_sync_pr": 137,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
@@ -4133,7 +4154,7 @@
       "pr_project_integrity": "SUCCESS (run 48979758859)",
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
-    "latest_docs_sync_commit": "ae2cc2b21e6c58df5a0ebbee12c842329076569d",
+    "latest_docs_sync_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
     "latest_execution_baseline_doc": "docs/61_有线调度通信运维架构复核与市场对标执行基线_2026-12-13.md",
     "docs_sync_parent": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b3_2": {
@@ -4365,10 +4386,10 @@
       "tcp_gates": "10 MiB full/diagnostics; on-demand details; 100 MiB full analysis; paging/export; same-run A/B; adversarial interval; high-cardinality reverse/shuffled all SUCCESS."
     },
     "latest_session_memo": "docs/conversations/2026-12-13_B3-2.4_PostMerge-RTP-Findings与下一工作包接续纪要.md",
-    "docs_sync_latest_pr": 124,
+    "docs_sync_latest_pr": 148,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
     "docs_sync_latest_head": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
-    "docs_sync_post_merge_integrity_run": 49061061202,
+    "docs_sync_post_merge_integrity_run": 49065828905,
     "docs_sync_post_merge_integrity_status": "SUCCESS",
     "rtp_one_way_visibility_fix": {
       "status": "MERGED_MAIN",
@@ -4507,7 +4528,13 @@
       "merged_pr": 146,
       "merged_commit": "efbbb5ab2d8f042c0fc63b196b4dfc72c31c2445",
       "research_doc": "docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md §8"
-    }
+    },
+    "latest_docs_sync_pr": 148,
+    "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/148",
+    "latest_docs_sync_integrity_run": 49065784042,
+    "latest_docs_sync_integrity_status": "SUCCESS",
+    "latest_docs_sync_post_merge_integrity_run": 49065828905,
+    "latest_docs_sync_post_merge_integrity_status": "SUCCESS"
   },
   "product_strategy_status": "Wired-dispatch IMS POC remains v0.3.1 local Preview, not production. Shared-evidence dual entrypoints remain: end-to-end registration/call/media/release lifecycle and per-protocol phase-level deep analysis. PR #139 RTP timestamp completeness; #141 Section/interface-local capture quality; #143 capture completeness propagated to every Finding; #144 low-confidence RTP endpoint/PT mismatch candidates and RTP-MATCH-001. KB v1.7.0: 21 rules (13 active/8 planned), all active synthetic_regression_only, field-confirmed=0, production-verified=0. B3-2.4 continues for RTP Findings closeout, dedicated stream-stop evidence contract and SDP m-line port/count audit, then B3-3 RTCP reporter/target, B3-4 ClockEvidence, B4 REGISTER-to-release, D2.5-A UDP/TCP/SCTP, D2.5-B KB. D1-A authorized field PCAP parity BLOCKED; D1-C production decoder NOT_SELECTED."
 }
