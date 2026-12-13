@@ -13,16 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；B3-3 已合并并通过 main 验收）
+## 当前阶段（2026-12-13；B3-3 合并，B3-4 为下一代码包）
 
-- **本轮架构校准：** [docs/68 全局需求复核与协议执行路线校准](docs/68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md)；保留 L0–L6 与业务/协议双入口，不重建平台。
-- **当前 main：** d0c3fba9da7788c83cffac5b884c099dec1049a5（PR #184 最终路线与账本校正已合并）；main Parser CI 49110126196 / Project Integrity 49110473185 均 SUCCESS；PR #184 post-merge Project Integrity 49110930788 SUCCESS。
-- **代码工作包：** [PR #177 RTCP report-block evidence location](https://github.com/yqh-core/netparse-ops-lab/pull/177) 已合并，merge SHA f633daa4f4735866e04007e0c25f8afe8f0fad41。Exact-head Parser CI 49109146633 / Project Integrity 49109146722 均 SUCCESS；main post-merge Parser CI 49110126196 / Project Integrity 49110126259 均 SUCCESS。
-- **架构原则：** 两个入口共用同一解析事实、Finding 和 evidence model；communications.py 渐进拆分，不整体重写；TCP triage 与 IMS JSON KB 逐步映射统一 Finding，不建第三套规则库。
-- **下一路线：** B3-4 复用 D2.4.1/.2 ClockEvidence → D2.5-A UDP/TCP/SCTP Findings → B4 REGISTER-to-release → D2.5-B 跨协议知识库。
+- **全局执行基线：** [docs/69 全局复核与 B3-4 执行设计](docs/69_有线调度通信运维全局复核与B3-4执行设计_2026-12-13.md)；保留 L0–L6 与“业务流程 + 单协议精细分析”双入口，不推倒重建。
+- **审查起点 main：** `ea0654393d7433641dcde1920e953257b995700b`；本轮 Project Integrity run `49111100697` SUCCESS。
+- **产品代码基线：** PR #177 已合并，merge SHA `f633daa4f4735866e04007e0c25f8afe8f0fad41`；其 Parser CI run `49110126196` SUCCESS。Parser CI 对应产品代码 SHA，不能误写为最新文档 HEAD 的新运行。
+- **当前工作包：** `DISPATCH-IMS-D2.4.3-B3-4`，复用 D2.4.1/.2 的 CaptureContext、ClockEvidence 与 independent observation timelines；时钟缺失/失效/不同 reference clock 时必须 NOT_COMPARABLE，不估计 drift。
+- **后续顺序：** B3-4 → D2.5-A UDP/TCP/SCTP Findings → B4 REGISTER-to-release → D2.5-B 跨协议故障知识库。
+- **市场/开源映射：** TShark/Wireshark 做解析 oracle，sngrep 做 SIP ladder 导航参考，VoIPmonitor 做采集质量与媒体排障参考，HOMER/HEP 做多点接入参考，SIPp/Scapy 做可重复测试语料；不把它们全部变成运行依赖。
 - **质量边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active 全部 synthetic-only，field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
-- **接续纪要：** [本轮全局需求复核与协议计划校准](docs/conversations/2026-12-13_全局需求复核与协议计划校准接续纪要.md)。
-- **新会话入口：** PROJECT_STATE.json → docs/68 → docs/67 → docs/66 → docs/65 → docs/50–52 → live main/PR/Actions。
+- **PR 清理：** 旧 PR #180 因 #177 已交付主体、剩余重复字段不被 canonical builder 消费且分支落后 55 commits，已评论后关闭（未合并）。
+- **接续纪要：** [全局架构复核与 B3-4 计划同步](docs/conversations/2026-12-13_全局架构复核_B3-4计划同步与后续开发接续纪要.md)。
+- **新会话入口：** PROJECT_STATE.json → docs/69 → docs/68 → docs/67 → docs/66 → docs/65 → docs/50–52 → 最新研究/纪要 → live main/PR/Actions。
 
 ## 有线调度端到端架构与执行入口
 

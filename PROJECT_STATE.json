@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "B3-3 RTCP evidence-location completed and all PR/main CI gates green; B3-4 ClockEvidence-gated cross-observation RTCP integration is next.",
+    "current_milestone": "B3-3 RTCP report-block evidence locations merged; B3-4 source-contract audit complete; B3-4 implementation next.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-4",
-    "current_work_package_status": "READY_NEXT — B3-3 merged main and exact-head + post-merge Parser CI / Project Integrity all SUCCESS. Begin B3-4 only after source contract review against existing D2.4.1/.2 ClockEvidence/timelines.",
-    "next_action": "Start B3-4: reuse D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent observation timelines to gate RTCP cross-observation comparability. Keep NOT_COMPARABLE when clocks are missing, invalid, or incompatible; do not infer delay/jitter/loss from frame order or SR/RR fields without valid evidence. Acceptance: positive/negative/unknown/wrong-scope/missing-clock cases, capture/Section/interface isolation, time offset/drift evidence, bounded findings, fixed TShark 5.0.0 oracle where applicable, Python 3.10–3.13, Project Integrity, and existing TCP 10/100 MiB/paging/export/A-B/adversarial/high-cardinality gates. After B3-4: D2.5-A UDP/TCP/SCTP transport Findings → B4 REGISTER-to-release lifecycle → D2.5-B cross-protocol KB. See docs/68.",
+    "current_work_package_status": "READY_NEXT — source audit complete; docs/69 defines identity/time separation, bounded candidate output and clock gates; implementation not yet started.",
+    "next_action": "Start B3-4 test-first on a clean branch from live main. Reuse CaptureContext/ClockEvidence/ObservationTimeline and B3-3 RTCP source locations. Keep identity edges candidate-only unless independently proven; time_comparability is a separate status. Normalize only when both raw timestamps and both clock models satisfy reference-clock, scale, offset, uncertainty and validity-window contracts. Do not infer drift, one-way delay, MOS or packet loss. Test missing/expired/incompatible clocks, overlapping uncertainty, capture/Section/interface scope, reporter-target conflicts, duplicate frames, malformed/truncated data and high-cardinality bounds. Then D2.5-A transport Findings (TCP/UDP/SCTP separately) → B4 REGISTER-to-release → D2.5-B cross-protocol KB. See docs/69.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -928,7 +928,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B3-4",
         "title": "ClockEvidence-gated cross-observation RTCP and media correlation",
-        "status": "READY_NEXT",
+        "status": "READY_NEXT_DESIGN_AUDITED",
         "priority": "P0",
         "acceptance_reference": "docs/68 §7; docs/50–52 ClockEvidence and timeline contracts",
         "scope": "Reuse existing CaptureContext, ClockEvidence, independent observation timelines and capture/Section/interface provenance; only compare timestamps when clock validity and relationship support it.",
@@ -938,7 +938,8 @@
           "No cross-capture tuple/SSRC proximity guessing",
           "No inferred delay/jitter/loss without compatible clocks and sufficient evidence"
         ],
-        "next_action": "Start B3-4: reuse D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent observation timelines to gate RTCP cross-observation comparability. Keep NOT_COMPARABLE when clocks are missing, invalid, or incompatible; do not infer delay/jitter/loss from frame order or SR/RR fields without valid evidence. Acceptance: positive/negative/unknown/wrong-scope/missing-clock cases, capture/Section/interface isolation, time offset/drift evidence, bounded findings, fixed TShark 5.0.0 oracle where applicable, Python 3.10–3.13, Project Integrity, and existing TCP 10/100 MiB/paging/export/A-B/adversarial/high-cardinality gates. After B3-4: D2.5-A UDP/TCP/SCTP transport Findings → B4 REGISTER-to-release lifecycle → D2.5-B cross-protocol KB. See docs/68."
+        "next_action": "Start B3-4: reuse D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent observation timelines to gate RTCP cross-observation comparability. Keep NOT_COMPARABLE when clocks are missing, invalid, or incompatible; do not infer delay/jitter/loss from frame order or SR/RR fields without valid evidence. Acceptance: positive/negative/unknown/wrong-scope/missing-clock cases, capture/Section/interface isolation, time offset/drift evidence, bounded findings, fixed TShark 5.0.0 oracle where applicable, Python 3.10–3.13, Project Integrity, and existing TCP 10/100 MiB/paging/export/A-B/adversarial/high-cardinality gates. After B3-4: D2.5-A UDP/TCP/SCTP transport Findings → B4 REGISTER-to-release lifecycle → D2.5-B cross-protocol KB. See docs/68.",
+        "next": "Implement test-first on clean main branch per docs/69; reuse existing CaptureContext/ClockEvidence and per-scope timelines; no drift inference."
       }
     ],
     "milestone_status": {
@@ -959,7 +960,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_全局架构复核_B3-4计划同步与后续开发接续纪要.md",
     "latest_sync_commit": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -2497,13 +2498,52 @@
     },
     "latest_main_after_b3_2_4": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
     "latest_repository_main": "d43e24a977270af9854f8d520f38da8ea59c0bde",
-    "latest_docs_sync_pr": 184,
+    "latest_docs_sync_pr": 186,
     "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/184",
     "latest_docs_sync_merge_commit": "d0c3fba9da7788c83cffac5b884c099dec1049a5",
     "latest_docs_sync_integrity_run": 49110885723,
     "latest_docs_sync_integrity_status": "SUCCESS",
     "latest_docs_sync_post_merge_integrity_run": 49110930788,
-    "latest_docs_sync_post_merge_integrity_status": "SUCCESS"
+    "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
+    "latest_execution_baseline_doc": "docs/69_有线调度通信运维全局复核与B3-4执行设计_2026-12-13.md",
+    "global_architecture_review_2026_12_13": {
+      "as_of": "2026-12-13",
+      "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
+      "latest_product_code_merge": "f633daa4f4735866e04007e0c25f8afe8f0fad41",
+      "product_code_pr": 177,
+      "parser_ci_run": 49110126196,
+      "parser_ci_status": "SUCCESS",
+      "parser_ci_applies_to": "f633daa4f4735866e04007e0c25f8afe8f0fad41",
+      "project_integrity_run": 49111100697,
+      "project_integrity_status": "SUCCESS",
+      "project_integrity_applies_to": "ea0654393d7433641dcde1920e953257b995700b",
+      "next_work_package": "DISPATCH-IMS-D2.4.3-B3-4",
+      "implementation_status": "READY_NEXT; contract audited, code not yet started",
+      "closed_superseded_pr": {
+        "number": 180,
+        "merged": false,
+        "reason": "PR #177 already supplies canonical RTCP source locations; PR #180's additional report-row offset projection is not consumed by the canonical builder; branch was 55 commits behind main."
+      },
+      "knowledge_base": {
+        "version": "1.8.0",
+        "total_rules": 21,
+        "active": 13,
+        "planned": 8,
+        "field_confirmed": 0,
+        "production_verified": 0,
+        "active_maturity": "synthetic_regression_only"
+      },
+      "production_gates": {
+        "field_pcap_parity": "BLOCKED",
+        "production_decoder": "NOT_SELECTED",
+        "product_version": "0.3.1 local Preview"
+      },
+      "clock_model": {
+        "existing": "fixed offset + uncertainty + reference clock + time scale + evidence refs + bounded validity window",
+        "drift_model": "NOT_IMPLEMENTED",
+        "policy": "do not infer or extrapolate drift"
+      }
+    }
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -3477,7 +3517,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Start B3-4: reuse D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent observation timelines to gate RTCP cross-observation comparability. Keep NOT_COMPARABLE when clocks are missing, invalid, or incompatible; do not infer delay/jitter/loss from frame order or SR/RR fields without valid evidence. Acceptance: positive/negative/unknown/wrong-scope/missing-clock cases, capture/Section/interface isolation, time offset/drift evidence, bounded findings, fixed TShark 5.0.0 oracle where applicable, Python 3.10–3.13, Project Integrity, and existing TCP 10/100 MiB/paging/export/A-B/adversarial/high-cardinality gates. After B3-4: D2.5-A UDP/TCP/SCTP transport Findings → B4 REGISTER-to-release lifecycle → D2.5-B cross-protocol KB. See docs/68.",
+    "next_action": "Start B3-4 test-first on a clean branch from live main. Reuse CaptureContext/ClockEvidence/ObservationTimeline and B3-3 RTCP source locations. Keep identity edges candidate-only unless independently proven; time_comparability is a separate status. Normalize only when both raw timestamps and both clock models satisfy reference-clock, scale, offset, uncertainty and validity-window contracts. Do not infer drift, one-way delay, MOS or packet loss. Test missing/expired/incompatible clocks, overlapping uncertainty, capture/Section/interface scope, reporter-target conflicts, duplicate frames, malformed/truncated data and high-cardinality bounds. Then D2.5-A transport Findings (TCP/UDP/SCTP separately) → B4 REGISTER-to-release → D2.5-B cross-protocol KB. See docs/69.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3764,7 +3804,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "PR #166 的 RTCP unknown type bounded framing 和 SR/RR report-block provenance 已合入 main（4eba033a312d4266bac422fdde6297359e6fbe74）。Exact-head Parser CI 49106548411 / Project Integrity 49106548355 SUCCESS；main post-merge Parser CI 49107268375 / Project Integrity 49107268405 SUCCESS。A/B changed_tcp_pipeline_paths=[]，两处 RTCP scoped insertion eligible，RSS +4.6267% 在原有 5% non-TCP budget 内，JSON byte delta 0、semantic parity 全 true、elapsed +1.7504% 在 15% 内。PR #170 与 PR #172 文档/状态同步均已合入。当前 main 为 76d96f5f7ae676fa61304682f5ed1e819655e2bc，Project Integrity 49108019619 SUCCESS。下一唯一工作包是逐 RTCP report-block capture/Section/interface evidence location；B3-4 复用 D2.4.1/.2，不重建 ClockEvidence/timeline。",
+    "current_work_package_status": "READY_NEXT — source audit complete; docs/69 defines identity/time separation, bounded candidate output and clock gates; implementation not yet started.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -4317,7 +4357,7 @@
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
     "latest_docs_sync_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
-    "latest_execution_baseline_doc": "docs/68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md",
+    "latest_execution_baseline_doc": "docs/69_有线调度通信运维全局复核与B3-4执行设计_2026-12-13.md",
     "docs_sync_parent": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b3_2": {
       "status": "B3-2.4 SDP-MULTIPORT-01 complete/merged; B3-2 RTP Findings closeout in progress.",
@@ -4565,7 +4605,7 @@
       "parser_ci_status": "SUCCESS"
     },
     "latest_main_after_b3_2": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
-    "latest_session_memo": "docs/conversations/2026-12-13_全局需求复核与协议计划校准接续纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_全局架构复核_B3-4计划同步与后续开发接续纪要.md",
     "docs_sync_latest_pr": 148,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
     "docs_sync_latest_head": "c6d8c69c82b0a25a35b10ceda7b58e6ce82cbc61",
@@ -4709,8 +4749,8 @@
       "merged_commit": "efbbb5ab2d8f042c0fc63b196b4dfc72c31c2445",
       "research_doc": "docs/research/dispatch_oss_operator_signal_refresh_2026-12-13.md §8"
     },
-    "latest_docs_sync_pr": 167,
-    "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/167",
+    "latest_docs_sync_pr": 186,
+    "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/186",
     "latest_docs_sync_integrity_run": 49105746734,
     "latest_docs_sync_integrity_status": "SUCCESS",
     "latest_docs_sync_post_merge_integrity_run": 49073024658,
@@ -5166,17 +5206,61 @@
         "delay/jitter/loss inference without valid compatible clocks"
       ],
       "next_action": "Start B3-4: reuse D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent observation timelines to gate RTCP cross-observation comparability. Keep NOT_COMPARABLE when clocks are missing, invalid, or incompatible; do not infer delay/jitter/loss from frame order or SR/RR fields without valid evidence. Acceptance: positive/negative/unknown/wrong-scope/missing-clock cases, capture/Section/interface isolation, time offset/drift evidence, bounded findings, fixed TShark 5.0.0 oracle where applicable, Python 3.10–3.13, Project Integrity, and existing TCP 10/100 MiB/paging/export/A-B/adversarial/high-cardinality gates. After B3-4: D2.5-A UDP/TCP/SCTP transport Findings → B4 REGISTER-to-release lifecycle → D2.5-B cross-protocol KB. See docs/68."
-    }
+    },
+    "current_work_package": "DISPATCH-IMS-D2.4.3-B3-4",
+    "global_architecture_review_2026_12_13": {
+      "as_of": "2026-12-13",
+      "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
+      "latest_product_code_merge": "f633daa4f4735866e04007e0c25f8afe8f0fad41",
+      "product_code_pr": 177,
+      "parser_ci_run": 49110126196,
+      "parser_ci_status": "SUCCESS",
+      "parser_ci_applies_to": "f633daa4f4735866e04007e0c25f8afe8f0fad41",
+      "project_integrity_run": 49111100697,
+      "project_integrity_status": "SUCCESS",
+      "project_integrity_applies_to": "ea0654393d7433641dcde1920e953257b995700b",
+      "next_work_package": "DISPATCH-IMS-D2.4.3-B3-4",
+      "implementation_status": "READY_NEXT; contract audited, code not yet started",
+      "closed_superseded_pr": {
+        "number": 180,
+        "merged": false,
+        "reason": "PR #177 already supplies canonical RTCP source locations; PR #180's additional report-row offset projection is not consumed by the canonical builder; branch was 55 commits behind main."
+      },
+      "knowledge_base": {
+        "version": "1.8.0",
+        "total_rules": 21,
+        "active": 13,
+        "planned": 8,
+        "field_confirmed": 0,
+        "production_verified": 0,
+        "active_maturity": "synthetic_regression_only"
+      },
+      "production_gates": {
+        "field_pcap_parity": "BLOCKED",
+        "production_decoder": "NOT_SELECTED",
+        "product_version": "0.3.1 local Preview"
+      },
+      "clock_model": {
+        "existing": "fixed offset + uncertainty + reference clock + time scale + evidence refs + bounded validity window",
+        "drift_model": "NOT_IMPLEMENTED",
+        "policy": "do not infer or extrapolate drift"
+      }
+    },
+    "latest_repository_main_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
+    "latest_project_integrity_run": 49111100697,
+    "latest_project_integrity_status": "SUCCESS",
+    "latest_parser_ci_run": 49110126196,
+    "latest_parser_ci_status": "SUCCESS_ON_PRODUCT_CODE_BASELINE_F633DAA"
   },
   "product_strategy_status": "Wired dispatch IMS POC remains v0.3.1 local Preview, not production. Current main baseline 3d814b0671f278ef4f95ffcdebf74846ba7fb790 includes PR #162 RTCP reporter-direction endpoint proof and PR #165 final-only compound padding (exact-head and main post-merge checks green). PR #166 is open at d89eccd39b4776e7826240f9567f0e9ffbc77615: unknown RTCP type continuity and report-block offsets. Initial Parser CI failed only same-run A/B TCP RSS acceptance (+4.6262% vs base; zero report/session/property JSON byte deltas, parity true, elapsed about 1.34% faster); failed job 151047826442 was rerun as 151052674960 and was IN_PROGRESS at state sync. Architecture remains L0-L6 dual-entrypoint/shared evidence; docs/66 specifies fault-bundle triage and implementation order. KB v1.8.0: 21 rules (13 active/8 planned), active synthetic-only; field-confirmed=0, production-verified=0. D1-A blocked; D1-C decoder not selected.",
-  "latest_repository_main": "d0c3fba9da7788c83cffac5b884c099dec1049a5",
-  "main_head_at_sync": "d0c3fba9da7788c83cffac5b884c099dec1049a5",
+  "latest_repository_main": "ea0654393d7433641dcde1920e953257b995700b",
+  "main_head_at_sync": "ea0654393d7433641dcde1920e953257b995700b",
   "latest_code_pr": 177,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/177",
   "latest_code_head": "7a3fe04d2a556ed0e45c3014d7a9c4dadd8396df",
   "latest_code_branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
   "latest_code_pr_status": "MERGED_MAIN_EXACT_HEAD_AND_MAIN_POST_MERGE_PARSER_CI_AND_PROJECT_INTEGRITY_ALL_SUCCESS",
-  "latest_sync_status": "PR #184 route/ledger correction merged at d0c3fba9da7788c83cffac5b884c099dec1049a5. Exact-head Project Integrity 49110885723 and main post-merge Project Integrity 49110930788 SUCCESS. PR #177 code, PR #182 architecture plan, PR #183 state closeout and PR #184 final ledger cleanup are merged; B3-3 all code CI gates green.",
+  "latest_sync_status": "DOCS_SYNC_PR_186_OPEN_FINAL_EXACT_HEAD_GATE_PENDING",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5233,5 +5317,50 @@
     "next_action": "Start B3-4: reuse D2.4.1 CaptureContext/ClockEvidence and D2.4.2 independent observation timelines to gate RTCP cross-observation comparability. Keep NOT_COMPARABLE when clocks are missing, invalid, or incompatible; do not infer delay/jitter/loss from frame order or SR/RR fields without valid evidence. Acceptance: positive/negative/unknown/wrong-scope/missing-clock cases, capture/Section/interface isolation, time offset/drift evidence, bounded findings, fixed TShark 5.0.0 oracle where applicable, Python 3.10–3.13, Project Integrity, and existing TCP 10/100 MiB/paging/export/A-B/adversarial/high-cardinality gates. After B3-4: D2.5-A UDP/TCP/SCTP transport Findings → B4 REGISTER-to-release lifecycle → D2.5-B cross-protocol KB. See docs/68.",
     "status": "MERGED_MAIN_ALL_GATES_GREEN",
     "merge_commit": "f633daa4f4735866e04007e0c25f8afe8f0fad41"
-  }
+  },
+  "latest_sync_branch": "docs/global-architecture-b3-4-plan-2026-12-13",
+  "global_architecture_review_2026_12_13": {
+    "as_of": "2026-12-13",
+    "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
+    "latest_product_code_merge": "f633daa4f4735866e04007e0c25f8afe8f0fad41",
+    "product_code_pr": 177,
+    "parser_ci_run": 49110126196,
+    "parser_ci_status": "SUCCESS",
+    "parser_ci_applies_to": "f633daa4f4735866e04007e0c25f8afe8f0fad41",
+    "project_integrity_run": 49111100697,
+    "project_integrity_status": "SUCCESS",
+    "project_integrity_applies_to": "ea0654393d7433641dcde1920e953257b995700b",
+    "next_work_package": "DISPATCH-IMS-D2.4.3-B3-4",
+    "implementation_status": "READY_NEXT; contract audited, code not yet started",
+    "closed_superseded_pr": {
+      "number": 180,
+      "merged": false,
+      "reason": "PR #177 already supplies canonical RTCP source locations; PR #180's additional report-row offset projection is not consumed by the canonical builder; branch was 55 commits behind main."
+    },
+    "knowledge_base": {
+      "version": "1.8.0",
+      "total_rules": 21,
+      "active": 13,
+      "planned": 8,
+      "field_confirmed": 0,
+      "production_verified": 0,
+      "active_maturity": "synthetic_regression_only"
+    },
+    "production_gates": {
+      "field_pcap_parity": "BLOCKED",
+      "production_decoder": "NOT_SELECTED",
+      "product_version": "0.3.1 local Preview"
+    },
+    "clock_model": {
+      "existing": "fixed offset + uncertainty + reference clock + time scale + evidence refs + bounded validity window",
+      "drift_model": "NOT_IMPLEMENTED",
+      "policy": "do not infer or extrapolate drift"
+    },
+    "docs_sync_pr": 186,
+    "docs_sync_head": "977dd3caabcd8f84bed32355d7955f32b3f66950"
+  },
+  "latest_sync_pr_number": 186,
+  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/186",
+  "latest_sync_commit": "977dd3caabcd8f84bed32355d7955f32b3f66950",
+  "latest_sync_exact_head": "977dd3caabcd8f84bed32355d7955f32b3f66950"
 }
