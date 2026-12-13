@@ -1937,7 +1937,7 @@ def test_ims_knowledge_catalog_has_twenty_one_unique_versioned_rules_and_clear_a
         "SCTP-DIA-001",
     } <= active
     planned = {rule["id"]: rule for rule in rules if rule["status"] == "planned"}
-    assert len(active) == 12
+    assert len(active) == 13
     assert len(planned) == 8
     assert {"SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"} <= set(planned)
     assert all(planned[rid]["validation_status"] == "draft" for rid in (
