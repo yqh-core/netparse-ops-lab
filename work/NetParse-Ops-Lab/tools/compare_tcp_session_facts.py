@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import difflib
 import hashlib
 import json
 import os
@@ -112,7 +111,7 @@ def _is_declared_non_tcp_scoped_insertion(
     baseline_text: str,
     head_text: str,
 ) -> bool:
-    """Accept only a precise insertion inside a declared RTCP-only context."""
+    """Accept only an exact insertion inside a declared RTCP-only context."""
     expected = _NON_TCP_SCOPED_INSERTIONS.get(relative_path)
     context_markers = _NON_TCP_SCOPED_CONTEXT.get(relative_path)
     if expected is None or context_markers is None:
@@ -120,20 +119,20 @@ def _is_declared_non_tcp_scoped_insertion(
 
     baseline_lines = baseline_text.splitlines()
     head_lines = head_text.splitlines()
-    matcher = difflib.SequenceMatcher(a=baseline_lines, b=head_lines, autojunk=False)
-    changed_opcodes = [
-        (tag, i1, i2, j1, j2)
-        for tag, i1, i2, j1, j2 in matcher.get_opcodes()
-        if tag != "equal"
+    width = len(expected)
+    starts = [
+        index
+        for index in range(len(head_lines) - width + 1)
+        if tuple(head_lines[index:index + width]) == expected
     ]
-    # One exact insertion only. Every other edit shape remains TCP-sensitive.
-    if len(changed_opcodes) != 1:
+    if len(starts) != 1:
         return False
-    tag, _i1, _i2, j1, j2 = changed_opcodes[0]
-    if tag != "insert" or tuple(head_lines[j1:j2]) != expected:
+    start = starts[0]
+    # Removing this one exact insertion must reproduce the baseline byte-for-line.
+    if head_lines[:start] + head_lines[start + width:] != baseline_lines:
         return False
 
-    prefix = head_lines[max(0, j1 - 120):j1]
+    prefix = head_lines[max(0, start - 120):start]
     cursor = -1
     for marker in context_markers:
         found = next(
