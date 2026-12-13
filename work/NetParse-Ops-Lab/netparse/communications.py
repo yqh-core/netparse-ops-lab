@@ -3290,6 +3290,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             "clock_rate": media_match.get("clock_rate"),
             "media_match": media_match,
             **_sequence_stats(group),
+            "first_packet_frame": group[0]["frame"],
+            "last_packet_frame": group[-1]["frame"],
             "evidence_frames": [item["frame"] for item in group[:32]],
         }
         rtp_flows.append(flow)
