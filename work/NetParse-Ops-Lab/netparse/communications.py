@@ -4088,10 +4088,12 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             ],
         })
 
+    latest_event_order = max(
+        (_event_order_timestamp(packet, frame_order_fallback) for packet in packets),
+        default=0.0,
+    )
     active_media = [
-        contract for contract in effective_contracts_at(
-            max((packet.timestamp for packet in packets), default=0.0)
-        )
+        contract for contract in effective_contracts_at(latest_event_order)
         if contract.get("rtp_endpoints")
     ]
     if active_media and confirmed_rtp == 0:
