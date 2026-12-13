@@ -1088,6 +1088,7 @@ def analyze_capture_batch(
     packet_detail_mode: str = "inline", packet_summary_sink=None,
     include_sip_correlations: bool = False,
     include_sip_dialog_correlations: bool = False,
+    include_rtcp_correlations: bool = False,
 ) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
@@ -1345,6 +1346,9 @@ def analyze_capture_batch(
     if include_sip_dialog_correlations:
         from .communication_correlations import build_sip_dialog_correlations
         result["sip_dialog_correlations"] = build_sip_dialog_correlations(reports)
+    if include_rtcp_correlations:
+        from .rtcp_correlations import build_rtcp_report_block_correlations
+        result["rtcp_report_block_correlations"] = build_rtcp_report_block_correlations(reports)
     if resource_events:
         result["resource_budget"] = {
             "status": "incomplete_resource_limit",

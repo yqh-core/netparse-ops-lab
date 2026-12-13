@@ -111,7 +111,7 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         raise HTTPException(400,f"Could not parse capture: {e}")
 
 @app.post("/api/analyze-batch")
-async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_contexts: str=Form("[]"), include_observation_timeline: bool=Form(False), include_sip_correlations: bool=Form(False), include_sip_dialog_correlations: bool=Form(False)):
+async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_contexts: str=Form("[]"), include_observation_timeline: bool=Form(False), include_sip_correlations: bool=Form(False), include_sip_dialog_correlations: bool=Form(False), include_rtcp_correlations: bool=Form(False)):
     if len(files)>MAX_BATCH_FILES:
         raise HTTPException(413,f"At most {MAX_BATCH_FILES} capture files can be compared")
     try:
@@ -121,6 +121,7 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
         include_timeline = _parse_include_observation_timeline(include_observation_timeline)
         include_sip_links = _parse_include_sip_correlations(include_sip_correlations)
         include_sip_dialog_links = _parse_include_sip_correlations(include_sip_dialog_correlations)
+        include_rtcp_links = _parse_include_sip_correlations(include_rtcp_correlations)
         if not isinstance(points,list) or not isinstance(roles,list) or not isinstance(contexts,list):
             raise ValueError("capture_points, capture_roles and capture_contexts must be JSON arrays")
         if len(contexts) > len(files):
@@ -159,12 +160,14 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
                 packet_summary_sink=lambda capture_index, packet: packet_report_store.append_packet(analysis_id, capture_index, packet),
                 include_sip_correlations=include_sip_links,
                 include_sip_dialog_correlations=include_sip_dialog_links,
+                include_rtcp_correlations=include_rtcp_links,
             )
             return JSONResponse(packet_report_store.save_report(analysis_id, report))
         return JSONResponse(analyze_capture_batch(
             captures,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,
             include_sip_correlations=include_sip_links,
             include_sip_dialog_correlations=include_sip_dialog_links,
+            include_rtcp_correlations=include_rtcp_links,
         ))
     except ValueError as e:
         if analysis_id:
