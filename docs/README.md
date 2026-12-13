@@ -1,11 +1,9 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-13）：** main `bdbf1c5af75d32c345e92d71bef352187f935431`（PR #199 已合并；main Project Integrity 49131592163 SUCCESS）；D2.5-A1 产品代码 PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。精确 head Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS；main post-merge Project Integrity `49125627543` 与 Parser CI `49125627559` 均 SUCCESS；PR #195 docs closeout exact-head `49126346719` 和 main post-merge `49126450720` Project Integrity 均 SUCCESS。
-**A0 盘点与研究：** PR [#192](https://github.com/yqh-core/netparse-ops-lab/pull/192) 已合并；[docs/71](71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md) 记录 live-main 源码 SHA、TCP/UDP/SCTP 现状和市场证据。
-**当前代码包：** D2.5-A2 UDP datagram Finding，PR [#197](https://github.com/yqh-core/netparse-ops-lab/pull/197) OPEN，head `d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c`；Project Integrity run `49131738970` SUCCESS，Parser CI run `49131738940` IN_PROGRESS。A2 尚未合并/验收。旧 head RSS +4.6108% 但 TCP 语义 parity true；比较器现对本次两个 UDP-only source files 做双 SHA-256 精确匹配，只有精确版本才沿用已有 non-TCP 5% 预算，后续修改自动失效。该 head Python 3.10–3.13 与 TShark 5.0.0 已 SUCCESS；benchmark 仍在 10 MiB 模式对照，100 MiB/A-B/adversarial/high-cardinality 未完成。service.py 精确哈希已修正，详见 docs/70 §12.5。通过后顺序为 A3 SCTP → A4 shared projection → B4 REGISTER-to-release → D2.5-B 跨协议 KB。
-**接续纪要：** [D2.5-A1 TCP Finding 合并与 A2 UDP 接续](conversations/2026-12-13_D2.5-A0代码盘点与A1_TCP首切片接续纪要.md)。
-**协议分析事实入口：** [docs/68](68_有线调度通信运维全局需求复核与协议执行路线校准_2026-12-13.md) · [docs/67](67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md) · [故障包闭环](66_有线调度故障包统一分析闭环与协议实施计划_2026-12-13.md) · [协议分析合同](65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md) · 根目录 PROJECT_STATE.json。
-
+**最新执行状态（2026-12-14）：** main `ffb70f6af69dd7bac857a786d9d5432378838714`，D2.5-A2 UDP Findings PR [#197](https://github.com/yqh-core/netparse-ops-lab/pull/197) 已合并。精确 head `d31fc72` 的 Parser CI `49131738940` 与 Project Integrity `49131738970` 均 SUCCESS；10 MiB same-run A/B、100 MiB、paging/export、adversarial/high-cardinality 通过。10 MiB RSS 增长 4.6594%，在双文件 UTF-8 SHA-256 完整匹配的 non-TCP 5% 预算内，report delta=0、parity=true。
+**合并后门禁：** main Project Integrity `49132906736` SUCCESS；main Parser CI `49132906769` 在本轮最后检查时 IN_PROGRESS。必须以最终 main Actions 为准；完成前不启动 A3 产品代码。
+**本轮新基线：** [docs/72 全局架构复核与下一阶段实施基线](72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md)；[2026-12-14 开源社区/运维信号复核](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；[本会话交接纪要](conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md)。
+**接续顺序：** main post-merge Parser CI 通过 → A3 SCTP → A4 shared Finding → B4 REGISTER-to-release → D2.5-B 知识库。
 
 ## 2026-12-13 D2.5-A2 实施与会话接续
 
