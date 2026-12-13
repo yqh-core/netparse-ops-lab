@@ -14,6 +14,7 @@ def _clock(
     *,
     offset: float = 0.0,
     uncertainty: float = 0.001,
+    resolution: float | None = None,
     reference: str = "reference-clock-a",
     time_scale: str = "UTC",
     validity: str = "verified",
@@ -26,6 +27,7 @@ def _clock(
         reference_clock_id=reference,
         time_scale=time_scale,
         reference_time_scale=time_scale,
+        timestamp_resolution_seconds=resolution,
         offset_seconds=offset,
         uncertainty_seconds=uncertainty,
         sync_method="ptp-monitor-snapshot",
@@ -269,6 +271,24 @@ def test_overlapping_clock_uncertainty_keeps_time_order_ambiguous():
     timing = _analyse(left, right)["edges"][0]["time_comparability"]
     assert timing["status"] == "NORMALIZED_ORDER_AMBIGUOUS"
     assert timing["ordering"] == "unknown"
+
+
+def test_timestamp_resolution_is_added_to_combined_time_uncertainty():
+    base = _epoch("2026-12-13T12:00:00Z")
+    left = _capture_report(
+        "capture-left",
+        timestamp=base,
+        clock=_clock(uncertainty=0.001, resolution=0.02),
+    )
+    right = _capture_report(
+        "capture-right",
+        timestamp=base + 0.015,
+        clock=_clock(uncertainty=0.001, resolution=0.02),
+    )
+
+    timing = _analyse(left, right)["edges"][0]["time_comparability"]
+    assert timing["status"] == "NORMALIZED_ORDER_AMBIGUOUS"
+    assert timing["combined_uncertainty_seconds"] == 0.022
 
 
 def test_missing_timestamp_expired_clock_and_different_reference_remain_not_comparable():
