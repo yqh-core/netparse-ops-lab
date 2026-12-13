@@ -2392,17 +2392,24 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             final = final_responses[-1] if final_responses else None
             expires = request.get("expires")
             contact_values = _sip_header_values(request, "contact")
+            contact_items = _split_contact_header_values(contact_values)
+            processed_contact_items = contact_items[:32]
+            contact_list_truncated = len(contact_items) > len(processed_contact_items)
             requested_bindings: list[dict[str, Any]] = []
             wildcard_contact = False
             contact_expires: list[int] = []
-            for contact_value in _split_contact_header_values(contact_values)[:32]:
+            for contact_value in processed_contact_items:
                 contact_uri, contact_expiry, is_wildcard = _contact_uri_and_expires(contact_value)
                 if is_wildcard:
                     wildcard_contact = True
                     requested_bindings.append({
                         "contact_ref": "all_contacts",
                         "requested_expires_seconds": expires,
-                        "requested_action": "remove_all" if expires == 0 else "wildcard_without_zero_expiry",
+                        "requested_action": (
+                            "remove_all" if expires == 0 and len(contact_items) == 1 and not contact_list_truncated
+                            else "invalid_wildcard_combination" if len(contact_items) != 1 or contact_list_truncated
+                            else "wildcard_without_zero_expiry"
+                        ),
                     })
                     continue
                 if not contact_uri:
@@ -2423,16 +2430,22 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                         else "requested_expiry_unspecified"
                     ),
                 })
-            wildcard_unregister = wildcard_contact and expires == 0
-            specific_contact_removal = any(
+            wildcard_contact_valid = (
+                wildcard_contact and expires == 0
+                and len(contact_items) == 1 and not contact_list_truncated
+            )
+            wildcard_contact_invalid = wildcard_contact and not wildcard_contact_valid
+            wildcard_unregister = wildcard_contact_valid
+            specific_contact_removal = (not wildcard_contact) and any(
                 item.get("requested_action") == "remove" for item in requested_bindings
-                if item.get("contact_ref") != "all_contacts"
             )
             # Removing one Contact binding does not mean that the AoR is
             # globally unregistered. Only the wildcard form removes all bindings.
             unregister_requested = wildcard_unregister
             if wildcard_unregister:
                 unregister_scope = "all_bindings"
+            elif wildcard_contact_invalid:
+                unregister_scope = "invalid_wildcard_request"
             elif specific_contact_removal:
                 unregister_scope = "listed_contacts"
             elif expires == 0 and not contact_values:
@@ -2496,6 +2509,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 "expires": expires,
                 "contact_expires": contact_expires,
                 "contact_observed": bool(contact_values),
+                "contact_list_truncated": contact_list_truncated,
+                "wildcard_contact_valid": wildcard_contact_valid if wildcard_contact else None,
                 "requested_bindings": requested_bindings,
                 "unregistration_scope": unregister_scope,
                 "granted_bindings": granted_bindings,
