@@ -528,7 +528,8 @@ def test_sctp_packet_findings_are_observed_scoped_and_payload_free():
     assert fragment["evidence_refs"] == [{"type": "frame", "frame": 1}]
     assert fragment["capture_completeness"] == "UNKNOWN"
     assert fragment["scope"]["section_index"] == 0
-    assert fragment["scope"]["interface_id"] == 0
+    # Classic PCAP has no per-interface ID metadata; preserve that as unknown.
+    assert fragment["scope"]["interface_id"] is None
     assert fragment["facts"]["tsn"] == 100
     assert fragment["facts"]["checksum_validation"] == "NOT_VERIFIED"
     assert by_rule["SCTP_IDATA_UNSUPPORTED"]["facts"]["support_status"] == "UNSUPPORTED_INTERLEAVING"
@@ -571,7 +572,8 @@ def test_sctp_reassembly_findings_are_derived_and_scoped_to_their_frames():
     assert orphan["relation_status"] == "candidate"
     assert orphan["evidence_refs"] == [{"type": "frame", "frame": 1}]
     assert orphan["scope"]["section_index"] == 0
-    assert orphan["scope"]["interface_id"] == 0
+    # Classic PCAP has no per-interface ID metadata; preserve that as unknown.
+    assert orphan["scope"]["interface_id"] is None
     assert orphan["capture_completeness"] == "UNKNOWN"
     assert sctp["complete_user_message_count"] == 0
 
