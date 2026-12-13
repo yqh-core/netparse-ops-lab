@@ -82,3 +82,17 @@ def test_shared_communications_change_remains_tcp_sensitive(tmp_path: Path):
     _write(baseline, "netparse/communications.py", "def build(): return {}\n")
     _write(head, "netparse/communications.py", "def build(): return {'calls': []}\n")
     assert changed_tcp_pipeline_paths(baseline, head) == ["netparse/communications.py"]
+def test_new_shared_runtime_module_is_tcp_sensitive_by_default(tmp_path: Path):
+    baseline = tmp_path / "baseline"
+    head = tmp_path / "head"
+    _write(head, "netparse/new_shared_runtime.py", "def parse(): return None\\n")
+    assert changed_tcp_pipeline_paths(baseline, head) == ["netparse/new_shared_runtime.py"]
+
+
+def test_benchmark_orchestrator_change_does_not_count_as_measured_app_change(tmp_path: Path):
+    baseline = tmp_path / "baseline"
+    head = tmp_path / "head"
+    _write(baseline, "tools/compare_tcp_session_facts.py", "old benchmark policy\\n")
+    _write(head, "tools/compare_tcp_session_facts.py", "new benchmark policy\\n")
+    assert changed_tcp_pipeline_paths(baseline, head) == []
+
