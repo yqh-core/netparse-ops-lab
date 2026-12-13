@@ -107,6 +107,48 @@ def _sdp_media_direction_contract(
     }
 
 
+
+def _sdp_rtp_port_endpoint_sets(
+    section: dict[str, Any],
+    rtp_endpoint: tuple[str, int] | None,
+    rtcp_endpoint: tuple[str, int] | None,
+) -> tuple[list[tuple[str, int]], list[tuple[str, int]], str, str | None]:
+    """Resolve one SDP m-line into bounded RTP/RTCP endpoint pairs.
+
+    RFC 8866's RTP multi-port form represents consecutive RTP/RTCP pairs.
+    Only the even/odd default-pair form is expanded here. Explicit RTCP and
+    rtcp-mux multi-port forms remain unknown until their session mapping is
+    independently modeled.
+    """
+    port_count = section.get("port_count", 1)
+    if not isinstance(port_count, int) or isinstance(port_count, bool) or port_count < 1:
+        return [], [], "unknown", "invalid_port_count"
+    if port_count == 1:
+        return (
+            [rtp_endpoint] if rtp_endpoint is not None else [],
+            [rtcp_endpoint] if rtcp_endpoint is not None else [],
+            "single_port",
+            None,
+        )
+    if rtp_endpoint is None:
+        return [], [], "unknown", "rtp_endpoint_unavailable"
+    if section.get("rtcp_mux"):
+        return [], [], "unknown", "rtcp_mux_multiport_unresolved"
+    if section.get("rtcp_port_source") != "sdp-default-port-plus-one":
+        return [], [], "unknown", "explicit_rtcp_multiport_unresolved"
+
+    address, base_port = rtp_endpoint
+    if base_port % 2:
+        return [], [], "unknown", "multiport_base_rtp_port_not_even"
+    last_rtcp_port = base_port + (2 * (port_count - 1)) + 1
+    if last_rtcp_port > 65535:
+        return [], [], "unknown", "multiport_port_range_overflow"
+
+    rtp_endpoints = [(address, base_port + (2 * index)) for index in range(port_count)]
+    rtcp_endpoints = [(address, base_port + (2 * index) + 1) for index in range(port_count)]
+    return rtp_endpoints, rtcp_endpoints, "supported_rtp_rtcp_pairs", None
+
+
 def _dialog_state(messages: list[dict[str, Any]]) -> str:
     """Return the furthest state supported by this Dialog's own transaction evidence."""
     requests = [m for m in messages if m.get("message_type") == "request"]
@@ -1999,6 +2041,35 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     if answer_rtcp_connection.get("address") and answer_rtcp_port is not None
                     else None
                 )
+                offer_port_count = offer_section.get("port_count", 1)
+                answer_port_count = answer_section.get("port_count", 1)
+                offer_rtp_endpoints, offer_rtcp_endpoints, offer_port_status, offer_port_reason = (
+                    _sdp_rtp_port_endpoint_sets(offer_section, offer_rtp, offer_rtcp)
+                )
+                answer_rtp_endpoints, answer_rtcp_endpoints, answer_port_status, answer_port_reason = (
+                    _sdp_rtp_port_endpoint_sets(answer_section, answer_rtp, answer_rtcp)
+                )
+                multiport_endpoint_status = "single_port"
+                multiport_endpoint_reason = None
+                if offer_port_count != answer_port_count:
+                    multiport_endpoint_status = "unknown"
+                    multiport_endpoint_reason = "offer_answer_port_count_mismatch"
+                elif offer_port_count != 1:
+                    if (
+                        offer_port_status == "supported_rtp_rtcp_pairs"
+                        and answer_port_status == "supported_rtp_rtcp_pairs"
+                    ):
+                        multiport_endpoint_status = "supported_rtp_rtcp_pairs"
+                    else:
+                        multiport_endpoint_status = "unknown"
+                        multiport_endpoint_reason = offer_port_reason or answer_port_reason or "multiport_semantics_unresolved"
+                if multiport_endpoint_status == "unknown":
+                    # Preserve the negotiated SDP facts but do not associate
+                    # media with a guessed base port or default RTCP mapping.
+                    offer_rtp_endpoints = []
+                    answer_rtp_endpoints = []
+                    offer_rtcp_endpoints = []
+                    answer_rtcp_endpoints = []
                 offer_pts = set(offer_section.get("payload_types", []))
                 answer_pts = set(answer_section.get("payload_types", []))
                 accepted_pts = sorted(
@@ -2036,7 +2107,7 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 )
                 rtcp_eligible = bool(
                     media_accepted and both_rtp_media
-                    and (offer_rtcp is not None or answer_rtcp is not None)
+                    and (offer_rtcp_endpoints or answer_rtcp_endpoints)
                 )
                 if not media_section_count_matches:
                     media_contract_state = "offer_answer_media_section_count_mismatch"
@@ -2056,6 +2127,8 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     media_contract_state = "no_common_payload_type"
                 elif not direction_contract["rtp_allowed_directions"]:
                     media_contract_state = "inactive"
+                elif multiport_endpoint_status == "unknown":
+                    media_contract_state = "multiport_endpoint_association_unresolved"
                 else:
                     media_contract_state = "negotiated"
                 media_contract = {
@@ -2097,13 +2170,21 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                     "rtp_allowed_directions": direction_contract["rtp_allowed_directions"],
                     "offer_rtp_endpoint": offer_rtp,
                     "answer_rtp_endpoint": answer_rtp,
+                    "offer_port_count": offer_port_count,
+                    "answer_port_count": answer_port_count,
+                    "multiport_endpoint_status": multiport_endpoint_status,
+                    "multiport_endpoint_reason": multiport_endpoint_reason,
+                    "offer_rtp_endpoints": offer_rtp_endpoints,
+                    "answer_rtp_endpoints": answer_rtp_endpoints,
                     "rtp_endpoints": sorted(
-                        {endpoint for endpoint in (offer_rtp, answer_rtp) if endpoint is not None}
+                        set(offer_rtp_endpoints).union(answer_rtp_endpoints)
                     ),
                     "offer_rtcp_endpoint": offer_rtcp,
                     "answer_rtcp_endpoint": answer_rtcp,
+                    "offer_rtcp_endpoints": offer_rtcp_endpoints,
+                    "answer_rtcp_endpoints": answer_rtcp_endpoints,
                     "rtcp_endpoints": sorted(
-                        {endpoint for endpoint in (offer_rtcp, answer_rtcp) if endpoint is not None}
+                        set(offer_rtcp_endpoints).union(answer_rtcp_endpoints)
                     ),
                     "rtcp_mux": bool(offer_section.get("rtcp_mux") or answer_section.get("rtcp_mux")),
                     "payload_types": accepted_pts,
@@ -2856,14 +2937,20 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
             if contract.get("payload_types") and payload_type not in contract["payload_types"]:
                 continue
             permitted_directions = []
+            answer_rtp_destinations = {
+                tuple(endpoint) for endpoint in contract.get("answer_rtp_endpoints", [])
+            }
+            offer_rtp_destinations = {
+                tuple(endpoint) for endpoint in contract.get("offer_rtp_endpoints", [])
+            }
             if (
                 "offerer_to_answerer" in contract.get("rtp_allowed_directions", [])
-                and destination == tuple(contract.get("answer_rtp_endpoint") or ())
+                and destination in answer_rtp_destinations
             ):
                 permitted_directions.append("offerer_to_answerer")
             if (
                 "answerer_to_offerer" in contract.get("rtp_allowed_directions", [])
-                and destination == tuple(contract.get("offer_rtp_endpoint") or ())
+                and destination in offer_rtp_destinations
             ):
                 permitted_directions.append("answerer_to_offerer")
             if len(permitted_directions) == 1:
@@ -2974,8 +3061,13 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 rtp_match_mismatch_groups[mismatch_key].append(item)
                 rtp_match_mismatch_contracts[mismatch_key] = mismatch_contract
             else:
+                unresolved_multiport = any(
+                    contract.get("multiport_endpoint_status") == "unknown"
+                    for contract in active_contracts
+                )
                 item["application"]["sdp_match_status"] = (
                     "ambiguous_effective_sdp_contract" if len(unique_matches) > 1
+                    else "multiport_endpoint_association_unresolved" if unresolved_multiport
                     else "no_effective_sdp_contract_at_packet_time"
                 )
                 # Keep structurally valid RTP candidates visible even when SIP/SDP
