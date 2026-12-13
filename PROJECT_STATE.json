@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "PR #166 RTCP unknown-type/report-block provenance merged; finish B3-3 scope/time provenance, then B3-4 ClockEvidence integration, B4 REGISTER-to-release, D2.5-A transports and D2.5-B cross-protocol KB.",
+    "current_milestone": "PR #166 RTCP unknown-type/report-block-offset slice merged and all exact-head/main CI green; next B3-3 canonical report-block evidence location, then B3-4 ClockEvidence, B4 lifecycle, D2.5 transports and cross-protocol KB.",
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3",
     "current_work_package_status": "PR #166 merged to main at 4eba033a312d4266bac422fdde6297359e6fbe74. Exact-head Parser CI 49106548411 and Project Integrity 49106548355 SUCCESS; strict A/B scope identifies only declared RTCP insertions, RSS +4.6267% within non-TCP 5% budget, elapsed +1.7504%, JSON byte deltas 0 and semantic parity true. Main post-merge Parser CI 49107268375 SUCCESS (Python 3.10–3.13, TShark 5.0.0, 10 MiB benchmark); Project Integrity 49107268405 SUCCESS. PR #170 docs-only sync commit ee66278b61a6769c408b697917431bd20e422471 Project Integrity 49107332537 SUCCESS. B3-3 remaining scope/time/report-block provenance is the active code slice.",
-    "next_action": "Implement B3-3 remaining capture/PCAPNG Section/interface/time/report-block provenance closure. Preserve scope and time completeness from RTCP subpacket through report block and finding; ambiguous/unknown/truncated/wrong-scope evidence must not produce a confirmed relation or QoS/time conclusion. Add positive/negative/unknown/truncated/wrong-scope tests and byte-offset/frame drilldown. After exact-head CI and main post-merge checks, B3-4 reuses D2.4.1/.2; then B4 REGISTER-to-release, D2.5-A UDP/TCP/SCTP Findings, D2.5-B cross-protocol KB.",
+    "next_action": "Start B3-3 RTCP report-block evidence-location slice from main ee66278. Source audit shows each SR/RR report block already has its block fields, report type, RTCP packet offset/length, reporter/target SSRC, frame, timestamp/timestamp_available and reporter/peer IP/port; service.py supplies parent capture_id, Section/interface scope and capture_completeness. Add one canonical compact location per report block binding capture identity, Section/interface, frame, UDP tuple, RTCP subpacket offset/length, report-block index/offset/length and absolute frame byte span where available. Reuse parent scope/completeness and D2.4.1/.2 ClockEvidence/timelines; do not duplicate large location objects across report lists; preserve raw timestamp and timestamp_available; no frame-order-to-wall-clock conversion, no cross-scope merging by SSRC/tuple/time proximity, and no RTT/MOS/QoS inference without required evidence. Test multiple captures/duplicate frame indices, PCAPNG Sections/interfaces, missing/partial time, truncation/unsupported compound members, SDP linked/unlinked/ambiguous reporter-target, invalid/incompatible ClockEvidence and output/paging/export budgets.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -899,7 +899,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3-B3-3",
         "title": "RTCP reporter/target evidence hardening and operator diagnostics",
-        "status": "MERGED_MAIN_POST_MERGE_CI_GREEN_REMAINING_SCOPE_TIME_PROVENANCE",
+        "status": "READY_FOR_NEXT_SLICE_CANONICAL_RTCP_REPORT_BLOCK_EVIDENCE_LOCATION",
         "priority": "P0",
         "acceptance_reference": "docs/65_有线调度协议分析包与故障知识库扩展合同_2026-12-13.md §3, §4, §5, §8; docs/27_通信运维故障知识库与风险诊断规范.md; docs/28_有线调度协议分析矩阵与验收计划.md",
         "scope": "Reuse netparse/protocols/rtcp.py compound parser and communications.py RTCP report evidence projection. Audit SR/RR report-block multiplicity, reporter vs target identity, reporter/target direction, SDP/media-section/negotiation scope, RTCP compound subpacket provenance, capture Section/interface/timestamp completeness, and output/summary evidence. Add targeted positive, negative, ambiguous, unknown, malformed and truncated tests; use fixed TShark 5.0.0 oracle where field semantics are exposed.",
@@ -919,9 +919,9 @@
           "Do not treat no RR as proof of no media, and do not promote KB maturity from synthetic-only tests.",
           "Do not change production decoder selection or product version."
         ],
-        "next_action": "Implement remaining scope/time provenance with explicit unknown, ambiguous, truncated and wrong-scope fixtures; preserve frame/byte-offset links.",
+        "next_action": "Start B3-3 RTCP report-block evidence-location slice from main ee66278. Source audit shows each SR/RR report block already has its block fields, report type, RTCP packet offset/length, reporter/target SSRC, frame, timestamp/timestamp_available and reporter/peer IP/port; service.py supplies parent capture_id, Section/interface scope and capture_completeness. Add one canonical compact location per report block binding capture identity, Section/interface, frame, UDP tuple, RTCP subpacket offset/length, report-block index/offset/length and absolute frame byte span where available. Reuse parent scope/completeness and D2.4.1/.2 ClockEvidence/timelines; do not duplicate large location objects across report lists; preserve raw timestamp and timestamp_available; no frame-order-to-wall-clock conversion, no cross-scope merging by SSRC/tuple/time proximity, and no RTT/MOS/QoS inference without required evidence. Test multiple captures/duplicate frame indices, PCAPNG Sections/interfaces, missing/partial time, truncation/unsupported compound members, SDP linked/unlinked/ambiguous reporter-target, invalid/incompatible ClockEvidence and output/paging/export budgets.",
         "current_session_result": "PR #162 merged at 79395634ac3137777eb59465de7e39e307565a3a: RTCP reporter direction now uses exact SDP RTP/RTCP endpoint pairs, not reporter IP only. Exact Parser CI 49097943883 + Project Integrity 49097943573 SUCCESS; main post-merge Parser CI 49098977066 + Project Integrity 49098977041 SUCCESS. PR #165 merged at 3d814b0671f278ef4f95ffcdebf74846ba7fb790: RTCP P bit only on final individual packet; final padding count non-zero, inside packet and multiple of four. Exact Parser CI 49102530603 + Project Integrity 49102530663 SUCCESS; main post-merge Parser CI 49103110415 + Project Integrity 49103110438 SUCCESS. PR #163 stale-base draft and PR #164 stale docs-sync branch closed unmerged and superseded. PR #166 open on current main. Adds bounded common-header parsing for assigned-but-unparsed and unknown RTCP PTs without guessing packet body fields; report block indices, offsets and absolute field-tree offsets; 31-block boundary tests. Exact PR head d89eccd39b4776e7826240f9567f0e9ffbc77615. Exact Project Integrity 49103793525 SUCCESS; Parser CI 49103793546 IN_PROGRESS. At PR166 head d89ecc: Python 3.10/3.11/3.12/3.13 full parser suites SUCCESS and TShark 5.0.0 oracle SUCCESS. An earlier head failed only because a test expectation used SMPTE_TC instead of IANA abbreviation SMPTETC; corrected in d89ecc. All performance gates remained running/pending at time of sync. First PR #166 Parser CI run 49103793546 completed with only the 100 MiB same-run A/B RSS acceptance failing: +4.6262% peak RSS vs base; report/session/property JSON deltas 0, parity true, runtime about 1.34% faster. Failed job 151047826442 was re-run; new job 151052674960 was IN_PROGRESS at latest sync. No gate waiver or merge. Second run 151052674960 on d89ecc completed FAILURE: baseline median peak RSS 830439424 B; PR median 868845568 B (+4.6248%); report/session/property JSON byte deltas 0; semantic parity true; elapsed improved 1.71%. `changed_tcp_pipeline_paths` still reports `netparse/communications.py` and `netparse/decoder.py`, despite scoped RTCP insertion allowlist. New PR head c62e1dc2cee0495ab24da0b62898df40267764e0 fixes a test assertion only; new Parser CI run 49105902249 IN_PROGRESS with Python 3.10–3.13 and TShark 5.0.0 green; A/B not yet rerun. Latest diagnostics-only head 84caf0ab4f1feb12b661a4bb071dcd97efe07839 adds source root/path, SHA, snippet-match count, exact baseline restoration and parent context diagnostics to the same-run A/B artifact. Project Integrity 49106548355 SUCCESS; Parser CI 49106548411 in progress. 10 MiB, inline/on-demand and 100 MiB full and paging/export passed; same-run A/B is running. Prior d89ecc A/B retry failed +4.6248% RSS; no gate waiver. Latest exact-head diagnostic run 49106548411 passed: changed_tcp_pipeline_paths=[], tcp_pipeline_changed=false, two scoped RTCP insertions eligible=true; A/B budget non_tcp_change_5_percent_rss_budget, RSS +4.6267% (below 5%), JSON byte deltas 0, parity true, elapsed +1.7504% (within 15%), all benchmark steps passed.",
-        "detail": "PR #166 merged at 4eba033a312d4266bac422fdde6297359e6fbe74. Exact-head and main post-merge Parser CI/Project Integrity all SUCCESS. A/B RSS +4.6267% within non-TCP 5% budget; JSON deltas 0; parity true. Remaining B3-3 task is capture/Section/interface/time/report-block provenance closure."
+        "detail": "PR #166 merged and exact-head/main post-merge CI gates all green. Source audit: report blocks carry frame/time/tuple/packet and block offsets; parent service scope/completeness exists. Missing direct, stable capture/Section/interface evidence-location on each report-block record."
       }
     ],
     "milestone_status": {
@@ -3338,7 +3338,7 @@
     ],
     "validation_status": "PR #166 exact-head Parser CI 49106548411, Project Integrity 49106548355; main post-merge Parser CI 49107268375 and Project Integrity 49107268405; all SUCCESS. PR #170 docs sync main Project Integrity 49107332537 SUCCESS.",
     "current_code_change": "PR #166 runtime RTCP parser/report-block provenance enhancement merged; current branch is documentation/state-only.",
-    "next_action": "Implement B3-3 remaining capture/PCAPNG Section/interface/time/report-block provenance closure. Preserve scope and time completeness from RTCP subpacket through report block and finding; ambiguous/unknown/truncated/wrong-scope evidence must not produce a confirmed relation or QoS/time conclusion. Add positive/negative/unknown/truncated/wrong-scope tests and byte-offset/frame drilldown. After exact-head CI and main post-merge checks, B3-4 reuses D2.4.1/.2; then B4 REGISTER-to-release, D2.5-A UDP/TCP/SCTP Findings, D2.5-B cross-protocol KB.",
+    "next_action": "Start B3-3 RTCP report-block evidence-location slice from main ee66278. Source audit shows each SR/RR report block already has its block fields, report type, RTCP packet offset/length, reporter/target SSRC, frame, timestamp/timestamp_available and reporter/peer IP/port; service.py supplies parent capture_id, Section/interface scope and capture_completeness. Add one canonical compact location per report block binding capture identity, Section/interface, frame, UDP tuple, RTCP subpacket offset/length, report-block index/offset/length and absolute frame byte span where available. Reuse parent scope/completeness and D2.4.1/.2 ClockEvidence/timelines; do not duplicate large location objects across report lists; preserve raw timestamp and timestamp_available; no frame-order-to-wall-clock conversion, no cross-scope merging by SSRC/tuple/time proximity, and no RTT/MOS/QoS inference without required evidence. Test multiple captures/duplicate frame indices, PCAPNG Sections/interfaces, missing/partial time, truncation/unsupported compound members, SDP linked/unlinked/ambiguous reporter-target, invalid/incompatible ClockEvidence and output/paging/export budgets.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
       "total": 21,
@@ -4964,10 +4964,24 @@
         "active_maturity": "synthetic_regression_only",
         "field_confirmed": 0,
         "production_verified": 0
+      },
+      "rtcp_evidence_location": {
+        "existing_report_block_fields": [
+          "block fields",
+          "report type",
+          "RTCP packet offset/length",
+          "reporter/target SSRC",
+          "frame",
+          "raw timestamp/timestamp_available",
+          "reporter/peer IP/port"
+        ],
+        "parent_scope": "service.py observation_scope + capture_completeness",
+        "gap": "No direct canonical capture/Section/interface evidence-location reference on each report-block record",
+        "next_slice": "One canonical compact evidence-location per SR/RR report block, referenced from all projected report arrays rather than duplicated."
       }
     },
     "next_order": [
-      "B3-3 remaining RTCP capture/Section/interface/time/report-block provenance",
+      "B3-3 canonical RTCP report-block evidence location (capture/Section/interface/frame/UDP tuple/byte spans)",
       "B3-4 reuse D2.4.1/.2 ClockEvidence and independent timelines",
       "B4 REGISTER-to-release lifecycle",
       "D2.5-A UDP/TCP/SCTP Findings",
