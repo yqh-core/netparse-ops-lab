@@ -192,6 +192,17 @@ def _diagnose_non_tcp_scoped_insertion(
     }
 
 
+def _is_declared_non_tcp_scoped_insertion(
+    relative_path: str,
+    baseline_text: str,
+    head_text: str,
+) -> bool:
+    """Accept only an exact insertion inside a declared RTCP-only context."""
+    return bool(
+        _diagnose_non_tcp_scoped_insertion(relative_path, baseline_text, head_text).get("eligible")
+    )
+
+
 def _is_declared_non_tcp_exact_file_transition(
     relative_path: str,
     baseline_text: str,
