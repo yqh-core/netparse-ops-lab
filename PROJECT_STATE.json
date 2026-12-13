@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "D2.5-A transport Findings; A0/A1 accepted, A2 implementation PR open and exact-head gates pending",
+    "current_milestone": "D2.5-A transport Findings; A0/A1 accepted, A2 exact-head resource validation pending",
     "current_work_package": "DISPATCH-IMS-D2.5-A2",
-    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head 8c3d949; Project Integrity SUCCESS; Parser CI/A-B/adversarial/high-cardinality pending; not merged/accepted.",
-    "next_action": "Finish PR #197 exact-head Parser CI run 49131289773. Project Integrity 49131289797 is SUCCESS. Confirm same-run A/B, adversarial interval and high-cardinality pass under the exact two-file SHA transition allowlist; if any gate fails, debug and rerun without changing thresholds. Then merge code only if all exact-head checks pass and branch is current with main. Verify main post-merge Parser CI and Project Integrity before beginning A3 SCTP.",
+    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; performance/A-B/adversarial/high-cardinality pending; not merged/accepted.",
+    "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -963,8 +963,8 @@
           "No checksum validity claim from the raw field.",
           "No business lifecycle conclusion before A4/B4 correlation."
         ],
-        "current_session_result": "PR #197 latest head 8c3d949. Project Integrity 49131289797 SUCCESS; Parser CI 49131289773 running. Prior same-run A/B on head 0f5cb9 reported RSS +4.6108%, elapsed -0.1306%, report delta 0 and semantic parity true; comparator now recognizes only exact dual-SHA reviewed UDP source transition under existing 5% non-TCP budget, fail-closed on any source change.",
-        "next_action": "Finish PR #197 exact-head Parser CI run 49131289773. Project Integrity 49131289797 is SUCCESS. Confirm same-run A/B, adversarial interval and high-cardinality pass under the exact two-file SHA transition allowlist; if any gate fails, debug and rerun without changing thresholds. Then merge code only if all exact-head checks pass and branch is current with main. Verify main post-merge Parser CI and Project Integrity before beginning A3 SCTP."
+        "current_session_result": "PR #197 latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; PI SUCCESS; Python 3.10–3.13 SUCCESS; TShark 5.0.0 SUCCESS; benchmark 10 MiB step 7 active.",
+        "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3."
       }
     ],
     "milestone_status": {
@@ -2609,7 +2609,7 @@
       "working_area": "GitHub-native remote API; feature-branch tree/commit/ref writes; no local NTFS worktree; Project Integrity Action mandatory.",
       "reference": "docs/22_仓库明文与WSL工作纪律.md"
     },
-    "last_session_scope": "2026-12-13: PR #198 docs/state closeout merged to main ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4; main PI 49130820558 SUCCESS. A2 code PR #197 latest head 8c3d949d0f279277a0c538238e71316006f492cc; PI 49131289797 SUCCESS; Parser CI 49131289773 running. Same-run A/B on prior head 0f5cb9 had RSS +4.6108%, elapsed -0.1306%, report delta 0 and semantic parity true; strict 0% classification was due broad shared-path rule. Added full-file dual SHA-256 allowlist for exactly two reviewed UDP-only files, using existing 5% non-TCP budget; any future source change fails closed. No WSL/TinyFish.",
+    "last_session_scope": "2026-12-13: main bdbf1c5af75d32c345e92d71bef352187f935431 includes PR #199 final A2 state/handoff sync; main PI 49131592163 SUCCESS. PR #197 head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; PI 49131738970 SUCCESS, Python 3.10–3.13 SUCCESS, TShark 5.0.0 SUCCESS; resource benchmark at 10 MiB inline/on-demand. Correct UTF-8 exact file hashes are in comparator/docs70/71; both full-file pairs must match to use existing non-TCP 5% budget, else TCP 0% fails closed. No WSL/TinyFish.",
     "current_pr15": {
       "number": 15,
       "status": "MERGED",
@@ -3399,10 +3399,10 @@
     "current_work_package": "DISPATCH-IMS-D2.5-A2",
     "main_head_at_session_start": "2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
-    "current_docs_branch": "docs/d2-5-a2-final-sync-2026-12-13",
-    "current_docs_pr": 199,
+    "current_docs_branch": "docs/d2-5-a2-exact-hash-sync-2026-12-13",
+    "current_docs_pr": 200,
     "current_code_pr": 197,
-    "current_code_head": "8c3d949d0f279277a0c538238e71316006f492cc",
+    "current_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
     "code_merge_commit": null,
     "docs_pr167_merge": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
     "docs_pr168_merge": "e83d494a5241e18226a587c685648a300556867c",
@@ -3421,26 +3421,20 @@
     ],
     "validation_status": {
       "code_pr": "OPEN_NOT_MERGED",
-      "exact_head": "8c3d949d0f279277a0c538238e71316006f492cc",
+      "exact_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
       "project_integrity": {
-        "run": 49131289797,
+        "run": 49131738970,
         "status": "SUCCESS"
       },
       "parser_ci": {
-        "run": 49131289773,
+        "run": 49131738940,
         "status": "IN_PROGRESS"
       },
-      "previous_head_ab": {
-        "run": 49130110356,
-        "status": "FAILED_SCOPE_CLASSIFICATION_NOT_WAIVED",
-        "rss_increase_ratio": 0.046108,
-        "elapsed_change_ratio": -0.001306,
-        "report_bytes_delta": 0,
-        "semantic_parity": true
-      },
-      "latest_head_ab": "PENDING_UNTIL_PARSER_CI_COMPLETES"
+      "python_matrix": "Python 3.10–3.13 all SUCCESS",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "resource_gates": "10 MiB inline/on-demand running; 100 MiB/paging/A-B/adversarial/high-cardinality pending"
     },
-    "next_action": "Finish PR #197 exact-head Parser CI run 49131289773. Project Integrity 49131289797 is SUCCESS. Confirm same-run A/B, adversarial interval and high-cardinality pass under the exact two-file SHA transition allowlist; if any gate fails, debug and rerun without changing thresholds. Then merge code only if all exact-head checks pass and branch is current with main. Verify main post-merge Parser CI and Project Integrity before beginning A3 SCTP.",
+    "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
       "total": 21,
@@ -3462,12 +3456,12 @@
       "parity_all_true": true,
       "elapsed_increase_ratio": 0.017504
     },
-    "main_head_at_sync": "ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4",
+    "main_head_at_sync": "bdbf1c5af75d32c345e92d71bef352187f935431",
     "docs_pr172_merge": "76d96f5f7ae676fa61304682f5ed1e819655e2bc",
     "docs_pr172_integrity_pr": 49107955883,
     "docs_pr172_integrity_main": 49108019619,
     "docs_pr172_integrity_status": "SUCCESS",
-    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head 8c3d949; Project Integrity SUCCESS; Parser CI/A-B/adversarial/high-cardinality pending; not merged/accepted.",
+    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; performance/A-B/adversarial/high-cardinality pending; not merged/accepted.",
     "latest_repository_main": "210fbb1b98bc4f3308431bf06f8ecec8eecbc677",
     "next_slice_contract": {
       "id": "DISPATCH-IMS-D2.4.3-B3-3-RTCP-EVIDENCE-SCOPE",
@@ -3515,16 +3509,17 @@
     "docs_pr_exact_head_project_integrity_run": 49130592152,
     "docs_pr_exact_head_project_integrity_status": "SUCCESS",
     "docs_pr_198_status": "MERGED",
-    "docs_merge_sha": "ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4",
+    "docs_merge_sha": "bdbf1c5af75d32c345e92d71bef352187f935431",
     "docs_post_merge_integrity": {
-      "run": 49130820558,
+      "run": 49131592163,
       "status": "SUCCESS"
     },
-    "docs_pr_199_status": "PREPARING"
+    "docs_pr_199_status": "MERGED",
+    "docs_pr_200_status": "PREPARING"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
-    "baseline_main": "ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4",
+    "baseline_main": "bdbf1c5af75d32c345e92d71bef352187f935431",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3556,7 +3551,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Finish PR #197 exact-head Parser CI run 49131289773. Project Integrity 49131289797 is SUCCESS. Confirm same-run A/B, adversarial interval and high-cardinality pass under the exact two-file SHA transition allowlist; if any gate fails, debug and rerun without changing thresholds. Then merge code only if all exact-head checks pass and branch is current with main. Verify main post-merge Parser CI and Project Integrity before beginning A3 SCTP.",
+    "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3843,7 +3838,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head 8c3d949; Project Integrity SUCCESS; Parser CI/A-B/adversarial/high-cardinality pending; not merged/accepted.",
+    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; performance/A-B/adversarial/high-cardinality pending; not merged/accepted.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3965,7 +3960,7 @@
         "Orphan final response with no observed request remains response_without_request_observed."
       ]
     },
-    "latest_code_commit": "8c3d949d0f279277a0c538238e71316006f492cc",
+    "latest_code_commit": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
     "d2_4_3_b1": {
       "status": "MERGED_EXACT_HEAD_AND_MAIN_POST_MERGE_GREEN",
       "branch": "feat/dispatch-d2.4.3-b1-sip-transaction-candidates-v2-2026-12-12",
@@ -4155,7 +4150,7 @@
       "sequence": [
         "D2.5-A0 COMPLETE: live-main code/test inventory and qualitative market evidence in docs/71; PR #192 merged 84ca7a0451da9ca6c0c60b60ade6eaa7d0cabb49.",
         "D2.5-A1 COMPLETE: TCP compact transport_finding.v1 projection with Section/interface capture completeness; PR #194 merged 8be08106904645a9f3c89bb21bf5f3eb001c3e82.",
-        "D2.5-A2 UDP datagram Finding adapter is in PR #197. Latest head 8c3d949; Project Integrity SUCCESS; Parser CI running with exact UDP-only two-file SHA transition budget evidence; no A2 acceptance until full same-run A/B, adversarial and high-cardinality gates pass.",
+        "D2.5-A2 UDP datagram Finding adapter in PR #197. Latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; PI SUCCESS, Python 3.10–3.13 SUCCESS, TShark 5.0.0 SUCCESS. 10 MiB resource run continues; full 100 MiB/A-B/adversarial/high-cardinality not yet complete.",
         "D2.5-A3: SCTP association/chunk/TSN Finding projection; reuse existing classic DATA reassembly and preserve I-DATA unsupported boundary.",
         "D2.5-A4: shared Finding output and business API.",
         "B4: REGISTER-to-release lifecycle consumes normalized transport findings.",
@@ -4291,10 +4286,10 @@
         "pr": 197,
         "url": "https://github.com/yqh-core/netparse-ops-lab/pull/197",
         "branch": "feat/dispatch-d2-5-a2-udp-findings-2026-12-13",
-        "head": "8c3d949d0f279277a0c538238e71316006f492cc",
-        "project_integrity_run": 49131289797,
+        "head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
+        "project_integrity_run": 49131738970,
         "project_integrity_status": "SUCCESS",
-        "parser_ci_run": 49131289773,
+        "parser_ci_run": 49131738940,
         "parser_ci_status": "IN_PROGRESS",
         "implemented": [
           "Project existing UDP decoder diagnostics into transport-finding.v1: UDP_HEADER_TRUNCATED, UDP_LENGTH_LT8, UDP_TRUNCATED, IP_FRAGMENT_UPPER_LAYER_NOT_DECODED.",
@@ -4349,13 +4344,14 @@
         },
         "exact_file_transition_allowlist": {
           "comparator_file": "work/NetParse-Ops-Lab/tools/compare_tcp_session_facts.py",
-          "policy": "Full baseline/head SHA-256 pair matching for exactly two reviewed UDP-only source files; any future code change invalidates the pair and reverts to TCP-sensitive zero-RSS budget.",
-          "baseline_main": "ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4",
+          "status": "EXACT_UTF8_HASHES_VERIFIED_AND_UPDATED",
+          "baseline_main": "2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe",
+          "reviewed_source_head": "8c3d949d0f279277a0c538238e71316006f492cc",
           "entries": [
             {
               "path": "netparse/service.py",
-              "baseline_sha256": "566fd44d7ca45127a9eaf143c2ed5cfd71beb4e823c9bb1ac98ffc336d4eeb6d",
-              "head_sha256": "c9e24ecb29051011324c978b5ef5ed80b4ae25f7e5f13b71896e50fbb1dc6ff0"
+              "baseline_sha256": "9bcc6fc0c3a448e0ce02fd4c2de971f00bb18333e810dc7b1990d5f5f843f7a9",
+              "head_sha256": "ebf0faa7c5d394269fbcd0a23f168dac19bd97a12cb02624f4b63465cfe392ac"
             },
             {
               "path": "netparse/transport_findings.py",
@@ -4363,17 +4359,32 @@
               "head_sha256": "e7549ca5fcba808c293477587735f3d57547970b8eae5255d254879c2c34fcb8"
             }
           ],
+          "policy": "Only both exact full-file hash pairs classify the two reviewed UDP-only deltas as non-TCP under the existing 5% budget. Any future content change fails closed and reverts to TCP 0% RSS budget.",
           "existing_non_tcp_budget_ratio": 0.05,
           "tcp_semantic_report_parity_required": true,
           "fail_closed": true,
           "policy_tests_added": true
+        },
+        "previous_ab": {
+          "head": "0f5cb9fee233a1ba7fb06a3b1d73fa9b321b9050",
+          "run": 49130110356,
+          "base_rss_bytes": 831281152,
+          "pr_rss_bytes": 869609472,
+          "rss_increase_ratio": 0.046108,
+          "base_elapsed_seconds": 24.09724,
+          "pr_elapsed_seconds": 24.065765,
+          "elapsed_change_ratio": -0.001306,
+          "report_bytes_delta": 0,
+          "semantic_parity": true,
+          "classification": "tcp_pipeline_improvement_required",
+          "status": "FAILED_SCOPE_CLASSIFICATION_NOT_WAIVED"
         }
       }
     },
-    "docs_sync_branch": "docs/d2-5-a2-final-sync-2026-12-13",
+    "docs_sync_branch": "docs/d2-5-a2-exact-hash-sync-2026-12-13",
     "docs_sync_latest_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
-    "docs_sync_status": "IN_PROGRESS_OPEN_PR199",
-    "docs_sync_pr": 199,
+    "docs_sync_status": "OPEN_PR200_EXACT_HEAD_PI_PENDING",
+    "docs_sync_pr": 200,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
     "docs_sync_integrity_run": 49058907331,
     "docs_sync_integrity_status": "SUCCESS",
@@ -4381,10 +4392,10 @@
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
     "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
     "latest_code_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "latest_code_head": "8c3d949d0f279277a0c538238e71316006f492cc",
+    "latest_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
-    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/199",
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/200",
     "docs_sync_head": "93b667db40295bd4b2b86431651076c6da491d39",
     "d2_4_3_b2_ui_hardening": {
       "status": "COMPLETED_MERGED_AND_MAIN_POSTMERGE_GREEN",
@@ -4864,7 +4875,7 @@
     "latest_session_memo": "docs/conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md",
     "docs_sync_latest_pr": 148,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
-    "docs_sync_latest_head": "8c3d949d0f279277a0c538238e71316006f492cc",
+    "docs_sync_latest_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
     "docs_sync_post_merge_integrity_run": 49065828905,
     "docs_sync_post_merge_integrity_status": "SUCCESS",
     "rtp_one_way_visibility_fix": {
@@ -5542,14 +5553,14 @@
       "next_slice": "D2.5-A1 TCP compact transport_finding projection over existing sessions/stream/triage; preserve legacy finding and attach per-session scope-matched capture completeness."
     }
   },
-  "product_strategy_status": "L0-L6 dual-entry architecture retained. A0/A1 merged; D2.5-A2 UDP datagram Finding is current implementation package in PR #197, exact-head validation pending. Keep ordinary operator workflow concise and evidence-bound; no production/field maturity promotion.",
-  "latest_repository_main": "ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4",
-  "main_head_at_sync": "ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4",
+  "product_strategy_status": "L0-L6 dual-entry architecture retained. A0/A1 merged; D2.5-A2 UDP datagram Finding is current implementation package; exact-head functional CI mostly green, performance acceptance pending. Keep ordinary operator workflow concise and evidence-bound; no field/production maturity promotion.",
+  "latest_repository_main": "bdbf1c5af75d32c345e92d71bef352187f935431",
+  "main_head_at_sync": "bdbf1c5af75d32c345e92d71bef352187f935431",
   "latest_code_pr": 197,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/197",
-  "latest_code_head": "8c3d949d0f279277a0c538238e71316006f492cc",
+  "latest_code_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
   "latest_code_branch": "feat/dispatch-d2-5-a2-udp-findings-2026-12-13",
-  "latest_code_pr_status": "OPEN; A2 implementation submitted; Project Integrity SUCCESS; Parser CI IN_PROGRESS; not merged/accepted",
+  "latest_code_pr_status": "OPEN_NOT_MERGED_A2_VALIDATION_PENDING; Project Integrity SUCCESS; Python 3.10-3.13 SUCCESS; TShark 5.0.0 SUCCESS; resource/A-B/adversarial/high-cardinality pending",
   "latest_sync_status": "PR #196 open; final D2.5-A1 acceptance/A2 handoff and main SHA ledger sync. Exact-head Project Integrity pending. Base main 2c284a74cc935a0285d2e0dc16c6e45b1c8a0dfe; merge only after exact-head Project Integrity succeeds, then verify main post-merge Project Integrity.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -5621,7 +5632,7 @@
     "project_integrity_status": "SUCCESS",
     "project_integrity_applies_to": "ea0654393d7433641dcde1920e953257b995700b",
     "next_work_package": "DISPATCH-IMS-D2.5-A2",
-    "implementation_status": "A0/A1 accepted and merged; A2 UDP adapter implemented in PR #197, exact-head full validation pending.",
+    "implementation_status": "A0/A1 accepted and merged; A2 UDP adapter implemented in PR #197, functional CI green; performance/A-B/adversarial/high-cardinality pending.",
     "closed_superseded_pr": {
       "number": 180,
       "merged": false,
@@ -5668,12 +5679,12 @@
     "current_code_pr": {
       "number": 197,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/197",
-      "head": "8c3d949d0f279277a0c538238e71316006f492cc",
+      "head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
       "branch": "feat/dispatch-d2-5-a2-udp-findings-2026-12-13",
       "status": "OPEN",
-      "parser_ci_run": 49131289773,
+      "parser_ci_run": 49131738940,
       "parser_ci_status": "IN_PROGRESS",
-      "project_integrity_run": 49131289797,
+      "project_integrity_run": 49131738970,
       "project_integrity_status": "SUCCESS"
     }
   },
@@ -5700,21 +5711,21 @@
     "product_code_changed": false
   },
   "latest_code_merge_commit": "8be08106904645a9f3c89bb21bf5f3eb001c3e82",
-  "latest_code_parser_ci_run": 49131289773,
+  "latest_code_parser_ci_run": 49131738940,
   "latest_code_parser_ci_status": "IN_PROGRESS",
-  "latest_code_project_integrity_run": 49131289797,
+  "latest_code_project_integrity_run": 49131738970,
   "latest_code_project_integrity_status": "SUCCESS",
-  "latest_parser_ci_run": 49131289773,
+  "latest_parser_ci_run": 49131738940,
   "latest_parser_ci_status": "IN_PROGRESS",
-  "latest_project_integrity_run": 49131289797,
+  "latest_project_integrity_run": 49131738970,
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49125627559,
   "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49130820558,
+  "latest_repository_main_project_integrity_run": 49131592163,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #198 docs/session-state sync merged; main Project Integrity run 49130820558 SUCCESS",
+  "latest_repository_main_source": "PR #199 final D2.5-A2 status and exact-hash sync merged",
   "current_work_package": "DISPATCH-IMS-D2.5-A2",
-  "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head 8c3d949; Project Integrity SUCCESS; Parser CI/A-B/adversarial/high-cardinality pending; not merged/accepted.",
+  "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; performance/A-B/adversarial/high-cardinality pending; not merged/accepted.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -5761,7 +5772,7 @@
     "pr191_main_post_merge_project_integrity_run": 49123142320,
     "pr191_main_post_merge_project_integrity_status": "SUCCESS",
     "pr191_merge_commit": "0e5c504e0f7204358a131656cd1189df94c05a13",
-    "current_step": "A2 UDP datagram Finding implemented in PR #197. Latest head 8c3d949; exact PI success, Parser CI running. Same-run A/B previously passed semantics/report parity but exceeded TCP-sensitive zero RSS budget; comparator now recognizes only exact full-file dual-SHA reviewed UDP-only transition under pre-existing non-TCP 5% budget, fail-closed on any edit.",
+    "current_step": "A2 UDP datagram Finding implemented in PR #197; latest head d31fc72. Project Integrity, Python 3.10–3.13 and TShark 5.0.0 SUCCESS. Resource/performance gates still in progress.",
     "docs_pr": 198,
     "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/198",
     "docs_branch": "docs/d2-5-a2-session-sync-2026-12-13",
@@ -5793,12 +5804,12 @@
     "a2_pr": 197,
     "a2_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/197",
     "a2_branch": "feat/dispatch-d2-5-a2-udp-findings-2026-12-13",
-    "a2_exact_head": "8c3d949d0f279277a0c538238e71316006f492cc",
-    "a2_parser_ci_run": 49131289773,
+    "a2_exact_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
+    "a2_parser_ci_run": 49131738940,
     "a2_parser_ci_status": "IN_PROGRESS",
-    "a2_project_integrity_run": 49131289797,
+    "a2_project_integrity_run": 49131738970,
     "a2_project_integrity_status": "SUCCESS",
-    "a2_status": "IMPLEMENTED_PR_OPEN_VALIDATION_PENDING",
+    "a2_status": "IMPLEMENTED_PR_OPEN_FUNCTIONAL_GATES_GREEN_RESOURCE_GATES_PENDING",
     "a2_old_head_ab_failure": {
       "run": 49128914217,
       "head": "1d9c1898e59d95b8ed53a5001e89370d2373d182",
@@ -5828,26 +5839,30 @@
       "status": "FAILED_SCOPE_CLASSIFICATION_NOT_WAIVED"
     },
     "a2_exact_file_transition_policy": {
-      "status": "ADDED_AND_UNIT_TESTED",
-      "current_code_head": "8c3d949d0f279277a0c538238e71316006f492cc",
-      "budget": "existing non-TCP 5%; no threshold increase",
+      "status": "EXACT_UTF8_HASHES_VERIFIED",
       "paths": [
         "netparse/service.py",
         "netparse/transport_findings.py"
       ],
-      "fail_closed_on_any_file_content_change": true
+      "service_baseline": "9bcc6fc0c3a448e0ce02fd4c2de971f00bb18333e810dc7b1990d5f5f843f7a9",
+      "service_head": "ebf0faa7c5d394269fbcd0a23f168dac19bd97a12cb02624f4b63465cfe392ac",
+      "transport_baseline": "ed6a24229eeb87c3b50e1c417bd55f3c13f75ac838d06b2d58bd1d3493551e0c",
+      "transport_head": "e7549ca5fcba808c293477587735f3d57547970b8eae5255d254879c2c34fcb8",
+      "budget": "existing non-TCP 5%",
+      "fail_closed": true
     },
     "docs_pr_198": "MERGED",
-    "docs_merge_sha": "ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4",
-    "docs_post_merge_integrity_run": 49130820558,
-    "docs_post_merge_integrity_status": "SUCCESS"
+    "docs_merge_sha": "bdbf1c5af75d32c345e92d71bef352187f935431",
+    "docs_post_merge_integrity_run": 49131592163,
+    "docs_post_merge_integrity_status": "SUCCESS",
+    "docs_pr_199": "MERGED"
   },
-  "latest_docs_sync_pr": 198,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/198",
+  "latest_docs_sync_pr": 199,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/199",
   "latest_docs_sync_integrity_status": "SUCCESS",
   "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
   "latest_sync_exact_head_project_integrity_status": "PENDING",
-  "latest_docs_sync_integrity_run": 49130641738,
-  "latest_docs_sync_post_merge_integrity_run": 49130820558,
-  "latest_docs_sync_pr_status": "MERGED; merge/main SHA ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4; main post-merge Project Integrity SUCCESS"
+  "latest_docs_sync_integrity_run": 49131528384,
+  "latest_docs_sync_post_merge_integrity_run": 49131592163,
+  "latest_docs_sync_pr_status": "MERGED; merge/main SHA bdbf1c5af75d32c345e92d71bef352187f935431; main post-merge Project Integrity SUCCESS"
 }
