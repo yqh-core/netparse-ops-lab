@@ -13,21 +13,16 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 当前阶段（2026-12-13；D2.5-A2 UDP Finding 实现中，PR #197 验收未完成）
+## 当前阶段（2026-12-14；D2.5-A2 UDP Findings 验收中）
 
-- **当前 main（PR #198 文档状态收口）：** `ff5b0c3f394a6d9df18eb4ff1fb507fff4b738a4`；main post-merge Project Integrity `49130820558` SUCCESS；**最新产品代码合并：** A1 PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194) merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。PR #195 docs closeout exact-head Project Integrity `49126346719` 与 main post-merge `49126450720` SUCCESS。
-- **A0 盘点与市场研究：** PR [#192](https://github.com/yqh-core/netparse-ops-lab/pull/192) 已合并，见 [docs/71](docs/71_D2.5-A0代码盘点_TCP首切片与市场证据_2026-12-13.md)。
-- **A1 实现：** 新增 `transport-finding.v1` 紧凑投影，并将 Section/interface scoped capture completeness 附到 TCP session。旧 `findings` 保持不变；business_severity 未关联业务前为 UNKNOWN；frame evidence 最多 16 个。
-- **A1 精确 head：** `f22a7b86e2ac8031cee90c8827283f20c66799bf`；Parser CI `49124615403` / Project Integrity `49124615446` 均 SUCCESS，Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全通过。
-- **A2 当前实现：** PR [#197](https://github.com/yqh-core/netparse-ops-lab/pull/197)，head `8c3d949d0f279277a0c538238e71316006f492cc`。已新增 UDP datagram `transport-finding.v1` 投影、原始 checksum 保留/NOT_VERIFIED、scope 级方向事实、经典 PCAP/PCAPNG 与 on-demand/sink 测试。Project Integrity `49131289797` SUCCESS；Parser CI `49131289773` 运行中，**未合并/未验收**。
-- **A2 性能纠偏：** A/B 在旧 head `0f5cb9f` 上 parity 全通过、report delta 0、elapsed -0.13%，但 RSS +4.6108% 被错误归类到 TCP 0% 门槛。新比较器对 `service.py` 和 `transport_findings.py` 使用完整文件双 SHA-256 精确转换白名单，仅此两份完整内容匹配本次审查版本才按既有 non-TCP 5% 预算；任何后续内容变化都失效并回到 TCP 0% 门槛。该规则有 fail-closed 单测，最新 head CI 仍待最终 A/B/adversarial/high-cardinality。
-- **100 MiB A/B：** baseline RSS 850,472,960 B → PR 830,210,048 B（-2.3825%）；elapsed 32.312494 s → 32.029967 s（-0.8744%）；report +119,864 B，全为预期 additive metadata，unexplained delta 0；semantic parity 全 true。
-- **main post-merge：** Project Integrity `49125627543` SUCCESS；Parser CI `49125627559` 在最后一次查询时 IN_PROGRESS，以后续 live Actions 终态为准。
-- **下一唯一代码工作包：** D2.5-A2 UDP datagram Finding；复用 UDP decode 与 fragment/capture quality 事实，先做 datagram 长度、截断、checksum-not-verified、方向与 scope；不造通用 UDP ACK/重传/事务关联。
-- **其后：** A3 SCTP association/chunk/TSN → A4 统一业务接口 → B4 REGISTER-to-release → D2.5-B 跨协议故障知识库。
-- **架构与质量边界：** 保留 L0–L6、业务流程/单协议深度双入口；v0.3.1 local Preview 非生产，KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
-- **接续纪要：** [D2.5-A1 TCP Finding 合并与 A2 UDP 接续](docs/conversations/2026-12-13_D2.5-A0代码盘点与A1_TCP首切片接续纪要.md)。
-- **新会话入口：** PROJECT_STATE.json → docs/70 → docs/71 → docs/53 → docs/27 → 最新 main/open PR/Actions。
+- **当前 main：** `bdbf1c5af75d32c345e92d71bef352187f935431`；main Project Integrity run `49131592163` SUCCESS。
+- **最新产品代码合并：** TCP A1 / PR [#194](https://github.com/yqh-core/netparse-ops-lab/pull/194)，merge `8be08106904645a9f3c89bb21bf5f3eb001c3e82`。
+- **当前唯一代码 PR：** [#197 · D2.5-A2 UDP datagram Findings](https://github.com/yqh-core/netparse-ops-lab/pull/197)，head `8c3d949d0f279277a0c538238e71316006f492cc`。Project Integrity `49131289797` SUCCESS；Parser CI `49131289773` 在会话恢复时 IN_PROGRESS（Python 3.10–3.13 与 TShark 5.0.0 job 已通过，10 MiB TCP mode benchmark 仍运行），**A2 未验收、未合并**。
+- **A2 性能门禁：** 当前只允许两个完整文件双 SHA-256 精确匹配的 UDP-only transition 使用既有 non-TCP 5% 预算；任一源文件变化即 fail closed。必须等待 exact-head A/B、adversarial/high-cardinality 终态，不得放宽阈值。
+- **下一顺序：** A2 exact-head 全部通过并合入，且 main post-merge Parser CI / Project Integrity 通过后，才启动 A3 SCTP association/chunk/TSN；其后 A4 shared Finding → B4 REGISTER-to-release → D2.5-B 跨协议故障知识库。
+- **架构原则：** 保留 L0–L6 与业务流程/单协议深度双入口，共享 facts、Finding、EvidenceRef、Rule；L0 采集质量是所有高层判断的前置上下文；不重建平台、不重复写 TCP/SIP dissector。
+- **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0，production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
+- **本轮架构与市场复核：** [docs/72](docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md) · [2026-12-14 开源社区/运维信号](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [会话交接](docs/conversations/2026-12-14_架构复核_开源市场对标与A3执行计划接续纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 
