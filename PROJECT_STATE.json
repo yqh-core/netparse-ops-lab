@@ -941,7 +941,7 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_PR162_PR165_PR166_B3-3交接纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-13_架构复核与PR166合并接续纪要.md",
     "latest_sync_commit": "d9d77fbace520cdd4372428d6f4c8317143e6d3c",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
@@ -2756,12 +2756,12 @@
     "discipline_update": "D31: GitHub-native remote workflow is current; WSL not required. Historical incident record retained.",
     "latest_verified_state": {
       "as_of": "2026-12-13",
-      "main_sha": "268f68d3f4e9ce34a1fc41974b1ed6216a7a8633",
+      "main_sha": "76d96f5f7ae676fa61304682f5ed1e819655e2bc",
       "workflow": "Project Integrity",
-      "main_project_integrity_run": 49073024658,
+      "main_project_integrity_run": 49108019619,
       "main_project_integrity_status": "SUCCESS",
       "plaintext_guard": "SUCCESS",
-      "main_post_merge_parser_ci_run": 49072296716,
+      "main_post_merge_parser_ci_run": 49107268375,
       "main_post_merge_parser_ci_status": "SUCCESS",
       "pr135_exact_head_project_integrity_run": 49058907331,
       "pr135_exact_head_project_integrity_status": "SUCCESS",
@@ -2772,8 +2772,8 @@
       "python_results": "Python 3.10–3.13 all SUCCESS on PR #153 exact head c444c24 and post-merge main 2ad94a4.",
       "tshark_5_0_0": "SUCCESS on PR exact head and post-merge main.",
       "tcp_scale_gates": "PR exact-head: 10 MiB full/diagnostics, on-demand details, 100 MiB full analysis, paging/export, same-run base/PR Session Facts A/B, adversarial interval complexity, high-cardinality reverse/shuffled all SUCCESS. Main push post-merge: 10 MiB, on-demand, 100 MiB full, paging/export and adversarial/high-cardinality all SUCCESS; PR-only same-run base/PR A/B correctly ran on PR exact head.",
-      "status": "Product PR #153 merged at 2ad94a4; exact-head Parser CI/Project Integrity and product post-merge main Parser CI/Project Integrity all SUCCESS. Subsequent docs-only main head 268f68d Project Integrity run 49073024658 SUCCESS.",
-      "main_product_code_merge": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14"
+      "status": "PR #172 docs/state handoff merged to main at 76d96f5; main Project Integrity run 49108019619 SUCCESS. Product merge PR #166 4eba033 remains Parser CI and Project Integrity green.",
+      "main_product_code_merge": "4eba033a312d4266bac422fdde6297359e6fbe74"
     },
     "current_feature_branch_verification": {
       "pr": 153,
@@ -3316,7 +3316,7 @@
     "current_work_package": "DISPATCH-IMS-D2.4.3-B3-3 / RTCP unknown types/report-block offsets merged; next evidence-scope slice",
     "main_head_at_session_start": "3d814b0671f278ef4f95ffcdebf74846ba7fb790",
     "main_head_before_pr171": "ee66278b61a6769c408b697917431bd20e422471",
-    "current_docs_branch": "docs/finalize-rtcp-provenance-handoff-2026-12-13",
+    "current_docs_branch": "docs/architecture-audit-mainline-2026-12-13",
     "current_docs_pr": 171,
     "current_code_pr": 166,
     "current_code_head": "84caf0ab4f1feb12b661a4bb071dcd97efe07839",
@@ -3330,9 +3330,10 @@
       "Resolved A/B source-scope classification with exact RTCP allowlist diagnostics: changed_tcp_pipeline_paths empty, tcp_pipeline_changed false; RSS +4.6267% within 5% non-TCP budget, JSON byte deltas 0, parity all true, elapsed +1.7504% within 15%.",
       "Main post-merge Parser CI 49107268375 and Project Integrity 49107268405 both SUCCESS; 10/100 MiB, paging/export, adversarial and high-cardinality tests all passed.",
       "Merged docs PR #170 at ee66278; updated docs/66 to reuse D2.4.1/.2 ClockEvidence/timelines; updated official release research and project handoff. PR Integrity 49107251619 and main Project Integrity 49107332537 SUCCESS.",
-      "Inspected B3-3 next gap: RTCP SR/RR report-block records carry frame, timestamp availability, tuple and byte offsets; parent analysis has observation_scope/capture_completeness, but each report-block record lacks an explicit direct capture/Section/interface evidence location."
+      "Inspected B3-3 next gap: RTCP SR/RR report-block records carry frame, timestamp availability, tuple and byte offsets; parent analysis has observation_scope/capture_completeness, but each report-block record lacks an explicit direct capture/Section/interface evidence location.",
+      "Rebased source-level architecture audit onto current main after PR #172; added docs/67 and updated root README, docs index and long-term control console."
     ],
-    "validation_status": "PR #166 exact-head Parser CI/Project Integrity SUCCESS; PR #166 main post-merge Parser CI/Project Integrity SUCCESS. Docs PR #170 merged and main Project Integrity SUCCESS. Main Parser 10/100 MiB, paging/export, adversarial and high-cardinality steps all passed.",
+    "validation_status": "PR #166 exact-head and main post-merge Parser CI/Project Integrity all SUCCESS; PR #170 main integrity 49107332537 SUCCESS; PR #172 main integrity 49108019619 SUCCESS.",
     "next_action": "Start the B3-3 RTCP report-block evidence-location slice from main ee66278. Add one canonical, compact evidence location for SR/RR report blocks that binds capture identity, Section/interface, frame, UDP tuple, RTCP packet and report-block offsets/lengths and the absolute frame byte span; preserve timestamp_available/raw timestamp. Reuse parent observation_scope, capture_completeness and merged D2.4.1/.2 ClockEvidence; do not infer wall time from frame order, normalize without usable ClockEvidence, or merge observations by SSRC/tuple/time proximity. Add multi-capture/PCAPNG section/interface, missing-time, truncation, ambiguous reporter/target, output-size and regression tests. Keep Python 3.10–3.13, TShark 5.0.0, Project Integrity, 10/100 MiB, paging/export, TCP A/B, adversarial and high-cardinality gates.",
     "knowledge_catalog_version": "1.8.0",
     "knowledge_catalog_counts": {
@@ -3353,7 +3354,9 @@
       "tcp_pipeline_changed": false,
       "parity_all_true": true,
       "elapsed_increase_ratio": 0.017504
-    }
+    },
+    "main_head_before_docs_sync": "76d96f5f7ae676fa61304682f5ed1e819655e2bc",
+    "architecture_review_document": "docs/67_有线调度通信运维架构复核与协议工作包执行基线_2026-12-13.md"
   },
   "current_execution": {
     "updated_at": "2026-12-13",
