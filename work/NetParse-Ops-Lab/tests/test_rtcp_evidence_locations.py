@@ -178,3 +178,25 @@ def test_invalid_rtcp_frame_span_is_not_promoted_to_an_evidence_location():
     assert media["rtcp_evidence_location_unavailable_count"] == 1
     assert media["rtcp_report_blocks"][0]["evidence_location_id"] is None
     assert media["rtcp_report_blocks"][0]["evidence_location_status"] == "invalid_or_unscoped_byte_span"
+
+
+
+def test_duplicate_frame_identity_within_one_capture_scope_is_not_guessed():
+    first = _udp_rtcp_frame(frame=9, section_index=0, interface_id=0, data_offset=1000)
+    second = _udp_rtcp_frame(frame=9, section_index=0, interface_id=0, data_offset=2000)
+    analysis = _build_scoped_communication_analysis(
+        [first, second],
+        [],
+        capture_id="capture-duplicate-frame",
+        tcp_mode="full",
+    )
+    assert isinstance(analysis, dict)
+    media = analysis["media"]
+    assert media["rtcp_evidence_locations"] == []
+    assert media["rtcp_evidence_location_count"] == 0
+    assert media["rtcp_evidence_location_unavailable_count"] == 2
+    assert all(row["evidence_location_id"] is None for row in media["rtcp_report_blocks"])
+    assert all(
+        row["evidence_location_status"] == "ambiguous_frame_identity"
+        for row in media["rtcp_report_blocks"]
+    )
