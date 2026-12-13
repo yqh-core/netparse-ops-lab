@@ -7,6 +7,7 @@ from .decoder import decode_packet
 from .sessions import analyze_sessions
 from .transport_findings import project_tcp_session_findings, transport_capture_completeness
 from .transport_findings import project_udp_datagram_findings
+from .transport_findings import project_sctp_packet_findings, project_sctp_reassembly_findings
 from .triage import scenario_catalog
 import hashlib
 import math
@@ -832,6 +833,17 @@ def _build_scoped_communication_analysis(
                 capture_observation, scope, capture_id,
             )
             analysis["capture_completeness"] = capture_scope_evidence
+            sctp_section = analysis.get("sctp")
+            if isinstance(sctp_section, dict):
+                reassembly_findings = project_sctp_reassembly_findings(
+                    sctp_section,
+                    capture_id,
+                    scope[0],
+                    scope[1],
+                    capture_completeness=transport_capture_completeness(capture_scope_evidence),
+                )
+                if reassembly_findings:
+                    sctp_section["transport_findings"] = reassembly_findings
             _attach_rtcp_report_block_evidence_locations(
                 analysis, scoped_packets, scope, capture_id,
             )
@@ -1001,6 +1013,27 @@ def analyze_capture(
         if findings:
             udp_findings_by_frame[int(packet.index)] = findings
 
+    # SCTP packet facts remain packet-local and Section/interface-scoped. The
+    # association-level reassembly projection is attached by the scoped
+    # communication analysis below.
+    sctp_findings_by_frame = {}
+    for packet in parsed:
+        application = getattr(packet, "application", None) or {}
+        ip = getattr(packet, "ip", None) or {}
+        if ip.get("protocol") != 132 and application.get("protocol") != "SCTP":
+            continue
+        scope = _packet_observation_scope(packet)
+        if scope not in capture_quality_by_scope:
+            capture_quality_by_scope[scope] = _capture_scope_evidence(
+                capture_observation, scope, capture_scope_id,
+            )
+        completeness = transport_capture_completeness(capture_quality_by_scope[scope])
+        findings = project_sctp_packet_findings(
+            packet, capture_scope_id, capture_completeness=completeness,
+        )
+        if findings:
+            sctp_findings_by_frame[int(packet.index)] = findings
+
     # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
     communication_analysis = _build_scoped_communication_analysis(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
@@ -1071,26 +1104,35 @@ def analyze_capture(
             "MSS is a TCP option and is not the same as interface MTU or path MTU; this build does not infer a numeric PMTU from MSS alone."
         ]
     }
-    if udp_findings_by_frame and packet_summary_sink is None:
-        # Keep the legacy serializer byte-for-byte unchanged for TCP-only captures.
+    if (packet_summary_sink is None and (udp_findings_by_frame or sctp_findings_by_frame)):
+        # Add only findings that exist. Captures without UDP/SCTP Findings retain
+        # the legacy packet serializer shape byte-for-byte.
         for packet_output in report["packets"]:
-            findings = udp_findings_by_frame.get(int(packet_output.get("index") or 0), [])
+            frame = int(packet_output.get("index") or 0)
+            findings = (
+                udp_findings_by_frame.get(frame, [])
+                + sctp_findings_by_frame.get(frame, [])
+            )
             if findings:
                 packet_output["transport_findings"] = findings
 
     if packet_summary_sink is not None:
         if packet_detail_mode != "on_demand":
             raise ValueError("packet_summary_sink requires packet_detail_mode='on_demand'")
-        if udp_findings_by_frame:
+        if udp_findings_by_frame or sctp_findings_by_frame:
             original_sink = packet_summary_sink
 
-            def _sink_with_udp_findings(packet_summary):
-                findings = udp_findings_by_frame.get(int(packet_summary.get("index") or 0), [])
+            def _sink_with_transport_findings(packet_summary):
+                frame = int(packet_summary.get("index") or 0)
+                findings = (
+                    udp_findings_by_frame.get(frame, [])
+                    + sctp_findings_by_frame.get(frame, [])
+                )
                 if findings:
                     packet_summary["transport_findings"] = findings
                 original_sink(packet_summary)
 
-            packet_summary_sink = _sink_with_udp_findings
+            packet_summary_sink = _sink_with_transport_findings
         for packet in parsed:
             packet_summary_sink(_packet_summary_dict(packet))
     resource_events = [
