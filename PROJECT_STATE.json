@@ -3396,56 +3396,25 @@
   ],
   "last_session": {
     "date": "2026-12-14",
-    "current_work_package": "DISPATCH-IMS-B4-3-PER-DIALOG-SDP-EFFECTIVE-MEDIA-LIFECYCLE",
-    "initial_main_head": "8c4f868efcef16e5f5dfd5b166b3b91eb84329d0",
-    "latest_main_head": "e687158a1cf629784ef2959e575b8293e8d74b47",
-    "code_pr_number": 209,
-    "code_pr_head": "87f97fe02b69c9ec2b148b1feb39c467af4fa02a",
-    "code_pr_merge": "a7c283425a057de7c8973b5410b2d41f2e69c9e2",
-    "exact_head_parser_ci": {
-      "run": 49214362813,
-      "status": "SUCCESS"
+    "current_work_package": "DISPATCH-IMS-B4-3-A-SDP-DIALOG-LIFECYCLE-CHARACTERIZATION",
+    "latest_main_head": "08837a15f29971e35bbcd97d942c1b05ffba5e1b",
+    "pr_number": 213,
+    "pr_head": "c9fd2032fb0d696b87ae8c2b9832a28c4ab5f93c",
+    "parser_ci": {
+      "run": 49245062402,
+      "status": "IN_PROGRESS",
+      "matrix": "Python 3.10-3.13 each 592 passed/2 skipped; TShark 5.0.0 oracle success; performance job currently running same-run A/B after 100 MiB/paging steps passed."
     },
-    "exact_head_project_integrity": {
-      "run": 49214362845,
-      "status": "SUCCESS"
-    },
-    "main_parser_ci": {
-      "run": 49243292046,
-      "status": "SUCCESS"
-    },
-    "main_project_integrity": {
-      "run": 49243292037,
+    "project_integrity": {
+      "run": 49245062452,
       "status": "SUCCESS"
     },
     "completed_work": [
-      "B4-2 communication_lifecycle.v1 merged and exact-head gates passed.",
-      "B4-2 main post-merge Parser CI and Project Integrity both SUCCESS.",
-      "Global architecture/troubleshooting workflow/OSS research updated in docs/74 and market research.",
-      "B4-3 per-Dialog SDP revision/effective-media lifecycle contract documented in docs/75.",
-      "Docs PR #211 merged; post-merge Project Integrity passed."
+      "Global architecture, troubleshooting workflow and OSS research merged in docs/74 and research appendix.",
+      "B4-3 implementation contract merged in docs/75.",
+      "B4-3-A fork identity/answer-frame and media release characterization tests added in PR #213."
     ],
-    "next_action": "Start B4-3-A characterization tests from live main code inventory in docs/75; preserve exact scope and Dialog tag identity, fork separation, revision/effective interval and BYE release boundary.",
-    "docs_pr_number": 211,
-    "docs_pr_last_integrity_success_head": "0af963f044e547635f9ee29349dcd30ecebf9f66",
-    "docs_project_integrity": {
-      "run": 49244180409,
-      "status": "SUCCESS_ON_PRE_FINAL_STATE_HEAD; final state commit triggers revalidation"
-    },
-    "code_main_head": "a7c283425a057de7c8973b5410b2d41f2e69c9e2",
-    "docs_pr_merge": "e687158a1cf629784ef2959e575b8293e8d74b47",
-    "main_project_integrity_after_code_merge": {
-      "run": 49243292037,
-      "status": "SUCCESS"
-    },
-    "docs_project_integrity_exact_head": {
-      "run": 49244434050,
-      "status": "SUCCESS"
-    },
-    "docs_project_integrity_post_merge": {
-      "run": 49244503983,
-      "status": "SUCCESS"
-    }
+    "next_action": "Finish exact-head Parser CI and only merge PR #213 after all performance/A-B/adversarial/high-cardinality checks pass; then B4-3-B minimal projector."
   },
   "current_execution": {
     "updated_at": "2026-12-14",
@@ -5556,8 +5525,8 @@
     }
   },
   "product_strategy_status": "L0-L6 dual-entry wired dispatch operations platform retained. B4-2 communication_lifecycle.v1 merged after all exact-head tests and scale gates passed. Current next package B4-3 per-Dialog SDP revision/effective-media lifecycle join. Keep operator output concise and evidence-bound; no protocol sprawl, no field/production maturity promotion.",
-  "latest_repository_main": "e687158a1cf629784ef2959e575b8293e8d74b47",
-  "main_head_at_sync": "e687158a1cf629784ef2959e575b8293e8d74b47",
+  "latest_repository_main": "08837a15f29971e35bbcd97d942c1b05ffba5e1b",
+  "main_head_at_sync": "08837a15f29971e35bbcd97d942c1b05ffba5e1b",
   "latest_code_pr": 209,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/209",
   "latest_code_head": "87f97fe02b69c9ec2b148b1feb39c467af4fa02a",
@@ -5726,8 +5695,8 @@
   "latest_repository_main_project_integrity_run": 49244503983,
   "latest_repository_main_project_integrity_status": "SUCCESS_ON_MAIN_AFTER_DOCS_PR_211_MERGE_e687158",
   "latest_repository_main_source": "B4-2 code PR #209 merged; global architecture/docs PR #211 merged; Project Integrity post-merge SUCCESS.",
-  "current_work_package": "DISPATCH-IMS-B4-3-PER-DIALOG-SDP-EFFECTIVE-MEDIA-LIFECYCLE",
-  "current_work_package_status": "B4-2 code PR #209 merged at a7c283425a057de7c8973b5410b2d41f2e69c9e2. Exact-head Parser CI 49214362813 and Project Integrity 49214362845 SUCCESS; main post-merge Parser CI 49243292046 and Project Integrity 49243292037 SUCCESS. Architecture/global workflow/OSS research and B4-3 implementation contract docs were merged via PR #211 at e687158a1cf629784ef2959e575b8293e8d74b47; exact-head Project Integrity 49244434050 and main post-merge Project Integrity 49244503983 SUCCESS. Next code starts B4-3-A characterization tests using docs/75; no SDP parser rewrite.",
+  "current_work_package": "DISPATCH-IMS-B4-3-A-SDP-DIALOG-LIFECYCLE-CHARACTERIZATION",
+  "current_work_package_status": "B4-3-A characterization tests are in open PR #213 (exact head c9fd2032fb0d696b87ae8c2b9832a28c4ab5f93c). Exact-head Project Integrity run 49245062452 SUCCESS. Parser CI run 49245062402: Python 3.10-3.13 each 592 passed/2 skipped; TShark 5.0.0 oracle SUCCESS. Performance job 151501100842 has passed 10 MiB full-vs-diagnostics, inline-vs-on-demand, 100 MiB on-demand analysis, and 100 MiB server paging/export; same-run base-vs-PR on-demand TCP session-facts A/B is currently IN_PROGRESS; adversarial and high-cardinality interval steps have not yet run. Do not merge PR #213 until Parser CI exact-head reaches SUCCESS.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6324,5 +6293,57 @@
   },
   "latest_main_project_integrity_status": "SUCCESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834",
   "latest_main_project_integrity_run": 49244503983,
-  "latest_updated": "2026-12-14"
+  "latest_updated": "2026-12-14",
+  "latest_b4_3a_pr": 213,
+  "latest_b4_3a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
+  "latest_b4_3a_pr_head": "c9fd2032fb0d696b87ae8c2b9832a28c4ab5f93c",
+  "latest_b4_3a_parser_ci_run": 49245062402,
+  "latest_b4_3a_parser_ci_status": "IN_PROGRESS_ON_EXACT_HEAD; four Python versions and TShark 5.0.0 oracle SUCCESS; performance job currently at same-run base-vs-PR on-demand TCP session-facts A/B after 100 MiB analysis and paging/export passed.",
+  "latest_b4_3a_project_integrity_run": 49245062452,
+  "latest_b4_3a_project_integrity_status": "SUCCESS",
+  "session_state_sync_2026_12_14_b4_3a": {
+    "date": "2026-12-14",
+    "main_base": "08837a15f29971e35bbcd97d942c1b05ffba5e1b",
+    "pr_number": 213,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
+    "pr_branch": "test/b4-3-a-sdp-dialog-lifecycle-characterization",
+    "exact_head": "c9fd2032fb0d696b87ae8c2b9832a28c4ab5f93c",
+    "changes": [
+      "Extended existing forked early-media test to assert unique one-to-one mapping from negotiation tag sets and answer frames to B4-2 opaque Dialog refs.",
+      "Added re-INVITE plus matching BYE 2xx characterization to assert non-overlapping effective media intervals and exact release_frame, while lifecycle output remains anonymized.",
+      "Tests only; no production parser or service code changed."
+    ],
+    "validation": {
+      "project_integrity": {
+        "run": 49245062452,
+        "status": "SUCCESS"
+      },
+      "parser_ci": {
+        "run": 49245062402,
+        "status": "IN_PROGRESS"
+      },
+      "python_matrix": {
+        "3.10": "592 passed, 2 skipped",
+        "3.11": "592 passed, 2 skipped",
+        "3.12": "592 passed, 2 skipped",
+        "3.13": "592 passed, 2 skipped"
+      },
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "performance_job": 151501100842,
+      "performance_status": "IN_PROGRESS",
+      "performance_steps_passed": [
+        "10 MiB full vs diagnostics-only",
+        "10 MiB inline vs selected-frame on-demand details",
+        "100 MiB full TCP analysis with on-demand details",
+        "100 MiB server-side paging, page latency and full export"
+      ],
+      "performance_active_step": "Same-run base vs PR on-demand TCP session-facts A/B",
+      "performance_pending_steps": [
+        "Adversarial TCP interval insertion complexity",
+        "High-cardinality reverse and shuffled TCP intervals"
+      ]
+    },
+    "next_action": "Let exact-head Parser CI 49245062402 finish. If SUCCESS and PR exact head is unchanged, merge PR #213. If failure, inspect the exact failing step, fix without weakening thresholds, and rerun. After merge, verify main post-merge Parser CI and Project Integrity. Then proceed to B4-3-B minimal per-Dialog effective-media lifecycle projection based on docs/75.",
+    "no_merge_reason": "Parser CI remains IN_PROGRESS; the performance and same-run A/B gate has not yet closed."
+  }
 }
