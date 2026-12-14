@@ -17,15 +17,16 @@
 
 - **Live main at final docs sync base：** cd6f64b9b7319bae6279eae0993c7168989e2162。
 - **代码 PR #232：** [RTP trust records 与 trust anchor 分离](https://github.com/yqh-core/netparse-ops-lab/pull/232) 已合并。Merge SHA 5ba20af1cd3764309d93181f4366cd6860bcef7c；最终 exact head cf1fe7c5cf9c0299e72bb46443aa44ebc66393af。
+- **代码 PR #235：** [平台无关 Secret Source adapter / issuer allowlist](https://github.com/yqh-core/netparse-ops-lab/pull/235) 已合并，Merge SHA 0ac2dff04d91cd13ae1883157d2fbb2be29d1671；exact-head Parser CI 49335132445 / Project Integrity 49335132637 SUCCESS。Python 3.10–3.13 each 640 passed / 2 skipped；TShark 5.0.0、TCP 10/100 MiB、paging/export、A/B、adversarial 与 64k high-cardinality 全部通过。
 - **PR #232 exact-head Parser CI：** run [49329432849](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432849) SUCCESS；Project Integrity [49329432916](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432916) SUCCESS。
 - **测试范围：** Python 3.10–3.13 各 633 passed / 2 skipped；TShark 5.0.0 IMS、D1-B、LinkType/PCAPNG、IPv4/IPv6 fragments；TCP 10/100 MiB、paging/export、same-run A/B、adversarial 与 64k high-cardinality 均通过。
 - **Main post-merge：** PR #232 代码 merge 的 Project Integrity [49331232088](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232088) 与 Parser CI [49331232123](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232123) 均 SUCCESS；PR #233 文档 exact-head Project Integrity [49332418635](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49332418635) 和 main post-merge Project Integrity [49332575462](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49332575462) 均 SUCCESS。PR #233 merge SHA 为 cd6f64b9b7319bae6279eae0993c7168989e2162。
-- **当前唯一代码工作包：** DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION。02B.1 trust boundary/keyring immutability 已合并；02B.2–02B.7 的 Secret Manager/KMS adapter、issuer/collector registry、trusted time、exact Dialog/SDP Service wiring 和 NOC fail-closed 仍待完成。RTP-stop 继续 not_assessed。
+- **当前唯一代码工作包：** DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION。02B.1 trust anchor 分离与 02B.2 平台无关 Secret Source / issuer allowlist contract 已合并（PR #235，merge 0ac2dff）；真实 vendor KMS/Vault host adapter 和 workload identity/audit 待部署环境确认。下一步 02B.3 collector identity/continuity attestation，随后 trusted time、exact Dialog/SDP Service wiring 与 NOC fail-closed。RTP-stop 继续 not_assessed。
 - **市场/社区增补：** [2026-12-15 failure-domain/operator research](docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md)；[全局故障归因实施基线 docs/81](docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)。
 - **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A field parity BLOCKED、D1-C production decoder NOT_SELECTED。
 - **GitHub Issues：** 仓库关闭了 Issues API（create issue 返回 HTTP 410）；本项目使用 docs、PROJECT_STATE、PR 讨论和 conversation handoff 管理工作，不伪造 issue 编号。
 
-**新会话权威入口：** [docs/81 故障归因架构与执行基线](docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)；[2026-12-15 OSS/运营问题研究](docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[本轮接续纪要](docs/conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md)。
+**新会话权威入口：** [docs/81 故障归因架构与执行基线](docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)；[docs/82 02B.2 Secret Source 合同](docs/82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md)；[2026-12-15 OSS/运营问题研究](docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[02B.2 接续纪要](docs/conversations/2026-12-15_02B2_SecretSourceAllowlist实施与接续纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 
