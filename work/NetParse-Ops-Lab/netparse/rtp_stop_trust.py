@@ -19,6 +19,8 @@ ENVELOPE_SCHEMA_VERSION = "rtp-stop-trust-envelope-1"
 SIGNATURE_ALGORITHM = "hmac-sha256"
 MAX_ENVELOPE_BYTES = 64 * 1024
 MAX_CLOCK_SKEW_SECONDS = 60.0
+MAX_POLICY_ENVELOPE_LIFETIME_SECONDS = 366 * 24 * 60 * 60
+MAX_CONTINUITY_ENVELOPE_LIFETIME_SECONDS = 24 * 60 * 60
 DIRECTIONS = {"offerer_to_answerer", "answerer_to_offerer"}
 PACKET_DIRECTIONS = {"source_to_destination", "destination_to_source"}
 POLICY_SCOPE_FIELDS = ("site_id", "service_id", "device_profile_id")
@@ -58,6 +60,12 @@ def _aware_datetime(value: Any) -> datetime | None:
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         return None
     return parsed
+
+
+def _nonnegative_integer(value: Any) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
 
 
 def _scope_is_exact(scope: Any) -> bool:
@@ -132,6 +140,13 @@ def verify_signed_rtp_stop_record(
         return None, None, ["trusted_record_validity_timestamp_invalid"]
     if expires_at <= issued_at:
         return None, None, ["trusted_record_validity_window_invalid"]
+    max_lifetime = (
+        MAX_POLICY_ENVELOPE_LIFETIME_SECONDS
+        if record_type == "media_policy"
+        else MAX_CONTINUITY_ENVELOPE_LIFETIME_SECONDS
+    )
+    if expires_at - issued_at > max_lifetime:
+        return None, None, ["trusted_record_validity_window_too_long"]
     if issued_at > now + MAX_CLOCK_SKEW_SECONDS:
         return None, None, ["trusted_record_issued_in_future"]
     if now > expires_at:
@@ -301,9 +316,9 @@ def verify_capture_continuity_record(
     if payload.get("direction_visibility_verified") is not True:
         errors.append("expected_rtp_direction_visibility_not_verified")
 
-    dropped = _finite_number(payload.get("dropped_packet_count"))
-    truncated = _finite_number(payload.get("truncated_packet_count"))
-    non_monotonic = _finite_number(payload.get("timestamp_non_monotonic_count"))
+    dropped = _nonnegative_integer(payload.get("dropped_packet_count"))
+    truncated = _nonnegative_integer(payload.get("truncated_packet_count"))
+    non_monotonic = _nonnegative_integer(payload.get("timestamp_non_monotonic_count"))
     if dropped is None:
         errors.append("capture_continuity_drop_count_unreported")
     elif dropped != 0:

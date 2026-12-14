@@ -198,7 +198,7 @@ def test_policy_scope_mismatch_or_policy_not_effective_at_capture_time_is_reject
     assert result["expected_media_policy"] is None
     assert "expected_media_policy_scope_mismatch" in result["reason_codes"]
 
-    out_of_window = _policy_payload(valid_until="2023-11-14T22:00:00Z")
+    out_of_window = _policy_payload(valid_until="2023-11-14T22:10:00Z")
     result = _resolve(policy=_policy_envelope(out_of_window))
     assert "expected_media_policy_not_effective_at_capture_time" in result["reason_codes"]
 
@@ -245,7 +245,10 @@ def test_continuity_scope_collector_identity_and_direction_must_match():
 def test_continuity_requires_zero_drop_truncation_no_filter_and_complete_time_metadata():
     cases = (
         ({"dropped_packet_count": 1}, "capture_continuity_drop_count_nonzero"),
+        ({"dropped_packet_count": 0.5}, "capture_continuity_drop_count_unreported"),
+        ({"dropped_packet_count": True}, "capture_continuity_drop_count_unreported"),
         ({"truncated_packet_count": 1}, "capture_continuity_truncation_nonzero"),
+        ({"timestamp_non_monotonic_count": 0.5}, "capture_continuity_timestamp_order_unreported"),
         ({"filter_applied": True}, "capture_continuity_filter_absence_not_verified"),
         ({"timestamp_completeness": "partial"}, "capture_continuity_timestamps_not_complete"),
         ({"timestamp_non_monotonic_count": 1}, "capture_continuity_timestamps_non_monotonic"),
@@ -292,13 +295,13 @@ def test_invalid_envelope_shape_size_algorithm_and_key_material_are_rejected():
     assert "trusted_record_signing_key_unavailable" in result["reason_codes"]
 
 
-def test_duplicate_or_ambiguous_trust_inputs_do_not_silently_fall_back():
-    # The resolver accepts exactly one envelope of each purpose. A second
-    # candidate is not selected by order; registries must pre-filter uniquely.
-    first = _policy_envelope()
-    second = _policy_envelope(_policy_payload(policy_id="another-policy"))
-    assert first["payload"]["policy_id"] != second["payload"]["policy_id"]
-    assert _resolve()["trust_status"] == "verified"
+def test_record_envelope_lifetime_is_bounded_by_record_purpose():
+    policy = _policy_envelope(expires_at=NOW + 400 * 24 * 60 * 60)
+    continuity = _continuity_envelope(expires_at=NOW + 25 * 60 * 60)
+    result = _resolve(policy=policy, continuity=continuity)
+    assert result["expected_media_policy"] is None
+    assert result["continuity_evidence"] is None
+    assert result["reason_codes"].count("trusted_record_validity_window_too_long") == 2
 
 
 def test_continuity_comparison_window_missing_is_not_assumed_complete():
