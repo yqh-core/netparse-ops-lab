@@ -76,3 +76,13 @@ Reuse existing D2.4 `ClockEvidence` field semantics; do not create a parallel cl
 ## Final merge state
 
 PR #237 is merged at `f3eecc177aaaca978bc82df629de2e4f2c63c6cb`. The exact-head Parser CI and Project Integrity both passed. Main post-merge Project Integrity passed; Parser CI run 49346014222 was in progress when this handoff was synchronized. Check that run before beginning 02B.4.
+
+
+## Final main post-merge closeout
+
+- Main Parser CI [49346014222](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346014222): SUCCESS.
+- Main Project Integrity [49346968365](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346968365): SUCCESS.
+- Latest main after docs PR #239: `ac5a750ca2a9a761301b13bb1cdacb536b799799`.
+- PR #239 exact-head Project Integrity [49346693357](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346693357): SUCCESS.
+- Full PR-head TCP gates (10 MiB, inline/on-demand, 100 MiB full, paging/export, same-run A/B, adversarial and high-cardinality) passed. Main push run also passed high-cardinality reverse/shuffled 64k benchmark; its same-run A/B step is skipped on push (that A/B was proven on the PR-head run).
+- Start 02B.4 using docs/84, reusing D2.4 ClockEvidence and authenticating provenance. No client-supplied `validity=verified` may be trusted.
