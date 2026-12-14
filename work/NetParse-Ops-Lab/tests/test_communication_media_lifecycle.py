@@ -145,6 +145,8 @@ def test_media_lifecycle_joins_contract_to_exact_dialog_and_answer_event_without
     )
     assert events[1]["frame"] == 5
     serialized = repr(media)
+    assert "offer_rtp_endpoint" not in serialized
+    assert "answer_rtp_endpoint" not in serialized
     for private_value in (
         "private-call-id", "private-from-tag", "private-to-tag",
         "192.0.2.10", "198.51.100.20", "40000", "50000", "audio",
@@ -272,10 +274,10 @@ def test_contract_requires_negotiation_identity_to_match_call_and_dialog():
 
 def test_held_and_rejected_media_contracts_keep_distinct_operator_states():
     tags = ("private-from-tag", "private-to-tag")
-    held = _contract("private-call-id", tags, "held-neg", mid="private-held-mid")
+    held = _contract("private-call-id", tags, "held-neg", mid="private-held-mid", release=False)
     held["state"] = "inactive"
     held["active"] = False
-    rejected = _contract("private-call-id", tags, "rejected-neg", mid="private-rejected-mid", answer=3)
+    rejected = _contract("private-call-id", tags, "rejected-neg", mid="private-rejected-mid", release=False, answer=3)
     rejected["state"] = "media_rejected_or_disabled"
     rejected["active"] = False
     analysis = _analysis([_dialog(tags)], [held, rejected])
