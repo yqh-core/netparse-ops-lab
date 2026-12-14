@@ -74,7 +74,7 @@ function dialog(overrides = {}) {
   assert.match(htmlOut, /data-comm-frame="12"/);
   assert.match(htmlOut, /data-comm-frame="10"/);
   assert.match(htmlOut, /data-comm-capture="3"/);
-  assert.match(htmlOut, /does not prove RTP reached the endpoint/);
+  assert.match(htmlOut, /en:commMediaLifecycleCaveat/);
 }
 
 {
@@ -82,7 +82,7 @@ function dialog(overrides = {}) {
   const htmlOut = zhRender({ dialogs: [dialog({ association_status: "CANDIDATE" })] }, 0, 1, 0);
   assert.match(htmlOut, /zh:commMediaLifecycleCandidate/);
   assert.match(htmlOut, /zh:commMediaLifecycleActivated/);
-  assert.match(htmlOut, /不证明 RTP 已到达终端/);
+  assert.match(htmlOut, /zh:commMediaLifecycleCaveat/);
 }
 
 {
