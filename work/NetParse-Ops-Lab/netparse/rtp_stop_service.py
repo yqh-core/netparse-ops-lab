@@ -16,6 +16,7 @@ from typing import Any, Iterable, Mapping, Protocol
 from types import MappingProxyType
 
 from .rtp_stop_trust import resolve_trusted_rtp_stop_inputs
+from .rtp_stop_collector import RtpStopCollectorRegistry
 
 
 @dataclass(frozen=True)
@@ -311,6 +312,7 @@ def resolve_rtp_stop_trust_inputs(
     observation_end_timestamp: float | None,
     now_timestamp: float,
     key_resolver: RtpStopTrustKeyResolver | None = None,
+    collector_registry: RtpStopCollectorRegistry | None = None,
 ) -> dict[str, Any]:
     """Resolve signed trust inputs through an application-injected provider.
 
@@ -371,6 +373,15 @@ def resolve_rtp_stop_trust_inputs(
             "continuity_evidence": None,
             "trust_status": "incomplete",
             "reason_codes": ["rtp_stop_exact_dialog_context_not_derived"],
+            "timestamp_basis": basis.as_dict(),
+        }
+
+    if collector_registry is None:
+        return {
+            "expected_media_policy": None,
+            "continuity_evidence": None,
+            "trust_status": "incomplete",
+            "reason_codes": ["trusted_rtp_stop_collector_registry_not_configured"],
             "timestamp_basis": basis.as_dict(),
         }
 
@@ -475,6 +486,7 @@ def resolve_rtp_stop_trust_inputs(
         last_rtp_timestamp=last_rtp_timestamp,
         observation_end_timestamp=observation_end_timestamp,
         now_timestamp=now_timestamp,
+        collector_registry=collector_registry,
     )
     return {
         **resolved,
