@@ -31,9 +31,9 @@
 | sngrep | v1.10.0，2026-11-25 | negotiated codec、Media Inspector、SIP-free RTP inspection、HEP3 TCP listener 等 | 用于 SIP/媒体工作流对照；不复制其完整 UI/代码 |
 | HOMER | 11.0.391，2026-12-11 | 官方标记为 security release；涉及 HEP/HTTP ingest、login/session、SIPREC receiver 和 raw SQL 权限；默认 raw SQL 改为管理员权限，查询/请求/内存边界也变化 | 部署前隔离升级，验证 role/SQL/token、dashboard、HEP ingest/query、数据兼容、资源和隐私；旧 11.0.367 只能作为历史测试基线 |
 | heplify | v2.1.2，2026-11-25 | HEP capture agent/forwarder 的发布维护与构建基线 | 定位为可选采集/转发，不当作离线 PCAP parser；评估 AGPL-3.0 及部署义务 |
-| SIPp | v3.8.0，2026-10-13 | SIP 场景生成与 RTP/PCAP playback 工具；新版有显著修复/性能调整 | 合成 REGISTER、呼叫、early media、PRACK、ACK、BYE、re-INVITE、hold/fork/乱序语料的发生器，不是解析器 |
+| SIPp | v3.7.9（官方 Release 页面当前列为 latest；2026-09-30） | SIP 场景生成与 RTP/PCAP playback 工具；3.7.9 是 3.7.8 的回归修复版，Release 说明后续变更将进入 3.8.0 | 合成 REGISTER、呼叫、early media、PRACK、ACK、BYE、re-INVITE、hold/fork/乱序语料的发生器，不是解析器；不把未出现的 v3.8.0 标签写成已发布 |
 | Arkime | v6.9.3，2026-12-10（stable）；v7.0.0-rc2 为 pre-release | 大规模 PCAP session、index、retention 和 viewer 工作流 | 只借鉴存储/检索/PCAP finalization 运维边界；轻量本地工具不改成 Arkime 类数据湖，RC 不作生产基准 |
-| Zeek | v9.0.2，2026-12-02 | 最新版本含安全修复；Zeek CaptureLoss 也强调 capture gap 不直接定位物理链路 | 借鉴 capture-loss 语义与安全维护方式；当前不建设 IDS/完整 Zeek runtime |
+| Zeek | v9.0.1（官方 Releases 页面当前列为 latest；2026-10-26） | 版本维护与 CaptureLoss 脚本可借鉴；capture gap 不直接定位物理链路 | 借鉴 capture-loss 语义与安全维护方式；当前不建设 IDS/完整 Zeek runtime；未核实的 v9.0.2 不作为已发布版本 |
 | PcapPlusPlus | v26.07，2026-07-23 | 跨平台 packet-processing library 候选 | 只有现有 packet/fragment/reassembly 存在可复现缺口时才评估；先审许可证、维护、安全、性能和分发，不默认新增依赖 |
 
 ## 3. 对当前产品的实际改动建议
@@ -62,10 +62,22 @@
 - sngrep v1.10.0: https://github.com/irontec/sngrep/releases/tag/v1.10.0
 - HOMER 11.0.391: https://github.com/sipcapture/homer/releases/tag/11.0.391
 - heplify 2.1.2: https://github.com/sipcapture/heplify/releases/tag/2.1.2
-- SIPp 3.8.0: https://github.com/SIPp/sipp/releases/tag/v3.8.0
+- SIPp v3.7.9 (official latest at review): https://github.com/SIPp/sipp/releases/tag/v3.7.9
 - Arkime 6.9.3: https://github.com/arkime/arkime/releases/tag/v6.9.3
-- Zeek releases: https://github.com/zeek/zeek/releases
+- Zeek v9.0.1 (official latest at review): https://github.com/zeek/zeek/releases/tag/v9.0.1
 - PcapPlusPlus v26.07: https://github.com/seladb/PcapPlusPlus/releases/tag/v26.07
 - VoIPmonitor Sniffer troubleshooting: https://www.voipmonitor.org/doc/Sniffer_troubleshooting
 
 访问日期：2026-12-14。以上链接为上游 release/项目文档和单个 issue 记录；如版本继续变化，以新会话 live release 页面复核为准。
+
+
+## 5. 版本登记纠正（2026-12-14 再核验）
+
+本轮复核正式 Release 页面后，纠正本文件早先的两项版本登记：
+- **SIPp**：官方 Release 列表当前显示 v3.7.9 为 Latest，发布日期为 2026-09-30；其说明称 3.7.8 后的其它变更将进入 3.8.0。因此原登记的“v3.8.0 已于 2026-10-13 发布”没有官方 Release 标签支持，应以 v3.7.9 作为可验证基线。
+- **Zeek**：官方 Release 页面当前显示 v9.0.1 为 Latest，发布日期为 2026-10-26；本轮没有找到 v9.0.2 的正式 Release 记录。因此删除“v9.0.2 已发布”的断言。
+- **HOMER**：已直接打开 11.0.391 页面核实发布日期 2026-12-11，且官方称其为 security release；其权限默认值、HEP/HTTP 输入边界和资源约束需在隔离环境验证。
+- **Arkime**：主线 CHANGELOG 明确列出 6.9.3（2026-12-10）；同一页面的 6.9.4 条目标注为未来占位日期，不把它误当成当前稳定版。
+- **heplify**：2.1.2 容器镜像当前可见，作为 HEP agent/forwarder 的能力观察；本次不以容器发布时间替代 Git tag 发布日期。
+
+上述更正只修正工具版本登记，不改变“只选成熟工具的职责与测试思路，不整包复制、不盲目增加运行时依赖”的技术决策。

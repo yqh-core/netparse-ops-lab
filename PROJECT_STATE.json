@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "RTP-stop trusted Service integration; then common Finding/KB closure",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-    "current_work_package_status": "PR #228 code delivery, PR #229 global architecture/research plan and PR #230 final status sync are merged. Latest main at this sync base is ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e. PR #228 exact-head Parser CI 49310312476 / PI 49310312613 SUCCESS; code merge main Parser CI 49311655638 / PI 49311655475 SUCCESS. PR #229 exact-head/main PI 49312744160 / 49312835790 SUCCESS. PR #230 exact-head/main PI 49313270399 / 49313339484 SUCCESS. Current code package is Stage 02B trusted RTP-stop Service integration; provider/time-basis boundary alone does not enable diagnosis.",
-    "next_action": "Implement protected server-side key storage and issuer allowlist with rotation/revocation; wire registered collector attestations and trusted CaptureObservation timestamp basis into Service; resolve exactly one signed media policy + continuity envelope for the exact Dialog/fork/SDP/media epoch; add fail-closed report/NOC output and positive/negative/unknown integration tests. Keep not_assessed until every trust input is authenticated.",
+    "current_work_package_status": "PR #228/229/230 已合并并完成基线校准；main #231 merge 606b6cf408751cf3b9d4ceab29ff8740713960e0。当前分支 feat/dispatch-rtp-trust-keyring-separation-2026-12-14 实施 02B.1：拆分签名记录 provider 与独立 key resolver；exact-head CI/PR/merge 状态待核验。RTP-stop 保持 not_assessed。",
+    "next_action": "完成 02B.1 密钥信任边界隔离测试；通过后依序实现生产环境 Secret Manager/KMS adapter、issuer/collector attestation registry、可信 UTC/CaptureObservation、exact Dialog/SDP Service wiring、NOC fail-closed 和集成验收。只有所有可信输入完整且认证后才允许 RTP-stop 进入 candidate。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -3466,7 +3466,7 @@
   },
   "current_execution": {
     "updated_at": "2026-12-14",
-    "baseline_main": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
+    "baseline_main": "606b6cf408751cf3b9d4ceab29ff8740713960e0",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3498,7 +3498,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Implement protected server-side key storage and issuer allowlist with rotation/revocation; wire registered collector attestations and trusted CaptureObservation timestamp basis into Service; resolve exactly one signed media policy + continuity envelope for the exact Dialog/fork/SDP/media epoch; add fail-closed report/NOC output and positive/negative/unknown integration tests. Keep not_assessed until every trust input is authenticated.",
+    "next_action": "完成 02B.1 密钥信任边界隔离测试；通过后依序实现生产环境 Secret Manager/KMS adapter、issuer/collector attestation registry、可信 UTC/CaptureObservation、exact Dialog/SDP Service wiring、NOC fail-closed 和集成验收。只有所有可信输入完整且认证后才允许 RTP-stop 进入 candidate。",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -5570,6 +5570,38 @@
       "fixed_test_contract": "Classic PCAP interface_id=None; PCAPNG preserves exact interface scope and is covered by multi-section/interface test.",
       "exact_head_ci_status": "PENDING_AFTER_TEST_FIX",
       "next_order": "A3 complete/merge/main post-merge gates -> A4 shared transport Finding consumer API -> B4 REGISTER-to-release -> D2.5-B common faults KB."
+    },
+    "trust_key_boundary_2026_12_14": {
+      "branch": "feat/dispatch-rtp-trust-keyring-separation-2026-12-14",
+      "base_main": "606b6cf408751cf3b9d4ceab29ff8740713960e0",
+      "status": "IMPLEMENTED_IN_BRANCH_CI_PENDING",
+      "source_paths": [
+        "work/NetParse-Ops-Lab/netparse/rtp_stop_service.py",
+        "work/NetParse-Ops-Lab/tests/test_rtp_stop_service.py"
+      ],
+      "documentation": [
+        "docs/80_有线调度通信运维工具全局复核_开源对标与可信证据实施计划_2026-12-14.md",
+        "docs/research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md"
+      ],
+      "implementation": [
+        "Signed records no longer carry trusted_keys",
+        "Independent server-side RtpStopTrustKeyResolver",
+        "Purpose/issuer/key ID exact key selection",
+        "not-before/not-after and active/revoked checks",
+        "Rotation/revocation through immutable keyring snapshot replacement",
+        "Fail-closed provider/resolver errors and secret redaction"
+      ],
+      "production_boundary": "In-memory bootstrap keyring is not a persistent vault/KMS; Service, collector attestation, trusted clock and exact Dialog/SDP wiring remain undone.",
+      "tests_added": [
+        "positive signature verification using a separate keyring",
+        "purpose mismatch",
+        "future/expired/revoked key",
+        "key rotation",
+        "weak/duplicate key rejection",
+        "missing key resolver fail-closed",
+        "resolver failure redaction",
+        "provider cannot supply trusted_keys"
+      ]
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
@@ -5744,7 +5776,7 @@
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #230 final status sync merge commit; main post-merge Project Integrity 49313339484 SUCCESS.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-  "current_work_package_status": "PR #228 code delivery, PR #229 global architecture/research plan and PR #230 final status sync are merged. Latest main at this sync base is ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e. PR #228 exact-head Parser CI 49310312476 / PI 49310312613 SUCCESS; code merge main Parser CI 49311655638 / PI 49311655475 SUCCESS. PR #229 exact-head/main PI 49312744160 / 49312835790 SUCCESS. PR #230 exact-head/main PI 49313270399 / 49313339484 SUCCESS. Current code package is Stage 02B trusted RTP-stop Service integration; provider/time-basis boundary alone does not enable diagnosis.",
+  "current_work_package_status": "PR #228/229/230 已合并并完成基线校准；main #231 merge 606b6cf408751cf3b9d4ceab29ff8740713960e0。当前分支 feat/dispatch-rtp-trust-keyring-separation-2026-12-14 实施 02B.1：拆分签名记录 provider 与独立 key resolver；exact-head CI/PR/merge 状态待核验。RTP-stop 保持 not_assessed。",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6816,7 +6848,7 @@
     "final_docs_sync_pr": 226,
     "final_docs_sync_merge": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2"
   },
-  "latest_execution_baseline_doc": "docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md",
+  "latest_execution_baseline_doc": "docs/80_有线调度通信运维工具全局复核_开源对标与可信证据实施计划_2026-12-14.md",
   "session_state_sync_2026_12_14_global_ops_refresh": {
     "date": "2026-12-14",
     "source_main": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2",
@@ -6879,5 +6911,5 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md"
+  "latest_session_memo": "docs/conversations/2026-12-14_可信密钥边界切片与通信运维工具接续纪要.md"
 }

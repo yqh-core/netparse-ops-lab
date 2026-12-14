@@ -319,3 +319,10 @@
 - [69 · 有线调度通信运维全局复核与 B3-4 执行设计](69_有线调度通信运维全局复核与B3-4执行设计_2026-12-13.md)：本轮代码事实、B3-4 时钟可比性合同、UDP/TCP/SCTP → REGISTER-to-release → 跨协议知识库路线及 session sync 规则。
 - [成熟工具职责与故障信号研究](research/dispatch_tool_responsibility_and_failure_signal_review_2026-12-13.md)：Wireshark/TShark、sngrep、VoIPmonitor、HOMER/HEP、heplify、SIPp、Scapy 与社区故障场景映射；公开线索不作为故障频率统计。
 - [全局架构复核与 B3-4 计划同步纪要](conversations/2026-12-13_全局架构复核_B3-4计划同步与后续开发接续纪要.md)：main/Actions 精确基线、PR #180 关闭原因、B3-4 下一代码包和新会话恢复顺序。
+
+
+## 2026-12-14 全局复核与 RTP trust key boundary 切片
+
+- [docs/80 · 全局架构校准、开源对标与可信证据实施计划](80_有线调度通信运维工具全局复核_开源对标与可信证据实施计划_2026-12-14.md)：L0–L6 产品流程、开源工具职责边界、Stage 02B 分片、验收和生产门禁。
+- [2026-12-14 可信密钥边界切片与接续纪要](conversations/2026-12-14_可信密钥边界切片与通信运维工具接续纪要.md)：代码分支、当前实现、未完成项和下一会话恢复步骤。
+- [OSS release 纠正](research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)：SIPp/Zeek 官方版本复核，HOMER 安全发布核验。
