@@ -5,18 +5,19 @@
 我们先研究开源社区、论坛和 GitHub 上用户实际遇到的问题，再核验成熟工具已经具备的能力，只补足真实存在的整合缺口，不重复造轮子。当前可试用版本为 **v0.3.1 本地 Preview**，仅供本机/受控环境验证，不是公开托管服务或生产发布包。最新工作状态以 [PROJECT_STATE.json](PROJECT_STATE.json) 为准。
 
 
-## 2026-12-15 当前执行状态：02B.3 Collector Registry 已合并
+## 2026-12-15 最终验收状态：02B.3 已合并，主分支全绿
 
-- **当前 main：** `f3eecc177aaaca978bc82df629de2e4f2c63c6cb`（PR #237 merge）。
-- **代码 PR #237：** [trusted collector registration](https://github.com/yqh-core/netparse-ops-lab/pull/237) 已合并。Exact head `da856fc25d78ddb2db1dd5d21a89cb67f0632663`；merge SHA `f3eecc177aaaca978bc82df629de2e4f2c63c6cb`。
-- **PR exact-head Parser CI：** run [49344280746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280746) SUCCESS；Project Integrity [49344280728](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280728) SUCCESS。Python 3.10–3.13 每版 658 passed / 2 skipped；TShark 5.0.0 IMS/D1-B/LinkType-PCAPNG/IPv4-IPv6 fragment oracle suites SUCCESS。
-- **TCP 资源门禁：** 10 MiB full vs diagnostics / inline vs on-demand 全部通过；inline/on-demand 保持 packet/session/finding parity，报告字节减少约 96%，峰值 RSS 减少约 91.6%。100 MiB full + on-demand：82,578 packets、66 sessions、约 98.18 MB report、21.33 s、峰值 RSS 约 830 MB。100 MiB server paging/export：200 rows/page、page query median 5.268 ms、完整导出 1.883 s、峰值 RSS 约 560 MB。Same-run base/PR A/B：峰值 RSS 降 1,378,304 B（0.166%），耗时增 0.298%，report bytes 不变，semantic/count parity 全通过。Adversarial interval 与 16k/32k/64k reverse/shuffled high-cardinality tests 均通过。高基数 scaling 数值为观测数据，不是硬性复杂度声明。
-- **比较边界：** 100 MiB TCP benchmark 自身的 TShark comparator 在该 job runner 不可用；这不影响独立 TShark 5.0.0 oracle job 已通过，但不能把它描述为 100 MiB 全字段 TShark parity。
-- **02B.3 实现：** immutable trusted-bootstrap collector/sensor/site registry；HMAC continuity record 先验签再作 exact registry authorization；unknown、issuer/collector/sensor/site mismatch、revoked、future、expired 全部 fail-closed。注册身份只能来自可信 bootstrap，上传 PCAP/PCAPNG 或请求字段不得创建身份。
-- **运行时边界：** 02B.3 尚未把 trust helper 接入 production `service.py` / NOC。当前 runtime 仍使用保守 RTP-stop candidate evaluator，未取得 authenticated policy/continuity inputs；RTP-stop 继续 `not_assessed`。02B.5 才接入 exact Dialog/Fork/SDP/MediaLeg，02B.6 才输出 NOC Finding。
-- **Main post-merge：** Parser CI run [49346014222](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346014222) 当前 IN_PROGRESS（Python 3.10–3.13 已通过，TShark 与 TCP 资源门禁复跑中）；Project Integrity [49346014722](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346014722) SUCCESS。
-- **下一步：** 完成 main post-merge Parser CI；随后按 [docs/84 · 02B.4 Trusted Capture Time Provenance](docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md) 开始实施。复用 D2.4 `ClockEvidence` 规则，但客户端自报 `validity=verified` 不能作为可信证明；可信 UTC 与 capture clock calibration 分开认证。
-- **产品成熟度不变：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active、8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
+- **最新 main HEAD：** `ac5a750ca2a9a761301b13bb1cdacb536b799799`（文档同步 PR #239）。**02B.3 代码 merge：** `f3eecc177aaaca978bc82df629de2e4f2c63c6cb`（PR #237）。
+- **PR #237 exact-head：** Parser CI [49344280746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280746) SUCCESS；Project Integrity [49344280728](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280728) SUCCESS。
+- **Main post-merge：** Parser CI [49346014222](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346014222) SUCCESS；Project Integrity [49346968365](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346968365) SUCCESS。
+- **文档同步 PR #239：** 已合并至 `ac5a750`；exact-head Project Integrity [49346693357](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346693357) SUCCESS；main post-merge Project Integrity [49346968365](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346968365) SUCCESS。
+- **测试：** Python 3.10–3.13 各 658 passed / 2 skipped；TShark 5.0.0 selected IMS/D1-B/LinkType-PCAPNG/IPv4-IPv6 fragment oracle SUCCESS。TCP 10 MiB full/diagnostics、inline/on-demand、100 MiB full、100 MiB paging/export、adversarial interval 与 16k/32k/64k high-cardinality reverse/shuffled 全部通过。
+- **100 MiB A/B：** peak RSS 831,776,768 → 830,398,464 bytes（减少 1,378,304 bytes / 0.166%）；elapsed +0.2984%；report bytes delta 0；semantic/count parity true；性能门禁通过。
+- **100 MiB paging/export：** 82,578 packets / 66 sessions；analysis 22.142 s；page-query median 5.268 ms；完整导出 1.883 s；peak RSS 560,373,760 bytes。
+- **TShark 对照边界：** 独立 TShark 5.0.0 oracle suites 全通过；100 MiB TCP benchmark job 内嵌 TShark binary 不可用，因此不声称 100 MiB 全字段 TShark parity。
+- **运行时边界：** 02B.3 只交付 trusted-bootstrap collector/sensor/site registry 与 trust helper 的 fail-closed 授权边界；尚未接入 production `service.py` / NOC。RTP-stop 仍 `not_assessed`。02B.5 才做 exact Dialog/Fork/SDP/MediaLeg runtime wiring，02B.6 才接 NOC Finding。
+- **下一唯一工作包：** 02B.4 Trusted Capture Time Provenance，按 [docs/84](docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md) 实施；复用 D2.4 `ClockEvidence`，但不得信任客户端自报 `validity=verified`。Host UTC 与 capture clock calibration 分开认证。
+- **产品成熟度：** v0.3.1 local Preview、非生产；KB v1.8.0 / 21 条（13 active、8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
 
 ## 仓库文本完整性与 GitHub 远程工作流
 
