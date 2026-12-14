@@ -13,16 +13,17 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（PR #228 代码交付 + PR #229 全局计划同步均已合并）
+## 2026-12-14 当前执行状态（PR #228 代码交付 + PR #229/#230 计划状态同步均已合并）
 
-- **main HEAD：** `8012b33b97e99eb5da5197a723c55a570d30b0fd`（PR #229 全局计划/研究/项目状态同步）。
-- **代码 PR #228：** [RTP trust provider / capture timestamp-basis](https://github.com/yqh-core/netparse-ops-lab/pull/228) 已合并。Exact-head Parser CI [49310312476](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49310312476) SUCCESS；Project Integrity [49310312613](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49310312613) SUCCESS；main post-merge Parser CI [49311655638](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49311655638) SUCCESS；Project Integrity [49311655475](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49311655475) SUCCESS。
-- **计划/状态 PR #229：** [全局架构、OSS 增补、路线图和会话交接](https://github.com/yqh-core/netparse-ops-lab/pull/229) 已合并，merge SHA `8012b33b97e99eb5da5197a723c55a570d30b0fd`。PR exact-head Project Integrity [49312744160](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49312744160) SUCCESS；main post-merge Project Integrity [49312835790](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49312835790) SUCCESS。
+- **main at this final sync base：** `ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e`（PR #230 完成最终状态回填）。
+- **代码 PR #228：** [RTP trust provider / capture timestamp-basis](https://github.com/yqh-core/netparse-ops-lab/pull/228) 已合并。Exact-head Parser CI 49310312476 / Project Integrity 49310312613 SUCCESS；main post-merge Parser CI 49311655638 / Project Integrity 49311655475 SUCCESS。
+- **计划 PR #229：** [全局架构、OSS 增补、路线图和交接](https://github.com/yqh-core/netparse-ops-lab/pull/229) 已合并，exact-head Project Integrity 49312744160、main post-merge Project Integrity 49312835790 SUCCESS。
+- **最终状态 PR #230：** [main SHA、门禁和 handoff 回填](https://github.com/yqh-core/netparse-ops-lab/pull/230) 已合并，merge SHA `ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e`；exact-head Project Integrity 49313270399、main post-merge Project Integrity 49313339484 均 SUCCESS。
 - **当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。PR #228 只完成应用侧 provider 边界和 timestamp-basis 模型；protected keyring、issuer/collector 注册、Service/Dialog/SDP 和 NOC 集成仍未完成，缺少可信输入继续 `not_assessed`。
 - **架构/范围：** 保留 L0–L6、业务流程/协议深度双入口；L0 抓包可信度优先；复用 D2.5-A UDP/TCP/SCTP Findings，不重写 parser；Stage 02B 后进入 D2.5-B 通用 Finding/KB 闭环。
 - **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A field parity BLOCKED、D1-C production decoder NOT_SELECTED。
 
-**权威入口：** [docs/79 全局架构/执行基线](docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md)；[最新 OSS/community 增补](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[本轮接续纪要](docs/conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md)。
+**权威入口：** [docs/79 全局架构/执行基线](docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md)；[OSS/community 增补](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[本轮接续纪要](docs/conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 
