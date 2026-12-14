@@ -15,6 +15,8 @@ import math
 from math import isclose
 from typing import Any, Mapping
 
+from .rtp_stop_collector import RtpStopCollectorRegistry
+
 
 ENVELOPE_SCHEMA_VERSION = "rtp-stop-trust-envelope-1"
 SIGNATURE_ALGORITHM = "hmac-sha256"
@@ -287,6 +289,8 @@ def verify_capture_continuity_record(
     last_rtp_timestamp: float | None,
     observation_end_timestamp: float | None,
     now_timestamp: float,
+    collector_registry: RtpStopCollectorRegistry | None = None,
+    expected_site_id: str | None = None,
 ) -> tuple[dict[str, Any] | None, list[str]]:
     """Return helper-compatible continuity evidence from an authenticated manifest."""
     payload, provenance, errors = verify_signed_rtp_stop_record(
@@ -311,6 +315,19 @@ def verify_capture_continuity_record(
         errors.append("capture_continuity_collector_identity_missing")
     elif collector_id != provenance["issuer_id"]:
         errors.append("capture_continuity_issuer_mismatch")
+    if collector_registry is None:
+        errors.append("capture_continuity_collector_registry_unavailable")
+    else:
+        try:
+            errors.extend(collector_registry.authorization_errors(
+                issuer_id=provenance["issuer_id"],
+                collector_id=collector_id or "",
+                sensor_id=sensor_id or "",
+                site_id=expected_site_id or "",
+                now_timestamp=now_timestamp,
+            ))
+        except Exception:
+            errors.append("capture_continuity_collector_registry_lookup_failed")
     if _identifier(payload.get("integrity_reference")) is None:
         errors.append("capture_continuity_integrity_reference_missing")
     if payload.get("continuous") is not True:
@@ -409,6 +426,7 @@ def resolve_trusted_rtp_stop_inputs(
     last_rtp_timestamp: float | None,
     observation_end_timestamp: float | None,
     now_timestamp: float,
+    collector_registry: RtpStopCollectorRegistry | None = None,
 ) -> dict[str, Any]:
     """Resolve signed records; any trust or scope failure leaves that input absent."""
     policy, policy_errors = verify_media_policy_record(
@@ -429,6 +447,12 @@ def resolve_trusted_rtp_stop_inputs(
         last_rtp_timestamp=last_rtp_timestamp,
         observation_end_timestamp=observation_end_timestamp,
         now_timestamp=now_timestamp,
+        collector_registry=collector_registry,
+        expected_site_id=(
+            expected_policy_scope.get("site_id")
+            if isinstance(expected_policy_scope, Mapping)
+            else None
+        ),
     )
     return {
         "expected_media_policy": policy,
