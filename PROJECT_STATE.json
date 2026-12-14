@@ -3412,19 +3412,25 @@
     },
     "main_parser_ci": {
       "run": 49243292046,
-      "status": "QUEUED_AT_SYNC"
+      "status": "SUCCESS"
     },
     "main_project_integrity": {
       "run": 49243292037,
-      "status": "IN_PROGRESS_AT_SYNC"
+      "status": "SUCCESS"
     },
     "completed_work": [
-      "Global architecture and project state reviewed from live GitHub.",
-      "B4-2 exact-head tests and performance gates verified green and PR #209 merged.",
-      "Market/tool evidence refreshed and roles/limits recorded.",
-      "Next work package scoped to B4-3 per-Dialog SDP/media lifecycle join."
+      "B4-2 communication_lifecycle.v1 merged and exact-head gates passed.",
+      "B4-2 main post-merge Parser CI and Project Integrity both SUCCESS.",
+      "Global architecture/troubleshooting workflow/OSS research updated.",
+      "B4-3 per-Dialog SDP revision/effective-media lifecycle contract documented in docs/75."
     ],
-    "next_action": "Refresh main post-merge Actions. Then implement B4-3 with fork/revision/effective-interval evidence and strict positive/negative/unknown/truncated tests."
+    "next_action": "Read live head of docs PR #211 and verify its latest Project Integrity after final PROJECT_STATE update. Merge docs sync once green; start B4-3-A characterization tests.",
+    "docs_pr_number": 211,
+    "docs_pr_last_integrity_success_head": "0af963f044e547635f9ee29349dcd30ecebf9f66",
+    "docs_project_integrity": {
+      "run": 49244180409,
+      "status": "SUCCESS_ON_PRE_FINAL_STATE_HEAD; final state commit triggers revalidation"
+    }
   },
   "current_execution": {
     "updated_at": "2026-12-14",
@@ -5541,8 +5547,8 @@
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/209",
   "latest_code_head": "87f97fe02b69c9ec2b148b1feb39c467af4fa02a",
   "latest_code_branch": "feat/b4-2-communication-lifecycle-v1-2026-12-14",
-  "latest_code_pr_status": "MERGED_TO_MAIN at a7c283425a057de7c8973b5410b2d41f2e69c9e2 after exact-head Parser CI 49214362813 and Project Integrity 49214362845 SUCCESS; Python 3.10-3.13 each 591 passed/2 skipped; TShark 5.0.0; 10/100 MiB, paging/export, same-run A/B and adversarial/high-cardinality all passed. Main post-merge Parser CI 49243292046 was QUEUED and Project Integrity 49243292037 IN_PROGRESS at sync; refresh live Actions.",
-  "latest_sync_status": "OPEN_PR_211_DOCS_SYNC; docs/74, B4-3 implementation contract, handoff, README/roadmap/control tower/research and PROJECT_STATE synchronized; exact-head Project Integrity run 49243702061 SUCCESS; merge pending.",
+  "latest_code_pr_status": "MERGED_TO_MAIN at a7c283425a057de7c8973b5410b2d41f2e69c9e2; exact-head Parser CI 49214362813 and Project Integrity 49214362845 SUCCESS; Python 3.10-3.13 each 591 passed/2 skipped; TShark 5.0.0; 10/100 MiB, paging/export, exact-head same-run A/B, adversarial/high-cardinality all passed. Main post-merge Parser CI 49243292046 and Project Integrity 49243292037 both SUCCESS.",
+  "latest_sync_status": "OPEN_PR_211_DOCS_SYNC; B4-2 main Parser CI 49243292046 and Project Integrity 49243292037 SUCCESS. Docs head before final status refresh 0af963f044e547635f9ee29349dcd30ecebf9f66 passed Project Integrity 49244180409; current state update will trigger a fresh Project Integrity run.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5671,10 +5677,10 @@
   },
   "latest_sync_pr_number": 211,
   "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/211",
-  "latest_sync_commit": "835ea6f5065cd3c66d0bb33356eb47fb2e28f4da",
-  "latest_sync_exact_head": "835ea6f5065cd3c66d0bb33356eb47fb2e28f4da",
+  "latest_sync_commit": "0af963f044e547635f9ee29349dcd30ecebf9f66",
+  "latest_sync_exact_head": "0af963f044e547635f9ee29349dcd30ecebf9f66",
   "latest_sync_merge_commit": null,
-  "latest_sync_exact_head_project_integrity_run": 49243702061,
+  "latest_sync_exact_head_project_integrity_run": 49244180409,
   "latest_sync_post_merge_project_integrity_run": null,
   "latest_sync_post_merge_project_integrity_status": "PENDING",
   "session_state_sync_2026_12_13": {
@@ -5697,16 +5703,16 @@
   "latest_code_project_integrity_run": 49214362845,
   "latest_code_project_integrity_status": "SUCCESS_ON_EXACT_HEAD_87f97fe",
   "latest_parser_ci_run": 49243292046,
-  "latest_parser_ci_status": "IN_PROGRESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834; Python 3.10-3.13 and TShark oracle SUCCESS; 100 MiB and high-cardinality benchmark still running.",
+  "latest_parser_ci_status": "SUCCESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834; Python 3.10-3.13 passed; TShark 5.0.0 oracle SUCCESS; 100 MiB analysis, paging/export, adversarial/high-cardinality SUCCESS; PR-only same-run A/B skipped on push by workflow design and passed on exact PR head.",
   "latest_project_integrity_run": 49243292037,
   "latest_project_integrity_status": "SUCCESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834",
   "latest_main_parser_ci_run": 49243292046,
-  "latest_main_parser_ci_status": "IN_PROGRESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834; Python 3.10-3.13 and TShark oracle SUCCESS; 100 MiB and high-cardinality benchmark still running.",
+  "latest_main_parser_ci_status": "SUCCESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834; Python 3.10-3.13 passed; TShark 5.0.0 oracle SUCCESS; 100 MiB analysis, paging/export, adversarial/high-cardinality SUCCESS; PR-only same-run A/B skipped on push by workflow design and passed on exact PR head.",
   "latest_repository_main_project_integrity_run": 49243292037,
   "latest_repository_main_project_integrity_status": "SUCCESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834",
-  "latest_repository_main_source": "B4-2 PR #209 merged",
+  "latest_repository_main_source": "B4-2 PR #209 merged; main post-merge gates closed",
   "current_work_package": "DISPATCH-IMS-B4-3-PER-DIALOG-SDP-EFFECTIVE-MEDIA-LIFECYCLE",
-  "current_work_package_status": "B4-2 merged; exact-head Parser CI and Project Integrity SUCCESS. Main post-merge Project Integrity 49243292037 SUCCESS. Main Parser CI 49243292046 is still running its 100 MiB/interval high-cardinality performance job at latest check; B4-3 planning is complete, code changes must start only after this main post-merge gate closes.",
+  "current_work_package_status": "B4-2 merged at a7c283425a057de7c8973b5410b2d41f2e69c9e2. Exact-head Parser CI 49214362813 and Project Integrity 49214362845 SUCCESS; main post-merge Parser CI 49243292046 and Project Integrity 49243292037 SUCCESS. B4-3 contract docs/75 is ready; next code work begins with B4-3-A characterization tests, then minimal scope + exact Dialog-tag-set join into media lifecycle, without rewriting SDP parser or media associations.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -5840,12 +5846,12 @@
   },
   "latest_docs_sync_pr": 211,
   "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/211",
-  "latest_docs_sync_integrity_status": "SUCCESS",
+  "latest_docs_sync_integrity_status": "SUCCESS_ON_PRE_FINAL_STATE_HEAD; final state refresh triggers fresh validation",
   "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
-  "latest_sync_exact_head_project_integrity_status": "SUCCESS",
-  "latest_docs_sync_integrity_run": 49243702061,
+  "latest_sync_exact_head_project_integrity_status": "SUCCESS_ON_PRE_FINAL_STATE_HEAD; final state refresh triggers fresh validation",
+  "latest_docs_sync_integrity_run": 49244180409,
   "latest_docs_sync_post_merge_integrity_run": 49131592163,
-  "latest_docs_sync_pr_status": "OPEN; exact-head Project Integrity 49243702061 SUCCESS; merge pending; docs-only no Parser CI",
+  "latest_docs_sync_pr_status": "OPEN; PR head 0af963f044e547635f9ee29349dcd30ecebf9f66 Project Integrity 49244180409 SUCCESS; final PROJECT_STATE status refresh subsequently committed, re-read latest run before merge.",
   "previous_a2_head_failure_2026_12_13": {
     "head": "8c3d949d0f279277a0c538238e71316006f492cc",
     "parser_ci_run": 49131289773,
@@ -6051,7 +6057,7 @@
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
   "latest_repository_main_parser_ci_run": 49243292046,
-  "latest_repository_main_parser_ci_status": "IN_PROGRESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834; Python 3.10-3.13 and TShark oracle SUCCESS; 100 MiB and high-cardinality benchmark still running.",
+  "latest_repository_main_parser_ci_status": "SUCCESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834; Python 3.10-3.13 passed; TShark 5.0.0 oracle SUCCESS; 100 MiB analysis, paging/export, adversarial/high-cardinality SUCCESS; PR-only same-run A/B skipped on push by workflow design and passed on exact PR head.",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -6246,9 +6252,14 @@
     "docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/211",
     "docs_branch": "docs/2026-12-14-global-architecture-progress-sync",
     "docs_exact_head": "835ea6f5065cd3c66d0bb33356eb47fb2e28f4da",
-    "docs_project_integrity_run": 49243702061,
-    "docs_project_integrity_status": "SUCCESS",
-    "b4_3_contract": "docs/75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md"
+    "docs_project_integrity_run": 49244180409,
+    "docs_project_integrity_status": "SUCCESS_ON_PRE_FINAL_STATE_HEAD; latest state update triggers a fresh run",
+    "b4_3_contract": "docs/75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md",
+    "last_docs_head_with_integrity_success": "0af963f044e547635f9ee29349dcd30ecebf9f66",
+    "main_post_merge_parser_ci": 49243292046,
+    "main_post_merge_parser_ci_status": "SUCCESS",
+    "main_post_merge_project_integrity": 49243292037,
+    "main_post_merge_project_integrity_status": "SUCCESS"
   },
   "session_state_sync_2026_12_14_b4_3": {
     "date": "2026-12-14",
@@ -6257,8 +6268,8 @@
     "code_pr_status": "MERGED",
     "main_parser_ci": {
       "run": 49243292046,
-      "status": "IN_PROGRESS_AT_PLAN_SYNC",
-      "python_matrix": "3.10-3.13 passed; TShark oracle passed; TCP scale benchmark still running"
+      "status": "SUCCESS",
+      "notes": "Python matrix, TShark 5.0.0, 100 MiB, paging/export, adversarial/high-cardinality passed; push workflow skips PR-only same-run A/B and exact PR head passed that check."
     },
     "main_project_integrity": {
       "run": 49243292037,
@@ -6267,8 +6278,8 @@
     "docs_pr": 211,
     "docs_pr_head": "835ea6f5065cd3c66d0bb33356eb47fb2e28f4da",
     "docs_project_integrity": {
-      "run": 49243702061,
-      "status": "SUCCESS"
+      "run": 49244180409,
+      "status": "SUCCESS_ON_PRE_FINAL_STATE_HEAD; final state update after this run"
     },
     "implementation_contract": "docs/75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md",
     "inventory": {
@@ -6284,6 +6295,10 @@
       "Preserve fork, m-line/MID, revision and BYE release boundary.",
       "No user playback, MOS, or on-wire loss claim from packet visibility alone.",
       "Start code only after main Parser CI 49243292046 is terminal SUCCESS."
-    ]
-  }
+    ],
+    "last_docs_head_with_integrity_success": "0af963f044e547635f9ee29349dcd30ecebf9f66",
+    "status": "B4-2_MAIN_GATES_CLOSED_B4-3_PLAN_READY_DOCS_PR_211_LATEST_STATE_VALIDATION_REQUIRED"
+  },
+  "latest_main_project_integrity_status": "SUCCESS_ON_MAIN_AFTER_B4-2_MERGE_a7c2834",
+  "latest_main_project_integrity_run": 49243292037
 }
