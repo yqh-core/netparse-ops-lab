@@ -3382,15 +3382,15 @@
       "title": "Rebuild RTP unlinked-candidate reason-specific diagnostic guidance on current main",
       "priority": "P0",
       "status": "CLOSED_PRESENT_ON_CURRENT_MAIN",
-      "detail": "Closed by live-main audit 2026-12-14: reason-specific candidate selection exists in work/NetParse-Ops-Lab/netparse/communications.py, tests/test_ims_protocols.py and KB RTP-FLOW-001 v2, including multiport_endpoint_association_unresolved. Do not port stale PR #151 or create a duplicate rule.",
+      "detail": "Closed by live-main audit: current communications.py, tests/test_ims_protocols.py and KB RTP-FLOW-001 v2 include reason-specific RTP unlinked-candidate diagnostics, including multiport_endpoint_association_unresolved. Do not reimplement or port stale PR #151.",
       "acceptance": "Positive/negative/unknown/wrong-scope candidates covered; no false confirmed flow or generic no-SDP downgrade for explicitly unresolved multiport."
     },
     {
       "id": "DISPATCH-RTP-STOP-01",
       "title": "Implement strict evidence-gated RTP stream-stop diagnosis",
       "priority": "P0",
-      "status": "READY_FOR_IMPLEMENTATION_AFTER_LIVE_SOURCE_REVIEW",
-      "detail": "Implement only a conservative RTP visibility-interruption candidate for a uniquely SDP-confirmed MediaLeg. Require same capture/PCAPNG Section/interface/sensor/observation/direction, active send-permitted SDP revision, complete trustworthy timestamps, and proof capture continues in that same scope after last RTP. Suppress/unknown on EOF, truncation, missing timestamps, unknown filter/drop, no later same-scope traffic, hold/inactive/release, re-INVITE boundary, VAD/DTX/silence uncertainty, SSRC/PT/tuple epoch change, fork/MID ambiguity. Never infer network packet loss, endpoint stopped sending, audio playback or MOS. Add positive/negative/unknown/malformed/truncated/wrong-scope/resource-cap tests.",
+      "status": "PARTIAL_HELPER_ONLY — SERVICE/POLICY/CONTINUITY/DIALOG/UI INTEGRATION OPEN",
+      "detail": "netparse/rtp_stop.py assessment helper and 15 pure-helper tests exist. service.py::_attach_rtp_media_legs() passes only media_leg and capture_quality, omitting expected_media_policy, continuity_evidence and dialog_state; thus it returns not_assessed for missing policy. No NOC UI renderer currently displays rtp_stop_assessment. Integrate trusted site-specific continuous-media policy, independently verified scope-matched collector continuity manifest, exact Dialog state, service/report output and bilingual NOC view. Add end-to-end positive/negative/unknown/EOF/filter/drop/truncation/timestamp/hold/re-INVITE/fork/VAD-ambiguity tests. No generic timeout, no unsupported network loss/audio/MOS claims.",
       "acceptance": "Synthetic positive/negative/unknown/malformed/truncated/wrong-scope cases; explicit risk/confidence/completeness distinctions; no stop finding when coverage is insufficient."
     }
   ],
@@ -5556,7 +5556,7 @@
   "latest_code_head": "401ca7e1d5314c90efe0787f46f12ae580b443e2",
   "latest_code_branch": "feat/b4-3-c-noc-dialog-media-lifecycle-ui",
   "latest_code_pr_status": "MERGED_TO_MAIN at 5775b3373a06b795e0a9110f764ca5545638c69b; exact-head Parser CI 49261078755 SUCCESS; Project Integrity 49261078367 SUCCESS.",
-  "latest_sync_status": "LIVE HANDOFF UPDATE PREPARED ON docs/live-baseline-2026-12-14-post-b4-3; PR and post-merge state sync pending.",
+  "latest_sync_status": "Docs/state correction branch PR #219 open; current RTP-stop work status corrected to PARTIAL_HELPER_ONLY after live source audit.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5719,8 +5719,8 @@
   "latest_repository_main_project_integrity_run": 49262851596,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #218 merge: B4-3-C per-Dialog media lifecycle NOC UI",
-  "current_work_package": "DISPATCH-IMS-RTP-STOP-01",
-  "current_work_package_status": "READY_FOR_CHARACTERIZATION_AND_MINIMAL_IMPLEMENTATION. B4-3-B PR #217 and B4-3-C PR #218 are merged; main 5775b3373a06b795e0a9110f764ca5545638c69b has Parser CI 49262851601 and Project Integrity 49262851596 SUCCESS. RTP candidate reason-specific diagnostic work is already present in current communications.py, tests and KB RTP-FLOW-001 v2, so that stale backlog item is closed. Next implement only a conservative RTP visibility-interruption candidate with same capture/Section/interface/sensor/direction scope, active send-permitted SDP contract, trustworthy timestamps and proof that same-scope capture continued after last RTP; suppress EOF, truncation, unknown drops/filters, hold/inactive, re-INVITE/release, VAD/DTX ambiguity and weak identities. Do not infer network loss or terminal playback failure.",
+  "current_work_package": "DISPATCH-IMS-RTP-STOP-01-INTEGRATION",
+  "current_work_package_status": "PARTIAL_HELPER_EXISTS_ON_MAIN; integration is incomplete. netparse/rtp_stop.py has assess_rtp_stop_candidate() and tests/test_rtp_stop_assessment.py has 15 pure-helper tests. However, service.py::_attach_rtp_media_legs() calls it with only media_leg and capture_quality; it does not supply expected_media_policy, continuity_evidence or dialog_state. Therefore the helper cannot produce a candidate under its strict policy contract, and the NOC UI does not render this assessment. Next work: trusted site-specific continuous-media policy source + independently verified same-scope collector continuity manifest + exact Dialog/MediaLeg mapping + service/report API + NOC UI + integration/negative tests. Without trustworthy inputs keep not_assessed; never infer network loss or playback failure.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6475,7 +6475,7 @@
       "Main Python/TShark/performance/integrity automation gates green"
     ],
     "gaps": [
-      "RTP visibility-interruption candidate remains planned",
+      "RTP stop evaluator and unit tests exist, but trusted policy/continuity/Dialog inputs are not wired in Service and no NOC view exists.",
       "Knowledge rules are synthetic-only: field_confirmed=0, production_verified=0",
       "Authorized sanitized field-PCAP TShark parity remains blocked",
       "Production decoder and deployment/packaging ADR not selected",
@@ -6537,10 +6537,32 @@
     },
     "corrections": [
       "Old docs/76, docs/11, docs/README, README and PROJECT_STATE described B4-3-B as not started; superseded by PRs #217/#218.",
-      "RTP reason-specific candidate diagnosis is already implemented in current main and KB RTP-FLOW-001 v2; stale backlog item closed."
+      "RTP reason-specific candidate diagnosis is already implemented in current main and KB RTP-FLOW-001 v2; stale backlog item closed.",
+      "Further live source audit found netparse/rtp_stop.py and 15 pure unit tests already exist. The actual gap is trusted-input, Service/report and NOC UI integration; old status 'planned' is incomplete."
     ],
-    "next_work_package": "DISPATCH-IMS-RTP-STOP-01",
+    "next_work_package": "DISPATCH-IMS-RTP-STOP-01-INTEGRATION",
     "handoff_document": "docs/77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md",
-    "next_package_guardrail": "RTP visibility gap candidate only; require continued same-scope capture after last RTP, active send-permitted SDP, trustworthy complete timestamps and strict unknown/suppression cases; never infer link loss or playback."
+    "next_package_guardrail": "Existing pure helper exists; do not rewrite it. Service currently omits expected_media_policy, continuity_evidence and dialog_state, so assessment remains not_assessed. First design trusted policy and collector continuity evidence sources; then exact Dialog/service/report/UI integration. No candidate without those inputs.",
+    "rtp_stop_source_audit": {
+      "module": "work/NetParse-Ops-Lab/netparse/rtp_stop.py",
+      "module_sha": "198ad9439074467af7e7e7167f7b15a318eeca93",
+      "test": "work/NetParse-Ops-Lab/tests/test_rtp_stop_assessment.py",
+      "test_sha": "59f2270568e5566db6a2e557ba201f044bcbffeb",
+      "pure_helper_tests": 15,
+      "service": "work/NetParse-Ops-Lab/netparse/service.py",
+      "service_sha": "b429792dd0740cf2c0325e325c039eaa717772fe",
+      "service_call_arguments": [
+        "media_leg",
+        "capture_quality"
+      ],
+      "missing_service_inputs": [
+        "expected_media_policy",
+        "continuity_evidence",
+        "dialog_state"
+      ],
+      "current_behavior": "not_assessed when policy is absent",
+      "ui_sha": "2d3693907edd5a901197f496b03704f704cae076",
+      "ui_has_assessment_rendering": false
+    }
   }
 }
