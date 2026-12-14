@@ -13,16 +13,16 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（B4-2 lifecycle.v1 已合并；main post-merge 全门禁通过）
+## 2026-12-14 当前执行状态（B4-3-A 已合并；main post-merge Parser CI 待闭环）
 
-- **main：** `a7c283425a057de7c8973b5410b2d41f2e69c9e2`；PR [#209](https://github.com/yqh-core/netparse-ops-lab/pull/209) 已合并。
-- **Exact-head：** `87f97fe02b69c9ec2b148b1feb39c467af4fa02a`；Parser CI [49214362813](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49214362813) 与 Project Integrity [49214362845](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49214362845) 均 SUCCESS；Python 3.10–3.13 每版 591 passed / 2 skipped，TShark 5.0.0、10/100 MiB、分页/导出、same-run A/B、adversarial/high-cardinality 全通过。
-- **性能证据：** 100 MiB on-demand peak RSS 830,644,224 B（约 792 MiB）；分页查询中位 8.322 ms；same-run 100 MiB A/B median RSS 831,320,064 B → 830,390,272 B（-0.1118%），elapsed +0.2863%，通过 PR exact-head 门禁。
-- **Main post-merge：** Parser CI [49243292046](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49243292046) 与 Project Integrity [49243292037](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49243292037) 均 SUCCESS。main push 按 workflow 设计跳过 PR-only same-run A/B；该 A/B 已在 PR exact-head 单独通过。
-- **下一工作包：** B4-3 per-Dialog SDP revision / effective-media lifecycle join；先读 [docs/75 实施合同](docs/75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md)，从 characterization tests 开始。
-- **架构：** 保留 L0–L6、业务流程/协议深度双入口和共享 Evidence/Finding/Rule；L0 抓包可信度先行，普通 NOC 只显示现象、影响、证据完整度和最多 1–3 项 next checks。
+- **main：** `33d80732e18b2f0456fa6b4f2c5506ddb227dd48`；PR [#213](https://github.com/yqh-core/netparse-ops-lab/pull/213) 已合并。
+- **B4-3-A exact-head：** `c9fd2032fb0d696b87ae8c2b9832a28c4ab5f93c`；Parser CI [49245062402](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49245062402) 与 Project Integrity [49245062452](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49245062452) 均 SUCCESS；Python 3.10–3.13 各 592 passed / 2 skipped；TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全通过。
+- **100 MiB A/B：** baseline median peak RSS 831,270,912 B → PR 830,396,416 B（-0.1052%）；耗时 30.628986 s → 30.224454 s（改善 0.404532 s）。CI runner 指标，不是用户电脑 SLA。
+- **Main post-merge：** Project Integrity [49255214945](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49255214945) SUCCESS；Parser CI [49255214906](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49255214906) 在最新同步时 IN_PROGRESS，完成后再推进 B4-3-B。
+- **当前工作包：** B4-3-B per-Dialog SDP/effective-media lifecycle projector；复用现有 SDP/MediaLeg/RTCP facts，不重写 parser；具体竞争力和未收尾清单见 [docs/76](docs/76_产品竞争力未收尾事项与B4-3-B执行路线_2026-12-14.md)。
+- **架构：** 保留 L0–L6、业务流程/协议深度双入口和共享 Evidence/Finding/Rule；L0 抓包可信度先行。
 - **成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
-- **权威入口：** [docs/74 当前全局执行基线](docs/74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md) · [docs/75 B4-3 合同](docs/75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md) · [docs/73 B4-2 设计合同](docs/73_B4-2_per-Dialog生命周期架构复核与实施计划_2026-12-14.md) · [市场/标准研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [本轮会话交接](docs/conversations/2026-12-14_全局架构复核_B4-2合并与B4-3接续纪要.md)。
+- **权威入口：** [docs/76 产品竞争力与未收尾](docs/76_产品竞争力未收尾事项与B4-3-B执行路线_2026-12-14.md) · [docs/74 全局架构](docs/74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md) · [docs/75 B4-3 合同](docs/75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md) · [市场/开源研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [项目状态](PROJECT_STATE.json)。
 
 ## 有线调度端到端架构与执行入口
 

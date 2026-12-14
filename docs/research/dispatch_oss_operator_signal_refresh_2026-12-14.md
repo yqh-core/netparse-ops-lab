@@ -138,3 +138,30 @@
 - RFC 3261：<https://www.rfc-editor.org/rfc/rfc3261.html>
 
 以上来源适合确认功能、标准语义和运维步骤，不构成代表性市场统计。单个 GitHub issue、release note、stars/forks、合成性能结果均不得用来推算现场问题发生率或市场份额。
+
+
+## 10. 2026-12-14 当前版本工具与竞争力补充核验
+
+| 项目 | 本轮核验信息 | 对 NetParse 的取舍 |
+|---|---|---|
+| Wireshark/TShark 5.0.0（2026-12-02） | 发布说明新增 compact JSON、PCAPNG process information、Zstandard capture/export 等能力。 | 持续作为字段/值/偏移 oracle；可单独评估 compact JSON 对适配器资源的影响，不复制 dissector。 |
+| sngrep 1.10.0（2026-11-25） | 上游 11 月提交包含 Media Inspector、RTPengine session 视图；发行版本支持媒体工作流和 HEP3 TCP listener。 | 对标 call list/ladder/media 工作流；NetParse 应做跨层关联而不是复刻 ncurses。 |
+| sngrep issue #510（2025-06-19，核验时仍 open） | 用户请求 SCTP 支持。 | 说明专注 SIP 的工具不等于通用承载分析；NetParse 的 SCTP 子集可补位，但必须明确 I-DATA 等未支持边界。 |
+| sngrep issue #466（2023-12-07，核验时仍 open） | 用户报告单个 TCP stream 内连续多个 SIP message/截断消息处理困难。 | 保留 stream framing、多消息、TCP gap、truncated fixtures；该历史 issue 不能证明当前 1.10.0 仍存在同一缺陷。 |
+| VoIPmonitor Sniffer troubleshooting（页面本次可访问） | 明确先确认流量到达采集接口，再检查 SPAN 双向、VLAN、过滤器、snaplen、interface drop、ring buffer、offload 和乱序。 | L0 首屏及 next-check 知识规则优先。 |
+| HOMER HEP ingest benchmark（基准日期 2026-05-19） | 指定 loopback 测试环境展示 UDP receive/drop 与 TCP backpressure 的差异，并区分 decoder、worker 和 writer 开销。 | 作为 ingest 分层和故障注入设计，不把实验吞吐量宣传成现场指标。 |
+| Arkime 6.9.3（2026-12-10） | changelog 涵盖 PCAP 写入收尾/索引、Zstandard PCAP 尾部、恶意流量 CPU 和 Viewer/search 稳定性修复。 | 将 disk-full、pcap finalization、index/query failure 纳入未来部署验收；不以 Arkime 作为轻量本地工具的直接替代。 |
+| Zeek / Suricata | Zeek 使用 TCP sequence gap 提供 capture-loss 线索；Suricata 8.0.8（2026-10-29）为安全修复版本。 | 学习事件/规则边界和安全回归；NetParse 当前不做 IDS 规则引擎。 |
+| PcapPlusPlus v26.07（2026-07-23） | 继续提供跨平台 packet-processing API 和发行包。 | 仅作为底层库候选，不作为同类终端产品；现阶段不新增运行时依赖。 |
+
+### 10.1 代表性社区问题（定性，不代表频率）
+
+- [sngrep #466](https://github.com/irontec/sngrep/issues/466)：多个 SIP message 共用 TCP stream 时的 framing/截断问题。
+- [sngrep #510](https://github.com/irontec/sngrep/issues/510)：SCTP support 请求，核验时仍 open。
+- [VoIPmonitor Sniffer troubleshooting](https://www.voipmonitor.org/doc/Sniffer_troubleshooting)：先确认采集接口是否收到流量，随后查 SPAN/VLAN/snaplen/drop/offload。
+- [HOMER HEP ingest benchmark](https://github.com/sipcapture/homer/blob/homer11/docs/HEP_INGEST_MPPS.md)：UDP/TCP HEP ingest 与后台处理瓶颈。
+- [Arkime changelog](https://github.com/arkime/arkime/blob/main/CHANGELOG)：长时间运行 PCAP/index/viewer 产品的存储和查询稳定性。
+- [Wireshark 5.0.0 release notes](https://www.wireshark.org/docs/relnotes/wireshark-5.0.0)：当前 oracle/导出能力变化。
+- [Suricata 8.0.8](https://suricata.io/news/) 和 [PcapPlusPlus v26.07](https://github.com/seladb/PcapPlusPlus/releases)：安全分析与底层 packet-processing 参考。
+
+这些来源支持“哪些痛点值得做回归”和“成熟工具在哪些层已解决问题”，不代表 NetParse 已通过同样的生产验收，也不构成目标行业市场规模/故障率统计。
