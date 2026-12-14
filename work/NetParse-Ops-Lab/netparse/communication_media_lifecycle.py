@@ -245,6 +245,7 @@ def build_per_dialog_media_lifecycle(
                 )
                 negotiation_matches = (
                     isinstance(negotiation, dict)
+                    and negotiation.get("call_id") == call_id
                     and _tag_set(negotiation.get("dialog_tags")) == tags
                     and _frame_number(negotiation.get("offer_frame")) == offer_frame
                     and _frame_number(negotiation.get("answer_frame")) == answer_frame
@@ -371,10 +372,6 @@ def build_per_dialog_media_lifecycle(
             contracts_truncated += 1
             continue
         dialog_output["contract_refs"].append(contract_ref)
-        row["previous_state_key"] = (
-            linked_dialog["dialog_ref"],
-            media_section_ref,
-        )
 
     if not scope_valid:
         for item in per_dialog.values():
