@@ -33,6 +33,8 @@ def _message_parts(item: dict[str, Any]) -> dict[str, Any]:
     status_code = int(status_match.group(1)) if status_match else None
     cseq = item.get("cseq") if isinstance(item.get("cseq"), dict) else {}
     method = str(cseq.get("method") or "").upper() or None
+    if method and not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,31}", method):
+        method = "UNKNOWN"
     if not is_response and method is None:
         token = label.split(None, 1)[0] if label else ""
         method = token.upper() if token.isalpha() else None
@@ -127,7 +129,7 @@ def _event_classification(
     ), method or "UNKNOWN", None
 
 
-def _transaction_ref(call_id: str, dialog_ref: str, item: dict[str, Any]) -> str | None:
+def _transaction_ref(call_id: str, dialog_ref: str, item: dict[str, Any], scope_parts: tuple[Any, ...]) -> str | None:
     parts = _message_parts(item)
     cseq_number = parts["cseq_number"]
     method = parts["method"]
@@ -140,7 +142,7 @@ def _transaction_ref(call_id: str, dialog_ref: str, item: dict[str, Any]) -> str
     ):
         return None
     return _opaque_ref(
-        "siptx", call_id, dialog_ref, cseq_number, method, branch, sent_by,
+        "siptx", *scope_parts, call_id, dialog_ref, cseq_number, method, branch, sent_by,
     )
 
 
@@ -345,7 +347,12 @@ def build_communication_lifecycle(
             call_identity_quality = "limited"
         else:
             call_identity_quality = "high"
-        call_ref = _opaque_ref("call", call_id)
+        scope_parts = (
+            observation_scope.get("capture_id"),
+            observation_scope.get("section_index"),
+            observation_scope.get("interface_id"),
+        )
+        call_ref = _opaque_ref("call", *scope_parts, call_id)
         dialog_rows = call.get("dialogs")
         if not isinstance(dialog_rows, list):
             continue
@@ -362,7 +369,7 @@ def build_communication_lifecycle(
             if not isinstance(tags, list):
                 tags = []
             safe_tags = sorted({str(tag) for tag in tags if isinstance(tag, str) and tag})
-            dialog_ref = _opaque_ref("dialog", call_id, safe_tags)
+            dialog_ref = _opaque_ref("dialog", *scope_parts, call_id, safe_tags)
             tag_confidence = (
                 "high" if dialog.get("tag_role_confidence") == "high" and call_identity_quality == "high"
                 else "limited"
@@ -398,7 +405,10 @@ def build_communication_lifecycle(
                 MAX_EVENTS_PER_DIALOG,
                 max(0, MAX_EVENTS - len(events)),
             )
-            for sequence, item in enumerate(timeline[:MAX_EVENTS_PER_DIALOG]):
+            for sequence, item in enumerate(timeline):
+                if sequence >= MAX_EVENTS_PER_DIALOG:
+                    events_truncated += len(timeline) - MAX_EVENTS_PER_DIALOG
+                    break
                 try:
                     frame = int(item.get("frame"))
                 except (TypeError, ValueError, OverflowError):
@@ -409,7 +419,7 @@ def build_communication_lifecycle(
                     matched_prack_frames=matched_prack_frames,
                 )
                 parts = _message_parts(item)
-                tx_ref = _transaction_ref(call_id, dialog_ref, item)
+                tx_ref = _transaction_ref(call_id, dialog_ref, item, scope_parts)
                 related = source_frames.get(frame, [frame])[:MAX_EVIDENCE_FRAMES]
                 evidence_refs = [
                     {
@@ -450,7 +460,11 @@ def build_communication_lifecycle(
                     "time_basis": time_basis,
                     "sequence": sequence,
                     "direction": item.get("dialog_direction", "unknown"),
-                    "message": parts["label"] or "SIP signaling message",
+                    "message": (
+                        f"SIP/{parts['status_code']} response"
+                        if parts["is_response"] and parts["status_code"] is not None
+                        else (parts["method"] or "SIP signaling message")
+                    ),
                     "reliable_100rel": bool(item.get("reliable_100rel")),
                     "rseq": item.get("rseq"),
                     "rack": item.get("rack"),
