@@ -13,16 +13,16 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（B4-1 注册绑定已合并；B4-2 Dialog 生命周期下一步）
+## 2026-12-14 当前执行状态（B4-2 lifecycle.v1 已合并）
 
-- **main：** `bcef137bda6123c151a42e566d270cc9ee5ad72e`；B4-1 PR [#207](https://github.com/yqh-core/netparse-ops-lab/pull/207) 已合并。
-- **B4-1 exact head：** `ce025a45b89913113d85bd68b726995f02bd96c6`；Parser CI `49140414253` 与 Project Integrity `49140414239` 均 SUCCESS。四个 Python 版本各 582 passed / 2 skipped；TShark 5.0.0、10/100 MiB、分页/导出、same-run A/B、adversarial/high-cardinality 均通过。
-- **main post-merge：** Parser CI `49141195758` 与 Project Integrity `49141195773` 均 SUCCESS，对应 main merge SHA `bcef137`。
-- **B4-1 交付：** 从匹配的 2xx REGISTER 响应 Contact 读取 Registrar-granted per-Contact expiry；请求侧 requested expiry 与授予值分开；Contact URI 只作进程内关联键，对外只输出组内 opaque Contact refs；通配符注销、单 Contact 删除、非法 wildcard 组合与缺失响应 Contact 列表明确区分。
-- **下一唯一工作包：** B4-2 per-Dialog 呼叫建立/释放生命周期；复用现有 transaction/Dialog/fork/SDP facts，不重写 SIP parser，不按 Call-ID/时间/IP 近似合并。
-- **全局原则：** L0 采集质量与观察范围先行；PCAPNG Section/interface 不串线；未观察到不等于未发生；普通 NOC 视图给阶段、现象、证据、可信度和最多 1–3 项检查建议。
-- **成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
-- **权威入口：** [docs/70 §15](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md) · [docs/72](docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md) · [市场/标准研究 §8](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [本轮 B4-1 接续纪要](docs/conversations/2026-12-14_B4-1_REGISTER-Contact绑定实现与B4-2接续纪要.md) · [B4-2 生命周期架构/市场复核与实施合同](docs/73_B4-2_per-Dialog生命周期架构复核与实施计划_2026-12-14.md) · [本轮 B4-2 实现交接](docs/conversations/2026-12-14_B4-2_lifecycle-v1首轮实现与会话交接.md)。
+- **main：** `a7c283425a057de7c8973b5410b2d41f2e69c9e2`；PR [#209](https://github.com/yqh-core/netparse-ops-lab/pull/209) 已合并。
+- **Exact-head：** `87f97fe02b69c9ec2b148b1feb39c467af4fa02a`；Parser CI [49214362813](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49214362813) 与 Project Integrity [49214362845](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49214362845) 均 SUCCESS；Python 3.10–3.13 每版 591 passed / 2 skipped，TShark 5.0.0、10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 全通过。
+- **性能证据：** 100 MiB on-demand peak RSS 830,644,224 B（约 792 MiB）；分页查询中位 8.322 ms；same-run 100 MiB A/B 的 median peak RSS 831,320,064 B → 830,390,272 B（-0.1118%），elapsed +0.2863%，通过既有门禁。
+- **Main post-merge：** Parser CI [49243292046](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49243292046) 当时 QUEUED；Project Integrity [49243292037](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49243292037) 当时 IN_PROGRESS；请以实时 Actions 终态为准。
+- **下一工作包：** B4-3 per-Dialog SDP revision / effective-media lifecycle join。复用 SDP/MediaLeg/RTCP 事实，按 Dialog/fork 和有效区间关联，不重写 parser。
+- **架构：** 保留 L0–L6、业务流程/协议深度双入口和共享 Evidence/Finding/Rule；L0 抓包可信度先行，普通 NOC 只显示现象、影响、证据完整度和最多 1–3 项 next checks。
+- **成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
+- **权威入口：** [docs/74 当前全局执行基线](docs/74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md) · [docs/73 B4-2 设计合同](docs/73_B4-2_per-Dialog生命周期架构复核与实施计划_2026-12-14.md) · [docs/70 承载层 Findings 合同](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md) · [市场/标准研究](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [本轮会话交接](docs/conversations/2026-12-14_全局架构复核_B4-2合并与B4-3接续纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 
