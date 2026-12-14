@@ -16,6 +16,8 @@ from typing import Any, Iterable, Mapping, Protocol
 
 
 _SUPPORTED_RECORD_TYPES = frozenset({"media_policy", "capture_continuity"})
+_MIN_SECRET_BYTES = 32
+_MAX_SECRET_BYTES = 4096
 
 
 @dataclass(frozen=True)
@@ -120,7 +122,7 @@ class AllowlistedRtpStopTrustKeyResolver:
         for binding in bindings:
             if not isinstance(binding, RtpStopTrustKeyBinding):
                 raise TypeError("allowlist entries must be RtpStopTrustKeyBinding instances")
-            if binding.record_type not in _SUPPORTED_RECORD_TYPES:
+            if not isinstance(binding.record_type, str) or binding.record_type not in _SUPPORTED_RECORD_TYPES:
                 raise ValueError("unsupported RTP-stop trust record type")
             issuer_id = _identifier(binding.issuer_id)
             key_id = _identifier(binding.key_id)
@@ -157,7 +159,7 @@ class AllowlistedRtpStopTrustKeyResolver:
         now_timestamp: float,
     ) -> bytes | None:
         """Return key bytes only for one active, in-window allowlisted tuple."""
-        if record_type not in _SUPPORTED_RECORD_TYPES:
+        if not isinstance(record_type, str) or record_type not in _SUPPORTED_RECORD_TYPES:
             return None
         issuer = _identifier(issuer_id)
         key = _identifier(key_id)
@@ -180,7 +182,7 @@ class AllowlistedRtpStopTrustKeyResolver:
                 "RTP-stop trusted secret source is unavailable"
             ) from None
 
-        if not isinstance(secret, bytes) or len(secret) < 32:
+        if not isinstance(secret, bytes) or not (_MIN_SECRET_BYTES <= len(secret) <= _MAX_SECRET_BYTES):
             return None
         return secret
 
