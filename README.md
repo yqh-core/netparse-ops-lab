@@ -13,16 +13,17 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（PR #224 已合并；Service trust integration 下一步）
+## 2026-12-14 当前执行状态（PR #228 已合并；Stage 02B Service 集成继续）
 
-- **main HEAD：** `96e5a77da822188fe6e09142a1fe2c7763cd7cb2`（PR #226 最终 CI/状态同步已合并）。
-- **交付：** 新增 HMAC-SHA256 签名媒体策略/采集连续性记录验证；VAD/DTX suppression 必须明确关闭；collector continuity 绑定 exact capture/Section/interface、时间戳 basis ID/分辨率、采集方向和完整覆盖窗口。
-- **PR-head 全部验收：** Parser CI [49301229386](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229386) SUCCESS，Python 3.10–3.13 每版 620 passed / 2 skipped，Wireshark 5.0.0 对照、10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 全通过。Project Integrity [49301229398](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229398) SUCCESS。
-- **合并后：** main Parser CI [49303022279](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303022279) 和 Project Integrity [49303806549](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303806549) 均 SUCCESS。
-- **产品边界：** 尚未接入真实受保护 keyring、collector issuance、timestamp basis 推导或 Service/Dialog 状态映射；缺少可信输入仍必须显示 `not_assessed`。
-- **当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`：接入受保护密钥源/issuer policy、密钥轮换与撤销、CaptureObservation timestamp-basis、唯一媒体策略/collector manifest、精确 Dialog/SDP revision，并保持 fail-closed。
+- **main HEAD：** `02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0`（PR #228 merge commit）。
+- **PR #228：** [application-side RTP trust provider / capture timestamp-basis](https://github.com/yqh-core/netparse-ops-lab/pull/228) 已合并。它只交付应用侧 provider 边界和可信时间基准模型，不代表已接入受保护 keyring、issuer/collector 注册、Service 或 NOC。
+- **Exact-head 验收：** Parser CI [49310312476](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49310312476) SUCCESS；Project Integrity [49310312613](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49310312613) SUCCESS。
+- **Merge 后 main：** Project Integrity [49311655475](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49311655475) SUCCESS；Parser CI [49311655638](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49311655638) 在此状态更新时 IN_PROGRESS，完成后再回填终态。
+- **当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。继续 protected key store / issuer allowlist、rotation/revocation、collector attestation、CaptureObservation timestamp-basis、exact Dialog/SDP 与 Service/report/NOC fail-closed 集成。
+- **架构结论：** 保留 L0–L6、业务流程/协议深度双入口；L0 capture quality first；D2.5-A UDP/TCP/SCTP A0–A4 已完成，复用现有 transport Findings；完成 Stage 02B 后进入 D2.5-B 通用 Finding/KB 闭环，不重新实现 TCP，也不扩大协议清单。
+- **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A field parity BLOCKED；D1-C production decoder NOT_SELECTED。
 
-**执行计划：** [docs/78](docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[本轮接续纪要](docs/conversations/2026-12-14_RTP可信记录合同实现与接续纪要.md)。
+**权威计划：** [docs/79 全局架构校准/开源证据/执行路线](docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md)；[docs/78 RTP trusted-input 集成合同](docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[本轮 GitHub 接续纪要](docs/conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 

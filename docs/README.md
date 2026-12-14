@@ -1,11 +1,19 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**Live main：** `96e5a77da822188fe6e09142a1fe2c7763cd7cb2`。
-**已合并代码 PR：** [#224](https://github.com/yqh-core/netparse-ops-lab/pull/224)，exact-head Parser CI 49301229386 与 Project Integrity 49301229398 SUCCESS。
-**main post-merge：** Parser CI 49303022279 SUCCESS；Project Integrity 49304624117 SUCCESS；PR #226 最终状态同步已合并。
-**当前唯一代码包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。细则见 [docs/78](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md) 和 [接续纪要](conversations/2026-12-14_RTP可信记录合同实现与接续纪要.md)。
+**Live main：** `02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0`（PR #228 已合并；main Parser CI 正在执行，Project Integrity SUCCESS）。  
+**已合并代码 PR：** [#228](https://github.com/yqh-core/netparse-ops-lab/pull/228)，exact-head Parser CI 49310312476 与 Project Integrity 49310312613 SUCCESS。  
+**当前唯一代码包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。PR #228 只完成 provider/time-basis boundary；Service trust store、collector attestation、Dialog/SDP 和 NOC 集成仍未完成。  
+**权威计划入口：** [docs/79 全局架构校准、开源证据与实施路线](79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md)；[最新开源/社区证据增补](research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)；[本轮会话交接](conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md)。  
+**相关合同：** [docs/78 RTP-stop trusted-input 集成](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[docs/77 当前主线与竞争力](77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)；[docs/70–71 Transport Findings/TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。
 
-**权威入口：** [docs/77 当前架构/竞争力/排障流程与路线](77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)；[docs/74 全局架构](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md)；[docs/75 B4-3 合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md)；[docs/70–71 Transport Findings 与 TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[最新 OSS/operator research](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。
+## 新会话恢复顺序
+
+1. 先实时核对 main、open PR、PR exact-head Actions 与 main post-merge Actions。
+2. 阅读 PROJECT_STATE.json、docs/79、docs/78、docs/77，再读 docs/70–71。
+3. 阅读最新 docs/conversations handoff，确认唯一当前工作包和未完成项。
+4. 从 live main 读取源文件和 tests 的最新 blob SHA 后再开始单个代码切片。
+
+
 
 ## 2026-12-13 D2.5-A2 实施与会话接续
 

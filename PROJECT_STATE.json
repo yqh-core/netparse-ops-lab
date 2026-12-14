@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "D2.5-A transport Findings; A0/A1 accepted, A2 exact-head resource validation pending",
-    "current_work_package": "DISPATCH-IMS-D2.5-A2",
-    "current_work_package_status": "A2 UDP adapter implemented in PR #197; latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; Project Integrity SUCCESS; Python 3.10–3.13 and TShark 5.0.0 SUCCESS; performance/A-B/adversarial/high-cardinality pending; not merged/accepted.",
-    "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3.",
+    "current_milestone": "RTP-stop trusted Service integration; then common Finding/KB and field validation readiness",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
+    "current_work_package_status": "PR #224 signed-envelope verifier and PR #228 application provider/time-basis boundary are merged. PR #228 exact-head Parser CI 49310312476 SUCCESS and Project Integrity 49310312613 SUCCESS. Merge main is 02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0; post-merge Project Integrity 49311655475 SUCCESS; Parser CI 49311655638 IN_PROGRESS at sync. Provider is not configured by default; Service trust store, issuer/collector registration, Dialog/SDP mapping and NOC are still pending.",
+    "next_action": "Implement protected server-side key storage and issuer allowlist with rotation/revocation; wire registered collector attestations and trusted CaptureObservation timestamp basis into Service; resolve exactly one policy + continuity envelope for the exact Dialog/fork/SDP/media epoch; add fail-closed report/NOC output and positive/negative/unknown integration tests. Keep not_assessed until every trust input is authenticated.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -449,7 +449,7 @@
         "status": "IN_PROGRESS_RESEARCH_REGISTER_UPDATED",
         "priority": "P0",
         "acceptance_reference": "docs/20_市场调研驱动的数通工具整合原则.md",
-        "current_session_result": "PR #146 merged at efbbb5ab. Existing research register §8 now records HOMER #536 (malformed RTCP HEP JSON/QoS projection), HOMER #412 (underlying dual-direction RTCP vs UI projection), sngrep #331 (mixed IPv4/IPv6 signal/media) and SIPp #838 (SDP m=/port/number-of-ports), plus role boundaries for TShark, sngrep, HOMER/HEP, VoIPmonitor, SIPp, Ostinato, Scapy and Tcpreplay. All remain qualitative case evidence, not prevalence or market-share metrics."
+        "current_session_result": "2026-12-14 update: appended docs/research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md with sngrep #466, heplify #357 (closed), VoIPmonitor #117/#123 and PcapPlusPlus #1979; verified current upstream release snapshots. Evidence remains qualitative and is not market prevalence or field-frequency data. See docs/79."
       },
       {
         "id": "TCP-OPS-01",
@@ -742,7 +742,7 @@
       {
         "id": "DISPATCH-IMS-D2.4.3",
         "title": "Evidence-bound cross-observation SIP transaction/Dialog, SDP revision and RTP/RTCP media correlation",
-        "status": "B3-1 COMPLETE; B3-2 COMPLETE; B3-3 COMPLETE; B3-4 READY",
+        "status": "B3-1 through B3-4 and B4-3-A/B/C COMPLETE; RTP-stop Stage 02B Service trust integration ACTIVE",
         "priority": "P0",
         "acceptance_reference": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md",
         "scope": "Separate REGISTER binding, SIP transaction, Dialog/fork, SDP revision/m-line, RTP media-leg and RTCP reporter/report-target objects; build candidate cross-observation edges with both-side frame provenance and valid scope/clock evidence.",
@@ -752,8 +752,8 @@
           "No broad protocol expansion or whole communications.py rewrite",
           "No knowledge rule promotion without field evidence"
         ],
-        "current_session_result": "B3-3 RTCP report-block evidence location merged at f633daa4; exact-head and main post-merge Parser CI/Project Integrity all SUCCESS.",
-        "next_action": "Start B3-2 from docs/58 §8 and docs/56 §3.3: add test-first observation-scoped RTP MediaLeg projection from existing effective media contracts and RTP flows. Preserve direction, MediaSection, SSRC/PT/codec epoch, capture/Section/interface provenance, bounded evidence counts and ambiguous/unmatched/incomplete states. Do not add RFC 8285 MID element decoding or cross-observation matching in this slice. Validate positive/negative/unknown fixtures, Python 3.10–3.13, TShark 5.0.0, Project Integrity, and all existing TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality gates. No现场 PCAP or production claim.",
+        "current_session_result": "B3 Dialog/SDP/media lifecycle projections and bilingual NOC view are on main. The remaining RTP-stop assessment is not a parser rewrite: its pure helper and signed-envelope verifier exist; PR #224 and PR #228 trust-input foundations are merged. Protected Service trust wiring and NOC integration remain open. See docs/79 and docs/78.",
+        "next_action": "Continue DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION; do not reopen B3 or create duplicate RTP/SIP parser logic.",
         "next": "Implement B3-4 ClockEvidence-gated cross-observation correlation using existing CaptureContext/ClockEvidence/timelines. Then D2.5-A UDP/TCP/SCTP transport Findings, B4 REGISTER-to-release, D2.5-B cross-protocol KB."
       },
       {
@@ -808,7 +808,7 @@
       {
         "id": "DISPATCH-IMS-D2.5-A",
         "title": "UDP/TCP/SCTP foundational transport Findings and common diagnostic contract",
-        "status": "IN_PROGRESS_A2_PR197_VALIDATION_PENDING",
+        "status": "COMPLETED_A0_A4_MERGED",
         "priority": "P1",
         "acceptance_reference": "docs/53_D2.5-A_Transport_Findings_Contract_and_Test_Plan.md; docs/48_有线调度通信运维全局架构与协议执行计划.md",
         "scope": "After D2.4.3 Dialog/fork, SDP revision/m-line and media-leg evidence contracts stabilize, normalize existing UDP/TCP/SCTP transport facts into evidence-linked Findings. Reuse existing parsers and TCP session diagnostics; do not rewrite them.",
@@ -826,8 +826,8 @@
           "No full SCTP I-DATA reassembly or generic UDP transaction engine.",
           "No wholesale TCP/session/communications rewrite."
         ],
-        "current_session_result": "A0/A1 accepted and merged. A2 UDP datagram Finding implementation is in PR #197; head 0f5cb9f; PI success, Parser CI running; previous exact-head A/B RSS +4.6255% was not waived and latest head optimized TCP-only path.",
-        "next_action": "Continue PR #197 exact-head Parser CI run 49130110356. Project Integrity 49130110397 is SUCCESS. Confirm the full same-run A/B, adversarial interval and high-cardinality results; if any gate fails, fix and rerun without relaxing thresholds. Only merge after all checks pass and branch is current with main. Then verify main post-merge Parser CI and Project Integrity. Do not start A3 until A2 is accepted; next package is SCTP association/chunk/TSN."
+        "current_session_result": "D2.5-A UDP/TCP/SCTP Transport Findings A0–A4 completed and merged. Reuse the existing transport-finding.v1 projection; do not restart A2/A3 or rewrite TCP/UDP/SCTP parsers. Next is B4 trust integration, then D2.5-B cross-protocol Finding/KB closure.",
+        "next_action": "Closed. Reuse transport facts and Finding contract. D2.5-B begins after Stage 02B service trust integration is complete."
       },
       {
         "id": "DISPATCH-IMS-D2.4.3-B2-B-UI-HARDENING",
@@ -944,7 +944,7 @@
       {
         "id": "DISPATCH-IMS-D2.5-A2",
         "title": "UDP datagram transport Finding adapter",
-        "status": "IN_PROGRESS_PR197_EXACT_HEAD_CI_PENDING",
+        "status": "COMPLETED_MERGED_MAIN_POST_MERGE_GATES_GREEN",
         "priority": "P1",
         "parent_work_package": "DISPATCH-IMS-D2.5-A",
         "acceptance_reference": "docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md §4.2, §7, §12",
@@ -963,8 +963,24 @@
           "No checksum validity claim from the raw field.",
           "No business lifecycle conclusion before A4/B4 correlation."
         ],
-        "current_session_result": "PR #197 latest head d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c; PI SUCCESS; Python 3.10–3.13 SUCCESS; TShark 5.0.0 SUCCESS; benchmark 10 MiB step 7 active.",
-        "next_action": "Finish PR #197 exact-head Parser CI run 49131738940. Project Integrity run 49131738970 is SUCCESS; Python 3.10–3.13 and TShark 5.0.0 have passed. Complete 10 MiB inline/on-demand, 100 MiB full, paging/export, same-run A/B under the exact full-file dual-SHA allowlist, then adversarial interval and high-cardinality. If A/B does not recognize both exact file pairs, correct the comparator only after re-verifying UTF-8 full-file hashes; do not relax budgets. Merge only after all exact-head gates pass and branch is current with main; verify main post-merge Parser CI and Project Integrity before starting A3."
+        "current_session_result": "UDP datagram adapter A2 accepted and merged as part of D2.5-A A0–A4. Historical PR #197 validation remains in the earlier record; do not treat it as current open work.",
+        "next_action": "Closed. Reuse normalized UDP transport findings; next sequence is current RTP-stop Stage 02B, followed by D2.5-B."
+      },
+      {
+        "id": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
+        "title": "Wire signed RTP-stop policy and collector continuity trust inputs into the application Service",
+        "status": "IN_PROGRESS_PR228_PROVIDER_BOUNDARY_MERGED_SERVICE_WIRING_PENDING",
+        "priority": "P0",
+        "acceptance_reference": "docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md; docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md",
+        "scope": "Protected key/issuer registry and rotation/revocation; collector issuance/attestation resolver; trusted CaptureObservation time basis; exact Dialog/fork/SDP revision/media-leg context; fail-closed Service/report/NOC integration.",
+        "non_goals": [
+          "No request/PCAP supplied key or verified flag",
+          "No secrets or real collector signing keys committed to the public repository",
+          "No global RTP silence timeout",
+          "No inference of audible silence, endpoint playback, on-wire loss or physical fault location from one capture"
+        ],
+        "current_session_result": "PR #224 merged the signed-envelope verifier. PR #228 merged the application provider interface and exact CaptureTimestampBasis; exact-head Parser CI 49310312476 and Project Integrity 49310312613 SUCCESS. Main Project Integrity 49311655475 SUCCESS; main Parser CI 49311655638 in progress at sync. No provider configured by default; runtime must remain not_assessed.",
+        "next_action": "Implement protected server-side key storage and issuer allowlist with rotation/revocation; wire registered collector attestations and trusted CaptureObservation timestamp basis into Service; resolve exactly one policy + continuity envelope for the exact Dialog/fork/SDP/media epoch; add fail-closed report/NOC output and positive/negative/unknown integration tests. Keep not_assessed until every trust input is authenticated."
       }
     ],
     "milestone_status": {
@@ -985,8 +1001,8 @@
       "DISPATCH-IMS-D1": "D1-B SYNTHETIC TOOL RUNTIME COMPARISON MERGED AND MAIN CI GREEN (PR #50 HOMER run #11, Parser CI #616, Integrity #792); D1-A AUTHORIZED FIELD PARITY BLOCKED; D1-C PRODUCTION DECODER NOT_SELECTED.",
       "DISPATCH-IMS-D2": "D2.4.3 B3-1 complete on main; B3-2 RTP MediaLeg READY; B3-3 RTCP reporter/target → B3-4 cross-observation media candidate → B4 lifecycle → D2.5-A UDP/TCP/SCTP Findings → D2.5-B cross-protocol KB."
     },
-    "latest_session_memo": "docs/conversations/2026-12-13_全局架构复核_B3-4计划同步与后续开发接续纪要.md",
-    "latest_sync_commit": "7e51970ef33d5aa1ec591a1f90807a54364a0f83",
+    "latest_session_memo": "docs/conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md",
+    "latest_sync_commit": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
     "tcp_scale_poc_01_results_2026_11_30": {
       "status": "EXECUTED",
       "environment": {
@@ -2294,7 +2310,7 @@
       ]
     },
     "last_session_memo": "docs/conversations/2026-12-12_统一架构基线增强与PR110合并验收交接.md",
-    "current_subpackage": "B3-2.1 MediaLeg evidence projection (merged); B3-2.2 completeness + RTP Findings (next)",
+    "current_subpackage": "PR #228 application provider / CaptureTimestampBasis boundary merged; next protected keyring, issuer/collector registration and Service/Dialog/SDP integration.",
     "docs_sync_pr": 184,
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/184",
     "docs_sync_status": "MERGED_MAIN_EXACT_HEAD_AND_POST_MERGE_PROJECT_INTEGRITY_SUCCESS",
@@ -2383,11 +2399,11 @@
         "main_post_merge_parser_ci_url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/49062174072"
       }
     },
-    "latest_code_pr": 177,
-    "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/177",
-    "latest_code_merge_commit": "f633daa4f4735866e04007e0c25f8afe8f0fad41",
-    "latest_code_head": "c444c24d25303c24ceadad24c7bb0ccf9732f925",
-    "latest_code_branch": "main",
+    "latest_code_pr": 228,
+    "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/228",
+    "latest_code_merge_commit": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
+    "latest_code_head": "b7aee1a1531469d48deb40c72c1c1889669979df",
+    "latest_code_branch": "feat/dispatch-ims-rtp-service-provider-2026-12-14",
     "b3_2_4_current_main": {
       "main_sha": "914fef07b77756d60880e51deb606039e5dbff82",
       "pr139": {
@@ -2522,7 +2538,7 @@
       "post_merge_project_integrity_status": "SUCCESS"
     },
     "latest_main_after_b3_2_4": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
-    "latest_repository_main": "d43e24a977270af9854f8d520f38da8ea59c0bde",
+    "latest_repository_main": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
     "latest_docs_sync_pr": 187,
     "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/184",
     "latest_docs_sync_merge_commit": "d0c3fba9da7788c83cffac5b884c099dec1049a5",
@@ -2530,7 +2546,7 @@
     "latest_docs_sync_integrity_status": "SUCCESS",
     "latest_docs_sync_post_merge_integrity_run": 49110930788,
     "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
-    "latest_execution_baseline_doc": "docs/69_有线调度通信运维全局复核与B3-4执行设计_2026-12-13.md",
+    "latest_execution_baseline_doc": "docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md",
     "global_architecture_review_2026_12_13": {
       "as_of": "2026-12-13",
       "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
@@ -2568,7 +2584,15 @@
         "drift_model": "NOT_IMPLEMENTED",
         "policy": "do not infer or extrapolate drift"
       }
-    }
+    },
+    "latest_code_parser_ci_run": 49310312476,
+    "latest_code_parser_ci_status": "SUCCESS",
+    "latest_code_project_integrity_run": 49310312613,
+    "latest_code_project_integrity_status": "SUCCESS",
+    "latest_main_parser_ci_run": 49311655638,
+    "latest_main_parser_ci_status": "IN_PROGRESS_AT_SYNC",
+    "latest_main_project_integrity_run": 49311655475,
+    "latest_main_project_integrity_status": "SUCCESS"
   },
   "project_controls": {
     "source_of_truth_order": [
@@ -3389,56 +3413,51 @@
       "id": "DISPATCH-RTP-STOP-01",
       "title": "Implement strict evidence-gated RTP stream-stop diagnosis",
       "priority": "P0",
-      "status": "PARTIAL_HELPER_ONLY — SERVICE/POLICY/CONTINUITY/DIALOG/UI INTEGRATION OPEN",
-      "detail": "netparse/rtp_stop.py assessment helper and 15 pure-helper tests exist. service.py::_attach_rtp_media_legs() passes only media_leg and capture_quality, omitting expected_media_policy, continuity_evidence and dialog_state; thus it returns not_assessed for missing policy. No NOC UI renderer currently displays rtp_stop_assessment. Integrate trusted site-specific continuous-media policy, independently verified scope-matched collector continuity manifest, exact Dialog state, service/report output and bilingual NOC view. Add end-to-end positive/negative/unknown/EOF/filter/drop/truncation/timestamp/hold/re-INVITE/fork/VAD-ambiguity tests. No generic timeout, no unsupported network loss/audio/MOS claims.",
+      "status": "TRUST VERIFIER + APPLICATION PROVIDER BOUNDARY MERGED; SERVICE/POLICY/COLLECTOR/DIALOG/UI INTEGRATION OPEN",
+      "detail": "rtp_stop.py pure assessment helper and signed-envelope verifier are on main (PR #224). PR #228 added an application-injected RtpStopTrustProvider and exact CaptureTimestampBasis. Remaining work: protected keyring/issuer allowlist, rotation/revocation, collector issuance/attestation, real CaptureObservation clock basis, exact Dialog/fork/SDP mapping, Service/report and bilingual NOC. Until all authenticated inputs are present, assessment remains not_assessed. No global silence timeout or endpoint/network root-cause inference.",
       "acceptance": "Synthetic positive/negative/unknown/malformed/truncated/wrong-scope cases; explicit risk/confidence/completeness distinctions; no stop finding when coverage is insufficient."
     }
   ],
   "last_session": {
     "date": "2026-12-14",
-    "current_work_package": "DISPATCH-IMS-B4-3-B-PER-DIALOG-SDP-EFFECTIVE-MEDIA-LIFECYCLE-PROJECTOR",
-    "latest_main_head": "9d112def4371af1b491bfe6902679b635e9dea9d",
-    "code_pr_number": 213,
-    "code_pr_head": "c9fd2032fb0d696b87ae8c2b9832a28c4ab5f93c",
-    "code_pr_merge": "33d80732e18b2f0456fa6b4f2c5506ddb227dd48",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
+    "latest_main_head": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
+    "code_pr_number": 228,
+    "code_pr_head": "b7aee1a1531469d48deb40c72c1c1889669979df",
+    "code_pr_merge": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
     "exact_head_parser_ci": {
-      "run": 49245062402,
+      "run": 49310312476,
       "status": "SUCCESS"
     },
     "exact_head_project_integrity": {
-      "run": 49245062452,
+      "run": 49310312613,
       "status": "SUCCESS"
     },
     "main_parser_ci": {
-      "run": 49255214906,
-      "status": "SUCCESS"
+      "run": 49311655638,
+      "status": "IN_PROGRESS_AT_SYNC"
     },
     "main_project_integrity": {
-      "run": 49255214945,
+      "run": 49311655475,
       "status": "SUCCESS"
     },
     "completed_work": [
-      "B4-3-A characterization tests merged; exact-head and main code gates pass.",
-      "Product competitive review, current gaps and roadmap in docs/76 merged via PR #215.",
-      "Updated market research with current tool versions and community issue signals.",
-      "Synced README, docs/07, docs/11, docs/README, docs/74, docs/75 and PROJECT_STATE."
+      "PR #228 merged: application-side RtpStopTrustProvider boundary and CaptureTimestampBasis.",
+      "Added current issue/release research addendum and global architecture/implementation baseline.",
+      "Synchronized README, docs/README, docs/07, docs/11 and PROJECT_STATE."
     ],
-    "next_action": "Verify main post-docs Project Integrity 49255979813 SUCCESS. Then start B4-3-B minimum per-Dialog SDP/effective-media lifecycle projector from docs/75, with exact scope + complete Dialog tag identity + answer-frame evidence, fork/MID/revision/release isolation, and ambiguity/unknown tests.",
-    "code_main_head": "33d80732e18b2f0456fa6b4f2c5506ddb227dd48",
-    "main_project_integrity_after_code_merge": {
-      "run": 49255214945,
-      "status": "SUCCESS"
-    },
-    "docs_pr_number": 215,
-    "docs_pr_merge": "9d112def4371af1b491bfe6902679b635e9dea9d",
-    "docs_exact_head_integrity": {
-      "run": 49255851270,
-      "status": "SUCCESS"
-    },
-    "main_project_integrity_after_docs_merge": {
-      "run": 49255979813,
-      "status": "QUEUED_AT_FINAL_SYNC"
-    }
+    "next_action": "Implement protected server-side key storage and issuer allowlist with rotation/revocation; wire registered collector attestations and trusted CaptureObservation timestamp basis into Service; resolve exactly one policy + continuity envelope for the exact Dialog/fork/SDP/media epoch; add fail-closed report/NOC output and positive/negative/unknown integration tests. Keep not_assessed until every trust input is authenticated.",
+    "code_main_head": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
+    "docs_branch": "docs/2026-12-14-wired-dispatch-global-plan-refresh",
+    "docs_files": [
+      "docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md",
+      "docs/research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md",
+      "docs/conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md",
+      "README.md",
+      "docs/README.md",
+      "docs/07_路线图.md",
+      "docs/11_长期研发总控台.md"
+    ]
   },
   "current_execution": {
     "updated_at": "2026-12-14",
@@ -5549,14 +5568,14 @@
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2",
-  "main_head_at_sync": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2",
-  "latest_code_pr": 224,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/224",
-  "latest_code_head": "40af472ee7f80cb534a79b8f597dd254c07c27c2",
-  "latest_code_branch": "feat/dispatch-ims-rtp-stop-trust-contracts-2026-12-14",
-  "latest_code_pr_status": "MERGED. Exact-head Parser CI 49301229386 SUCCESS (Python 3.10–3.13 each 620 passed/2 skipped; Wireshark 5.0.0 oracle; 10/100 MiB, paging/export, A/B, adversarial and high-cardinality all passed). Exact-head Project Integrity 49301229398 SUCCESS. Main post-merge Parser CI 49303022279 SUCCESS and main post-merge Project Integrity 49303806549 SUCCESS.",
-  "latest_sync_status": "PR #224 code merge, PR #225 docs sync and PR #226 final state sync all merged. Final main 96e5a77da822188fe6e09142a1fe2c7763cd7cb2; Parser CI 49303022279 SUCCESS and Project Integrity 49303806549 SUCCESS. Next code package: DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION.",
+  "latest_repository_main": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
+  "main_head_at_sync": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
+  "latest_code_pr": 228,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/228",
+  "latest_code_head": "b7aee1a1531469d48deb40c72c1c1889669979df",
+  "latest_code_branch": "feat/dispatch-ims-rtp-service-provider-2026-12-14",
+  "latest_code_pr_status": "MERGED. Application-side RtpStopTrustProvider boundary and CaptureTimestampBasis added. Exact-head Parser CI 49310312476 SUCCESS; Project Integrity 49310312613 SUCCESS. Main post-merge PI 49311655475 SUCCESS; Parser CI 49311655638 IN_PROGRESS at this sync.",
+  "latest_sync_status": "PR #228 code merged at 02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0. Exact-head checks passed; main Project Integrity passed and Parser CI is in progress. Global architecture/research/roadmap and conversation handoff are being synchronized in docs PR.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5705,22 +5724,22 @@
     ],
     "product_code_changed": false
   },
-  "latest_code_merge_commit": "8e9a70b2c6b526de212b68c6b30db7f38bacbf3f",
-  "latest_code_parser_ci_run": 49245062402,
-  "latest_code_parser_ci_status": "SUCCESS_ON_EXACT_HEAD_c9fd2032; Python 3.10-3.13 each 592 passed/2 skipped; TShark 5.0.0 oracle SUCCESS; all performance, paging/export, A/B, adversarial and high-cardinality jobs SUCCESS.",
-  "latest_code_project_integrity_run": 49245062452,
-  "latest_code_project_integrity_status": "SUCCESS_ON_EXACT_HEAD_c9fd2032",
-  "latest_parser_ci_run": 49303022279,
-  "latest_parser_ci_status": "SUCCESS on product-code merge 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f; Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality all passed.",
-  "latest_project_integrity_run": 49304624117,
-  "latest_project_integrity_status": "SUCCESS on PR #226 exact-head and post-merge main.",
-  "latest_main_parser_ci_run": 49303022279,
-  "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49304624117,
+  "latest_code_merge_commit": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
+  "latest_code_parser_ci_run": 49310312476,
+  "latest_code_parser_ci_status": "SUCCESS",
+  "latest_code_project_integrity_run": 49310312613,
+  "latest_code_project_integrity_status": "SUCCESS",
+  "latest_parser_ci_run": 49310312476,
+  "latest_parser_ci_status": "SUCCESS on PR #228 exact head.",
+  "latest_project_integrity_run": 49310312613,
+  "latest_project_integrity_status": "SUCCESS on PR #228 exact head.",
+  "latest_main_parser_ci_run": 49311655638,
+  "latest_main_parser_ci_status": "IN_PROGRESS_AT_SYNC",
+  "latest_repository_main_project_integrity_run": 49311655475,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #226 final CI/state sync merge at 96e5a77da822188fe6e09142a1fe2c7763cd7",
+  "latest_repository_main_source": "PR #228 merge commit; main post-merge Actions recorded in session_state_sync_2026_12_14_global_ops_refresh",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-  "current_work_package_status": "PR #224 Stage 02A verifier merged at 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f. Exact-head Parser CI 49301229386 SUCCESS (Python 3.10–3.13 each 620 passed/2 skipped; Wireshark 5.0.0; 10/100 MiB, paging/export, A/B, adversarial and high-cardinality all passed); exact-head Project Integrity 49301229398 SUCCESS. Main post-merge Parser CI 49303022279 SUCCESS and Project Integrity 49303806549 SUCCESS. PR #225 docs/state sync merged at current main e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7. Next: protected Service keyring/issuer policy, trusted capture timestamp-basis derivation, unique policy/collector manifest resolution, exact Dialog/SDP revision and fail-closed Service/NOC tests. No real keys or field attestations configured yet.",
+  "current_work_package_status": "PR #224 signed-envelope verifier and PR #228 application provider/time-basis boundary are merged. PR #228 exact-head Parser CI 49310312476 SUCCESS and Project Integrity 49310312613 SUCCESS. Merge main is 02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0; post-merge Project Integrity 49311655475 SUCCESS; Parser CI 49311655638 IN_PROGRESS at sync. Provider is not configured by default; Service trust store, issuer/collector registration, Dialog/SDP mapping and NOC are still pending.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -5852,10 +5871,10 @@
     "docs_post_merge_integrity_status": "SUCCESS",
     "docs_pr_199": "MERGED"
   },
-  "latest_docs_sync_pr": 226,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/226",
-  "latest_docs_sync_integrity_status": "SUCCESS",
-  "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
+  "latest_docs_sync_pr": null,
+  "latest_docs_sync_pr_url": null,
+  "latest_docs_sync_integrity_status": "PENDING_PR_CREATION",
+  "latest_docs_sync_post_merge_integrity_status": "PENDING_PR_MERGE",
   "latest_sync_exact_head_project_integrity_status": "SUCCESS",
   "latest_docs_sync_integrity_run": 49255851270,
   "latest_docs_sync_post_merge_integrity_run": 49255979813,
@@ -6043,6 +6062,94 @@
         "published": "2026-07-23",
         "signal": "low-level portable packet processing library"
       }
+    ],
+    "addendum_document": "docs/research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md",
+    "additional_issue_signals": [
+      {
+        "name": "heplify issue #357",
+        "url": "https://github.com/sipcapture/heplify/issues/357",
+        "created": "2026-08-14",
+        "closed": "2026-09-04",
+        "signal": "TCP reassembly batch incorrectly reused first segment timestamp across multiple messages; closed upstream. Preserve per-entry timestamp provenance in regression."
+      },
+      {
+        "name": "sngrep issue #466",
+        "url": "https://github.com/irontec/sngrep/issues/466",
+        "created": "2023-12-07",
+        "status": "open at review",
+        "signal": "Multiple SIP messages in TCP byte stream; historical user report, not latest-version defect proof."
+      },
+      {
+        "name": "VoIPmonitor issue #117",
+        "url": "https://github.com/voipmonitor/sniffer/issues/117",
+        "created": "2025-01-29",
+        "status": "open at review",
+        "signal": "Analyzer/media-quality discrepancy under high load; separate sensor processing health from actual network quality."
+      },
+      {
+        "name": "VoIPmonitor issue #123",
+        "url": "https://github.com/voipmonitor/sniffer/issues/123",
+        "created": "2025-04-21",
+        "status": "open at review",
+        "signal": "B-leg 100 Trying preceding INVITE; tolerate reordered messages and delayed call-leg correlation."
+      },
+      {
+        "name": "PcapPlusPlus issue #1979",
+        "url": "https://github.com/seladb/PcapPlusPlus/issues/1979",
+        "created": "2025-09-29",
+        "status": "open at review",
+        "signal": "FIN/RST late-data reassembly boundary; use as adversarial fixture candidate, not evidence of NetParse defect."
+      }
+    ],
+    "verified_release_snapshot": [
+      {
+        "name": "Wireshark/TShark",
+        "version": "5.0.0",
+        "published": "2026-12-02",
+        "decision": "Keep CI oracle pinned; reassess 5.0.1 only after official release and parity."
+      },
+      {
+        "name": "sngrep",
+        "version": "1.10.0",
+        "published": "2026-11-25",
+        "decision": "SIP/Media workflow reference, not embedded implementation."
+      },
+      {
+        "name": "HOMER",
+        "version": "11.0.391",
+        "published": "2026-12-11",
+        "decision": "Security release; isolate and revalidate before deployment."
+      },
+      {
+        "name": "heplify",
+        "version": "2.1.2",
+        "published": "2026-11-25",
+        "decision": "Optional HEP capture/forwarding only."
+      },
+      {
+        "name": "SIPp",
+        "version": "3.8.0",
+        "published": "2026-10-13",
+        "decision": "Synthetic scenario generator."
+      },
+      {
+        "name": "Arkime",
+        "version": "6.9.3",
+        "published": "2026-12-10",
+        "decision": "Stable PCAP indexing/search reference; do not expand local tool into data lake."
+      },
+      {
+        "name": "Zeek",
+        "version": "9.0.2",
+        "published": "2026-12-02",
+        "decision": "Capture-loss/security semantics reference; no runtime dependency."
+      },
+      {
+        "name": "PcapPlusPlus",
+        "version": "26.07",
+        "published": "2026-07-23",
+        "decision": "Optional packet library candidate; no runtime dependency without proven gap and license review."
+      }
     ]
   },
   "session_state_sync_2026_12_14": {
@@ -6127,8 +6234,8 @@
     "current_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/202",
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
-  "latest_repository_main_parser_ci_run": 49262851601,
-  "latest_repository_main_parser_ci_status": "SUCCESS on latest parser-code HEAD 5775b3373a06b795e0a9110f764ca5545638c69b; PRs #219/#220 were docs/state only.",
+  "latest_repository_main_parser_ci_run": 49311655638,
+  "latest_repository_main_parser_ci_status": "IN_PROGRESS_AT_SYNC",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -6378,8 +6485,8 @@
       "status": "SUCCESS"
     }
   },
-  "latest_main_project_integrity_status": "SUCCESS on main 4a65135dcd6fb0b8369279c9f3e104c179b9d086",
-  "latest_main_project_integrity_run": 49289117458,
+  "latest_main_project_integrity_status": "SUCCESS",
+  "latest_main_project_integrity_run": 49311655475,
   "latest_updated": "2026-12-14",
   "latest_b4_3a_pr": 213,
   "latest_b4_3a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
@@ -6697,5 +6804,53 @@
     "main_head": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2",
     "final_docs_sync_pr": 226,
     "final_docs_sync_merge": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2"
+  },
+  "latest_execution_baseline_doc": "docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md",
+  "session_state_sync_2026_12_14_global_ops_refresh": {
+    "date": "2026-12-14",
+    "source_main": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2",
+    "code_pr": 228,
+    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/228",
+    "code_head": "b7aee1a1531469d48deb40c72c1c1889669979df",
+    "code_merge": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
+    "code_branch": "feat/dispatch-ims-rtp-service-provider-2026-12-14",
+    "exact_head_parser_ci": {
+      "run": 49310312476,
+      "status": "SUCCESS"
+    },
+    "exact_head_project_integrity": {
+      "run": 49310312613,
+      "status": "SUCCESS"
+    },
+    "main_post_merge_project_integrity": {
+      "run": 49311655475,
+      "status": "SUCCESS"
+    },
+    "main_post_merge_parser_ci": {
+      "run": 49311655638,
+      "status": "IN_PROGRESS_AT_SYNC"
+    },
+    "research_addendum": "docs/research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md",
+    "global_plan": "docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md",
+    "handoff": "docs/conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md",
+    "docs_branch": "docs/2026-12-14-wired-dispatch-global-plan-refresh",
+    "docs_sync_status": "FILES_CREATED_AND_INDEXES_UPDATED; PR_NOT_YET_OPENED",
+    "architecture_decisions": [
+      "Retain L0-L6 and dual entrypoints; no rebuild.",
+      "Capture quality/observation scope first.",
+      "Reuse D2.5-A A0-A4; do not reimplement transport parsers.",
+      "After Stage02B RTP-stop trusted Service integration, proceed to D2.5-B common Finding/KB closure.",
+      "No protocol expansion without field/independent operator evidence and a validated integration gap."
+    ],
+    "product_maturity": {
+      "release": "v0.3.1 local Preview",
+      "knowledge_base": "v1.8.0 / 21 rules / 13 active / 8 planned",
+      "active_rule_validation": "synthetic_regression_only",
+      "field_confirmed": 0,
+      "production_verified": 0,
+      "D1_A": "BLOCKED",
+      "D1_C": "NOT_SELECTED"
+    },
+    "next_action": "Implement protected server-side key storage and issuer allowlist with rotation/revocation; wire registered collector attestations and trusted CaptureObservation timestamp basis into Service; resolve exactly one policy + continuity envelope for the exact Dialog/fork/SDP/media epoch; add fail-closed report/NOC output and positive/negative/unknown integration tests. Keep not_assessed until every trust input is authenticated."
   }
 }
