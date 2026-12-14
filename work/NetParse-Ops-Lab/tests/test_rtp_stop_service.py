@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 
+from netparse.rtp_stop_collector import RtpStopCollectorBinding, RtpStopCollectorRegistry
 from netparse.rtp_stop_secret_source import (
     AllowlistedRtpStopTrustKeyResolver,
     RtpStopSecretSourceUnavailable,
@@ -142,8 +143,10 @@ def test_provider_request_contains_only_capture_clock_basis_and_exact_media_iden
             return None
 
     provider = TestProvider()
+    collector_registry = RtpStopCollectorRegistry(())
     result = resolve_rtp_stop_trust_inputs(
         provider=provider,
+        collector_registry=collector_registry,
         capture_observation=OBSERVATION,
         policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
         capture_scope=SCOPE,
@@ -271,6 +274,17 @@ def test_provider_records_are_authenticated_by_existing_verifier():
         secret_source=secret_source,
     )
 
+    collector_registry = RtpStopCollectorRegistry((
+        RtpStopCollectorBinding(
+            issuer_id="collector-a",
+            collector_id="collector-a",
+            sensor_id="sensor-a",
+            site_id="site-a",
+            not_before_timestamp=now - 100,
+            not_after_timestamp=now + 100,
+        ),
+    ))
+
     class TestProvider:
         def get_signed_records(self, request):
             assert request.timestamp_basis.basis_id == basis.basis_id
@@ -290,6 +304,7 @@ def test_provider_records_are_authenticated_by_existing_verifier():
         last_rtp_timestamp=100.0,
         observation_end_timestamp=103.0,
         now_timestamp=now,
+        collector_registry=collector_registry,
     )
     assert result["trust_status"] == "verified"
     assert result["reason_codes"] == []
@@ -432,8 +447,10 @@ def test_missing_key_resolver_fails_closed_after_record_lookup():
                 continuity_envelope={"record_type": "capture_continuity"},
             )
 
+    collector_registry = RtpStopCollectorRegistry(())
     result = resolve_rtp_stop_trust_inputs(
         provider=TestProvider(),
+        collector_registry=collector_registry,
         capture_observation=OBSERVATION,
         policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
         capture_scope=SCOPE,
@@ -468,8 +485,10 @@ def test_key_resolver_exceptions_do_not_leak_provider_or_secret_details():
         def resolve_key(self, **kwargs):
             raise RuntimeError("secret-store backend token must not be returned")
 
+    collector_registry = RtpStopCollectorRegistry(())
     result = resolve_rtp_stop_trust_inputs(
         provider=TestProvider(),
+        collector_registry=collector_registry,
         capture_observation=OBSERVATION,
         policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
         capture_scope=SCOPE,
@@ -849,3 +868,33 @@ def test_allowlisted_rtp_secret_resolver_caps_secret_size_and_rejects_non_string
         pass
     else:
         raise AssertionError("non-string record type must be rejected at bootstrap")
+
+
+def test_missing_collector_registry_fails_closed_before_provider_lookup():
+    class MustNotBeCalled:
+        def get_signed_records(self, request):
+            raise AssertionError("provider must not be called without trusted collector registry")
+
+    result = resolve_rtp_stop_trust_inputs(
+        provider=MustNotBeCalled(),
+        capture_observation=OBSERVATION,
+        policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
+        capture_scope=SCOPE,
+        media_leg_identity={
+            "call_id": "call-a",
+            "negotiation_id": "neg-a",
+            "media_index": 0,
+            "offer_frame": 10,
+            "answer_frame": 15,
+        },
+        dialog_state={"association_status": "DERIVED", "dialog_tags": ["from-a", "to-a"]},
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        assessment_time_utc="2023-11-14T22:13:20Z",
+        last_rtp_timestamp=100.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=1_700_000_000.0,
+    )
+
+    assert result["trust_status"] == "incomplete"
+    assert result["reason_codes"] == ["trusted_rtp_stop_collector_registry_not_configured"]

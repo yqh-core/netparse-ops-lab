@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 
+from netparse.rtp_stop_collector import RtpStopCollectorBinding, RtpStopCollectorRegistry
 from netparse.rtp_stop_trust import (
     ENVELOPE_SCHEMA_VERSION,
     resolve_trusted_rtp_stop_inputs,
@@ -29,6 +30,17 @@ CAPTURE_SCOPE = {
     "section_index": 0,
     "interface_id": 1,
 }
+
+COLLECTOR_REGISTRY = RtpStopCollectorRegistry((
+    RtpStopCollectorBinding(
+        issuer_id="collector-7",
+        collector_id="collector-7",
+        sensor_id="sensor-west-01",
+        site_id="site-west",
+        not_before_timestamp=NOW - 100,
+        not_after_timestamp=NOW + 100,
+    ),
+))
 
 
 def _signed_envelope(record_type, issuer_id, key_id, secret, payload, *, issued_at=NOW - 30, expires_at=NOW + 300):
@@ -109,7 +121,7 @@ def _continuity_envelope(payload=None, **kwargs):
     )
 
 
-def _resolve(policy=None, continuity=None, *, keys=TRUSTED_KEYS, assessment_time=ASSESSMENT_TIME_UTC):
+def _resolve(policy=None, continuity=None, *, keys=TRUSTED_KEYS, assessment_time=ASSESSMENT_TIME_UTC, collector_registry=COLLECTOR_REGISTRY):
     return resolve_trusted_rtp_stop_inputs(
         media_policy_envelope=_policy_envelope() if policy is None else policy,
         continuity_envelope=_continuity_envelope() if continuity is None else continuity,
@@ -124,6 +136,7 @@ def _resolve(policy=None, continuity=None, *, keys=TRUSTED_KEYS, assessment_time
         last_rtp_timestamp=100.0,
         observation_end_timestamp=103.0,
         now_timestamp=NOW,
+        collector_registry=collector_registry,
     )
 
 
@@ -293,6 +306,7 @@ def test_continuity_clock_basis_and_resolution_must_match_the_capture_scope():
         last_rtp_timestamp=100.0,
         observation_end_timestamp=103.0,
         now_timestamp=NOW,
+        collector_registry=COLLECTOR_REGISTRY,
     )
     assert result["continuity_evidence"] is None
     assert "capture_continuity_timestamp_basis_mismatch" in result["reason_codes"]
@@ -322,6 +336,7 @@ def test_continuity_coverage_must_include_last_rtp_and_capture_observation_end()
         last_rtp_timestamp=104.0,
         observation_end_timestamp=103.0,
         now_timestamp=NOW,
+        collector_registry=COLLECTOR_REGISTRY,
     )
     assert observation_before_rtp["continuity_evidence"] is None
     assert "capture_continuity_observation_end_before_last_rtp" in observation_before_rtp["reason_codes"]
@@ -376,6 +391,38 @@ def test_continuity_comparison_window_missing_is_not_assumed_complete():
         last_rtp_timestamp=None,
         observation_end_timestamp=103.0,
         now_timestamp=NOW,
+        collector_registry=COLLECTOR_REGISTRY,
     )
     assert result["continuity_evidence"] is None
     assert "capture_continuity_comparison_window_unavailable" in result["reason_codes"]
+
+
+def test_authenticated_continuity_identity_must_be_registered_for_exact_site():
+    unknown_sensor = _continuity_envelope(_continuity_payload(sensor_id="sensor-unknown"))
+    result = _resolve(continuity=unknown_sensor)
+    assert result["continuity_evidence"] is None
+    assert "capture_continuity_collector_sensor_mismatch" in result["reason_codes"]
+
+    wrong_site_registry = RtpStopCollectorRegistry((
+        RtpStopCollectorBinding(
+            issuer_id="collector-7",
+            collector_id="collector-7",
+            sensor_id="sensor-west-01",
+            site_id="site-east",
+            not_before_timestamp=NOW - 100,
+            not_after_timestamp=NOW + 100,
+        ),
+    ))
+    result = _resolve(collector_registry=wrong_site_registry)
+    assert result["continuity_evidence"] is None
+    assert "capture_continuity_collector_site_mismatch" in result["reason_codes"]
+
+
+def test_tampered_collector_identity_is_rejected_before_registry_authorization():
+    envelope = _continuity_envelope()
+    envelope["payload"]["sensor_id"] = "sensor-not-signed"
+
+    result = _resolve(continuity=envelope)
+    assert result["continuity_evidence"] is None
+    assert "trusted_record_signature_invalid" in result["reason_codes"]
+    assert "capture_continuity_collector_sensor_mismatch" not in result["reason_codes"]
