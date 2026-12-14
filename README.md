@@ -15,10 +15,10 @@
 
 ## 2026-12-14 当前执行状态（PR #224 已合并；Service trust integration 下一步）
 
-- **main HEAD：** `8e9a70b2c6b526de212b68c6b30db7f38bacbf3f`（PR #224 Stage 02A 已合并）。
+- **main HEAD：** `e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7`（PR #225 最终状态同步已合并）。
 - **交付：** 新增 HMAC-SHA256 签名媒体策略/采集连续性记录验证；VAD/DTX suppression 必须明确关闭；collector continuity 绑定 exact capture/Section/interface、时间戳 basis ID/分辨率、采集方向和完整覆盖窗口。
 - **PR-head 全部验收：** Parser CI [49301229386](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229386) SUCCESS，Python 3.10–3.13 每版 620 passed / 2 skipped，Wireshark 5.0.0 对照、10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 全通过。Project Integrity [49301229398](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229398) SUCCESS。
-- **合并后：** main Project Integrity [49303022311](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303022311) SUCCESS；main Parser CI [49303022279](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303022279) 的 Python 和 TShark 已通过，TCP 性能 job 正在执行。
+- **合并后：** main Parser CI [49303022279](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303022279) 和 Project Integrity [49303806549](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303806549) 均 SUCCESS。
 - **产品边界：** 尚未接入真实受保护 keyring、collector issuance、timestamp basis 推导或 Service/Dialog 状态映射；缺少可信输入仍必须显示 `not_assessed`。
 - **当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`：接入受保护密钥源/issuer policy、密钥轮换与撤销、CaptureObservation timestamp-basis、唯一媒体策略/collector manifest、精确 Dialog/SDP revision，并保持 fail-closed。
 
