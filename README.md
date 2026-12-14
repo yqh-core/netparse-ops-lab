@@ -13,17 +13,19 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（PR #228 代码交付 + PR #229/#230 计划状态同步均已合并）
+## 2026-12-15 当前执行状态（PR #232 已合并）
 
-- **main at this final sync base：** `ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e`（PR #230 完成最终状态回填）。
-- **代码 PR #228：** [RTP trust provider / capture timestamp-basis](https://github.com/yqh-core/netparse-ops-lab/pull/228) 已合并。Exact-head Parser CI 49310312476 / Project Integrity 49310312613 SUCCESS；main post-merge Parser CI 49311655638 / Project Integrity 49311655475 SUCCESS。
-- **计划 PR #229：** [全局架构、OSS 增补、路线图和交接](https://github.com/yqh-core/netparse-ops-lab/pull/229) 已合并，exact-head Project Integrity 49312744160、main post-merge Project Integrity 49312835790 SUCCESS。
-- **最终状态 PR #230：** [main SHA、门禁和 handoff 回填](https://github.com/yqh-core/netparse-ops-lab/pull/230) 已合并，merge SHA `ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e`；exact-head Project Integrity 49313270399、main post-merge Project Integrity 49313339484 均 SUCCESS。
-- **当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。PR #228 只完成应用侧 provider 边界和 timestamp-basis 模型；protected keyring、issuer/collector 注册、Service/Dialog/SDP 和 NOC 集成仍未完成，缺少可信输入继续 `not_assessed`。
-- **架构/范围：** 保留 L0–L6、业务流程/协议深度双入口；L0 抓包可信度优先；复用 D2.5-A UDP/TCP/SCTP Findings，不重写 parser；Stage 02B 后进入 D2.5-B 通用 Finding/KB 闭环。
+- **Live main at this docs-sync base：** 5ba20af1cd3764309d93181f4366cd6860bcef7c。
+- **代码 PR #232：** [RTP trust records 与 trust anchor 分离](https://github.com/yqh-core/netparse-ops-lab/pull/232) 已合并。Merge SHA 5ba20af1cd3764309d93181f4366cd6860bcef7c；最终 exact head cf1fe7c5cf9c0299e72bb46443aa44ebc66393af。
+- **PR #232 exact-head Parser CI：** run [49329432849](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432849) SUCCESS；Project Integrity [49329432916](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432916) SUCCESS。
+- **测试范围：** Python 3.10–3.13 各 633 passed / 2 skipped；TShark 5.0.0 IMS、D1-B、LinkType/PCAPNG、IPv4/IPv6 fragments；TCP 10/100 MiB、paging/export、same-run A/B、adversarial 与 64k high-cardinality 均通过。
+- **Main post-merge：** Project Integrity run [49331232088](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232088) SUCCESS；Parser CI [49331232123](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232123) 在本次 docs 分支创建时仍 IN_PROGRESS，需在接续时确认最终状态。
+- **当前唯一代码工作包：** DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION。02B.1 trust boundary/keyring immutability 已合并；02B.2–02B.7 的 Secret Manager/KMS adapter、issuer/collector registry、trusted time、exact Dialog/SDP Service wiring 和 NOC fail-closed 仍待完成。RTP-stop 继续 not_assessed。
+- **市场/社区增补：** [2026-12-15 failure-domain/operator research](docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md)；[全局故障归因实施基线 docs/81](docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)。
 - **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A field parity BLOCKED、D1-C production decoder NOT_SELECTED。
+- **GitHub Issues：** 仓库关闭了 Issues API（create issue 返回 HTTP 410）；本项目使用 docs、PROJECT_STATE、PR 讨论和 conversation handoff 管理工作，不伪造 issue 编号。
 
-**权威入口：** [docs/79 全局架构/执行基线](docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md)；[OSS/community 增补](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[本轮接续纪要](docs/conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md)。
+**新会话权威入口：** [docs/81 故障归因架构与执行基线](docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)；[2026-12-15 OSS/运营问题研究](docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[本轮接续纪要](docs/conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 
