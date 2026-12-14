@@ -105,7 +105,9 @@ def _event_classification(
         ), method, None
 
     if method == "ACK":
-        return "call_confirmation", "SIP_INVITE_2XX_ACK", method, None
+        if initial_invite:
+            return "call_confirmation", "SIP_INVITE_2XX_ACK", method, None
+        return "session_update", "SIP_REINVITE_ACK", method, None
 
     if method == "CANCEL":
         return "call_cancellation", (
@@ -204,7 +206,13 @@ def _dialog_checks(timeline: list[dict[str, Any]], reliable_rows: list[dict[str,
         number = parsed["cseq_number"]
         matching = [
             item for item, ack in acknowledgements
-            if number is not None and ack["cseq_number"] == number
+            if (
+                number is not None
+                and ack["cseq_number"] == number
+                and item.get("via_branch")
+                and invite.get("via_branch")
+                and item.get("via_branch") != invite.get("via_branch")
+            )
         ]
         checks.append({
             "check": "invite_2xx_ack",
@@ -228,6 +236,8 @@ def _dialog_checks(timeline: list[dict[str, Any]], reliable_rows: list[dict[str,
             status = "OBSERVED"
         elif state == "prack_not_observed_in_capture":
             status = "NOT_OBSERVED_IN_CAPTURE"
+        elif state == "prack_failure_observed":
+            status = "FAILURE_OBSERVED"
         elif state in {"rseq_missing_or_invalid", "prack_response_not_observed"}:
             status = "INCOMPLETE"
         else:
@@ -399,6 +409,18 @@ def build_communication_lifecycle(
                 if isinstance(row, dict)
                 and isinstance(row.get("matching_prack_frame"), int)
             }
+            prack_rows_by_provisional_frame = {
+                int(row["reliable_response_frame"]): row
+                for row in reliable_rows
+                if isinstance(row, dict)
+                and isinstance(row.get("reliable_response_frame"), int)
+            }
+            prack_rows_by_prack_frame = {
+                int(row["matching_prack_frame"]): row
+                for row in reliable_rows
+                if isinstance(row, dict)
+                and isinstance(row.get("matching_prack_frame"), int)
+            }
 
             per_dialog_events: list[dict[str, Any]] = []
             available_slots = min(
@@ -439,6 +461,23 @@ def build_communication_lifecycle(
                     "event", observation_scope.get("capture_id"), dialog_ref,
                     tx_ref, frame, event_type,
                 )
+                provisional_prack = prack_rows_by_provisional_frame.get(frame)
+                matched_prack = prack_rows_by_prack_frame.get(frame)
+                prack_link = None
+                if provisional_prack is not None:
+                    prack_link = _opaque_ref(
+                        "prack", dialog_ref,
+                        provisional_prack.get("rseq"),
+                        provisional_prack.get("invite_cseq"),
+                        provisional_prack.get("reliable_response_frame"),
+                    )
+                elif matched_prack is not None:
+                    prack_link = _opaque_ref(
+                        "prack", dialog_ref,
+                        matched_prack.get("rseq"),
+                        matched_prack.get("invite_cseq"),
+                        matched_prack.get("reliable_response_frame"),
+                    )
                 event = {
                     "event_id": event_id,
                     "schema_version": SCHEMA_VERSION,
@@ -469,8 +508,13 @@ def build_communication_lifecycle(
                     "rseq": item.get("rseq"),
                     "rack": item.get("rack"),
                     "related_prack_ref": (
-                        _opaque_ref("prack", dialog_ref, item.get("rseq"), initial_cseq, frame)
-                        if parts["is_response"] and item.get("reliable_100rel") else None
+                        prack_link if provisional_prack is not None else None
+                    ),
+                    "related_provisional_ref": (
+                        prack_link if matched_prack is not None else None
+                    ),
+                    "prack_response_state": (
+                        matched_prack.get("state") if matched_prack is not None else None
                     ),
                     "observation_scope": dict(observation_scope),
                     "evidence_refs": evidence_refs,
