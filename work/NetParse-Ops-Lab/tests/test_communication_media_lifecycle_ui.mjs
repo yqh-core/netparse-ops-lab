@@ -69,7 +69,7 @@ function dialog(overrides = {}) {
   assert.match(htmlOut, /en:commMediaLifecycleReleased/);
   assert.match(htmlOut, /audio/);
   assert.match(htmlOut, /m-line #0/);
-  assert.match(htmlOut, /123\.25/);
+  assert.match(htmlOut, /en:commMediaLifecycleEffective/);
   assert.match(htmlOut, /en:commMediaLifecycleFrameOrder/);
   assert.match(htmlOut, /data-comm-frame="12"/);
   assert.match(htmlOut, /data-comm-frame="10"/);
