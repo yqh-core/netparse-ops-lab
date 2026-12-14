@@ -13,18 +13,16 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（PR #222 已合并；PR #224 可信输入验证进行中）
+## 2026-12-14 当前执行状态（PR #224 已合并；Service trust integration 下一步）
 
-- **main HEAD：** `584ffa98b9a8eac61169201def1ffaedf911f1a3`。
-- **PR #222：** RTP stop assessment 到 exact DERIVED Dialog 的投影、双语 NOC 状态和证据帧跳转已合并；合并后 main CI 通过。
-- **当前代码 PR #224：** [签名可信输入合同](https://github.com/yqh-core/netparse-ops-lab/pull/224)，head `40af472ee7f80cb534a79b8f597dd254c07c27c2`，尚未合并。
-- **已通过：** Python 3.10–3.13 每版本 620 passed / 2 skipped；Wireshark 5.0.0 oracle；Project Integrity [49301229398](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229398) SUCCESS。
-- **性能门禁：** Parser CI [49301229386](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229386) 仍执行 TCP 压测；10 MiB 两项对比和 100 MiB 全量分析已通过；100 MiB paging/export、A/B 与后续 adversarial/high-cardinality 尚未全部完成。门禁全绿前不合并。
-- **本轮新能力：** HMAC-signed 管理媒体策略/采集连续性记录验证；要求 VAD/DTX 明确关闭、exact capture/Section/interface、timestamp basis ID 与 resolution 一致、零 drop/truncation、无 filter、完整单调时间戳和覆盖窗口。
-- **未完成边界：** 尚未接入真实受保护 keyring、密钥轮换、collector issuance、Service/精确 Dialog 状态。缺少可信输入时仍保持 `not_assessed`。
-- **当前子工作包：** `DISPATCH-IMS-RTP-STOP-02A-TRUST-RECORD-VERIFICATION`；PR #224 合并后执行 `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。
+- **main HEAD：** `8e9a70b2c6b526de212b68c6b30db7f38bacbf3f`（PR #224 Stage 02A 已合并）。
+- **交付：** 新增 HMAC-SHA256 签名媒体策略/采集连续性记录验证；VAD/DTX suppression 必须明确关闭；collector continuity 绑定 exact capture/Section/interface、时间戳 basis ID/分辨率、采集方向和完整覆盖窗口。
+- **PR-head 全部验收：** Parser CI [49301229386](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229386) SUCCESS，Python 3.10–3.13 每版 620 passed / 2 skipped，Wireshark 5.0.0 对照、10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 全通过。Project Integrity [49301229398](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229398) SUCCESS。
+- **合并后：** main Project Integrity [49303022311](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303022311) SUCCESS；main Parser CI [49303022279](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303022279) 的 Python 和 TShark 已通过，TCP 性能 job 正在执行。
+- **产品边界：** 尚未接入真实受保护 keyring、collector issuance、timestamp basis 推导或 Service/Dialog 状态映射；缺少可信输入仍必须显示 `not_assessed`。
+- **当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`：接入受保护密钥源/issuer policy、密钥轮换与撤销、CaptureObservation timestamp-basis、唯一媒体策略/collector manifest、精确 Dialog/SDP revision，并保持 fail-closed。
 
-**权威计划：** [docs/78](docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[长期研发总控台](docs/11_长期研发总控台.md)。
+**执行计划：** [docs/78](docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[本轮接续纪要](docs/conversations/2026-12-14_RTP可信记录合同实现与接续纪要.md)。
 
 ## 有线调度端到端架构与执行入口
 

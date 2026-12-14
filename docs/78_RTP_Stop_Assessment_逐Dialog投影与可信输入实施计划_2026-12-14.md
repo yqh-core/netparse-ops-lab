@@ -1,6 +1,6 @@
 # 78 · RTP 可见性评估闭环与有线调度排障路线
 
-更新：2026-12-14。承接 docs/77。PR #222 已合并；当前 PR #224 实现 Stage 02A 签名信任记录验证，head `40af472ee7f80cb534a79b8f597dd254c07c27c2`。PR #224 exact-head Project Integrity 49301229398 SUCCESS；Python 四版本和 TShark 5.0.0 oracle SUCCESS；Parser CI 49301229386 性能门禁仍运行。
+更新：2026-12-14。承接 docs/77。PR #222 已合并；当前 PR #224 已完成 Stage 02A 签名信任记录验证并合并至 main，merge SHA `8e9a70b2c6b526de212b68c6b30db7f38bacbf3f`。Exact-head Parser CI 49301229386 和 Project Integrity 49301229398 SUCCESS；main post-merge Project Integrity 49303022311 SUCCESS；main Parser CI 49303022279 的 Python/TShark 已通过，TCP performance job 仍运行。
 
 ## 1. 产品方向
 

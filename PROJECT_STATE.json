@@ -5549,14 +5549,14 @@
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "584ffa98b9a8eac61169201def1ffaedf911f1a3",
-  "main_head_at_sync": "584ffa98b9a8eac61169201def1ffaedf911f1a3",
+  "latest_repository_main": "8e9a70b2c6b526de212b68c6b30db7f38bacbf3f",
+  "main_head_at_sync": "8e9a70b2c6b526de212b68c6b30db7f38bacbf3f",
   "latest_code_pr": 224,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/224",
   "latest_code_head": "40af472ee7f80cb534a79b8f597dd254c07c27c2",
   "latest_code_branch": "feat/dispatch-ims-rtp-stop-trust-contracts-2026-12-14",
-  "latest_code_pr_status": "OPEN_AWAITING_FULL_PERFORMANCE_CI. Latest exact head 40af472ee7f80cb534a79b8f597dd254c07c27c2: Python 3.10–3.13 each 620 passed / 2 skipped; Wireshark 5.0.0 oracle SUCCESS; Project Integrity 49301229398 SUCCESS. Parser CI 49301229386 still running; 10 MiB comparisons and 100 MiB full/on-demand passed; 100 MiB paging/export in progress; A/B and adversarial/high-cardinality pending.",
-  "latest_sync_status": "PR #224 open; docs/state handoff branch records implementation boundary, test results and pending performance gates. Do not merge code before all exact-head Parser CI gates pass.",
+  "latest_code_pr_status": "MERGED. Exact-head Parser CI 49301229386 SUCCESS (Python 3.10–3.13 each 620 passed/2 skipped; Wireshark 5.0.0 oracle; 10/100 MiB, paging/export, base-vs-PR A/B, adversarial and high-cardinality all passed). Exact-head Project Integrity 49301229398 SUCCESS. Main post-merge Project Integrity 49303022311 SUCCESS; main Parser CI 49303022279 in progress, with Python matrix and TShark oracle successful and TCP performance job running.",
+  "latest_sync_status": "PR #224 merged as 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f. Docs/state handoff PR #225 is ready from current main. Main post-merge Project Integrity passed; main Parser CI performance job still running.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5705,22 +5705,22 @@
     ],
     "product_code_changed": false
   },
-  "latest_code_merge_commit": "aa42fa3d9ad27bfd3e5359529ceb36a5335ea380",
+  "latest_code_merge_commit": "8e9a70b2c6b526de212b68c6b30db7f38bacbf3f",
   "latest_code_parser_ci_run": 49245062402,
   "latest_code_parser_ci_status": "SUCCESS_ON_EXACT_HEAD_c9fd2032; Python 3.10-3.13 each 592 passed/2 skipped; TShark 5.0.0 oracle SUCCESS; all performance, paging/export, A/B, adversarial and high-cardinality jobs SUCCESS.",
   "latest_code_project_integrity_run": 49245062452,
   "latest_code_project_integrity_status": "SUCCESS_ON_EXACT_HEAD_c9fd2032",
-  "latest_parser_ci_run": 49301229386,
-  "latest_parser_ci_status": "IN_PROGRESS on PR #224 head 40af472ee7f80cb534a79b8f597dd254c07c27c2. Python 3.10–3.13 each 620 passed / 2 skipped; TShark 5.0.0 oracle SUCCESS; 10 MiB comparisons and 100 MiB full/on-demand passed; 100 MiB paging/export running; A/B and interval complexity pending.",
-  "latest_project_integrity_run": 49301229398,
+  "latest_parser_ci_run": 49303022279,
+  "latest_parser_ci_status": "IN_PROGRESS on main 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f. Python 3.10–3.13 SUCCESS, Wireshark 5.0.0 oracle SUCCESS; TCP full/diagnostics and packet-detail benchmarks running.",
+  "latest_project_integrity_run": 49303022311,
   "latest_project_integrity_status": "SUCCESS",
-  "latest_main_parser_ci_run": 49296921660,
-  "latest_main_parser_ci_status": "SUCCESS on unchanged product-code main at aa42fa3d9ad27bfd3e5359529ceb36a5335ea380; main 584ffa98 is docs-only sync.",
-  "latest_repository_main_project_integrity_run": 49298123011,
+  "latest_main_parser_ci_run": 49303022279,
+  "latest_main_parser_ci_status": "IN_PROGRESS on main 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f; Python matrix and TShark oracle SUCCESS, TCP performance job in progress.",
+  "latest_repository_main_project_integrity_run": 49303022311,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "main 584ffa98b9a8eac61169201def1ffaedf911f1a3 (docs/state PR #223)",
-  "current_work_package": "DISPATCH-IMS-RTP-STOP-02A-TRUST-RECORD-VERIFICATION",
-  "current_work_package_status": "Parent package DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS. PR #224 open at head 40af472ee7f80cb534a79b8f597dd254c07c27c2. Adds purpose-separated HMAC-SHA256 policy/collector records; requires VAD and DTX suppression explicitly false, exact capture/Section/interface, timestamp basis ID + resolution, integer zero drop/truncation/non-monotonic counters, no filter, complete timestamps and coverage through observation end. Exact-head Project Integrity 49301229398 SUCCESS; Python 3.10–3.13 each 620 passed / 2 skipped; TShark 5.0.0 oracle SUCCESS. Parser CI 49301229386: 10 MiB comparisons and 100 MiB full/on-demand passed; 100 MiB paging/export running; A/B and adversarial/high-cardinality pending. Do not merge until all gates green. No Service keyring load or real collector issuance yet; missing trust remains not_assessed.",
+  "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
+  "current_work_package_status": "PR #224 Stage 02A trust-record verifier merged at 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f. Exact-head Parser CI 49301229386 SUCCESS (Python 3.10–3.13 each 620 passed/2 skipped; TShark 5.0.0; all 10/100 MiB, paging/export, A/B, adversarial/high-cardinality gates passed). Exact-head Project Integrity 49301229398 SUCCESS. Main post-merge Project Integrity 49303022311 SUCCESS. Main Parser CI 49303022279 still running; Python matrix and TShark oracle completed successfully, TCP performance job in progress. Next: Service-owned protected keyring/issuer policy, trusted timestamp basis from CaptureObservation, exact Dialog/SDP state and fail-closed integration; no real credentials/attestations configured yet.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6652,10 +6652,10 @@
     },
     "exact_head_parser_ci": {
       "run": 49301229386,
-      "status": "IN_PROGRESS",
+      "status": "SUCCESS",
       "python": "3.10–3.13 each 620 passed / 2 skipped",
       "tshark": "Wireshark 5.0.0 oracle SUCCESS",
-      "performance": "10 MiB full/diagnostics + on-demand comparisons SUCCESS; 100 MiB full/on-demand SUCCESS; 100 MiB paging/export running; A/B and adversarial/high-cardinality pending"
+      "performance": "10 MiB full/diagnostics and inline/on-demand; 100 MiB full/on-demand; 100 MiB paging/export; same-run A/B; adversarial and high-cardinality all SUCCESS"
     },
     "implementation": [
       "purpose-separated HMAC-SHA256 media_policy and capture_continuity envelopes",
@@ -6682,6 +6682,19 @@
       "no global RTP silence timeout",
       "no candidate without authenticated policy and continuity",
       "no inference of audible silence, on-wire loss or physical fault location"
-    ]
+    ],
+    "main_code_merge_commit": "8e9a70b2c6b526de212b68c6b30db7f38bacbf3f",
+    "code_pr_status": "MERGED",
+    "main_post_merge_project_integrity": {
+      "run": 49303022311,
+      "status": "SUCCESS"
+    },
+    "main_post_merge_parser_ci": {
+      "run": 49303022279,
+      "status": "IN_PROGRESS",
+      "python": "3.10–3.13 SUCCESS",
+      "tshark": "SUCCESS",
+      "performance": "in progress"
+    }
   }
 }
