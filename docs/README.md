@@ -1,11 +1,8 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-14）：** main `bcef137bda6123c151a42e566d270cc9ee5ad72e`；B4-1 PR #207 已合并。B4-1 exact-head Parser CI `49140414253` 与 Project Integrity `49140414239` 均 SUCCESS；四版本各 582 passed / 2 skipped，TShark 5.0.0、10/100 MiB、paging/export、A/B 和 adversarial/high-cardinality 全通过。Main post-merge Parser CI `49141195758` 与 Project Integrity `49141195773` 均 SUCCESS。
-**下一唯一工作包：** B4-2 per-Dialog call/release lifecycle；复用现有 transaction/Dialog/fork、SDP facts 与 A4 shared Finding reader，不重写 SIP parser，不按 IP/时间或 Call-ID alone 强行关联。
-**权威入口：** [docs/70 §15](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[docs/72](72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md)；[protocol matrix](28_有线调度协议分析矩阵与验收计划.md)；[market research §8](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；[B4-1 handoff](conversations/2026-12-14_B4-1_REGISTER-Contact绑定实现与B4-2接续纪要.md)。
-
-
-
+**最新执行状态（2026-12-14）：** main `a7c283425a057de7c8973b5410b2d41f2e69c9e2`；B4-2 PR #209 merged。Main Parser CI 49243292046 与 Project Integrity 49243292037 均 SUCCESS；PR exact-head Parser CI 49214362813 与 Project Integrity 49214362845 也均 SUCCESS。
+**下一唯一工作包：** B4-3 per-Dialog SDP revision/effective-media lifecycle join；先完成 [docs/75 实施合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md) 定义的 characterization tests，再实现最小投影。
+**权威入口：** [docs/74 全局架构与执行基线](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md)；[docs/75 B4-3 实施合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md)；[docs/70 承载层 Findings](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[protocol matrix](28_有线调度协议分析矩阵与验收计划.md)；[market research](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。
 
 ## 2026-12-13 D2.5-A2 实施与会话接续
 
