@@ -41,3 +41,9 @@ Inspect and reuse existing:
 Next slice should define trusted bootstrap registration for collector_id/sensor_id/issuer, uniqueness, validity/revocation, exact capture/Section/interface/sensor binding, and what external signed continuity manifest fields are authenticated. Do not infer identity from PCAP metadata or user request. Keep the 02B subpackages sequential: after 02B.3, 02B.4 trusted UTC/Observation clock, 02B.5 exact Dialog/Fork/SDP/media-epoch Service wiring, 02B.6 fail-closed NOC Findings, 02B.7 integrated acceptance.
 
 D2.5-B1 failure-domain Finding/KB is blocked until all Stage 02B work closes.
+
+
+## Main post-merge final status
+- Main Parser CI 49337265962: SUCCESS.
+- Main Project Integrity 49337266080: SUCCESS.
+- PR #236 state/document sync records the final terminal results and 02B.3 next package.
