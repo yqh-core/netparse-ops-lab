@@ -46,7 +46,7 @@ def test_registered_collector_sensor_site_is_authorized():
 @pytest.mark.parametrize(
     ("changes", "expected"),
     [
-        ({"issuer_id": "unknown"}, "capture_continuity_collector_unregistered"),
+        ({"issuer_id": "unknown", "collector_id": "unknown"}, "capture_continuity_collector_unregistered"),
         ({"collector_id": "other-collector"}, "capture_continuity_issuer_mismatch"),
         ({"sensor_id": "sensor-other"}, "capture_continuity_collector_sensor_mismatch"),
         ({"site_id": "site-east"}, "capture_continuity_collector_site_mismatch"),
