@@ -4,6 +4,11 @@ import hashlib
 import hmac
 import json
 
+from netparse.rtp_stop_secret_source import (
+    AllowlistedRtpStopTrustKeyResolver,
+    RtpStopSecretSourceUnavailable,
+    RtpStopTrustKeyBinding,
+)
 from netparse.rtp_stop_service import (
     BootstrapRtpStopTrustKeyring,
     RtpStopTrustKey,
@@ -229,24 +234,42 @@ def test_provider_records_are_authenticated_by_existing_verifier():
         media_policy_envelope=signed("media_policy","policy-admin","policy-1",policy_key,policy),
         continuity_envelope=signed("capture_continuity","collector-a","collector-1",continuity_key,continuity),
     )
-    key_resolver = BootstrapRtpStopTrustKeyring((
-        RtpStopTrustKey(
-            record_type="media_policy",
-            issuer_id="policy-admin",
-            key_id="policy-1",
-            secret=policy_key,
-            not_before_timestamp=now - 100,
-            not_after_timestamp=now + 100,
+    assert "secret_reference" not in records.media_policy_envelope
+    assert "secret_reference" not in records.continuity_envelope
+    class TestSecretSource:
+        def __init__(self):
+            self.values = {
+                "secret://site-a/policy-1": policy_key,
+                "secret://site-a/collector-1": continuity_key,
+            }
+            self.calls = []
+
+        def read_secret(self, *, secret_reference):
+            self.calls.append(secret_reference)
+            return self.values.get(secret_reference)
+
+    secret_source = TestSecretSource()
+    key_resolver = AllowlistedRtpStopTrustKeyResolver(
+        (
+            RtpStopTrustKeyBinding(
+                record_type="media_policy",
+                issuer_id="policy-admin",
+                key_id="policy-1",
+                secret_reference="secret://site-a/policy-1",
+                not_before_timestamp=now - 100,
+                not_after_timestamp=now + 100,
+            ),
+            RtpStopTrustKeyBinding(
+                record_type="capture_continuity",
+                issuer_id="collector-a",
+                key_id="collector-1",
+                secret_reference="secret://site-a/collector-1",
+                not_before_timestamp=now - 100,
+                not_after_timestamp=now + 100,
+            ),
         ),
-        RtpStopTrustKey(
-            record_type="capture_continuity",
-            issuer_id="collector-a",
-            key_id="collector-1",
-            secret=continuity_key,
-            not_before_timestamp=now - 100,
-            not_after_timestamp=now + 100,
-        ),
-    ))
+        secret_source=secret_source,
+    )
 
     class TestProvider:
         def get_signed_records(self, request):
@@ -273,6 +296,10 @@ def test_provider_records_are_authenticated_by_existing_verifier():
     assert result["expected_media_policy"]["dtx_silence_suppression"] is False
     assert result["continuity_evidence"]["trust_provenance"]["issuer_id"] == "collector-a"
     assert result["continuity_evidence"]["scope"] == SCOPE
+    assert set(secret_source.calls) == {
+        "secret://site-a/policy-1",
+        "secret://site-a/collector-1",
+    }
     assert "p" * 32 not in repr(result)
     assert "c" * 32 not in repr(result)
 
@@ -506,3 +533,319 @@ def test_keyring_snapshot_cannot_be_mutated_reassigned_or_deleted():
         now_timestamp=now,
     ) == b"i" * 32
     assert "i" * 32 not in repr(keyring)
+
+
+
+def test_allowlisted_rtp_secret_resolver_denies_unregistered_and_cross_purpose_keys():
+    class Source:
+        def __init__(self):
+            self.calls = []
+
+        def read_secret(self, *, secret_reference):
+            self.calls.append(secret_reference)
+            return b"k" * 32
+
+    now = 1_700_000_000.0
+    source = Source()
+    resolver = AllowlistedRtpStopTrustKeyResolver(
+        (
+            RtpStopTrustKeyBinding(
+                record_type="media_policy",
+                issuer_id="policy-admin",
+                key_id="policy-1",
+                secret_reference="secret://policy/1",
+                not_before_timestamp=now - 10,
+                not_after_timestamp=now + 10,
+            ),
+        ),
+        secret_source=source,
+    )
+
+    assert resolver.resolve_key(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        now_timestamp=now,
+    ) == b"k" * 32
+
+    assert resolver.resolve_key(
+        record_type="media_policy",
+        issuer_id="rogue-issuer",
+        key_id="policy-1",
+        now_timestamp=now,
+    ) is None
+    assert resolver.resolve_key(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="unknown-key",
+        now_timestamp=now,
+    ) is None
+    assert resolver.resolve_key(
+        record_type="capture_continuity",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        now_timestamp=now,
+    ) is None
+    assert source.calls == ["secret://policy/1"]
+
+
+def test_allowlisted_rtp_secret_resolver_honors_revocation_and_validity_windows():
+    class Source:
+        def read_secret(self, *, secret_reference):
+            return b"z" * 32
+
+    now = 1_700_000_000.0
+    resolver = AllowlistedRtpStopTrustKeyResolver(
+        (
+            RtpStopTrustKeyBinding(
+                record_type="media_policy",
+                issuer_id="policy-admin",
+                key_id="revoked",
+                secret_reference="secret://policy/revoked",
+                not_before_timestamp=now - 10,
+                not_after_timestamp=now + 10,
+                status="revoked",
+            ),
+            RtpStopTrustKeyBinding(
+                record_type="media_policy",
+                issuer_id="policy-admin",
+                key_id="future",
+                secret_reference="secret://policy/future",
+                not_before_timestamp=now + 10,
+                not_after_timestamp=now + 20,
+            ),
+            RtpStopTrustKeyBinding(
+                record_type="media_policy",
+                issuer_id="policy-admin",
+                key_id="expired",
+                secret_reference="secret://policy/expired",
+                not_before_timestamp=now - 20,
+                not_after_timestamp=now - 10,
+            ),
+        ),
+        secret_source=Source(),
+    )
+
+    for key_id in ("revoked", "future", "expired"):
+        assert resolver.resolve_key(
+            record_type="media_policy",
+            issuer_id="policy-admin",
+            key_id=key_id,
+            now_timestamp=now,
+        ) is None
+
+
+def test_allowlisted_rtp_secret_resolver_rejects_missing_or_weak_material():
+    class Source:
+        def __init__(self, value):
+            self.value = value
+
+        def read_secret(self, *, secret_reference):
+            return self.value
+
+    now = 1_700_000_000.0
+    binding = RtpStopTrustKeyBinding(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        secret_reference="secret://policy/1",
+        not_before_timestamp=now - 10,
+        not_after_timestamp=now + 10,
+    )
+    for value in (None, b"short", bytearray(b"x" * 32)):
+        resolver = AllowlistedRtpStopTrustKeyResolver((binding,), Source(value))
+        assert resolver.resolve_key(
+            record_type="media_policy",
+            issuer_id="policy-admin",
+            key_id="policy-1",
+            now_timestamp=now,
+        ) is None
+
+
+def test_allowlisted_rtp_secret_resolver_sanitizes_secret_source_failures():
+    class BrokenSource:
+        def read_secret(self, *, secret_reference):
+            raise RuntimeError("private vault path and bearer token")
+
+    now = 1_700_000_000.0
+    resolver = AllowlistedRtpStopTrustKeyResolver(
+        (
+            RtpStopTrustKeyBinding(
+                record_type="media_policy",
+                issuer_id="policy-admin",
+                key_id="policy-1",
+                secret_reference="vault://private/production/path",
+                not_before_timestamp=now - 10,
+                not_after_timestamp=now + 10,
+            ),
+        ),
+        BrokenSource(),
+    )
+    try:
+        resolver.resolve_key(
+            record_type="media_policy",
+            issuer_id="policy-admin",
+            key_id="policy-1",
+            now_timestamp=now,
+        )
+    except RtpStopSecretSourceUnavailable as exc:
+        assert "private vault path" not in str(exc)
+        assert "bearer token" not in str(exc)
+    else:
+        raise AssertionError("secret source errors must fail closed")
+
+
+def test_allowlisted_rtp_secret_resolver_snapshot_is_sealed_and_duplicate_safe():
+    class Source:
+        def read_secret(self, *, secret_reference):
+            return b"q" * 32
+
+    now = 1_700_000_000.0
+    binding = RtpStopTrustKeyBinding(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        secret_reference="secret://policy/1",
+        not_before_timestamp=now - 10,
+        not_after_timestamp=now + 10,
+    )
+    resolver = AllowlistedRtpStopTrustKeyResolver((binding,), Source())
+    assert "secret://policy/1" not in repr(binding)
+    assert "secret://policy/1" not in repr(resolver)
+    assert "q" * 32 not in repr(resolver)
+
+    try:
+        resolver._bindings = {}
+    except AttributeError as exc:
+        assert "immutable" in str(exc)
+    else:
+        raise AssertionError("secret resolver snapshot must not be replaceable")
+
+    try:
+        resolver._bindings[("media_policy", "policy-admin", "policy-1")] = binding
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("secret resolver allowlist must be read-only")
+
+    duplicate = RtpStopTrustKeyBinding(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        secret_reference="secret://policy/duplicate",
+        not_before_timestamp=now - 10,
+        not_after_timestamp=now + 10,
+    )
+    try:
+        AllowlistedRtpStopTrustKeyResolver((binding, duplicate), Source())
+    except ValueError as exc:
+        assert "duplicate" in str(exc)
+    else:
+        raise AssertionError("duplicate allowlist identities must be rejected")
+
+
+def test_allowlisted_rtp_secret_resolver_rejects_invalid_bootstrap_bindings():
+    class Source:
+        def read_secret(self, *, secret_reference):
+            return b"x" * 32
+
+    now = 1_700_000_000.0
+    invalid_bindings = (
+        RtpStopTrustKeyBinding(
+            record_type="unknown",
+            issuer_id="issuer",
+            key_id="key",
+            secret_reference="secret://key",
+            not_before_timestamp=now - 1,
+            not_after_timestamp=now + 1,
+        ),
+        RtpStopTrustKeyBinding(
+            record_type="media_policy",
+            issuer_id=" ",
+            key_id="key",
+            secret_reference="secret://key",
+            not_before_timestamp=now - 1,
+            not_after_timestamp=now + 1,
+        ),
+        RtpStopTrustKeyBinding(
+            record_type="media_policy",
+            issuer_id="issuer",
+            key_id="key",
+            secret_reference="secret://key\n",
+            not_before_timestamp=now - 1,
+            not_after_timestamp=now + 1,
+        ),
+        RtpStopTrustKeyBinding(
+            record_type="media_policy",
+            issuer_id="issuer",
+            key_id="key",
+            secret_reference="secret://key",
+            not_before_timestamp=now + 1,
+            not_after_timestamp=now - 1,
+        ),
+    )
+    for binding in invalid_bindings:
+        try:
+            AllowlistedRtpStopTrustKeyResolver((binding,), Source())
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid bootstrap allowlist binding must be rejected")
+
+
+
+def test_allowlisted_rtp_secret_resolver_caps_secret_size_and_rejects_non_string_purpose():
+    class Source:
+        def __init__(self, value):
+            self.value = value
+            self.calls = []
+
+        def read_secret(self, *, secret_reference):
+            self.calls.append(secret_reference)
+            return self.value
+
+    now = 1_700_000_000.0
+    binding = RtpStopTrustKeyBinding(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        secret_reference="secret://policy/1",
+        not_before_timestamp=now - 10,
+        not_after_timestamp=now + 10,
+    )
+    source = Source(b"x" * 4097)
+    resolver = AllowlistedRtpStopTrustKeyResolver((binding,), source)
+    assert resolver.resolve_key(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        now_timestamp=now,
+    ) is None
+    assert source.calls == ["secret://policy/1"]
+
+    assert resolver.resolve_key(
+        record_type=["media_policy"],
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        now_timestamp=now,
+    ) is None
+    assert source.calls == ["secret://policy/1"]
+
+    try:
+        AllowlistedRtpStopTrustKeyResolver(
+            (
+                RtpStopTrustKeyBinding(
+                    record_type=["media_policy"],
+                    issuer_id="policy-admin",
+                    key_id="policy-1",
+                    secret_reference="secret://policy/1",
+                    not_before_timestamp=now - 10,
+                    not_after_timestamp=now + 10,
+                ),
+            ),
+            source,
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("non-string record type must be rejected at bootstrap")

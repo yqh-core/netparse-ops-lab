@@ -332,3 +332,11 @@
 - [docs/81 · 有线调度通信运维故障归因架构与实施基线](81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)：network/endpoint/capture/analysis/storage 五类故障域候选、普通运维五步排障和 02B→D2.5-B1 顺序。
 - [2026-12-15 OSS/运营问题研究](research/dispatch_oss_market_signal_refresh_2026-12-15.md)：HOMER #1162/#1160、heplify #422/#411、VoIPmonitor #142/#143/#117、PcapPlusPlus #1979、sngrep #466 与 Reddit operator workflow signals。
 - [2026-12-15 PR #232 合并与接续纪要](conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md)：代码 merge SHA、exact-head CI、合并后检查、剩余 02B 工作和新会话恢复顺序。
+
+
+## 2026-12-15 · RTP-stop 02B.2 Secret Source adapter 开发中
+
+- 当前分支 `feat/dispatch-rtp-secret-source-allowlist-2026-12-15`：平台无关的 `RtpStopSecretSource` Protocol + `AllowlistedRtpStopTrustKeyResolver`，secret reference 仅来自可信 bootstrap allowlist。
+- 绑定按 `record_type + issuer_id + key_id` 精确匹配；先检查 active/revoked 与 not-before/not-after，再访问 host secret source；key 长度 32–4096 bytes；不缓存 key bytes；后端错误转为通用 fail-closed。
+- [docs/82 · 02B.2 实施合同](82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md)。
+- 该分支尚未创建 PR/跑 CI；不代表生产 Secret Manager/KMS 已接通。RTP-stop 仍 not_assessed。
