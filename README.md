@@ -15,10 +15,10 @@
 
 ## 2026-12-14 当前执行状态（B4-3-B/C 已合并）
 
-- **main：** `63ce526117e9fd7d43bfe32347f9dab905bff06b`（PR #219 文档/状态同步已合并；最新解析器代码提交仍为 `5775b3373a06b795e0a9110f764ca5545638c69b`）。
+- **main：** `4a65135dcd6fb0b8369279c9f3e104c179b9d086`（PR #220 最终状态同步已合并；最新解析器代码提交仍为 `5775b3373a06b795e0a9110f764ca5545638c69b`）。
 - **B4-3-B：** PR [#217](https://github.com/yqh-core/netparse-ops-lab/pull/217) 已合并，交付逐 Dialog SDP / effective-media lifecycle 只读投影。
 - **B4-3-C：** PR [#218](https://github.com/yqh-core/netparse-ops-lab/pull/218) 已合并，交付 NOC 双语媒体生命周期展示、帧证据跳转和 ambiguity / XSS / event-cap 回归。
-- **main Parser CI：** [49262851601](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851601) SUCCESS；**Project Integrity：** [49262851596](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851596) SUCCESS。
+- **Parser CI：** [49262851601](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851601) SUCCESS（最新解析器代码 head `5775b3373a06b795e0a9110f764ca5545638c69b`）；**PR #220 exact-head Project Integrity：** [49288916461](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49288916461) SUCCESS；**合并后 main Project Integrity：** [49289117458](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49289117458) SUCCESS。
 - PR #218 exact-head Python 3.10–3.13 各 601 passed / 2 skipped；TShark 5.0.0 的 118 / 46 项字段比较零 mismatch；10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 门禁通过。
 - **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only，field-confirmed=0、production-verified=0；D1-A 现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
 - **下一唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-01-INTEGRATION`：补齐已有 RTP 停止评估器的可信策略/连续采集输入、Service/报告集成和 NOC 展示；不得重写 RTP parser，也不得默认生成媒体中断结论。 当前已有 `rtp_stop.py` helper 和 15 项单元测试，但 Service 只传 MediaLeg / capture quality，缺少已验证媒体策略、连续采集证明和 Dialog 状态，因此不能形成可用诊断；前端也尚未呈现。
