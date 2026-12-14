@@ -462,3 +462,47 @@ def test_key_resolver_exceptions_do_not_leak_provider_or_secret_details():
     assert result["trust_status"] == "incomplete"
     assert result["reason_codes"] == ["trusted_rtp_stop_key_resolution_failed"]
     assert "secret-store backend token" not in repr(result)
+
+
+
+def test_keyring_snapshot_cannot_be_mutated_reassigned_or_deleted():
+    now = 1_700_000_000.0
+    key = RtpStopTrustKey(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-immutable",
+        secret=b"i" * 32,
+        not_before_timestamp=now - 10,
+        not_after_timestamp=now + 10,
+    )
+    keyring = BootstrapRtpStopTrustKeyring((key,))
+
+    assert not hasattr(keyring, "__dict__")
+    try:
+        keyring._keys = {}
+    except AttributeError as exc:
+        assert "immutable" in str(exc)
+    else:
+        raise AssertionError("keyring mapping must not be replaceable")
+
+    try:
+        del keyring._keys
+    except AttributeError as exc:
+        assert "immutable" in str(exc)
+    else:
+        raise AssertionError("keyring mapping must not be deletable")
+
+    try:
+        keyring._keys[("media_policy", "policy-admin", "policy-immutable")] = key
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("keyring mapping contents must be read-only")
+
+    assert keyring.resolve_key(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-immutable",
+        now_timestamp=now,
+    ) == b"i" * 32
+    assert "i" * 32 not in repr(keyring)
