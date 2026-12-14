@@ -1,9 +1,10 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**Live main：** `aa42fa3d9ad27bfd3e5359529ceb36a5335ea380`。
-**已合并代码 PR：** [#222](https://github.com/yqh-core/netparse-ops-lab/pull/222)。PR-head Parser CI 49295272562 / Project Integrity 49295272868 SUCCESS；合并后 main Parser CI 49296921660 / Project Integrity 49296921369 SUCCESS。
-**当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS`。先补齐站点媒体策略、同范围采集连续性证明和精确 Dialog 状态，再接入已有 RTP-stop helper；可信输入不全时保持 `not_assessed`。
-**本轮实施计划：** [docs/78](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[接续纪要](conversations/2026-12-14_RTP_Stop_Assessment实现与新会话接续纪要.md)；[OSS/operator 研究](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。
+**Live main：** `584ffa98b9a8eac61169201def1ffaedf911f1a3`。
+**已合并代码 PR：** [#222](https://github.com/yqh-core/netparse-ops-lab/pull/222)，exact-head 与 main post-merge CI 均通过。
+**当前代码 PR：** [#224](https://github.com/yqh-core/netparse-ops-lab/pull/224)，head `40af472ee7f80cb534a79b8f597dd254c07c27c2`。Python 四版本/TShark 5.0.0/Project Integrity 通过；Parser CI [49301229386](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229386) 性能门禁仍运行。
+**当前子工作包：** `DISPATCH-IMS-RTP-STOP-02A-TRUST-RECORD-VERIFICATION`；PR #224 合并后接续 `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。
+**执行入口：** [docs/78](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)、[本轮纪要](conversations/2026-12-14_RTP可信记录合同实现与接续纪要.md)。
 
 **权威入口：** [docs/77 当前架构/竞争力/排障流程与路线](77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)；[docs/74 全局架构](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md)；[docs/75 B4-3 合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md)；[docs/70–71 Transport Findings 与 TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[最新 OSS/operator research](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。
 

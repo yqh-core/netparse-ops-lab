@@ -5549,14 +5549,14 @@
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "aa42fa3d9ad27bfd3e5359529ceb36a5335ea380",
-  "main_head_at_sync": "aa42fa3d9ad27bfd3e5359529ceb36a5335ea380",
-  "latest_code_pr": 222,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/222",
-  "latest_code_head": "a1f53bb1948eb70f62f691cb990323e046556b77",
-  "latest_code_branch": "feat/dispatch-rtp-stop-dialog-projection-2026-12-14",
-  "latest_code_pr_status": "MERGED. Exact-head Parser CI 49295272562 SUCCESS and Project Integrity 49295272868 SUCCESS. Main post-merge Parser CI 49296921660 SUCCESS and Project Integrity 49296921369 SUCCESS.",
-  "latest_sync_status": "PR #222 merged; docs/state sync is PR #223. Main post-merge Parser CI and Project Integrity both SUCCESS.",
+  "latest_repository_main": "584ffa98b9a8eac61169201def1ffaedf911f1a3",
+  "main_head_at_sync": "584ffa98b9a8eac61169201def1ffaedf911f1a3",
+  "latest_code_pr": 224,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/224",
+  "latest_code_head": "40af472ee7f80cb534a79b8f597dd254c07c27c2",
+  "latest_code_branch": "feat/dispatch-ims-rtp-stop-trust-contracts-2026-12-14",
+  "latest_code_pr_status": "OPEN_AWAITING_FULL_PERFORMANCE_CI. Latest exact head 40af472ee7f80cb534a79b8f597dd254c07c27c2: Python 3.10–3.13 each 620 passed / 2 skipped; Wireshark 5.0.0 oracle SUCCESS; Project Integrity 49301229398 SUCCESS. Parser CI 49301229386 still running; 10 MiB comparisons and 100 MiB full/on-demand passed; 100 MiB paging/export in progress; A/B and adversarial/high-cardinality pending.",
+  "latest_sync_status": "PR #224 open; docs/state handoff branch records implementation boundary, test results and pending performance gates. Do not merge code before all exact-head Parser CI gates pass.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5710,17 +5710,17 @@
   "latest_code_parser_ci_status": "SUCCESS_ON_EXACT_HEAD_c9fd2032; Python 3.10-3.13 each 592 passed/2 skipped; TShark 5.0.0 oracle SUCCESS; all performance, paging/export, A/B, adversarial and high-cardinality jobs SUCCESS.",
   "latest_code_project_integrity_run": 49245062452,
   "latest_code_project_integrity_status": "SUCCESS_ON_EXACT_HEAD_c9fd2032",
-  "latest_parser_ci_run": 49296921660,
-  "latest_parser_ci_status": "SUCCESS on main aa42fa3d9ad27bfd3e5359529ceb36a5335ea380.",
-  "latest_project_integrity_run": 49296921369,
+  "latest_parser_ci_run": 49301229386,
+  "latest_parser_ci_status": "IN_PROGRESS on PR #224 head 40af472ee7f80cb534a79b8f597dd254c07c27c2. Python 3.10–3.13 each 620 passed / 2 skipped; TShark 5.0.0 oracle SUCCESS; 10 MiB comparisons and 100 MiB full/on-demand passed; 100 MiB paging/export running; A/B and interval complexity pending.",
+  "latest_project_integrity_run": 49301229398,
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49296921660,
-  "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49296921369,
+  "latest_main_parser_ci_status": "SUCCESS on unchanged product-code main at aa42fa3d9ad27bfd3e5359529ceb36a5335ea380; main 584ffa98 is docs-only sync.",
+  "latest_repository_main_project_integrity_run": 49298123011,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #221 final session handoff at f45b510401f0281a3c471cd455c39439f69f3350",
-  "current_work_package": "DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS",
-  "current_work_package_status": "PR #222 merged at aa42fa3d9ad27bfd3e5359529ceb36a5335ea380. Exact-head Parser CI 49295272562 and Project Integrity 49295272868 SUCCESS. Main post-merge Parser CI 49296921660 and Project Integrity 49296921369 SUCCESS. Next implement validated site media policy, independent same-scope collector continuity and exact Dialog/SDP revision state; missing trust remains not_assessed.",
+  "latest_repository_main_source": "main 584ffa98b9a8eac61169201def1ffaedf911f1a3 (docs/state PR #223)",
+  "current_work_package": "DISPATCH-IMS-RTP-STOP-02A-TRUST-RECORD-VERIFICATION",
+  "current_work_package_status": "Parent package DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS. PR #224 open at head 40af472ee7f80cb534a79b8f597dd254c07c27c2. Adds purpose-separated HMAC-SHA256 policy/collector records; requires VAD and DTX suppression explicitly false, exact capture/Section/interface, timestamp basis ID + resolution, integer zero drop/truncation/non-monotonic counters, no filter, complete timestamps and coverage through observation end. Exact-head Project Integrity 49301229398 SUCCESS; Python 3.10–3.13 each 620 passed / 2 skipped; TShark 5.0.0 oracle SUCCESS. Parser CI 49301229386: 10 MiB comparisons and 100 MiB full/on-demand passed; 100 MiB paging/export running; A/B and adversarial/high-cardinality pending. Do not merge until all gates green. No Service keyring load or real collector issuance yet; missing trust remains not_assessed.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6638,6 +6638,50 @@
       "no self-asserted verified=true",
       "unknown evidence remains not_assessed",
       "no inference of audible silence/on-wire loss/physical fault location"
+    ]
+  },
+  "session_state_sync_2026_12_14_rtp_trust_contracts": {
+    "branch": "docs/2026-12-14-rtp-trust-contracts-handoff",
+    "code_pr": 224,
+    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/224",
+    "code_head": "40af472ee7f80cb534a79b8f597dd254c07c27c2",
+    "code_branch": "feat/dispatch-ims-rtp-stop-trust-contracts-2026-12-14",
+    "exact_head_project_integrity": {
+      "run": 49301229398,
+      "status": "SUCCESS"
+    },
+    "exact_head_parser_ci": {
+      "run": 49301229386,
+      "status": "IN_PROGRESS",
+      "python": "3.10–3.13 each 620 passed / 2 skipped",
+      "tshark": "Wireshark 5.0.0 oracle SUCCESS",
+      "performance": "10 MiB full/diagnostics + on-demand comparisons SUCCESS; 100 MiB full/on-demand SUCCESS; 100 MiB paging/export running; A/B and adversarial/high-cardinality pending"
+    },
+    "implementation": [
+      "purpose-separated HMAC-SHA256 media_policy and capture_continuity envelopes",
+      "site/service/device policy scope, validation reference/version and validity window",
+      "explicit VAD and DTX suppression disabled, RTP direction and normalized UTC capture assessment time",
+      "exact capture/Section/interface scope and signed collector identity",
+      "integer zero drop/truncation/non-monotonic counters; no filter; complete timestamps",
+      "timestamp-basis ID and resolution match; coverage spans last RTP to observation end",
+      "normalized verifier output only; secret and complete manifest are not returned"
+    ],
+    "not_yet_done": [
+      "protected keyring loading/rotation/revocation in Service",
+      "collector attestation issuance and registration",
+      "trusted timestamp-basis derivation from actual CaptureObservation",
+      "exact Dialog active/held/released/fork/SDP revision mapping into Service",
+      "production/field validation"
+    ],
+    "next_code_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
+    "product_boundary": "Until protected keyring, registered issuers, signed live collector records and exact Dialog/time context are wired to Service, existing app must keep RTP-stop assessment not_assessed.",
+    "constraints": [
+      "no WSL",
+      "no direct main writes",
+      "no per-request verified=true",
+      "no global RTP silence timeout",
+      "no candidate without authenticated policy and continuity",
+      "no inference of audible silence, on-wire loss or physical fault location"
     ]
   }
 }

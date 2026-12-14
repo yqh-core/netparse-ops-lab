@@ -186,3 +186,19 @@
 - https://github.com/sipcapture/homer/releases/tag/11.0.391
 - https://github.com/arkime/arkime/blob/main/CHANGELOG
 - https://www.voipmonitor.org/doc/Sniffer_troubleshooting
+
+
+## 12. 2026-12-14 采集可信度、时间基准与签名连续性记录
+
+VoIPmonitor 的采集排障文档把“报文是否真正抵达 capture interface”作为第一步，再检查 SPAN/RSPAN 双向镜像、VLAN、capture filter、RX drop、ring buffer、bond/物理口、offload 和包顺序。这支持 NetParse 将采集质量放在协议诊断之前，而不是把“解析器没看到”直接判断成“网络没发送”。
+
+本轮 PR #224 将这条原则落实为可验证输入合同：
+- 管理员媒体策略与 collector continuity manifest 采用不同用途的 HMAC-SHA256 keyring，不允许请求端自行提交 `verified=true`。
+- HMAC 是共享密钥消息认证；它能证明记录由持有对应密钥的一方签发且未被篡改，不等同公钥签名的不可否认性。Key provisioning、rotation、revocation 必须在受控运维配置完成。
+- 连续性记录必须匹配 PCAP/PCAPNG capture、Section、interface、方向及 timestamp basis ID/分辨率；只比较两个数字但不核对时钟基准，会制造虚假的静默区间。
+- VAD 与 DTX 静音抑制都需在连续媒体策略中明确禁用；未知不等于 false。
+- 即使 HMAC 通过，采集器签发流程、key provisioning/rotation/revocation、protected config、Service wiring 和现场验证仍是独立工作包；当前产品不得提前触发 RTP-stop 告警。
+
+Sources:
+- RFC 2104 HMAC: https://www.rfc-editor.org/info/rfc2104
+- VoIPmonitor Sniffer troubleshooting: https://www.voipmonitor.org/doc/Sniffer_troubleshooting

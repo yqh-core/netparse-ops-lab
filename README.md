@@ -13,16 +13,18 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（PR #222 与合并后验证已完成）
+## 2026-12-14 当前执行状态（PR #222 已合并；PR #224 可信输入验证进行中）
 
-- **main HEAD：** `aa42fa3d9ad27bfd3e5359529ceb36a5335ea380`（PR #222 已合并）。
-- **RTP/Dialog 投影：** [PR #222](https://github.com/yqh-core/netparse-ops-lab/pull/222) 已合并，完成 RTP stop assessment 到 exact DERIVED Dialog 的投影、双语 NOC 状态、reason code 和证据帧跳转。缺少可信媒体策略时继续显示 `not_assessed`。
-- **PR-head 验收：** Parser CI [49295272562](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49295272562) SUCCESS；Project Integrity [49295272868](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49295272868) SUCCESS。Python 3.10–3.13 各 604 passed / 2 skipped；Wireshark 5.0.0 oracle、10/100 MiB、分页/完整导出、same-run A/B、adversarial 与 high-cardinality 全部通过。
-- **合并后 main 验收：** Parser CI [49296921660](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49296921660) SUCCESS；Project Integrity [49296921369](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49296921369) SUCCESS。
-- **产品成熟度：** v0.3.1 local Preview，非生产；知识库 v1.8.0 / 21 条（13 active / 8 planned），active 仍为 synthetic-only；field-confirmed=0、production-verified=0。不能将合成测试描述为现场验证。
-- **当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS`：建立管理验证的站点/设备媒体策略、独立同范围采集连续性证明，以及精确 Dialog active/hold/released 与 SDP revision 状态；Service 集成后，缺少可信输入仍保持 `not_assessed`。
+- **main HEAD：** `584ffa98b9a8eac61169201def1ffaedf911f1a3`。
+- **PR #222：** RTP stop assessment 到 exact DERIVED Dialog 的投影、双语 NOC 状态和证据帧跳转已合并；合并后 main CI 通过。
+- **当前代码 PR #224：** [签名可信输入合同](https://github.com/yqh-core/netparse-ops-lab/pull/224)，head `40af472ee7f80cb534a79b8f597dd254c07c27c2`，尚未合并。
+- **已通过：** Python 3.10–3.13 每版本 620 passed / 2 skipped；Wireshark 5.0.0 oracle；Project Integrity [49301229398](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229398) SUCCESS。
+- **性能门禁：** Parser CI [49301229386](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229386) 仍执行 TCP 压测；10 MiB 两项对比和 100 MiB 全量分析已通过；100 MiB paging/export、A/B 与后续 adversarial/high-cardinality 尚未全部完成。门禁全绿前不合并。
+- **本轮新能力：** HMAC-signed 管理媒体策略/采集连续性记录验证；要求 VAD/DTX 明确关闭、exact capture/Section/interface、timestamp basis ID 与 resolution 一致、零 drop/truncation、无 filter、完整单调时间戳和覆盖窗口。
+- **未完成边界：** 尚未接入真实受保护 keyring、密钥轮换、collector issuance、Service/精确 Dialog 状态。缺少可信输入时仍保持 `not_assessed`。
+- **当前子工作包：** `DISPATCH-IMS-RTP-STOP-02A-TRUST-RECORD-VERIFICATION`；PR #224 合并后执行 `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。
 
-**下一阶段执行计划：** [docs/78 · RTP 可见性评估闭环与有线调度排障路线](docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)。开源工具版本与职责对标见 [2026-12-14 research](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；状态机与接续规则见 [PROJECT_STATE.json](PROJECT_STATE.json) 和 [长期研发总控台](docs/11_长期研发总控台.md)。
+**权威计划：** [docs/78](docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[PROJECT_STATE.json](PROJECT_STATE.json)；[长期研发总控台](docs/11_长期研发总控台.md)。
 
 ## 有线调度端到端架构与执行入口
 
