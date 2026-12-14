@@ -1,8 +1,8 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**Live main：** `e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7`。
+**Live main：** `96e5a77da822188fe6e09142a1fe2c7763cd7cb2`。
 **已合并代码 PR：** [#224](https://github.com/yqh-core/netparse-ops-lab/pull/224)，exact-head Parser CI 49301229386 与 Project Integrity 49301229398 SUCCESS。
-**main post-merge：** Parser CI 49303022279 / Project Integrity 49303806549 均 SUCCESS；PR #225 文档/状态同步已合并。
+**main post-merge：** Parser CI 49303022279 SUCCESS；Project Integrity 49304624117 SUCCESS；PR #226 最终状态同步已合并。
 **当前唯一代码包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。细则见 [docs/78](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md) 和 [接续纪要](conversations/2026-12-14_RTP可信记录合同实现与接续纪要.md)。
 
 **权威入口：** [docs/77 当前架构/竞争力/排障流程与路线](77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)；[docs/74 全局架构](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md)；[docs/75 B4-3 合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md)；[docs/70–71 Transport Findings 与 TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[最新 OSS/operator research](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。

@@ -1,6 +1,6 @@
 # 78 · RTP 可见性评估闭环与有线调度排障路线
 
-更新：2026-12-14。承接 docs/77。PR #222 已合并；当前 PR #224 已完成 Stage 02A 签名信任记录验证并合并至 main，merge SHA `8e9a70b2c6b526de212b68c6b30db7f38bacbf3f`。Exact-head Parser CI 49301229386 和 Project Integrity 49301229398 SUCCESS；main post-merge Parser CI 49303022279 和 Project Integrity 49303806549 均 SUCCESS；PR #225 文档/状态同步合并后 main 为 e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7。
+更新：2026-12-14。承接 docs/77。PR #222 已合并；当前 PR #224 已完成 Stage 02A 签名信任记录验证并合并至 main，merge SHA `8e9a70b2c6b526de212b68c6b30db7f38bacbf3f`。Exact-head Parser CI 49301229386 和 Project Integrity 49301229398 SUCCESS；main post-merge Parser CI 49303022279 和 Project Integrity 49303806549 均 SUCCESS；PR #226 最终状态同步合并后 main 为 96e5a77da822188fe6e09142a1fe2c7763cd7cb2；main Parser CI 49303022279 和 Project Integrity 49304624117 均 SUCCESS。
 
 ## 1. 产品方向
 

@@ -15,7 +15,7 @@
 
 ## 2026-12-14 当前执行状态（PR #224 已合并；Service trust integration 下一步）
 
-- **main HEAD：** `e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7`（PR #225 最终状态同步已合并）。
+- **main HEAD：** `96e5a77da822188fe6e09142a1fe2c7763cd7cb2`（PR #226 最终 CI/状态同步已合并）。
 - **交付：** 新增 HMAC-SHA256 签名媒体策略/采集连续性记录验证；VAD/DTX suppression 必须明确关闭；collector continuity 绑定 exact capture/Section/interface、时间戳 basis ID/分辨率、采集方向和完整覆盖窗口。
 - **PR-head 全部验收：** Parser CI [49301229386](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229386) SUCCESS，Python 3.10–3.13 每版 620 passed / 2 skipped，Wireshark 5.0.0 对照、10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 全通过。Project Integrity [49301229398](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49301229398) SUCCESS。
 - **合并后：** main Parser CI [49303022279](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303022279) 和 Project Integrity [49303806549](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49303806549) 均 SUCCESS。
