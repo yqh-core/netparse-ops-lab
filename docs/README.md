@@ -13,7 +13,7 @@
 - PR exact-head Parser CI 49214362813 和 Project Integrity 49214362845 SUCCESS；Python 3.10–3.13 每版 591 passed / 2 skipped；TShark 5.0.0、10/100 MiB、paging/export、A/B 和 adversarial/high-cardinality 全通过。
 - Main post-merge Parser CI 49243292046 当时 QUEUED；Project Integrity 49243292037 IN_PROGRESS，请恢复会话时读取 live 状态。
 - 下一工作包 B4-3 per-Dialog SDP revision/effective-media lifecycle join。
-- [docs/74 全局架构与执行基线](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md) 是当前计划/恢复权威入口；[docs/73 B4-2 合同](73_B4-2_per-Dialog生命周期架构复核与实施计划_2026-12-14.md) 记录实现边界；[本轮交接纪要](conversations/2026-12-14_全局架构复核_B4-2合并与B4-3接续纪要.md) 记录 Actions、A/B 和下一步。
+- [docs/74 全局架构与执行基线](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md) 是当前计划/恢复权威入口；- [docs/75 B4-3 实施合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md) 定义下一切片的精确关联、隐私、状态和回归边界；[docs/73 B4-2 合同](73_B4-2_per-Dialog生命周期架构复核与实施计划_2026-12-14.md) 记录实现边界；[本轮交接纪要](conversations/2026-12-14_全局架构复核_B4-2合并与B4-3接续纪要.md) 记录 Actions、A/B 和下一步。
 - v0.3.1 local Preview 非生产；KB v1.8.0 / 21，13 active 均 synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
 
 ## 2026-12-13 D2.5-A2 实施与会话接续
