@@ -21,6 +21,8 @@ MAX_CONTRACTS_PER_DIALOG = 2000
 MAX_EVENTS = 40000
 MAX_EVENTS_PER_DIALOG = 2000
 MAX_EVIDENCE_FRAMES = 8
+MAX_RTP_STOP_ASSESSMENTS = 4000
+MAX_RTP_STOP_ASSESSMENTS_PER_DIALOG = 64
 
 
 def _frame_number(value: Any) -> int | None:
@@ -99,6 +101,126 @@ def _scope_parts(scope: dict[str, Any]) -> tuple[Any, Any, Any]:
     )
 
 
+def _rtp_contract_identity(
+    call_id: Any,
+    negotiation_id: Any,
+    media_index: Any,
+    mid: Any,
+    offer_frame: Any,
+    answer_frame: Any,
+) -> tuple[str, str, int, str | None, int, int] | None:
+    """Return a complete SDP identity; never substitute tuple/SSRC/time keys."""
+    if not isinstance(call_id, str) or not call_id:
+        return None
+    if not isinstance(negotiation_id, str) or not negotiation_id:
+        return None
+    if isinstance(media_index, bool) or not isinstance(media_index, int):
+        return None
+    if not 0 <= media_index <= 65535:
+        return None
+    if mid is not None and (not isinstance(mid, str) or not mid):
+        return None
+    offer = _frame_number(offer_frame)
+    answer = _frame_number(answer_frame)
+    if offer is None or answer is None:
+        return None
+    return (call_id, negotiation_id, media_index, mid, offer, answer)
+
+
+def _index_rtp_stop_assessments(
+    analysis: dict[str, Any],
+    observation_scope: dict[str, Any],
+) -> dict[tuple[str, str, int, str | None, int, int], list[dict[str, Any]]]:
+    """Index assessments only through an exact SDP flow/MediaLeg identity."""
+    media = analysis.get("media")
+    if not isinstance(media, dict):
+        return {}
+    flows = media.get("rtp_flows")
+    legs = media.get("media_legs")
+    if not isinstance(flows, list) or not isinstance(legs, list):
+        return {}
+
+    indexed: dict[tuple[str, str, int, str | None, int, int], list[dict[str, Any]]] = defaultdict(list)
+    for leg in legs[:MAX_RTP_STOP_ASSESSMENTS]:
+        if not isinstance(leg, dict):
+            continue
+        if leg.get("relation_state") != "matched_local_sdp":
+            continue
+        if leg.get("observation_scope") != observation_scope:
+            continue
+        flow_index = leg.get("rtp_flow_index")
+        if isinstance(flow_index, bool) or not isinstance(flow_index, int):
+            continue
+        if not 0 <= flow_index < len(flows):
+            continue
+        flow = flows[flow_index]
+        if not isinstance(flow, dict):
+            continue
+        match = flow.get("media_match")
+        if not isinstance(match, dict):
+            continue
+        identity = _rtp_contract_identity(
+            flow.get("call_id"),
+            flow.get("negotiation_id"),
+            flow.get("media_index"),
+            flow.get("mid"),
+            match.get("offer_frame"),
+            match.get("answer_frame"),
+        )
+        if identity is None:
+            continue
+        # The duplicate identity fields in the decoder projection must agree.
+        if any((
+            match.get("call_id") != flow.get("call_id"),
+            match.get("negotiation_id") != flow.get("negotiation_id"),
+            match.get("media_index") != flow.get("media_index"),
+            match.get("mid") != flow.get("mid"),
+        )):
+            continue
+        media_section = leg.get("media_section")
+        negotiation = leg.get("negotiation")
+        if not isinstance(media_section, dict) or not isinstance(negotiation, dict):
+            continue
+        leg_identity = _rtp_contract_identity(
+            identity[0], identity[1],
+            media_section.get("media_index"), media_section.get("mid"),
+            negotiation.get("offer_frame"), negotiation.get("answer_frame"),
+        )
+        if leg_identity != identity:
+            continue
+        assessment = leg.get("rtp_stop_assessment")
+        if not isinstance(assessment, dict):
+            continue
+        status = assessment.get("status")
+        if status not in {"not_assessed", "unknown", "not_triggered", "candidate"}:
+            continue
+        reasons = assessment.get("reason_codes")
+        if not isinstance(reasons, list):
+            reasons = []
+        safe_reasons = [
+            item for item in reasons
+            if isinstance(item, str)
+            and 1 <= len(item) <= 80
+            and item.isascii()
+            and all(char.islower() or char.isdigit() or char == "_" for char in item)
+        ][:12]
+        last_frame = _frame_number(assessment.get("last_rtp_frame"))
+        indexed[identity].append({
+            "status": status,
+            "candidate": status == "candidate" and assessment.get("candidate") is True,
+            "reason_codes": safe_reasons,
+            "media_index": identity[2],
+            "last_rtp_frame": last_frame,
+            "last_rtp_timestamp": _finite_time(assessment.get("last_rtp_timestamp")),
+            "quiet_interval_ms": _finite_time(assessment.get("quiet_interval_ms")),
+            "max_silence_ms": _finite_time(assessment.get("max_silence_ms")),
+            "evidence_kind": assessment.get("evidence_kind")
+            if assessment.get("evidence_kind") in {"OBSERVED", "DERIVED", "HYPOTHESIS"}
+            else "UNKNOWN",
+        })
+    return indexed
+
+
 def build_per_dialog_media_lifecycle(
     analysis: dict[str, Any],
     *,
@@ -174,6 +296,7 @@ def build_per_dialog_media_lifecycle(
             })
             source_locators[dialog_ref].append((call_index, dialog_index))
 
+    rtp_assessments_by_contract = _index_rtp_stop_assessments(analysis, observation_scope)
     per_dialog: dict[str, dict[str, Any]] = {}
     for dialog in lifecycle_dialogs[:MAX_DIALOGS]:
         if not isinstance(dialog, dict):
@@ -191,6 +314,8 @@ def build_per_dialog_media_lifecycle(
             "association_status": "DERIVED" if dialog.get("state") == "DERIVED" else "CANDIDATE",
             "contract_refs": [],
             "events": [],
+            "rtp_stop_assessments": [],
+            "rtp_stop_assessments_truncated": 0,
             "limitations": [],
         }
 
@@ -385,6 +510,22 @@ def build_per_dialog_media_lifecycle(
             contracts_truncated += 1
             continue
         dialog_output["contract_refs"].append(contract_ref)
+        # Only a fully-derived Dialog/SDP match can receive an RTP assessment.
+        # Candidate Dialog links remain visible as such, but are not upgraded by
+        # a transport tuple, SSRC, endpoint address or timestamp heuristic.
+        if association_status == "DERIVED":
+            identity = _rtp_contract_identity(
+                call_id, negotiation_id, media_index, mid, offer_frame, answer_frame,
+            )
+            if identity is not None:
+                for assessment in rtp_assessments_by_contract.get(identity, []):
+                    if len(dialog_output["rtp_stop_assessments"]) >= MAX_RTP_STOP_ASSESSMENTS_PER_DIALOG:
+                        dialog_output["rtp_stop_assessments_truncated"] += 1
+                        continue
+                    dialog_output["rtp_stop_assessments"].append({
+                        **assessment,
+                        "media_type": media_type if isinstance(media_type, str) else None,
+                    })
 
     if not scope_valid:
         for item in per_dialog.values():
@@ -494,9 +635,13 @@ def build_per_dialog_media_lifecycle(
                     events_truncated += 1
                     dialog_output["limitations"].append("Media lifecycle event output limit reached.")
 
+    total_rtp_stop_assessments = 0
+    total_rtp_stop_assessments_truncated = 0
     for dialog_output in per_dialog.values():
         dialog_output["contract_count"] = len(dialog_output["contract_refs"])
         dialog_output["event_count"] = len(dialog_output["events"])
+        total_rtp_stop_assessments += len(dialog_output["rtp_stop_assessments"])
+        total_rtp_stop_assessments_truncated += dialog_output["rtp_stop_assessments_truncated"]
         if not dialog_output["contract_refs"]:
             dialog_output["limitations"].append("No uniquely associated SDP media contracts were observed.")
 
@@ -513,6 +658,8 @@ def build_per_dialog_media_lifecycle(
         "dialog_count": len(per_dialog),
         "contract_count": len(contract_rows),
         "event_count": total_events,
+        "rtp_stop_assessment_count": total_rtp_stop_assessments,
+        "rtp_stop_assessments_truncated": total_rtp_stop_assessments_truncated,
         "association_counts": association_counts,
         "contracts_truncated": contracts_truncated,
         "events_truncated": events_truncated,
@@ -525,6 +672,8 @@ def build_per_dialog_media_lifecycle(
             "max_events": MAX_EVENTS,
             "max_events_per_dialog": MAX_EVENTS_PER_DIALOG,
             "max_evidence_frames_per_event": MAX_EVIDENCE_FRAMES,
+            "max_rtp_stop_assessments": MAX_RTP_STOP_ASSESSMENTS,
+            "max_rtp_stop_assessments_per_dialog": MAX_RTP_STOP_ASSESSMENTS_PER_DIALOG,
         },
         "dialogs": list(per_dialog.values())[:MAX_DIALOGS],
         "limitations": [
