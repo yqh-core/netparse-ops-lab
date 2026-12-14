@@ -1,8 +1,8 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**最新执行状态（2026-12-14）：** main `33d80732e18b2f0456fa6b4f2c5506ddb227dd48`；B4-3-A PR #213 merged；exact-head Parser CI 49245062402 与 Project Integrity 49245062452 SUCCESS；main Project Integrity 49255214945 SUCCESS，main Parser CI 49255214906 在最新同步时 IN_PROGRESS。
-**当前工作包：** B4-3-B per-Dialog SDP/effective-media lifecycle projector。实现前先确认 main Parser CI 完成。
-**权威入口：** [docs/76 产品竞争力/未收尾/执行路线](76_产品竞争力未收尾事项与B4-3-B执行路线_2026-12-14.md)；[docs/74 全局架构](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md)；[docs/75 B4-3 技术合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md)；[docs/研究刷新](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。
+**最新执行状态（2026-12-14）：** main `9d112def4371af1b491bfe6902679b635e9dea9d`；B4-3-A PR #213 merged，main Parser CI 49255214906 / Project Integrity 49255214945 SUCCESS；产品竞争评估 docs PR #215 merged。
+**当前工作包：** B4-3-B per-Dialog SDP/effective-media lifecycle projector；main post-docs Project Integrity 49255979813 在最后同步时 QUEUED。
+**权威入口：** [docs/76 产品竞争力/未收尾/执行路线](76_产品竞争力未收尾事项与B4-3-B执行路线_2026-12-14.md)；[docs/74 全局架构](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md)；[docs/75 B4-3 合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md)；[市场/开源研究](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。
 
 ## 2026-12-13 D2.5-A2 实施与会话接续
 
