@@ -13,16 +13,16 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（B4-3-B/C 已合并）
+## 2026-12-14 当前执行状态（PR #222 与合并后验证已完成）
 
-- **main：** `4a65135dcd6fb0b8369279c9f3e104c179b9d086`（PR #220 最终状态同步已合并；最新解析器代码提交仍为 `5775b3373a06b795e0a9110f764ca5545638c69b`）。
-- **B4-3-B：** PR [#217](https://github.com/yqh-core/netparse-ops-lab/pull/217) 已合并，交付逐 Dialog SDP / effective-media lifecycle 只读投影。
-- **B4-3-C：** PR [#218](https://github.com/yqh-core/netparse-ops-lab/pull/218) 已合并，交付 NOC 双语媒体生命周期展示、帧证据跳转和 ambiguity / XSS / event-cap 回归。
-- **Parser CI：** [49262851601](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851601) SUCCESS（最新解析器代码 head `5775b3373a06b795e0a9110f764ca5545638c69b`）；**PR #220 exact-head Project Integrity：** [49288916461](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49288916461) SUCCESS；**合并后 main Project Integrity：** [49289117458](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49289117458) SUCCESS。
-- PR #218 exact-head Python 3.10–3.13 各 601 passed / 2 skipped；TShark 5.0.0 的 118 / 46 项字段比较零 mismatch；10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 门禁通过。
-- **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only，field-confirmed=0、production-verified=0；D1-A 现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
-- **下一唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-01-INTEGRATION`：补齐已有 RTP 停止评估器的可信策略/连续采集输入、Service/报告集成和 NOC 展示；不得重写 RTP parser，也不得默认生成媒体中断结论。 当前已有 `rtp_stop.py` helper 和 15 项单元测试，但 Service 只传 MediaLeg / capture quality，缺少已验证媒体策略、连续采集证明和 Dialog 状态，因此不能形成可用诊断；前端也尚未呈现。
-- **最新架构 / 竞争力 / 排障流程 / 下一阶段路线：** [docs/77](docs/77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)。旧 docs/76 是 B4-3-B 开始前的历史快照，以 docs/77 为准。
+- **main HEAD：** `aa42fa3d9ad27bfd3e5359529ceb36a5335ea380`（PR #222 已合并）。
+- **RTP/Dialog 投影：** [PR #222](https://github.com/yqh-core/netparse-ops-lab/pull/222) 已合并，完成 RTP stop assessment 到 exact DERIVED Dialog 的投影、双语 NOC 状态、reason code 和证据帧跳转。缺少可信媒体策略时继续显示 `not_assessed`。
+- **PR-head 验收：** Parser CI [49295272562](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49295272562) SUCCESS；Project Integrity [49295272868](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49295272868) SUCCESS。Python 3.10–3.13 各 604 passed / 2 skipped；Wireshark 5.0.0 oracle、10/100 MiB、分页/完整导出、same-run A/B、adversarial 与 high-cardinality 全部通过。
+- **合并后 main 验收：** Parser CI [49296921660](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49296921660) SUCCESS；Project Integrity [49296921369](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49296921369) SUCCESS。
+- **产品成熟度：** v0.3.1 local Preview，非生产；知识库 v1.8.0 / 21 条（13 active / 8 planned），active 仍为 synthetic-only；field-confirmed=0、production-verified=0。不能将合成测试描述为现场验证。
+- **当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS`：建立管理验证的站点/设备媒体策略、独立同范围采集连续性证明，以及精确 Dialog active/hold/released 与 SDP revision 状态；Service 集成后，缺少可信输入仍保持 `not_assessed`。
+
+**下一阶段执行计划：** [docs/78 · RTP 可见性评估闭环与有线调度排障路线](docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)。开源工具版本与职责对标见 [2026-12-14 research](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md)；状态机与接续规则见 [PROJECT_STATE.json](PROJECT_STATE.json) 和 [长期研发总控台](docs/11_长期研发总控台.md)。
 
 ## 有线调度端到端架构与执行入口
 
