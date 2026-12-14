@@ -8,11 +8,11 @@ This module only resolves signed records; it does not enable an assessment by
 itself. The caller must still prove an exact, active Dialog/SDP relationship.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import json
 import math
-from typing import Any, Mapping, Protocol
+from typing import Any, Iterable, Mapping, Protocol
 
 from .rtp_stop_trust import resolve_trusted_rtp_stop_inputs
 
@@ -58,9 +58,98 @@ class RtpStopTrustRequest:
 
 @dataclass(frozen=True)
 class SignedRtpStopTrustRecords:
+    """Signed policy and collector records only; never carries verification keys."""
+
     media_policy_envelope: Mapping[str, Any]
     continuity_envelope: Mapping[str, Any]
-    trusted_keys: Mapping[tuple[str, str, str], bytes]
+
+
+@dataclass(frozen=True)
+class RtpStopTrustKey:
+    """One bootstrap-injected verification key; secret is excluded from repr."""
+
+    record_type: str
+    issuer_id: str
+    key_id: str
+    secret: bytes = field(repr=False)
+    not_before_timestamp: float
+    not_after_timestamp: float
+    status: str = "active"
+
+
+class RtpStopTrustKeyResolver(Protocol):
+    """Independent trust-anchor boundary, separate from the record provider."""
+
+    def resolve_key(
+        self,
+        *,
+        record_type: str,
+        issuer_id: str,
+        key_id: str,
+        now_timestamp: float,
+    ) -> bytes | None:
+        ...
+
+
+class BootstrapRtpStopTrustKeyring:
+    """Immutable in-memory keyring populated by trusted application bootstrap.
+
+    The host must obtain secret bytes from its protected secret-management
+    system and inject them here. This class is not a persistent vault and does
+    not load secrets from repository files, PCAP metadata or user requests.
+    Rotation uses a new key_id; revocation replaces the keyring snapshot with
+    the old entry marked revoked. No secret is included in repr or output.
+    """
+
+    def __init__(self, keys: Iterable[RtpStopTrustKey]):
+        key_index: dict[tuple[str, str, str], RtpStopTrustKey] = {}
+        for key in keys:
+            if not isinstance(key, RtpStopTrustKey):
+                raise TypeError("keyring entries must be RtpStopTrustKey instances")
+            if key.record_type not in {"media_policy", "capture_continuity"}:
+                raise ValueError("unsupported RTP-stop trust record type")
+            if any(_identifier(value) is None for value in (key.issuer_id, key.key_id)):
+                raise ValueError("key issuer_id and key_id must be valid identifiers")
+            if not isinstance(key.secret, bytes) or len(key.secret) < 32:
+                raise ValueError("RTP-stop trust keys must contain at least 32 secret bytes")
+            start = _number(key.not_before_timestamp)
+            end = _number(key.not_after_timestamp)
+            if start is None or end is None or end <= start:
+                raise ValueError("key validity window must be finite and increasing")
+            if key.status not in {"active", "revoked"}:
+                raise ValueError("key status must be active or revoked")
+            identity = (key.record_type, key.issuer_id, key.key_id)
+            if identity in key_index:
+                raise ValueError("duplicate RTP-stop trust key identity")
+            key_index[identity] = key
+        self._keys = key_index
+
+    def resolve_key(
+        self,
+        *,
+        record_type: str,
+        issuer_id: str,
+        key_id: str,
+        now_timestamp: float,
+    ) -> bytes | None:
+        if record_type not in {"media_policy", "capture_continuity"}:
+            return None
+        if _identifier(issuer_id) is None or _identifier(key_id) is None:
+            return None
+        now = _number(now_timestamp)
+        if now is None:
+            return None
+        key = self._keys.get((record_type, issuer_id, key_id))
+        if key is None or key.status != "active":
+            return None
+        start = _number(key.not_before_timestamp)
+        end = _number(key.not_after_timestamp)
+        if start is None or end is None or not (start <= now <= end):
+            return None
+        return key.secret
+
+    def __repr__(self) -> str:
+        return f"BootstrapRtpStopTrustKeyring(key_count={len(self._keys)}, secrets=REDACTED)"
 
 
 class RtpStopTrustProvider(Protocol):
@@ -199,6 +288,7 @@ def derive_capture_timestamp_basis(
 def resolve_rtp_stop_trust_inputs(
     *,
     provider: RtpStopTrustProvider | None,
+    key_resolver: RtpStopTrustKeyResolver | None,
     capture_observation: Any,
     policy_scope: Mapping[str, Any],
     capture_scope: Mapping[str, Any],
@@ -298,10 +388,51 @@ def resolve_rtp_stop_trust_inputs(
             "timestamp_basis": basis.as_dict(),
         }
 
+    if key_resolver is None:
+        return {
+            "expected_media_policy": None,
+            "continuity_evidence": None,
+            "trust_status": "incomplete",
+            "reason_codes": ["trusted_rtp_stop_key_resolver_not_configured"],
+            "timestamp_basis": basis.as_dict(),
+        }
+
+    # Resolve each verification key independently from the system that stores
+    # signed records. The untrusted record source cannot supply or authorize
+    # the key used to authenticate its own envelope.
+    trusted_keys: dict[tuple[str, str, str], bytes] = {}
+    for record_type, envelope in (
+        ("media_policy", records.media_policy_envelope),
+        ("capture_continuity", records.continuity_envelope),
+    ):
+        if not isinstance(envelope, Mapping) or envelope.get("record_type") != record_type:
+            continue
+        issuer_id = _identifier(envelope.get("issuer_id"))
+        key_id = _identifier(envelope.get("key_id"))
+        if issuer_id is None or key_id is None:
+            continue
+        try:
+            secret = key_resolver.resolve_key(
+                record_type=record_type,
+                issuer_id=issuer_id,
+                key_id=key_id,
+                now_timestamp=now_timestamp,
+            )
+        except Exception:
+            return {
+                "expected_media_policy": None,
+                "continuity_evidence": None,
+                "trust_status": "incomplete",
+                "reason_codes": ["trusted_rtp_stop_key_resolution_failed"],
+                "timestamp_basis": basis.as_dict(),
+            }
+        if isinstance(secret, bytes) and len(secret) >= 32:
+            trusted_keys[(record_type, issuer_id, key_id)] = secret
+
     resolved = resolve_trusted_rtp_stop_inputs(
-        media_policy_envelope=records.media_policy_envelope,
-        continuity_envelope=records.continuity_envelope,
-        trusted_keys=records.trusted_keys,
+        media_policy_envelope=dict(records.media_policy_envelope),
+        continuity_envelope=dict(records.continuity_envelope),
+        trusted_keys=trusted_keys,
         expected_policy_scope=policy_scope,
         expected_capture_scope=capture_scope,
         expected_rtp_direction=expected_rtp_direction,
