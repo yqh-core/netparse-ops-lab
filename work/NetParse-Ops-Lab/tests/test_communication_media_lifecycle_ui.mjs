@@ -138,6 +138,7 @@ function dialog(overrides = {}) {
 {
   const many = dialog({
     event_count: 55,
+    rtp_stop_assessments: [],
     events: Array.from({ length: 55 }, (_, index) => ({
       event_type: "media_contract_changed",
       contract_state: "negotiated_active",
