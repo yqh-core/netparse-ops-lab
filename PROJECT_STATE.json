@@ -5549,14 +5549,14 @@
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "8e9a70b2c6b526de212b68c6b30db7f38bacbf3f",
-  "main_head_at_sync": "8e9a70b2c6b526de212b68c6b30db7f38bacbf3f",
+  "latest_repository_main": "e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7",
+  "main_head_at_sync": "e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7",
   "latest_code_pr": 224,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/224",
   "latest_code_head": "40af472ee7f80cb534a79b8f597dd254c07c27c2",
   "latest_code_branch": "feat/dispatch-ims-rtp-stop-trust-contracts-2026-12-14",
-  "latest_code_pr_status": "MERGED. Exact-head Parser CI 49301229386 SUCCESS (Python 3.10–3.13 each 620 passed/2 skipped; Wireshark 5.0.0 oracle; 10/100 MiB, paging/export, base-vs-PR A/B, adversarial and high-cardinality all passed). Exact-head Project Integrity 49301229398 SUCCESS. Main post-merge Project Integrity 49303022311 SUCCESS; main Parser CI 49303022279 in progress, with Python matrix and TShark oracle successful and TCP performance job running.",
-  "latest_sync_status": "PR #224 merged as 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f. Docs/state handoff PR #225 is ready from current main. Main post-merge Project Integrity passed; main Parser CI performance job still running.",
+  "latest_code_pr_status": "MERGED. Exact-head Parser CI 49301229386 SUCCESS (Python 3.10–3.13 each 620 passed/2 skipped; Wireshark 5.0.0 oracle; 10/100 MiB, paging/export, A/B, adversarial and high-cardinality all passed). Exact-head Project Integrity 49301229398 SUCCESS. Main post-merge Parser CI 49303022279 SUCCESS and main post-merge Project Integrity 49303806549 SUCCESS.",
+  "latest_sync_status": "PR #224 merged and PR #225 docs/state handoff merged. Live main e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7 has green Parser CI 49303022279 and Project Integrity 49303806549. Next package is DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5711,16 +5711,16 @@
   "latest_code_project_integrity_run": 49245062452,
   "latest_code_project_integrity_status": "SUCCESS_ON_EXACT_HEAD_c9fd2032",
   "latest_parser_ci_run": 49303022279,
-  "latest_parser_ci_status": "IN_PROGRESS on main 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f. Python 3.10–3.13 SUCCESS, Wireshark 5.0.0 oracle SUCCESS; TCP full/diagnostics and packet-detail benchmarks running.",
-  "latest_project_integrity_run": 49303022311,
+  "latest_parser_ci_status": "SUCCESS on main e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7.",
+  "latest_project_integrity_run": 49303806549,
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49303022279,
-  "latest_main_parser_ci_status": "IN_PROGRESS on main 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f; Python matrix and TShark oracle SUCCESS, TCP performance job in progress.",
-  "latest_repository_main_project_integrity_run": 49303022311,
+  "latest_main_parser_ci_status": "SUCCESS",
+  "latest_repository_main_project_integrity_run": 49303806549,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "main 584ffa98b9a8eac61169201def1ffaedf911f1a3 (docs/state PR #223)",
+  "latest_repository_main_source": "PR #225 state-sync merge at e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-  "current_work_package_status": "PR #224 Stage 02A trust-record verifier merged at 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f. Exact-head Parser CI 49301229386 SUCCESS (Python 3.10–3.13 each 620 passed/2 skipped; TShark 5.0.0; all 10/100 MiB, paging/export, A/B, adversarial/high-cardinality gates passed). Exact-head Project Integrity 49301229398 SUCCESS. Main post-merge Project Integrity 49303022311 SUCCESS. Main Parser CI 49303022279 still running; Python matrix and TShark oracle completed successfully, TCP performance job in progress. Next: Service-owned protected keyring/issuer policy, trusted timestamp basis from CaptureObservation, exact Dialog/SDP state and fail-closed integration; no real credentials/attestations configured yet.",
+  "current_work_package_status": "PR #224 Stage 02A verifier merged at 8e9a70b2c6b526de212b68c6b30db7f38bacbf3f. Exact-head Parser CI 49301229386 SUCCESS (Python 3.10–3.13 each 620 passed/2 skipped; Wireshark 5.0.0; 10/100 MiB, paging/export, A/B, adversarial and high-cardinality all passed); exact-head Project Integrity 49301229398 SUCCESS. Main post-merge Parser CI 49303022279 SUCCESS and Project Integrity 49303806549 SUCCESS. PR #225 docs/state sync merged at current main e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7. Next: protected Service keyring/issuer policy, trusted capture timestamp-basis derivation, unique policy/collector manifest resolution, exact Dialog/SDP revision and fail-closed Service/NOC tests. No real keys or field attestations configured yet.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -5852,14 +5852,14 @@
     "docs_post_merge_integrity_status": "SUCCESS",
     "docs_pr_199": "MERGED"
   },
-  "latest_docs_sync_pr": 220,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/220",
+  "latest_docs_sync_pr": 225,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/225",
   "latest_docs_sync_integrity_status": "SUCCESS",
-  "latest_docs_sync_post_merge_integrity_status": "QUEUED_AT_FINAL_SYNC",
+  "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
   "latest_sync_exact_head_project_integrity_status": "SUCCESS",
   "latest_docs_sync_integrity_run": 49255851270,
   "latest_docs_sync_post_merge_integrity_run": 49255979813,
-  "latest_docs_sync_pr_status": "MERGED; main/docs merge SHA 9d112def4371af1b491bfe6902679b635e9dea9d; exact-head Project Integrity 49255851270 SUCCESS; main post-merge Project Integrity 49255979813 queued at final sync.",
+  "latest_docs_sync_pr_status": "MERGED",
   "previous_a2_head_failure_2026_12_13": {
     "head": "8c3d949d0f279277a0c538238e71316006f492cc",
     "parser_ci_run": 49131289773,
@@ -6602,9 +6602,9 @@
       "changes": "README; docs/README; docs/11; docs/77; PROJECT_STATE"
     }
   },
-  "latest_docs_sync_merge_commit": "4a65135dcd6fb0b8369279c9f3e104c179b9d086",
-  "latest_docs_sync_exact_head_project_integrity": 49288916461,
-  "latest_docs_sync_post_merge_project_integrity": 49289117458,
+  "latest_docs_sync_merge_commit": "e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7",
+  "latest_docs_sync_exact_head_project_integrity": 49303674146,
+  "latest_docs_sync_post_merge_project_integrity": 49303806549,
   "session_state_sync_2026_12_14_rtp_projection": {
     "branch": "docs/2026-12-14-rtp-projection-and-dispatch-roadmap",
     "code_pr": 222,
@@ -6686,15 +6686,13 @@
     "main_code_merge_commit": "8e9a70b2c6b526de212b68c6b30db7f38bacbf3f",
     "code_pr_status": "MERGED",
     "main_post_merge_project_integrity": {
-      "run": 49303022311,
+      "run": 49303806549,
       "status": "SUCCESS"
     },
     "main_post_merge_parser_ci": {
       "run": 49303022279,
-      "status": "IN_PROGRESS",
-      "python": "3.10–3.13 SUCCESS",
-      "tshark": "SUCCESS",
-      "performance": "in progress"
-    }
+      "status": "SUCCESS"
+    },
+    "main_head": "e0a85cac06fbe6253b45b7a116c2e36d00c3f9a7"
   }
 }
