@@ -127,6 +127,10 @@ def test_lifecycle_projection_emits_ordered_events_and_exact_dialog_checks():
         "type": "frame", "frame": 101, "capture_id": SCOPE["capture_id"],
         "section_index": 0, "interface_id": 1,
     }]
+    provisional_event = next(item for item in lifecycle["events"] if item["frame"] == 2)
+    prack_event = next(item for item in lifecycle["events"] if item["frame"] == 3)
+    assert provisional_event["related_prack_ref"] == prack_event["related_provisional_ref"]
+    assert prack_event["prack_response_state"] == "prack_2xx_observed"
 
 
 def test_missing_ack_and_bye_response_are_not_observed_not_remote_failure():
@@ -225,3 +229,79 @@ def test_lifecycle_output_is_bounded_for_large_dialog_timeline():
     assert lifecycle["event_count"] == 2000
     assert lifecycle["events_truncated"] == 104
     assert lifecycle["dialogs"][0]["event_count"] == 2000
+
+def test_non_2xx_transaction_ack_does_not_satisfy_2xx_dialog_ack_check():
+    invite_branch = "z9hG4bK-invite"
+    timeline = [
+        _event(1, "INVITE", "INVITE", 60, invite_branch),
+        _event(2, "SIP/200 OK", "INVITE", 60, invite_branch),
+        _event(3, "ACK", "ACK", 60, invite_branch),
+    ]
+    lifecycle = build_communication_lifecycle(
+        _analysis([_base_dialog(timeline)]),
+        observation_scope=SCOPE,
+    )
+    checks = lifecycle["dialogs"][0]["checks"]
+    ack_check = next(item for item in checks if item["check"] == "invite_2xx_ack")
+    assert ack_check["status"] == "NOT_OBSERVED_IN_CAPTURE"
+
+
+def test_reinvite_ack_is_a_session_update_not_the_initial_call_confirmation():
+    timeline = [
+        _event(1, "INVITE", "INVITE", 70, "z9hG4bK-invite"),
+        _event(2, "SIP/200 OK", "INVITE", 70, "z9hG4bK-invite"),
+        _event(3, "ACK", "ACK", 70, "z9hG4bK-ack"),
+        _event(4, "INVITE", "INVITE", 71, "z9hG4bK-reinvite"),
+        _event(5, "SIP/200 OK", "INVITE", 71, "z9hG4bK-reinvite"),
+        _event(6, "ACK", "ACK", 71, "z9hG4bK-reinvite-ack"),
+    ]
+    lifecycle = build_communication_lifecycle(
+        _analysis([_base_dialog(timeline)]),
+        observation_scope=SCOPE,
+    )
+    initial_ack = next(item for item in lifecycle["events"] if item["frame"] == 3)
+    reinvite_ack = next(item for item in lifecycle["events"] if item["frame"] == 6)
+    assert initial_ack["event_type"] == "SIP_INVITE_2XX_ACK"
+    assert initial_ack["phase"] == "call_confirmation"
+    assert reinvite_ack["event_type"] == "SIP_REINVITE_ACK"
+    assert reinvite_ack["phase"] == "session_update"
+
+
+def test_prack_failure_is_exposed_as_failure_not_unknown():
+    timeline = [
+        _event(
+            1, "INVITE", "INVITE", 80, "z9hG4bK-invite",
+        ),
+        _event(
+            2, "SIP/183 Session Progress", "INVITE", 80, "z9hG4bK-invite",
+            reliable_100rel=True, rseq=90,
+        ),
+        _event(
+            3, "PRACK", "PRACK", 81, "z9hG4bK-prack",
+            rack={"rseq": 90, "cseq": 80, "method": "INVITE"},
+        ),
+        _event(
+            4, "SIP/488 Not Acceptable Here", "PRACK", 81, "z9hG4bK-prack",
+        ),
+    ]
+    dialog = _base_dialog(
+        timeline,
+        reliable_provisional_responses=[{
+            "reliable_response_frame": 2,
+            "rseq": 90,
+            "invite_cseq": 80,
+            "matching_prack_frame": 3,
+            "prack_response_frame": 4,
+            "prack_response_code": 488,
+            "state": "prack_failure_observed",
+        }],
+    )
+    lifecycle = build_communication_lifecycle(
+        _analysis([dialog]), observation_scope=SCOPE,
+    )
+    check = next(
+        item for item in lifecycle["dialogs"][0]["checks"]
+        if item["check"] == "reliable_provisional_prack"
+    )
+    assert check["status"] == "FAILURE_OBSERVED"
+
