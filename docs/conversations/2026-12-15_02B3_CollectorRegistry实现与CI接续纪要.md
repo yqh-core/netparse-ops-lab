@@ -9,7 +9,7 @@
 - branch: `feat/dispatch-rtp-collector-registry-02b3-2026-12-15`
 - PR: [#237](https://github.com/yqh-core/netparse-ops-lab/pull/237)
 - latest code head: `da856fc25d78ddb2db1dd5d21a89cb67f0632663`
-- PR is OPEN; do not merge until Parser CI is fully green.
+- PR #237 merged into main at `f3eecc177aaaca978bc82df629de2e4f2c63c6cb` after all exact-head checks passed.
 
 ## Implementation on PR #237
 
@@ -30,7 +30,9 @@
 ## Exact-head validation snapshot
 
 - Project Integrity: run [49344280728](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280728) SUCCESS.
-- Parser CI: run [49344280746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280746) IN_PROGRESS at handoff.
+- Parser CI: run [49344280746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280746) SUCCESS.
+- Merge: `f3eecc177aaaca978bc82df629de2e4f2c63c6cb`.
+- Main post-merge Parser CI: run [49346014222](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346014222) IN_PROGRESS at docs sync; Python 3.10–3.13 jobs already SUCCESS. Main post-merge Project Integrity [49346014722](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49346014722) SUCCESS.
 - Python 3.10 / 3.11 / 3.12 / 3.13: each 658 passed / 2 skipped.
 - TShark 5.0.0 IMS, D1-B, LinkType/PCAPNG, IPv4/IPv6 fragment oracle: SUCCESS (46 field comparisons; pass).
 - TCP performance job:
@@ -38,9 +40,9 @@
   - inline vs selected-frame on-demand: SUCCESS.
   - 100 MiB full with on-demand details: SUCCESS.
   - 100 MiB paging + full export: SUCCESS.
-  - same-run base-vs-PR session-facts A/B: IN_PROGRESS.
-  - adversarial interval insertion: PENDING.
-  - high-cardinality reverse/shuffled intervals: PENDING.
+  - same-run base-vs-PR session-facts A/B: SUCCESS; RSS -1,378,304 B / -0.166%; elapsed +0.2984%; report bytes unchanged; semantic/count parity true.
+  - adversarial interval insertion: SUCCESS.
+  - high-cardinality reverse/shuffled intervals: SUCCESS through 64k intervals.
 - Initial test-only mismatch on an earlier head (unknown issuer changed without matching collector_id) was corrected: latest head separates unknown collector from issuer/collector mismatch. Current four Python runs all pass.
 - No TCP parser, TShark dissector, resource limit or performance threshold was relaxed.
 
@@ -69,3 +71,8 @@ Reuse existing D2.4 `ClockEvidence` field semantics; do not create a parallel cl
 4. Only then begin 02B.4 detailed implementation contract and code.
 5. 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring; 02B.6 fail-closed Finding/NOC; 02B.7 integrated acceptance.
 6. D2.5-B1 failure-domain-aware Finding/KB remains sequenced after all Stage 02B gates.
+
+
+## Final merge state
+
+PR #237 is merged at `f3eecc177aaaca978bc82df629de2e4f2c63c6cb`. The exact-head Parser CI and Project Integrity both passed. Main post-merge Project Integrity passed; Parser CI run 49346014222 was in progress when this handoff was synchronized. Check that run before beginning 02B.4.
