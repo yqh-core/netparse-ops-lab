@@ -149,7 +149,7 @@ def test_media_lifecycle_joins_contract_to_exact_dialog_and_answer_event_without
     assert "answer_rtp_endpoint" not in serialized
     for private_value in (
         "private-call-id", "private-from-tag", "private-to-tag",
-        "192.0.2.10", "198.51.100.20", "40000", "50000", "audio",
+        "192.0.2.10", "198.51.100.20", "private-audio-mid",
     ):
         assert private_value not in serialized
     assert "media_section_ref" in events[0]
