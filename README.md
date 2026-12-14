@@ -15,7 +15,7 @@
 
 ## 2026-12-14 当前执行状态（B4-3-B/C 已合并）
 
-- **main：** `5775b3373a06b795e0a9110f764ca5545638c69b`。
+- **main：** `63ce526117e9fd7d43bfe32347f9dab905bff06b`（PR #219 文档/状态同步已合并；最新解析器代码提交仍为 `5775b3373a06b795e0a9110f764ca5545638c69b`）。
 - **B4-3-B：** PR [#217](https://github.com/yqh-core/netparse-ops-lab/pull/217) 已合并，交付逐 Dialog SDP / effective-media lifecycle 只读投影。
 - **B4-3-C：** PR [#218](https://github.com/yqh-core/netparse-ops-lab/pull/218) 已合并，交付 NOC 双语媒体生命周期展示、帧证据跳转和 ambiguity / XSS / event-cap 回归。
 - **main Parser CI：** [49262851601](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851601) SUCCESS；**Project Integrity：** [49262851596](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851596) SUCCESS。
