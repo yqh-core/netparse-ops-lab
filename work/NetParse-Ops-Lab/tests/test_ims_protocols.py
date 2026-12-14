@@ -3311,6 +3311,47 @@ def test_invite_sdp_preview_and_reliable_answer_are_scoped_per_forked_dialog():
         "callee-b": "prack_2xx_observed",
     }
 
+    # B4-3-A characterization: the SDP negotiation tag set, the source
+    # Dialog facts and the B4-2 lifecycle projection must agree on a unique
+    # fork and on the answer frame. No IP/port/time-nearness fallback is used.
+    lifecycle = communication["communication_lifecycle"]
+    assert lifecycle["schema_version"] == "communication_lifecycle.v1"
+    assert lifecycle["dialog_count"] == 2
+    lifecycle_dialogs = lifecycle["dialogs"]
+    assert len({item["dialog_ref"] for item in lifecycle_dialogs}) == 2
+    assert len({item["call_ref"] for item in lifecycle_dialogs}) == 1
+
+    lifecycle_by_answer_frame = {}
+    for contract in contracts.values():
+        dialog_tags = tuple(contract["dialog_tags"])
+        source_matches = [
+            dialog for dialog in dialogs
+            if tuple(sorted(dialog.get("local_or_remote_tags") or [])) == dialog_tags
+        ]
+        assert len(source_matches) == 1
+        source_frames = {
+            item["frame"] for item in source_matches[0].get("timeline", [])
+            if item.get("frame") is not None
+        }
+        answer_frame = contract["answer_frame"]
+        assert answer_frame in source_frames
+
+        projection_matches = [
+            dialog for dialog in lifecycle_dialogs
+            if any(
+                event["dialog_ref"] == dialog["dialog_ref"]
+                and event["frame"] == answer_frame
+                for event in lifecycle["events"]
+            )
+        ]
+        assert len(projection_matches) == 1
+        lifecycle_by_answer_frame[answer_frame] = projection_matches[0]["dialog_ref"]
+
+    assert lifecycle_by_answer_frame[4] != lifecycle_by_answer_frame[5]
+    assert call_id not in repr(lifecycle)
+    assert "callee-a" not in repr(lifecycle)
+    assert "callee-b" not in repr(lifecycle)
+
 
 def test_in_dialog_reinvite_reliable_183_is_not_classified_as_early_media():
     call_id = "reinvite-183-not-early-media"
@@ -6075,3 +6116,100 @@ def test_rtcp_report_cannot_borrow_sdp_contract_across_pcapng_scope():
     interface_report = by_scope[(0, 1)]
     assert interface_report["sip"]["message_count"] == 0
     assert interface_report["media"]["confirmed_rtcp_report_blocks"] == []
+
+ 
+
+def test_b4_3_characterizes_effective_media_interval_and_matching_bye_release_frame():
+    call_id = "b4-3-media-release-boundary"
+    caller = "From: <sip:caller@example.invalid>;tag=caller"
+    callee = "To: <sip:callee@example.invalid>;tag=callee"
+    invite_branch = "z9hG4bK-b4-3-invite"
+    reinvite_branch = "z9hG4bK-b4-3-reinvite"
+    bye_branch = "z9hG4bK-b4-3-bye"
+
+    invite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, "To: <sip:callee@example.invalid>", f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 40000, 10, 1))
+    answer = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={invite_branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 1 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 50000, 20, 1))
+    ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-b4-3-ack",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 1 ACK",
+    ])
+    reinvite = _sip("INVITE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={reinvite_branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 2 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.1", 41000, 10, 2))
+    reinvite_ok = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={reinvite_branch}",
+        caller, callee, f"Call-ID: {call_id}",
+        "CSeq: 2 INVITE", "Content-Type: application/sdp",
+    ], _sdp_revision("10.0.0.2", 51000, 20, 2))
+    reinvite_ack = _sip("ACK sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-b4-3-reinvite-ack",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 2 ACK",
+    ])
+    bye = _sip("BYE sip:callee@example.invalid SIP/2.0", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={bye_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 3 BYE",
+    ])
+    bye_ok = _sip("SIP/2.0 200 OK", [
+        f"Via: SIP/2.0/UDP 10.0.0.1:5060;branch={bye_branch}",
+        caller, callee, f"Call-ID: {call_id}", "CSeq: 3 BYE",
+    ])
+
+    report = analyze_capture(_pcap([
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite),       # 1
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, answer),       # 2
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack),          # 3
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, reinvite),     # 4
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, reinvite_ok),  # 5
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, reinvite_ack),# 6
+        _udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, bye),         # 7
+        _udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, bye_ok),      # 8
+    ]), filename="b4-3-media-release-boundary.pcap")
+    communication = report["communication_analysis"]
+
+    contracts = communication["sdp"]["effective_media_contracts"]
+    assert len(contracts) == 2
+    contracts_by_answer = {item["answer_frame"]: item for item in contracts}
+    original = contracts_by_answer[2]
+    revised = contracts_by_answer[5]
+    assert original["effective_until"] == revised["effective_from"]
+    assert original["release_frame"] is None
+    assert revised["effective_until"] is not None
+    assert revised["release_frame"] == 8
+    assert revised["release_response_code"] == 200
+
+    dialogs = communication["calls"]["groups"][0]["dialogs"]
+    assert len(dialogs) == 1
+    dialog = dialogs[0]
+    assert set(dialog["local_or_remote_tags"]) == {"caller", "callee"}
+    assert dialog["state"] == "released_observed"
+    assert 8 in {item["frame"] for item in dialog["timeline"]}
+
+    # Lifecycle and media facts are already emitted inside the same scoped
+    # analysis. The next B4-3 projector can join by exact Dialog identity and
+    # frame evidence without reconstructing SIP/SDP or copying sensitive ids.
+    lifecycle = communication["communication_lifecycle"]
+    assert lifecycle["dialog_count"] == 1
+    projected_dialog = lifecycle["dialogs"][0]
+    assert any(
+        event["dialog_ref"] == projected_dialog["dialog_ref"]
+        and event["frame"] == 8
+        for event in lifecycle["events"]
+    )
+    assert revised["answer_frame"] in {
+        event["frame"] for event in lifecycle["events"]
+        if event["dialog_ref"] == projected_dialog["dialog_ref"]
+    }
+    serialized = repr(lifecycle)
+    assert call_id not in serialized
+    assert "caller" not in serialized
+    assert "callee" not in serialized
