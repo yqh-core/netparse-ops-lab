@@ -1,12 +1,11 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**Live main at final sync base：** `ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e`。  
-**PR #228 代码交付：** exact-head Parser CI 49310312476 / Project Integrity 49310312613 SUCCESS；main post-merge Parser CI 49311655638 / Project Integrity 49311655475 SUCCESS。  
-**PR #229 全局计划同步：** exact-head Project Integrity 49312744160、main post-merge Project Integrity 49312835790 SUCCESS。  
-**PR #230 最终状态同步：** 已合并，exact-head Project Integrity 49313270399、main post-merge Project Integrity 49313339484 SUCCESS。  
-**当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。Provider/time-basis 边界已合并；protected trust store、collector attestation、Dialog/SDP、Service/NOC 集成仍待完成。  
-**权威计划入口：** [docs/79 全局架构校准、开源证据与实施路线](79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md)；[最新 OSS/社区证据增补](research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)；[本轮会话交接](conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md)。  
-**相关合同：** [docs/78 RTP-stop trusted-input 集成](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[docs/77 当前主线与竞争力](77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)；[docs/70–71 Transport Findings/TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。
+**Live main at this docs-sync base：** 5ba20af1cd3764309d93181f4366cd6860bcef7c。  
+**PR #232 代码交付：** 已合并，merge SHA 5ba20af1cd3764309d93181f4366cd6860bcef7c；exact-head Parser CI [49329432849](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432849) 与 Project Integrity [49329432916](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432916) SUCCESS。  
+**Main post-merge：** Project Integrity [49331232088](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232088) SUCCESS；Parser CI [49331232123](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232123) 在本轮 docs-sync 创建时 IN_PROGRESS。  
+**当前唯一代码工作包：** DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION。02B.1 trust anchor/keyring immutability 已合并；02B.2–02B.7 仍待实现/验收，RTP-stop 继续 not_assessed。  
+**新研究与基线：** [docs/81 故障归因架构与实施基线](81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)；[2026-12-15 OSS/运营问题研究](research/dispatch_oss_market_signal_refresh_2026-12-15.md)；[PR #232 合并与接续纪要](conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md)。  
+**相关合同：** [docs/80 全局复核](80_有线调度通信运维工具全局复核_开源证据与下一阶段执行基线_2026-12-14.md)；[docs/78 RTP-stop trusted-input](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[docs/70–71 Transport Findings/TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。  
 
 ## 新会话恢复顺序
 
@@ -326,3 +325,10 @@
 - [docs/80 · 全局架构校准、开源对标与可信证据实施计划](80_有线调度通信运维工具全局复核_开源对标与可信证据实施计划_2026-12-14.md)：L0–L6 产品流程、开源工具职责边界、Stage 02B 分片、验收和生产门禁。
 - [2026-12-14 可信密钥边界切片与接续纪要](conversations/2026-12-14_可信密钥边界切片与通信运维工具接续纪要.md)：代码分支、当前实现、未完成项和下一会话恢复步骤。
 - [OSS release 纠正](research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)：SIPp/Zeek 官方版本复核，HOMER 安全发布核验。
+
+
+## 2026-12-15 故障归因与市场/运营证据增补
+
+- [docs/81 · 有线调度通信运维故障归因架构与实施基线](81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)：network/endpoint/capture/analysis/storage 五类故障域候选、普通运维五步排障和 02B→D2.5-B1 顺序。
+- [2026-12-15 OSS/运营问题研究](research/dispatch_oss_market_signal_refresh_2026-12-15.md)：HOMER #1162/#1160、heplify #422/#411、VoIPmonitor #142/#143/#117、PcapPlusPlus #1979、sngrep #466 与 Reddit operator workflow signals。
+- [2026-12-15 PR #232 合并与接续纪要](conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md)：代码 merge SHA、exact-head CI、合并后检查、剩余 02B 工作和新会话恢复顺序。
