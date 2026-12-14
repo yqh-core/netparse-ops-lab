@@ -133,6 +133,8 @@ def test_media_lifecycle_joins_contract_to_exact_dialog_and_answer_event_without
     source_dialog = lifecycle["dialogs"][0]
     assert dialog["dialog_ref"] == source_dialog["dialog_ref"]
     assert dialog["call_ref"] == source_dialog["call_ref"]
+    assert dialog["source_call_index"] == 0
+    assert dialog["source_dialog_index"] == 0
     assert dialog["contract_count"] == 1
     events = dialog["events"]
     assert [item["event_type"] for item in events] == [
