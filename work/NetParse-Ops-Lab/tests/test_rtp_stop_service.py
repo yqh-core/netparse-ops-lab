@@ -5,6 +5,8 @@ import hmac
 import json
 
 from netparse.rtp_stop_service import (
+    BootstrapRtpStopTrustKeyring,
+    RtpStopTrustKey,
     RtpStopTrustRequest,
     SignedRtpStopTrustRecords,
     derive_capture_timestamp_basis,
@@ -226,11 +228,25 @@ def test_provider_records_are_authenticated_by_existing_verifier():
     records = SignedRtpStopTrustRecords(
         media_policy_envelope=signed("media_policy","policy-admin","policy-1",policy_key,policy),
         continuity_envelope=signed("capture_continuity","collector-a","collector-1",continuity_key,continuity),
-        trusted_keys={
-            ("media_policy","policy-admin","policy-1"):policy_key,
-            ("capture_continuity","collector-a","collector-1"):continuity_key,
-        },
     )
+    key_resolver = BootstrapRtpStopTrustKeyring((
+        RtpStopTrustKey(
+            record_type="media_policy",
+            issuer_id="policy-admin",
+            key_id="policy-1",
+            secret=policy_key,
+            not_before_timestamp=now - 100,
+            not_after_timestamp=now + 100,
+        ),
+        RtpStopTrustKey(
+            record_type="capture_continuity",
+            issuer_id="collector-a",
+            key_id="collector-1",
+            secret=continuity_key,
+            not_before_timestamp=now - 100,
+            not_after_timestamp=now + 100,
+        ),
+    ))
 
     class TestProvider:
         def get_signed_records(self, request):
@@ -239,6 +255,7 @@ def test_provider_records_are_authenticated_by_existing_verifier():
 
     result = resolve_rtp_stop_trust_inputs(
         provider=TestProvider(),
+        key_resolver=key_resolver,
         capture_observation=OBSERVATION,
         policy_scope=policy_scope,
         capture_scope=SCOPE,
@@ -258,3 +275,122 @@ def test_provider_records_are_authenticated_by_existing_verifier():
     assert result["continuity_evidence"]["scope"] == SCOPE
     assert "p" * 32 not in repr(result)
     assert "c" * 32 not in repr(result)
+
+
+
+def test_keyring_enforces_purpose_rotation_revocation_and_validity_window():
+    now = 1_700_000_000.0
+    old_key = RtpStopTrustKey(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-old",
+        secret=b"o" * 32,
+        not_before_timestamp=now - 100,
+        not_after_timestamp=now + 100,
+    )
+    rotated_key = RtpStopTrustKey(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-new",
+        secret=b"n" * 32,
+        not_before_timestamp=now - 10,
+        not_after_timestamp=now + 500,
+    )
+    revoked_key = RtpStopTrustKey(
+        record_type="capture_continuity",
+        issuer_id="collector-a",
+        key_id="collector-revoked",
+        secret=b"r" * 32,
+        not_before_timestamp=now - 100,
+        not_after_timestamp=now + 100,
+        status="revoked",
+    )
+    future_key = RtpStopTrustKey(
+        record_type="capture_continuity",
+        issuer_id="collector-a",
+        key_id="collector-future",
+        secret=b"f" * 32,
+        not_before_timestamp=now + 10,
+        not_after_timestamp=now + 100,
+    )
+    expired_key = RtpStopTrustKey(
+        record_type="capture_continuity",
+        issuer_id="collector-a",
+        key_id="collector-expired",
+        secret=b"e" * 32,
+        not_before_timestamp=now - 100,
+        not_after_timestamp=now - 10,
+    )
+    before_rotation = BootstrapRtpStopTrustKeyring((old_key, rotated_key, revoked_key, future_key, expired_key))
+
+    assert before_rotation.resolve_key(
+        record_type="media_policy", issuer_id="policy-admin", key_id="policy-old", now_timestamp=now
+    ) == b"o" * 32
+    assert before_rotation.resolve_key(
+        record_type="capture_continuity", issuer_id="policy-admin", key_id="policy-old", now_timestamp=now
+    ) is None
+    assert before_rotation.resolve_key(
+        record_type="capture_continuity", issuer_id="collector-a", key_id="collector-revoked", now_timestamp=now
+    ) is None
+    assert before_rotation.resolve_key(
+        record_type="capture_continuity", issuer_id="collector-a", key_id="collector-future", now_timestamp=now
+    ) is None
+    assert before_rotation.resolve_key(
+        record_type="capture_continuity", issuer_id="collector-a", key_id="collector-expired", now_timestamp=now
+    ) is None
+    assert b"o" * 32 not in repr(before_rotation).encode()
+    assert b"n" * 32 not in repr(before_rotation).encode()
+
+    # Rotation/revocation is an immutable snapshot replacement: activate the
+    # new key ID and revoke the old ID without changing existing snapshots.
+    after_rotation = BootstrapRtpStopTrustKeyring((
+        RtpStopTrustKey(
+            record_type="media_policy", issuer_id="policy-admin", key_id="policy-old",
+            secret=b"o" * 32, not_before_timestamp=now - 100,
+            not_after_timestamp=now + 100, status="revoked",
+        ),
+        rotated_key,
+    ))
+    assert after_rotation.resolve_key(
+        record_type="media_policy", issuer_id="policy-admin", key_id="policy-old", now_timestamp=now
+    ) is None
+    assert after_rotation.resolve_key(
+        record_type="media_policy", issuer_id="policy-admin", key_id="policy-new", now_timestamp=now
+    ) == b"n" * 32
+
+
+def test_keyring_rejects_weak_duplicate_and_invalid_key_records():
+    now = 1_700_000_000.0
+    weak = RtpStopTrustKey(
+        record_type="media_policy", issuer_id="policy-admin", key_id="weak",
+        secret=b"short", not_before_timestamp=now - 10, not_after_timestamp=now + 10,
+    )
+    try:
+        BootstrapRtpStopTrustKeyring((weak,))
+    except ValueError as exc:
+        assert "32 secret bytes" in str(exc)
+    else:
+        raise AssertionError("weak key material must be rejected")
+
+    valid = RtpStopTrustKey(
+        record_type="media_policy", issuer_id="policy-admin", key_id="same",
+        secret=b"s" * 32, not_before_timestamp=now - 10, not_after_timestamp=now + 10,
+    )
+    duplicate = RtpStopTrustKey(
+        record_type="media_policy", issuer_id="policy-admin", key_id="same",
+        secret=b"d" * 32, not_before_timestamp=now - 10, not_after_timestamp=now + 10,
+    )
+    try:
+        BootstrapRtpStopTrustKeyring((valid, duplicate))
+    except ValueError as exc:
+        assert "duplicate" in str(exc)
+    else:
+        raise AssertionError("duplicate key identities must be rejected")
+
+
+def test_signed_record_provider_cannot_supply_its_own_trust_keys():
+    records = SignedRtpStopTrustRecords(
+        media_policy_envelope={"record_type": "media_policy"},
+        continuity_envelope={"record_type": "capture_continuity"},
+    )
+    assert not hasattr(records, "trusted_keys")
