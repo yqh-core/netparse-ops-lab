@@ -11,6 +11,8 @@
 - **Exact-head Parser CI：** run [49344280746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280746) 当前仍 IN_PROGRESS；Python 3.10–3.13 各 658 passed / 2 skipped，TShark 5.0.0 oracle SUCCESS。10 MiB full/diagnostics、inline/on-demand、100 MiB full 和 100 MiB paging/export 已完成；same-run A/B 进行中，adversarial/high-cardinality 两项待执行。未全绿前禁止合并。
 - **重要运行边界：** PR #237 不改动 `service.py` 的生产调用路径。当前 service.py 仍只调用保守 RTP-stop evaluator，未将 trust-resolution helper 接入 per-Dialog/SDP 运行时或 NOC；RTP-stop 继续 `not_assessed`。02B.5 才执行 runtime wiring，02B.6 才接 Finding/NOC。
 - **下一步：** 完成 PR #237 所有 TCP 资源门禁；全绿后合并并核对 main post-merge Parser CI / Project Integrity。随后先复用已有 ClockEvidence 形成 02B.4 合同，再实施 trusted UTC / capture clock provenance。
+- **02B.4 设计合同：** [docs/84 · Trusted Capture Time Provenance](84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md)。复用 D2.4 ClockEvidence，但客户端自报 validity=verified 不作为可信证明。
+- **本轮接续纪要：** [02B.3 Collector Registry 实施与 CI 接续](conversations/2026-12-15_02B3_CollectorRegistry实现与CI接续纪要.md)。
 - **产品状态不变：** v0.3.1 local Preview、非生产；KB v1.8.0 / 21 条（13 active、8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
 
 
