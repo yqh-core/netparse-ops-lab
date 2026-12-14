@@ -105,7 +105,7 @@ def _event_classification(
         ), method, None
 
     if method == "ACK":
-        if initial_invite:
+        if initial_invite_cseq is not None and cseq_number == initial_invite_cseq:
             return "call_confirmation", "SIP_INVITE_2XX_ACK", method, None
         return "session_update", "SIP_REINVITE_ACK", method, None
 
