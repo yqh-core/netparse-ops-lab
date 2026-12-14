@@ -21,7 +21,7 @@
 - **main Parser CI：** [49262851601](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851601) SUCCESS；**Project Integrity：** [49262851596](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851596) SUCCESS。
 - PR #218 exact-head Python 3.10–3.13 各 601 passed / 2 skipped；TShark 5.0.0 的 118 / 46 项字段比较零 mismatch；10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 门禁通过。
 - **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only，field-confirmed=0、production-verified=0；D1-A 现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
-- **下一唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-01`，严格证据门槛下的 RTP 可见性中断候选。先复核 live main，再做 characterization tests；不得将抓包点未见 RTP 说成网络丢包或终端无声。
+- **下一唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-01-INTEGRATION`：补齐已有 RTP 停止评估器的可信策略/连续采集输入、Service/报告集成和 NOC 展示；不得重写 RTP parser，也不得默认生成媒体中断结论。 当前已有 `rtp_stop.py` helper 和 15 项单元测试，但 Service 只传 MediaLeg / capture quality，缺少已验证媒体策略、连续采集证明和 Dialog 状态，因此不能形成可用诊断；前端也尚未呈现。
 - **最新架构 / 竞争力 / 排障流程 / 下一阶段路线：** [docs/77](docs/77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)。旧 docs/76 是 B4-3-B 开始前的历史快照，以 docs/77 为准。
 
 ## 有线调度端到端架构与执行入口
