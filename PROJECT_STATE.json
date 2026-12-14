@@ -5715,8 +5715,8 @@
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/235",
   "latest_code_head": "66391a417b71f718a9cb584af1035df1cba95686",
   "latest_code_branch": "feat/rtp-secret-source-allowlist-2026-12-15",
-  "latest_code_pr_status": "MERGED_MAIN; exact-head Parser CI 49335132445 SUCCESS; Project Integrity 49335132637 SUCCESS; main post-merge Project Integrity 49337266080 SUCCESS; main post-merge Parser CI 49337265962 SUCCESS.",
-  "latest_sync_status": "PR #233 merged main; exact-head Project Integrity 49332418635 SUCCESS; main post-merge Project Integrity 49332575462 SUCCESS.",
+  "latest_code_pr_status": "MERGED_MAIN; exact-head Parser CI 49335132445 SUCCESS; Project Integrity 49335132637 SUCCESS; main post-merge Parser CI 49337265962 SUCCESS; Project Integrity 49337266080 SUCCESS.",
+  "latest_sync_status": "OPEN; final state/handoff sync; main PR235 parser and project integrity both SUCCESS.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5774,7 +5774,7 @@
     "status": "MERGED_MAIN_ALL_GATES_GREEN",
     "merge_commit": "f633daa4f4735866e04007e0c25f8afe8f0fad41"
   },
-  "latest_sync_branch": "docs/dispatch-market-evidence-failure-domains-2026-12-15",
+  "latest_sync_branch": "docs/02b2-final-status-handoff-2026-12-15",
   "global_architecture_review_2026_12_13": {
     "as_of": "2026-12-13",
     "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
@@ -5843,8 +5843,8 @@
       "project_integrity_status": "SUCCESS"
     }
   },
-  "latest_sync_pr_number": 233,
-  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/233",
+  "latest_sync_pr_number": 236,
+  "latest_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/236",
   "latest_sync_commit": "67284653e6d8faf9c1cf85d9f6c0f4b70fc3bdcf",
   "latest_sync_exact_head": "654d41c74a58ada667778b3d1fac1b9a419be027",
   "latest_sync_merge_commit": "cd6f64b9b7319bae6279eae0993c7168989e2162",
