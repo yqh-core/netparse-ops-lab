@@ -234,6 +234,8 @@ def test_provider_records_are_authenticated_by_existing_verifier():
         media_policy_envelope=signed("media_policy","policy-admin","policy-1",policy_key,policy),
         continuity_envelope=signed("capture_continuity","collector-a","collector-1",continuity_key,continuity),
     )
+    assert "secret_reference" not in records.media_policy_envelope
+    assert "secret_reference" not in records.continuity_envelope
     class TestSecretSource:
         def __init__(self):
             self.values = {
@@ -298,7 +300,6 @@ def test_provider_records_are_authenticated_by_existing_verifier():
         "secret://site-a/policy-1",
         "secret://site-a/collector-1",
     }
-    assert "attacker://untrusted-record" not in repr(secret_source.calls)
     assert "p" * 32 not in repr(result)
     assert "c" * 32 not in repr(result)
 
@@ -790,3 +791,61 @@ def test_allowlisted_rtp_secret_resolver_rejects_invalid_bootstrap_bindings():
             pass
         else:
             raise AssertionError("invalid bootstrap allowlist binding must be rejected")
+
+
+
+def test_allowlisted_rtp_secret_resolver_caps_secret_size_and_rejects_non_string_purpose():
+    class Source:
+        def __init__(self, value):
+            self.value = value
+            self.calls = []
+
+        def read_secret(self, *, secret_reference):
+            self.calls.append(secret_reference)
+            return self.value
+
+    now = 1_700_000_000.0
+    binding = RtpStopTrustKeyBinding(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        secret_reference="secret://policy/1",
+        not_before_timestamp=now - 10,
+        not_after_timestamp=now + 10,
+    )
+    source = Source(b"x" * 4097)
+    resolver = AllowlistedRtpStopTrustKeyResolver((binding,), source)
+    assert resolver.resolve_key(
+        record_type="media_policy",
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        now_timestamp=now,
+    ) is None
+    assert source.calls == ["secret://policy/1"]
+
+    assert resolver.resolve_key(
+        record_type=["media_policy"],
+        issuer_id="policy-admin",
+        key_id="policy-1",
+        now_timestamp=now,
+    ) is None
+    assert source.calls == ["secret://policy/1"]
+
+    try:
+        AllowlistedRtpStopTrustKeyResolver(
+            (
+                RtpStopTrustKeyBinding(
+                    record_type=["media_policy"],
+                    issuer_id="policy-admin",
+                    key_id="policy-1",
+                    secret_reference="secret://policy/1",
+                    not_before_timestamp=now - 10,
+                    not_after_timestamp=now + 10,
+                ),
+            ),
+            source,
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("non-string record type must be rejected at bootstrap")
