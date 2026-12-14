@@ -3309,7 +3309,7 @@
     {
       "id": "DISPATCH-KB-SEED-VALIDATION",
       "title": "Turn candidate troubleshooting catalogue into tested, versioned KB rules",
-      "status": "OPEN — KB v1.8.0 / 21 rules (13 active, 8 planned); all 13 active remain synthetic_regression_only, field_confirmed=0, production_verified=0.",
+      "status": "OPEN — KB v1.8.0 / 21 rules (13 active, 8 planned); all 13 active remain synthetic_regression_only; field_confirmed=0, production_verified=0.",
       "detail": "Promote no rule beyond synthetic maturity without authorized sanitized field evidence, independent corroboration and positive/negative/capture-boundary/malformed tests."
     },
     {
@@ -3381,16 +3381,16 @@
       "id": "DISPATCH-RTP-CANDIDATE-REASONS",
       "title": "Rebuild RTP unlinked-candidate reason-specific diagnostic guidance on current main",
       "priority": "P0",
-      "status": "READY — reuse useful PR #151 semantics but do not merge stale branch; add multiport_endpoint_association_unresolved and maintain KB v1.8.0 maturity.",
-      "detail": "Existing PR #151 base is stale and communications.py conflicts. Reimplement/port reason-specific explanations from current main; no KB rule duplication or maturity promotion.",
+      "status": "CLOSED_PRESENT_ON_CURRENT_MAIN",
+      "detail": "Closed by live-main audit: current communications.py, tests/test_ims_protocols.py and KB RTP-FLOW-001 v2 include reason-specific RTP unlinked-candidate diagnostics, including multiport_endpoint_association_unresolved. Do not reimplement or port stale PR #151.",
       "acceptance": "Positive/negative/unknown/wrong-scope candidates covered; no false confirmed flow or generic no-SDP downgrade for explicitly unresolved multiport."
     },
     {
       "id": "DISPATCH-RTP-STOP-01",
       "title": "Implement strict evidence-gated RTP stream-stop diagnosis",
       "priority": "P0",
-      "status": "PLANNED — after reason-specific candidate diagnostics.",
-      "detail": "Require same capture/PCAPNG section/interface/sensor/direction observation, effective SDP revision and direction, capture continuity, trustworthy timestamps and meaningful interval. EOF, truncated capture, unknown filter/drop, one-way visibility, VAD/silence, missing timestamps, SSRC/tuple/epoch change or sequence gaps alone do not prove stream stopped.",
+      "status": "PARTIAL_HELPER_ONLY — SERVICE/POLICY/CONTINUITY/DIALOG/UI INTEGRATION OPEN",
+      "detail": "netparse/rtp_stop.py assessment helper and 15 pure-helper tests exist. service.py::_attach_rtp_media_legs() passes only media_leg and capture_quality, omitting expected_media_policy, continuity_evidence and dialog_state; thus it returns not_assessed for missing policy. No NOC UI renderer currently displays rtp_stop_assessment. Integrate trusted site-specific continuous-media policy, independently verified scope-matched collector continuity manifest, exact Dialog state, service/report output and bilingual NOC view. Add end-to-end positive/negative/unknown/EOF/filter/drop/truncation/timestamp/hold/re-INVITE/fork/VAD-ambiguity tests. No generic timeout, no unsupported network loss/audio/MOS claims.",
       "acceptance": "Synthetic positive/negative/unknown/malformed/truncated/wrong-scope cases; explicit risk/confidence/completeness distinctions; no stop finding when coverage is insufficient."
     }
   ],
@@ -5549,14 +5549,14 @@
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "9d112def4371af1b491bfe6902679b635e9dea9d",
-  "main_head_at_sync": "9d112def4371af1b491bfe6902679b635e9dea9d",
-  "latest_code_pr": 213,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
-  "latest_code_head": "c9fd2032fb0d696b87ae8c2b9832a28c4ab5f93c",
-  "latest_code_branch": "test/b4-3-a-sdp-dialog-lifecycle-characterization",
-  "latest_code_pr_status": "MERGED_TO_MAIN; exact-head Parser CI 49245062402 SUCCESS; Project Integrity 49245062452 SUCCESS; Python 3.10-3.13 each 592 passed/2 skipped; TShark 5.0.0; 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality all SUCCESS.",
-  "latest_sync_status": "MERGED_PR_215_TO_MAIN; merge SHA 9d112def4371af1b491bfe6902679b635e9dea9d; exact-head Project Integrity 49255851270 SUCCESS. Main Parser CI 49255214906 SUCCESS and Project Integrity 49255214945 SUCCESS on B4-3-A code merge 33d8073; new main post-docs Project Integrity 49255979813 was QUEUED at final sync.",
+  "latest_repository_main": "5775b3373a06b795e0a9110f764ca5545638c69b",
+  "main_head_at_sync": "5775b3373a06b795e0a9110f764ca5545638c69b",
+  "latest_code_pr": 218,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/218",
+  "latest_code_head": "401ca7e1d5314c90efe0787f46f12ae580b443e2",
+  "latest_code_branch": "feat/b4-3-c-noc-dialog-media-lifecycle-ui",
+  "latest_code_pr_status": "MERGED_TO_MAIN at 5775b3373a06b795e0a9110f764ca5545638c69b; exact-head Parser CI 49261078755 SUCCESS; Project Integrity 49261078367 SUCCESS.",
+  "latest_sync_status": "Docs/state correction branch PR #219 open; current RTP-stop work status corrected to PARTIAL_HELPER_ONLY after live source audit.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5714,13 +5714,13 @@
   "latest_parser_ci_status": "SUCCESS_ON_MAIN_AFTER_B4_3A_MERGE_33d8073; Python 3.10-3.13 matrix, TShark 5.0.0 oracle, 10/100 MiB and all benchmark checks SUCCESS.",
   "latest_project_integrity_run": 49255979813,
   "latest_project_integrity_status": "QUEUED_ON_MAIN_AFTER_DOCS_PR_215_MERGE_9d112de",
-  "latest_main_parser_ci_run": 49255214906,
-  "latest_main_parser_ci_status": "SUCCESS_ON_MAIN_AFTER_B4_3A_MERGE_33d8073; Python 3.10-3.13 matrix, TShark 5.0.0 oracle, 10/100 MiB and all benchmark checks SUCCESS.",
-  "latest_repository_main_project_integrity_run": 49255979813,
-  "latest_repository_main_project_integrity_status": "QUEUED_ON_MAIN_AFTER_DOCS_PR_215_MERGE_9d112de",
-  "latest_repository_main_source": "B4-3-A code PR #213 merged at 33d80732e18b2f0456fa6b4f2c5506ddb227dd48; competitive review/docs PR #215 merged at 9d112def4371af1b491bfe6902679b635e9dea9d.",
-  "current_work_package": "DISPATCH-IMS-B4-3-B-PER-DIALOG-SDP-EFFECTIVE-MEDIA-LIFECYCLE-PROJECTOR",
-  "current_work_package_status": "B4-3-A characterization tests merged via PR #213 at code main 33d80732e18b2f0456fa6b4f2c5506ddb227dd48. Exact-head Parser CI 49245062402 and Project Integrity 49245062452 SUCCESS; main post-code-merge Parser CI 49255214906 and Project Integrity 49255214945 SUCCESS. Product competition/gap assessment docs/76 and refreshed roadmap/research merged via PR #215 at current main 9d112def4371af1b491bfe6902679b635e9dea9d; exact-head Project Integrity 49255851270 SUCCESS; main post-docs Project Integrity 49255979813 queued at sync. B4-3-B is ready to start after 49255979813 becomes SUCCESS. Build only the read-only per_dialog_media_lifecycle.v1 projector from existing SDP negotiations/effective_media_contracts + communication_lifecycle.v1, exact scope and full Dialog tag set, answer-frame evidence, fork/MID/revision/effective interval/release isolation. No parser rewrite or weak tuple/time correlation.",
+  "latest_main_parser_ci_run": 49262851601,
+  "latest_main_parser_ci_status": "SUCCESS on main 5775b3373a06b795e0a9110f764ca5545638c69b",
+  "latest_repository_main_project_integrity_run": 49262851596,
+  "latest_repository_main_project_integrity_status": "SUCCESS",
+  "latest_repository_main_source": "PR #218 merge: B4-3-C per-Dialog media lifecycle NOC UI",
+  "current_work_package": "DISPATCH-IMS-RTP-STOP-01-INTEGRATION",
+  "current_work_package_status": "PARTIAL_HELPER_EXISTS_ON_MAIN; integration is incomplete. netparse/rtp_stop.py has assess_rtp_stop_candidate() and tests/test_rtp_stop_assessment.py has 15 pure-helper tests. However, service.py::_attach_rtp_media_legs() calls it with only media_leg and capture_quality; it does not supply expected_media_policy, continuity_evidence or dialog_state. Therefore the helper cannot produce a candidate under its strict policy contract, and the NOC UI does not render this assessment. Next work: trusted site-specific continuous-media policy source + independently verified same-scope collector continuity manifest + exact Dialog/MediaLeg mapping + service/report API + NOC UI + integration/negative tests. Without trustworthy inputs keep not_assessed; never infer network loss or playback failure.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6127,8 +6127,8 @@
     "current_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/202",
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
-  "latest_repository_main_parser_ci_run": 49255214906,
-  "latest_repository_main_parser_ci_status": "SUCCESS_ON_MAIN_AFTER_B4_3A_MERGE_33d8073; Python 3.10-3.13 matrix, TShark 5.0.0 oracle, 10/100 MiB and all benchmark checks SUCCESS.",
+  "latest_repository_main_parser_ci_run": 49262851601,
+  "latest_repository_main_parser_ci_status": "SUCCESS",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -6378,8 +6378,8 @@
       "status": "SUCCESS"
     }
   },
-  "latest_main_project_integrity_status": "QUEUED_ON_MAIN_AFTER_DOCS_PR_215_MERGE_9d112de",
-  "latest_main_project_integrity_run": 49255979813,
+  "latest_main_project_integrity_status": "SUCCESS on main 5775b3373a06b795e0a9110f764ca5545638c69b",
+  "latest_main_project_integrity_run": 49262851596,
   "latest_updated": "2026-12-14",
   "latest_b4_3a_pr": 213,
   "latest_b4_3a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
@@ -6465,24 +6465,104 @@
     "competitive_review": "docs/76_产品竞争力未收尾事项与B4-3-B执行路线_2026-12-14.md"
   },
   "competitive_review_2026_12_14": {
-    "document": "docs/76_产品竞争力未收尾事项与B4-3-B执行路线_2026-12-14.md",
-    "summary": "Vertical workflow differentiation is plausible but not market-proven. Do not position as replacement for Wireshark/TShark, sngrep, VoIPmonitor, HOMER, Arkime, Zeek or Suricata.",
+    "document": "docs/77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md",
+    "summary": "B4-3 per-Dialog SDP/media lifecycle projection and bilingual NOC view are merged. Product differentiation is evidence-driven wired-dispatch business workflow, not dissector breadth. Differentiation is plausible but not field-proven.",
     "strengths": [
-      "Evidence-linked L0-L6 wired-dispatch workflow",
-      "SIP transaction/Dialog/fork lifecycle; SDP/RTP/RTCP facts",
-      "UDP/TCP/SCTP semantics separated; TShark 5.0.0 parity gates",
-      "Capture completeness, opaque references, privacy-safe projections",
-      "Local-first bilingual NOC + expert dual entry target"
+      "L0-L6 evidence-linked capture, network, transport and wired-dispatch lifecycle workflow",
+      "SIP transaction/Dialog/fork, SDP effective media contracts, RTP/RTCP evidence and per-Dialog lifecycle",
+      "UDP/TCP/SCTP transport semantics remain distinct",
+      "Conservative scope, unknown/candidate handling, frame provenance and privacy-safe NOC projection",
+      "Main Python/TShark/performance/integrity automation gates green"
     ],
     "gaps": [
-      "B4-3-B per-Dialog media lifecycle projection",
-      "NOC lifecycle summary usability",
-      "KB field confirmation 0; production verification 0",
-      "Authorized sanitized field PCAP parity remains blocked",
-      "Production decoder/deployment/license ADR not selected",
-      "File and packet caps: 100 MiB / 100k packets"
+      "RTP stop evaluator and unit tests exist, but trusted policy/continuity/Dialog inputs are not wired in Service and no NOC view exists.",
+      "Knowledge rules are synthetic-only: field_confirmed=0, production_verified=0",
+      "Authorized sanitized field-PCAP TShark parity remains blocked",
+      "Production decoder and deployment/packaging ADR not selected",
+      "Public repository LICENSE decision outstanding",
+      "100 MiB/file and packet/resource caps remain local Preview limits"
     ],
-    "evidence_boundary": "Public releases/issues/manuals/benchmarks are qualitative design signals, not representative market share or target-site fault frequency.",
-    "status": "MERGED_TO_MAIN via PR #215 at 9d112def4371af1b491bfe6902679b635e9dea9d"
+    "evidence_boundary": "Public releases, issues, manuals and controlled benchmarks are qualitative design/engineering signals, not representative market share or target-site fault-frequency statistics.",
+    "status": "UPDATED_AFTER_PR_218_MERGE_5775b3373a06b795e0a9110f764ca5545638c69b"
+  },
+  "session_state_sync_2026_12_14_post_b4_3": {
+    "date": "2026-12-14",
+    "source_main": "5775b3373a06b795e0a9110f764ca5545638c69b",
+    "open_prs_at_review": 0,
+    "merged_work": [
+      {
+        "pr": 217,
+        "work_package": "B4-3-B",
+        "merge_commit": "b9de591d169ac7c49defd9cdb08c22a1fdb5848d",
+        "result": "per_dialog_media_lifecycle.v1 read-only projection; exact Dialog/scope/frame evidence"
+      },
+      {
+        "pr": 218,
+        "work_package": "B4-3-C",
+        "merge_commit": "5775b3373a06b795e0a9110f764ca5545638c69b",
+        "result": "bilingual per-Dialog NOC lifecycle view; clickable frame evidence; ambiguity/XSS/50-event cap regression"
+      }
+    ],
+    "latest_main_checks": {
+      "parser_ci": {
+        "run": 49262851601,
+        "status": "SUCCESS"
+      },
+      "project_integrity": {
+        "run": 49262851596,
+        "status": "SUCCESS"
+      }
+    },
+    "pr_218_exact_head": {
+      "head": "401ca7e1d5314c90efe0787f46f12ae580b443e",
+      "parser_ci": {
+        "run": 49261078755,
+        "status": "SUCCESS"
+      },
+      "project_integrity": {
+        "run": 49261078367,
+        "status": "SUCCESS"
+      },
+      "python_matrix": "Python 3.10–3.13 each 601 passed / 2 skipped",
+      "tshark_5_0_0": "118 and 46 field comparisons; zero mismatches",
+      "performance_and_regression": "10/100 MiB, paging/export, same-run A/B, adversarial and high-cardinality gates SUCCESS"
+    },
+    "product_maturity": {
+      "release": "v0.3.1 local Preview; not production",
+      "knowledge_base": "v1.8.0 / 21 rules / 13 active / 8 planned",
+      "field_confirmed": 0,
+      "production_verified": 0,
+      "authorized_field_pcap_parity": "BLOCKED",
+      "production_decoder": "NOT_SELECTED"
+    },
+    "corrections": [
+      "Old docs/76, docs/11, docs/README, README and PROJECT_STATE described B4-3-B as not started; superseded by PRs #217/#218.",
+      "RTP reason-specific candidate diagnosis is already implemented in current main and KB RTP-FLOW-001 v2; stale backlog item closed.",
+      "Further live source audit found netparse/rtp_stop.py and 15 pure unit tests already exist. The actual gap is trusted-input, Service/report and NOC UI integration; old status 'planned' is incomplete."
+    ],
+    "next_work_package": "DISPATCH-IMS-RTP-STOP-01-INTEGRATION",
+    "handoff_document": "docs/77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md",
+    "next_package_guardrail": "Existing pure helper exists; do not rewrite it. Service currently omits expected_media_policy, continuity_evidence and dialog_state, so assessment remains not_assessed. First design trusted policy and collector continuity evidence sources; then exact Dialog/service/report/UI integration. No candidate without those inputs.",
+    "rtp_stop_source_audit": {
+      "module": "work/NetParse-Ops-Lab/netparse/rtp_stop.py",
+      "module_sha": "198ad9439074467af7e7e7167f7b15a318eeca93",
+      "test": "work/NetParse-Ops-Lab/tests/test_rtp_stop_assessment.py",
+      "test_sha": "59f2270568e5566db6a2e557ba201f044bcbffeb",
+      "pure_helper_tests": 15,
+      "service": "work/NetParse-Ops-Lab/netparse/service.py",
+      "service_sha": "b429792dd0740cf2c0325e325c039eaa717772fe",
+      "service_call_arguments": [
+        "media_leg",
+        "capture_quality"
+      ],
+      "missing_service_inputs": [
+        "expected_media_policy",
+        "continuity_evidence",
+        "dialog_state"
+      ],
+      "current_behavior": "not_assessed when policy is absent",
+      "ui_sha": "2d3693907edd5a901197f496b03704f704cae076",
+      "ui_has_assessment_rendering": false
+    }
   }
 }
