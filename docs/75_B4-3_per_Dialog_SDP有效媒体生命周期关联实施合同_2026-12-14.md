@@ -132,6 +132,15 @@
 - privacy/scope/resource limits 均有正反回归。
 - 普通 NOC 视图可以一句话说明媒体合同状态，并提供 1–3 个 evidence-linked 下一步检查；专家仍能下钻原始事实。
 
+## 10. 2026-12-14 B4-3-A 完成与 B4-3-B 接续
+
+- B4-3-A characterization PR [#213](https://github.com/yqh-core/netparse-ops-lab/pull/213) 已合并，merge SHA `33d80732e18b2f0456fa6b4f2c5506ddb227dd48`。
+- Exact-head Parser CI `49245062402` 和 Project Integrity `49245062452` 均 SUCCESS；四个 Python 版本每版 592 passed / 2 skipped；TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 均通过。
+- 100 MiB A/B：baseline median RSS 831,270,912 B → PR 830,396,416 B；耗时 30.628986 s → 30.224454 s。
+- B4-3-A 仅增加 characterization tests，没有改 SDP parser / media associations / runtime behavior。
+- 下一项 B4-3-B 是独立 `per_dialog_media_lifecycle.v1` 投影；实现前先验证 main post-merge Parser CI `49255214906` 和 Project Integrity `49255214945`。不得按时间/IP/端口猜测 Dialog，不复制原 Call-ID/tag，不重写 parser。
+- 产品竞争力、未收尾事项和开源工具复核见 [docs/76](76_产品竞争力未收尾事项与B4-3-B执行路线_2026-12-14.md)。
+
 ## 9. 新会话接续
 
 1. 先验证 main SHA 与 B4-2 merge 后 Parser CI `49243292046` / Project Integrity `49243292037` 的终态。
