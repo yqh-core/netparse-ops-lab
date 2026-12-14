@@ -1,5 +1,19 @@
 # NetParse Ops Lab · 文档与项目入口
 
+
+## 2026-12-15 当前执行状态增量：02B.3 Collector Registry（PR #237，验证中）
+
+- **主线基线：** `main` = `f81c45bfb10919cf405866b6d41ba2bdaf18adcf`（PR #236 已把 02B.2 合并状态同步入主线）。
+- **本轮工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.3`。
+- **代码 PR：** [#237 · trusted collector registration](https://github.com/yqh-core/netparse-ops-lab/pull/237)，分支 `feat/dispatch-rtp-collector-registry-02b3-2026-12-15`，当前 head `da856fc25d78ddb2db1dd5d21a89cb67f0632663`。PR 仍 OPEN，尚未合并。
+- **实现候选：** 新增 immutable trusted-bootstrap collector/sensor/site registry；签名连续性记录先通过 HMAC，再做 exact issuer/collector/sensor/site、active/revoked 和有效期检查；未配置 registry 时在 trust-resolution helper 中 fail-closed；PCAP/PCAPNG、请求字段和 capture_point/capture_role 不得创建或认证采集器身份。
+- **Exact-head Project Integrity：** run [49344280728](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280728) SUCCESS。
+- **Exact-head Parser CI：** run [49344280746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49344280746) 当前仍 IN_PROGRESS；Python 3.10–3.13 各 658 passed / 2 skipped，TShark 5.0.0 oracle SUCCESS。10 MiB full/diagnostics、inline/on-demand、100 MiB full 和 100 MiB paging/export 已完成；same-run A/B 进行中，adversarial/high-cardinality 两项待执行。未全绿前禁止合并。
+- **重要运行边界：** PR #237 不改动 `service.py` 的生产调用路径。当前 service.py 仍只调用保守 RTP-stop evaluator，未将 trust-resolution helper 接入 per-Dialog/SDP 运行时或 NOC；RTP-stop 继续 `not_assessed`。02B.5 才执行 runtime wiring，02B.6 才接 Finding/NOC。
+- **下一步：** 完成 PR #237 所有 TCP 资源门禁；全绿后合并并核对 main post-merge Parser CI / Project Integrity。随后先复用已有 ClockEvidence 形成 02B.4 合同，再实施 trusted UTC / capture clock provenance。
+- **产品状态不变：** v0.3.1 local Preview、非生产；KB v1.8.0 / 21 条（13 active、8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
+
+
 **Live main at final docs sync base：** cd6f64b9b7319bae6279eae0993c7168989e2162。  
 **PR #232 代码交付：** 已合并，merge SHA 5ba20af1cd3764309d93181f4366cd6860bcef7c；exact-head Parser CI [49329432849](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432849) 与 Project Integrity [49329432916](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432916) SUCCESS。  
 **Main post-merge：** PR #232 代码 merge 后 Project Integrity [49331232088](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232088) 与 Parser CI [49331232123](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232123) 均 SUCCESS；PR #233 exact-head Project Integrity [49332418635](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49332418635) 与 main post-merge Project Integrity [49332575462](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49332575462) 均 SUCCESS；PR #233 merge SHA cd6f64b9b7319bae6279eae0993c7168989e2162。  
