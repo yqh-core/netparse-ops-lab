@@ -3,7 +3,7 @@
 **Live main at final docs sync base：** cd6f64b9b7319bae6279eae0993c7168989e2162。  
 **PR #232 代码交付：** 已合并，merge SHA 5ba20af1cd3764309d93181f4366cd6860bcef7c；exact-head Parser CI [49329432849](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432849) 与 Project Integrity [49329432916](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432916) SUCCESS。  
 **Main post-merge：** PR #232 代码 merge 后 Project Integrity [49331232088](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232088) 与 Parser CI [49331232123](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232123) 均 SUCCESS；PR #233 exact-head Project Integrity [49332418635](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49332418635) 与 main post-merge Project Integrity [49332575462](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49332575462) 均 SUCCESS；PR #233 merge SHA cd6f64b9b7319bae6279eae0993c7168989e2162。  
-**当前唯一代码工作包：** DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION。02B.1 trust anchor/keyring immutability 已合并；02B.2–02B.7 仍待实现/验收，RTP-stop 继续 not_assessed。  
+**当前唯一代码工作包：** DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION。02B.1 trust anchor separation + 02B.2 platform-neutral Secret Source / issuer allowlist contract 已合并（PR #235，merge 0ac2dff）；真实 vendor KMS/Vault host adapter 待部署环境确认；下一步 02B.3 collector attestation。RTP-stop 继续 not_assessed。  
 **新研究与基线：** [docs/81 故障归因架构与实施基线](81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)；[2026-12-15 OSS/运营问题研究](research/dispatch_oss_market_signal_refresh_2026-12-15.md)；[PR #232 合并与接续纪要](conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md)。  
 **相关合同：** [docs/80 全局复核](80_有线调度通信运维工具全局复核_开源证据与下一阶段执行基线_2026-12-14.md)；[docs/78 RTP-stop trusted-input](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[docs/70–71 Transport Findings/TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。  
 
@@ -340,3 +340,12 @@
 - 绑定按 `record_type + issuer_id + key_id` 精确匹配；先检查 active/revoked 与 not-before/not-after，再访问 host secret source；key 长度 32–4096 bytes；不缓存 key bytes；后端错误转为通用 fail-closed。
 - [docs/82 · 02B.2 实施合同](82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md)。
 - 该分支尚未创建 PR/跑 CI；不代表生产 Secret Manager/KMS 已接通。RTP-stop 仍 not_assessed。
+
+
+## 2026-12-15 · 02B.2 Secret Source adapter 合并
+
+- [PR #235](https://github.com/yqh-core/netparse-ops-lab/pull/235)：平台无关 `RtpStopSecretSource` host adapter Protocol + `AllowlistedRtpStopTrustKeyResolver` 已合并至 main（`0ac2dff04d91cd13ae1883157d2fbb2be29d1671`）。
+- Exact-head Parser CI 49335132445、Project Integrity 49335132637 均 SUCCESS；main post-merge Project Integrity 49337266080、Parser CI 49337265962 均 SUCCESS。
+- Python 3.10–3.13 各 640 passed / 2 skipped；TShark 5.0.0 与 TCP 10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。
+- [docs/82 · 02B.2 合同](82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md)；[02B.2 接续纪要](conversations/2026-12-15_02B2_SecretSourceAllowlist实施与接续纪要.md)。
+- 这只是平台无关接口/allowlist 合同，不是实际云 KMS/Vault；下一步唯一代码包为 02B.3 collector identity/continuity attestation。
