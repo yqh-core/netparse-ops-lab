@@ -5573,13 +5573,13 @@
     }
   },
   "product_strategy_status": "L0-L6 dual-entry architecture retained. A0/A1 merged; D2.5-A2 UDP datagram Finding is current implementation package; exact-head functional CI mostly green, performance acceptance pending. Keep ordinary operator workflow concise and evidence-bound; no field/production maturity promotion.",
-  "latest_repository_main": "bcef137bda6123c151a42e566d270cc9ee5ad72e",
-  "main_head_at_sync": "bcef137bda6123c151a42e566d270cc9ee5ad72e",
-  "latest_code_pr": 207,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/207",
-  "latest_code_head": "ce025a45b89913113d85bd68b726995f02bd96c6",
-  "latest_code_branch": "feat/b4-registration-binding-lifecycle-2026-12-14",
-  "latest_code_pr_status": "MERGED. B4-1 REGISTER binding observations merged as bcef137bda6123c151a42e566d270cc9ee5ad72e.",
+  "latest_repository_main": "8c4f868efcef16e5f5dfd5b166b3b91eb84329d0",
+  "main_head_at_sync": "8c4f868efcef16e5f5dfd5b166b3b91eb84329d0",
+  "latest_code_pr": 209,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/209",
+  "latest_code_head": "87f97fe02b69c9ec2b148b1feb39c467af4fa02a",
+  "latest_code_branch": "feat/b4-2-communication-lifecycle-v1-2026-12-14",
+  "latest_code_pr_status": "OPEN_NOT_MERGED; lifecycle.v1 code/design/tests committed; exact-head Project Integrity SUCCESS; Parser CI Python matrix and TShark SUCCESS; TCP benchmark still IN_PROGRESS, so no merge until all required performance gates finish.",
   "latest_sync_status": "PR #203 OPEN; A3 code/test and project docs/state are synced on branch feat/dispatch-d2-5-a3-sctp-findings-2026-12-14; exact latest-head CI pending.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -5730,21 +5730,21 @@
     "product_code_changed": false
   },
   "latest_code_merge_commit": "bcef137bda6123c151a42e566d270cc9ee5ad72e",
-  "latest_code_parser_ci_run": 49140414253,
-  "latest_code_parser_ci_status": "SUCCESS_ON_EXACT_HEAD_ce025a4; Python 3.10-3.13 each 582 passed/2 skipped; TShark 5.0.0, 10/100 MiB, paging/export, same-run A/B, adversarial and high-cardinality all passed.",
-  "latest_code_project_integrity_run": 49140414239,
-  "latest_code_project_integrity_status": "SUCCESS_ON_EXACT_HEAD_ce025a4",
-  "latest_parser_ci_run": 49132906769,
-  "latest_parser_ci_status": "SUCCESS_ON_MAIN_AFTER_A2_MERGE",
-  "latest_project_integrity_run": 49133414878,
-  "latest_project_integrity_status": "SUCCESS_ON_MAIN_AFTER_DOCS_PR_202",
-  "latest_main_parser_ci_run": 49125627559,
-  "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49141195773,
-  "latest_repository_main_project_integrity_status": "SUCCESS_ON_MAIN_MERGE_bcef137",
+  "latest_code_parser_ci_run": 49214362813,
+  "latest_code_parser_ci_status": "IN_PROGRESS_ON_EXACT_HEAD_87f97fe; Python 3.10/3.11/3.12/3.13 each 591 passed / 2 skipped; TShark 5.0.0 oracle SUCCESS; tcp-mode-benchmark 10 MiB currently executing inline vs on-demand step; 100 MiB/paging/A-B/adversarial/high-cardinality pending.",
+  "latest_code_project_integrity_run": 49214362845,
+  "latest_code_project_integrity_status": "SUCCESS_ON_EXACT_HEAD_87f97fe",
+  "latest_parser_ci_run": 49141195758,
+  "latest_parser_ci_status": "SUCCESS_ON_MAIN_B4_1_MERGE_bcef137",
+  "latest_project_integrity_run": 49141885068,
+  "latest_project_integrity_status": "SUCCESS_ON_MAIN_DOCS_SYNC_8c4f868",
+  "latest_main_parser_ci_run": 49141195758,
+  "latest_main_parser_ci_status": "SUCCESS_ON_MAIN_B4_1_MERGE_bcef137",
+  "latest_repository_main_project_integrity_run": 49141885068,
+  "latest_repository_main_project_integrity_status": "SUCCESS_ON_MAIN_8c4f868",
   "latest_repository_main_source": "A4 PR #205 post-merge",
   "current_work_package": "DISPATCH-IMS-B4-2-PER-DIALOG-CALL-RELEASE-LIFECYCLE",
-  "current_work_package_status": "B4-1 REGISTER Contact binding observations merged as bcef137bda6123c151a42e566d270cc9ee5ad72e. Exact-head Parser CI 49140414253 and Project Integrity 49140414239 SUCCESS (Python 3.10-3.13 each 582 passed/2 skipped; TShark, 10/100 MiB, paging/export, same-run A/B, adversarial/high-cardinality all passed). Main post-merge Parser CI 49141195758 and Project Integrity 49141195773 SUCCESS. Next unique package B4-2 per-Dialog call/release lifecycle using existing transaction/Dialog/fork facts.",
+  "current_work_package_status": "B4-2 实施中：PR #209 已创建。精确 head 87f97fe02b69c9ec2b148b1feb39c467af4fa02a 的 Project Integrity 49214362845 SUCCESS；Parser CI 49214362813：Python 3.10–3.13 均 591 passed / 2 skipped，TShark 5.0.0 oracle SUCCESS；TCP 10 MiB 性能作业仍在 inline/on-demand 对比步骤执行，100 MiB、分页/导出、same-run A/B、adversarial/high-cardinality 尚未完成。未合并，禁止将性能门禁记为通过。",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6153,5 +6153,83 @@
       "docs/conversations/2026-12-14_B4-1_REGISTER-Contact绑定实现与B4-2接续纪要.md"
     ],
     "main_postmerge_parser_ci_status_detail": "SUCCESS on main merge bcef137; Python 3.10-3.13, TShark 5.0.0, 10/100 MiB, on-demand, paging/export, same-run A/B, adversarial and high-cardinality passed."
+  }
+,
+  "session_state_sync_2026_12_14_b4_2": {
+    "date": "2026-12-14",
+    "base_main": "8c4f868efcef16e5f5dfd5b166b3b91eb84329d0",
+    "current_work_package": "DISPATCH-IMS-B4-2-PER-DIALOG-CALL-RELEASE-LIFECYCLE",
+    "code_pr_number": 209,
+    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/209",
+    "code_branch": "feat/b4-2-communication-lifecycle-v1-2026-12-14",
+    "exact_head": "87f97fe02b69c9ec2b148b1feb39c467af4fa02a",
+    "status": "OPEN_NOT_MERGED_PERFORMANCE_GATES_PENDING",
+    "exact_head_validation": {
+      "project_integrity": {
+        "run": 49214362845,
+        "status": "SUCCESS"
+      },
+      "parser_ci": {
+        "run": 49214362813,
+        "status": "IN_PROGRESS",
+        "python_matrix": {
+          "3.10": "591 passed, 2 skipped",
+          "3.11": "591 passed, 2 skipped",
+          "3.12": "591 passed, 2 skipped",
+          "3.13": "591 passed, 2 skipped"
+        },
+        "tshark_5_0_0_oracle": "SUCCESS",
+        "performance_job": {
+          "status": "IN_PROGRESS",
+          "active_step": "Benchmark inline fields vs selected-frame on-demand details",
+          "completed_steps": [
+            "Benchmark full vs diagnostics-only on deterministic 10 MiB PCAP"
+          ],
+          "pending_steps": [
+            "Validate near-limit 100 MiB full TCP analysis with on-demand details",
+            "Benchmark 100 MiB server-side paging, page latency and full export",
+            "Same-run base vs PR on-demand TCP session-facts A/B",
+            "Benchmark adversarial TCP interval insertion complexity",
+            "Benchmark high-cardinality reverse and shuffled TCP intervals"
+          ],
+          "acceptance": "Do not merge until all steps pass."
+        }
+      }
+    },
+    "delivered": [
+      "Add communication_lifecycle.v1 additive projection based on existing calls.groups[].dialogs[].timeline; no second SIP parser.",
+      "Attach lifecycle projection per capture/PCAPNG Section/interface in service.py.",
+      "Emit scope-specific opaque call/dialog/transaction refs, event sequence, evidence frame references and time-basis metadata.",
+      "Add per-Dialog checks for INVITE 2xx ACK, reliable provisional/PRACK, CANCEL 2xx plus original INVITE 487, and BYE matching 2xx.",
+      "Keep Fork Dialogs independent; keep missing evidence NOT_OBSERVED_IN_CAPTURE/INCOMPLETE; do not infer remote endpoint failure.",
+      "Sanitize event message fields and do not copy raw Call-ID, tags, Contact URI, auth values or media payload into the lifecycle projection.",
+      "Bound event/dialog/evidence output and add six baseline tests plus three ACK/PRACK hardening tests.",
+      "Add docs/73 architecture/research/acceptance plan and B4-2 session handoff; update README link on PR branch."
+    ],
+    "market_research": {
+      "evidence_sources": [
+        "VoIPmonitor official sniffer troubleshooting/configuration documentation",
+        "sngrep GitHub issue #466 (single-user report, qualitative only)",
+        "VoIPmonitor GitHub issues #117 and #123 (qualitative operator/engineering signals)",
+        "RFC 3261 dialog/fork/ACK semantics",
+        "SIPp and HOMER project capability/role review"
+      ],
+      "evidence_boundary": "Public issues and manuals are qualitative engineering signals, not representative market-share or target-site fault-frequency statistics."
+    },
+    "product_maturity": {
+      "version": "v0.3.1 local Preview",
+      "knowledge_base": "v1.8.0 baseline; 21 rules, 13 active / 8 planned; active synthetic-only",
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "next_action": "Wait for exact-head performance gates on PR #209. If any fails, inspect job logs and fix without lowering thresholds. Merge only after exact-head Parser CI and Project Integrity are SUCCESS; then verify main post-merge Parser CI and Project Integrity. After B4-2 closes, next package is B4-3 per-Dialog SDP revision/effective-media lifecycle join; do not expand DNS/DHCP/SNMP/OSPF without field demand evidence.",
+    "handoff_files": [
+      "README.md (PR branch)",
+      "docs/73_B4-2_per-Dialog生命周期架构复核与实施计划_2026-12-14.md",
+      "docs/conversations/2026-12-14_B4-2_lifecycle-v1首轮实现与会话交接.md",
+      "work/NetParse-Ops-Lab/netparse/communication_lifecycle.py",
+      "work/NetParse-Ops-Lab/netparse/service.py",
+      "work/NetParse-Ops-Lab/tests/test_communication_lifecycle.py"
+    ]
   }
 }
