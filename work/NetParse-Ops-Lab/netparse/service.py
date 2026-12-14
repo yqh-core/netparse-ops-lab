@@ -17,6 +17,7 @@ from .models import CapturePacket, FieldNode, PacketSessionFact
 from .resource_budget import ReassemblyBudgetLedger, DEFAULT_BATCH_LIMITS
 from .communications import build_communication_report
 from .communication_lifecycle import build_communication_lifecycle
+from .communication_media_lifecycle import build_per_dialog_media_lifecycle
 from .ip_fragments import analyze_ip_fragments
 from .capture_observation import CaptureObservationBuilder
 from .observation_context import capture_context_from_metadata
@@ -857,6 +858,13 @@ def _build_scoped_communication_analysis(
                 analysis, capture_scope_evidence,
             )
             _attach_rtp_media_legs(analysis, capture_scope_evidence)
+            lifecycle_projection = analysis.get("communication_lifecycle")
+            if isinstance(lifecycle_projection, dict):
+                lifecycle_projection["media_lifecycle"] = build_per_dialog_media_lifecycle(
+                    analysis,
+                    observation_scope=analysis["observation_scope"],
+                    communication_lifecycle=lifecycle_projection,
+                )
         observations.append({
             "observation_scope": _scope_report_identity(scope, capture_id),
             "packet_count": len(scoped_packets),
