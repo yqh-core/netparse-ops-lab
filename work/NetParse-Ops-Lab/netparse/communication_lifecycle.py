@@ -210,7 +210,7 @@ def _dialog_checks(timeline: list[dict[str, Any]], reliable_rows: list[dict[str,
             "check": "invite_2xx_ack",
             "status": "OBSERVED" if matching else "NOT_OBSERVED_IN_CAPTURE",
             "trigger_frame": invite.get("frame"),
-            "evidence_frames": [invite.get("frame")] + [item.get("frame") for item, _ in matching],
+            "evidence_frames": [invite.get("frame")] + [item.get("frame") for item in matching],
             "reason": (
                 "A 2xx INVITE response and an ACK with the same CSeq number are visible in this Dialog."
                 if matching else
