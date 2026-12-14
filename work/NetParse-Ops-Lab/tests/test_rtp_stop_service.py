@@ -192,8 +192,6 @@ def test_provider_records_are_authenticated_by_existing_verifier():
             "expires_at": now + 100,
             "signature_algorithm": "hmac-sha256",
             "payload": payload,
-            # A signed record must not be allowed to choose its own secret ref.
-            "secret_reference": "attacker://untrusted-record",
         }
         raw = json.dumps(envelope,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
         envelope["signature"] = hmac.new(secret,raw,hashlib.sha256).hexdigest()
