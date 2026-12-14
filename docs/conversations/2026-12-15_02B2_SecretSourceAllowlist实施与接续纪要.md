@@ -1,48 +1,43 @@
-# 2026-12-15 · 02B.2 Secret Source allowlist 实施与接续纪要
+# 2026-12-15 · 02B.2 Secret Source allowlist 合并与 02B.3 接续
 
-## 基线
+## Main / PR
 - Repo: yqh-core/netparse-ops-lab
-- main at start: `5ca948830ecbfa6d743f94d0503af0b88ba84e56`
-- Work package: `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.2`
-- Branch: `feat/dispatch-rtp-secret-source-allowlist-2026-12-15`
-- Branch head at this handoff: `33694c2e4694eefecb18b4fdee305c7488dac9f1`
-- PR: not created yet; no CI results yet.
+- Previous main: 5ca948830ecbfa6d743f94d0503af0b88ba84e56
+- PR: [#235](https://github.com/yqh-core/netparse-ops-lab/pull/235)
+- Final exact head: 66391a417b71f718a9cb584af1035df1cba95686
+- Merge commit / current main: 0ac2dff04d91cd13ae1883157d2fbb2be29d1671
 
-## Implementation
-- Added `work/NetParse-Ops-Lab/netparse/rtp_stop_secret_source.py`:
-  - `RtpStopTrustKeyBinding`: trusted bootstrap allowlist binding exact (record_type, issuer_id, key_id) to secret_reference; ref hidden from repr.
-  - `RtpStopSecretSource` Protocol: host-managed adapter boundary. No vendor SDK or real store implementation.
-  - `AllowlistedRtpStopTrustKeyResolver`: sealed immutable snapshot; exact tuple match; active/revoked and not-before/not-after check before secret access.
-  - 32–4096 byte accepted key size; no key cache; generic sanitized backend failure.
-- Updated `work/NetParse-Ops-Lab/tests/test_rtp_stop_service.py`:
-  - end-to-end positive policy + continuity signature validation through allowlist resolver;
-  - assert signed envelopes do not carry secret_reference;
-  - unknown issuer/key/cross-purpose no secret reads;
-  - revoked/future/expired no secret reads;
-  - missing/weak/oversized/non-bytes key rejection;
-  - backend error redaction;
-  - invalid/duplicate bootstrap binding rejection;
-  - snapshot attribute/mapping mutation blocked.
+## 02B.2 delivery
+- Added platform-neutral RtpStopSecretSource Protocol and AllowlistedRtpStopTrustKeyResolver.
+- Trusted bootstrap maps exact (record_type, issuer_id, key_id) -> secret_reference.
+- Envelope schema unchanged; no secret_reference inside signed record.
+- Resolver checks purpose/issuer/key ID, active/revoked, not-before/not-after before secret access.
+- Unknown/cross-purpose/revoked/future/expired entries do not call source.
+- No key caching; bytes length 32–4096 only; source errors sanitized; allowlist snapshot sealed.
+- No vendor KMS/Vault SDK, workload identity, audit implementation or actual KMS/Vault integration. This is a boundary contract, not production deployment.
 
-## Security and product boundary
-- Signed record provider still cannot choose secret reference; the signed envelope exact-field schema is unchanged.
-- Secret reference exists only in trusted application bootstrap allowlist.
-- The current module is a platform-neutral adapter contract, not AWS/Azure/GCP/HashiCorp Vault integration. No credentials/secret values committed.
-- No Service/collector/Dialog/SDP wiring in this slice. RTP-stop remains `not_assessed`.
-- 02B.3 collector attestation follows only after 02B.2 is merged and its CI passes.
+## CI exact-head
+- Parser CI: [49335132445](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49335132445) SUCCESS.
+- Project Integrity: [49335132637](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49335132637) SUCCESS.
+- Main post-merge Parser CI: [49337265962](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49337265962) SUCCESS.
+- Main post-merge Project Integrity: [49337266080](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49337266080) SUCCESS.
+- Python 3.10–3.13 each 640 passed / 2 skipped.
+- TShark 5.0.0: synthetic IMS/D1-B/LinkType-PCAPNG/IPv4-IPv6 fragments all passed.
+- TCP: 10 MiB full/diagnostics + inline/on-demand, 100 MiB full, 100 MiB paging/export, same-run A/B, adversarial interval, 64k reverse/shuffled high-cardinality all passed.
+- 100 MiB A/B: baseline median RSS 836,831,232 B; PR 830,447,616 B (-0.7628%); baseline elapsed 24.691781s; PR 24.579178s (-0.456%); report 98,183,650 B both sides; zero report delta; all parity true.
 
-## Docs added/updated in this branch
-- docs/82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md
-- docs/README.md
-- docs/81
-- docs/07 roadmap
-- docs/11 control tower
-- PROJECT_STATE.json
-- this handoff.
+## Product boundary
+- v0.3.1 local Preview, not production.
+- RTP-stop remains not_assessed until all trust inputs and Service chain are authenticated.
+- No raw PCAP, secret, credential, private identity, phone number or audio submitted.
 
-## Next steps
-1. Create PR from this branch into main.
-2. Run exact-head Parser CI and Project Integrity. Do not loosen TCP benchmark, TShark oracle or privacy gates.
-3. Read job logs for any failed assertion; fix evidence-backed bugs.
-4. Merge only after all required gates are green, then confirm main post-merge Parser CI and Project Integrity.
-5. Continue 02B.3 collector identity/continuity attestation; no D2.5-B1 before all Stage 02B gates close.
+## Next unique code package: 02B.3 collector identity + continuity attestation registry
+Inspect and reuse existing:
+- `netparse/rtp_stop_trust.py` exact signed envelope and continuity verifier
+- `netparse/rtp_stop_secret_source.py` issuer/key allowlist contract
+- `netparse/rtp_stop_service.py` timestamp basis and provider/resolver wiring boundary
+- `netparse/capture_observation.py` interface, Section, timestamp, drop/truncation and direction facts
+
+Next slice should define trusted bootstrap registration for collector_id/sensor_id/issuer, uniqueness, validity/revocation, exact capture/Section/interface/sensor binding, and what external signed continuity manifest fields are authenticated. Do not infer identity from PCAP metadata or user request. Keep the 02B subpackages sequential: after 02B.3, 02B.4 trusted UTC/Observation clock, 02B.5 exact Dialog/Fork/SDP/media-epoch Service wiring, 02B.6 fail-closed NOC Findings, 02B.7 integrated acceptance.
+
+D2.5-B1 failure-domain Finding/KB is blocked until all Stage 02B work closes.
