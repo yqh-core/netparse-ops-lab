@@ -63,6 +63,7 @@ def _policy():
         "mode": "continuous_media",
         "max_silence_ms": 2000,
         "vad_silence_suppression": False,
+        "dtx_silence_suppression": False,
         "rtp_direction": "offerer_to_answerer",
     }
 
@@ -117,12 +118,18 @@ def test_without_a_validated_media_expectation_policy_no_timeout_is_assumed():
     assert result["threshold_source"] is None
 
 
-def test_policy_requires_explicit_vad_suppression_disable_and_validation_reference():
+def test_policy_requires_explicit_vad_and_dtx_suppression_disable_and_validation_reference():
     policy = _policy()
     policy["vad_silence_suppression"] = None
     result = _assess(policy=policy)
     assert result["status"] == "not_assessed"
     assert "vad_or_silence_suppression_not_explicitly_disabled" in result["reason_codes"]
+
+    policy = _policy()
+    policy["dtx_silence_suppression"] = None
+    result = _assess(policy=policy)
+    assert result["status"] == "not_assessed"
+    assert "dtx_silence_suppression_not_explicitly_disabled" in result["reason_codes"]
 
     policy = _policy()
     policy["validation_status"] = "synthetic_only"

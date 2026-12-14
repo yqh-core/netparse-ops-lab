@@ -59,6 +59,8 @@ def _policy_errors(policy: Any, media_leg: dict[str, Any]) -> list[str]:
         errors.append("validated_max_silence_interval_missing")
     if policy.get("vad_silence_suppression") is not False:
         errors.append("vad_or_silence_suppression_not_explicitly_disabled")
+    if policy.get("dtx_silence_suppression") is not False:
+        errors.append("dtx_silence_suppression_not_explicitly_disabled")
     if policy.get("rtp_direction") != media_leg.get("rtp_direction"):
         errors.append("expected_media_direction_not_matched")
     return errors

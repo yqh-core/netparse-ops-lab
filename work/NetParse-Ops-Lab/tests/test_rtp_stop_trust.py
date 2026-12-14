@@ -13,6 +13,8 @@ from netparse.rtp_stop_trust import (
 
 NOW = 1_700_000_000.0
 ASSESSMENT_TIME_UTC = "2023-11-14T22:13:20Z"
+TIMESTAMP_BASIS_ID = "basis:pcapng-section-0-interface-1"
+TIMESTAMP_RESOLUTION_SECONDS = 1e-6
 TRUSTED_KEYS = {
     ("media_policy", "dispatch-policy-authority", "policy-key-1"): b"p" * 32,
     ("capture_continuity", "collector-7", "collector-key-1"): b"c" * 32,
@@ -58,6 +60,7 @@ def _policy_payload(**overrides):
         "mode": "continuous_media",
         "max_silence_ms": 2000,
         "vad_silence_suppression": False,
+        "dtx_silence_suppression": False,
         "rtp_direction": "offerer_to_answerer",
         "valid_from": "2023-11-14T22:00:00Z",
         "valid_until": "2023-11-15T22:00:00Z",
@@ -80,6 +83,8 @@ def _continuity_payload(**overrides):
         "truncated_packet_count": 0,
         "filter_applied": False,
         "timestamp_completeness": "complete",
+        "timestamp_basis_id": TIMESTAMP_BASIS_ID,
+        "timestamp_resolution_seconds": TIMESTAMP_RESOLUTION_SECONDS,
         "timestamp_non_monotonic_count": 0,
         "coverage_start_timestamp": 90.0,
         "coverage_end_timestamp": 103.0,
@@ -113,6 +118,8 @@ def _resolve(policy=None, continuity=None, *, keys=TRUSTED_KEYS, assessment_time
         expected_capture_scope=CAPTURE_SCOPE,
         expected_rtp_direction="offerer_to_answerer",
         expected_packet_direction="source_to_destination",
+        expected_timestamp_basis_id=TIMESTAMP_BASIS_ID,
+        expected_timestamp_resolution_seconds=TIMESTAMP_RESOLUTION_SECONDS,
         assessment_time_utc=assessment_time,
         last_rtp_timestamp=100.0,
         observation_end_timestamp=103.0,
@@ -207,6 +214,8 @@ def test_policy_requires_explicit_validated_profile_vad_and_positive_threshold()
     for changes, expected in (
         ({"validation_status": "synthetic_only"}, "expected_media_policy_not_validated"),
         ({"vad_silence_suppression": None}, "vad_or_silence_suppression_not_explicitly_disabled"),
+        ({"dtx_silence_suppression": None}, "dtx_silence_suppression_not_explicitly_disabled"),
+        ({"dtx_silence_suppression": True}, "dtx_silence_suppression_not_explicitly_disabled"),
         ({"max_silence_ms": True}, "validated_max_silence_interval_invalid"),
         ({"max_silence_ms": 0}, "validated_max_silence_interval_invalid"),
         ({"rtp_direction": "both"}, "expected_media_direction_invalid"),
@@ -259,6 +268,36 @@ def test_continuity_requires_zero_drop_truncation_no_filter_and_complete_time_me
         assert expected in result["reason_codes"]
 
 
+def test_continuity_clock_basis_and_resolution_must_match_the_capture_scope():
+    wrong_basis = _continuity_envelope(_continuity_payload(timestamp_basis_id="different-basis"))
+    result = _resolve(continuity=wrong_basis)
+    assert result["continuity_evidence"] is None
+    assert "capture_continuity_timestamp_basis_mismatch" in result["reason_codes"]
+
+    wrong_resolution = _continuity_envelope(_continuity_payload(timestamp_resolution_seconds=1e-3))
+    result = _resolve(continuity=wrong_resolution)
+    assert result["continuity_evidence"] is None
+    assert "capture_continuity_timestamp_resolution_mismatch" in result["reason_codes"]
+
+    result = resolve_trusted_rtp_stop_inputs(
+        media_policy_envelope=_policy_envelope(),
+        continuity_envelope=_continuity_envelope(),
+        trusted_keys=TRUSTED_KEYS,
+        expected_policy_scope=POLICY_SCOPE,
+        expected_capture_scope=CAPTURE_SCOPE,
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        expected_timestamp_basis_id=None,
+        expected_timestamp_resolution_seconds=TIMESTAMP_RESOLUTION_SECONDS,
+        assessment_time_utc=ASSESSMENT_TIME_UTC,
+        last_rtp_timestamp=100.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=NOW,
+    )
+    assert result["continuity_evidence"] is None
+    assert "capture_continuity_timestamp_basis_mismatch" in result["reason_codes"]
+
+
 def test_continuity_coverage_must_include_last_rtp_and_capture_observation_end():
     too_late = _continuity_envelope(_continuity_payload(coverage_start_timestamp=100.1))
     result = _resolve(continuity=too_late)
@@ -268,6 +307,24 @@ def test_continuity_coverage_must_include_last_rtp_and_capture_observation_end()
     too_early_end = _continuity_envelope(_continuity_payload(coverage_end_timestamp=102.9))
     result = _resolve(continuity=too_early_end)
     assert "capture_continuity_interval_does_not_cover_rtp_gap" in result["reason_codes"]
+
+    observation_before_rtp = resolve_trusted_rtp_stop_inputs(
+        media_policy_envelope=_policy_envelope(),
+        continuity_envelope=_continuity_envelope(),
+        trusted_keys=TRUSTED_KEYS,
+        expected_policy_scope=POLICY_SCOPE,
+        expected_capture_scope=CAPTURE_SCOPE,
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        expected_timestamp_basis_id=TIMESTAMP_BASIS_ID,
+        expected_timestamp_resolution_seconds=TIMESTAMP_RESOLUTION_SECONDS,
+        assessment_time_utc=ASSESSMENT_TIME_UTC,
+        last_rtp_timestamp=104.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=NOW,
+    )
+    assert observation_before_rtp["continuity_evidence"] is None
+    assert "capture_continuity_observation_end_before_last_rtp" in observation_before_rtp["reason_codes"]
 
 
 def test_continuity_requires_proven_direction_visibility_and_integrity_reference():

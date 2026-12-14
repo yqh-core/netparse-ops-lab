@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import math
+from math import isclose
 from typing import Any, Mapping
 
 
@@ -241,6 +242,8 @@ def verify_media_policy_record(
         errors.append("validated_max_silence_interval_invalid")
     if payload.get("vad_silence_suppression") is not False:
         errors.append("vad_or_silence_suppression_not_explicitly_disabled")
+    if payload.get("dtx_silence_suppression") is not False:
+        errors.append("dtx_silence_suppression_not_explicitly_disabled")
     if payload.get("rtp_direction") not in DIRECTIONS:
         errors.append("expected_media_direction_invalid")
     elif payload.get("rtp_direction") != expected_rtp_direction:
@@ -267,6 +270,7 @@ def verify_media_policy_record(
         "mode": "continuous_media",
         "max_silence_ms": threshold,
         "vad_silence_suppression": False,
+        "dtx_silence_suppression": False,
         "rtp_direction": payload["rtp_direction"],
         "trust_provenance": provenance,
     }, []
@@ -278,6 +282,8 @@ def verify_capture_continuity_record(
     trusted_keys: Mapping[tuple[str, str, str], bytes],
     expected_scope: Mapping[str, Any],
     expected_packet_direction: str,
+    expected_timestamp_basis_id: str | None,
+    expected_timestamp_resolution_seconds: float | None,
     last_rtp_timestamp: float | None,
     observation_end_timestamp: float | None,
     now_timestamp: float,
@@ -331,6 +337,18 @@ def verify_capture_continuity_record(
         errors.append("capture_continuity_filter_absence_not_verified")
     if payload.get("timestamp_completeness") != "complete":
         errors.append("capture_continuity_timestamps_not_complete")
+    actual_basis_id = _identifier(payload.get("timestamp_basis_id"))
+    expected_basis_id = _identifier(expected_timestamp_basis_id)
+    if actual_basis_id is None or expected_basis_id is None or actual_basis_id != expected_basis_id:
+        errors.append("capture_continuity_timestamp_basis_mismatch")
+    actual_resolution = _finite_number(payload.get("timestamp_resolution_seconds"))
+    expected_resolution = _finite_number(expected_timestamp_resolution_seconds)
+    if actual_resolution is None or actual_resolution <= 0:
+        errors.append("capture_continuity_timestamp_resolution_invalid")
+    elif expected_resolution is None or expected_resolution <= 0:
+        errors.append("capture_continuity_expected_timestamp_resolution_unavailable")
+    elif not isclose(actual_resolution, expected_resolution, rel_tol=1e-9, abs_tol=1e-15):
+        errors.append("capture_continuity_timestamp_resolution_mismatch")
     if non_monotonic is None:
         errors.append("capture_continuity_timestamp_order_unreported")
     elif non_monotonic != 0:
@@ -344,6 +362,8 @@ def verify_capture_continuity_record(
         errors.append("capture_continuity_interval_invalid")
     elif last_rtp is None or observation_end is None:
         errors.append("capture_continuity_comparison_window_unavailable")
+    elif observation_end < last_rtp:
+        errors.append("capture_continuity_observation_end_before_last_rtp")
     elif coverage_start > last_rtp or coverage_end < observation_end:
         errors.append("capture_continuity_interval_does_not_cover_rtp_gap")
 
@@ -366,6 +386,8 @@ def verify_capture_continuity_record(
         "filter_applied": False,
         "coverage_start_timestamp": coverage_start,
         "coverage_end_timestamp": coverage_end,
+        "timestamp_basis_id": actual_basis_id,
+        "timestamp_resolution_seconds": actual_resolution,
         "timestamp_completeness": "complete",
         "timestamp_non_monotonic_count": 0,
         "trust_provenance": provenance,
@@ -381,6 +403,8 @@ def resolve_trusted_rtp_stop_inputs(
     expected_capture_scope: Mapping[str, Any],
     expected_rtp_direction: str,
     expected_packet_direction: str,
+    expected_timestamp_basis_id: str | None,
+    expected_timestamp_resolution_seconds: float | None,
     assessment_time_utc: str | None,
     last_rtp_timestamp: float | None,
     observation_end_timestamp: float | None,
@@ -400,6 +424,8 @@ def resolve_trusted_rtp_stop_inputs(
         trusted_keys=trusted_keys,
         expected_scope=expected_capture_scope,
         expected_packet_direction=expected_packet_direction,
+        expected_timestamp_basis_id=expected_timestamp_basis_id,
+        expected_timestamp_resolution_seconds=expected_timestamp_resolution_seconds,
         last_rtp_timestamp=last_rtp_timestamp,
         observation_end_timestamp=observation_end_timestamp,
         now_timestamp=now_timestamp,
