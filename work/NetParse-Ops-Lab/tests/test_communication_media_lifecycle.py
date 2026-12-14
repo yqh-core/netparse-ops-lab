@@ -50,7 +50,7 @@ def _dialog(tags=("private-from-tag", "private-to-tag"), *, duplicate=False):
     }
 
 
-def _contract(call_id, tags, negotiation_id="neg-1", *, mid="audio", release=True, answer=2):
+def _contract(call_id, tags, negotiation_id="neg-1", *, mid="private-audio-mid", release=True, answer=2):
     return {
         "negotiation_id": negotiation_id,
         "call_id": call_id,
@@ -208,8 +208,17 @@ def test_missing_or_incomplete_dialog_tag_set_remains_unmatched():
 def test_wrong_observation_scope_disables_all_cross_projection():
     tags = ("private-from-tag", "private-to-tag")
     analysis = _analysis([_dialog(tags)], [_contract("private-call-id", tags)])
+    lifecycle = build_communication_lifecycle(
+        analysis,
+        observation_scope=SCOPE,
+        capture_completeness={"status": "unknown", "completeness_claim": "not_proven"},
+    )
     wrong_scope = {**SCOPE, "interface_id": 2}
-    _lifecycle, media = _build(analysis, wrong_scope)
+    media = build_per_dialog_media_lifecycle(
+        analysis,
+        observation_scope=wrong_scope,
+        communication_lifecycle=lifecycle,
+    )
 
     assert media["status"] == "scope_mismatch"
     assert media["association_counts"]["UNKNOWN"] == 1
