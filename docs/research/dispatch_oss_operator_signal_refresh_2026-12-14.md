@@ -165,3 +165,24 @@
 - [Suricata 8.0.8](https://suricata.io/news/) 和 [PcapPlusPlus v26.07](https://github.com/seladb/PcapPlusPlus/releases)：安全分析与底层 packet-processing 参考。
 
 这些来源支持“哪些痛点值得做回归”和“成熟工具在哪些层已解决问题”，不代表 NetParse 已通过同样的生产验收，也不构成目标行业市场规模/故障率统计。
+
+
+## 11. 2026-12-14 官方 release/tag 复核
+
+正式版本通过 GitHub Releases API 与上游文档核验：
+- Wireshark/TShark 5.0.0（2026-12-02）：`tshark --json-compact` 配合 JSON/JSONRaw 可以减少空白输出；保持固定版字段/值/偏移 oracle，另测 adapter 时间、内存、超时和取消。
+- sngrep 1.10.0（2026-11-25）：negotiated codec、SIP-free RTP inspection、Media Inspector、RTPengine session view、HEP3 TCP listener；同时修复 SIP payload OOB 与 crafted NFLOG TLV 风险。借鉴媒体导航，不复制 ncurses 或作无证据关联。
+- SIPp 3.8.0（2026-10-13）：多 Dialog / server transaction、WebSocket、Digest/SRTP、RTP/PCAP playback、RTP stats/QoS 辅助工具。只作可重复 synthetic corpus。
+- HOMER 11.0.391（2026-12-11）：安全 release，涉及 HEP/HTTP ingest、login、SIPREC、raw SQL；默认 raw SQL 仅 admin，查询行数与 HEP/body/cache 有边界，含 fuzz tests。升级前验权限/token/兼容/容量/回退。
+- Arkime 6.9.3（2026-12-10）：修复 full-disk access log、PCAP finalization、空文件、Zstd 尾部/length 和 crafted traffic CPU 风险。纳入未来存储部署故障注入。
+- VoIPmonitor Sniffer troubleshooting：先确认报文抵达 capture interface，再查 SPAN/RSPAN 双向、VLAN、filter、RX drops、ring buffer、bond/物理口、offload 和 packet ordering。
+
+这些是工具能力、release 和运维步骤证据，不是市场份额/故障频率/现场根因统计。不同工具分工明确，NetParse 应整合工作流，不复制整套系统。未验证现场缺口、license/security/platform/resource 及分发收益前，不引入 Zeek/Suricata/PcapPlusPlus/gopacket/HOMER/sngrep 运行依赖。公共 CI 只用合成样本。
+
+官方来源：
+- https://www.wireshark.org/docs/relnotes/wireshark-5.0.0
+- https://github.com/irontec/sngrep/releases/tag/v1.10.0
+- https://github.com/SIPp/sipp/releases/tag/v3.8.0
+- https://github.com/sipcapture/homer/releases/tag/11.0.391
+- https://github.com/arkime/arkime/blob/main/CHANGELOG
+- https://www.voipmonitor.org/doc/Sniffer_troubleshooting

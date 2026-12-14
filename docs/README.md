@@ -1,5 +1,12 @@
 # NetParse Ops Lab · 文档与项目入口
 
+**Live main：** `f45b510401f0281a3c471cd455c39439f69f3350`；main Project Integrity 49289439089 SUCCESS。
+**已合并代码 PR：** [#222](https://github.com/yqh-core/netparse-ops-lab/pull/222)，head `a1f53bb1948eb70f62f691cb990323e046556b77`；merge commit `aa42fa3d9ad27bfd3e5359529ceb36a5335ea380`；exact-head Parser CI 49295272562 / Project Integrity 49295272868 SUCCESS；main post-merge Project Integrity 49296921369 SUCCESS；main Parser CI 49296921660 running。
+**下一唯一代码包：** `DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS`。执行细则：[docs/78](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)，会话纪要：[handoff](conversations/2026-12-14_RTP_Stop_Assessment实现与新会话接续纪要.md)。
+**OSS/operator 研究：** [2026-12-14 research](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。
+
+# NetParse Ops Lab · 文档与项目入口
+
 **最新执行状态（2026-12-14）：** main `63ce526117e9fd7d43bfe32347f9dab905bff06b`（PR #219 文档/状态同步 merge）；最新解析器代码 head `5775b3373a06b795e0a9110f764ca5545638c69b`；Parser CI 49262851601 SUCCESS；PR #219 post-merge Project Integrity 49288621039 SUCCESS。
 **当前工作包：** `DISPATCH-IMS-RTP-STOP-01-INTEGRATION`；已有 helper + 15 项单元测试，但 Service 未提供已验证媒体策略/连续采集证明/Dialog 状态，UI 未呈现。补齐可信输入与报告/界面集成后才可输出低置信度候选。
 **权威入口：** [docs/77 当前架构/竞争力/排障流程与路线](77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)；[docs/74 全局架构](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md)；[docs/75 B4-3 合同](75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md)；[docs/70–71 Transport Findings 与 TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)；[最新 OSS/operator research](research/dispatch_oss_operator_signal_refresh_2026-12-14.md)。

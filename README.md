@@ -21,6 +21,12 @@
 - **Parser CI：** [49262851601](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851601) SUCCESS（最新解析器代码 head `5775b3373a06b795e0a9110f764ca5545638c69b`）；**PR #220 exact-head Project Integrity：** [49288916461](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49288916461) SUCCESS；**合并后 main Project Integrity：** [49289117458](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49289117458) SUCCESS。
 - PR #218 exact-head Python 3.10–3.13 各 601 passed / 2 skipped；TShark 5.0.0 的 118 / 46 项字段比较零 mismatch；10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 门禁通过。
 - **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only，field-confirmed=0、production-verified=0；D1-A 现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
+- **Live main**: `f45b510401f0281a3c471cd455c39439f69f3350`; main Project Integrity 49289439089 SUCCESS.
+- **PR #222**: [RTP-stop projection into per-Dialog NOC](https://github.com/yqh-core/netparse-ops-lab/pull/222), head `a1f53bb1948eb70f62f691cb990323e046556b77`; exact-head Project Integrity 49295272868 SUCCESS; Python 3.10–3.13 and TShark 5.0.0 passed. 100 MiB paging/export and later performance gates still require a final check; no merge until all pass.
+- **Next package after #222**: `DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS`; see [docs/78](docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md).
+**PR #222 merged:** `aa42fa3d9ad27bfd3e5359529ceb36a5335ea380`. Exact-head Parser CI 49295272562 and Project Integrity 49295272868 SUCCESS; main post-merge Project Integrity 49296921369 SUCCESS; main Parser CI 49296921660 running.
+**Next code package:** `DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS` — validated site policy + same-scope collector continuity + exact Dialog state. See docs/78.
+
 - **下一唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-01-INTEGRATION`：补齐已有 RTP 停止评估器的可信策略/连续采集输入、Service/报告集成和 NOC 展示；不得重写 RTP parser，也不得默认生成媒体中断结论。 当前已有 `rtp_stop.py` helper 和 15 项单元测试，但 Service 只传 MediaLeg / capture quality，缺少已验证媒体策略、连续采集证明和 Dialog 状态，因此不能形成可用诊断；前端也尚未呈现。
 - **最新架构 / 竞争力 / 排障流程 / 下一阶段路线：** [docs/77](docs/77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)。旧 docs/76 是 B4-3-B 开始前的历史快照，以 docs/77 为准。
 
