@@ -967,7 +967,7 @@
         "next_action": "Closed. Reuse normalized UDP transport findings; next sequence is current RTP-stop Stage 02B, followed by D2.5-B."
       },
       {
-        "id": "DISPATCH-IMS-RTP-STOP-02B",
+        "id": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
         "title": "Wire signed RTP-stop policy and collector continuity trust inputs into the application Service",
         "status": "IN_PROGRESS_PR228_PROVIDER_BOUNDARY_MERGED_SERVICE_WIRING_PENDING",
         "priority": "P0",
