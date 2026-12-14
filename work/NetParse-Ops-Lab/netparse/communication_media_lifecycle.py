@@ -251,7 +251,7 @@ def build_per_dialog_media_lifecycle(
                     and _frame_number(negotiation.get("answer_frame")) == answer_frame
                 )
                 if len(life_matches) == 1:
-                    linked_dialog = life_matches[0]
+                    source_lifecycle_dialog = life_matches[0]
                     timeline = source_dialog.get("timeline")
                     timeline_frames = {
                         _frame_number(item.get("frame"))
@@ -261,12 +261,16 @@ def build_per_dialog_media_lifecycle(
                         events_by_dialog_frame.get((source_match["dialog_ref"], answer_frame), [])
                         if answer_frame is not None else []
                     )
-                    if (
-                        negotiation_matches
-                        and answer_frame is not None
+                    if not negotiation_matches:
+                        # A Dialog match alone is insufficient when the
+                        # contract's negotiation identity cannot be verified.
+                        association_status = "UNKNOWN"
+                    elif (
+                        answer_frame is not None
                         and answer_frame in timeline_frames
                         and len(linked_events) == 1
                     ):
+                        linked_dialog = source_lifecycle_dialog
                         lifecycle_event = linked_events[0]
                         association_status = (
                             "DERIVED"
@@ -275,6 +279,7 @@ def build_per_dialog_media_lifecycle(
                             else "CANDIDATE"
                         )
                     else:
+                        linked_dialog = source_lifecycle_dialog
                         association_status = "CANDIDATE"
                 else:
                     association_status = "UNKNOWN"
