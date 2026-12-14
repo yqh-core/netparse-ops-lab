@@ -394,3 +394,71 @@ def test_signed_record_provider_cannot_supply_its_own_trust_keys():
         continuity_envelope={"record_type": "capture_continuity"},
     )
     assert not hasattr(records, "trusted_keys")
+
+
+
+def test_missing_key_resolver_fails_closed_after_record_lookup():
+    class TestProvider:
+        def get_signed_records(self, request):
+            return SignedRtpStopTrustRecords(
+                media_policy_envelope={"record_type": "media_policy"},
+                continuity_envelope={"record_type": "capture_continuity"},
+            )
+
+    result = resolve_rtp_stop_trust_inputs(
+        provider=TestProvider(),
+        capture_observation=OBSERVATION,
+        policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
+        capture_scope=SCOPE,
+        media_leg_identity={
+            "call_id": "call-a", "negotiation_id": "neg-a",
+            "media_index": 0, "offer_frame": 10, "answer_frame": 15,
+        },
+        dialog_state={"association_status": "DERIVED", "dialog_tags": ["from-a", "to-a"]},
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        assessment_time_utc="2023-11-14T22:13:20Z",
+        last_rtp_timestamp=100.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=1_700_000_000.0,
+        key_resolver=None,
+    )
+    assert result["trust_status"] == "incomplete"
+    assert result["expected_media_policy"] is None
+    assert result["continuity_evidence"] is None
+    assert result["reason_codes"] == ["trusted_rtp_stop_key_resolver_not_configured"]
+
+
+def test_key_resolver_exceptions_do_not_leak_provider_or_secret_details():
+    class TestProvider:
+        def get_signed_records(self, request):
+            return SignedRtpStopTrustRecords(
+                media_policy_envelope={"record_type": "media_policy", "issuer_id": "policy-a", "key_id": "key-a"},
+                continuity_envelope={"record_type": "capture_continuity", "issuer_id": "collector-a", "key_id": "key-b"},
+            )
+
+    class BrokenResolver:
+        def resolve_key(self, **kwargs):
+            raise RuntimeError("secret-store backend token must not be returned")
+
+    result = resolve_rtp_stop_trust_inputs(
+        provider=TestProvider(),
+        capture_observation=OBSERVATION,
+        policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
+        capture_scope=SCOPE,
+        media_leg_identity={
+            "call_id": "call-a", "negotiation_id": "neg-a",
+            "media_index": 0, "offer_frame": 10, "answer_frame": 15,
+        },
+        dialog_state={"association_status": "DERIVED", "dialog_tags": ["from-a", "to-a"]},
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        assessment_time_utc="2023-11-14T22:13:20Z",
+        last_rtp_timestamp=100.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=1_700_000_000.0,
+        key_resolver=BrokenResolver(),
+    )
+    assert result["trust_status"] == "incomplete"
+    assert result["reason_codes"] == ["trusted_rtp_stop_key_resolution_failed"]
+    assert "secret-store backend token" not in repr(result)
