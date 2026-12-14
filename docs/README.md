@@ -7,6 +7,15 @@
 
 
 
+## 2026-12-14 当前权威执行状态（B4-2 已合并）
+
+- main `a7c283425a057de7c8973b5410b2d41f2e69c9e2`；B4-2 PR #209 merged。
+- PR exact-head Parser CI 49214362813 和 Project Integrity 49214362845 SUCCESS；Python 3.10–3.13 每版 591 passed / 2 skipped；TShark 5.0.0、10/100 MiB、paging/export、A/B 和 adversarial/high-cardinality 全通过。
+- Main post-merge Parser CI 49243292046 当时 QUEUED；Project Integrity 49243292037 IN_PROGRESS，请恢复会话时读取 live 状态。
+- 下一工作包 B4-3 per-Dialog SDP revision/effective-media lifecycle join。
+- [docs/74 全局架构与执行基线](74_有线调度通信运维工具全局架构排障流程与执行基线_2026-12-14.md) 是当前计划/恢复权威入口；[docs/73 B4-2 合同](73_B4-2_per-Dialog生命周期架构复核与实施计划_2026-12-14.md) 记录实现边界；[本轮交接纪要](conversations/2026-12-14_全局架构复核_B4-2合并与B4-3接续纪要.md) 记录 Actions、A/B 和下一步。
+- v0.3.1 local Preview 非生产；KB v1.8.0 / 21，13 active 均 synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
+
 ## 2026-12-13 D2.5-A2 实施与会话接续
 
 - [D2.5-A2 UDP adapter 实施与 A3 接续纪要](conversations/2026-12-13_D2.5-A2_UDP-Datagram-Finding与A3接续纪要.md)：PR #197 head、实现边界、回归/性能门禁和下一步。
