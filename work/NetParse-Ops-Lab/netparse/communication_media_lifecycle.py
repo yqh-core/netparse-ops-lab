@@ -193,7 +193,7 @@ def build_per_dialog_media_lifecycle(
     negotiation_by_id = {
         item.get("negotiation_id"): item
         for item in negotiations
-        if isinstance(item, dict) and item.get("negotiation_id") is not None
+        if isinstance(item, dict) and isinstance(item.get("negotiation_id"), str)
     }
     contracts = sdp.get("effective_media_contracts")
     contracts = contracts if isinstance(contracts, list) else []
@@ -233,12 +233,22 @@ def build_per_dialog_media_lifecycle(
         lifecycle_event: dict[str, Any] | None = None
         source_dialog: dict[str, Any] | None = None
 
-        if scope_valid and call_id is not None and tags is not None:
+        if scope_valid and call_id is not None and tags is not None and media_index is not None:
             matches = source_dialogs.get((call_id, tags), [])
             if len(matches) == 1:
                 source_match = matches[0]
                 source_dialog = source_match["source"]
                 life_matches = lifecycle_by_ref.get(source_match["dialog_ref"], [])
+                negotiation = (
+                    negotiation_by_id.get(negotiation_id)
+                    if isinstance(negotiation_id, str) else None
+                )
+                negotiation_matches = (
+                    isinstance(negotiation, dict)
+                    and _tag_set(negotiation.get("dialog_tags")) == tags
+                    and _frame_number(negotiation.get("offer_frame")) == offer_frame
+                    and _frame_number(negotiation.get("answer_frame")) == answer_frame
+                )
                 if len(life_matches) == 1:
                     linked_dialog = life_matches[0]
                     timeline = source_dialog.get("timeline")
@@ -251,7 +261,8 @@ def build_per_dialog_media_lifecycle(
                         if answer_frame is not None else []
                     )
                     if (
-                        answer_frame is not None
+                        negotiation_matches
+                        and answer_frame is not None
                         and answer_frame in timeline_frames
                         and len(linked_events) == 1
                     ):
@@ -350,6 +361,13 @@ def build_per_dialog_media_lifecycle(
             continue
         if len(dialog_output["contract_refs"]) >= MAX_CONTRACTS_PER_DIALOG:
             dialog_output["limitations"].append("Per-Dialog media contract output limit reached.")
+            # Exclude the over-limit row from the later event projection as
+            # well; otherwise the event cap could be bypassed indirectly.
+            row["dialog_ref"] = None
+            row["call_ref"] = None
+            row["media_section_ref"] = None
+            row["contract_state"] = "incomplete"
+            row["association_status"] = "CANDIDATE"
             contracts_truncated += 1
             continue
         dialog_output["contract_refs"].append(contract_ref)
@@ -370,6 +388,7 @@ def build_per_dialog_media_lifecycle(
             rows_by_section[(row["dialog_ref"], row["media_section_ref"])].append(row)
 
     total_events = 0
+    events_truncated = 0
     for (dialog_ref, _section_ref), rows in rows_by_section.items():
         rows.sort(key=lambda item: (
             item.get("answer_frame") is None,
@@ -423,6 +442,7 @@ def build_per_dialog_media_lifecycle(
                 dialog_output["events"].append(event)
                 total_events += 1
             else:
+                events_truncated += 1
                 dialog_output["limitations"].append("Media lifecycle event output limit reached.")
             previous_state = state if state not in {"unresolved", "incomplete"} else previous_state
 
@@ -461,6 +481,7 @@ def build_per_dialog_media_lifecycle(
                     })
                     total_events += 1
                 else:
+                    events_truncated += 1
                     dialog_output["limitations"].append("Media lifecycle event output limit reached.")
 
     for dialog_output in per_dialog.values():
@@ -484,6 +505,7 @@ def build_per_dialog_media_lifecycle(
         "event_count": total_events,
         "association_counts": association_counts,
         "contracts_truncated": contracts_truncated,
+        "events_truncated": events_truncated,
         "unmatched_contract_count": max(0, association_counts["UNKNOWN"] + association_counts["CANDIDATE"]),
         "unmatched_contracts": unresolved_contracts,
         "limits": {
