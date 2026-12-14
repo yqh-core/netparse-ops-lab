@@ -22,7 +22,7 @@
 - **下一唯一工作包：** B4-2 per-Dialog 呼叫建立/释放生命周期；复用现有 transaction/Dialog/fork/SDP facts，不重写 SIP parser，不按 Call-ID/时间/IP 近似合并。
 - **全局原则：** L0 采集质量与观察范围先行；PCAPNG Section/interface 不串线；未观察到不等于未发生；普通 NOC 视图给阶段、现象、证据、可信度和最多 1–3 项检查建议。
 - **成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
-- **权威入口：** [docs/70 §15](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md) · [docs/72](docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md) · [市场/标准研究 §8](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [本轮 B4-1 接续纪要](docs/conversations/2026-12-14_B4-1_REGISTER-Contact绑定实现与B4-2接续纪要.md)。
+- **权威入口：** [docs/70 §15](docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md) · [docs/72](docs/72_有线调度通信运维全局架构复核与下一阶段实施基线_2026-12-14.md) · [市场/标准研究 §8](docs/research/dispatch_oss_operator_signal_refresh_2026-12-14.md) · [本轮 B4-1 接续纪要](docs/conversations/2026-12-14_B4-1_REGISTER-Contact绑定实现与B4-2接续纪要.md) · [B4-2 生命周期架构/市场复核与实施合同](docs/73_B4-2_per-Dialog生命周期架构复核与实施计划_2026-12-14.md) · [本轮 B4-2 实现交接](docs/conversations/2026-12-14_B4-2_lifecycle-v1首轮实现与会话交接.md)。
 
 ## 有线调度端到端架构与执行入口
 
