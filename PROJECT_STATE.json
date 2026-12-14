@@ -5549,14 +5549,14 @@
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "63ce526117e9fd7d43bfe32347f9dab905bff06b",
-  "main_head_at_sync": "63ce526117e9fd7d43bfe32347f9dab905bff06b",
+  "latest_repository_main": "4a65135dcd6fb0b8369279c9f3e104c179b9d086",
+  "main_head_at_sync": "4a65135dcd6fb0b8369279c9f3e104c179b9d086",
   "latest_code_pr": 218,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/218",
   "latest_code_head": "401ca7e1d5314c90efe0787f46f12ae580b443e2",
   "latest_code_branch": "feat/b4-3-c-noc-dialog-media-lifecycle-ui",
   "latest_code_pr_status": "PR #218 B4-3-C merged at parser-code head 5775b3373a06b795e0a9110f764ca5545638c69b; later PR #219 is docs/state only and merged at 63ce526117e9fd7d43bfe32347f9dab905bff06b.",
-  "latest_sync_status": "PR #219 merged at 63ce526117e9fd7d43bfe32347f9dab905bff06b. Exact-head Project Integrity 49288557345 SUCCESS; post-merge main Project Integrity 49288621039 SUCCESS. Latest parser-code head 5775b3373a06b795e0a9110f764ca5545638c69b has Parser CI 49262851601 SUCCESS. Current work package: DISPATCH-IMS-RTP-STOP-01-INTEGRATION; pure helper exists but trusted policy/continuity/Dialog inputs and NOC view are not integrated.",
+  "latest_sync_status": "PR #220 final state sync merged at 4a65135dcd6fb0b8369279c9f3e104c179b9d086. Exact-head Project Integrity 49288916461 SUCCESS; post-merge main Project Integrity 49289117458 SUCCESS. Latest parser-code HEAD 5775b3373a06b795e0a9110f764ca5545638c69b has Parser CI 49262851601 SUCCESS. No open PRs. Current package: DISPATCH-IMS-RTP-STOP-01-INTEGRATION.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5716,9 +5716,9 @@
   "latest_project_integrity_status": "QUEUED_ON_MAIN_AFTER_DOCS_PR_215_MERGE_9d112de",
   "latest_main_parser_ci_run": 49262851601,
   "latest_main_parser_ci_status": "SUCCESS on main 5775b3373a06b795e0a9110f764ca5545638c69b",
-  "latest_repository_main_project_integrity_run": 49288621039,
+  "latest_repository_main_project_integrity_run": 49289117458,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #219 documentation/state handoff merge; latest parser-code commit remains 5775b3373a06b795e0a9110f764ca5545638c69b",
+  "latest_repository_main_source": "PR #220 final handoff state sync merge; latest parser-code HEAD remains 5775b3373a06b795e0a9110f764ca5545638c69b.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-01-INTEGRATION",
   "current_work_package_status": "PARTIAL_HELPER_EXISTS_ON_MAIN; integration is incomplete. netparse/rtp_stop.py has assess_rtp_stop_candidate() and tests/test_rtp_stop_assessment.py has 15 pure-helper tests. However, service.py::_attach_rtp_media_legs() calls it with only media_leg and capture_quality; it does not supply expected_media_policy, continuity_evidence or dialog_state. Therefore the helper cannot produce a candidate under its strict policy contract, and the NOC UI does not render this assessment. Next work: trusted site-specific continuous-media policy source + independently verified same-scope collector continuity manifest + exact Dialog/MediaLeg mapping + service/report API + NOC UI + integration/negative tests. Without trustworthy inputs keep not_assessed; never infer network loss or playback failure.",
   "session_state_sync_2026_12_13_d2_5_a": {
@@ -5852,8 +5852,8 @@
     "docs_post_merge_integrity_status": "SUCCESS",
     "docs_pr_199": "MERGED"
   },
-  "latest_docs_sync_pr": 219,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/219",
+  "latest_docs_sync_pr": 220,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/220",
   "latest_docs_sync_integrity_status": "SUCCESS",
   "latest_docs_sync_post_merge_integrity_status": "QUEUED_AT_FINAL_SYNC",
   "latest_sync_exact_head_project_integrity_status": "SUCCESS",
@@ -6128,7 +6128,7 @@
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
   "latest_repository_main_parser_ci_run": 49262851601,
-  "latest_repository_main_parser_ci_status": "SUCCESS on latest parser-code HEAD 5775b3373a06b795e0a9110f764ca5545638c69b; PR #219 added no parser code.",
+  "latest_repository_main_parser_ci_status": "SUCCESS on latest parser-code HEAD 5775b3373a06b795e0a9110f764ca5545638c69b; PRs #219/#220 were docs/state only.",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -6378,8 +6378,8 @@
       "status": "SUCCESS"
     }
   },
-  "latest_main_project_integrity_status": "SUCCESS on documentation/state-only main 63ce526117e9fd7d43bfe32347f9dab905bff06b",
-  "latest_main_project_integrity_run": 49288621039,
+  "latest_main_project_integrity_status": "SUCCESS on main 4a65135dcd6fb0b8369279c9f3e104c179b9d086",
+  "latest_main_project_integrity_run": 49289117458,
   "latest_updated": "2026-12-14",
   "latest_b4_3a_pr": 213,
   "latest_b4_3a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
@@ -6564,7 +6564,7 @@
       "ui_sha": "2d3693907edd5a901197f496b03704f704cae076",
       "ui_has_assessment_rendering": false
     },
-    "main_after_docs_merge": "63ce526117e9fd7d43bfe32347f9dab905bff06b",
+    "main_after_docs_merge": "4a65135dcd6fb0b8369279c9f3e104c179b9d086",
     "docs_sync_pr": {
       "number": 219,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/219",
@@ -6585,9 +6585,24 @@
       "status": "SUCCESS",
       "parser_code_head": "5775b3373a06b795e0a9110f764ca5545638c69b",
       "note": "PR #219 was documentation/state only."
+    },
+    "final_state_pr": {
+      "number": 220,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/220",
+      "merged_at": "2026-12-14T12:44:26Z",
+      "merge_commit": "4a65135dcd6fb0b8369279c9f3e104c179b9d086",
+      "exact_head_project_integrity": {
+        "run": 49288916461,
+        "status": "SUCCESS"
+      },
+      "post_merge_main_project_integrity": {
+        "run": 49289117458,
+        "status": "SUCCESS"
+      },
+      "changes": "README; docs/README; docs/11; docs/77; PROJECT_STATE"
     }
   },
-  "latest_docs_sync_merge_commit": "63ce526117e9fd7d43bfe32347f9dab905bff06b",
-  "latest_docs_sync_exact_head_project_integrity": 49288557345,
-  "latest_docs_sync_post_merge_project_integrity": 49288621039
+  "latest_docs_sync_merge_commit": "4a65135dcd6fb0b8369279c9f3e104c179b9d086",
+  "latest_docs_sync_exact_head_project_integrity": 49288916461,
+  "latest_docs_sync_post_merge_project_integrity": 49289117458
 }
