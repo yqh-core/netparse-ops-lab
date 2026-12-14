@@ -1,0 +1,260 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+
+from netparse.rtp_stop_service import (
+    RtpStopTrustRequest,
+    SignedRtpStopTrustRecords,
+    derive_capture_timestamp_basis,
+    resolve_rtp_stop_trust_inputs,
+)
+from netparse.rtp_stop_trust import ENVELOPE_SCHEMA_VERSION
+
+
+CAPTURE_ID = "capture:sha256:abc"
+SCOPE = {"capture_id": CAPTURE_ID, "section_index": 0, "interface_id": 1}
+OBSERVATION = {
+    "input_sha256": "a" * 64,
+    "interfaces": [
+        {
+            "section_index": 0,
+            "interface_id": 1,
+            "timestamp_resolution_seconds": 1e-6,
+            "timestamp_resolution_source": "pcapng_if_tsresol",
+            "timestamp_offset_seconds": 0.0,
+        }
+    ],
+}
+
+
+def test_capture_timestamp_basis_is_stable_and_bound_to_exact_interface_and_input():
+    first, errors = derive_capture_timestamp_basis(OBSERVATION, SCOPE)
+    second, second_errors = derive_capture_timestamp_basis(OBSERVATION, SCOPE)
+
+    assert errors == []
+    assert second_errors == []
+    assert first is not None and second is not None
+    assert first.basis_id == second.basis_id
+    assert first.input_sha256 == "a" * 64
+    assert first.resolution_seconds == 1e-6
+    assert first.offset_seconds == 0.0
+
+    changed = {**OBSERVATION, "input_sha256": "b" * 64}
+    third, third_errors = derive_capture_timestamp_basis(changed, SCOPE)
+    assert third_errors == []
+    assert third is not None
+    assert third.basis_id != first.basis_id
+
+
+def test_capture_timestamp_basis_fails_closed_for_missing_clock_metadata():
+    bad = {
+        **OBSERVATION,
+        "interfaces": [{
+            "section_index": 0,
+            "interface_id": 1,
+            "timestamp_resolution_seconds": None,
+            "timestamp_resolution_source": None,
+            "timestamp_offset_seconds": None,
+        }],
+    }
+    basis, errors = derive_capture_timestamp_basis(bad, SCOPE)
+    assert basis is None
+    assert "capture_timestamp_resolution_unavailable" in errors
+    assert "capture_timestamp_resolution_source_unavailable" in errors
+    assert "capture_timestamp_offset_unavailable" in errors
+
+
+def test_capture_timestamp_basis_rejects_ambiguous_and_wrong_interface_scope():
+    ambiguous = {
+        **OBSERVATION,
+        "interfaces": OBSERVATION["interfaces"] * 2,
+    }
+    basis, errors = derive_capture_timestamp_basis(ambiguous, SCOPE)
+    assert basis is None
+    assert "capture_timestamp_interface_scope_ambiguous" in errors
+
+    other = {**OBSERVATION, "interfaces": [{**OBSERVATION["interfaces"][0], "interface_id": 2}]}
+    basis, errors = derive_capture_timestamp_basis(other, SCOPE)
+    assert basis is None
+    assert "capture_timestamp_interface_scope_not_found" in errors
+
+
+def test_missing_provider_is_fail_closed_and_never_accepts_request_self_assertion():
+    result = resolve_rtp_stop_trust_inputs(
+        provider=None,
+        capture_observation={**OBSERVATION, "verified": True},
+        policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
+        capture_scope=SCOPE,
+        media_leg_identity={"verified": True},
+        dialog_state={"verified": True},
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        assessment_time_utc=None,
+        last_rtp_timestamp=100.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=1_700_000_000.0,
+    )
+    assert result["trust_status"] == "incomplete"
+    assert result["expected_media_policy"] is None
+    assert result["continuity_evidence"] is None
+    assert result["reason_codes"] == ["trusted_rtp_stop_provider_not_configured"]
+
+
+def test_provider_is_not_called_until_exact_derived_dialog_context_exists():
+    class MustNotBeCalled:
+        def get_signed_records(self, request):
+            raise AssertionError("provider must not be called for candidate/ambiguous Dialog")
+
+    result = resolve_rtp_stop_trust_inputs(
+        provider=MustNotBeCalled(),
+        capture_observation=OBSERVATION,
+        policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
+        capture_scope=SCOPE,
+        media_leg_identity={"call_id": "call-a", "negotiation_id": "neg-a", "media_index": 0, "offer_frame": 10, "answer_frame": 15},
+        dialog_state={"association_status": "CANDIDATE", "dialog_tags": ["from-a", "to-a"]},
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        assessment_time_utc="2023-11-14T22:13:20Z",
+        last_rtp_timestamp=100.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=1_700_000_000.0,
+    )
+    assert result["trust_status"] == "incomplete"
+    assert result["reason_codes"] == ["rtp_stop_exact_dialog_context_not_derived"]
+
+
+def test_provider_request_contains_only_capture_clock_basis_and_exact_media_identity():
+    class TestProvider:
+        def __init__(self):
+            self.request = None
+
+        def get_signed_records(self, request):
+            self.request = request
+            return None
+
+    provider = TestProvider()
+    result = resolve_rtp_stop_trust_inputs(
+        provider=provider,
+        capture_observation=OBSERVATION,
+        policy_scope={"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"},
+        capture_scope=SCOPE,
+        media_leg_identity={
+            "call_id": "call-a",
+            "negotiation_id": "neg-a",
+            "media_index": 0,
+            "offer_frame": 10,
+            "answer_frame": 15,
+        },
+        dialog_state={
+            "association_status": "DERIVED",
+            "dialog_tags": ["from-a", "to-a"],
+        },
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        assessment_time_utc="2023-11-14T22:13:20Z",
+        last_rtp_timestamp=100.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=1_700_000_000.0,
+    )
+    assert provider.request is not None
+    assert isinstance(provider.request, RtpStopTrustRequest)
+    assert provider.request.timestamp_basis.basis_id == result["timestamp_basis"]["timestamp_basis_id"]
+    assert provider.request.capture_scope == SCOPE
+    assert result["trust_status"] == "incomplete"
+    assert result["expected_media_policy"] is None
+    assert "trusted_rtp_stop_records_missing_or_ambiguous" in result["reason_codes"]
+
+
+def test_provider_records_are_authenticated_by_existing_verifier():
+    policy_key = b"p" * 32
+    continuity_key = b"c" * 32
+    policy_scope = {"site_id": "site-a", "service_id": "voice", "device_profile_id": "terminal-a"}
+    now = 1_700_000_000.0
+    basis, errors = derive_capture_timestamp_basis(OBSERVATION, SCOPE)
+    assert basis is not None and errors == []
+
+    def signed(record_type, issuer, key_id, secret, payload):
+        envelope = {
+            "schema_version": ENVELOPE_SCHEMA_VERSION,
+            "record_type": record_type,
+            "issuer_id": issuer,
+            "key_id": key_id,
+            "issued_at": now - 10,
+            "expires_at": now + 100,
+            "signature_algorithm": "hmac-sha256",
+            "payload": payload,
+        }
+        raw = json.dumps(envelope,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+        envelope["signature"] = hmac.new(secret,raw,hashlib.sha256).hexdigest()
+        return envelope
+
+    policy = {
+        "policy_id":"site-policy-a",
+        "policy_version":"1",
+        **policy_scope,
+        "validation_status":"validated",
+        "validation_reference":"CHG-100",
+        "mode":"continuous_media",
+        "max_silence_ms":2000,
+        "vad_silence_suppression":False,
+        "dtx_silence_suppression":False,
+        "rtp_direction":"offerer_to_answerer",
+        "valid_from":"2023-11-14T22:00:00Z",
+        "valid_until":"2023-11-15T22:00:00Z",
+    }
+    continuity = {
+        "manifest_id":"manifest-a",
+        "collector_id":"collector-a",
+        "sensor_id":"sensor-a",
+        "integrity_reference":"collector-audit/100",
+        "scope":SCOPE,
+        "continuous":True,
+        "direction":"source_to_destination",
+        "direction_visibility_verified":True,
+        "dropped_packet_count":0,
+        "truncated_packet_count":0,
+        "filter_applied":False,
+        "timestamp_completeness":"complete",
+        "timestamp_basis_id":basis.basis_id,
+        "timestamp_resolution_seconds":basis.resolution_seconds,
+        "timestamp_non_monotonic_count":0,
+        "coverage_start_timestamp":90.0,
+        "coverage_end_timestamp":103.0,
+    }
+    records = SignedRtpStopTrustRecords(
+        media_policy_envelope=signed("media_policy","policy-admin","policy-1",policy_key,policy),
+        continuity_envelope=signed("capture_continuity","collector-a","collector-1",continuity_key,continuity),
+        trusted_keys={
+            ("media_policy","policy-admin","policy-1"):policy_key,
+            ("capture_continuity","collector-a","collector-1"):continuity_key,
+        },
+    )
+
+    class TestProvider:
+        def get_signed_records(self, request):
+            assert request.timestamp_basis.basis_id == basis.basis_id
+            return records
+
+    result = resolve_rtp_stop_trust_inputs(
+        provider=TestProvider(),
+        capture_observation=OBSERVATION,
+        policy_scope=policy_scope,
+        capture_scope=SCOPE,
+        media_leg_identity={"call_id":"call-a","negotiation_id":"neg-a","media_index":0,"offer_frame":10,"answer_frame":15},
+        dialog_state={"association_status":"DERIVED","dialog_tags":["from-a","to-a"]},
+        expected_rtp_direction="offerer_to_answerer",
+        expected_packet_direction="source_to_destination",
+        assessment_time_utc="2023-11-14T22:13:20Z",
+        last_rtp_timestamp=100.0,
+        observation_end_timestamp=103.0,
+        now_timestamp=now,
+    )
+    assert result["trust_status"] == "verified"
+    assert result["reason_codes"] == []
+    assert result["expected_media_policy"]["dtx_silence_suppression"] is False
+    assert result["continuity_evidence"]["trust_provenance"]["issuer_id"] == "collector-a"
+    assert result["continuity_evidence"]["scope"] == SCOPE
+    assert "p" * 32 not in repr(result)
+    assert "c" * 32 not in repr(result)
