@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 from typing import Any, Iterable, Mapping, Protocol
+from types import MappingProxyType
 
 from .rtp_stop_trust import resolve_trusted_rtp_stop_inputs
 
@@ -108,8 +109,10 @@ class BootstrapRtpStopTrustKeyring:
                 raise TypeError("keyring entries must be RtpStopTrustKey instances")
             if key.record_type not in {"media_policy", "capture_continuity"}:
                 raise ValueError("unsupported RTP-stop trust record type")
-            if any(_identifier(value) is None for value in (key.issuer_id, key.key_id)):
-                raise ValueError("key issuer_id and key_id must be valid identifiers")
+            issuer_id = _identifier(key.issuer_id)
+            key_id = _identifier(key.key_id)
+            if issuer_id is None or key_id is None or issuer_id != key.issuer_id or key_id != key.key_id:
+                raise ValueError("key issuer_id and key_id must be normalized identifiers")
             if not isinstance(key.secret, bytes) or len(key.secret) < 32:
                 raise ValueError("RTP-stop trust keys must contain at least 32 secret bytes")
             start = _number(key.not_before_timestamp)
@@ -122,7 +125,7 @@ class BootstrapRtpStopTrustKeyring:
             if identity in key_index:
                 raise ValueError("duplicate RTP-stop trust key identity")
             key_index[identity] = key
-        self._keys = key_index
+        self._keys = MappingProxyType(key_index)
 
     def resolve_key(
         self,
@@ -300,6 +303,7 @@ def resolve_rtp_stop_trust_inputs(
     last_rtp_timestamp: float | None,
     observation_end_timestamp: float | None,
     now_timestamp: float,
+    key_resolver: RtpStopTrustKeyResolver | None = None,
 ) -> dict[str, Any]:
     """Resolve signed trust inputs through an application-injected provider.
 
@@ -378,13 +382,34 @@ def resolve_rtp_stop_trust_inputs(
         ),
         now_timestamp=now_timestamp,
     )
-    records = provider.get_signed_records(request)
+    try:
+        records = provider.get_signed_records(request)
+    except Exception:
+        return {
+            "expected_media_policy": None,
+            "continuity_evidence": None,
+            "trust_status": "incomplete",
+            "reason_codes": ["trusted_rtp_stop_record_provider_failed"],
+            "timestamp_basis": basis.as_dict(),
+        }
     if not isinstance(records, SignedRtpStopTrustRecords):
         return {
             "expected_media_policy": None,
             "continuity_evidence": None,
             "trust_status": "incomplete",
             "reason_codes": ["trusted_rtp_stop_records_missing_or_ambiguous"],
+            "timestamp_basis": basis.as_dict(),
+        }
+
+    if (
+        not isinstance(records.media_policy_envelope, dict)
+        or not isinstance(records.continuity_envelope, dict)
+    ):
+        return {
+            "expected_media_policy": None,
+            "continuity_evidence": None,
+            "trust_status": "incomplete",
+            "reason_codes": ["trusted_rtp_stop_record_envelope_invalid"],
             "timestamp_basis": basis.as_dict(),
         }
 
