@@ -143,6 +143,7 @@ def build_per_dialog_media_lifecycle(
     # opaque references. Tuples, addresses, ports, SSRCs and time proximity
     # are deliberately not candidate keys.
     source_dialogs: dict[tuple[str, tuple[str, ...]], list[dict[str, Any]]] = defaultdict(list)
+    source_locators: dict[str, list[tuple[int, int]]] = defaultdict(list)
     call_groups = analysis.get("calls")
     call_groups = call_groups.get("groups") if isinstance(call_groups, dict) else []
     if not isinstance(call_groups, list):
@@ -156,7 +157,7 @@ def build_per_dialog_media_lifecycle(
         dialogs = call.get("dialogs")
         if not isinstance(dialogs, list):
             continue
-        for dialog in dialogs[:MAX_DIALOGS]:
+        for dialog_index, dialog in enumerate(dialogs[:MAX_DIALOGS]):
             if not isinstance(dialog, dict):
                 continue
             tags = _tag_set(dialog.get("local_or_remote_tags"))
@@ -168,7 +169,10 @@ def build_per_dialog_media_lifecycle(
                 "call_ref": call_ref,
                 "dialog_ref": dialog_ref,
                 "source": dialog,
+                "source_call_index": call_index,
+                "source_dialog_index": dialog_index,
             })
+            source_locators[dialog_ref].append((call_index, dialog_index))
 
     per_dialog: dict[str, dict[str, Any]] = {}
     for dialog in lifecycle_dialogs[:MAX_DIALOGS]:
@@ -177,9 +181,13 @@ def build_per_dialog_media_lifecycle(
         dialog_ref = dialog.get("dialog_ref")
         if not isinstance(dialog_ref, str):
             continue
+        locators = source_locators.get(dialog_ref, [])
+        unique_locator = locators[0] if len(locators) == 1 else (None, None)
         per_dialog[dialog_ref] = {
             "call_ref": dialog.get("call_ref"),
             "dialog_ref": dialog_ref,
+            "source_call_index": unique_locator[0],
+            "source_dialog_index": unique_locator[1],
             "association_status": "DERIVED" if dialog.get("state") == "DERIVED" else "CANDIDATE",
             "contract_refs": [],
             "events": [],
