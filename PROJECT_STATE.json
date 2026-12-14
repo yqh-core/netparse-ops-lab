@@ -5555,8 +5555,8 @@
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/222",
   "latest_code_head": "a1f53bb1948eb70f62f691cb990323e046556b77",
   "latest_code_branch": "feat/dispatch-rtp-stop-dialog-projection-2026-12-14",
-  "latest_code_pr_status": "MERGED; merge commit aa42fa3d9ad27bfd3e5359529ceb36a5335ea380. Exact-head Parser CI 49295272562 SUCCESS and Project Integrity 49295272868 SUCCESS. Main post-merge Project Integrity 49296921369 SUCCESS; main Parser CI 49296921660 running.",
-  "latest_sync_status": "PR #222 merged; docs/state branch updated with merge SHA and next package. Main post-merge Project Integrity success; main Parser CI pending final check.",
+  "latest_code_pr_status": "MERGED. Exact-head Parser CI 49295272562 SUCCESS and Project Integrity 49295272868 SUCCESS. Main post-merge Parser CI 49296921660 SUCCESS and Project Integrity 49296921369 SUCCESS.",
+  "latest_sync_status": "PR #222 merged; docs/state sync is PR #223. Main post-merge Parser CI and Project Integrity both SUCCESS.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5711,16 +5711,16 @@
   "latest_code_project_integrity_run": 49245062452,
   "latest_code_project_integrity_status": "SUCCESS_ON_EXACT_HEAD_c9fd2032",
   "latest_parser_ci_run": 49296921660,
-  "latest_parser_ci_status": "IN_PROGRESS on post-merge main; PR exact-head run 49295272562 SUCCESS.",
+  "latest_parser_ci_status": "SUCCESS on main aa42fa3d9ad27bfd3e5359529ceb36a5335ea380.",
   "latest_project_integrity_run": 49296921369,
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49296921660,
-  "latest_main_parser_ci_status": "IN_PROGRESS",
+  "latest_main_parser_ci_status": "SUCCESS",
   "latest_repository_main_project_integrity_run": 49296921369,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #221 final session handoff at f45b510401f0281a3c471cd455c39439f69f3350",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS",
-  "current_work_package_status": "PR #222 merged. Exact-head Parser CI 49295272562 SUCCESS (Python 3.10–3.13, Wireshark 5.0.0, 10/100 MiB, paging/export, A/B, adversarial and high-cardinality all passed). Project Integrity 49295272868 SUCCESS. Main post-merge Project Integrity 49296921369 SUCCESS; main Parser CI 49296921660 running. Next: validated site media policy, independent collector continuity, exact Dialog state.",
+  "current_work_package_status": "PR #222 merged at aa42fa3d9ad27bfd3e5359529ceb36a5335ea380. Exact-head Parser CI 49295272562 and Project Integrity 49295272868 SUCCESS. Main post-merge Parser CI 49296921660 and Project Integrity 49296921369 SUCCESS. Next implement validated site media policy, independent same-scope collector continuity and exact Dialog/SDP revision state; missing trust remains not_assessed.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6627,7 +6627,7 @@
     },
     "main_post_merge_parser_ci": {
       "run": 49296921660,
-      "status": "IN_PROGRESS"
+      "status": "SUCCESS"
     },
     "next_code_package": "DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS",
     "release_maturity": "v0.3.1 local Preview; KB v1.8.0 21 rules (13 active/8 planned), active synthetic-only, field-confirmed=0, production-verified=0",

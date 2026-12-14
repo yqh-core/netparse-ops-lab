@@ -1,6 +1,6 @@
 # 78 · RTP 可见性评估闭环与有线调度排障路线
 
-更新：2026-12-14。承接 docs/77。PR #222 已通过精确 head 全部门禁并合并，merge commit `aa42fa3d9ad27bfd3e5359529ceb36a5335ea380`；main post-merge Project Integrity 49296921369 SUCCESS，main Parser CI 49296921660 仍在运行。
+更新：2026-12-14。承接 docs/77。PR #222 已通过精确 head 全部门禁并合并，merge commit `aa42fa3d9ad27bfd3e5359529ceb36a5335ea380`；main post-merge Project Integrity 49296921369 SUCCESS，main Parser CI 49296921660 SUCCESS；main Project Integrity 49296921369 SUCCESS。
 
 ## 1. 产品方向
 
@@ -68,7 +68,7 @@ NetParse 的竞争力不是协议清单最长，而是把采集质量、协议�
 
 ## 6. 下一唯一代码工作包：DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS
 
-PR #222 全部门禁通过并合并后，再进入这一包。已有 helper 的候选判断必须具备以下可信输入：
+PR #222 已完成全部精确 head 门禁并合并；本工作包现在成为唯一下一代码主线。已有 helper 的候选判断必须具备以下可信输入：
 
 ### 6.1 管理验证的站点媒体策略
 policy ID/version、site/device/service profile、validation reference/审批、continuous-media mode、正数 max silence、明确 VAD/DTX 抑制语义、expected RTP direction、生效范围/时间。不得接受请求自行传 `verified=true`，不得设全局超时；未知 VAD/DTX 保持 unknown。
@@ -85,7 +85,7 @@ capture ID、PCAPNG Section、interface、sensor/collector identity、方向、�
 负例：策略缺失/未审批/过期、VAD/DTX unknown、签名错、scope/capture/Section/interface/sensor/direction mismatch、coverage 未延伸、EOF、filter、drop、snaplen/truncation、clock 缺失/非单调、fork、hold/inactive/release、re-INVITE、MID/BUNDLE 歧义、epoch/SSRC/PT restart、普通间隔波动。加入隐私、输出上限、Python 3.10–3.13、TShark oracle、100 MiB/高基数/对抗测试。
 
 ## 7. 后续排序与冻结范围
-1. PR #222 全门禁通过并合并；
+1. PR #222 已全门禁通过并合并；
 2. DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS；
 3. D2.5-B 通用 Finding/KB 闭环；
 4. 授权脱敏现场 PCAP parity 与拓扑映射；
