@@ -257,3 +257,35 @@ def test_media_lifecycle_projection_enforces_contracts_per_dialog_cap(monkeypatc
     assert media["contracts_truncated"] == 1
     assert dialog["event_count"] == 2
     assert any("limit reached" in item for item in dialog["limitations"])
+
+
+
+def test_contract_requires_negotiation_identity_to_match_call_and_dialog():
+    tags = ("private-from-tag", "private-to-tag")
+    analysis = _analysis([_dialog(tags)], [_contract("private-call-id", tags)])
+    analysis["sdp"]["negotiations"][0]["call_id"] = "different-call-id"
+    _lifecycle, media = _build(analysis)
+
+    assert media["association_counts"]["UNKNOWN"] == 1
+    assert media["unmatched_contracts"][0]["association_status"] == "UNKNOWN"
+
+
+def test_held_and_rejected_media_contracts_keep_distinct_operator_states():
+    tags = ("private-from-tag", "private-to-tag")
+    held = _contract("private-call-id", tags, "held-neg", mid="private-held-mid")
+    held["state"] = "inactive"
+    held["active"] = False
+    rejected = _contract("private-call-id", tags, "rejected-neg", mid="private-rejected-mid", answer=3)
+    rejected["state"] = "media_rejected_or_disabled"
+    rejected["active"] = False
+    analysis = _analysis([_dialog(tags)], [held, rejected])
+    _lifecycle, media = _build(analysis)
+
+    events = [
+        event
+        for dialog in media["dialogs"]
+        for event in dialog["events"]
+    ]
+    by_contract_state = {event["contract_state"]: event["event_type"] for event in events}
+    assert by_contract_state["held_or_inactive"] == "media_contract_held"
+    assert by_contract_state["rejected_or_disabled"] == "media_contract_rejected"
