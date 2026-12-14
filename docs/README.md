@@ -1,9 +1,10 @@
 # NetParse Ops Lab · 文档与项目入口
 
-**Live main：** `02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0`（PR #228 已合并；main Parser CI 正在执行，Project Integrity SUCCESS）。  
-**已合并代码 PR：** [#228](https://github.com/yqh-core/netparse-ops-lab/pull/228)，exact-head Parser CI 49310312476 与 Project Integrity 49310312613 SUCCESS。  
-**当前唯一代码包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。PR #228 只完成 provider/time-basis boundary；Service trust store、collector attestation、Dialog/SDP 和 NOC 集成仍未完成。  
-**权威计划入口：** [docs/79 全局架构校准、开源证据与实施路线](79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md)；[最新开源/社区证据增补](research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)；[本轮会话交接](conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md)。  
+**Live main：** `8012b33b97e99eb5da5197a723c55a570d30b0fd`（PR #228 代码交付和 PR #229 全局计划/状态同步均已合并）。  
+**PR #228 代码交付：** exact-head Parser CI 49310312476 / Project Integrity 49310312613 SUCCESS；main post-merge Parser CI 49311655638 / Project Integrity 49311655475 SUCCESS。  
+**PR #229 全局计划同步：** [PR #229](https://github.com/yqh-core/netparse-ops-lab/pull/229) 已合并；exact-head Project Integrity 49312744160、main post-merge Project Integrity 49312835790 均 SUCCESS。  
+**当前唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION`。Provider/time-basis 边界已合并；protected trust store、collector attestation、Dialog/SDP、Service/NOC 集成仍待完成。  
+**权威计划入口：** [docs/79 全局架构校准、开源证据与实施路线](79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md)；[最新 OSS/社区证据增补](research/dispatch_oss_operator_signal_refresh_2026-12-14_addendum.md)；[本轮会话交接](conversations/2026-12-14_通信运维工具全局复核与GitHub接续纪要.md)。  
 **相关合同：** [docs/78 RTP-stop trusted-input 集成](78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md)；[docs/77 当前主线与竞争力](77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)；[docs/70–71 Transport Findings/TCP 复用](70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md)。
 
 ## 新会话恢复顺序
@@ -12,8 +13,6 @@
 2. 阅读 PROJECT_STATE.json、docs/79、docs/78、docs/77，再读 docs/70–71。
 3. 阅读最新 docs/conversations handoff，确认唯一当前工作包和未完成项。
 4. 从 live main 读取源文件和 tests 的最新 blob SHA 后再开始单个代码切片。
-
-
 
 ## 2026-12-13 D2.5-A2 实施与会话接续
 
