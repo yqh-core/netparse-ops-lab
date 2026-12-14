@@ -440,8 +440,8 @@
   "execution": {
     "current_milestone": "RTP-stop trusted Service integration; then common Finding/KB closure",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-    "current_work_package_status": "02B.1 已合并 main；02B.2 平台无关 Secret Source adapter + issuer allowlist 初始实现已提交到分支 feat/dispatch-rtp-secret-source-allowlist-2026-12-15（当前 branch head 33694c2e4694eefecb18b4fdee305c7488dac9f1）。尚未创建 PR、尚未跑 exact-head CI；不能标记完成。RTP-stop 继续 not_assessed，真实 KMS/Vault、collector attestation、trusted time、exact Dialog/SDP Service/NOC 集成均未完成。",
-    "next_action": "完成 02B.2 初始实现代码复核和 docs/handoff 同步，创建 PR 并运行 Parser CI + Project Integrity；若失败只按日志修复，不放宽门禁。合并后才进入 02B.3 collector identity/continuity attestation。02B.4 trusted CaptureObservation/time，02B.5 exact Dialog/Fork/SDP/media epoch Service wiring，02B.6 fail-closed Finding/NOC，02B.7 integration acceptance 仍按顺序排队。所有可信输入认证前 RTP-stop 必须 not_assessed。",
+    "current_work_package_status": "02B.1 trust anchor separation 与 02B.2 platform-neutral Secret Source / issuer allowlist contract 已合并 main。PR #235 merge 0ac2dff04d91cd13ae1883157d2fbb2be29d1671；exact-head Parser CI 49335132445 / Project Integrity 49335132637 SUCCESS；main post-merge Parser CI 49337265962 / Project Integrity 49337266080 SUCCESS。Python 3.10–3.13 each 640 passed / 2 skipped，TShark 5.0.0 与 TCP 10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。真实 vendor KMS/Vault/workload identity 未实现；RTP-stop 仍 not_assessed。",
+    "next_action": "下一唯一代码包 02B.3 collector identity + continuity attestation registry：复用既有 signed continuity envelope/verifier，定义可信 collector/issuer/sensor bootstrap registration、唯一性、有效期/撤销与 exact capture/Section/interface binding；不能从 PCAP metadata 或用户请求推断 collector 身份。之后依序 02B.4 trusted CaptureObservation/UTC time，02B.5 exact Dialog/Fork/SDP/media epoch Service wiring，02B.6 fail-closed Finding/NOC，02B.7 integrated acceptance。RTP-stop 在所有信任输入认证前继续 not_assessed。",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -3481,7 +3481,7 @@
   },
   "current_execution": {
     "updated_at": "2026-12-15",
-    "baseline_main": "cd6f64b9b7319bae6279eae0993c7168989e2162",
+    "baseline_main": "0ac2dff04d91cd13ae1883157d2fbb2be29d1671",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3513,7 +3513,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "完成 02B.2 初始实现代码复核和 docs/handoff 同步，创建 PR 并运行 Parser CI + Project Integrity；若失败只按日志修复，不放宽门禁。合并后才进入 02B.3 collector identity/continuity attestation。02B.4 trusted CaptureObservation/time，02B.5 exact Dialog/Fork/SDP/media epoch Service wiring，02B.6 fail-closed Finding/NOC，02B.7 integration acceptance 仍按顺序排队。所有可信输入认证前 RTP-stop 必须 not_assessed。",
+    "next_action": "下一唯一代码包 02B.3 collector identity + continuity attestation registry：复用既有 signed continuity envelope/verifier，定义可信 collector/issuer/sensor bootstrap registration、唯一性、有效期/撤销与 exact capture/Section/interface binding；不能从 PCAP metadata 或用户请求推断 collector 身份。之后依序 02B.4 trusted CaptureObservation/UTC time，02B.5 exact Dialog/Fork/SDP/media epoch Service wiring，02B.6 fail-closed Finding/NOC，02B.7 integrated acceptance。RTP-stop 在所有信任输入认证前继续 not_assessed。",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3800,7 +3800,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "02B.1 已合并 main；02B.2 平台无关 Secret Source adapter + issuer allowlist 初始实现已提交到分支 feat/dispatch-rtp-secret-source-allowlist-2026-12-15（当前 branch head 33694c2e4694eefecb18b4fdee305c7488dac9f1）。尚未创建 PR、尚未跑 exact-head CI；不能标记完成。RTP-stop 继续 not_assessed，真实 KMS/Vault、collector attestation、trusted time、exact Dialog/SDP Service/NOC 集成均未完成。",
+    "current_work_package_status": "02B.1 trust anchor separation 与 02B.2 platform-neutral Secret Source / issuer allowlist contract 已合并 main。PR #235 merge 0ac2dff04d91cd13ae1883157d2fbb2be29d1671；exact-head Parser CI 49335132445 / Project Integrity 49335132637 SUCCESS；main post-merge Parser CI 49337265962 / Project Integrity 49337266080 SUCCESS。Python 3.10–3.13 each 640 passed / 2 skipped，TShark 5.0.0 与 TCP 10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。真实 vendor KMS/Vault/workload identity 未实现；RTP-stop 仍 not_assessed。",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -4586,7 +4586,7 @@
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
     "latest_docs_sync_commit": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
-    "latest_execution_baseline_doc": "docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md",
+    "latest_execution_baseline_doc": "docs/82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md",
     "docs_sync_parent": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b3_2": {
       "status": "B3-2.4 SDP-MULTIPORT-01 complete/merged; B3-2 RTP Findings closeout in progress.",
@@ -4834,7 +4834,7 @@
       "parser_ci_status": "SUCCESS"
     },
     "latest_main_after_b3_2": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
-    "latest_session_memo": "docs/conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-15_02B2_SecretSourceAllowlist实施与接续纪要.md",
     "docs_sync_latest_pr": 148,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
     "docs_sync_latest_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
@@ -5657,43 +5657,65 @@
       "next_phase": "D2.5-B1 after Stage 02B closes"
     },
     "rtp_secret_source_02b2_2026_12_15": {
-      "branch": "feat/dispatch-rtp-secret-source-allowlist-2026-12-15",
+      "branch": "feat/rtp-secret-source-allowlist-2026-12-15",
       "base_main": "5ca948830ecbfa6d743f94d0503af0b88ba84e56",
-      "branch_head": "33694c2e4694eefecb18b4fdee305c7488dac9f1",
-      "status": "IMPLEMENTED_IN_BRANCH_PR_AND_CI_PENDING",
-      "source_file": "work/NetParse-Ops-Lab/netparse/rtp_stop_secret_source.py",
-      "test_file": "work/NetParse-Ops-Lab/tests/test_rtp_stop_service.py",
-      "contract_doc": "docs/82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md",
+      "final_head": "66391a417b71f718a9cb584af1035df1cba95686",
+      "pr": 235,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/235",
+      "merge_commit": "0ac2dff04d91cd13ae1883157d2fbb2be29d1671",
+      "status": "MERGED_MAIN_EXACT_HEAD_AND_POST_MERGE_GATES_GREEN",
+      "parser_ci_exact_head": {
+        "run": 49335132445,
+        "status": "SUCCESS"
+      },
+      "project_integrity_exact_head": {
+        "run": 49335132637,
+        "status": "SUCCESS"
+      },
+      "parser_ci_main": {
+        "run": 49337265962,
+        "status": "SUCCESS"
+      },
+      "project_integrity_main": {
+        "run": 49337266080,
+        "status": "SUCCESS"
+      },
+      "python_matrix": "Python 3.10–3.13 each 640 passed, 2 skipped",
+      "validation": {
+        "tshark_5_0_0": "IMS/D1-B/LinkType-PCAPNG/IPv4-IPv6 fragment suites SUCCESS",
+        "tcp_suite": "10 MiB full-vs-diagnostics + inline/on-demand; 100 MiB full; paging/export; same-run A/B; adversarial interval; 64k high-cardinality reverse/shuffled all SUCCESS",
+        "same_run_ab": {
+          "baseline_peak_rss_bytes": 836831232,
+          "pr_peak_rss_bytes": 830447616,
+          "rss_reduction_ratio": 0.007628,
+          "baseline_elapsed_seconds": 24.691781,
+          "pr_elapsed_seconds": 24.579178,
+          "elapsed_improvement_ratio": 0.00456,
+          "report_bytes": 98183650,
+          "report_bytes_delta": 0,
+          "all_parity": true
+        }
+      },
       "implementation": [
-        "RtpStopTrustKeyBinding maps exact record_type/issuer_id/key_id to a bootstrap-owned secret_reference",
-        "RtpStopSecretSource is a host-injected platform-neutral Protocol; no cloud SDK/vendor selected",
-        "AllowlistedRtpStopTrustKeyResolver validates exact identity, purpose, active/revoked status and validity window before secret reads",
-        "Unknown/cross-purpose/revoked/future/expired entries do not call secret source",
-        "No secret caching; 32-4096 bytes only",
-        "Backend errors become generic RtpStopSecretSourceUnavailable; internal paths/tokens redacted",
-        "Resolver snapshot is sealed and mapping read-only"
+        "Trusted bootstrap binding maps exact record_type/issuer_id/key_id to secret_reference",
+        "Host-injected platform-neutral RtpStopSecretSource Protocol; no vendor SDK",
+        "Allowlisted resolver validates exact purpose/issuer/key ID, active/revoked and validity before read",
+        "Unknown/cross-purpose/revoked/future/expired do not trigger source reads",
+        "No key cache; accepted bytes 32–4096",
+        "Backend errors sanitized; snapshot sealed",
+        "Signed envelopes do not contain secret_reference"
       ],
-      "tests_added": [
-        "Positive policy + continuity signed records verified through allowlisted secret source",
-        "Signed envelopes asserted not to contain secret_reference",
-        "Unknown issuer/key and cross-purpose do not trigger secret reads",
-        "Revoked/future/expired bindings deny secret access",
-        "Missing/weak/oversized/non-bytes material rejected",
-        "Backend exceptions sanitized",
-        "Duplicate/invalid bootstrap allowlist bindings rejected",
-        "Resolver snapshot attribute and mapping mutation prevented"
-      ],
-      "production_boundary": "This is an adapter contract only; no real KMS/Vault host adapter, workload identity or audit integration. RTP-stop remains not_assessed."
+      "production_boundary": "No vendor KMS/Vault host adapter, workload identity or audit integration; no collector attestation or trusted CaptureObservation/Service wiring. RTP-stop remains not_assessed."
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "cd6f64b9b7319bae6279eae0993c7168989e2162",
-  "main_head_at_sync": "cd6f64b9b7319bae6279eae0993c7168989e2162",
-  "latest_code_pr": 232,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/232",
-  "latest_code_head": "cf1fe7c5cf9c0299e72bb46443aa44ebc66393af",
-  "latest_code_branch": "feat/dispatch-rtp-trust-keyring-separation-2026-12-14",
-  "latest_code_pr_status": "MERGED_MAIN; exact-head Parser CI 49329432849 SUCCESS; Project Integrity 49329432916 SUCCESS; main post-merge Project Integrity 49331232088 SUCCESS; main Parser CI 49331232123 IN_PROGRESS_AT_DOCS_SYNC.",
+  "latest_repository_main": "0ac2dff04d91cd13ae1883157d2fbb2be29d1671",
+  "main_head_at_sync": "0ac2dff04d91cd13ae1883157d2fbb2be29d1671",
+  "latest_code_pr": 235,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/235",
+  "latest_code_head": "66391a417b71f718a9cb584af1035df1cba95686",
+  "latest_code_branch": "feat/rtp-secret-source-allowlist-2026-12-15",
+  "latest_code_pr_status": "MERGED_MAIN; exact-head Parser CI 49335132445 SUCCESS; Project Integrity 49335132637 SUCCESS; main post-merge Project Integrity 49337266080 SUCCESS; main post-merge Parser CI 49337265962 SUCCESS.",
   "latest_sync_status": "PR #233 merged main; exact-head Project Integrity 49332418635 SUCCESS; main post-merge Project Integrity 49332575462 SUCCESS.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -5843,22 +5865,22 @@
     ],
     "product_code_changed": false
   },
-  "latest_code_merge_commit": "5ba20af1cd3764309d93181f4366cd6860bcef7c",
-  "latest_code_parser_ci_run": 49329432849,
+  "latest_code_merge_commit": "0ac2dff04d91cd13ae1883157d2fbb2be29d1671",
+  "latest_code_parser_ci_run": 49335132445,
   "latest_code_parser_ci_status": "SUCCESS",
-  "latest_code_project_integrity_run": 49329432916,
+  "latest_code_project_integrity_run": 49335132637,
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49331232123,
   "latest_parser_ci_status": "IN_PROGRESS_AT_DOCS_SYNC",
   "latest_project_integrity_run": 49331232088,
   "latest_project_integrity_status": "SUCCESS",
-  "latest_main_parser_ci_run": 49331232123,
+  "latest_main_parser_ci_run": 49337265962,
   "latest_main_parser_ci_status": "SUCCESS",
   "latest_repository_main_project_integrity_run": 49332575462,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #233 documentation/research/state merge; previous code main PR #232",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-  "current_work_package_status": "02B.1 已合并 main；02B.2 平台无关 Secret Source adapter + issuer allowlist 初始实现已提交到分支 feat/dispatch-rtp-secret-source-allowlist-2026-12-15（当前 branch head 33694c2e4694eefecb18b4fdee305c7488dac9f1）。尚未创建 PR、尚未跑 exact-head CI；不能标记完成。RTP-stop 继续 not_assessed，真实 KMS/Vault、collector attestation、trusted time、exact Dialog/SDP Service/NOC 集成均未完成。",
+  "current_work_package_status": "02B.1 trust anchor separation 与 02B.2 platform-neutral Secret Source / issuer allowlist contract 已合并 main。PR #235 merge 0ac2dff04d91cd13ae1883157d2fbb2be29d1671；exact-head Parser CI 49335132445 / Project Integrity 49335132637 SUCCESS；main post-merge Parser CI 49337265962 / Project Integrity 49337266080 SUCCESS。Python 3.10–3.13 each 640 passed / 2 skipped，TShark 5.0.0 与 TCP 10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。真实 vendor KMS/Vault/workload identity 未实现；RTP-stop 仍 not_assessed。",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6605,7 +6627,7 @@
     }
   },
   "latest_main_project_integrity_status": "SUCCESS",
-  "latest_main_project_integrity_run": 49332575462,
+  "latest_main_project_integrity_run": 49337266080,
   "latest_updated": "2026-12-15",
   "latest_b4_3a_pr": 213,
   "latest_b4_3a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
@@ -7066,24 +7088,24 @@
   "latest_session": {
     "date": "2026-12-15",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-    "latest_main_head": "5ba20af1cd3764309d93181f4366cd6860bcef7c",
-    "code_pr_number": 232,
-    "code_pr_head": "cf1fe7c5cf9c0299e72bb46443aa44ebc66393af",
-    "code_pr_merge": "5ba20af1cd3764309d93181f4366cd6860bcef7c",
+    "latest_main_head": "0ac2dff04d91cd13ae1883157d2fbb2be29d1671",
+    "code_pr_number": 235,
+    "code_pr_head": "66391a417b71f718a9cb584af1035df1cba95686",
+    "code_pr_merge": "0ac2dff04d91cd13ae1883157d2fbb2be29d1671",
     "exact_head_parser_ci": {
-      "run": 49329432849,
+      "run": 49335132445,
       "status": "SUCCESS"
     },
     "exact_head_project_integrity": {
-      "run": 49329432916,
+      "run": 49335132637,
       "status": "SUCCESS"
     },
     "main_parser_ci": {
-      "run": 49331232123,
+      "run": 49337265962,
       "status": "SUCCESS"
     },
     "main_project_integrity": {
-      "run": 49331232088,
+      "run": 49337266080,
       "status": "SUCCESS"
     },
     "completed_work": [
@@ -7093,9 +7115,9 @@
       "Added docs/81 failure-domain architecture and next-stage baseline",
       "Added current session handoff"
     ],
-    "next_action": "02B.2 host-managed secret adapter contract/issuer allowlist, then collector attestation, trusted CaptureObservation clock, exact Dialog/SDP Service wiring, NOC fail-closed and integration tests. RTP-stop not_assessed until all trust inputs authenticated.",
-    "latest_session_memo": "docs/conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md",
-    "baseline_doc": "docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md",
+    "next_action": "02B.3 collector identity + continuity attestation registry; no inference from PCAP or request metadata.",
+    "latest_session_memo": "docs/conversations/2026-12-15_02B2_SecretSourceAllowlist实施与接续纪要.md",
+    "baseline_doc": "docs/82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md",
     "docs_pr_number": 233,
     "docs_pr_head": "67284653e6d8faf9c1cf85d9f6c0f4b70fc3bdcf",
     "docs_pr_merge": "cd6f64b9b7319bae6279eae0993c7168989e2162",
