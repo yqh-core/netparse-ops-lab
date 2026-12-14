@@ -16,6 +16,7 @@ from .field_schema import TCP_FIELD_SCHEMA_VERSION
 from .models import CapturePacket, FieldNode, PacketSessionFact
 from .resource_budget import ReassemblyBudgetLedger, DEFAULT_BATCH_LIMITS
 from .communications import build_communication_report
+from .communication_lifecycle import build_communication_lifecycle
 from .ip_fragments import analyze_ip_fragments
 from .capture_observation import CaptureObservationBuilder
 from .observation_context import capture_context_from_metadata
@@ -833,6 +834,11 @@ def _build_scoped_communication_analysis(
                 capture_observation, scope, capture_id,
             )
             analysis["capture_completeness"] = capture_scope_evidence
+            analysis["communication_lifecycle"] = build_communication_lifecycle(
+                analysis,
+                observation_scope=analysis["observation_scope"],
+                capture_completeness=capture_scope_evidence,
+            )
             sctp_section = analysis.get("sctp")
             if isinstance(sctp_section, dict):
                 reassembly_findings = project_sctp_reassembly_findings(
