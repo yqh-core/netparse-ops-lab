@@ -370,6 +370,8 @@ def test_continuity_comparison_window_missing_is_not_assumed_complete():
         expected_capture_scope=CAPTURE_SCOPE,
         expected_rtp_direction="offerer_to_answerer",
         expected_packet_direction="source_to_destination",
+        expected_timestamp_basis_id=TIMESTAMP_BASIS_ID,
+        expected_timestamp_resolution_seconds=TIMESTAMP_RESOLUTION_SECONDS,
         assessment_time_utc=ASSESSMENT_TIME_UTC,
         last_rtp_timestamp=None,
         observation_end_timestamp=103.0,
