@@ -102,6 +102,14 @@ class BootstrapRtpStopTrustKeyring:
     the old entry marked revoked. No secret is included in repr or output.
     """
 
+    __slots__ = ("_keys",)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise AttributeError("RTP-stop trust keyring snapshots are immutable")
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError("RTP-stop trust keyring snapshots are immutable")
+
     def __init__(self, keys: Iterable[RtpStopTrustKey]):
         key_index: dict[tuple[str, str, str], RtpStopTrustKey] = {}
         for key in keys:
@@ -125,7 +133,7 @@ class BootstrapRtpStopTrustKeyring:
             if identity in key_index:
                 raise ValueError("duplicate RTP-stop trust key identity")
             key_index[identity] = key
-        self._keys = MappingProxyType(key_index)
+        object.__setattr__(self, "_keys", MappingProxyType(key_index))
 
     def resolve_key(
         self,
