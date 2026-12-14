@@ -1,0 +1,529 @@
+"""Per-Dialog SDP/effective-media lifecycle projection.
+
+This module joins already-decoded SDP contracts to the existing
+communication_lifecycle.v1 projection. It does not parse SIP/SDP/RTP again,
+does not infer Dialog identity from tuples/timestamps, and never exports raw
+Call-ID, SIP tags, media endpoints or payload.
+"""
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from typing import Any
+
+from .communication_lifecycle import _opaque_ref
+
+
+SCHEMA_VERSION = "per_dialog_media_lifecycle.v1"
+MAX_DIALOGS = 2000
+MAX_CONTRACTS = 40000
+MAX_CONTRACTS_PER_DIALOG = 2000
+MAX_EVENTS = 40000
+MAX_EVENTS_PER_DIALOG = 2000
+MAX_EVIDENCE_FRAMES = 8
+
+
+def _frame_number(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if number > 0 else None
+
+
+def _tag_set(value: Any) -> tuple[str, ...] | None:
+    if not isinstance(value, (list, tuple)):
+        return None
+    tags = [item for item in value if isinstance(item, str) and item]
+    if len(tags) != 2 or len(set(tags)) != 2:
+        return None
+    return tuple(sorted(tags))
+
+
+def _finite_time(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _contract_state(contract: dict[str, Any]) -> str:
+    source_state = str(contract.get("state") or "").strip().lower()
+    if source_state == "not_rtp_media":
+        return "non_rtp_media"
+    if source_state in {
+        "media_rejected_or_disabled",
+        "offer_answer_media_section_count_mismatch",
+    }:
+        return "rejected_or_disabled"
+    if source_state == "inactive":
+        return "held_or_inactive"
+    if source_state == "negotiated" and contract.get("negotiated") is True:
+        return "negotiated_active" if contract.get("active") is True else "held_or_inactive"
+    return "unresolved"
+
+
+def _event_type(current: str, previous: str | None) -> str:
+    if current == "negotiated_active":
+        if previous is None:
+            return "media_contract_activated"
+        if previous == "held_or_inactive":
+            return "media_contract_resumed"
+        return "media_contract_changed"
+    if current == "held_or_inactive":
+        return "media_contract_held"
+    if current == "rejected_or_disabled":
+        return "media_contract_rejected"
+    return "media_contract_unresolved"
+
+
+def _evidence_ref(frame: int | None, scope: dict[str, Any]) -> dict[str, Any] | None:
+    if frame is None:
+        return None
+    return {
+        "type": "frame",
+        "frame": frame,
+        "capture_id": scope.get("capture_id"),
+        "section_index": scope.get("section_index"),
+        "interface_id": scope.get("interface_id"),
+    }
+
+
+def _scope_parts(scope: dict[str, Any]) -> tuple[Any, Any, Any]:
+    return (
+        scope.get("capture_id"),
+        scope.get("section_index"),
+        scope.get("interface_id"),
+    )
+
+
+def build_per_dialog_media_lifecycle(
+    analysis: dict[str, Any],
+    *,
+    observation_scope: dict[str, Any],
+    communication_lifecycle: dict[str, Any],
+) -> dict[str, Any]:
+    """Create a bounded, anonymous per-Dialog view of existing media contracts."""
+    lifecycle_scope = communication_lifecycle.get("observation_scope")
+    scope_valid = (
+        isinstance(lifecycle_scope, dict)
+        and lifecycle_scope == observation_scope
+        and bool(observation_scope.get("capture_id"))
+        and "section_index" in observation_scope
+        and "interface_id" in observation_scope
+    )
+    scope_parts = _scope_parts(observation_scope)
+    chronology = analysis.get("chronology")
+    chronology = chronology if isinstance(chronology, dict) else {}
+    timestamp_complete = chronology.get("timestamp_completeness") == "complete"
+
+    lifecycle_dialogs = communication_lifecycle.get("dialogs")
+    if not isinstance(lifecycle_dialogs, list):
+        lifecycle_dialogs = []
+    lifecycle_events = communication_lifecycle.get("events")
+    if not isinstance(lifecycle_events, list):
+        lifecycle_events = []
+
+    lifecycle_by_ref: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    events_by_dialog_frame: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+    for item in lifecycle_dialogs[:MAX_DIALOGS]:
+        if isinstance(item, dict) and isinstance(item.get("dialog_ref"), str):
+            lifecycle_by_ref[item["dialog_ref"]].append(item)
+    for event in lifecycle_events[:MAX_EVENTS]:
+        if not isinstance(event, dict):
+            continue
+        dialog_ref = event.get("dialog_ref")
+        frame = _frame_number(event.get("frame"))
+        if isinstance(dialog_ref, str) and frame is not None:
+            events_by_dialog_frame[(dialog_ref, frame)].append(event)
+
+    # Only exact Call-ID + complete two-tag Dialog identity is used to derive
+    # opaque references. Tuples, addresses, ports, SSRCs and time proximity
+    # are deliberately not candidate keys.
+    source_dialogs: dict[tuple[str, tuple[str, ...]], list[dict[str, Any]]] = defaultdict(list)
+    call_groups = analysis.get("calls")
+    call_groups = call_groups.get("groups") if isinstance(call_groups, dict) else []
+    if not isinstance(call_groups, list):
+        call_groups = []
+    for call_index, call in enumerate(call_groups[:500]):
+        if not isinstance(call, dict):
+            continue
+        call_id = call.get("call_id")
+        if not isinstance(call_id, str) or not call_id:
+            continue
+        dialogs = call.get("dialogs")
+        if not isinstance(dialogs, list):
+            continue
+        for dialog in dialogs[:MAX_DIALOGS]:
+            if not isinstance(dialog, dict):
+                continue
+            tags = _tag_set(dialog.get("local_or_remote_tags"))
+            if tags is None:
+                continue
+            call_ref = _opaque_ref("call", *scope_parts, call_id)
+            dialog_ref = _opaque_ref("dialog", *scope_parts, call_id, list(tags))
+            source_dialogs[(call_id, tags)].append({
+                "call_ref": call_ref,
+                "dialog_ref": dialog_ref,
+                "source": dialog,
+            })
+
+    per_dialog: dict[str, dict[str, Any]] = {}
+    for dialog in lifecycle_dialogs[:MAX_DIALOGS]:
+        if not isinstance(dialog, dict):
+            continue
+        dialog_ref = dialog.get("dialog_ref")
+        if not isinstance(dialog_ref, str):
+            continue
+        per_dialog[dialog_ref] = {
+            "call_ref": dialog.get("call_ref"),
+            "dialog_ref": dialog_ref,
+            "association_status": "DERIVED" if dialog.get("state") == "DERIVED" else "CANDIDATE",
+            "contract_refs": [],
+            "events": [],
+            "limitations": [],
+        }
+
+    sdp = analysis.get("sdp")
+    sdp = sdp if isinstance(sdp, dict) else {}
+    negotiations = sdp.get("negotiations")
+    negotiations = negotiations if isinstance(negotiations, list) else []
+    negotiation_by_id = {
+        item.get("negotiation_id"): item
+        for item in negotiations
+        if isinstance(item, dict) and isinstance(item.get("negotiation_id"), str)
+    }
+    contracts = sdp.get("effective_media_contracts")
+    contracts = contracts if isinstance(contracts, list) else []
+    contracts_truncated = max(0, len(contracts) - MAX_CONTRACTS)
+    contract_rows: list[dict[str, Any]] = []
+    unresolved_contracts: list[dict[str, Any]] = []
+    association_counts = {"DERIVED": 0, "CANDIDATE": 0, "UNKNOWN": 0}
+
+    for source_contract in contracts[:MAX_CONTRACTS]:
+        if not isinstance(source_contract, dict):
+            continue
+        call_id = source_contract.get("call_id")
+        if not isinstance(call_id, str) or not call_id:
+            call_id = None
+        tags = _tag_set(source_contract.get("dialog_tags"))
+        offer_frame = _frame_number(source_contract.get("offer_frame"))
+        answer_frame = _frame_number(source_contract.get("answer_frame"))
+        media_index_value = source_contract.get("media_index")
+        media_index = (
+            int(media_index_value)
+            if isinstance(media_index_value, int) and not isinstance(media_index_value, bool)
+            and 0 <= media_index_value <= 65535 else None
+        )
+        mid = source_contract.get("mid")
+        media_type = source_contract.get("media")
+        negotiation_id = source_contract.get("negotiation_id")
+        candidate_ref = _opaque_ref(
+            "media-contract-candidate",
+            *scope_parts,
+            negotiation_id,
+            media_index,
+            mid,
+            answer_frame,
+        )
+        association_status = "UNKNOWN"
+        linked_dialog: dict[str, Any] | None = None
+        lifecycle_event: dict[str, Any] | None = None
+        source_dialog: dict[str, Any] | None = None
+
+        if scope_valid and call_id is not None and tags is not None and media_index is not None:
+            matches = source_dialogs.get((call_id, tags), [])
+            if len(matches) == 1:
+                source_match = matches[0]
+                source_dialog = source_match["source"]
+                life_matches = lifecycle_by_ref.get(source_match["dialog_ref"], [])
+                negotiation = (
+                    negotiation_by_id.get(negotiation_id)
+                    if isinstance(negotiation_id, str) else None
+                )
+                negotiation_matches = (
+                    isinstance(negotiation, dict)
+                    and negotiation.get("call_id") == call_id
+                    and _tag_set(negotiation.get("dialog_tags")) == tags
+                    and _frame_number(negotiation.get("offer_frame")) == offer_frame
+                    and _frame_number(negotiation.get("answer_frame")) == answer_frame
+                )
+                if len(life_matches) == 1:
+                    source_lifecycle_dialog = life_matches[0]
+                    timeline = source_dialog.get("timeline")
+                    timeline_frames = {
+                        _frame_number(item.get("frame"))
+                        for item in timeline if isinstance(item, dict)
+                    } if isinstance(timeline, list) else set()
+                    linked_events = (
+                        events_by_dialog_frame.get((source_match["dialog_ref"], answer_frame), [])
+                        if answer_frame is not None else []
+                    )
+                    if not negotiation_matches:
+                        # A Dialog match alone is insufficient when the
+                        # contract's negotiation identity cannot be verified.
+                        association_status = "UNKNOWN"
+                    elif (
+                        answer_frame is not None
+                        and answer_frame in timeline_frames
+                        and len(linked_events) == 1
+                    ):
+                        linked_dialog = source_lifecycle_dialog
+                        lifecycle_event = linked_events[0]
+                        association_status = (
+                            "DERIVED"
+                            if source_dialog.get("tag_role_confidence") == "high"
+                            and linked_dialog.get("state") == "DERIVED"
+                            else "CANDIDATE"
+                        )
+                    else:
+                        linked_dialog = source_lifecycle_dialog
+                        association_status = "CANDIDATE"
+                else:
+                    association_status = "UNKNOWN"
+            elif len(matches) > 1:
+                association_status = "UNKNOWN"
+
+        contract_ref = (
+            _opaque_ref(
+                "media-contract",
+                *scope_parts,
+                linked_dialog.get("dialog_ref"),
+                negotiation_id,
+                media_index,
+                mid,
+                answer_frame,
+            )
+            if linked_dialog is not None else candidate_ref
+        )
+        media_section_ref = (
+            _opaque_ref(
+                "media-section",
+                *scope_parts,
+                linked_dialog.get("dialog_ref"),
+                media_index,
+                mid,
+                media_type,
+            )
+            if linked_dialog is not None else None
+        )
+        state = _contract_state(source_contract)
+        if association_status != "DERIVED":
+            state = "incomplete" if association_status == "CANDIDATE" else "unresolved"
+        if answer_frame is None or offer_frame is None:
+            state = "incomplete"
+            association_status = "CANDIDATE" if linked_dialog is not None else "UNKNOWN"
+        contract_rows.append({
+            "contract_ref": contract_ref,
+            "media_section_ref": media_section_ref,
+            "call_ref": linked_dialog.get("call_ref") if linked_dialog else None,
+            "dialog_ref": linked_dialog.get("dialog_ref") if linked_dialog else None,
+            "association_status": association_status,
+            "contract_state": state,
+            "media_index": media_index,
+            "media_type": media_type if isinstance(media_type, str) else None,
+            "mid_present": isinstance(mid, str) and bool(mid),
+            "exchange_type": source_contract.get("exchange_type"),
+            "early_media": bool(source_contract.get("early_media")),
+            "offer_frame": offer_frame,
+            "answer_frame": answer_frame,
+            "effective_from": (
+                _finite_time(source_contract.get("effective_from"))
+                if timestamp_complete else None
+            ),
+            "effective_until": (
+                _finite_time(source_contract.get("effective_until"))
+                if timestamp_complete else None
+            ),
+            "release_frame": _frame_number(source_contract.get("release_frame")),
+            "release_response_code": source_contract.get("release_response_code"),
+            "direction_state": source_contract.get("direction_negotiation_state"),
+            "offer_direction": source_contract.get("offer_direction"),
+            "answer_direction": source_contract.get("answer_direction"),
+            "lifecycle_event_ref": lifecycle_event.get("event_id") if lifecycle_event else None,
+            "negotiation_present": negotiation_id in negotiation_by_id,
+        })
+        association_counts[association_status] += 1
+        if linked_dialog is None:
+            if len(unresolved_contracts) < MAX_EVIDENCE_FRAMES * 32:
+                unresolved_contracts.append({
+                    "contract_ref": contract_ref,
+                    "association_status": association_status,
+                    "contract_state": state,
+                    "offer_frame": offer_frame,
+                    "answer_frame": answer_frame,
+                    "limitation": (
+                        "The contract has no unique two-tag Dialog match in this capture scope; "
+                        "no tuple, address or timestamp fallback is attempted."
+                    ),
+                })
+            continue
+
+        row = contract_rows[-1]
+        dialog_output = per_dialog.get(linked_dialog["dialog_ref"])
+        if dialog_output is None:
+            continue
+        if len(dialog_output["contract_refs"]) >= MAX_CONTRACTS_PER_DIALOG:
+            dialog_output["limitations"].append("Per-Dialog media contract output limit reached.")
+            # Exclude the over-limit row from the later event projection as
+            # well; otherwise the event cap could be bypassed indirectly.
+            row["dialog_ref"] = None
+            row["call_ref"] = None
+            row["media_section_ref"] = None
+            row["contract_state"] = "incomplete"
+            row["association_status"] = "CANDIDATE"
+            contracts_truncated += 1
+            continue
+        dialog_output["contract_refs"].append(contract_ref)
+
+    if not scope_valid:
+        for item in per_dialog.values():
+            item["association_status"] = "UNKNOWN"
+            item["limitations"].append("Observation scope is absent or does not match communication_lifecycle.v1.")
+        unresolved_contracts = unresolved_contracts[:MAX_EVIDENCE_FRAMES * 32]
+
+    rows_by_section: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in contract_rows:
+        if isinstance(row.get("dialog_ref"), str) and isinstance(row.get("media_section_ref"), str):
+            rows_by_section[(row["dialog_ref"], row["media_section_ref"])].append(row)
+
+    total_events = 0
+    events_truncated = 0
+    for (dialog_ref, _section_ref), rows in rows_by_section.items():
+        rows.sort(key=lambda item: (
+            item.get("answer_frame") is None,
+            item.get("answer_frame") or 0,
+            item.get("contract_ref") or "",
+        ))
+        dialog_output = per_dialog.get(dialog_ref)
+        if dialog_output is None:
+            continue
+        previous_state: str | None = None
+        for row in rows:
+            state = row["contract_state"]
+            if state in {"incomplete", "unresolved"}:
+                event_type = "media_contract_unresolved"
+            else:
+                event_type = _event_type(state, previous_state)
+            event_frame = row.get("answer_frame")
+            evidence_refs = [
+                ref for ref in (
+                    _evidence_ref(row.get("offer_frame"), observation_scope),
+                    _evidence_ref(row.get("answer_frame"), observation_scope),
+                ) if ref is not None
+            ][:MAX_EVIDENCE_FRAMES]
+            event_ref = _opaque_ref(
+                "media-event",
+                *scope_parts,
+                dialog_ref,
+                row["contract_ref"],
+                event_type,
+                event_frame,
+            )
+            event = {
+                "event_ref": event_ref,
+                "dialog_ref": dialog_ref,
+                "contract_ref": row["contract_ref"],
+                "lifecycle_event_ref": row.get("lifecycle_event_ref"),
+                "event_type": event_type,
+                "contract_state": state,
+                "media_section_ref": row["media_section_ref"],
+                "media_index": row.get("media_index"),
+                "media_type": row.get("media_type"),
+                "frame": event_frame,
+                "effective_from": row.get("effective_from"),
+                "effective_until": row.get("effective_until"),
+                "time_basis": "capture_timestamp" if timestamp_complete else "frame_evidence_only",
+                "evidence_status": "OBSERVED" if event_frame is not None else "INCOMPLETE",
+                "correlation_status": row.get("association_status"),
+                "evidence_refs": evidence_refs,
+            }
+            if len(dialog_output["events"]) < MAX_EVENTS_PER_DIALOG and total_events < MAX_EVENTS:
+                dialog_output["events"].append(event)
+                total_events += 1
+            else:
+                events_truncated += 1
+                dialog_output["limitations"].append("Media lifecycle event output limit reached.")
+            previous_state = state if state not in {"unresolved", "incomplete"} else previous_state
+
+            release_frame = row.get("release_frame")
+            if release_frame is not None and row.get("release_response_code") is not None:
+                release_ref = _evidence_ref(release_frame, observation_scope)
+                release_event_ref = _opaque_ref(
+                    "media-event",
+                    *scope_parts,
+                    dialog_ref,
+                    row["contract_ref"],
+                    "media_contract_released",
+                    release_frame,
+                )
+                if len(dialog_output["events"]) < MAX_EVENTS_PER_DIALOG and total_events < MAX_EVENTS:
+                    dialog_output["events"].append({
+                        "event_ref": release_event_ref,
+                        "dialog_ref": dialog_ref,
+                        "contract_ref": row["contract_ref"],
+                        "lifecycle_event_ref": (
+                            events_by_dialog_frame.get((dialog_ref, release_frame), [{}])[0].get("event_id")
+                        ),
+                        "event_type": "media_contract_released",
+                        "contract_state": row["contract_state"],
+                        "media_section_ref": row["media_section_ref"],
+                        "media_index": row.get("media_index"),
+                        "media_type": row.get("media_type"),
+                        "frame": release_frame,
+                        "effective_from": row.get("effective_until"),
+                        "effective_until": None,
+                        "time_basis": "capture_timestamp" if timestamp_complete else "frame_evidence_only",
+                        "evidence_status": "OBSERVED",
+                        "correlation_status": row.get("association_status"),
+                        "release_response_code": row.get("release_response_code"),
+                        "evidence_refs": [release_ref] if release_ref else [],
+                    })
+                    total_events += 1
+                else:
+                    events_truncated += 1
+                    dialog_output["limitations"].append("Media lifecycle event output limit reached.")
+
+    for dialog_output in per_dialog.values():
+        dialog_output["contract_count"] = len(dialog_output["contract_refs"])
+        dialog_output["event_count"] = len(dialog_output["events"])
+        if not dialog_output["contract_refs"]:
+            dialog_output["limitations"].append("No uniquely associated SDP media contracts were observed.")
+
+    status = (
+        "scope_mismatch" if not scope_valid else
+        "analyzed" if contract_rows else "no_media_contracts_observed"
+    )
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "status": status,
+        "source": "communication_analysis.sdp.effective_media_contracts + communication_lifecycle.v1",
+        "observation_scope": dict(observation_scope),
+        "timestamp_completeness": chronology.get("timestamp_completeness", "unknown"),
+        "dialog_count": len(per_dialog),
+        "contract_count": len(contract_rows),
+        "event_count": total_events,
+        "association_counts": association_counts,
+        "contracts_truncated": contracts_truncated,
+        "events_truncated": events_truncated,
+        "unmatched_contract_count": max(0, association_counts["UNKNOWN"] + association_counts["CANDIDATE"]),
+        "unmatched_contracts": unresolved_contracts,
+        "limits": {
+            "max_dialogs": MAX_DIALOGS,
+            "max_contracts": MAX_CONTRACTS,
+            "max_contracts_per_dialog": MAX_CONTRACTS_PER_DIALOG,
+            "max_events": MAX_EVENTS,
+            "max_events_per_dialog": MAX_EVENTS_PER_DIALOG,
+            "max_evidence_frames_per_event": MAX_EVIDENCE_FRAMES,
+        },
+        "dialogs": list(per_dialog.values())[:MAX_DIALOGS],
+        "limitations": [
+            "This is an additive projection of existing SDP facts and communication_lifecycle.v1; no second SIP/SDP parser is introduced.",
+            "Dialog correlation requires a unique complete two-tag set and matching observation scope; no IP/port/SSRC/time-nearness fallback is used.",
+            "Raw Call-ID, From/To tags, SDP body, media endpoints, authentication data and media payload are not emitted.",
+            "RTP packet visibility does not prove endpoint playback or user-perceived audio quality.",
+            "Capture timestamp gaps or incomplete observations prevent wall-clock interval claims.",
+        ],
+    }
