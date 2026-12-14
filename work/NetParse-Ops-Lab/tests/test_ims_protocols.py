@@ -6213,3 +6213,27 @@ def test_b4_3_characterizes_effective_media_interval_and_matching_bye_release_fr
     assert call_id not in serialized
     assert "caller" not in serialized
     assert "callee" not in serialized
+
+    media_lifecycle = lifecycle["media_lifecycle"]
+    assert media_lifecycle["schema_version"] == "per_dialog_media_lifecycle.v1"
+    assert media_lifecycle["dialog_count"] == 1
+    assert media_lifecycle["contract_count"] == 2
+    assert media_lifecycle["association_counts"]["DERIVED"] == 2
+    media_dialog = media_lifecycle["dialogs"][0]
+    assert media_dialog["dialog_ref"] == projected_dialog["dialog_ref"]
+    assert media_dialog["contract_count"] == 2
+    media_events = media_dialog["events"]
+    assert [item["event_type"] for item in media_events] == [
+        "media_contract_activated",
+        "media_contract_changed",
+        "media_contract_released",
+    ]
+    assert media_events[0]["frame"] == 2
+    assert media_events[1]["frame"] == 5
+    assert media_events[2]["frame"] == 8
+    media_serialized = repr(media_lifecycle)
+    assert call_id not in media_serialized
+    assert "caller" not in media_serialized
+    assert "callee" not in media_serialized
+    assert "10.0.0.1" not in media_serialized
+    assert "10.0.0.2" not in media_serialized
