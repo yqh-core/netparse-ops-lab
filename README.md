@@ -13,14 +13,16 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-14 当前执行状态（B4-3-A 已合并；B4-3-B 待启动）
+## 2026-12-14 当前执行状态（B4-3-B/C 已合并）
 
-- **main：** `9d112def4371af1b491bfe6902679b635e9dea9d`；代码 PR [#213](https://github.com/yqh-core/netparse-ops-lab/pull/213) 合并于 `33d8073`；产品竞争评估/路线 PR [#215](https://github.com/yqh-core/netparse-ops-lab/pull/215) 合并于当前 main。
-- **B4-3-A exact-head：** Parser CI [49245062402](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49245062402) 与 Project Integrity [49245062452](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49245062452) 均 SUCCESS；Python 3.10–3.13 各 592 passed / 2 skipped；TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。
-- **main post-code-merge：** Parser CI [49255214906](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49255214906) 与 Project Integrity [49255214945](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49255214945) 均 SUCCESS。
-- **文档同步：** PR #215 exact-head Project Integrity [49255851270](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49255851270) SUCCESS；当前 main post-docs Project Integrity [49255979813](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49255979813) 在最终状态同步时 QUEUED。
-- **下一工作包：** B4-3-B per-Dialog SDP/effective-media lifecycle projector；先确认 post-docs Project Integrity 成功，再按 [docs/75 合同](docs/75_B4-3_per_Dialog_SDP有效媒体生命周期关联实施合同_2026-12-14.md) 实施。产品竞争力和未收尾清单见 [docs/76](docs/76_产品竞争力未收尾事项与B4-3-B执行路线_2026-12-14.md)。
-- **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A BLOCKED、D1-C NOT_SELECTED。
+- **main：** `5775b3373a06b795e0a9110f764ca5545638c69b`。
+- **B4-3-B：** PR [#217](https://github.com/yqh-core/netparse-ops-lab/pull/217) 已合并，交付逐 Dialog SDP / effective-media lifecycle 只读投影。
+- **B4-3-C：** PR [#218](https://github.com/yqh-core/netparse-ops-lab/pull/218) 已合并，交付 NOC 双语媒体生命周期展示、帧证据跳转和 ambiguity / XSS / event-cap 回归。
+- **main Parser CI：** [49262851601](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851601) SUCCESS；**Project Integrity：** [49262851596](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49262851596) SUCCESS。
+- PR #218 exact-head Python 3.10–3.13 各 601 passed / 2 skipped；TShark 5.0.0 的 118 / 46 项字段比较零 mismatch；10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 门禁通过。
+- **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only，field-confirmed=0、production-verified=0；D1-A 现场 PCAP parity BLOCKED，D1-C production decoder NOT_SELECTED。
+- **下一唯一代码工作包：** `DISPATCH-IMS-RTP-STOP-01`，严格证据门槛下的 RTP 可见性中断候选。先复核 live main，再做 characterization tests；不得将抓包点未见 RTP 说成网络丢包或终端无声。
+- **最新架构 / 竞争力 / 排障流程 / 下一阶段路线：** [docs/77](docs/77_2026-12-14_当前主线复核_产品竞争力与下一阶段执行基线.md)。旧 docs/76 是 B4-3-B 开始前的历史快照，以 docs/77 为准。
 
 ## 有线调度端到端架构与执行入口
 
