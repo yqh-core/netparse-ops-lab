@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 
+from netparse.rtp_stop_collector import RtpStopCollectorBinding, RtpStopCollectorRegistry
 from netparse.rtp_stop_trust import (
     ENVELOPE_SCHEMA_VERSION,
     resolve_trusted_rtp_stop_inputs,
@@ -29,6 +30,17 @@ CAPTURE_SCOPE = {
     "section_index": 0,
     "interface_id": 1,
 }
+
+COLLECTOR_REGISTRY = RtpStopCollectorRegistry((
+    RtpStopCollectorBinding(
+        issuer_id="collector-7",
+        collector_id="collector-7",
+        sensor_id="sensor-west-01",
+        site_id="site-west",
+        not_before_timestamp=NOW - 100,
+        not_after_timestamp=NOW + 100,
+    ),
+))
 
 
 def _signed_envelope(record_type, issuer_id, key_id, secret, payload, *, issued_at=NOW - 30, expires_at=NOW + 300):
@@ -124,6 +136,7 @@ def _resolve(policy=None, continuity=None, *, keys=TRUSTED_KEYS, assessment_time
         last_rtp_timestamp=100.0,
         observation_end_timestamp=103.0,
         now_timestamp=NOW,
+        collector_registry=COLLECTOR_REGISTRY,
     )
 
 
@@ -293,6 +306,7 @@ def test_continuity_clock_basis_and_resolution_must_match_the_capture_scope():
         last_rtp_timestamp=100.0,
         observation_end_timestamp=103.0,
         now_timestamp=NOW,
+        collector_registry=COLLECTOR_REGISTRY,
     )
     assert result["continuity_evidence"] is None
     assert "capture_continuity_timestamp_basis_mismatch" in result["reason_codes"]
@@ -322,6 +336,7 @@ def test_continuity_coverage_must_include_last_rtp_and_capture_observation_end()
         last_rtp_timestamp=104.0,
         observation_end_timestamp=103.0,
         now_timestamp=NOW,
+        collector_registry=COLLECTOR_REGISTRY,
     )
     assert observation_before_rtp["continuity_evidence"] is None
     assert "capture_continuity_observation_end_before_last_rtp" in observation_before_rtp["reason_codes"]
@@ -376,6 +391,7 @@ def test_continuity_comparison_window_missing_is_not_assumed_complete():
         last_rtp_timestamp=None,
         observation_end_timestamp=103.0,
         now_timestamp=NOW,
+        collector_registry=COLLECTOR_REGISTRY,
     )
     assert result["continuity_evidence"] is None
     assert "capture_continuity_comparison_window_unavailable" in result["reason_codes"]
