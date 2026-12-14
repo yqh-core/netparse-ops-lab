@@ -5469,8 +5469,8 @@
       }
     },
     "latest_repository_main_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
-    "latest_project_integrity_run": 49114081281,
-    "latest_project_integrity_status": "SUCCESS",
+    "latest_project_integrity_run": 49310312613,
+    "latest_project_integrity_status": "SUCCESS on PR #228 exact head.",
     "latest_parser_ci_run": 49110126196,
     "latest_parser_ci_status": "SUCCESS_ON_PRODUCT_CODE_BASELINE_F633DAA; not rerun by documentation-only PR #186",
     "a0_inventory_2026_12_13": {
@@ -5735,8 +5735,8 @@
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49310312476,
   "latest_parser_ci_status": "SUCCESS on PR #228 exact head.",
-  "latest_project_integrity_run": 49310312476,
-  "latest_project_integrity_status": "PR #228 exact-head Parser CI SUCCESS; exact-head Project Integrity run is 49310312613 SUCCESS.",
+  "latest_project_integrity_run": 49310312613,
+  "latest_project_integrity_status": "SUCCESS on PR #228 exact head.",
   "latest_main_parser_ci_run": 49311655638,
   "latest_main_parser_ci_status": "SUCCESS",
   "latest_repository_main_project_integrity_run": 49312835790,
