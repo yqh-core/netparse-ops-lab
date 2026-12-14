@@ -13,13 +13,13 @@
 - 合并前后都回读 GitHub 文件、commit 和 Actions 结果；CI 未完成或未通过时不得宣称交付。
 - 本地 Windows NTFS 文档写入风险仍然存在；若将来需要本地工作树开发，应先选择安全的明文工作面，不能把本次远程流程解释成关闭或绕过企业加密。
 
-## 2026-12-15 当前执行状态（PR #232 已合并）
+## 2026-12-15 当前执行状态（PR #232 代码与 PR #233 文档均已合并）
 
-- **Live main at this docs-sync base：** 5ba20af1cd3764309d93181f4366cd6860bcef7c。
+- **Live main at final docs sync base：** cd6f64b9b7319bae6279eae0993c7168989e2162。
 - **代码 PR #232：** [RTP trust records 与 trust anchor 分离](https://github.com/yqh-core/netparse-ops-lab/pull/232) 已合并。Merge SHA 5ba20af1cd3764309d93181f4366cd6860bcef7c；最终 exact head cf1fe7c5cf9c0299e72bb46443aa44ebc66393af。
 - **PR #232 exact-head Parser CI：** run [49329432849](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432849) SUCCESS；Project Integrity [49329432916](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49329432916) SUCCESS。
 - **测试范围：** Python 3.10–3.13 各 633 passed / 2 skipped；TShark 5.0.0 IMS、D1-B、LinkType/PCAPNG、IPv4/IPv6 fragments；TCP 10/100 MiB、paging/export、same-run A/B、adversarial 与 64k high-cardinality 均通过。
-- **Main post-merge：** Project Integrity run [49331232088](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232088) SUCCESS；Parser CI [49331232123](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232123) 在本次 docs 分支创建时仍 IN_PROGRESS，需在接续时确认最终状态。
+- **Main post-merge：** PR #232 代码 merge 的 Project Integrity [49331232088](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232088) 与 Parser CI [49331232123](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49331232123) 均 SUCCESS；PR #233 文档 exact-head Project Integrity [49332418635](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49332418635) 和 main post-merge Project Integrity [49332575462](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49332575462) 均 SUCCESS。PR #233 merge SHA 为 cd6f64b9b7319bae6279eae0993c7168989e2162。
 - **当前唯一代码工作包：** DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION。02B.1 trust boundary/keyring immutability 已合并；02B.2–02B.7 的 Secret Manager/KMS adapter、issuer/collector registry、trusted time、exact Dialog/SDP Service wiring 和 NOC fail-closed 仍待完成。RTP-stop 继续 not_assessed。
 - **市场/社区增补：** [2026-12-15 failure-domain/operator research](docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md)；[全局故障归因实施基线 docs/81](docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md)。
 - **产品成熟度：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；D1-A field parity BLOCKED、D1-C production decoder NOT_SELECTED。
