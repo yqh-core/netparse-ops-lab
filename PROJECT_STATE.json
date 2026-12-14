@@ -3481,7 +3481,7 @@
   },
   "current_execution": {
     "updated_at": "2026-12-15",
-    "baseline_main": "0ac2dff04d91cd13ae1883157d2fbb2be29d1671",
+    "baseline_main": "f81c45bfb10919cf405866b6d41ba2bdaf18adcf",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3513,7 +3513,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "下一唯一代码包 02B.3 collector identity + continuity attestation registry：复用既有 signed continuity envelope/verifier，定义可信 collector/issuer/sensor bootstrap registration、唯一性、有效期/撤销与 exact capture/Section/interface binding；不能从 PCAP metadata 或用户请求推断 collector 身份。之后依序 02B.4 trusted CaptureObservation/UTC time，02B.5 exact Dialog/Fork/SDP/media epoch Service wiring，02B.6 fail-closed Finding/NOC，02B.7 integrated acceptance。RTP-stop 在所有信任输入认证前继续 not_assessed。",
+    "next_action": "Finish Parser CI 49344280746. Merge PR #237 only if all required jobs pass; verify main post-merge Parser CI and Project Integrity. Then implement 02B.4 trusted clock provenance by reusing D2.4 ClockEvidence semantics, but authenticate source from collector/authority or trusted host management; do not trust client-supplied validity=verified.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3800,7 +3800,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "02B.1 trust anchor separation 与 02B.2 platform-neutral Secret Source / issuer allowlist contract 已合并 main。PR #235 merge 0ac2dff04d91cd13ae1883157d2fbb2be29d1671；exact-head Parser CI 49335132445 / Project Integrity 49335132637 SUCCESS；main post-merge Parser CI 49337265962 / Project Integrity 49337266080 SUCCESS。Python 3.10–3.13 each 640 passed / 2 skipped，TShark 5.0.0 与 TCP 10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。真实 vendor KMS/Vault/workload identity 未实现；RTP-stop 仍 not_assessed。",
+    "current_work_package_status": "PR #237 OPEN; code branch head da856fc25d78ddb2db1dd5d21a89cb67f0632663. Exact-head Project Integrity 49344280728 SUCCESS; Parser CI 49344280746 IN_PROGRESS. Python 3.10–3.13 each 658 passed / 2 skipped, TShark 5.0.0 SUCCESS. 10 MiB mode, inline/on-demand, 100 MiB full and paging/export pass; same-run A/B in progress; adversarial/high-cardinality pending. Production service/NOC helper wiring is not done; RTP-stop remains not_assessed.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3898,7 +3898,7 @@
       "next_work_package": "DISPATCH-IMS-D2.4.3",
       "design_doc": "docs/52_D2.4.3_Evidence_Bound_Cross_Observation_Correlation_Plan.md"
     },
-    "latest_code_branch": "feat/dispatch-d2-5-a3-sctp-findings-2026-12-14",
+    "latest_code_branch": "feat/dispatch-rtp-collector-registry-02b3-2026-12-15",
     "d2_4_3_a": {
       "status": "COMPLETED_MERGED",
       "pr83": 83,
@@ -4354,7 +4354,7 @@
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
     "b2_handoff_doc": "docs/conversations/2026-12-12_D2.4.3-B2_code_audit_handoff.md",
     "latest_code_head_before_state_sync": "4ca933608b8e9397d6554b829f5e090801f2548f",
-    "latest_code_head": "b7aee1a1531469d48deb40c72c1c1889669979df",
+    "latest_code_head": "da856fc25d78ddb2db1dd5d21a89cb67f0632663",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
     "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/200",
@@ -4586,7 +4586,7 @@
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
     "latest_docs_sync_commit": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
-    "latest_execution_baseline_doc": "docs/82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md",
+    "latest_execution_baseline_doc": "docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md",
     "docs_sync_parent": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b3_2": {
       "status": "B3-2.4 SDP-MULTIPORT-01 complete/merged; B3-2 RTP Findings closeout in progress.",
@@ -4834,7 +4834,7 @@
       "parser_ci_status": "SUCCESS"
     },
     "latest_main_after_b3_2": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
-    "latest_session_memo": "docs/conversations/2026-12-15_02B2_SecretSourceAllowlist实施与接续纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-15_02B3_CollectorRegistry实现与CI接续纪要.md",
     "docs_sync_latest_pr": 148,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
     "docs_sync_latest_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
@@ -4946,8 +4946,8 @@
     },
     "docs_sync_exact_head_integrity_run": 49061027509,
     "docs_sync_exact_head_integrity_status": "SUCCESS",
-    "latest_code_pr": 228,
-    "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/228",
+    "latest_code_pr": 237,
+    "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/237",
     "latest_code_merge_commit": "4eba033a312d4266bac422fdde6297359e6fbe74",
     "latest_main_after_b3_2_4": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
     "market_research_followup_2026_12_13": {
@@ -5188,9 +5188,9 @@
       "project_integrity_run": 49105746734,
       "project_integrity_status": "SUCCESS"
     },
-    "latest_code_pr_status": "PR166_MERGED_MAIN_POST_MERGE_ALL_GATES_SUCCESS",
-    "latest_code_parser_ci_run": 49106548411,
-    "latest_code_parser_ci_status": "SUCCESS",
+    "latest_code_pr_status": "OPEN; Parser CI in progress; Project Integrity success.",
+    "latest_code_parser_ci_run": 49344280746,
+    "latest_code_parser_ci_status": "IN_PROGRESS",
     "pr166_ab_retest_failure_2026_12_13": {
       "source_head": "d89eccd39b4776e7826240f9567f0e9ffbc77615",
       "initial_job": 151047826442,
@@ -5258,7 +5258,7 @@
     },
     "main_head_before_pr169": "e83d494a5241e18226a587c685648a300556867c",
     "last_docs_sync_merge_commit": "ee66278b61a6769c408b697917431bd20e422471",
-    "latest_code_project_integrity_run": 49106548355,
+    "latest_code_project_integrity_run": 49344280728,
     "latest_code_project_integrity_status": "SUCCESS",
     "architecture_reuse_decision_2026_12_13": {
       "d2_4_1": "CaptureContext/ClockEvidence contract and compatibility integration already merged",
@@ -5445,7 +5445,7 @@
         "No production decoder selection"
       ]
     },
-    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.3",
     "global_architecture_review_2026_12_13": {
       "as_of": "2026-12-13",
       "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
@@ -5706,6 +5706,17 @@
         "Signed envelopes do not contain secret_reference"
       ],
       "production_boundary": "No vendor KMS/Vault host adapter, workload identity or audit integration; no collector attestation or trusted CaptureObservation/Service wiring. RTP-stop remains not_assessed."
+    },
+    "collector_registry_02b3_2026_12_15": {
+      "pr": 237,
+      "branch": "feat/dispatch-rtp-collector-registry-02b3-2026-12-15",
+      "head": "da856fc25d78ddb2db1dd5d21a89cb67f0632663",
+      "status": "OPEN_PARSER_CI_IN_PROGRESS",
+      "project_integrity_run": 49344280728,
+      "parser_ci_run": 49344280746,
+      "runtime_wiring": "NOT_CONNECTED_TO_PRODUCTION_SERVICE_OR_NOC",
+      "rtp_stop_status": "not_assessed",
+      "next_design_doc": "docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md"
     }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
