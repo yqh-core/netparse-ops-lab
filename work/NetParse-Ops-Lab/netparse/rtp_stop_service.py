@@ -291,7 +291,6 @@ def derive_capture_timestamp_basis(
 def resolve_rtp_stop_trust_inputs(
     *,
     provider: RtpStopTrustProvider | None,
-    key_resolver: RtpStopTrustKeyResolver | None,
     capture_observation: Any,
     policy_scope: Mapping[str, Any],
     capture_scope: Mapping[str, Any],
