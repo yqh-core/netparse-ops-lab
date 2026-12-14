@@ -293,3 +293,94 @@ def test_held_and_rejected_media_contracts_keep_distinct_operator_states():
     by_contract_state = {event["contract_state"]: event["event_type"] for event in events}
     assert by_contract_state["held_or_inactive"] == "media_contract_held"
     assert by_contract_state["rejected_or_disabled"] == "media_contract_rejected"
+
+
+
+def _with_rtp_media_leg(analysis, *, answer_frame=2, assessment_status="not_assessed", scope=SCOPE):
+    contract = analysis["sdp"]["effective_media_contracts"][0]
+    media_match = {
+        "call_id": contract["call_id"],
+        "negotiation_id": contract["negotiation_id"],
+        "media_index": contract["media_index"],
+        "mid": contract["mid"],
+        "offer_frame": contract["offer_frame"],
+        "answer_frame": answer_frame,
+        "rtp_direction": "offerer_to_answerer",
+    }
+    flow = {
+        "call_id": contract["call_id"],
+        "negotiation_id": contract["negotiation_id"],
+        "media_index": contract["media_index"],
+        "mid": contract["mid"],
+        "media_match": media_match,
+    }
+    media_leg = {
+        "media_leg_id": "leg-opaque-test-reference",
+        "media_epoch_id": "epoch-opaque-test-reference",
+        "relation_state": "matched_local_sdp",
+        "observation_scope": dict(scope),
+        "media_section": {"media_index": contract["media_index"], "mid": contract["mid"]},
+        "negotiation": {"offer_frame": contract["offer_frame"], "answer_frame": answer_frame},
+        "rtp_flow_index": 0,
+        "rtp_stop_assessment": {
+            "schema_version": "rtp-stop-assessment-1",
+            "status": assessment_status,
+            "candidate": False,
+            "reason_codes": ["expected_media_policy_not_configured"],
+            "last_rtp_frame": 40,
+            "last_rtp_timestamp": None,
+            "quiet_interval_ms": None,
+            "max_silence_ms": None,
+            "evidence_kind": "HYPOTHESIS",
+        },
+    }
+    analysis["media"] = {"rtp_flows": [flow], "media_legs": [media_leg]}
+    return analysis
+
+
+def test_rtp_stop_assessment_is_projected_only_to_the_exact_derived_dialog():
+    tags = ("private-from-tag", "private-to-tag")
+    analysis = _with_rtp_media_leg(
+        _analysis([_dialog(tags)], [_contract("private-call-id", tags)]),
+    )
+    _lifecycle, media = _build(analysis)
+    dialog = media["dialogs"][0]
+
+    assert media["rtp_stop_assessment_count"] == 1
+    assert len(dialog["rtp_stop_assessments"]) == 1
+    assessment = dialog["rtp_stop_assessments"][0]
+    assert assessment["status"] == "not_assessed"
+    assert assessment["candidate"] is False
+    assert assessment["reason_codes"] == ["expected_media_policy_not_configured"]
+    assert assessment["last_rtp_frame"] == 40
+    serialized = repr(media)
+    for private_value in (
+        "private-call-id", "private-from-tag", "private-to-tag",
+        "192.0.2.10", "198.51.100.20", "leg-opaque-test-reference",
+    ):
+        assert private_value not in serialized
+
+
+def test_rtp_stop_assessment_is_not_joined_when_sdp_revision_identity_differs():
+    tags = ("private-from-tag", "private-to-tag")
+    analysis = _with_rtp_media_leg(
+        _analysis([_dialog(tags)], [_contract("private-call-id", tags)]),
+        answer_frame=99,
+    )
+    _lifecycle, media = _build(analysis)
+
+    assert media["rtp_stop_assessment_count"] == 0
+    assert media["dialogs"][0]["rtp_stop_assessments"] == []
+
+
+def test_rtp_stop_assessment_is_not_joined_across_observation_scope():
+    tags = ("private-from-tag", "private-to-tag")
+    wrong_scope = {**SCOPE, "interface_id": 2}
+    analysis = _with_rtp_media_leg(
+        _analysis([_dialog(tags)], [_contract("private-call-id", tags)]),
+        scope=wrong_scope,
+    )
+    _lifecycle, media = _build(analysis)
+
+    assert media["rtp_stop_assessment_count"] == 0
+    assert media["dialogs"][0]["rtp_stop_assessments"] == []

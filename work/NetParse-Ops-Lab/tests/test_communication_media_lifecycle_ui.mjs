@@ -33,6 +33,14 @@ function dialog(overrides = {}) {
     contract_count: 2,
     event_count: 2,
     limitations: [],
+    rtp_stop_assessments: [{
+      status: "not_assessed",
+      candidate: false,
+      reason_codes: ["expected_media_policy_not_configured"],
+      media_type: "audio",
+      media_index: 0,
+      last_rtp_frame: 44,
+    }],
     events: [
       {
         event_type: "media_contract_activated",
@@ -75,6 +83,12 @@ function dialog(overrides = {}) {
   assert.match(htmlOut, /data-comm-frame="10"/);
   assert.match(htmlOut, /data-comm-capture="3"/);
   assert.match(htmlOut, /en:commMediaLifecycleCaveat/);
+  assert.match(htmlOut, /en:rtpStopTitle/);
+  assert.match(htmlOut, /en:rtpStopNotAssessed/);
+  assert.match(htmlOut, /en:rtpStopMissingPolicy/);
+  assert.match(htmlOut, /en:rtpStopLastPacket/);
+  assert.match(htmlOut, /data-comm-frame="44"/);
+  assert.match(htmlOut, /en:rtpStopCaveat/);
 }
 
 {
@@ -83,6 +97,11 @@ function dialog(overrides = {}) {
   assert.match(htmlOut, /zh:commMediaLifecycleCandidate/);
   assert.match(htmlOut, /zh:commMediaLifecycleActivated/);
   assert.match(htmlOut, /zh:commMediaLifecycleCaveat/);
+  assert.match(htmlOut, /zh:rtpStopTitle/);
+  assert.match(htmlOut, /zh:rtpStopNotAssessed/);
+  assert.match(htmlOut, /zh:rtpStopMissingPolicy/);
+  assert.match(htmlOut, /zh:rtpStopLastPacket/);
+  assert.match(htmlOut, /zh:rtpStopCaveat/);
 }
 
 {
@@ -119,6 +138,7 @@ function dialog(overrides = {}) {
 {
   const many = dialog({
     event_count: 55,
+    rtp_stop_assessments: [],
     events: Array.from({ length: 55 }, (_, index) => ({
       event_type: "media_contract_changed",
       contract_state: "negotiated_active",
