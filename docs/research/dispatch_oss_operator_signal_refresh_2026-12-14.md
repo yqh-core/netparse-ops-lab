@@ -114,3 +114,27 @@
 - 因此 NetParse B4-1 只从匹配 2xx REGISTER response Contact 的 expires parameter 输出 Registrar-granted per-contact expiry；不把 request Expires 或 response global Expires 替代 per-contact grant；2xx 缺少 Contact list 时保留 `contact_list_not_observed`，不从请求倒推现状。
 - 原始 Contact URI 仅用于当前注册组内的内存映射；面向报告输出 opaque ref，以降低用户标识/终端地址暴露风险。多个 Contact 继续一对多，不压成一个终端。
 - 当前 PR #207 synthetic tests 验证多 Contact 不同 grant、wildcard unregister、单 Contact remove、混合删除/续期、invalid wildcard、缺失响应 Contact list、隐私。真实现场字段确认仍为 0。
+
+
+## 9. 2026-12-14 发布版本与工具链再次核验
+
+本轮补充核验只确认工具版本/职责，不改变当前 B4-2 之后的工作包优先级。
+
+| 项目 | 本轮可核验内容 | 决策 |
+|---|---|---|
+| sngrep v1.10.0 | 2026-11-25 发布；包含 Media Inspector、SIP-free RTP inspection、negotiated codec column、HEP3 TCP listener、RTPengine session view，以及多项 parser/capture 安全修复。 | 版本固定为 1.10.0 时必须保留 release/tag URL 和 checksum；继续只做独立对照，不直接嵌入 GPL-3.0 代码。 |
+| SIPp v3.8.0 | 官方 release 2026-10-13；适合脚本化 REGISTER、呼叫、PRACK/ACK/BYE、SDP/RTP 等重复场景。 | 继续只作为 synthetic corpus / 场景发生器，不作为 parser oracle 或现场需求频率来源。 |
+| VoIPmonitor Sniffer troubleshooting | 文档将“抓包接口是否实际收到包”置于 sensor tuning 之前，并要求检查双向 SPAN/TAP、VLAN、接口 drop、buffer 与处理队列。 | L0 capture-quality 必须先于网络根因判断；应分开显示捕获接口、传感器处理、存储和查询的可观测证据。 |
+| HOMER 11 HEP ingest benchmark | 指定 Linux/硬件/网络/缓冲参数的实验结果呈现 UDP receive/drop 与 TCP backpressure 的差异，同时暴露 decode/writer 处理瓶颈。 | 只能作为分层链路设计参考，不能直接套用吞吐量到用户现场；区分 capture → HEP transport → backend ingest/storage → query/UI。 |
+| Zeek CaptureLoss | 由 ACK 跨越序列缺口形成 capture-loss 测量线索；文档指出可能原因包括本机/NIC 或 SPAN 过载，不能直接定位外部链路。 | TCP/SCTP sequence gap、capture loss 和已定位 on-wire loss 必须分开分类。 |
+
+### 可复核 URL
+
+- sngrep v1.10.0：<https://github.com/irontec/sngrep/releases/tag/v1.10.0>
+- SIPp v3.8.0：<https://github.com/SIPp/sipp/releases/tag/v3.8.0>
+- VoIPmonitor Sniffer troubleshooting：<https://www.voipmonitor.org/doc/Sniffer_troubleshooting>
+- HOMER HEP ingest performance：<https://github.com/sipcapture/homer/blob/homer11/docs/HEP_INGEST_MPPS.md>
+- Zeek CaptureLoss：<https://docs.zeek.org/en/master/scripts/policy/misc/capture-loss.zeek.html>
+- RFC 3261：<https://www.rfc-editor.org/rfc/rfc3261.html>
+
+以上来源适合确认功能、标准语义和运维步骤，不构成代表性市场统计。单个 GitHub issue、release note、stars/forks、合成性能结果均不得用来推算现场问题发生率或市场份额。
