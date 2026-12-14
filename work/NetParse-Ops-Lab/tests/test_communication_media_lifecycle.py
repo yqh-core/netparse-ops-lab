@@ -94,6 +94,7 @@ def _analysis(dialogs, contracts, *, timestamp_completeness="complete"):
             "negotiations": [
                 {
                     "negotiation_id": contract["negotiation_id"],
+                    "call_id": call_id,
                     "dialog_tags": contract["dialog_tags"],
                     "offer_frame": contract["offer_frame"],
                     "answer_frame": contract["answer_frame"],
