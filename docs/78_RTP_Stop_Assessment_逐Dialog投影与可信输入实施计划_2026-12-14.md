@@ -1,6 +1,6 @@
 # 78 · RTP 可见性评估闭环与有线调度排障路线
 
-更新：2026-12-14。承接 docs/77。PR #222 已通过精确 head 全部门禁并合并，merge commit `aa42fa3d9ad27bfd3e5359529ceb36a5335ea380`；main post-merge Project Integrity 49296921369 SUCCESS，main Parser CI 49296921660 SUCCESS；main Project Integrity 49296921369 SUCCESS。
+更新：2026-12-14。承接 docs/77。PR #222 已合并；当前 PR #224 已完成 Stage 02A 签名信任记录验证并合并至 main，merge SHA `8e9a70b2c6b526de212b68c6b30db7f38bacbf3f`。Exact-head Parser CI 49301229386 和 Project Integrity 49301229398 SUCCESS；main post-merge Project Integrity 49303022311 SUCCESS；main Parser CI 49303022279 的 Python/TShark 已通过，TCP performance job 仍运行。
 
 ## 1. 产品方向
 
@@ -66,9 +66,17 @@ NetParse 的竞争力不是协议清单最长，而是把采集质量、协议�
 
 以上是工具能力和运维流程证据，不是市场份额或故障率统计。真实现场需求分布仍需授权脱敏 PCAP 和工单。
 
-## 6. 下一唯一代码工作包：DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS
+## 6. Stage 02A：签名信任记录验证（PR #224，门禁进行中）
 
-PR #222 已完成全部精确 head 门禁并合并；本工作包现在成为唯一下一代码主线。已有 helper 的候选判断必须具备以下可信输入：
+PR [#224](https://github.com/yqh-core/netparse-ops-lab/pull/224) 新增 `netparse/rtp_stop_trust.py` 并收紧 `rtp_stop.py` helper，使用用途分离的 HMAC-SHA256 envelope 校验管理员媒体策略与 collector 连续性证明。要求 VAD/DTX 静音抑制明确关闭、精确 capture/Section/interface、timestamp basis ID + resolution 匹配、零 drop/truncation/non-monotonic、no filter、complete timestamps 以及 coverage 包含 last RTP 到 observation end。输出只有规范化 helper 输入与 provenance digest，不返回 secret 或完整 manifest。
+
+最新 head `40af472ee7f80cb534a79b8f597dd254c07c27c2`：Project Integrity 49301229398 SUCCESS；Python 3.10–3.13 每版 620 passed / 2 skipped；TShark 5.0.0 oracle SUCCESS；Parser CI 49301229386 中 10 MiB 对比和 100 MiB full/on-demand 已通过，100 MiB paging/export 仍运行，A/B/interval tests 待完成。PR 不得在全绿前合并。
+
+**明确未交付：** 尚未加载真实 protected keyring、没有 collector issuer/attestation 管理服务、没有从实际 CaptureObservation 推导 timestamp basis、没有接入 Service/Dialog/SDP 状态。因此缺少可信输入时当前产品仍保持 `not_assessed`。
+
+## 7. 下一唯一代码包：DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION
+
+PR #224 全门禁通过并合并后，已有 helper 的候选判断必须具备以下可信输入：
 
 ### 6.1 管理验证的站点媒体策略
 policy ID/version、site/device/service profile、validation reference/审批、continuous-media mode、正数 max silence、明确 VAD/DTX 抑制语义、expected RTP direction、生效范围/时间。不得接受请求自行传 `verified=true`，不得设全局超时；未知 VAD/DTX 保持 unknown。
@@ -84,16 +92,17 @@ capture ID、PCAPNG Section、interface、sensor/collector identity、方向、�
 
 负例：策略缺失/未审批/过期、VAD/DTX unknown、签名错、scope/capture/Section/interface/sensor/direction mismatch、coverage 未延伸、EOF、filter、drop、snaplen/truncation、clock 缺失/非单调、fork、hold/inactive/release、re-INVITE、MID/BUNDLE 歧义、epoch/SSRC/PT restart、普通间隔波动。加入隐私、输出上限、Python 3.10–3.13、TShark oracle、100 MiB/高基数/对抗测试。
 
-## 7. 后续排序与冻结范围
+## 8. 后续排序与冻结范围
 1. PR #222 已全门禁通过并合并；
-2. DISPATCH-IMS-RTP-STOP-02-TRUSTED-INPUTS；
-3. D2.5-B 通用 Finding/KB 闭环；
-4. 授权脱敏现场 PCAP parity 与拓扑映射；
-5. decoder adapter / distribution ADR；
-6. v0.3.1 Preview 产品化；
-7. 有现场证据才扩协议，一次一个。
+2. PR #224 Stage 02A 签名信任记录验证全门禁通过并合并；
+3. DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION；
+4. D2.5-B 通用 Finding/KB 闭环；
+5. 授权脱敏现场 PCAP parity 与拓扑映射；
+6. decoder adapter / distribution ADR；
+7. v0.3.1 Preview 产品化；
+8. 有现场证据才扩协议，一次一个。
 
 当前不扩 TLS/IPsec/SRTP 解密、MGCP/ISUP，不加运行依赖，不重造 Wireshark/sngrep/HOMER 能力。
 
-## 8. 新会话恢复
+## 9. 新会话恢复
 先读 PROJECT_STATE.json、docs/78、docs/77、docs/11 和最近 handoff；再确认 main HEAD、open PR、exact-head Actions 与 post-merge checks。只按 GitHub 实际状态继续，未授权数据不得进入公开仓库。
