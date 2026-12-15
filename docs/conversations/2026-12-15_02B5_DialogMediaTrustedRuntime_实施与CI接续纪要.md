@@ -81,3 +81,14 @@ Repair:
 4. Continue 02B.6 only if the exact Dialog/MediaLeg gates remain as documented; no broad protocol expansion.
 
 GitHub Issues are disabled in this repository (API 410). Use docs, PROJECT_STATE, PRs, CI and dated handoff as durable project memory.
+
+
+## Final main post-merge closeout
+
+- Main merge SHA: `42d4ed1036378e3011af3fceab0048d8a0cab103`.
+- Main post-merge Project Integrity [49477144580](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49477144580): SUCCESS.
+- Main post-merge Parser CI [49477144495](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49477144495): SUCCESS.
+- Python 3.10–3.13 all SUCCESS; TShark 5.0.0 oracle SUCCESS; TCP post-merge 10 MiB benchmark SUCCESS.
+- No 02B.5 post-merge regression detected.
+
+The local Preview still has runtime unset and RTP-stop remains not_assessed. A successful CI is not equivalent to a deployed host provider, production credentials, registered live collector or authorized field validation.
