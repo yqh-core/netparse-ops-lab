@@ -1,12 +1,11 @@
-## 2026-12-15 最新执行状态：02B.5 已合并，下一包 02B.6
+## 2026-12-15 最新执行状态：02B.5 已合并，02B.6 实施 PR #244 已打开
 
-- **代码主线：** PR [#242](https://github.com/yqh-core/netparse-ops-lab/pull/242) 已合并，merge `42d4ed1036378e3011af3fceab0048d8a0cab103`。02B.5 已将可信 runtime 接入单文件 Service，并复用既有 Dialog/Fork/SDP/MediaLeg 精确关联。
-- **PR exact-head：** Parser CI [49475814355](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49475814355) 与 Project Integrity [49475814310](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49475814310) 均 SUCCESS。
-- **Main post-merge：** Parser CI [49477144495](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49477144495) 与 Project Integrity [49477144580](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49477144580) 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0 selected oracle、TCP 10 MiB benchmark jobs 均成功。
-- **当前唯一代码包：** 02B.6 fail-closed RTP-stop Finding/NOC projection；复用 `transport-finding.v1`，只把全链路验证通过的 `candidate` 映射为低置信度候选发现。unknown / not_assessed / not_triggered 不形成告警；不接外部告警发送。
-- **后续顺序：** 02B.6 → 02B.7 集成验收 → Stage 02B 收口后再开展 D2.5-B1 failure-domain-aware Finding/KB。暂停无证据的协议扩容。
-- **产品边界：** v0.3.1 local Preview，非生产；当前未配置真实 host trust providers，RTP-stop 默认仍为 `not_assessed`。KB v1.8.0 / 21 条（13 active、8 planned），active 仅 synthetic regression；field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
-- **本轮架构与接续：** [docs/86](docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md)、[02B.5 合同](docs/85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md)、[会话纪要](docs/conversations/2026-12-15_全局架构复核_02B5合并验收与02B6执行计划接续纪要.md)。
+- **代码主线：** 02B.5 PR [#242](https://github.com/yqh-core/netparse-ops-lab/pull/242) 已合并，代码基线 `42d4ed1036378e3011af3fceab0048d8a0cab103`。
+- **02B.6 实施：** [PR #244](https://github.com/yqh-core/netparse-ops-lab/pull/244)，HEAD `f838e5437e3b6e655c7ab48475a056ac68bdc2d8`。已把可信 RTP-stop candidate 投影到既有 `transport-finding.v1`，只添加低置信度、业务严重性未知的本地候选发现；无候选时不改变默认报告，不连接外部 NOC。
+- **精确 HEAD 验证：** Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS；Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) 仍运行中。Python 3.10–3.13 四组测试及 TShark 5.0.0 oracle 已 SUCCESS；TCP 10 MiB/100 MiB、分页/导出、A/B 和高基数性能门禁尚未全部完成。
+- **本轮实施细节：** [docs/87](docs/87_02B6_RTP_stop_Finding投影实施与验收记录_2026-12-15.md)；[全局架构/验收计划 docs/86](docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md)；[会话接续纪要](docs/conversations/2026-12-15_02B6_RTP_stop_Finding投影实施与CI接续纪要.md)。
+- **下一步：** 只对 PR #244 的同一 HEAD 完成 Parser CI；检查精确 HEAD 全部通过后再合并；之后核验 main post-merge Parser CI 与 Project Integrity。再进入 02B.7 集成验收。
+- **产品边界：** v0.3.1 local Preview，非生产；没有现场部署的 host trust providers 时 RTP-stop 默认仍为 `not_assessed`；KB v1.8.0 / 21 条，13 active、8 planned，active synthetic-only，field-confirmed=0、production-verified=0。
 
 ---
 
