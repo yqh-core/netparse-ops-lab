@@ -59,8 +59,8 @@ class CaptureClockEvidenceRequest:
     capture_id: str
     section_index: int
     interface_id: int
-    collector_id: str
-    sensor_id: str
+    collector_id: str | None
+    sensor_id: str | None
     site_id: str
     observed_at_utc: str
 
@@ -121,13 +121,17 @@ def _format_utc(timestamp: float) -> str | None:
 def _read_trusted_utc(
     source: TrustedUtcTimeSource | None,
     max_uncertainty_seconds: float,
+    supplied_reading: TrustedUtcReading | None = None,
 ) -> tuple[TrustedUtcReading | None, datetime | None, list[str]]:
-    if source is None:
-        return None, None, ["trusted_utc_source_not_configured"]
-    try:
-        reading = source.read_trusted_utc()
-    except Exception:
-        return None, None, ["trusted_utc_source_unavailable"]
+    if supplied_reading is not None:
+        reading = supplied_reading
+    else:
+        if source is None:
+            return None, None, ["trusted_utc_source_not_configured"]
+        try:
+            reading = source.read_trusted_utc()
+        except Exception:
+            return None, None, ["trusted_utc_source_unavailable"]
     if not isinstance(reading, TrustedUtcReading):
         return None, None, ["trusted_utc_reading_invalid"]
     instant = _parse_utc(reading.observed_at_utc)
@@ -153,25 +157,30 @@ def resolve_trusted_capture_clock(
     collector_registry: RtpStopCollectorRegistry | None,
     capture_observation: Any,
     capture_scope: Mapping[str, Any],
-    expected_collector_id: str,
-    expected_sensor_id: str,
+    expected_collector_id: str | None,
+    expected_sensor_id: str | None,
     trusted_site_id: str,
     raw_observation_start_timestamp: float,
     raw_observation_end_timestamp: float,
     max_host_uncertainty_seconds: float = MAX_HOST_UTC_UNCERTAINTY_SECONDS,
+    trusted_utc_reading: TrustedUtcReading | None = None,
 ) -> dict[str, Any]:
     """Authenticate and normalize one Section/interface capture time window.
 
-    expected_collector_id / expected_sensor_id must come from an already
-    authenticated continuity record; trusted_site_id must come from host-owned
-    service/site configuration. Never pass these values from an upload form.
+    expected_collector_id / expected_sensor_id are optional host-pinned identity
+    constraints. When omitted, they are taken only from the signed calibration
+    payload and still must match the registered collector identity. trusted_site_id
+    must come from host-owned service/site configuration. Never pass these values
+    from an upload form. A supplied TrustedUtcReading is accepted only from an
+    internal trusted host runtime so the surrounding policy/continuity checks can
+    share exactly one host-time sample.
     Raw timestamps remain unchanged in CaptureObservation and are normalized
     only in this bounded assessment result.
     """
     max_uncertainty = _finite_number(max_host_uncertainty_seconds)
     if max_uncertainty is None or max_uncertainty < 0:
         return {"status": "unavailable", "reason_codes": ["trusted_utc_uncertainty_limit_invalid"]}
-    reading, now, time_errors = _read_trusted_utc(time_source, max_uncertainty)
+    reading, now, time_errors = _read_trusted_utc(time_source, max_uncertainty, trusted_utc_reading)
     if time_errors:
         return {"status": "unavailable", "reason_codes": time_errors}
     assert reading is not None and now is not None
@@ -182,11 +191,11 @@ def resolve_trusted_capture_clock(
     if collector_registry is None:
         return {"status": "unavailable", "reason_codes": ["capture_clock_collector_registry_not_configured"]}
 
-    collector_id = _identifier(expected_collector_id)
-    sensor_id = _identifier(expected_sensor_id)
+    expected_collector = _identifier(expected_collector_id)
+    expected_sensor = _identifier(expected_sensor_id)
     site_id = _identifier(trusted_site_id)
-    if None in (collector_id, sensor_id, site_id):
-        return {"status": "unavailable", "reason_codes": ["capture_clock_trusted_identity_incomplete"]}
+    if site_id is None:
+        return {"status": "unavailable", "reason_codes": ["capture_clock_trusted_site_identity_missing"]}
 
     basis, basis_errors = derive_capture_timestamp_basis(capture_observation, capture_scope)
     if basis is None:
@@ -202,8 +211,8 @@ def resolve_trusted_capture_clock(
         capture_id=basis.capture_id,
         section_index=basis.section_index,
         interface_id=basis.interface_id,
-        collector_id=collector_id,
-        sensor_id=sensor_id,
+        collector_id=expected_collector,
+        sensor_id=expected_sensor,
         site_id=site_id,
         observed_at_utc=now.isoformat().replace("+00:00", "Z"),
     )
@@ -218,8 +227,8 @@ def resolve_trusted_capture_clock(
         return {"status": "unavailable", "reason_codes": ["capture_clock_record_type_mismatch"]}
     issuer_id = _identifier(envelope_dict.get("issuer_id"))
     key_id = _identifier(envelope_dict.get("key_id"))
-    if issuer_id is None or key_id is None or issuer_id != collector_id:
-        return {"status": "unavailable", "reason_codes": ["capture_clock_issuer_identity_mismatch"]}
+    if issuer_id is None or key_id is None:
+        return {"status": "unavailable", "reason_codes": ["capture_clock_issuer_identity_missing"]}
 
     # The trusted time reading is an interval, not an exact mathematical point.
     # Require the same active key and a valid envelope at both conservative ends.
@@ -286,11 +295,16 @@ def resolve_trusted_capture_clock(
         }
     ):
         return {"status": "unavailable", "reason_codes": ["capture_clock_capture_scope_or_digest_mismatch"]}
+    payload_collector = _identifier(payload.get("collector_id"))
+    payload_sensor = _identifier(payload.get("sensor_id"))
+    payload_site = _identifier(payload.get("site_id"))
     if (
-        payload.get("collector_id") != collector_id
-        or payload.get("sensor_id") != sensor_id
-        or payload.get("site_id") != site_id
-        or provenance.get("issuer_id") != collector_id
+        payload_collector is None
+        or payload_sensor is None
+        or payload_site != site_id
+        or provenance.get("issuer_id") != payload_collector
+        or (expected_collector is not None and payload_collector != expected_collector)
+        or (expected_sensor is not None and payload_sensor != expected_sensor)
     ):
         return {"status": "unavailable", "reason_codes": ["capture_clock_registered_identity_mismatch"]}
 
@@ -301,16 +315,16 @@ def resolve_trusted_capture_clock(
         # accepted despite the host clock not proving it was active yet.
         registry_errors_low = collector_registry.authorization_errors(
             issuer_id=provenance["issuer_id"],
-            collector_id=collector_id,
-            sensor_id=sensor_id,
-            site_id=site_id,
+            collector_id=payload_collector,
+            sensor_id=payload_sensor,
+            site_id=payload_site,
             now_timestamp=low_now,
         )
         registry_errors_high = collector_registry.authorization_errors(
             issuer_id=provenance["issuer_id"],
-            collector_id=collector_id,
-            sensor_id=sensor_id,
-            site_id=site_id,
+            collector_id=payload_collector,
+            sensor_id=payload_sensor,
+            site_id=payload_site,
             now_timestamp=high_now,
         )
     except Exception:
@@ -385,4 +399,6 @@ def resolve_trusted_capture_clock(
             "uncertainty_seconds": uncertainty,
         },
         "trust_provenance": provenance,
+        "_host_now_timestamp": now.timestamp(),
+        "_trusted_utc_reading": reading,
     }
