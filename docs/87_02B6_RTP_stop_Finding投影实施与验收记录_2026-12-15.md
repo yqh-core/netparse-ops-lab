@@ -4,7 +4,7 @@
 **代码 PR：** [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244)  
 **HEAD：** `f838e5437e3b6e655c7ab48475a056ac68bdc2d8`  
 **main 基线：** `489275ff6af0b82228affdc5f29463cf1ff309b6`  
-**状态：** PR 已打开；Parser CI 尚在运行；尚未合并。本文件记录 PR 当前实现和已知 CI 状态，不代表完整验收或生产验证。
+**状态：** PR #244 已合并；exact-head CI 全部成功。main post-merge Project Integrity 成功，Parser CI 查询时仍运行。本记录不代表现场/生产验证。
 
 ## 1. 实施目标
 
@@ -70,3 +70,12 @@ Candidate 语义只是“在已验证的 continuous-media policy 区间内，可
 4. 阅读本文、docs/86、docs/85 及 `rtp_stop.py`、`rtp_stop_service.py`、`service.py`、`communication_media_lifecycle.py`、`transport_findings.py` 和相关 tests。
 5. 02B.7 完成后才按路线图进入下一阶段。
 
+
+
+## 8. 最终合并记录（2026-12-15）
+
+- PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) 已合并至 main，merge commit `b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6`。
+- Exact-head Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) SUCCESS；Exact-head Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS。
+- Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality jobs 全部 SUCCESS。
+- Main post-merge Project Integrity [49545586994](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586994) SUCCESS；Parser CI [49545586981](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586981) 查询时仍 IN_PROGRESS。
+- 下一唯一工作包 02B.7：Service→Finding→bilingual UI→Evidence frame 端到端验收，合同见 docs/88。

@@ -1,11 +1,11 @@
-## 2026-12-15 最新执行状态：02B.5 已合并，02B.6 实施 PR #244 已打开
+## 2026-12-15 最新执行状态：02B.6 已合并，进入 02B.7 集成验收
 
-- **代码主线：** 02B.5 PR [#242](https://github.com/yqh-core/netparse-ops-lab/pull/242) 已合并，代码基线 `42d4ed1036378e3011af3fceab0048d8a0cab103`。
-- **02B.6 实施：** [PR #244](https://github.com/yqh-core/netparse-ops-lab/pull/244)，HEAD `f838e5437e3b6e655c7ab48475a056ac68bdc2d8`。已把可信 RTP-stop candidate 投影到既有 `transport-finding.v1`，只添加低置信度、业务严重性未知的本地候选发现；无候选时不改变默认报告，不连接外部 NOC。
-- **精确 HEAD 验证：** Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS；Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) 仍运行中。Python 3.10–3.13 四组测试及 TShark 5.0.0 oracle 已 SUCCESS；TCP 10 MiB/100 MiB、分页/导出、A/B 和高基数性能门禁尚未全部完成。
-- **本轮实施细节：** [docs/87](docs/87_02B6_RTP_stop_Finding投影实施与验收记录_2026-12-15.md)；[全局架构/验收计划 docs/86](docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md)；[会话接续纪要](docs/conversations/2026-12-15_02B6_RTP_stop_Finding投影实施与CI接续纪要.md)。
-- **下一步：** 只对 PR #244 的同一 HEAD 完成 Parser CI；检查精确 HEAD 全部通过后再合并；之后核验 main post-merge Parser CI 与 Project Integrity。再进入 02B.7 集成验收。
-- **产品边界：** v0.3.1 local Preview，非生产；没有现场部署的 host trust providers 时 RTP-stop 默认仍为 `not_assessed`；KB v1.8.0 / 21 条，13 active、8 planned，active synthetic-only，field-confirmed=0、production-verified=0。
+- **main：** `b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6`；PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) 已合并。
+- **02B.6 exact-head CI：** Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) 和 Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS。Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 均通过。
+- **main post-merge：** Project Integrity [49545586994](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586994) SUCCESS；Parser CI [49545586981](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586981) SUCCESS。
+- **下一唯一工作包：02B.7**，补齐真实 Service → `transport-finding.v1` → 双语 UI → Evidence frame；未知/未评估/歧义/过期/错误 scope/batch 不得产生 Finding。
+- **计划：** [docs/88](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)；[开源研究增补](docs/research/dispatch_oss_market_signal_postmerge_2026-12-15.md)；[接续纪要](docs/conversations/2026-12-15_02B7_02B6合并验收_开源复核与下一阶段接续纪要.md)。
+- **产品限制：** v0.3.1 local Preview，非生产；真实 host trust providers 未部署、无授权现场 PCAP 验证；KB active 规则 synthetic-only，field-confirmed=0、production-verified=0。
 
 ---
 
