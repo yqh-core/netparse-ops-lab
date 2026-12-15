@@ -156,3 +156,147 @@ function dialog(overrides = {}) {
 }
 
 console.log("Communication media lifecycle UI regression: exact Dialog locator, bilingual labels, frame navigation, timestamp caveat, ambiguity, XSS escaping and 50-event limit passed.");
+
+
+function normalizedFinding(dialogRef, captureId = "capture-test", sectionIndex = 0, interfaceId = 1) {
+  return {
+    schema_version: "transport-finding.v1",
+    layer: "L5",
+    finding_id: "a".repeat(24),
+    rule_id: "RTP_STOP_CANDIDATE",
+    protocol: "RTP",
+    category: "media_activity",
+    technical_alert: "warning",
+    business_severity: "UNKNOWN",
+    confidence: "LOW",
+    evidence_kind: "DERIVED",
+    relation_status: "candidate",
+    scope: {
+      capture_id: captureId,
+      section_index: sectionIndex,
+      interface_id: interfaceId,
+      dialog_ref: dialogRef,
+      media_section_ref: "media-section-" + "3".repeat(24),
+    },
+    evidence_refs: [{
+      type: "frame",
+      frame: 50,
+      capture_id: captureId,
+      section_index: sectionIndex,
+      interface_id: interfaceId,
+    }],
+    facts: {
+      status: "candidate",
+      dialog_ref: dialogRef,
+      contract_ref: "media-contract-" + "2".repeat(24),
+      media_section_ref: "media-section-" + "3".repeat(24),
+      media_index: 0,
+      quiet_interval_ms: 3000,
+      max_silence_ms: 2000,
+    },
+  };
+}
+
+function candidateDialog(overrides = {}) {
+  return dialog({
+    dialog_ref: "dialog-" + "1".repeat(24),
+    rtp_stop_assessments: [{
+      status: "candidate",
+      candidate: true,
+      evidence_kind: "DERIVED",
+      contract_ref: "media-contract-" + "2".repeat(24),
+      media_section_ref: "media-section-" + "3".repeat(24),
+      media_type: "audio",
+      media_index: 0,
+      last_rtp_frame: 50,
+    }],
+    ...overrides,
+  });
+}
+
+{
+  const d = candidateDialog();
+  const finding = normalizedFinding(d.dialog_ref);
+  const lifecycle = {
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: [finding],
+  };
+  const output = render(lifecycle, 0, 1, 2);
+  assert.match(output, /en:rtpStopFindingTitle/);
+  assert.match(output, /en:rtpStopCandidate/);
+  assert.match(output, /en:rtpStopFindingConfidence/);
+  assert.match(output, /en:rtpStopFindingBusinessImpact/);
+  assert.match(output, /en:rtpStopQuietInterval/);
+  assert.match(output, /3000 ms/);
+  assert.match(output, /2000 ms/);
+  assert.match(output, /data-comm-frame="50"/);
+  assert.match(output, /data-comm-capture="2"/);
+  assert.match(output, /en:rtpStopCandidateCaveat/);
+}
+
+{
+  const d = candidateDialog();
+  const lifecycle = {
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: [normalizedFinding(d.dialog_ref)],
+  };
+  const zhRender = makeRenderer("zh");
+  const output = zhRender(lifecycle, 0, 1, 0);
+  assert.match(output, /zh:rtpStopFindingTitle/);
+  assert.match(output, /zh:rtpStopCandidate/);
+  assert.match(output, /zh:rtpStopFindingConfidence/);
+  assert.match(output, /zh:rtpStopFindingBusinessImpact/);
+  assert.match(output, /zh:rtpStopQuietInterval/);
+  assert.match(output, /zh:rtpStopCandidateCaveat/);
+  assert.match(output, /data-comm-frame="50"/);
+}
+
+{
+  const d = candidateDialog();
+  const good = normalizedFinding(d.dialog_ref);
+  const wrongDialog = normalizedFinding("dialog-" + "9".repeat(24));
+  const wrongScope = normalizedFinding(d.dialog_ref, "different-capture");
+  const wrongMedia = normalizedFinding(d.dialog_ref);
+  wrongMedia.scope.media_section_ref = "media-section-" + "8".repeat(24);
+  const lifecycle = {
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: [wrongDialog, wrongScope, wrongMedia],
+  };
+  const output = render(lifecycle, 0, 1, 0);
+  assert.ok(!output.includes("rtpStopFindingTitle"));
+  assert.ok(!output.includes('data-comm-frame="50"'));
+
+  const noCandidate = candidateDialog({
+    rtp_stop_assessments: [{
+      status: "not_assessed",
+      candidate: false,
+      evidence_kind: "UNKNOWN",
+      contract_ref: "media-contract-" + "2".repeat(24),
+      media_section_ref: "media-section-" + "3".repeat(24),
+      media_index: 0,
+    }],
+  });
+  const notCandidateOutput = render({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [noCandidate],
+    transport_findings: [good],
+  }, 0, 1, 0);
+  assert.ok(!notCandidateOutput.includes("rtpStopFindingTitle"));
+}
+
+{
+  const d = candidateDialog();
+  const hostile = normalizedFinding(d.dialog_ref);
+  hostile.facts.quiet_interval_ms = '<svg onload="alert(1)">';
+  hostile.facts.max_silence_ms = '<img src=x onerror=alert(1)>';
+  const output = render({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: [hostile],
+  }, 0, 1, 0);
+  assert.ok(!output.includes('<svg onload='));
+  assert.ok(!output.includes('<img src=x'));
+}
