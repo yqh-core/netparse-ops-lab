@@ -1,25 +1,14 @@
-## 2026-12-15 · 02B.4 Trusted Capture Time Provenance 已合并
+## 2026-12-15 · 最新：02B.5 已合并，02B.6 为下一唯一代码包
 
-- [PR #240](https://github.com/yqh-core/netparse-ops-lab/pull/240) 已合并，merge `2daab1734fad666765addf097897a76f5a0ec2e0`；exact-head Parser CI 49471922071 / Project Integrity 49471922098 SUCCESS；main post-merge Parser CI 49473203092 / Project Integrity 49473203073 SUCCESS。
-- [docs/84](84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md)：host UTC + signed capture clock calibration 的信任合同、测试和最终门禁结果。
-- [02B.4 开源运营信号与 SIPNAB 对标增补](research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md)：HOMER/heplify/VoIPmonitor/PcapPlusPlus/sngrep + SIPNAB issue-to-test、产品整合边界和稳定性限制。
-- [02B.4 实施与 CI 接续纪要](conversations/2026-12-15_02B4_TrustedCaptureClock_实施与CI接续纪要.md)：精确 SHA、CI、性能结果、runtime 边界和下一会话恢复顺序。
-- RTP-stop 仍 `not_assessed`；02B.4 未接入 production Service/NOC。下一唯一代码包为 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring。
+- [PR #242](https://github.com/yqh-core/netparse-ops-lab/pull/242) 已合并至 main，merge `42d4ed1036378e3011af3fceab0048d8a0cab103`；exact-head Parser CI 49475814355 / Project Integrity 49475814310、main post-merge Parser CI 49477144495 / Project Integrity 49477144580 全部 SUCCESS。
+- [docs/86 · 全局架构校准与 02B.6 执行计划](86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md)：市场信号、简化排障流程、L0–L6 协议链、02B.6 Finding/NOC 合同、02B.7 验收矩阵。
+- [docs/85 · 02B.5 Dialog/Fork/SDP/MediaLeg Trusted Runtime 合同](85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md)：代码实现边界与可信门禁。
+- [2026-12-15 全局架构复核与接续纪要](conversations/2026-12-15_全局架构复核_02B5合并验收与02B6执行计划接续纪要.md)：main SHA、CI、研究来源、剩余风险和新会话入口。
+- 没有真实 host providers / KMS-Vault / workload identity / 授权现场验证时，RTP-stop 继续 `not_assessed`；v0.3.1 local Preview 不是生产版。
 
 ---
 
-
-
-## 2026-12-15 · 最新：02B.4 Trusted Capture Time Provenance（PR #240，验收中）
-
-- [PR #240](https://github.com/yqh-core/netparse-ops-lab/pull/240)：host UTC 与签名 capture-clock calibration 的首个代码切片；exact-head CI 需以 live Actions 终态为准。
-- [docs/84](84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md)：02B.4 设计合同及首个实施切片的范围、测试矩阵和未完成边界。
-- [02B.4 开源运营信号与时间来源增补](research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md)：HOMER #1160/#1162、heplify #422/#411、VoIPmonitor #142/#143/#117、PcapPlusPlus #1979、sngrep #466 的状态复核与产品整合结论。
-- 当前 runtime 仍未接入 production Service/NOC；RTP-stop 继续 not_assessed；v0.3.1 local Preview 不是生产发布。
-
 # NetParse Ops Lab · 文档与项目入口
-
-
 ## 2026-12-15 最终验收状态：02B.3 已合并，主分支全绿
 
 - **最新 main HEAD：** `ac5a750ca2a9a761301b13bb1cdacb536b799799`（文档同步 PR #239）。**02B.3 代码 merge：** `f3eecc177aaaca978bc82df629de2e4f2c63c6cb`（PR #237）。

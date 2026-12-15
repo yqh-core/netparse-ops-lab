@@ -1,29 +1,16 @@
-## 2026-12-15 最新执行状态：02B.4 Trusted Capture Time Provenance 已合并
+## 2026-12-15 最新执行状态：02B.5 已合并，下一包 02B.6
 
-- **当前 main：** `2daab1734fad666765addf097897a76f5a0ec2e0`（PR #240）。PR [#240](https://github.com/yqh-core/netparse-ops-lab/pull/240) exact validated head `6ae638a99d5acbd24a72d5e825dad6fbd86e3ca0` 已合并。
-- **CI：** exact-head Parser CI [49471922071](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49471922071) + Project Integrity [49471922098](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49471922098) SUCCESS；main post-merge Parser CI [49473203092](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49473203092) + Project Integrity [49473203073](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49473203073) SUCCESS。
-- **测试：** Python 3.10–3.13；TShark 5.0.0 oracle 46 comparisons / 0 value-offset-width mismatch；10/100 MiB TCP、paging/export、same-run A/B、adversarial intervals、64k reverse/shuffled high-cardinality all pass。
-- **100 MiB A/B：** RSS 831,432,704 → 830,457,856 B（减少 974,848 B / 0.1172%）；elapsed 32.232510 → 32.215101 s；report bytes delta 0；semantic parity true。100 MiB paging median query 8.365 ms，full export 2.748841 s。
-- **产品边界：** v0.3.1 local Preview，非生产；RTP-stop remains `not_assessed`。02B.4 只建立可信时钟证据边界，不接入 production `service.py` / NOC；真实 host UTC / calibration provider adapter、生产 KMS/Vault/workload identity、授权现场时钟验证待部署环境与独立证据。
-- **新开源对标：** [SIPNAB 运营信号与回归映射](docs/research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md#6-new-siprtp-workflow-comparator-sipnab-2026-12-15)，只作为 SIP/RTP 可选黑盒对照，不作为 runtime dependency；pre-1.0 CLI/API unstable。
-- **下一唯一代码工作包：** 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring；随后 02B.6 fail-closed Finding/NOC、02B.7 集成验收；Stage 02B 完成后再做 D2.5-B1 failure-domain-aware Finding/KB。
-- 设计/验收：[docs/84](docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md)；本轮接续：[02B.4 handoff](docs/conversations/2026-12-15_02B4_TrustedCaptureClock_实施与CI接续纪要.md)。
+- **代码主线：** PR [#242](https://github.com/yqh-core/netparse-ops-lab/pull/242) 已合并，merge `42d4ed1036378e3011af3fceab0048d8a0cab103`。02B.5 已将可信 runtime 接入单文件 Service，并复用既有 Dialog/Fork/SDP/MediaLeg 精确关联。
+- **PR exact-head：** Parser CI [49475814355](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49475814355) 与 Project Integrity [49475814310](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49475814310) 均 SUCCESS。
+- **Main post-merge：** Parser CI [49477144495](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49477144495) 与 Project Integrity [49477144580](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49477144580) 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0 selected oracle、TCP 10 MiB benchmark jobs 均成功。
+- **当前唯一代码包：** 02B.6 fail-closed RTP-stop Finding/NOC projection；复用 `transport-finding.v1`，只把全链路验证通过的 `candidate` 映射为低置信度候选发现。unknown / not_assessed / not_triggered 不形成告警；不接外部告警发送。
+- **后续顺序：** 02B.6 → 02B.7 集成验收 → Stage 02B 收口后再开展 D2.5-B1 failure-domain-aware Finding/KB。暂停无证据的协议扩容。
+- **产品边界：** v0.3.1 local Preview，非生产；当前未配置真实 host trust providers，RTP-stop 默认仍为 `not_assessed`。KB v1.8.0 / 21 条（13 active、8 planned），active 仅 synthetic regression；field-confirmed=0、production-verified=0；D1-A BLOCKED，D1-C NOT_SELECTED。
+- **本轮架构与接续：** [docs/86](docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md)、[02B.5 合同](docs/85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md)、[会话纪要](docs/conversations/2026-12-15_全局架构复核_02B5合并验收与02B6执行计划接续纪要.md)。
 
 ---
 
-
-
-## 2026-12-15 最新执行状态：02B.4 Trusted Capture Time Provenance（PR #240）
-
-- 当前 main 基线：`94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5`；该提交更新了 02B.3 主线 CI 状态。02B.3 代码与主线检查已完成：PR #237 exact-head Parser CI 49344280746 / Project Integrity 49344280728 SUCCESS；main Parser CI 49346014222 / Project Integrity 49346968365 SUCCESS。
-- 当前代码 PR：[ #240 · 02B.4 Trusted Capture Clock Provenance ](https://github.com/yqh-core/netparse-ops-lab/pull/240)，分支 `feat/dispatch-02b4-trusted-capture-clock-2026-12-15`，head `04d04ad84485de9ead8c0e8affb82145bc756bb5`。PR 保持 Draft；本次记录时 exact-head Actions 尚未返回终态，不得称为通过或合并。
-- 首个切片新增 `netparse/capture_clock_trust.py` 与 `tests/test_capture_clock_trust.py`；扩展原 trust verifier / keyring / secret-source allowlist 支持 `capture_clock_calibration`，复用现有 `ClockEvidence`。
-- 时间证据同时要求 host-injected UTC、host 时间不确定度区间内有效的签名 calibration、exact input digest + Section/interface、已注册 collector/sensor/site 和覆盖整个 capture observation window 的 UTC→UTC 校准。
-- **明确边界：** 不接入生产 `service.py` / NOC；RTP-stop 仍 `not_assessed`；不从客户端 `validity=verified`、PCAP timestamp precision、PCAPNG offset、本地时区或包间到达差推断 UTC；不实现 PTP/TAI 自动转 UTC；不声称真实 KMS/Vault 或现场验证。
-- 设计和验收：[docs/84](docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md)；本轮开源运营信号：[02B.4 research addendum](docs/research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md)。
-
 # NetParse Ops Lab
-
 **基于真实网络运维问题，整合成熟开源工具的数通抓包与协议分析平台。**
 
 我们先研究开源社区、论坛和 GitHub 上用户实际遇到的问题，再核验成熟工具已经具备的能力，只补足真实存在的整合缺口，不重复造轮子。当前可试用版本为 **v0.3.1 本地 Preview**，仅供本机/受控环境验证，不是公开托管服务或生产发布包。最新工作状态以 [PROJECT_STATE.json](PROJECT_STATE.json) 为准。
