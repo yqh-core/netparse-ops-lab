@@ -14,6 +14,7 @@ from netparse.rtp_stop_service import (
     BootstrapRtpStopTrustKeyring,
     RtpStopTrustKey,
     RtpStopTrustRequest,
+    RtpStopTrustRuntime,
     SignedRtpStopTrustRecords,
     derive_capture_timestamp_basis,
     resolve_rtp_stop_trust_inputs,
@@ -898,3 +899,78 @@ def test_missing_collector_registry_fails_closed_before_provider_lookup():
 
     assert result["trust_status"] == "incomplete"
     assert result["reason_codes"] == ["trusted_rtp_stop_collector_registry_not_configured"]
+
+
+def test_host_runtime_freezes_policy_scope_and_requires_trusted_site_binding():
+    scope = {
+        "site_id": "site-a",
+        "service_id": "voice",
+        "device_profile_id": "terminal-a",
+    }
+    runtime = RtpStopTrustRuntime(
+        provider=object(),
+        time_source=object(),
+        clock_provider=object(),
+        key_resolver=object(),
+        collector_registry=RtpStopCollectorRegistry(()),
+        trusted_site_id="site-a",
+        policy_scope=scope,
+    )
+    scope["service_id"] = "tampered"
+    assert runtime.policy_scope["service_id"] == "voice"
+    try:
+        runtime.policy_scope["site_id"] = "site-b"
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("runtime policy scope must be immutable")
+
+    try:
+        RtpStopTrustRuntime(
+            provider=object(),
+            time_source=object(),
+            clock_provider=object(),
+            key_resolver=object(),
+            collector_registry=RtpStopCollectorRegistry(()),
+            trusted_site_id="site-b",
+            policy_scope={
+                "site_id": "site-a",
+                "service_id": "voice",
+                "device_profile_id": "terminal-a",
+            },
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("runtime site must match policy site")
+
+
+def test_fastapi_runtime_is_configured_only_through_host_bootstrap():
+    from netparse.api import app, configure_rtp_stop_trust_runtime
+
+    scope = {
+        "site_id": "site-a",
+        "service_id": "voice",
+        "device_profile_id": "terminal-a",
+    }
+    runtime = RtpStopTrustRuntime(
+        provider=object(),
+        time_source=object(),
+        clock_provider=object(),
+        key_resolver=object(),
+        collector_registry=RtpStopCollectorRegistry(()),
+        trusted_site_id="site-a",
+        policy_scope=scope,
+    )
+    configure_rtp_stop_trust_runtime(runtime)
+    assert app.state.rtp_stop_trust_runtime is runtime
+    configure_rtp_stop_trust_runtime(None)
+    assert app.state.rtp_stop_trust_runtime is None
+
+    try:
+        configure_rtp_stop_trust_runtime({"provider": "request-data"})
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("request-shaped mappings must not be accepted as trusted runtime")
+    assert app.state.rtp_stop_trust_runtime is None
