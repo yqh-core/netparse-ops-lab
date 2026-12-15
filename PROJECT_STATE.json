@@ -3453,7 +3453,7 @@
     },
     "main_parser_ci": {
       "run": 49545586981,
-      "status": "IN_PROGRESS_AT_LAST_CHECK"
+      "status": "SUCCESS"
     },
     "main_project_integrity": {
       "run": 49545586994,
@@ -5179,7 +5179,7 @@
     },
     "latest_code_pr_status": "MERGED_MAIN; exact-head Parser CI 49344280746 SUCCESS; exact-head Project Integrity 49344280728 SUCCESS; main post-merge Project Integrity 49346014722 SUCCESS; main post-merge Parser CI 49346014222 IN_PROGRESS.",
     "latest_code_parser_ci_run": 49545586981,
-    "latest_code_parser_ci_status": "IN_PROGRESS",
+    "latest_code_parser_ci_status": "SUCCESS",
     "pr166_ab_retest_failure_2026_12_13": {
       "source_head": "d89eccd39b4776e7826240f9567f0e9ffbc77615",
       "initial_job": 151047826442,
@@ -5908,11 +5908,11 @@
   },
   "latest_code_merge_commit": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
   "latest_code_parser_ci_run": 49545586981,
-  "latest_code_parser_ci_status": "IN_PROGRESS",
+  "latest_code_parser_ci_status": "SUCCESS",
   "latest_code_project_integrity_run": 49545586994,
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49545586981,
-  "latest_parser_ci_status": "IN_PROGRESS",
+  "latest_parser_ci_status": "SUCCESS",
   "latest_project_integrity_run": 49545586994,
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49477144495,
@@ -5921,7 +5921,7 @@
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #240 02B.4 Trusted Capture Time Provenance merge; exact-head and main post-merge Parser CI/Project Integrity SUCCESS.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "current_work_package_status": "02B.6 PR #244 merged at b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6. Exact-head Parser CI 49543814851 and Project Integrity 49543814833 SUCCESS. Main post-merge Project Integrity 49545586994 SUCCESS; main post-merge Parser CI 49545586981 was IN_PROGRESS at last check. 02B.7 is the sole next package: end-to-end host trusted runtime → exact Dialog/Fork/SDP/MediaLeg → transport-finding.v1 → bilingual UI → evidence-frame navigation, with fail-closed trust/clock/collector/scope/identity/media-state/batch/privacy/resource gates. Current UI shows rtp_stop_assessments but not normalized media_lifecycle.transport_findings; close this visibility gap before Stage 02B closes.",
+  "current_work_package_status": "02B.6 PR #244 merged at b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6. Exact-head Parser CI 49543814851 and Project Integrity 49543814833 SUCCESS. Main post-merge Project Integrity 49545586994 SUCCESS; main post-merge Parser CI 49545586981 SUCCESS. 02B.7 is the sole next package: end-to-end host trusted runtime → exact Dialog/Fork/SDP/MediaLeg → transport-finding.v1 → bilingual UI → evidence-frame navigation, with fail-closed trust/clock/collector/scope/identity/media-state/batch/privacy/resource gates. Current UI shows rtp_stop_assessments but not normalized media_lifecycle.transport_findings; close this visibility gap before Stage 02B closes.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
