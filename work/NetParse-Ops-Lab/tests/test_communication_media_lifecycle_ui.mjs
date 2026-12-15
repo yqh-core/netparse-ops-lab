@@ -362,5 +362,6 @@ function candidateDialog(overrides = {}) {
   const output = render(lifecycle, 0, 1, 0);
   assert.match(output, /en:rtpStopFindingTitle/);
   assert.match(output, /data-comm-frame="50"/);
-  assert.match(output, /rtpStopFindingLimit/);
+  assert.match(output, /12 \/ 13/);
+  assert.ok(!output.includes("rtpStopFindingLimit"));
 }
