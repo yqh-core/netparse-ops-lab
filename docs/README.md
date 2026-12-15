@@ -1,10 +1,14 @@
-## 2026-12-15 · 最新：02B.6 已合并，进入 02B.7
+## 2026-12-15 · 最新：02B.7 收尾中；PR #247 UI 切片已合并，Operator-first UX 正在改进
 
-- PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) merged，main `b9e0c2a`；exact-head Parser CI 49543814851 / Project Integrity 49543814833 SUCCESS。
-- Main post-merge Project Integrity 49545586994 SUCCESS；Parser CI 49545586981 SUCCESS。
-- [docs/88 · 02B.7 端到端验收计划](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)：Service→Finding→UI→Evidence frame、negative matrix、batch/privacy/resource gates。
-- [开源状态复核](research/dispatch_oss_market_signal_postmerge_2026-12-15.md)：HOMER 11.0.392、heplify 2.1.2、sngrep 1.10.0、PcapPlusPlus 26.07 和新问题状态。
-- [docs/89 · IMS Cx—SIP 注册诊断与群组呼叫关联](89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md)：脱敏实战需求、精确事务关联、误报边界与后续 synthetic regression；不改变当前 02B.7 P0。
+- **Live main baseline before current UX PR：** `7c532f288593425dae5bf73eba95a0d2bcef880e`（PR #249 docs merge）。
+- **PR #247：** normalized RTP-stop candidate Finding 已进入 per-Dialog 双语 UI，并支持证据帧跳转；exact-head Parser CI 49548339200 / Project Integrity 49548339367 SUCCESS；main post-merge Parser CI 49549658430 / Project Integrity 49549658326 SUCCESS。
+- **PR #249：** 脱敏 IMS Cx—SIP 注册诊断与群组呼叫 Dialog 关联需求已合并。
+- **当前唯一 P0：** 02B.7 trusted host runtime → exact Dialog/Fork/SDP/MediaLeg → Service → normalized Finding → bilingual UI → Evidence frame 的端到端正例、负例、unknown、batch/privacy/resource 验收仍未全部完成。PR #247 只完成 UI 消费/呈现切片。
+- [docs/88 · 02B.7 集成验收计划](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)：更新后的剩余服务端闭环与 fail-closed 门禁。
+- [docs/90 · 普通运维优先的 UX 基线](90_普通运维优先的用户体验与界面优化计划_2026-12-15.md)：成熟工具交互对照、当前 UI 缺口、渐进披露、可读性和后续用户体验路线。
+- [docs/89 · IMS Cx—SIP 实战需求](89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md)：脱敏案例、跨协议关联条件与 synthetic regression 候选。
+- [本轮 UX / 02B.7 交接纪要](conversations/2026-12-15_OperatorFirst_UX首轮实施与02B7状态校准交接.md)。
+- 产品成熟度仍为 v0.3.1 local Preview；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
  
 ---
 
