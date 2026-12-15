@@ -1,12 +1,15 @@
-## 2026-12-15 最新执行状态：02B.6 已合并，进入 02B.7 集成验收
+## 2026-12-15 最新执行状态：02B.7 端到端收尾中，开始 Operator-first UX 优化
 
-- **main：** `b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6`；PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) 已合并。
-- **02B.6 exact-head CI：** Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) 和 Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS。Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 均通过。
-- **main post-merge：** Project Integrity [49545586994](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586994) SUCCESS；Parser CI [49545586981](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586981) SUCCESS。
-- **下一唯一工作包：02B.7**，补齐真实 Service → `transport-finding.v1` → 双语 UI → Evidence frame；未知/未评估/歧义/过期/错误 scope/batch 不得产生 Finding。
-- **计划：** [docs/88](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)；[开源研究增补](docs/research/dispatch_oss_market_signal_postmerge_2026-12-15.md)；[接续纪要](docs/conversations/2026-12-15_02B7_02B6合并验收_开源复核与下一阶段接续纪要.md)。
-- **产品限制：** v0.3.1 local Preview，非生产；真实 host trust providers 未部署、无授权现场 PCAP 验证；KB active 规则 synthetic-only，field-confirmed=0、production-verified=0。
+- **main 基线：** `7c532f288593425dae5bf73eba95a0d2bcef880e`（PR #249 docs merge）。
+- **PR #247 UI 切片已合并：** normalized RTP-stop candidate Finding 按 exact scope / opaque Dialog 与 MediaSection refs 展示在逐 Dialog 媒体生命周期视图，含中英文状态与 last-RTP 证据帧跳转。
+- **PR #247 exact-head：** Parser CI [49548339200](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49548339200) SUCCESS；Project Integrity [49548339367](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49548339367) SUCCESS。
+- **Main post-merge：** Parser CI [49549658430](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49549658430) SUCCESS；Project Integrity [49549658326](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49549658326) SUCCESS。
+- **当前唯一 P0 仍是 02B.7：** UI 消费切片已合并，但 trusted host runtime → exact Dialog/Fork/SDP/MediaLeg → Service 正例 → Finding → 双语界面/证据帧的端到端验收，以及 fail-closed negative/unknown/batch/privacy/resource gates 尚未全部完成。
+- **上一份实战需求 PR #249：** 已合并；脱敏 IMS Cx—SIP 注册故障和群组呼叫 Dialog 关联要求见 [docs/89](docs/89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md)。
+- **本轮用户体验优化：** [docs/90](docs/90_普通运维优先的用户体验与界面优化计划_2026-12-15.md) 定义竞品交互对照与 Operator-first 路线；当前分支已实施首个小切片：高级选项默认折叠、排查场景文案、可访问性播报/焦点和业务文字可读性，并新增 CI 回归测试，等待 exact-head 验收。
+- **产品边界：** v0.3.1 local Preview，非生产；KB v1.8.0 / 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；授权现场 PCAP parity D1-A 仍 BLOCKED；production decoder D1-C 仍 NOT_SELECTED。
 
+**当前体验目标：** 先让普通运维快速看懂业务阶段、最重要发现、证据和下一步；协议字段与实验性开关仍保留在专家下钻路径。
 ---
 
 # NetParse Ops Lab
