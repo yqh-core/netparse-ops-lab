@@ -206,6 +206,8 @@ def _index_rtp_stop_assessments(
         ][:12]
         last_frame = _frame_number(assessment.get("last_rtp_frame"))
         indexed[identity].append({
+            "media_leg_id": leg.get("media_leg_id"),
+            "media_epoch_id": leg.get("media_epoch_id"),
             "status": status,
             "candidate": status == "candidate" and assessment.get("candidate") is True,
             "reason_codes": safe_reasons,
