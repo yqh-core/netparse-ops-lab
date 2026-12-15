@@ -2,7 +2,7 @@
 
 - **main：** `b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6`；PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) 已合并。
 - **02B.6 exact-head CI：** Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) 和 Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS。Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 均通过。
-- **main post-merge：** Project Integrity [49545586994](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586994) SUCCESS；Parser CI [49545586981](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586981) 查询时仍 IN_PROGRESS。
+- **main post-merge：** Project Integrity [49545586994](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586994) SUCCESS；Parser CI [49545586981](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586981) SUCCESS。
 - **下一唯一工作包：02B.7**，补齐真实 Service → `transport-finding.v1` → 双语 UI → Evidence frame；未知/未评估/歧义/过期/错误 scope/batch 不得产生 Finding。
 - **计划：** [docs/88](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)；[开源研究增补](docs/research/dispatch_oss_market_signal_postmerge_2026-12-15.md)；[接续纪要](docs/conversations/2026-12-15_02B7_02B6合并验收_开源复核与下一阶段接续纪要.md)。
 - **产品限制：** v0.3.1 local Preview，非生产；真实 host trust providers 未部署、无授权现场 PCAP 验证；KB active 规则 synthetic-only，field-confirmed=0、production-verified=0。
