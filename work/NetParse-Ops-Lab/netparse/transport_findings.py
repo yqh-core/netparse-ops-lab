@@ -6,6 +6,8 @@ from typing import Any
 
 TRANSPORT_FINDING_SCHEMA_VERSION = "transport-finding.v1"
 MAX_TRANSPORT_EVIDENCE_FRAMES = 16
+MAX_RTP_STOP_FINDINGS = 4000
+RTP_STOP_FINDING_RULE_ID = "RTP_STOP_CANDIDATE"
 
 _OBSERVED_TCP_CODES = {
     "TCP_RST_SEEN",
@@ -596,3 +598,176 @@ def project_sctp_reassembly_findings(
         ))
     return findings[:200]
 
+
+
+def _safe_opaque_ref(value: Any, prefix: str) -> str | None:
+    if not isinstance(value, str) or not value.startswith(prefix):
+        return None
+    digest = value[len(prefix):]
+    if len(digest) != 24 or any(char not in "0123456789abcdef" for char in digest):
+        return None
+    return value
+
+
+def _finite_nonnegative(value: Any) -> int | float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    if not __import__("math").isfinite(number) or number < 0:
+        return None
+    return int(number) if number.is_integer() else number
+
+
+def project_rtp_stop_findings(
+    media_lifecycle: dict[str, Any] | None,
+    capture_completeness: str = "UNKNOWN",
+) -> list[dict[str, Any]]:
+    """Project only fully trusted RTP-stop candidates into transport-finding.v1.
+
+    This is an additive local-report projection. Unknown, not_assessed and
+    not_triggered assessments never become Findings. Identity uses only
+    opaque lifecycle references; Call-ID, SIP tags and media endpoints are
+    deliberately excluded.
+    """
+    if not isinstance(media_lifecycle, dict):
+        return []
+    if (
+        media_lifecycle.get("schema_version") != "per_dialog_media_lifecycle.v1"
+        or media_lifecycle.get("status") != "analyzed"
+    ):
+        return []
+
+    scope = media_lifecycle.get("observation_scope")
+    if not isinstance(scope, dict):
+        return []
+    capture_id = scope.get("capture_id")
+    section_index = scope.get("section_index")
+    interface_id = scope.get("interface_id")
+    if (
+        not isinstance(capture_id, str)
+        or not capture_id
+        or len(capture_id) > 256
+        or isinstance(section_index, bool)
+        or not isinstance(section_index, int)
+        or section_index < 0
+        or "interface_id" not in scope
+        or (
+            interface_id is not None
+            and (
+                isinstance(interface_id, bool)
+                or not isinstance(interface_id, int)
+                or interface_id < 0
+            )
+        )
+    ):
+        return []
+
+    if capture_completeness not in {"FULL", "ONE_SIDE", "PARTIAL", "UNKNOWN"}:
+        capture_completeness = "UNKNOWN"
+
+    dialogs = media_lifecycle.get("dialogs")
+    if not isinstance(dialogs, list):
+        return []
+
+    projected: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for dialog in dialogs[:2000]:
+        if not isinstance(dialog, dict) or dialog.get("association_status") != "DERIVED":
+            continue
+        dialog_ref = _safe_opaque_ref(dialog.get("dialog_ref"), "dialog-")
+        if dialog_ref is None:
+            continue
+        assessments = dialog.get("rtp_stop_assessments")
+        if not isinstance(assessments, list):
+            continue
+
+        for assessment in assessments[:64]:
+            if not isinstance(assessment, dict):
+                continue
+            if assessment.get("status") != "candidate" or assessment.get("candidate") is not True:
+                continue
+            if assessment.get("evidence_kind") != "DERIVED":
+                continue
+
+            contract_ref = _safe_opaque_ref(assessment.get("contract_ref"), "media-contract-")
+            media_section_ref = _safe_opaque_ref(
+                assessment.get("media_section_ref"), "media-section-",
+            )
+            frame = assessment.get("last_rtp_frame")
+            media_index = assessment.get("media_index")
+            if (
+                contract_ref is None
+                or media_section_ref is None
+                or isinstance(frame, bool)
+                or not isinstance(frame, int)
+                or frame < 1
+                or isinstance(media_index, bool)
+                or not isinstance(media_index, int)
+                or not 0 <= media_index <= 65535
+            ):
+                continue
+
+            identity = "|".join((
+                capture_id,
+                str(section_index),
+                str(interface_id),
+                dialog_ref,
+                media_section_ref,
+                contract_ref,
+                RTP_STOP_FINDING_RULE_ID,
+                "1",
+            ))
+            finding_id = sha256(identity.encode("utf-8")).hexdigest()[:24]
+            if finding_id in seen_ids:
+                continue
+            seen_ids.add(finding_id)
+
+            facts: dict[str, Any] = {
+                "status": "candidate",
+                "dialog_ref": dialog_ref,
+                "contract_ref": contract_ref,
+                "media_section_ref": media_section_ref,
+                "media_index": media_index,
+                "interpretation": "rtp_not_observed_within_validated_continuous_media_policy",
+            }
+            for source_key in ("last_rtp_timestamp", "quiet_interval_ms", "max_silence_ms"):
+                value = _finite_nonnegative(assessment.get(source_key))
+                if value is not None:
+                    facts[source_key] = value
+
+            projected.append({
+                "schema_version": TRANSPORT_FINDING_SCHEMA_VERSION,
+                "layer": "L5",
+                "finding_id": finding_id,
+                "rule_id": RTP_STOP_FINDING_RULE_ID,
+                "rule_version": 1,
+                "protocol": "RTP",
+                "category": "media_activity",
+                "technical_alert": "warning",
+                "business_severity": "UNKNOWN",
+                "confidence": "LOW",
+                "capture_completeness": capture_completeness,
+                "evidence_kind": "DERIVED",
+                "relation_status": "candidate",
+                "scope": {
+                    "capture_id": capture_id,
+                    "section_index": section_index,
+                    "interface_id": interface_id,
+                    "dialog_ref": dialog_ref,
+                    "media_section_ref": media_section_ref,
+                },
+                "evidence_refs": [{
+                    "type": "frame",
+                    "frame": frame,
+                    "capture_id": capture_id,
+                    "section_index": section_index,
+                    "interface_id": interface_id,
+                }],
+                "evidence_total_count": 1,
+                "evidence_truncated": False,
+                "facts": facts,
+            })
+            if len(projected) >= MAX_RTP_STOP_FINDINGS:
+                return projected
+
+    return projected

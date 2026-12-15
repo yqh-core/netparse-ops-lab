@@ -473,3 +473,58 @@ def test_rtp_stop_assessment_is_not_joined_across_observation_scope():
 
     assert media["rtp_stop_assessment_count"] == 0
     assert media["dialogs"][0]["rtp_stop_assessments"] == []
+
+
+def test_rtp_stop_assessment_public_row_carries_only_opaque_media_contract_references():
+    tags = ("private-from-tag", "private-to-tag")
+    dialog = _dialog(tags)
+    dialog["timeline"] = dialog["timeline"][:3]
+    dialog["last_frame"] = 3
+    dialog["message_count"] = 3
+    dialog["state"] = "established_observed"
+    contract = _contract("private-call-id", tags, "neg-1", release=False)
+    analysis = _analysis([dialog], [contract])
+    identity = {
+        "call_id": "private-call-id",
+        "negotiation_id": "neg-1",
+        "media_index": 0,
+        "mid": "private-audio-mid",
+        "offer_frame": 1,
+        "answer_frame": 2,
+    }
+    analysis["media"] = {
+        "rtp_flows": [{
+            **{key: identity[key] for key in ("call_id", "negotiation_id", "media_index", "mid")},
+            "media_match": dict(identity),
+        }],
+        "media_legs": [{
+            "relation_state": "matched_local_sdp",
+            "observation_scope": dict(SCOPE),
+            "rtp_flow_index": 0,
+            "media_section": {"media_index": 0, "mid": "private-audio-mid"},
+            "negotiation": {"offer_frame": 1, "answer_frame": 2},
+            "rtp_stop_assessment": {
+                "status": "candidate",
+                "candidate": True,
+                "reason_codes": [],
+                "evidence_kind": "DERIVED",
+                "media_index": 0,
+                "last_rtp_frame": 500,
+                "last_rtp_timestamp": 100.0,
+                "quiet_interval_ms": 3000.0,
+                "max_silence_ms": 2000,
+            },
+        }],
+    }
+    lifecycle, media = _build(analysis)
+    assessment = media["dialogs"][0]["rtp_stop_assessments"][0]
+
+    assert assessment["status"] == "candidate"
+    assert assessment["contract_ref"].startswith("media-contract-")
+    assert assessment["media_section_ref"].startswith("media-section-")
+    rendered = repr(assessment)
+    for private_value in (
+        "private-call-id", "private-from-tag", "private-to-tag",
+        "private-audio-mid", "192.0.2.10", "198.51.100.20",
+    ):
+        assert private_value not in rendered
