@@ -987,6 +987,7 @@ def _build_scoped_communication_analysis(
     packets, sessions, *, capture_id, tcp_mode,
     capture_observation: dict[str, Any] | None = None,
     include_sip_evidence_locations: bool = False,
+    rtp_stop_trust_runtime: RtpStopTrustRuntime | None = None,
 ):
     """Build communication analysis independently for each Section/interface scope."""
     groups = defaultdict(list)
@@ -1081,11 +1082,25 @@ def _build_scoped_communication_analysis(
             _attach_rtp_media_legs(analysis, capture_scope_evidence)
             lifecycle_projection = analysis.get("communication_lifecycle")
             if isinstance(lifecycle_projection, dict):
-                lifecycle_projection["media_lifecycle"] = build_per_dialog_media_lifecycle(
+                internal_rtp_stop_contexts: list[dict[str, Any]] = []
+                media_lifecycle = build_per_dialog_media_lifecycle(
                     analysis,
                     observation_scope=analysis["observation_scope"],
                     communication_lifecycle=lifecycle_projection,
+                    internal_rtp_stop_context_sink=internal_rtp_stop_contexts,
                 )
+                # Host-only runtime is optional and never sourced from upload
+                # metadata. The internal binding sink is discarded after use.
+                if rtp_stop_trust_runtime is not None:
+                    _apply_rtp_stop_trust_runtime(
+                        analysis,
+                        capture_observation=capture_observation,
+                        media_lifecycle=media_lifecycle,
+                        internal_contexts=internal_rtp_stop_contexts,
+                        runtime=rtp_stop_trust_runtime,
+                    )
+                lifecycle_projection["media_lifecycle"] = media_lifecycle
+                internal_rtp_stop_contexts.clear()
         observations.append({
             "observation_scope": _scope_report_identity(scope, capture_id),
             "packet_count": len(scoped_packets),
@@ -1115,6 +1130,7 @@ def analyze_capture(
     capture_context: dict[str, Any] | None = None,
     include_observation_timeline: bool = False,
     include_sip_evidence_locations: bool = False,
+    rtp_stop_trust_runtime: RtpStopTrustRuntime | None = None,
 ) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
@@ -1274,6 +1290,7 @@ def analyze_capture(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
         capture_observation=capture_observation,
         include_sip_evidence_locations=include_sip_evidence_locations,
+        rtp_stop_trust_runtime=rtp_stop_trust_runtime,
     )
     # SCTP DATA bytes are needed transiently for association-level reassembly,
     # but must never be serialized inside packet.application or UI/API summaries.
