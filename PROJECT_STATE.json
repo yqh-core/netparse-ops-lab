@@ -3438,35 +3438,34 @@
   "last_session": {
     "date": "2026-12-15",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-    "latest_main_head": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
-    "code_pr_number": 244,
-    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/244",
-    "code_pr_head": "f838e5437e3b6e655c7ab48475a056ac68bdc2d8",
-    "code_pr_merge": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
+    "latest_main_head": "7c532f288593425dae5bf73eba95a0d2bcef880e",
+    "code_pr_number": 247,
+    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/247",
+    "code_pr_head": "743dd93ae4ea085aded2086ea926f491743bed20",
+    "code_pr_merge": "c5b27686e33a9e78a33f35366e983abd9ccfc295",
     "exact_head_parser_ci": {
-      "run": 49543814851,
+      "run": 49548339200,
       "status": "SUCCESS"
     },
     "exact_head_project_integrity": {
-      "run": 49543814833,
+      "run": 49548339367,
       "status": "SUCCESS"
     },
     "main_parser_ci": {
-      "run": 49545586981,
+      "run": 49549658430,
       "status": "SUCCESS"
     },
     "main_project_integrity": {
-      "run": 49545586994,
+      "run": 49549658326,
       "status": "SUCCESS"
     },
     "completed_work": [
-      "Merged 02B.6 candidate-only RTP-stop Finding projection; all exact-head checks and performance gates passed.",
-      "Rechecked live upstream releases/issues for HOMER, heplify, sngrep, PcapPlusPlus and VoIPmonitor.",
-      "Identified UI gap: existing page renders assessment but not normalized transport_findings; included in 02B.7 plan.",
-      "Created docs/88, live market-status addendum and this session handoff."
+      "PR #247 normalized RTP-stop Finding UI merged and tested",
+      "PR #249 IMS Cx↔SIP / group-call practice requirements merged",
+      "Operator-first UX first slice implemented in a separate branch; exact-head tests pending"
     ],
-    "latest_session_memo": "docs/conversations/2026-12-15_02B7_02B6合并验收_开源复核与下一阶段接续纪要.md",
-    "next_action": "Implement one full synthetic Service positive case with host-bootstrap trusted runtime, exact Dialog/Fork/SDP/MediaLeg, signed clock/policy/continuity and exactly one RTP-stop candidate Finding; then render the same media_lifecycle.transport_findings in bilingual per-Dialog UI with clickable last-RTP frame. Add negative matrix for trust/signature/key/clock/collector/scope/direction/filter/drop/truncation/Dialog/Fork/SDP revision/MID/BUNDLE/hold/release/threshold, batch isolation, API/export parity, privacy/XSS/resource caps. No new protocol or external NOC."
+    "latest_session_memo": "docs/conversations/2026-12-15_OperatorFirst_UX首轮实施与02B7状态校准交接.md",
+    "next_action": "Validate and merge the presentation-only UX slice, then continue 02B.7 trusted Service round-trip."
   },
   "current_execution": {
     "updated_at": "2026-12-15",
@@ -3789,7 +3788,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "02B.6 PR #244 merged at b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6. Exact-head Parser CI 49543814851 and Project Integrity 49543814833 SUCCESS. Main post-merge Project Integrity 49545586994 SUCCESS; main post-merge Parser CI 49545586981 was IN_PROGRESS at last check. 02B.7 is the sole next package: end-to-end host trusted runtime → exact Dialog/Fork/SDP/MediaLeg → transport-finding.v1 → bilingual UI → evidence-frame navigation, with fail-closed trust/clock/collector/scope/identity/media-state/batch/privacy/resource gates. Current UI shows rtp_stop_assessments but not normalized media_lifecycle.transport_findings; close this visibility gap before Stage 02B closes.",
+    "current_work_package_status": "PR #247 merged: normalized RTP-stop candidate Finding UI rendering by exact capture/Section/interface and opaque Dialog/MediaSection identity, bilingual LOW/UNKNOWN candidate presentation and last-RTP frame navigation. Exact-head Parser CI 49548339200 SUCCESS; Project Integrity 49548339367 SUCCESS; main post-merge Parser CI 49549658430 SUCCESS; Project Integrity 49549658326 SUCCESS. PR #249 de-identified IMS Cx↔SIP / group-call design note merged at 7c532f288593425dae5bf73eba95a0d2bcef880e; exact-head Project Integrity 49551600225 SUCCESS; main post-merge Project Integrity 49553127726 SUCCESS. 02B.7 remains the sole P0 and is NOT complete: still requires trusted host-runtime Service positive round-trip through exact Dialog/Fork/SDP/MediaLeg → normalized Finding → UI/evidence, plus fail-closed negative/unknown/batch/privacy/resource gates. Current branch feat/operator-first-ux-progressive-disclosure-2026-12-15 implements a presentation-only UX slice (advanced options collapsed by default, clearer optional scenario label, aria-describedby/live status, keyboard focus, more readable communication text) and new UI regression test. Parser CI must validate before merge. No parser semantics, default analysis mode, checkbox values, report schema or Finding behavior changed.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -3975,7 +3974,7 @@
       "current_session_result": "D2.4.3-B1.1 merged via PR #89 at 7456c7f7cc57e6292f94d969dd87572eb2709afc. Exact head c3abd0b1772b335855db2764e492505ca097f86d passed Parser CI 48930827883 and Project Integrity 48930827904. Python 3.10–3.13 each passed 435 tests with 2 skipped; TShark/Wireshark 5.0.0 oracle passed; TCP 10 MiB full/diagnostics and inline/on-demand, 100 MiB full analysis, paging/export, same-run base-vs-PR A/B, adversarial interval and high-cardinality reverse/shuffled tests all passed. Main post-merge Parser CI 48931585818 and Project Integrity 48931585834 also SUCCESS. Candidate time remains NOT_COMPARABLE.",
       "next_work_package": "DISPATCH-IMS-D2.4.3-B2"
     },
-    "last_session_memo": "docs/conversations/2026-12-15_通信数通运维工具续接及PR232合并纪要.md",
+    "last_session_memo": "docs/conversations/2026-12-15_OperatorFirst_UX首轮实施与02B7状态校准交接.md",
     "d2_4_3_b2": {
       "status": "B2_A_AND_B_MERGED_EXACT_HEAD_AND_MAIN_POSTMERGE_GATES_GREEN",
       "code_status": "MERGED_AND_ACCEPTED_CORE_UI",
@@ -5750,13 +5749,13 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
+  "latest_repository_main": "7c532f288593425dae5bf73eba95a0d2bcef880e",
   "main_head_at_sync": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
-  "latest_code_pr": 244,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/244",
-  "latest_code_head": "f838e5437e3b6e655c7ab48475a056ac68bdc2d8",
-  "latest_code_branch": "feat/dispatch-02b6-rtp-stop-finding-2026-12-15",
-  "latest_code_pr_status": "MERGED_MAIN; merge b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6; exact-head Parser CI 49543814851 SUCCESS; exact-head Project Integrity 49543814833 SUCCESS; main post-merge Project Integrity 49545586994 SUCCESS; main Parser CI 49545586981 IN_PROGRESS at last check.",
+  "latest_code_pr": 247,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/247",
+  "latest_code_head": "743dd93ae4ea085aded2086ea926f491743bed20",
+  "latest_code_branch": "feat/dispatch-02b7-per-dialog-finding-ui-2026-12-15",
+  "latest_code_pr_status": "MERGED_MAIN; PR #247 exact-head Parser CI 49548339200 SUCCESS / Project Integrity 49548339367 SUCCESS; merge c5b27686e33a9e78a33f35366e983abd9ccfc295; main post-merge Parser CI 49549658430 SUCCESS / Project Integrity 49549658326 SUCCESS.",
   "latest_sync_status": "02B.4 code merged and main post-merge gates passed. Documentation/research closeout PR #241 is being prepared from the merge SHA; verify its exact-head and main post-merge Project Integrity before closing this session.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -5907,21 +5906,21 @@
     "product_code_changed": false
   },
   "latest_code_merge_commit": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
-  "latest_code_parser_ci_run": 49545586981,
+  "latest_code_parser_ci_run": 49548339200,
   "latest_code_parser_ci_status": "SUCCESS",
-  "latest_code_project_integrity_run": 49545586994,
+  "latest_code_project_integrity_run": 49548339367,
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49545586981,
   "latest_parser_ci_status": "SUCCESS",
   "latest_project_integrity_run": 49545586994,
   "latest_project_integrity_status": "SUCCESS",
-  "latest_main_parser_ci_run": 49477144495,
+  "latest_main_parser_ci_run": 49549658430,
   "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49477144580,
+  "latest_repository_main_project_integrity_run": 49549658326,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #240 02B.4 Trusted Capture Time Provenance merge; exact-head and main post-merge Parser CI/Project Integrity SUCCESS.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "current_work_package_status": "02B.6 PR #244 merged at b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6. Exact-head Parser CI 49543814851 and Project Integrity 49543814833 SUCCESS. Main post-merge Project Integrity 49545586994 SUCCESS; main post-merge Parser CI 49545586981 SUCCESS. 02B.7 is the sole next package: end-to-end host trusted runtime → exact Dialog/Fork/SDP/MediaLeg → transport-finding.v1 → bilingual UI → evidence-frame navigation, with fail-closed trust/clock/collector/scope/identity/media-state/batch/privacy/resource gates. Current UI shows rtp_stop_assessments but not normalized media_lifecycle.transport_findings; close this visibility gap before Stage 02B closes.",
+  "current_work_package_status": "PR #247 merged: normalized RTP-stop candidate Finding UI rendering by exact capture/Section/interface and opaque Dialog/MediaSection identity, bilingual LOW/UNKNOWN candidate presentation and last-RTP frame navigation. Exact-head Parser CI 49548339200 SUCCESS; Project Integrity 49548339367 SUCCESS; main post-merge Parser CI 49549658430 SUCCESS; Project Integrity 49549658326 SUCCESS. PR #249 de-identified IMS Cx↔SIP / group-call design note merged at 7c532f288593425dae5bf73eba95a0d2bcef880e; exact-head Project Integrity 49551600225 SUCCESS; main post-merge Project Integrity 49553127726 SUCCESS. 02B.7 remains the sole P0 and is NOT complete: still requires trusted host-runtime Service positive round-trip through exact Dialog/Fork/SDP/MediaLeg → normalized Finding → UI/evidence, plus fail-closed negative/unknown/batch/privacy/resource gates. Current branch feat/operator-first-ux-progressive-disclosure-2026-12-15 implements a presentation-only UX slice (advanced options collapsed by default, clearer optional scenario label, aria-describedby/live status, keyboard focus, more readable communication text) and new UI regression test. Parser CI must validate before merge. No parser semantics, default analysis mode, checkbox values, report schema or Finding behavior changed.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6053,14 +6052,14 @@
     "docs_post_merge_integrity_status": "SUCCESS",
     "docs_pr_199": "MERGED"
   },
-  "latest_docs_sync_pr": 246,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/243",
+  "latest_docs_sync_pr": 249,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/249",
   "latest_docs_sync_integrity_status": "SUCCESS",
   "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
   "latest_sync_exact_head_project_integrity_status": "SUCCESS",
-  "latest_docs_sync_integrity_run": 49542560357,
-  "latest_docs_sync_post_merge_integrity_run": 49346968365,
-  "latest_docs_sync_pr_status": "MERGED_MAIN_ALL_PROJECT_INTEGRITY_GATES_GREEN",
+  "latest_docs_sync_integrity_run": 49551600225,
+  "latest_docs_sync_post_merge_integrity_run": 49553127726,
+  "latest_docs_sync_pr_status": "MERGED_MAIN; merge 7c532f288593425dae5bf73eba95a0d2bcef880e; exact-head Project Integrity 49551600225 SUCCESS; main post-merge Project Integrity 49553127726 SUCCESS; docs-only path correctly does not trigger Parser CI.",
   "previous_a2_head_failure_2026_12_13": {
     "head": "8c3d949d0f279277a0c538238e71316006f492cc",
     "parser_ci_run": 49131289773,
@@ -6416,7 +6415,7 @@
     "current_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/202",
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
-  "latest_repository_main_parser_ci_run": 49473203092,
+  "latest_repository_main_parser_ci_run": 49549658430,
   "latest_repository_main_parser_ci_status": "SUCCESS",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
@@ -6668,7 +6667,7 @@
     }
   },
   "latest_main_project_integrity_status": "SUCCESS",
-  "latest_main_project_integrity_run": 49346968365,
+  "latest_main_project_integrity_run": 49549658326,
   "latest_updated": "2026-12-15",
   "latest_b4_3a_pr": 213,
   "latest_b4_3a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
@@ -7115,41 +7114,37 @@
   },
   "latest_session": {
     "date": "2026-12-15",
-    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.5",
-    "latest_main_head": "2daab1734fad666765addf097897a76f5a0ec2e0",
-    "code_pr_number": 240,
-    "code_pr_branch": "feat/dispatch-02b4-trusted-capture-clock-2026-12-15",
-    "code_pr_head": "6ae638a99d5acbd24a72d5e825dad6fbd86e3ca0",
-    "code_pr_merge": "2daab1734fad666765addf097897a76f5a0ec2e0",
-    "code_pr_status": "MERGED",
-    "exact_head_project_integrity": {
-      "run": 49471922098,
-      "status": "SUCCESS"
-    },
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
+    "latest_main_head": "7c532f288593425dae5bf73eba95a0d2bcef880e",
+    "code_pr_number": 247,
+    "code_pr_branch": "feat/dispatch-02b7-per-dialog-finding-ui-2026-12-15",
+    "code_pr_head": "743dd93ae4ea085aded2086ea926f491743bed20",
+    "code_pr_merge": "c5b27686e33a9e78a33f35366e983abd9ccfc295",
+    "code_pr_status": "MERGED; exact-head Parser CI and Project Integrity SUCCESS; main post-merge Parser CI and Project Integrity SUCCESS",
     "exact_head_parser_ci": {
-      "run": 49471922071,
+      "run": 49548339200,
       "status": "SUCCESS"
     },
-    "main_project_integrity": {
-      "run": 49473203073,
+    "exact_head_project_integrity": {
+      "run": 49548339367,
       "status": "SUCCESS"
     },
     "main_parser_ci": {
-      "run": 49473203092,
+      "run": 49549658430,
+      "status": "SUCCESS"
+    },
+    "main_project_integrity": {
+      "run": 49549658326,
       "status": "SUCCESS"
     },
     "completed_work": [
-      "02B.4 Trusted Capture Clock provenance boundary implemented and merged",
-      "Host UTC uncertainty interval checked against signing key, envelope and collector registry windows",
-      "Reused ClockEvidence and existing key/collector trust boundaries",
-      "Python 3.10–3.13 and TShark 5.0.0 46 comparisons / 0 mismatch",
-      "TCP 10/100 MiB, paging/export, same-run A/B, adversarial and 64k high-cardinality all passed",
-      "Added SIPNAB 0.5.293 as optional SIP/RTP comparator, no runtime dependency",
-      "Updated docs/84, README, docs index, roadmap, R&D control tower, research and session handoff"
+      "PR #247 added strict normalized RTP-stop candidate UI rendering per Dialog with bilingual LOW/UNKNOWN semantics and last-RTP evidence navigation",
+      "PR #249 merged de-identified IMS Cx↔SIP registration and group-call correlation design requirements",
+      "Reconciled docs/88 and PROJECT_STATE: 02B.7 remains open; PR #247 is a UI slice only"
     ],
-    "runtime_boundary": "02B.4 did not wire production service.py/NOC; RTP-stop remains not_assessed. Real host time/calibration provider, KMS/Vault adapter, workload identity/audit and authorized field validation remain open.",
-    "next_action": "Begin 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring. Continue fail-closed and no generic protocol expansion.",
-    "latest_session_memo": "docs/conversations/2026-12-15_02B4_TrustedCaptureClock_实施与CI接续纪要.md"
+    "runtime_boundary": "PR #247 did not change trusted runtime or assessment thresholds. 02B.7 still requires a host-bootstrap Service positive round-trip and the full fail-closed negative/unknown/batch/privacy/resource matrix. Product remains v0.3.1 local Preview; active KB rules synthetic-only; field-confirmed=0; production-verified=0.",
+    "next_action": "Complete the Operator-first UX presentation slice on branch feat/operator-first-ux-progressive-disclosure-2026-12-15, check exact-head Parser CI and Project Integrity, merge only after gates pass, verify main post-merge, then resume 02B.7 Service positive round-trip.",
+    "latest_session_memo": "docs/conversations/2026-12-15_OperatorFirst_UX首轮实施与02B7状态校准交接.md"
   },
   "last_session_date": "2026-12-15",
   "previous_last_session_2026_12_15_before_final_sync": {
@@ -7197,7 +7192,7 @@
     "final_main_head": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
     "final_docs_pr_merge": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_main_sync_commit": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
+  "latest_main_sync_commit": "7c532f288593425dae5bf73eba95a0d2bcef880e",
   "session_state_sync_2026_12_15_02b3": {
     "date": "2026-12-15",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.4",
@@ -7381,5 +7376,38 @@
       "pcapplusplus": "26.07; #2444 open unknown PCAPNG LinkType crash report"
     },
     "next": "Use issue reports as test candidates only; no claim NetParse has same bug."
+  },
+  "operator_first_ux_2026_12_15": {
+    "date": "2026-12-15",
+    "baseline_main": "7c532f288593425dae5bf73eba95a0d2bcef880e",
+    "baseline_ui_pr": 247,
+    "baseline_ui_pr_merge": "c5b27686e33a9e78a33f35366e983abd9ccfc295",
+    "branch": "feat/operator-first-ux-progressive-disclosure-2026-12-15",
+    "status": "IMPLEMENTED_IN_BRANCH_AWAITING_EXACT_HEAD_CI",
+    "principle": "普通运维优先、专家按需下钻；先讲业务阶段/发现/证据/下一步，不扩协议面",
+    "changes": [
+      "Wrap TCP analysis mode and three experimental cross-observation controls in native collapsed details/summary; preserve IDs and defaults",
+      "Rename scenario label to 排查重点（可选） / Troubleshooting focus (optional) and associate description with select",
+      "Associate file input with upload help; announce selected file count via aria-live",
+      "Add visible keyboard focus styling",
+      "Increase operator-facing communication and capture-quality text readability and mobile spacing",
+      "Add tests/test_operator_first_ui.mjs and run it in Parser CI",
+      "Add docs/90 UX baseline and docs/conversations handoff; refresh docs/88 after PR #247"
+    ],
+    "validation": "Exact-head Parser CI and Project Integrity pending; do not claim the UX slice passed until both succeed.",
+    "non_goals": [
+      "No parser semantics or protocol scope changes",
+      "No change to default TCP mode or experimental checkbox defaults",
+      "No change to Finding schema/severity/confidence/export/report",
+      "No change to 02B.7 technical acceptance gates"
+    ],
+    "competitor_references": [
+      "Wireshark packet list/detail/bytes and Expert Info",
+      "sngrep SIP call list and message ladder/Media Inspector",
+      "VoIPmonitor call drill-down and contextual trends",
+      "HOMER search/dashboard/Call-ID linking",
+      "Arkime session search, timeline and evidence export"
+    ],
+    "next": "Complete exact-head CI and merge safely; then resume 02B.7 Service positive round-trip."
   }
 }
