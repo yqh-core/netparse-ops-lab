@@ -39,3 +39,10 @@ Non-goals: no parser changes, no analysis semantics change, no checkbox default 
 - Current KB remains 21 rules (13 active / 8 planned); active rules synthetic-only.
 - field-confirmed=0; production-verified=0.
 - Authorized field-PCAP parity and production decoder selection remain open.
+
+
+## Latest-main reconciliation and UX refinement
+- PR #254 added issue-level community research after the branch's original base; the final merge must retain current main `96d1140a6e50505cdda0f8f04028b98edbc784e8` and its research index/file.
+- TCP analysis mode remains visible according to the canonical UX-01 contract. The single Analyze button is placed beside the optional scenario selector; actual DOM order is capture import → scenario selection → Analyze → export.
+- The Node UI regression asserts scenario selection precedes Analyze and the Analyze ID remains unique. Responsive layout keeps the same order on narrow screens.
+- No parser, Finding, active KB rule, runtime, report/export schema or version change.

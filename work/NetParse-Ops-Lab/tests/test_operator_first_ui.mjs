@@ -49,7 +49,7 @@ assert.ok(!renderSource.includes('<details class="comm-more-stats" open'),
   "more protocol statistics must be collapsed by default");
 
 // Stable controls, bilingual labels, helper text and accessible interaction state.
-for (const id of ["file", "scenario", "export", "selectedCount"]) {
+for (const id of ["file", "scenario", "analyze", "export", "selectedCount"]) {
   assert.equal(html.split(`id="${id}"`).length - 1, 1, `${id} must remain unique`);
 }
 for (const expected of [
@@ -65,5 +65,17 @@ for (const expected of [
   'id="selectedCount" aria-live="polite" aria-atomic="true"',
   "button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible",
 ]) assert.ok(html.includes(expected), `missing UX-01 requirement: ${expected}`);
+
+// Ensure the visible first-use sequence matches the actual action placement.
+const uploadStart = html.indexOf('<section class="panel upload"');
+const scenarioBarStart = html.indexOf('<div class="scenario-bar"');
+const scenarioSelect = html.indexOf('id="scenario"', scenarioBarStart);
+const analyzeAction = html.indexOf('id="analyze"', scenarioBarStart);
+assert.ok(uploadStart >= 0 && scenarioBarStart > uploadStart);
+assert.ok(scenarioSelect > scenarioBarStart && analyzeAction > scenarioSelect,
+  "scenario selection must precede Analyze");
+assert.equal(html.split('id="analyze"').length - 1, 1, "Analyze control must be unique");
+assert.ok(!html.slice(uploadStart, scenarioBarStart).includes('id="analyze"'),
+  "Analyze action must not appear ahead of scenario selection");
 
 console.log("UX-01 regression: capture-first ordering, 4 core counters, on-demand protocol statistics, progressive disclosure, stable controls and bilingual accessibility passed.");
