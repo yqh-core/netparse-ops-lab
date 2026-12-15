@@ -466,14 +466,16 @@ def build_per_dialog_media_lifecycle(
                 item for item in allowed_directions
                 if item in {"offerer_to_answerer", "answerer_to_offerer"}
             ]
+            dialog_is_established = source_dialog_state in {"established", "established_observed"}
             media_active = (
-                state == "negotiated_active"
+                dialog_is_established
+                and state == "negotiated_active"
                 and source_contract.get("active") is True
                 and source_contract.get("negotiated") is True
             )
             released = (
                 True if source_dialog_state in {"released_observed", "terminated"}
-                else False if source_dialog_state == "established"
+                else False if dialog_is_established
                 else None
             )
             held = (
@@ -483,7 +485,7 @@ def build_per_dialog_media_lifecycle(
             )
             revision_stable = (
                 True
-                if source_dialog_state == "established"
+                if dialog_is_established
                 and media_active
                 and source_contract.get("effective_until") is None
                 else False
@@ -506,7 +508,7 @@ def build_per_dialog_media_lifecycle(
                 "dialog_state": {
                     "association_status": "DERIVED",
                     "dialog_tags": list(tags or ()),
-                    "state": source_dialog_state,
+                    "state": "established" if dialog_is_established else source_dialog_state,
                     "media_active": media_active,
                     "released": released,
                     "held": held,
