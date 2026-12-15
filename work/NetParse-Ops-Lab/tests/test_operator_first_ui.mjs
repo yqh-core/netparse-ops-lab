@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const html = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+
+// Ordinary operators get one visible sequence: load → choose optional focus → analyze.
+assert.match(html, /class="usage-steps"/);
+for (const key of ["stepUpload", "stepScenario", "stepAnalyze"]) {
+  assert.ok(html.includes(`data-i18n="${key}"`), `missing step label: ${key}`);
+}
+const uploadStart = html.indexOf('<section class="panel upload"');
+const scenarioStart = html.indexOf('<div class="scenario-bar"');
+const scenarioSelect = html.indexOf('id="scenario"', scenarioStart);
+const analyzeButton = html.indexOf('id="analyze"', scenarioStart);
+assert.ok(uploadStart >= 0 && scenarioStart > uploadStart, "scenario focus follows capture import");
+assert.ok(scenarioSelect > scenarioStart && analyzeButton > scenarioSelect,
+  "analyze action must follow the optional scenario selector");
+assert.ok(!html.slice(uploadStart, scenarioStart).includes('id="analyze"'),
+  "analyze action must not appear before the scenario selector");
+
+// TCP mode remains visible; only experimental cross-observation options are collapsed.
+assert.match(html, /<div class="mode-control tcp-mode-control">/);
+const disclosureStart = html.indexOf('<details class="advanced-associations">');
+const disclosureEnd = html.indexOf("</details>", disclosureStart);
+assert.ok(disclosureStart >= 0 && disclosureEnd > disclosureStart, "advanced associations use native details");
+const disclosure = html.slice(disclosureStart, disclosureEnd);
+assert.ok(!/\bopen\b/.test(disclosure), "advanced associations are closed by default");
+for (const id of ["includeSipCorrelations", "includeSipDialogCorrelations", "includeRtcpCorrelations"]) {
+  assert.ok(disclosure.includes(`id="${id}"`), `${id} remains available in advanced settings`);
+  assert.equal(html.split(`id="${id}"`).length - 1, 1, `${id} retains one DOM identity`);
+}
+assert.ok(!disclosure.includes('id="tcpMode"'), "TCP mode is not hidden with experimental options");
+assert.ok(html.includes('value="full" data-i18n="tcpModeFull"'), "full TCP mode remains the default option");
+
+// Accessible selected-file status and help text association.
+assert.ok(html.includes('aria-describedby="uploadHelp"'));
+assert.ok(html.includes('id="selectedCount" aria-live="polite" aria-atomic="true"'));
+assert.ok(html.includes("button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible"));
+
+// Capture evidence quality precedes aggregate totals.
+const resultStart = html.indexOf('<section id="results"');
+const qualityIndex = html.indexOf('id="captureQualityPanel"', resultStart);
+const metricsIndex = html.indexOf('<div class="metrics">', resultStart);
+assert.ok(resultStart >= 0 && qualityIndex > resultStart && metricsIndex > qualityIndex);
+
+// Four core counters; specialist counters are preserved behind a closed disclosure.
+const renderStart = html.indexOf("function renderCommunication()");
+const renderEnd = html.indexOf("function renderCommunication(" , renderStart + 10);
+const renderSource = html.slice(renderStart, renderEnd > renderStart ? renderEnd : renderStart + 18000);
+assert.match(renderSource, /const coreMetrics=\[\[t\('commRegister'\)/);
+assert.match(renderSource, /\[t\('commCalls'\)/);
+assert.match(renderSource, /\[t\('commRtp'\)/);
+assert.match(renderSource, /\[t\('commDiameter'\)/);
+assert.match(renderSource, /const moreMetrics=\[/);
+for (const key of ["commSip", "commSipTcp", "commSipTcpIncomplete", "commSdp", "commRtpUnlinked", "commRtcp", "commSctp"]) {
+  assert.ok(renderSource.includes(key), `advanced count ${key} remains available`);
+}
+assert.match(renderSource, /<details class="comm-more-stats">/);
+
+// Existing controls remain unique and bilingual.
+for (const id of ["file", "sample", "tcpMode", "scenario", "analyze", "export", "selectedCount", "packetList", "detail"]) {
+  assert.equal(html.split(`id="${id}"`).length - 1, 1, `${id} remains unique`);
+}
+for (const label of [
+  "排查场景（可选）", "Troubleshooting focus (optional)",
+  "高级关联（实验）", "Advanced correlations (experimental)",
+  "更多协议统计", "More protocol statistics"
+]) assert.ok(html.includes(label), `missing bilingual copy: ${label}`);
+
+console.log("UX-01 regression: operator sequence, TCP mode visibility, advanced associations, accessible file status, capture-quality-first results and compact/advanced stats passed.");
