@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const html = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
-
-const advanced = html.match(/<details class="advanced-options">([\\s\\S]*?)<\\/details>/);
-assert.ok(advanced, "advanced settings must use a native disclosure element");
-assert.ok(!/<details class="advanced-options"[^>]*\\bopen\\b/.test(html),
-  "advanced settings must be collapsed by default");
+const openTag = '<details class="advanced-options">';
+const start = html.indexOf(openTag);
+const close = html.indexOf("</details>", start);
+assert.ok(start >= 0 && close > start, "advanced settings must use a native disclosure element");
+const advanced = html.slice(start, close);
+assert.equal(openTag, html.slice(start, start + openTag.length),
+  "advanced settings must not be opened by default");
 
 for (const id of [
   "tcpMode",
@@ -14,27 +16,30 @@ for (const id of [
   "includeSipDialogCorrelations",
   "includeRtcpCorrelations",
 ]) {
-  assert.ok(advanced[1].includes(`id="${id}"`), `${id} must remain discoverable inside advanced settings`);
-  assert.equal((html.match(new RegExp(`id="${id}"`, "g")) || []).length, 1,
+  assert.ok(advanced.includes(`id="${id}"`), `${id} must remain discoverable inside advanced settings`);
+  assert.equal(html.split(`id="${id}"`).length - 1, 1,
     `${id} must keep a single stable DOM identity`);
 }
 
-assert.match(advanced[1], /data-i18n="advancedOptionsTitle"/);
-assert.match(advanced[1], /data-i18n="advancedOptionsHelp"/);
-assert.match(html, /advancedOptionsTitle:'[^']+'/);
-assert.match(html, /advancedOptionsTitle:'Advanced analysis options/);
-assert.match(html, /scenarioLabel:'排查重点（可选）'/);
-assert.match(html, /scenarioLabel:'Troubleshooting focus \(optional\)'/);
-assert.match(html, /id="scenario" aria-describedby="scenarioDesc"/);
-assert.match(html, /id="selectedCount" aria-live="polite" aria-atomic="true"/);
-assert.match(html, /id="file"[^>]*aria-describedby="uploadHelp"/);
-assert.match(html, /button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible/);
-
-for (const selector of [
+for (const expected of [
+  'data-i18n="advancedOptionsTitle"',
+  'data-i18n="advancedOptionsHelp"',
+  "advancedOptionsTitle:'高级分析选项（可选）'",
+  "advancedOptionsTitle:'Advanced analysis options (optional)'",
+  "scenarioLabel:'排查重点（可选）'",
+  "scenarioLabel:'Troubleshooting focus (optional)'",
+  'id="scenario" aria-describedby="scenarioDesc"',
+  'id="selectedCount" aria-live="polite" aria-atomic="true"',
+  'id="file" type="file" multiple accept=".pcap,.pcapng,.cap,application/octet-stream" aria-describedby="uploadHelp"',
+  "button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible",
   ".comm-event{font-size:12px",
   ".comm-finding p{font-size:12px",
   ".quality-note{font-size:11px",
-]) assert.ok(html.includes(selector), `operator-facing readable typography must include ${selector}`);
+  "@media(max-width:680px){",
+]) assert.ok(html.includes(expected), `missing operator-first UX contract: ${expected}`);
 
-assert.match(html, /@media\(max-width:680px\)[\\s\\S]*?\.advanced-options/);
+const mobileStyle = html.slice(html.indexOf("@media(max-width:680px){"));
+assert.ok(mobileStyle.includes(".advanced-options"),
+  "advanced controls must remain usable on narrow screens");
+
 console.log("Operator-first UI regression: progressive disclosure, stable control IDs, bilingual labels, accessible status/focus and readable responsive text passed.");
