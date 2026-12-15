@@ -295,7 +295,18 @@ def resolve_trusted_capture_clock(
         return {"status": "unavailable", "reason_codes": ["capture_clock_registered_identity_mismatch"]}
 
     try:
-        registry_errors = collector_registry.authorization_errors(
+        # Collector registration must cover the entire trusted-host UTC
+        # uncertainty interval, not merely its upper bound. Otherwise a
+        # registration that becomes active inside that interval could be
+        # accepted despite the host clock not proving it was active yet.
+        registry_errors_low = collector_registry.authorization_errors(
+            issuer_id=provenance["issuer_id"],
+            collector_id=collector_id,
+            sensor_id=sensor_id,
+            site_id=site_id,
+            now_timestamp=low_now,
+        )
+        registry_errors_high = collector_registry.authorization_errors(
             issuer_id=provenance["issuer_id"],
             collector_id=collector_id,
             sensor_id=sensor_id,
@@ -304,8 +315,9 @@ def resolve_trusted_capture_clock(
         )
     except Exception:
         return {"status": "unavailable", "reason_codes": ["capture_clock_collector_registry_lookup_failed"]}
+    registry_errors = sorted(set(registry_errors_low + registry_errors_high))
     if registry_errors:
-        return {"status": "unavailable", "reason_codes": sorted(set(registry_errors))}
+        return {"status": "unavailable", "reason_codes": registry_errors}
 
     clock_data = payload.get("clock_evidence")
     if not isinstance(clock_data, Mapping) or set(clock_data) - CLOCK_EVIDENCE_FIELDS:
