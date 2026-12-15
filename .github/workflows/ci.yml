@@ -63,6 +63,7 @@ jobs:
           node --check /tmp/netparse-inline.js
           node tests/test_sip_dialog_ui.mjs
           node tests/test_communication_media_lifecycle_ui.mjs
+          node tests/test_operator_ux_ui.mjs
       - name: Self-test IMS TShark oracle adapter
         run: python tools/ims_tshark_oracle.py --self-test
       - name: Replay committed TShark Golden baseline
