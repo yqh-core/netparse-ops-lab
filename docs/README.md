@@ -1,10 +1,10 @@
-## 2026-12-15 · 最新：02B.6 Finding 投影 PR #244 验证中
+## 2026-12-15 · 最新：02B.6 已合并，进入 02B.7
 
-- [PR #244](https://github.com/yqh-core/netparse-ops-lab/pull/244) · HEAD `f838e5437e3b6e655c7ab48475a056ac68bdc2d8`：实现唯一可信 RTP-stop candidate → `transport-finding.v1` 的本地 Finding 投影。
-- Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS；Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) 尚在运行。Python 3.10–3.13 与 TShark 5.0.0 oracle 已通过；TCP 基准/分页/导出/高基数门禁尚未全部结束。
-- [docs/87 · 02B.6 实施与验收记录](87_02B6_RTP_stop_Finding投影实施与验收记录_2026-12-15.md)；[docs/86 · 全局架构及验收计划](86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md)；[本轮交接纪要](conversations/2026-12-15_02B6_RTP_stop_Finding投影实施与CI接续纪要.md)。
-- 只有 PR #244 同一 HEAD 的 Parser CI 和 Project Integrity 全部通过才合并；未知/未评估/未达到阈值不产生 Finding，不发外部 NOC 告警。
-
+- PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) merged，main `b9e0c2a`；exact-head Parser CI 49543814851 / Project Integrity 49543814833 SUCCESS。
+- Main post-merge Project Integrity 49545586994 SUCCESS；Parser CI 49545586981 查询时仍运行。
+- [docs/88 · 02B.7 端到端验收计划](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)：Service→Finding→UI→Evidence frame、negative matrix、batch/privacy/resource gates。
+- [开源状态复核](research/dispatch_oss_market_signal_postmerge_2026-12-15.md)：HOMER 11.0.392、heplify 2.1.2、sngrep 1.10.0、PcapPlusPlus 26.07 和新问题状态。
+ 
 ---
 
 # NetParse Ops Lab · 文档与项目入口
