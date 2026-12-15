@@ -3,6 +3,22 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+
+// Specialist controls stay available but are not a prerequisite for the first
+// operator workflow. Native details/summary supports keyboard disclosure.
+const advancedSettings = html.match(/<details class="advanced-settings" id="advancedSettings">[\\s\\S]*?<\\/details>/);
+assert.ok(advancedSettings, "advanced settings disclosure must exist");
+assert.doesNotMatch(advancedSettings[0].slice(0, 120), /\\bopen\\b/, "advanced settings must be collapsed by default");
+assert.match(advancedSettings[0], /data-i18n="advancedSettingsTitle"/);
+assert.match(advancedSettings[0], /data-i18n="advancedSettingsHint"/);
+assert.match(html, /advancedSettingsTitle:'高级分析选项（可选）'/);
+assert.match(html, /advancedSettingsTitle:'Advanced analysis options \\(optional\\)'/);
+for (const id of ["tcpMode", "includeSipCorrelations", "includeSipDialogCorrelations", "includeRtcpCorrelations"]) {
+  assert.match(advancedSettings[0], new RegExp('id="' + id + '"'), id + " must remain available");
+}
+assert.match(advancedSettings[0], /<option value="full"/, "existing TCP full-mode default must remain");
+assert.doesNotMatch(html, /advancedSettings\\.open\\s*=/, "the app must not force advanced settings open");
+
 const match = html.match(/function renderPerDialogMediaLifecycle\([\s\S]*?\n\}\n\nfunction renderCommunication\(/);
 assert.ok(match, "per-Dialog media lifecycle renderer must remain before renderCommunication");
 const source = match[0].replace(/\n\nfunction renderCommunication\($/, "");
