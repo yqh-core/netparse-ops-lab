@@ -180,6 +180,43 @@ class RtpStopTrustProvider(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class RtpStopTrustRuntime:
+    """Host-bootstrap-only trust adapters used by an explicit single-capture analysis.
+
+    This object is never parsed from an HTTP request, PCAP metadata or batch
+    capture context. Deployments keep it unset until real host UTC, calibration,
+    policy/continuity, key and collector-registry adapters are configured.
+    """
+
+    provider: RtpStopTrustProvider
+    time_source: Any
+    clock_provider: Any
+    key_resolver: RtpStopTrustKeyResolver
+    collector_registry: RtpStopCollectorRegistry
+    trusted_site_id: str
+    policy_scope: Mapping[str, Any]
+    max_host_uncertainty_seconds: float = 5.0
+
+    def __post_init__(self) -> None:
+        site_id = _identifier(self.trusted_site_id)
+        if site_id is None:
+            raise ValueError("trusted RTP-stop runtime site_id must be a normalized identifier")
+        if not isinstance(self.policy_scope, Mapping):
+            raise TypeError("trusted RTP-stop runtime policy_scope must be a mapping")
+        scope = dict(self.policy_scope)
+        if _identifier(scope.get("site_id")) != site_id:
+            raise ValueError("trusted RTP-stop runtime policy_scope site_id must match trusted_site_id")
+        if not _identifier(scope.get("service_id")) or not _identifier(scope.get("device_profile_id")):
+            raise ValueError("trusted RTP-stop runtime policy scope is incomplete")
+        uncertainty = _number(self.max_host_uncertainty_seconds)
+        if uncertainty is None or uncertainty < 0:
+            raise ValueError("trusted RTP-stop runtime host uncertainty limit is invalid")
+        object.__setattr__(self, "trusted_site_id", site_id)
+        object.__setattr__(self, "policy_scope", MappingProxyType(scope))
+        object.__setattr__(self, "max_host_uncertainty_seconds", uncertainty)
+
+
 def _identifier(value: Any) -> str | None:
     if not isinstance(value, str):
         return None

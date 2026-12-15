@@ -226,6 +226,7 @@ def build_per_dialog_media_lifecycle(
     *,
     observation_scope: dict[str, Any],
     communication_lifecycle: dict[str, Any],
+    internal_rtp_stop_context_sink: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Create a bounded, anonymous per-Dialog view of existing media contracts."""
     lifecycle_scope = communication_lifecycle.get("observation_scope")
@@ -448,6 +449,78 @@ def build_per_dialog_media_lifecycle(
         if answer_frame is None or offer_frame is None:
             state = "incomplete"
             association_status = "CANDIDATE" if linked_dialog is not None else "UNKNOWN"
+
+        # This optional side-channel is consumed only by the in-process Service.
+        # It deliberately stays out of the public lifecycle schema so raw
+        # Call-ID/tags can never leak into a report or packet export.
+        if internal_rtp_stop_context_sink is not None and association_status == "DERIVED":
+            source_dialog_state = source_dialog.get("state") if isinstance(source_dialog, dict) else None
+            if not isinstance(source_dialog_state, str):
+                source_dialog_state = "unknown"
+            allowed_directions = source_contract.get("rtp_allowed_directions")
+            if not isinstance(allowed_directions, (list, tuple)):
+                allowed_directions = []
+            safe_allowed_directions = [
+                item for item in allowed_directions
+                if item in {"offerer_to_answerer", "answerer_to_offerer"}
+            ]
+            dialog_is_established = source_dialog_state in {"established", "established_observed"}
+            media_active = (
+                dialog_is_established
+                and state == "negotiated_active"
+                and source_contract.get("active") is True
+                and source_contract.get("negotiated") is True
+            )
+            released = (
+                True if source_dialog_state in {"released_observed", "terminated"}
+                else False if dialog_is_established
+                else None
+            )
+            held = (
+                True if state == "held_or_inactive"
+                else False if media_active
+                else None
+            )
+            revision_stable = (
+                True
+                if dialog_is_established
+                and media_active
+                and source_contract.get("effective_until") is None
+                else False
+                if source_contract.get("effective_until") is not None
+                else None
+            )
+            internal_rtp_stop_context_sink.append({
+                "observation_scope": dict(observation_scope),
+                "dialog_ref": linked_dialog.get("dialog_ref") if linked_dialog else None,
+                "media_contract_ref": contract_ref,
+                "media_section_ref": media_section_ref,
+                "media_leg_identity": {
+                    "call_id": call_id,
+                    "negotiation_id": negotiation_id,
+                    "media_index": media_index,
+                    "mid": mid,
+                    "offer_frame": offer_frame,
+                    "answer_frame": answer_frame,
+                },
+                "dialog_state": {
+                    "association_status": "DERIVED",
+                    "dialog_tags": list(tags or ()),
+                    "state": "established" if dialog_is_established else source_dialog_state,
+                    "media_active": media_active,
+                    "released": released,
+                    "held": held,
+                    "revision_stable": revision_stable,
+                },
+                "media_contract": {
+                    "state": state,
+                    "active": source_contract.get("active") is True,
+                    "negotiated": source_contract.get("negotiated") is True,
+                    "rtp_allowed_directions": safe_allowed_directions,
+                    "effective_until": _finite_time(source_contract.get("effective_until")),
+                },
+            })
+
         contract_rows.append({
             "contract_ref": contract_ref,
             "media_section_ref": media_section_ref,

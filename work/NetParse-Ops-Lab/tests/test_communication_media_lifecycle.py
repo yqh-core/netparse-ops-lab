@@ -74,6 +74,7 @@ def _contract(call_id, tags, negotiation_id="neg-1", *, mid="private-audio-mid",
         "direction_negotiation_state": "compatible",
         "offer_direction": "sendrecv",
         "answer_direction": "sendrecv",
+        "rtp_allowed_directions": ["offerer_to_answerer", "answerer_to_offerer"],
         "release_frame": 5 if release else None,
         "release_response_code": 200 if release else None,
         "offer_rtp_endpoint": ("192.0.2.10", 40000),
@@ -336,6 +337,94 @@ def _with_rtp_media_leg(analysis, *, answer_frame=2, assessment_status="not_asse
     }
     analysis["media"] = {"rtp_flows": [flow], "media_legs": [media_leg]}
     return analysis
+
+
+def test_internal_rtp_stop_binding_reuses_exact_dialog_and_contract_join_without_public_identity_leak():
+    tags = ("private-from-tag", "private-to-tag")
+    dialog = _dialog(tags)
+    dialog["timeline"] = dialog["timeline"][:3]
+    dialog["last_frame"] = 3
+    dialog["message_count"] = 3
+    dialog["state"] = "established_observed"
+    contract = _contract("private-call-id", tags, release=False)
+    analysis = _analysis([dialog], [contract])
+    lifecycle = build_communication_lifecycle(
+        analysis,
+        observation_scope=SCOPE,
+        capture_completeness={"status": "unknown", "completeness_claim": "not_proven"},
+    )
+    internal_contexts = []
+    media = build_per_dialog_media_lifecycle(
+        analysis,
+        observation_scope=SCOPE,
+        communication_lifecycle=lifecycle,
+        internal_rtp_stop_context_sink=internal_contexts,
+    )
+
+    assert media["association_counts"] == {"DERIVED": 1, "CANDIDATE": 0, "UNKNOWN": 0}
+    assert len(internal_contexts) == 1
+    binding = internal_contexts[0]
+    assert binding["observation_scope"] == SCOPE
+    assert binding["dialog_ref"] == lifecycle["dialogs"][0]["dialog_ref"]
+    assert binding["media_leg_identity"] == {
+        "call_id": "private-call-id",
+        "negotiation_id": "neg-1",
+        "media_index": 0,
+        "mid": "private-audio-mid",
+        "offer_frame": 1,
+        "answer_frame": 2,
+    }
+    assert binding["dialog_state"] == {
+        "association_status": "DERIVED",
+        "dialog_tags": ["private-from-tag", "private-to-tag"],
+        "state": "established",
+        "media_active": True,
+        "released": False,
+        "held": False,
+        "revision_stable": True,
+    }
+    assert binding["media_contract"]["rtp_allowed_directions"] == [
+        "offerer_to_answerer", "answerer_to_offerer",
+    ]
+    public = repr(media)
+    for private_value in ("private-call-id", "private-from-tag", "private-to-tag", "private-audio-mid"):
+        assert private_value not in public
+
+
+def test_internal_rtp_stop_binding_is_not_emitted_for_ambiguous_dialog_or_scope():
+    tags = ("private-from-tag", "private-to-tag")
+    analysis = _analysis([_dialog(tags), _dialog(tags)], [_contract("private-call-id", tags)])
+    lifecycle = build_communication_lifecycle(
+        analysis,
+        observation_scope=SCOPE,
+        capture_completeness={"status": "unknown", "completeness_claim": "not_proven"},
+    )
+    contexts = []
+    media = build_per_dialog_media_lifecycle(
+        analysis,
+        observation_scope=SCOPE,
+        communication_lifecycle=lifecycle,
+        internal_rtp_stop_context_sink=contexts,
+    )
+    assert media["association_counts"]["UNKNOWN"] == 1
+    assert contexts == []
+
+    one_dialog = _analysis([_dialog(tags)], [_contract("private-call-id", tags)])
+    lifecycle = build_communication_lifecycle(
+        one_dialog,
+        observation_scope=SCOPE,
+        capture_completeness={"status": "unknown", "completeness_claim": "not_proven"},
+    )
+    contexts = []
+    wrong_scope = {**SCOPE, "interface_id": 9}
+    media = build_per_dialog_media_lifecycle(
+        one_dialog,
+        observation_scope=wrong_scope,
+        communication_lifecycle=lifecycle,
+        internal_rtp_stop_context_sink=contexts,
+    )
+    assert media["status"] == "scope_mismatch"
+    assert contexts == []
 
 
 def test_rtp_stop_assessment_is_projected_only_to_the_exact_derived_dialog():

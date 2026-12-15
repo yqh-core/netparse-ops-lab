@@ -22,6 +22,8 @@ from .ip_fragments import analyze_ip_fragments
 from .capture_observation import CaptureObservationBuilder
 from .observation_context import capture_context_from_metadata
 from .rtp_stop import assess_rtp_stop_candidate
+from .rtp_stop_service import RtpStopTrustRuntime, resolve_rtp_stop_trust_inputs
+from .capture_clock_trust import resolve_trusted_capture_clock
 
 MAX_CAPTURE_BYTES=100*1024*1024
 MAX_PACKETS=100_000
@@ -583,6 +585,193 @@ def _attach_rtp_media_legs(
     media["media_legs_truncated"] = total_flow_count > len(media["media_legs"])
 
 
+def _rtp_stop_binding_key(scope: Any, identity: Any) -> tuple[Any, ...] | None:
+    if not isinstance(scope, dict) or not isinstance(identity, dict):
+        return None
+    capture_id = scope.get("capture_id")
+    section_index = scope.get("section_index")
+    interface_id = scope.get("interface_id")
+    call_id = identity.get("call_id")
+    negotiation_id = identity.get("negotiation_id")
+    media_index = identity.get("media_index")
+    mid = identity.get("mid")
+    offer_frame = identity.get("offer_frame")
+    answer_frame = identity.get("answer_frame")
+    if not isinstance(capture_id, str) or not capture_id:
+        return None
+    if isinstance(section_index, bool) or not isinstance(section_index, int) or section_index < 0:
+        return None
+    if isinstance(interface_id, bool) or not isinstance(interface_id, int) or interface_id < 0:
+        return None
+    if not isinstance(call_id, str) or not call_id or not isinstance(negotiation_id, str) or not negotiation_id:
+        return None
+    if isinstance(media_index, bool) or not isinstance(media_index, int) or not 0 <= media_index <= 65535:
+        return None
+    if mid is not None and (not isinstance(mid, str) or not mid):
+        return None
+    for frame in (offer_frame, answer_frame):
+        if isinstance(frame, bool) or not isinstance(frame, int) or frame <= 0:
+            return None
+    return (
+        capture_id, section_index, interface_id, call_id, negotiation_id,
+        media_index, mid, offer_frame, answer_frame,
+    )
+
+
+def _safe_rtp_stop_reason_codes(values: Any) -> list[str]:
+    if not isinstance(values, (list, tuple)):
+        return []
+    return [
+        item for item in values
+        if isinstance(item, str)
+        and 1 <= len(item) <= 96
+        and item.isascii()
+        and all(char.islower() or char.isdigit() or char == "_" for char in item)
+    ][:16]
+
+
+def _apply_rtp_stop_trust_runtime(
+    analysis: dict[str, Any],
+    *,
+    capture_observation: dict[str, Any] | None,
+    media_lifecycle: dict[str, Any],
+    internal_contexts: list[dict[str, Any]],
+    runtime: RtpStopTrustRuntime,
+) -> None:
+    """Resolve trusted policy/clock/continuity only for one unique Dialog/MediaLeg binding.
+
+    The side-channel contexts contain raw SIP identity only in process memory.
+    They are never attached to the analysis/report. Missing or ambiguous
+    bindings, providers or evidence stay not_assessed.
+    """
+    media = analysis.get("media")
+    if not isinstance(media, dict):
+        return
+    media_legs = media.get("media_legs")
+    flows = media.get("rtp_flows")
+    if not isinstance(media_legs, list) or not isinstance(flows, list):
+        return
+
+    contexts_by_key: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for context in internal_contexts:
+        if not isinstance(context, dict) or context.get("association_status", "DERIVED") != "DERIVED":
+            continue
+        key = _rtp_stop_binding_key(
+            context.get("observation_scope"),
+            context.get("media_leg_identity"),
+        )
+        if key is not None:
+            contexts_by_key[key].append(context)
+
+    for leg in media_legs:
+        if not isinstance(leg, dict):
+            continue
+        flow_index = leg.get("rtp_flow_index")
+        if isinstance(flow_index, bool) or not isinstance(flow_index, int) or not 0 <= flow_index < len(flows):
+            continue
+        flow = flows[flow_index]
+        if not isinstance(flow, dict):
+            continue
+        match = flow.get("media_match")
+        if not isinstance(match, dict):
+            continue
+        identity = {
+            "call_id": flow.get("call_id"),
+            "negotiation_id": flow.get("negotiation_id"),
+            "media_index": flow.get("media_index"),
+            "mid": flow.get("mid"),
+            "offer_frame": match.get("offer_frame"),
+            "answer_frame": match.get("answer_frame"),
+        }
+        key = _rtp_stop_binding_key(leg.get("observation_scope"), identity)
+        matches = contexts_by_key.get(key, []) if key is not None else []
+        if len(matches) != 1:
+            continue
+        context = matches[0]
+        contract = context.get("media_contract")
+        dialog_state = context.get("dialog_state")
+        if not isinstance(contract, dict) or not isinstance(dialog_state, dict):
+            continue
+
+        allowed_directions = contract.get("rtp_allowed_directions")
+        expected_rtp_direction = match.get("rtp_direction")
+        if (
+            not isinstance(allowed_directions, list)
+            or expected_rtp_direction not in allowed_directions
+        ):
+            assessment = assess_rtp_stop_candidate(
+                media_leg=leg, capture_quality=leg.get("capture_completeness") or {},
+            )
+            assessment["reason_codes"] = ["rtp_stop_media_direction_not_allowed_by_effective_sdp"]
+            leg["rtp_stop_assessment"] = assessment
+            continue
+
+        capture_quality = leg.get("capture_completeness")
+        time_window = capture_quality.get("capture_time_window") if isinstance(capture_quality, dict) else None
+        raw_start = time_window.get("min_observed_timestamp") if isinstance(time_window, dict) else None
+        raw_end = time_window.get("max_observed_timestamp") if isinstance(time_window, dict) else None
+        clock_result = resolve_trusted_capture_clock(
+            time_source=runtime.time_source,
+            provider=runtime.clock_provider,
+            key_resolver=runtime.key_resolver,
+            collector_registry=runtime.collector_registry,
+            capture_observation=capture_observation,
+            capture_scope=leg.get("observation_scope") or {},
+            expected_collector_id=None,
+            expected_sensor_id=None,
+            trusted_site_id=runtime.trusted_site_id,
+            raw_observation_start_timestamp=raw_start,
+            raw_observation_end_timestamp=raw_end,
+            max_host_uncertainty_seconds=runtime.max_host_uncertainty_seconds,
+        )
+        now_timestamp = clock_result.pop("_host_now_timestamp", None)
+        clock_result.pop("_trusted_utc_reading", None)
+        if clock_result.get("status") != "verified" or _finite_capture_timestamp(now_timestamp) is None:
+            assessment = assess_rtp_stop_candidate(
+                media_leg=leg, capture_quality=capture_quality or {},
+            )
+            assessment["reason_codes"] = _safe_rtp_stop_reason_codes(clock_result.get("reason_codes")) or [
+                "trusted_capture_clock_unavailable"
+            ]
+            leg["rtp_stop_assessment"] = assessment
+            continue
+
+        trust_result = resolve_rtp_stop_trust_inputs(
+            provider=runtime.provider,
+            capture_observation=capture_observation,
+            policy_scope=runtime.policy_scope,
+            capture_scope=leg.get("observation_scope") or {},
+            media_leg_identity=identity,
+            dialog_state=dialog_state,
+            expected_rtp_direction=expected_rtp_direction,
+            expected_packet_direction=leg.get("packet_direction") or "source_to_destination",
+            assessment_time_utc=clock_result.get("assessment_time_utc"),
+            last_rtp_timestamp=leg.get("last_timestamp"),
+            observation_end_timestamp=raw_end,
+            now_timestamp=float(now_timestamp),
+            key_resolver=runtime.key_resolver,
+            collector_registry=runtime.collector_registry,
+        )
+        if trust_result.get("trust_status") != "verified":
+            assessment = assess_rtp_stop_candidate(
+                media_leg=leg, capture_quality=capture_quality or {},
+            )
+            assessment["reason_codes"] = _safe_rtp_stop_reason_codes(trust_result.get("reason_codes")) or [
+                "trusted_rtp_stop_inputs_unavailable"
+            ]
+            leg["rtp_stop_assessment"] = assessment
+            continue
+
+        leg["rtp_stop_assessment"] = assess_rtp_stop_candidate(
+            media_leg=leg,
+            capture_quality=capture_quality or {},
+            expected_media_policy=trust_result.get("expected_media_policy"),
+            continuity_evidence=trust_result.get("continuity_evidence"),
+            dialog_state=dialog_state,
+        )
+
+
+
 def _attach_rtcp_report_block_evidence_locations(
     analysis: dict[str, Any],
     packets: list[Any],
@@ -766,6 +955,7 @@ def _build_scoped_communication_analysis(
     packets, sessions, *, capture_id, tcp_mode,
     capture_observation: dict[str, Any] | None = None,
     include_sip_evidence_locations: bool = False,
+    rtp_stop_trust_runtime: RtpStopTrustRuntime | None = None,
 ):
     """Build communication analysis independently for each Section/interface scope."""
     groups = defaultdict(list)
@@ -860,11 +1050,33 @@ def _build_scoped_communication_analysis(
             _attach_rtp_media_legs(analysis, capture_scope_evidence)
             lifecycle_projection = analysis.get("communication_lifecycle")
             if isinstance(lifecycle_projection, dict):
-                lifecycle_projection["media_lifecycle"] = build_per_dialog_media_lifecycle(
+                internal_rtp_stop_contexts: list[dict[str, Any]] = []
+                media_lifecycle = build_per_dialog_media_lifecycle(
                     analysis,
                     observation_scope=analysis["observation_scope"],
                     communication_lifecycle=lifecycle_projection,
+                    internal_rtp_stop_context_sink=internal_rtp_stop_contexts,
                 )
+                # Host-only runtime is optional and never sourced from upload
+                # metadata. The internal binding sink is discarded after use.
+                if rtp_stop_trust_runtime is not None:
+                    _apply_rtp_stop_trust_runtime(
+                        analysis,
+                        capture_observation=capture_observation,
+                        media_lifecycle=media_lifecycle,
+                        internal_contexts=internal_rtp_stop_contexts,
+                        runtime=rtp_stop_trust_runtime,
+                    )
+                    # Rebuild the public projection from the now-updated legs.
+                    # MediaLeg/epoch IDs remain private; the public report schema
+                    # stays byte-compatible when no trusted runtime is configured.
+                    media_lifecycle = build_per_dialog_media_lifecycle(
+                        analysis,
+                        observation_scope=analysis["observation_scope"],
+                        communication_lifecycle=lifecycle_projection,
+                    )
+                lifecycle_projection["media_lifecycle"] = media_lifecycle
+                internal_rtp_stop_contexts.clear()
         observations.append({
             "observation_scope": _scope_report_identity(scope, capture_id),
             "packet_count": len(scoped_packets),
@@ -894,6 +1106,7 @@ def analyze_capture(
     capture_context: dict[str, Any] | None = None,
     include_observation_timeline: bool = False,
     include_sip_evidence_locations: bool = False,
+    rtp_stop_trust_runtime: RtpStopTrustRuntime | None = None,
 ) -> dict:
     if tcp_mode not in {"full", "diagnostics_only"}:
         raise ValueError("tcp_mode must be 'full' or 'diagnostics_only'")
@@ -1053,6 +1266,7 @@ def analyze_capture(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
         capture_observation=capture_observation,
         include_sip_evidence_locations=include_sip_evidence_locations,
+        rtp_stop_trust_runtime=rtp_stop_trust_runtime,
     )
     # SCTP DATA bytes are needed transiently for association-level reassembly,
     # but must never be serialized inside packet.application or UI/API summaries.
