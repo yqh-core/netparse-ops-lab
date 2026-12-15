@@ -172,6 +172,62 @@ def _resolve(
     return resolve_trusted_capture_clock(**options), provider
 
 
+def test_clock_provider_can_resolve_registered_identity_from_signed_payload_only():
+    time_source, provider, key_resolver, registry = _dependencies()
+    result = resolve_trusted_capture_clock(
+        time_source=time_source,
+        provider=provider,
+        key_resolver=key_resolver,
+        collector_registry=registry,
+        capture_observation=OBSERVATION,
+        capture_scope=SCOPE,
+        expected_collector_id=None,
+        expected_sensor_id=None,
+        trusted_site_id=SITE,
+        raw_observation_start_timestamp=NOW + 1,
+        raw_observation_end_timestamp=NOW + 2,
+    )
+
+    assert result["status"] == "verified"
+    assert provider.request is not None
+    assert provider.request.collector_id is None
+    assert provider.request.sensor_id is None
+    assert result["_host_now_timestamp"] == NOW
+    assert result["_trusted_utc_reading"].source_id == "host-ntp-monitor"
+
+
+def test_clock_resolver_uses_one_host_time_reading_for_shared_runtime_sample():
+    class MustNotBeRead:
+        def read_trusted_utc(self):
+            raise AssertionError("a supplied host UTC reading must be reused")
+
+    reading = TrustedUtcReading(
+        observed_at_utc="2023-11-14T22:13:20Z",
+        source_id="host-ntp-monitor",
+        uncertainty_seconds=0.05,
+        evidence_ref="host-time-audit/100",
+    )
+    _time_source, provider, key_resolver, registry = _dependencies()
+    result = resolve_trusted_capture_clock(
+        time_source=MustNotBeRead(),
+        provider=provider,
+        key_resolver=key_resolver,
+        collector_registry=registry,
+        capture_observation=OBSERVATION,
+        capture_scope=SCOPE,
+        expected_collector_id=None,
+        expected_sensor_id=None,
+        trusted_site_id=SITE,
+        raw_observation_start_timestamp=NOW + 1,
+        raw_observation_end_timestamp=NOW + 2,
+        trusted_utc_reading=reading,
+    )
+
+    assert result["status"] == "verified"
+    assert result["_trusted_utc_reading"] is reading
+    assert result["_host_now_timestamp"] == NOW
+
+
 def test_signed_clock_record_is_bound_to_digest_scope_and_registered_collector():
     result, provider = _resolve()
 
