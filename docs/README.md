@@ -5,6 +5,7 @@
 - [docs/88 · 02B.7 端到端验收计划](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)：Service→Finding→UI→Evidence frame、negative matrix、batch/privacy/resource gates。
 - [开源状态复核](research/dispatch_oss_market_signal_postmerge_2026-12-15.md)：HOMER 11.0.392、heplify 2.1.2、sngrep 1.10.0、PcapPlusPlus 26.07 和新问题状态。
 - [docs/89 · IMS Cx—SIP 注册诊断与群组呼叫关联](89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md)：脱敏实战需求、精确事务关联、误报边界与后续 synthetic regression；不改变当前 02B.7 P0。
+- [docs/90 · 面向普通运维的渐进式界面与竞品体验对标](90_通信运维工具用户体验优化基线_2026-12-15.md)：HOMER、VoIPmonitor、Wireshark 的操作路径对标，以及本轮高级设置默认收起的 UX 首切片。
  
 ---
 
