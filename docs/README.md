@@ -1,14 +1,15 @@
-## 2026-12-15 · 最新：02B.6 已合并，进入 02B.7
+## 2026-12-15 · 最新执行基线：UX-01 已合并，02B.7 继续收尾
 
-- PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) merged，main `b9e0c2a`；exact-head Parser CI 49543814851 / Project Integrity 49543814833 SUCCESS。
-- Main post-merge Project Integrity 49545586994 SUCCESS；Parser CI 49545586981 SUCCESS。
-- [docs/88 · 02B.7 端到端验收计划](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)：Service→Finding→UI→Evidence frame、negative matrix、batch/privacy/resource gates。
-- [开源状态复核](research/dispatch_oss_market_signal_postmerge_2026-12-15.md)：HOMER 11.0.392、heplify 2.1.2、sngrep 1.10.0、PcapPlusPlus 26.07 和新问题状态。
-- [docs/89 · IMS Cx—SIP 注册诊断与群组呼叫关联](89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md)：脱敏实战需求、精确事务关联、误报边界与后续 synthetic regression；不改变当前 02B.7 P0。
-- [docs/90 · 用户体验与结果展示优化计划](90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md)：开源工具 UX 对标、当前首屏问题、渐进披露和 UX-01～04 增量路线。
-- [2026-12-15 UX-01 接续纪要](conversations/2026-12-15_UX01_operator-first首轮实施与02B7接续.md)：本次 UI 改动范围、门禁、当前唯一 P0 与下次会话接续顺序。
-- [UX 社区信号复核](research/operator_ux_community_signal_2026-12-15.md)：sngrep/HOMER/Arkime 的具体 UI issue、状态、日期与可转化为的回归点。
- 
+- **main：** `ad9fda67341b4db1eeda89c015fb6755ff4e90e6`；PR #256 merged。
+- **UX-01 exact-head：** Parser CI 49555932503 SUCCESS；Project Integrity 49555932502 SUCCESS。
+- **main post-merge：** Parser CI 49557604490 SUCCESS；Project Integrity 49557604391 SUCCESS。
+- **UX-01：** 简化导入/场景/分析顺序，保留可见 TCP full 默认，折叠实验性跨点关联；采集质量优先、核心统计渐进披露、双语和辅助提示。实现及测试见 [PR #256](https://github.com/yqh-core/netparse-ops-lab/pull/256)。
+- **唯一 P0：** 02B.7 fail-closed 负例、unknown/ambiguity、scope/batch isolation、privacy/resource、API/export/UI parity 与整体验收；PR #247/#248 正向 UI/Service 链路已经合并。
+- **重要入口：** [docs/88 · 02B.7](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [docs/90 · UX 路线](90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md) · [docs/89 · IMS Cx/SIP 实战](89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md) · [UX 社区研究](research/operator_ux_community_signal_2026-12-15.md) · [UX-01 接续纪要](conversations/2026-12-15_UX01_operator-first首轮实施与02B7接续.md)。
+- **产品边界：** v0.3.1 local Preview / non-production；KB active synthetic-only；field-confirmed=0；production-verified=0。
+
+---
+
 ---
 
 # NetParse Ops Lab · 文档与项目入口
