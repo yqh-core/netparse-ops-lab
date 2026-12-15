@@ -1,10 +1,9 @@
-## 2026-12-15 · 最新：02B.5 已合并，02B.6 为下一唯一代码包
+## 2026-12-15 · 最新：02B.6 Finding 投影 PR #244 验证中
 
-- [PR #242](https://github.com/yqh-core/netparse-ops-lab/pull/242) 已合并至 main，merge `42d4ed1036378e3011af3fceab0048d8a0cab103`；exact-head Parser CI 49475814355 / Project Integrity 49475814310、main post-merge Parser CI 49477144495 / Project Integrity 49477144580 全部 SUCCESS。
-- [docs/86 · 全局架构校准与 02B.6 执行计划](86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md)：市场信号、简化排障流程、L0–L6 协议链、02B.6 Finding/NOC 合同、02B.7 验收矩阵。
-- [docs/85 · 02B.5 Dialog/Fork/SDP/MediaLeg Trusted Runtime 合同](85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md)：代码实现边界与可信门禁。
-- [2026-12-15 全局架构复核与接续纪要](conversations/2026-12-15_全局架构复核_02B5合并验收与02B6执行计划接续纪要.md)：main SHA、CI、研究来源、剩余风险和新会话入口。
-- 没有真实 host providers / KMS-Vault / workload identity / 授权现场验证时，RTP-stop 继续 `not_assessed`；v0.3.1 local Preview 不是生产版。
+- [PR #244](https://github.com/yqh-core/netparse-ops-lab/pull/244) · HEAD `f838e5437e3b6e655c7ab48475a056ac68bdc2d8`：实现唯一可信 RTP-stop candidate → `transport-finding.v1` 的本地 Finding 投影。
+- Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS；Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) 尚在运行。Python 3.10–3.13 与 TShark 5.0.0 oracle 已通过；TCP 基准/分页/导出/高基数门禁尚未全部结束。
+- [docs/87 · 02B.6 实施与验收记录](87_02B6_RTP_stop_Finding投影实施与验收记录_2026-12-15.md)；[docs/86 · 全局架构及验收计划](86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md)；[本轮交接纪要](conversations/2026-12-15_02B6_RTP_stop_Finding投影实施与CI接续纪要.md)。
+- 只有 PR #244 同一 HEAD 的 Parser CI 和 Project Integrity 全部通过才合并；未知/未评估/未达到阈值不产生 Finding，不发外部 NOC 告警。
 
 ---
 
