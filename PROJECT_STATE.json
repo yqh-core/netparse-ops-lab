@@ -3466,7 +3466,12 @@
       "Created docs/86 architecture and 02B.6 execution contract; synchronized README, docs index, roadmap, control tower and PROJECT_STATE."
     ],
     "latest_session_memo": "docs/conversations/2026-12-15_全局架构复核_02B5合并验收与02B6执行计划接续纪要.md",
-    "next_action": "Implement 02B.6 only: audit the live transport-finding.v1 consumer and public per-Dialog report contracts; add a minimal RTP-stop candidate projection with LOW confidence, UNKNOWN business severity, DERIVED/candidate status, stable opaque identity and bounded evidence. Do not create findings/alerts for unknown, not_assessed or not_triggered; do not send external NOC alerts. Maintain API/golden/privacy/TCP/resource gates. Then complete 02B.7 integration matrix."
+    "next_action": "Implement 02B.6 only: audit the live transport-finding.v1 consumer and public per-Dialog report contracts; add a minimal RTP-stop candidate projection with LOW confidence, UNKNOWN business severity, DERIVED/candidate status, stable opaque identity and bounded evidence. Do not create findings/alerts for unknown, not_assessed or not_triggered; do not send external NOC alerts. Maintain API/golden/privacy/TCP/resource gates. Then complete 02B.7 integration matrix.",
+    "docs_sync_pr_number": 243,
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/243",
+    "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10",
+    "docs_sync_project_integrity_run": 49542560357,
+    "docs_sync_project_integrity_status": "SUCCESS"
   },
   "current_execution": {
     "updated_at": "2026-12-15",
@@ -4332,12 +4337,12 @@
         }
       }
     },
-    "docs_sync_branch": "docs/d2-5-a2-exact-hash-sync-2026-12-13",
+    "docs_sync_branch": "docs/2026-12-15-global-architecture-02b5-02b6-handoff",
     "docs_sync_latest_commit": "3d7f9c7df68845ca03f65e11bad32f90e4c5bd2d",
     "docs_sync_status": "MERGED_MAIN_ALL_PROJECT_INTEGRITY_GATES_GREEN",
-    "docs_sync_pr": 200,
+    "docs_sync_pr": 243,
     "docs_sync_last_commit": "447fa3f508dfdd6357aedd883382c12b8b852661",
-    "docs_sync_integrity_run": 49313270399,
+    "docs_sync_integrity_run": 49542560357,
     "docs_sync_integrity_status": "SUCCESS",
     "b2_code_audit_status": "CODE_AUDIT_COMPLETE_READY_FOR_IMPLEMENTATION",
     "b2_code_audit_doc": "docs/54_D2.4.3-B2_Dialog_Fork_Correlation_Code_Audit.md",
@@ -4346,7 +4351,7 @@
     "latest_code_head": "da856fc25d78ddb2db1dd5d21a89cb67f0632663",
     "latest_docs_sync_head": "88fb31cccfebaf9e3ddcf0e13eb1923fee86af25",
     "latest_docs_sync_parent": "01f0f1629de245d2e40b15f6392955c99255b2ee",
-    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/200",
+    "docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/243",
     "docs_sync_head": "93b667db40295bd4b2b86431651076c6da491d39",
     "d2_4_3_b2_ui_hardening": {
       "status": "COMPLETED_MERGED_AND_MAIN_POSTMERGE_GREEN",
@@ -5746,7 +5751,8 @@
       "document": "docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md",
       "scope": "Fail-closed projection into transport-finding.v1; only candidate creates a local LOW-confidence DERIVED/candidate Finding; no external alert delivery.",
       "next": "Audit live consumers and goldens, implement smallest compatible projection, add privacy/negative/positive tests and run existing gates."
-    }
+    },
+    "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
   "latest_repository_main": "42d4ed1036378e3011af3fceab0048d8a0cab103",
@@ -6052,12 +6058,12 @@
     "docs_post_merge_integrity_status": "SUCCESS",
     "docs_pr_199": "MERGED"
   },
-  "latest_docs_sync_pr": 239,
-  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/239",
+  "latest_docs_sync_pr": 243,
+  "latest_docs_sync_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/243",
   "latest_docs_sync_integrity_status": "SUCCESS",
   "latest_docs_sync_post_merge_integrity_status": "SUCCESS",
   "latest_sync_exact_head_project_integrity_status": "SUCCESS",
-  "latest_docs_sync_integrity_run": 49346693357,
+  "latest_docs_sync_integrity_run": 49542560357,
   "latest_docs_sync_post_merge_integrity_run": 49346968365,
   "latest_docs_sync_pr_status": "MERGED_MAIN_ALL_PROJECT_INTEGRITY_GATES_GREEN",
   "previous_a2_head_failure_2026_12_13": {
@@ -7342,5 +7348,7 @@
     "design_document": "docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md",
     "handoff": "docs/conversations/2026-12-15_02B4_TrustedCaptureClock_实施与CI接续纪要.md",
     "next_action": "Start 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring from main 2daab1734fad666765addf097897a76f5a0ec2e0."
-  }
+  },
+  "latest_docs_sync_branch": "docs/2026-12-15-global-architecture-02b5-02b6-handoff",
+  "latest_docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
 }
