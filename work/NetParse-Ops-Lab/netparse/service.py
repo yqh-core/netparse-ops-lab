@@ -8,6 +8,7 @@ from .sessions import analyze_sessions
 from .transport_findings import project_tcp_session_findings, transport_capture_completeness
 from .transport_findings import project_udp_datagram_findings
 from .transport_findings import project_sctp_packet_findings, project_sctp_reassembly_findings
+from .transport_findings import project_rtp_stop_findings
 from .triage import scenario_catalog
 import hashlib
 import math
@@ -1075,6 +1076,14 @@ def _build_scoped_communication_analysis(
                         observation_scope=analysis["observation_scope"],
                         communication_lifecycle=lifecycle_projection,
                     )
+                # Only fully trusted candidate assessments become a normalized
+                # local Finding. Unknown/not_assessed/not_triggered remain non-alerts.
+                media_findings = project_rtp_stop_findings(
+                    media_lifecycle,
+                    capture_completeness=transport_capture_completeness(capture_scope_evidence),
+                )
+                if media_findings:
+                    media_lifecycle["transport_findings"] = media_findings
                 lifecycle_projection["media_lifecycle"] = media_lifecycle
                 internal_rtp_stop_contexts.clear()
         observations.append({

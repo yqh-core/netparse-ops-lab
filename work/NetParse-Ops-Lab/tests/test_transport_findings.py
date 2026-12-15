@@ -11,6 +11,7 @@ from netparse.transport_findings import (
     project_udp_datagram_findings,
     project_sctp_packet_findings,
     project_sctp_reassembly_findings,
+    project_rtp_stop_findings,
     transport_capture_completeness,
 )
 
@@ -740,3 +741,96 @@ def test_sctp_packet_projection_uses_unknown_scope_completeness_and_stable_ids()
     assert first[0]["facts"]["verification_tag"] == 0x12345678
     assert first[0]["facts"]["support_status"] == "UNSUPPORTED_INTERLEAVING"
 
+
+
+def _rtp_stop_media_lifecycle(status="candidate", candidate=True):
+    return {
+        "schema_version": "per_dialog_media_lifecycle.v1",
+        "status": "analyzed",
+        "observation_scope": {
+            "capture_id": "capture-hash",
+            "section_index": 0,
+            "interface_id": 1,
+        },
+        "dialogs": [{
+            "dialog_ref": "dialog-" + "1" * 24,
+            "association_status": "DERIVED",
+            "rtp_stop_assessments": [{
+                "status": status,
+                "candidate": candidate,
+                "evidence_kind": "DERIVED",
+                "contract_ref": "media-contract-" + "2" * 24,
+                "media_section_ref": "media-section-" + "3" * 24,
+                "media_index": 0,
+                "last_rtp_frame": 50,
+                "last_rtp_timestamp": 100.0,
+                "quiet_interval_ms": 3000.0,
+                "max_silence_ms": 2000,
+            }],
+        }],
+    }
+
+
+def test_rtp_stop_finding_projects_only_candidate_with_low_confidence_and_opaque_refs():
+    lifecycle = _rtp_stop_media_lifecycle()
+    first = project_rtp_stop_findings(lifecycle, "UNKNOWN")
+    second = project_rtp_stop_findings(lifecycle, "UNKNOWN")
+
+    assert len(first) == 1
+    finding = first[0]
+    assert finding["schema_version"] == "transport-finding.v1"
+    assert finding["layer"] == "L5"
+    assert finding["protocol"] == "RTP"
+    assert finding["rule_id"] == "RTP_STOP_CANDIDATE"
+    assert finding["category"] == "media_activity"
+    assert finding["technical_alert"] == "warning"
+    assert finding["business_severity"] == "UNKNOWN"
+    assert finding["confidence"] == "LOW"
+    assert finding["capture_completeness"] == "UNKNOWN"
+    assert finding["evidence_kind"] == "DERIVED"
+    assert finding["relation_status"] == "candidate"
+    assert finding["evidence_refs"] == [{
+        "type": "frame",
+        "frame": 50,
+        "capture_id": "capture-hash",
+        "section_index": 0,
+        "interface_id": 1,
+    }]
+    assert finding["facts"]["quiet_interval_ms"] == 3000.0
+    assert finding["facts"]["max_silence_ms"] == 2000
+    assert finding["finding_id"] == second[0]["finding_id"]
+    assert len(finding["finding_id"]) == 24
+    rendered = repr(finding)
+    assert "Call-ID" not in rendered
+    assert "from-tag" not in rendered
+    assert "192.0.2." not in rendered
+
+
+def test_rtp_stop_unknown_not_assessed_not_triggered_and_non_candidate_never_project():
+    for status, candidate in (
+        ("unknown", False),
+        ("not_assessed", False),
+        ("not_triggered", False),
+        ("candidate", False),
+    ):
+        assert project_rtp_stop_findings(
+            _rtp_stop_media_lifecycle(status, candidate),
+        ) == []
+
+
+def test_rtp_stop_projection_rejects_ambiguous_dialog_missing_opaque_refs_or_frame():
+    lifecycle = _rtp_stop_media_lifecycle()
+    lifecycle["dialogs"][0]["association_status"] = "CANDIDATE"
+    assert project_rtp_stop_findings(lifecycle) == []
+
+    lifecycle = _rtp_stop_media_lifecycle()
+    lifecycle["dialogs"][0]["rtp_stop_assessments"][0]["contract_ref"] = "raw-call-id"
+    assert project_rtp_stop_findings(lifecycle) == []
+
+    lifecycle = _rtp_stop_media_lifecycle()
+    lifecycle["dialogs"][0]["rtp_stop_assessments"][0]["last_rtp_frame"] = None
+    assert project_rtp_stop_findings(lifecycle) == []
+
+    lifecycle = _rtp_stop_media_lifecycle()
+    lifecycle["observation_scope"].pop("interface_id")
+    assert project_rtp_stop_findings(lifecycle) == []

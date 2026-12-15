@@ -597,6 +597,8 @@ def build_per_dialog_media_lifecycle(
                         continue
                     dialog_output["rtp_stop_assessments"].append({
                         **assessment,
+                        "contract_ref": contract_ref,
+                        "media_section_ref": media_section_ref,
                         "media_type": media_type if isinstance(media_type, str) else None,
                     })
 
