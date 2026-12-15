@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from hashlib import sha256
+import math
 from typing import Any
 
 
@@ -613,7 +614,7 @@ def _finite_nonnegative(value: Any) -> int | float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     number = float(value)
-    if not __import__("math").isfinite(number) or number < 0:
+    if not math.isfinite(number) or number < 0:
         return None
     return int(number) if number.is_integer() else number
 
