@@ -145,9 +145,15 @@ def assess_rtp_stop_candidate(
         reason_codes.append("capture_truncation_observed")
     elif truncated_state == "unreported_or_invalid":
         reason_codes.append("capture_truncation_count_unreported")
-    if capture_quality.get("capture_filter_present") is not False:
+    if (
+        capture_quality.get("capture_filter_present") is not False
+        and capture_quality.get("capture_filter_absence_verified") is not True
+    ):
         reason_codes.append("capture_filter_absence_not_proven")
-    if capture_quality.get("drop_counter_status") != "observed_zero":
+    if (
+        capture_quality.get("drop_counter_status") != "observed_zero"
+        and capture_quality.get("capture_drop_zero_verified") is not True
+    ):
         reason_codes.append("capture_drop_counters_not_verified_zero")
     if capture_quality.get("direction_metadata_coverage") != "complete":
         reason_codes.append("packet_direction_metadata_incomplete")

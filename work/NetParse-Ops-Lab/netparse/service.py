@@ -382,6 +382,41 @@ def _capture_scope_evidence(
     }
 
 
+def _capture_quality_with_verified_continuity(
+    capture_quality: dict[str, Any] | None,
+    continuity_evidence: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Allow a verified, exact-scope signed manifest to fill only missing capture metadata.
+
+    This does not override a filter observed in the PCAPNG metadata, a non-zero
+    drop counter, or any observed truncation. It only records independent signed
+    proof when the file itself did not carry a capture-filter or drop-counter
+    option. The caller must invoke this after signature, clock, collector and
+    continuity verification have all succeeded.
+    """
+    quality = dict(capture_quality) if isinstance(capture_quality, dict) else {}
+    attestation = continuity_evidence if isinstance(continuity_evidence, dict) else {}
+    if attestation.get("status") != "verified":
+        return quality
+    if not isinstance(quality.get("scope"), dict) or quality.get("scope") != attestation.get("scope"):
+        return quality
+
+    if (
+        quality.get("capture_filter_present") is None
+        and attestation.get("filter_applied") is False
+    ):
+        quality["capture_filter_absence_verified"] = True
+
+    if (
+        quality.get("drop_counter_status") == "not_recorded"
+        and attestation.get("dropped_packet_count") == 0
+        and attestation.get("truncated_packet_count") == 0
+    ):
+        quality["capture_drop_zero_verified"] = True
+
+    return quality
+
+
 def _annotate_findings_with_capture_quality(
     analysis: dict[str, Any],
     capture_scope_evidence: dict[str, Any],
@@ -763,9 +798,13 @@ def _apply_rtp_stop_trust_runtime(
             leg["rtp_stop_assessment"] = assessment
             continue
 
+        verified_capture_quality = _capture_quality_with_verified_continuity(
+            capture_quality,
+            trust_result.get("continuity_evidence"),
+        )
         leg["rtp_stop_assessment"] = assess_rtp_stop_candidate(
             media_leg=leg,
-            capture_quality=capture_quality or {},
+            capture_quality=verified_capture_quality,
             expected_media_policy=trust_result.get("expected_media_policy"),
             continuity_evidence=trust_result.get("continuity_evidence"),
             dialog_state=dialog_state,
