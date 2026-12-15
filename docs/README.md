@@ -1,3 +1,13 @@
+## 2026-12-15 · 02B.4 Trusted Capture Time Provenance 已合并
+
+- [PR #240](https://github.com/yqh-core/netparse-ops-lab/pull/240) 已合并，merge `2daab1734fad666765addf097897a76f5a0ec2e0`；exact-head Parser CI 49471922071 / Project Integrity 49471922098 SUCCESS；main post-merge Parser CI 49473203092 / Project Integrity 49473203073 SUCCESS。
+- [docs/84](84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md)：host UTC + signed capture clock calibration 的信任合同、测试和最终门禁结果。
+- [02B.4 开源运营信号与 SIPNAB 对标增补](research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md)：HOMER/heplify/VoIPmonitor/PcapPlusPlus/sngrep + SIPNAB issue-to-test、产品整合边界和稳定性限制。
+- [02B.4 实施与 CI 接续纪要](conversations/2026-12-15_02B4_TrustedCaptureClock_实施与CI接续纪要.md)：精确 SHA、CI、性能结果、runtime 边界和下一会话恢复顺序。
+- RTP-stop 仍 `not_assessed`；02B.4 未接入 production Service/NOC。下一唯一代码包为 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring。
+
+---
+
 
 
 ## 2026-12-15 · 最新：02B.4 Trusted Capture Time Provenance（PR #240，验收中）

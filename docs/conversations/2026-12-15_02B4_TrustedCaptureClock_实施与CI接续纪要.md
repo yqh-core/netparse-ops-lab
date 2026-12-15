@@ -98,3 +98,46 @@
 6. 02B.4 完成后才进入 02B.5 exact Dialog/Fork/SDP/MediaLeg runtime wiring；不要平行启动 D2.5-B1 或协议扩容。
 
 GitHub Issues 在本仓库被禁用（API 410）；继续以 docs、PROJECT_STATE、PR、CI 和本纪要作为持久化记忆。
+
+
+## 最终合并与 post-merge 验收（2026-12-15）
+
+- PR [#240](https://github.com/yqh-core/netparse-ops-lab/pull/240) 从 Draft 转 Ready 后已合并（squash），merge SHA：`2daab1734fad666765addf097897a76f5a0ec2e0`。
+- Exact validated PR head：`6ae638a99d5acbd24a72d5e825dad6fbd86e3ca0`。
+- Exact-head Parser CI [49471922071](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49471922071) SUCCESS；Exact-head Project Integrity [49471922098](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49471922098) SUCCESS。
+- Main post-merge Parser CI [49473203092](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49473203092) SUCCESS；Main post-merge Project Integrity [49473203073](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49473203073) SUCCESS。
+
+### 完整验收结果
+
+- Python 3.10 / 3.11 / 3.12 / 3.13 全部 SUCCESS。
+- 固定 TShark 5.0.0 IMS / D1-B / LinkType-PCAPNG / IPv4-IPv6 fragment oracle SUCCESS：46 comparisons，0 value/offset/width mismatch。
+- TCP 10 MiB full-vs-diagnostics 和 inline-vs-on-demand SUCCESS。
+- TCP 100 MiB full/on-demand SUCCESS：82,578 packets 的既有 near-limit fixture 分析；report bytes 98,183,248；elapsed 32.217649 s；peak RSS 830,832,640 B。
+- 100 MiB server paging/export SUCCESS：analysis 34.64189 s；page-query median 8.365 ms；full export 2.748841 s；peak RSS 564,477,952 B。
+- Same-run base-vs-PR 100 MiB A/B SUCCESS：baseline peak RSS 831,432,704 B；PR 830,457,856 B；减少 974,848 B / 0.1172%；baseline elapsed 32.232510 s，PR 32.215101 s；report bytes both 98,183,650，delta 0；semantic/count parity true；resource/elapsed acceptance true。
+- Adversarial interval insertion SUCCESS。
+- High-cardinality 16k/32k/64k reverse-disjoint + random-shuffle SUCCESS，full 和 diagnostics-only 两种模式；sortedcontainers backend 64k reverse-disjoint 0.794647 s / 0.657129 s，random-shuffle 1.257857 s / 1.097431 s。以上 scaling 仅作实测观察，不改写成硬性复杂度承诺。
+
+### 新增 SIP/RTP 对标
+
+研究文件已增加 SIPNAB（NormB/sipnab）区段：0.5.293 / MIT OR Apache-2.0 / pre-1.0 CLI/API unstable。作为可选 pinned black-box SIP/RTP comparator，不加入 runtime dependencies。已核对 #926 fragment+BPF、#969 selected RTP leg export、#617 OpenSIPS topology-hiding mapping；这些上游问题均按“回归启发/工作流比较”处理，不当作 NetParse 已知 bug 或市场频率数据。详见 [研究增补](../research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md)。
+
+### 02B.4 当前能力边界（不要夸大）
+
+- 02B.4 合并的是通用可信时间来源与精确 scope 校验边界，不是 production clock service。
+- 尚无 host deployment 提供的真实 UTC source/calibration provider，也没有完成真实供应商 KMS/Vault、workload identity、audit adapter。
+- helper 尚未接入 production `service.py` / NOC；RTP-stop 仍 `not_assessed`，不能显示 candidate 或根因告警。
+- 无 authorized field capture 与校准证据，不提升 field-confirmed 或 production-verified。v0.3.1 仍 local Preview；KB v1.8.0 / 21 rules（13 active/8 planned），active synthetic-only；field-confirmed=0 / production-verified=0；D1-A BLOCKED；D1-C NOT_SELECTED。
+
+### 下一会话唯一工作包
+
+**02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring。**
+
+从 main `2daab1734fad666765addf097897a76f5a0ec2e0` 开始：
+1. 重读 live main、open PR、post-merge Actions 与 PROJECT_STATE。
+2. 复用 02B.1 trust key boundary、02B.2 secret source allowlist、02B.3 collector registry、02B.4 trusted clock；不要复制第二套 ClockEvidence 或时间偏移规则。
+3. 将 host-owned policy/site/time provider、authenticated continuity record、exact Dialog/Fork/SDP revision/MediaLeg/media epoch 与 observation scope join；保留 unique match 与 ambiguity guard。
+4. 仍不得在缺少任一可信输入时启用 RTP-stop；先做服务边界和负例、unknown、ambiguous、expired、revoked、scope mismatch 测试，再继续 02B.6 NOC fail-closed 与 02B.7 full integrated validation。
+5. Stage 02B 全部完成后再启动 D2.5-B1 failure-domain-aware Finding/KB 清理；不并行扩协议清单。
+
+GitHub 项目入口已同步：README、docs/README、docs/07 roadmap、docs/11 control tower、docs/84、research addendum、PROJECT_STATE。下一会话请以 main 实时状态为准，不复用旧分支或旧 SHA。
