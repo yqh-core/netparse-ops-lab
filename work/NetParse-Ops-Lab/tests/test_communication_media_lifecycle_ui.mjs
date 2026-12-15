@@ -267,7 +267,9 @@ function candidateDialog(overrides = {}) {
   };
   const output = render(lifecycle, 0, 1, 0);
   assert.ok(!output.includes("rtpStopFindingTitle"));
-  assert.ok(!output.includes('data-comm-frame="50"'));
+  assert.ok(!output.includes("rtpStopFindingConfidence"));
+  // The legacy assessment panel may still link its last observed packet; the
+  // normalized Finding card must remain absent for mismatched opaque identity.
 
   const noCandidate = candidateDialog({
     rtp_stop_assessments: [{
