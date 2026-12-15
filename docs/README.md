@@ -1,3 +1,13 @@
+## 2026-12-15 · 02B.5 exact Dialog/MediaLeg runtime wiring 已合并
+
+- [PR #242](https://github.com/yqh-core/netparse-ops-lab/pull/242) merge `42d4ed1036378e3011af3fceab0048d8a0cab103`；exact-head Parser CI 49475814355 / Project Integrity 49475814310 SUCCESS。
+- [docs/85](85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md)：exact Dialog/Fork/SDP/MediaLeg 绑定合同、Host runtime 注入、安全边界和完整验收。
+- [02B.5 实施与 CI 接续纪要](conversations/2026-12-15_02B5_DialogMediaTrustedRuntime_实施与CI接续纪要.md)：PR/head/merge、测试、隐私修复和下一工作包。
+- 主线 post-merge Project Integrity 49477144580 SUCCESS；Parser CI 49477144495 在最后检查时 TCP benchmark still running，其余 Python/TShark 已成功。请新会话先核对终态。
+- RTP-stop 默认仍 not_assessed；host runtime 未配置，不产生 NOC root-cause finding。下一唯一代码包为 02B.6 fail-closed Finding/NOC output。
+
+---
+
 ## 2026-12-15 · 02B.4 Trusted Capture Time Provenance 已合并
 
 - [PR #240](https://github.com/yqh-core/netparse-ops-lab/pull/240) 已合并，merge `2daab1734fad666765addf097897a76f5a0ec2e0`；exact-head Parser CI 49471922071 / Project Integrity 49471922098 SUCCESS；main post-merge Parser CI 49473203092 / Project Integrity 49473203073 SUCCESS。
