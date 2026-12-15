@@ -302,3 +302,65 @@ function candidateDialog(overrides = {}) {
   assert.ok(!output.includes('<svg onload='));
   assert.ok(!output.includes('<img src=x'));
 }
+
+
+{
+  const d1 = candidateDialog({ source_call_index: 0, source_dialog_index: 1 });
+  const d2 = candidateDialog({
+    dialog_ref: "dialog-" + "4".repeat(24),
+    source_call_index: 0,
+    source_dialog_index: 2,
+    rtp_stop_assessments: [{
+      status: "candidate",
+      candidate: true,
+      evidence_kind: "DERIVED",
+      contract_ref: "media-contract-" + "5".repeat(24),
+      media_section_ref: "media-section-" + "6".repeat(24),
+      media_type: "audio",
+      media_index: 0,
+      last_rtp_frame: 60,
+    }],
+  });
+  const lifecycle = {
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d1, d2],
+    transport_findings: [normalizedFinding(d1.dialog_ref), normalizedFinding(d2.dialog_ref)],
+  };
+  const firstDialogOutput = render(lifecycle, 0, 1, 0);
+  assert.match(firstDialogOutput, /data-comm-frame="50"/);
+  assert.ok(!firstDialogOutput.includes("data-comm-frame=\"60\""));
+  assert.ok(!firstDialogOutput.includes("rtpStopFindingLimit"));
+}
+
+{
+  const d = candidateDialog();
+  const lateAssessment = {
+    status: "candidate",
+    candidate: true,
+    evidence_kind: "DERIVED",
+    contract_ref: "media-contract-" + "2".repeat(24),
+    media_section_ref: "media-section-" + "3".repeat(24),
+    media_type: "audio",
+    media_index: 0,
+    last_rtp_frame: 90,
+  };
+  const earlyAssessments = Array.from({ length: 12 }, (_, index) => ({
+    status: "not_assessed",
+    candidate: false,
+    evidence_kind: "UNKNOWN",
+    contract_ref: "media-contract-" + String(index + 10).padStart(24, "0"),
+    media_section_ref: "media-section-" + String(index + 10).padStart(24, "0"),
+    media_type: "audio",
+    media_index: index,
+  }));
+  d.rtp_stop_assessments = earlyAssessments.concat([lateAssessment]);
+  const lifecycle = {
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: [normalizedFinding(d.dialog_ref)],
+  };
+  const output = render(lifecycle, 0, 1, 0);
+  assert.match(output, /en:rtpStopFindingTitle/);
+  assert.match(output, /data-comm-frame="50"/);
+  assert.match(output, /rtpStopFindingLimit/);
+}

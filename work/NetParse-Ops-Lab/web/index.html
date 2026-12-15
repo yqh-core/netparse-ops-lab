@@ -538,7 +538,8 @@ function renderPerDialogMediaLifecycle(lifecycle, callIndex, dialogIndex, captur
   const evidenceStatus=event.evidence_status||'INCOMPLETE';
   return '<div class="comm-event"><span class="status '+stateClass(status)+'">'+esc(eventLabel)+'</span><span class="pill">'+esc(mediaType)+' · m-line '+esc(mediaIndex)+'</span><span class="field-meta">'+(validFrame?'#'+frame:'—')+' · '+esc(effective)+'</span><span class="field-meta">'+esc(evidenceStatus)+'</span>'+communicationFrameButtons(frames,captureIndex)+'</div>';
  }).join(''):'<div class="comm-empty">'+esc(t('commMediaLifecycleEmpty'))+'</div>';
- const rtpAssessments=Array.isArray(dialog.rtp_stop_assessments)?dialog.rtp_stop_assessments.slice(0,12):[];
+ const allRtpAssessments=Array.isArray(dialog.rtp_stop_assessments)?dialog.rtp_stop_assessments:[];
+ const rtpAssessments=allRtpAssessments.slice(0,12);
  const rtpStatusLabel=function(status){
   if(status==='candidate')return t('rtpStopCandidate');
   if(status==='not_triggered')return t('rtpStopNotTriggered');
@@ -549,7 +550,7 @@ function renderPerDialogMediaLifecycle(lifecycle, callIndex, dialogIndex, captur
   return code==='expected_media_policy_not_configured'?t('rtpStopMissingPolicy'):String(code||'');
  };
  const lifecycleScope=lifecycle.observation_scope&&typeof lifecycle.observation_scope==='object'?lifecycle.observation_scope:{};
- const normalizedRtpFindings=Array.isArray(lifecycle.transport_findings)?lifecycle.transport_findings.filter(function(finding){
+ const scopedNormalizedRtpFindings=Array.isArray(lifecycle.transport_findings)?lifecycle.transport_findings.filter(function(finding){
   if(!finding||finding.schema_version!=='transport-finding.v1'||finding.rule_id!=='RTP_STOP_CANDIDATE'||finding.protocol!=='RTP'||finding.category!=='media_activity')return false;
   if(finding.confidence!=='LOW'||finding.business_severity!=='UNKNOWN'||finding.evidence_kind!=='DERIVED'||finding.relation_status!=='candidate')return false;
   const scope=finding.scope&&typeof finding.scope==='object'?finding.scope:{};
@@ -557,7 +558,7 @@ function renderPerDialogMediaLifecycle(lifecycle, callIndex, dialogIndex, captur
   if(dialog.association_status!=='DERIVED'||typeof dialog.dialog_ref!=='string'||!dialog.dialog_ref)return false;
   if(scope.dialog_ref!==dialog.dialog_ref||scope.capture_id!==lifecycleScope.capture_id||scope.section_index!==lifecycleScope.section_index||scope.interface_id!==lifecycleScope.interface_id)return false;
   if(facts.dialog_ref!==dialog.dialog_ref||facts.media_section_ref!==scope.media_section_ref)return false;
-  const assessment=rtpAssessments.find(function(item){
+  const assessment=allRtpAssessments.find(function(item){
    return item&&item.status==='candidate'&&item.candidate===true&&item.evidence_kind==='DERIVED'
     &&item.contract_ref===facts.contract_ref&&item.media_section_ref===scope.media_section_ref
     &&item.media_index===facts.media_index;
@@ -570,7 +571,8 @@ function renderPerDialogMediaLifecycle(lifecycle, callIndex, dialogIndex, captur
     &&ref.section_index===lifecycleScope.section_index
     &&ref.interface_id===lifecycleScope.interface_id;
   });
- }).slice(0,12):[];
+ }):[];
+ const normalizedRtpFindings=scopedNormalizedRtpFindings.slice(0,12);
  const normalizedFindingHtml=normalizedRtpFindings.length?'<div class="comm-box"><div class="comm-call-head"><strong>'+esc(t('rtpStopFindingTitle'))+'</strong><span class="status warning">'+esc(t('rtpStopCandidate'))+'</span><span class="pill">'+esc(t('rtpStopFindingConfidence'))+'</span><span class="pill">'+esc(t('rtpStopFindingBusinessImpact'))+'</span></div>'+normalizedRtpFindings.map(function(finding){
   const frames=Array.isArray(finding.evidence_refs)?finding.evidence_refs.map(function(ref){return ref&&ref.frame;}):[];
   const validFrames=frames.filter(function(frame,index,array){return Number.isInteger(frame)&&frame>0&&array.indexOf(frame)===index;}).slice(0,8);
@@ -579,7 +581,7 @@ function renderPerDialogMediaLifecycle(lifecycle, callIndex, dialogIndex, captur
   const interval=Number.isFinite(facts.quiet_interval_ms)?String(facts.quiet_interval_ms)+' ms':'—';
   const threshold=Number.isFinite(facts.max_silence_ms)?String(facts.max_silence_ms)+' ms':'—';
   return '<div class="comm-event"><span class="pill">RTP · m-line '+esc(mediaIndex)+'</span><span class="field-meta">'+esc(t('rtpStopLastPacket'))+' '+(validFrames.length?'#'+validFrames[0]:'—')+'</span><span class="field-meta">'+esc(t('rtpStopQuietInterval'))+' '+esc(interval)+' / '+esc(threshold)+'</span>'+communicationFrameButtons(validFrames,captureIndex)+'<div class="quality-note">'+esc(t('rtpStopCandidateCaveat'))+'</div></div>';
- }).join('')+(Number(lifecycle.transport_findings.length)>normalizedRtpFindings.length?'<div class="field-meta">'+esc(t('rtpStopFindingLimit'))+'</div>':'')+'</div>':'';
+ }).join('')+(scopedNormalizedRtpFindings.length>normalizedRtpFindings.length?'<div class="field-meta">'+esc(t('rtpStopFindingLimit'))+'</div>':'')+'</div>':'';
  const rtpStopHtml=rtpAssessments.length?'<div class="comm-box"><div class="comm-call-head"><strong>'+esc(t('rtpStopTitle'))+'</strong><span class="status info">'+esc(rtpStatusLabel(rtpAssessments[0].status))+'</span><span class="pill">'+rtpAssessments.length+' / '+Number(dialog.rtp_stop_assessments.length||0)+'</span></div>'+rtpAssessments.map(function(item){
   const frame=Number(item.last_rtp_frame),validFrame=Number.isInteger(frame)&&frame>0;
   const reasons=Array.isArray(item.reason_codes)?item.reason_codes.slice(0,3):[];
