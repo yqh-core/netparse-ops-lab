@@ -1,12 +1,15 @@
-## 2026-12-15 · 最新：02B.6 已合并，进入 02B.7
+## 2026-12-15 · 最新：UX-01 首屏减负进入 PR 验收；02B.7 继续收尾
 
-- PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) merged，main `b9e0c2a`；exact-head Parser CI 49543814851 / Project Integrity 49543814833 SUCCESS。
-- Main post-merge Project Integrity 49545586994 SUCCESS；Parser CI 49545586981 SUCCESS。
-- [docs/88 · 02B.7 端到端验收计划](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)：Service→Finding→UI→Evidence frame、negative matrix、batch/privacy/resource gates。
-- [开源状态复核](research/dispatch_oss_market_signal_postmerge_2026-12-15.md)：HOMER 11.0.392、heplify 2.1.2、sngrep 1.10.0、PcapPlusPlus 26.07 和新问题状态。
-- [docs/89 · IMS Cx—SIP 注册诊断与群组呼叫关联](89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md)：脱敏实战需求、精确事务关联、误报边界与后续 synthetic regression；不改变当前 02B.7 P0。
-- [docs/90 · 用户体验与结果展示优化计划](90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md)：开源工具 UX 对标、当前首屏问题、渐进披露和 UX-01～04 增量路线。
- 
+- **main 基线：** `96d1140a6e50505cdda0f8f04028b98edbc784e8`（PR #254 社区 UX 信号研究合并）。
+- **PR #248 · trusted Service 正例：** `analyze_capture()` 合成 PCAPNG 端到端路径能产生唯一规范化 RTP-stop Finding；默认不注入 runtime 则 `not_assessed` / 0 Finding。Exact-head Parser CI 49551749426、Project Integrity 49551749508 SUCCESS；main post-merge Parser CI 49553384640、Project Integrity 49553384518 SUCCESS。
+- **PR #247 · Finding UI：** per-Dialog 精确 scope / opaque identity 双语候选卡和 last-RTP evidence frame 导航已合并，exact-head 与 main post-merge 两项 workflow 均 SUCCESS。
+- **PR #250 · UX 基线：** [docs/90](90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md) 已合并；普通运维主路径、竞品对标、UX-01～04。
+- **PR #254 · UX 社区研究：** [operator_ux_community_signal_2026-12-15.md](research/operator_ux_community_signal_2026-12-15.md) 已合并；可读性、空筛选语义、响应式 resize、告警 deep-link 和键盘导航等 issue 证据。
+- **PR #255 · UX-01 实施：** [capture-first progressive disclosure](https://github.com/yqh-core/netparse-ops-lab/pull/255)，exact-head CI 验收中；抓包质量前置、核心四项通信计数、其余统计折叠、高级实验关联折叠与 UI 回归。
+- **当前唯一 P0：** 02B.7 仍需完成 fail-closed trust/clock/collector/scope/identity/media-state、unknown/ambiguity、batch/privacy/resource、API/export/UI parity。PR #247/#248 仅关闭正例与 UI 渲染切片，不宣称 Stage 02B 全部结束。
+- **产品成熟度：** v0.3.1 local Preview，非生产；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
+
+
 ---
 
 # NetParse Ops Lab · 文档与项目入口
