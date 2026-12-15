@@ -116,7 +116,7 @@ class BootstrapRtpStopTrustKeyring:
         for key in keys:
             if not isinstance(key, RtpStopTrustKey):
                 raise TypeError("keyring entries must be RtpStopTrustKey instances")
-            if key.record_type not in {"media_policy", "capture_continuity"}:
+            if key.record_type not in {"media_policy", "capture_continuity", "capture_clock_calibration"}:
                 raise ValueError("unsupported RTP-stop trust record type")
             issuer_id = _identifier(key.issuer_id)
             key_id = _identifier(key.key_id)
@@ -144,7 +144,7 @@ class BootstrapRtpStopTrustKeyring:
         key_id: str,
         now_timestamp: float,
     ) -> bytes | None:
-        if record_type not in {"media_policy", "capture_continuity"}:
+        if record_type not in {"media_policy", "capture_continuity", "capture_clock_calibration"}:
             return None
         if _identifier(issuer_id) is None or _identifier(key_id) is None:
             return None
