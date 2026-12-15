@@ -1,0 +1,441 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import ipaddress
+import json
+import struct
+
+from netparse.capture_clock_trust import CLOCK_RECORD_TYPE, TrustedUtcReading
+from netparse.rtp_stop_collector import RtpStopCollectorBinding, RtpStopCollectorRegistry
+from netparse.rtp_stop_service import (
+    BootstrapRtpStopTrustKeyring,
+    RtpStopTrustKey,
+    RtpStopTrustRuntime,
+    SignedRtpStopTrustRecords,
+)
+from netparse.rtp_stop_trust import ENVELOPE_SCHEMA_VERSION
+from netparse.service import (
+    _capture_quality_with_verified_continuity,
+    analyze_capture,
+)
+
+
+NOW = 1_700_000_000.0
+SITE = "site-a"
+COLLECTOR = "collector-a"
+SENSOR = "sensor-a"
+POLICY_SCOPE = {
+    "site_id": SITE,
+    "service_id": "dispatch-voice",
+    "device_profile_id": "terminal-v1",
+}
+CLOCK_SECRET = b"clock-secret-material-32-bytes-long"
+POLICY_SECRET = b"policy-secret-material-32-bytes"
+CONTINUITY_SECRET = b"continuity-secret-material-32"
+
+
+def _option(code: int, value: bytes = b"") -> bytes:
+    padding = b"\x00" * ((-len(value)) % 4)
+    return struct.pack("<HH", code, len(value)) + value + padding
+
+
+def _block(block_type: int, body: bytes) -> bytes:
+    total_length = 12 + len(body)
+    assert total_length % 4 == 0
+    return struct.pack("<II", block_type, total_length) + body + struct.pack("<I", total_length)
+
+
+def _timestamp_words(timestamp: float) -> tuple[int, int]:
+    ticks = int(round(timestamp * 1_000_000))
+    return (ticks >> 32) & 0xFFFFFFFF, ticks & 0xFFFFFFFF
+
+
+def _enhanced_packet_block(packet: bytes, timestamp: float, direction: int) -> bytes:
+    high, low = _timestamp_words(timestamp)
+    padding = b"\x00" * ((-len(packet)) % 4)
+    body = (
+        struct.pack("<IIIII", 0, high, low, len(packet), len(packet))
+        + packet
+        + padding
+        + _option(2, struct.pack("<I", direction))
+        + _option(0)
+    )
+    return _block(6, body)
+
+
+def _ethernet_udp_frame(
+    source_ip: str,
+    destination_ip: str,
+    source_port: int,
+    destination_port: int,
+    payload: bytes,
+) -> bytes:
+    source = ipaddress.ip_address(source_ip).packed
+    destination = ipaddress.ip_address(destination_ip).packed
+    udp_length = 8 + len(payload)
+    udp = struct.pack("!HHHH", source_port, destination_port, udp_length, 0) + payload
+    total_length = 20 + len(udp)
+    ipv4 = struct.pack(
+        "!BBHHHBBH4s4s",
+        0x45, 0, total_length, 1, 0x4000, 64, 17, 0, source, destination,
+    ) + udp
+    ethernet = bytes.fromhex("00112233445566778899aabb0800")
+    return ethernet + ipv4
+
+
+def _sip(start_line: str, headers: list[str], body: str = "") -> bytes:
+    payload = body.encode("ascii")
+    rows = list(headers)
+    rows.append(f"Content-Length: {len(payload)}")
+    return (start_line + "\r\n" + "\r\n".join(rows) + "\r\n\r\n").encode("ascii") + payload
+
+
+def _sdp(address: str, port: int, version: int) -> str:
+    return (
+        "v=0\r\n"
+        f"o=- 7711 {version} IN IP4 {address}\r\n"
+        "s=dispatch-trusted-media\r\n"
+        f"c=IN IP4 {address}\r\n"
+        "t=0 0\r\n"
+        f"m=audio {port} RTP/AVP 0\r\n"
+        "a=mid:audio\r\n"
+        "a=rtpmap:0 PCMU/8000\r\n"
+        "a=ptime:20\r\n"
+        "a=sendrecv\r\n"
+    )
+
+
+def _pcapng() -> bytes:
+    invite = _sip("INVITE sip:callee@dispatch.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-e2e-invite",
+        "From: <sip:caller@dispatch.invalid>;tag=caller-tag",
+        "To: <sip:callee@dispatch.invalid>",
+        "Call-ID: synthetic-dispatch-call",
+        "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.1", 40000, 1))
+    ok = _sip("SIP/2.0 200 OK", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-e2e-invite",
+        "From: <sip:caller@dispatch.invalid>;tag=caller-tag",
+        "To: <sip:callee@dispatch.invalid>;tag=callee-tag",
+        "Call-ID: synthetic-dispatch-call",
+        "CSeq: 1 INVITE",
+        "Content-Type: application/sdp",
+    ], _sdp("10.0.0.2", 50000, 1))
+    ack = _sip("ACK sip:callee@dispatch.invalid SIP/2.0", [
+        "Via: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK-e2e-ack",
+        "From: <sip:caller@dispatch.invalid>;tag=caller-tag",
+        "To: <sip:callee@dispatch.invalid>;tag=callee-tag",
+        "Call-ID: synthetic-dispatch-call",
+        "CSeq: 1 ACK",
+    ])
+    rtp = struct.pack("!BBHII", 0x80, 0, 1, 160, 0x12345678) + (b"\x7f" * 160)
+    unrelated = b"dispatch-capture-window-end"
+    packets = [
+        (NOW + 0.1, 2, _ethernet_udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, invite)),
+        (NOW + 0.2, 1, _ethernet_udp_frame("10.0.0.2", "10.0.0.1", 5060, 5060, ok)),
+        (NOW + 0.3, 2, _ethernet_udp_frame("10.0.0.1", "10.0.0.2", 5060, 5060, ack)),
+        (NOW + 1.0, 2, _ethernet_udp_frame("10.0.0.1", "10.0.0.2", 40000, 50000, rtp)),
+        (NOW + 4.0, 1, _ethernet_udp_frame("10.0.0.2", "10.0.0.1", 9999, 9999, unrelated)),
+    ]
+
+    shb = _block(
+        0x0A0D0D0A,
+        struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1),
+    )
+    idb = _block(
+        1,
+        struct.pack("<HHI", 1, 0, 65535)
+        + _option(9, b"\x06")
+        + _option(0),
+    )
+    epbs = b"".join(
+        _enhanced_packet_block(frame, timestamp, direction)
+        for timestamp, direction, frame in packets
+    )
+    stats_high, stats_low = _timestamp_words(NOW + 4.0)
+    isb = _block(
+        5,
+        struct.pack("<III", 0, stats_high, stats_low)
+        + _option(4, struct.pack("<Q", len(packets)))
+        + _option(5, struct.pack("<Q", 0))
+        + _option(7, struct.pack("<Q", 0))
+        + _option(0),
+    )
+    return shb + idb + epbs + isb
+
+
+def _signed_envelope(
+    record_type: str,
+    issuer_id: str,
+    key_id: str,
+    secret: bytes,
+    payload: dict,
+) -> dict:
+    envelope = {
+        "schema_version": ENVELOPE_SCHEMA_VERSION,
+        "record_type": record_type,
+        "issuer_id": issuer_id,
+        "key_id": key_id,
+        "issued_at": NOW - 10,
+        "expires_at": NOW + 100,
+        "signature_algorithm": "hmac-sha256",
+        "payload": payload,
+    }
+    canonical = json.dumps(
+        envelope,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    envelope["signature"] = hmac.new(secret, canonical, hashlib.sha256).hexdigest()
+    return envelope
+
+
+class _FixedUtcSource:
+    def read_trusted_utc(self):
+        return TrustedUtcReading(
+            observed_at_utc="2023-11-14T22:13:20Z",
+            source_id="host-ntp-monitor",
+            uncertainty_seconds=0.05,
+            evidence_ref="host-time-audit/synthetic-e2e",
+        )
+
+
+class _SignedClockProvider:
+    def get_signed_clock_evidence(self, request):
+        payload = {
+            "calibration_id": "dispatch-clock-calibration",
+            "input_sha256": request.input_sha256,
+            "scope": {
+                "capture_id": request.capture_id,
+                "section_index": request.section_index,
+                "interface_id": request.interface_id,
+            },
+            "collector_id": COLLECTOR,
+            "sensor_id": SENSOR,
+            "site_id": SITE,
+            "clock_evidence": {
+                "clock_id": "dispatch-sensor-clock",
+                "source": "synthetic-ptp-monitor",
+                "reference_clock_id": "utc-reference",
+                "timezone": "UTC",
+                "time_scale": "UTC",
+                "reference_time_scale": "UTC",
+                "timestamp_resolution_seconds": 1e-6,
+                "offset_seconds": 0.0,
+                "uncertainty_seconds": 0.001,
+                "sync_method": "signed-ptp-monitor-snapshot",
+                "evidence_refs": ["synthetic-clock-audit/1"],
+                "valid_from": "2023-11-14T22:00:00Z",
+                "valid_until": "2023-11-14T23:00:00Z",
+                "validity": "verified",
+            },
+        }
+        return _signed_envelope(
+            CLOCK_RECORD_TYPE, COLLECTOR, "clock-key-1", CLOCK_SECRET, payload,
+        )
+
+
+class _SignedRtpStopProvider:
+    def __init__(self):
+        self.request = None
+
+    def get_signed_records(self, request):
+        self.request = request
+        policy = {
+            "policy_id": "dispatch-continuous-audio-v1",
+            "policy_version": "1",
+            **POLICY_SCOPE,
+            "validation_status": "validated",
+            "validation_reference": "SYNTHETIC-CHANGE-100",
+            "mode": "continuous_media",
+            "max_silence_ms": 2000,
+            "vad_silence_suppression": False,
+            "dtx_silence_suppression": False,
+            "rtp_direction": "offerer_to_answerer",
+            "valid_from": "2023-11-14T22:00:00Z",
+            "valid_until": "2023-11-14T23:00:00Z",
+        }
+        continuity = {
+            "manifest_id": "dispatch-capture-manifest",
+            "collector_id": COLLECTOR,
+            "sensor_id": SENSOR,
+            "integrity_reference": "synthetic-collector-audit/1",
+            "scope": dict(request.capture_scope),
+            "continuous": True,
+            "direction": "source_to_destination",
+            "direction_visibility_verified": True,
+            "dropped_packet_count": 0,
+            "truncated_packet_count": 0,
+            "filter_applied": False,
+            "timestamp_completeness": "complete",
+            "timestamp_basis_id": request.timestamp_basis.basis_id,
+            "timestamp_resolution_seconds": request.timestamp_basis.resolution_seconds,
+            "timestamp_non_monotonic_count": 0,
+            "coverage_start_timestamp": NOW + 0.1,
+            "coverage_end_timestamp": NOW + 4.0,
+        }
+        return SignedRtpStopTrustRecords(
+            media_policy_envelope=_signed_envelope(
+                "media_policy", "policy-admin", "policy-key-1", POLICY_SECRET, policy,
+            ),
+            continuity_envelope=_signed_envelope(
+                "capture_continuity", COLLECTOR, "continuity-key-1",
+                CONTINUITY_SECRET, continuity,
+            ),
+        )
+
+
+def _runtime(provider=None):
+    keyring = BootstrapRtpStopTrustKeyring((
+        RtpStopTrustKey(
+            record_type=CLOCK_RECORD_TYPE,
+            issuer_id=COLLECTOR,
+            key_id="clock-key-1",
+            secret=CLOCK_SECRET,
+            not_before_timestamp=NOW - 100,
+            not_after_timestamp=NOW + 100,
+        ),
+        RtpStopTrustKey(
+            record_type="media_policy",
+            issuer_id="policy-admin",
+            key_id="policy-key-1",
+            secret=POLICY_SECRET,
+            not_before_timestamp=NOW - 100,
+            not_after_timestamp=NOW + 100,
+        ),
+        RtpStopTrustKey(
+            record_type="capture_continuity",
+            issuer_id=COLLECTOR,
+            key_id="continuity-key-1",
+            secret=CONTINUITY_SECRET,
+            not_before_timestamp=NOW - 100,
+            not_after_timestamp=NOW + 100,
+        ),
+    ))
+    registry = RtpStopCollectorRegistry((
+        RtpStopCollectorBinding(
+            issuer_id=COLLECTOR,
+            collector_id=COLLECTOR,
+            sensor_id=SENSOR,
+            site_id=SITE,
+            not_before_timestamp=NOW - 100,
+            not_after_timestamp=NOW + 100,
+        ),
+    ))
+    return RtpStopTrustRuntime(
+        provider=provider or _SignedRtpStopProvider(),
+        time_source=_FixedUtcSource(),
+        clock_provider=_SignedClockProvider(),
+        key_resolver=keyring,
+        collector_registry=registry,
+        trusted_site_id=SITE,
+        policy_scope=POLICY_SCOPE,
+    )
+
+
+def test_analyze_capture_trusted_rtp_stop_candidate_reaches_unified_finding():
+    capture = _pcapng()
+    report = analyze_capture(
+        capture,
+        filename="synthetic-dispatch-rtp-stop.pcapng",
+        rtp_stop_trust_runtime=_runtime(),
+    )
+    communication = report["communication_analysis"]
+    assert communication["observation_scope"]["section_index"] == 0
+    assert communication["observation_scope"]["interface_id"] == 0
+    lifecycle = communication["communication_lifecycle"]["media_lifecycle"]
+    assert lifecycle["status"] == "analyzed"
+    assert lifecycle["dialog_count"] == 1
+    assert len(lifecycle["dialogs"]) == 1
+    dialog = lifecycle["dialogs"][0]
+    assert dialog["association_status"] == "DERIVED"
+    assert len(dialog["rtp_stop_assessments"]) == 1
+    assessment = dialog["rtp_stop_assessments"][0]
+    assert assessment["status"] == "candidate", assessment
+    assert assessment["candidate"] is True
+    assert assessment["quiet_interval_ms"] == 3000.0
+
+    findings = lifecycle["transport_findings"]
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding["schema_version"] == "transport-finding.v1"
+    assert finding["rule_id"] == "RTP_STOP_CANDIDATE"
+    assert finding["protocol"] == "RTP"
+    assert finding["layer"] == "L5"
+    assert finding["confidence"] == "LOW"
+    assert finding["business_severity"] == "UNKNOWN"
+    assert finding["evidence_kind"] == "DERIVED"
+    assert finding["relation_status"] == "candidate"
+    assert finding["evidence_refs"][0]["frame"] == assessment["last_rtp_frame"]
+    assert finding["scope"]["dialog_ref"] == dialog["dialog_ref"]
+    assert finding["scope"]["media_section_ref"] == assessment["media_section_ref"]
+
+    private_values = (
+        "synthetic-dispatch-call", "caller-tag", "callee-tag",
+        "10.0.0.1", "10.0.0.2",
+        CLOCK_SECRET.decode("ascii"), POLICY_SECRET.decode("ascii"),
+        CONTINUITY_SECRET.decode("ascii"),
+    )
+    serialized = repr(lifecycle)
+    for value in private_values:
+        assert value not in serialized
+
+
+def test_analyze_capture_without_host_runtime_does_not_emit_rtp_stop_finding():
+    report = analyze_capture(_pcapng(), filename="synthetic-dispatch-no-trust.pcapng")
+    lifecycle = report["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+    assert all(
+        item["status"] == "not_assessed"
+        for dialog in lifecycle["dialogs"]
+        for item in dialog["rtp_stop_assessments"]
+    )
+    assert "transport_findings" not in lifecycle
+
+
+def test_verified_continuity_only_fills_missing_filter_and_drop_metadata():
+    scope = {"capture_id": "capture-a", "section_index": 0, "interface_id": 0}
+    quality = {
+        "scope": scope,
+        "capture_filter_present": None,
+        "drop_counter_status": "not_recorded",
+        "truncated_packet_count": 0,
+    }
+    continuity = {
+        "status": "verified",
+        "scope": dict(scope),
+        "filter_applied": False,
+        "dropped_packet_count": 0,
+        "truncated_packet_count": 0,
+    }
+    resolved = _capture_quality_with_verified_continuity(quality, continuity)
+    assert resolved["capture_filter_absence_verified"] is True
+    assert resolved["capture_drop_zero_verified"] is True
+    assert "capture_filter_absence_verified" not in quality
+    assert "capture_drop_zero_verified" not in quality
+
+
+def test_verified_continuity_never_overrides_observed_filter_or_nonzero_drop():
+    scope = {"capture_id": "capture-a", "section_index": 0, "interface_id": 0}
+    quality = {
+        "scope": scope,
+        "capture_filter_present": True,
+        "drop_counter_status": "nonzero",
+        "truncated_packet_count": 1,
+    }
+    continuity = {
+        "status": "verified",
+        "scope": dict(scope),
+        "filter_applied": False,
+        "dropped_packet_count": 0,
+        "truncated_packet_count": 0,
+    }
+    resolved = _capture_quality_with_verified_continuity(quality, continuity)
+    assert "capture_filter_absence_verified" not in resolved
+    assert "capture_drop_zero_verified" not in resolved
+    assert resolved["capture_filter_present"] is True
+    assert resolved["drop_counter_status"] == "nonzero"
+    assert resolved["truncated_packet_count"] == 1
