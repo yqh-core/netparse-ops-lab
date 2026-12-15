@@ -70,3 +70,34 @@ PR #240 新增 `netparse.capture_clock_trust`：
 5. Stage 02B 全部关闭后，再进行 D2.5-B1 failure-domain-aware Finding/KB 清理与扩展。
 
 **公开证据边界：** 以上 issue 是可追溯的案例样本，不能被表述成各类故障的市场占比、故障率或 NetParse 现场根因统计。任何未经授权的 PCAP、通话标识、凭据、社区串或语音载荷均不得写入公开仓库。
+
+
+## 6. New SIP/RTP workflow comparator: SIPNAB (2026-12-15)
+
+**Repository:** [NormB/sipnab](https://github.com/NormB/sipnab)  
+**Snapshot:** version 0.5.293 in Cargo.toml / changelog dated 2026-12-15; MIT OR Apache-2.0. The project explicitly identifies itself as pre-1.0 and warns that its public API/CLI may change before 1.0. It is therefore a valuable optional black-box workflow comparator, not a runtime dependency or a stable integration contract.
+
+### What is useful to benchmark
+
+- One local-first binary can inspect PCAP, live interfaces and HEP signaling; it offers TUI, CLI, JSON/report output, REST, Prometheus and optional MCP tools.
+- The operator journey starts with a list of calls, filters failed/poor calls, then opens one call report with SIP transactions, media streams, timing and evidence frames. This is a useful example of progressively disclosed complexity.
+- Its MCP design has a small core bundle for the questions that explain one call, and named optional bundles such as signaling, captures, media and server. The docs explain that registering every tool costs context before an agent asks a question. NetParse should retain the same product principle: default surface small, expert functions opt-in.
+- It exposes capture health separately from call-level analysis. Metrics include captured packets, kernel/interface drops, undecodable frames, invalid timestamps and reassembly timeouts. These should be compared against NetParse's L0 capture completeness and transport Findings, not treated as interchangeable data.
+- HEP provides signaling, not RTP audio. A HEP-only observation must not be presented as a complete media capture.
+
+### Issue-to-test lessons (do not equate upstream cases with NetParse bugs)
+
+| SIPNAB issue | Maintainer resolution / status | NetParse implication |
+|---|---|---|
+| [#926 · BPF excludes non-first fragments](https://github.com/NormB/sipnab/issues/926) | Closed 2026-11-26; maintainer says generated-filter fragment handling and incomplete-IP-datagram counters shipped in 0.5.276. User-supplied port filters remain exactly as supplied but get a warning. | Zero kernel/interface drop counters do not prove filter visibility. Add/retain fragment visibility and filter-scope warnings; distinguish filtered absence from packet loss. |
+| [#969 · selected RTP leg WAV export](https://github.com/NormB/sipnab/issues/969) | Closed 2026-12-01; fixed in PR #973 and released in 0.5.280. A selected media leg is exported alone; whole-call export remains distinct. | Keep export selection bound to exact MediaLeg/epoch and test one-way/multi-leg calls so a UI selection cannot silently broaden the export. |
+| [#617 · OpenSIPS topology-hiding Call-ID mapping](https://github.com/NormB/sipnab/issues/617) | Closed 2026-11-03; shipped in 0.5.232 with explicit JSON-RPC mapping events from OpenSIPS and a correlation-method provenance (mapping, decoded, header, sdp, timing). | A future cross-B2BUA/topology correlation can consume an explicit trusted mapping, but must carry its own provenance, ambiguity handling, expiry and capture scope. Do not infer hidden Call-ID equivalence from string similarity or timing alone. |
+
+### Comparison boundary and adoption decision
+
+- Use SIPNAB's published PCAP samples and stable CLI reports as optional SIP/SDP/RTP black-box comparison cases after recording the exact binary version, build features and command line.
+- It is not a substitute for TShark field/value/offset oracle; nor does a successful SIP call report establish field-PCAP parity, authorized field validation or production readiness.
+- Its pre-1.0 CLI/API can change, and its scope is SIP/RTP rather than NetParse's generic Ethernet/IP/TCP/UDP/SCTP and multi-stage evidence pipeline. Keep it optional and pinned in a comparison harness only; do not add it as a runtime dependency.
+- Reuse the user-facing interaction idea (short default call report, evidence drilldown, small MCP core bundle) without copying the growing feature surface or claiming feature parity.
+
+Repository and issue states were checked through GitHub on 2026-12-15. Public issue samples are qualitative engineering evidence, not market-share or failure-rate statistics.
