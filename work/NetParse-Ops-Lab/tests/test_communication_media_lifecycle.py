@@ -345,7 +345,7 @@ def test_internal_rtp_stop_binding_reuses_exact_dialog_and_contract_join_without
     dialog["timeline"] = dialog["timeline"][:3]
     dialog["last_frame"] = 3
     dialog["message_count"] = 3
-    dialog["state"] = "established"
+    dialog["state"] = "established_observed"
     contract = _contract("private-call-id", tags, release=False)
     analysis = _analysis([dialog], [contract])
     lifecycle = build_communication_lifecycle(
