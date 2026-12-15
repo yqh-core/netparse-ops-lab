@@ -6,19 +6,20 @@ const html = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf
 
 // Specialist controls stay available but are not a prerequisite for the first
 // operator workflow. Native details/summary supports keyboard disclosure.
-const advancedSettings = html.match(/<details class="advanced-settings" id="advancedSettings">[\\s\\S]*?<\\/details>/);
-assert.ok(advancedSettings, "advanced settings disclosure must exist");
-assert.doesNotMatch(advancedSettings[0].slice(0, 120), /\\bopen\\b/, "advanced settings must be collapsed by default");
-assert.match(advancedSettings[0], /data-i18n="advancedSettingsTitle"/);
-assert.match(advancedSettings[0], /data-i18n="advancedSettingsHint"/);
-assert.match(html, /advancedSettingsTitle:'高级分析选项（可选）'/);
-assert.match(html, /advancedSettingsTitle:'Advanced analysis options \\(optional\\)'/);
+const advancedStart = html.indexOf('<details class="advanced-settings" id="advancedSettings">');
+const advancedEnd = html.indexOf("</details>", advancedStart);
+assert.ok(advancedStart >= 0 && advancedEnd > advancedStart, "advanced settings disclosure must exist");
+const advancedSettings = html.slice(advancedStart, advancedEnd + "</details>".length);
+assert.ok(!advancedSettings.slice(0, 120).includes(" open"), "advanced settings must be collapsed by default");
+assert.ok(advancedSettings.includes('data-i18n="advancedSettingsTitle"'));
+assert.ok(advancedSettings.includes('data-i18n="advancedSettingsHint"'));
+assert.ok(html.includes("advancedSettingsTitle:'高级分析选项（可选）'"));
+assert.ok(html.includes("advancedSettingsTitle:'Advanced analysis options (optional)'"));
 for (const id of ["tcpMode", "includeSipCorrelations", "includeSipDialogCorrelations", "includeRtcpCorrelations"]) {
-  assert.match(advancedSettings[0], new RegExp('id="' + id + '"'), id + " must remain available");
+  assert.ok(advancedSettings.includes('id="' + id + '"'), id + " must remain available");
 }
-assert.match(advancedSettings[0], /<option value="full"/, "existing TCP full-mode default must remain");
-assert.doesNotMatch(html, /advancedSettings\\.open\\s*=/, "the app must not force advanced settings open");
-
+assert.ok(advancedSettings.includes('<option value="full"'), "existing TCP full-mode default must remain");
+assert.ok(!html.includes("advancedSettings.open ="), "the app must not force advanced settings open");
 const match = html.match(/function renderPerDialogMediaLifecycle\([\s\S]*?\n\}\n\nfunction renderCommunication\(/);
 assert.ok(match, "per-Dialog media lifecycle renderer must remain before renderCommunication");
 const source = match[0].replace(/\n\nfunction renderCommunication\($/, "");
