@@ -15,7 +15,7 @@ from types import MappingProxyType
 from typing import Any, Iterable, Mapping, Protocol
 
 
-_SUPPORTED_RECORD_TYPES = frozenset({"media_policy", "capture_continuity"})
+_SUPPORTED_RECORD_TYPES = frozenset({"media_policy", "capture_continuity", "capture_clock_calibration"})
 _MIN_SECRET_BYTES = 32
 _MAX_SECRET_BYTES = 4096
 

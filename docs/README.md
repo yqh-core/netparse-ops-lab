@@ -1,3 +1,12 @@
+
+
+## 2026-12-15 · 最新：02B.4 Trusted Capture Time Provenance（PR #240，验收中）
+
+- [PR #240](https://github.com/yqh-core/netparse-ops-lab/pull/240)：host UTC 与签名 capture-clock calibration 的首个代码切片；exact-head CI 需以 live Actions 终态为准。
+- [docs/84](84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md)：02B.4 设计合同及首个实施切片的范围、测试矩阵和未完成边界。
+- [02B.4 开源运营信号与时间来源增补](research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md)：HOMER #1160/#1162、heplify #422/#411、VoIPmonitor #142/#143/#117、PcapPlusPlus #1979、sngrep #466 的状态复核与产品整合结论。
+- 当前 runtime 仍未接入 production Service/NOC；RTP-stop 继续 not_assessed；v0.3.1 local Preview 不是生产发布。
+
 # NetParse Ops Lab · 文档与项目入口
 
 

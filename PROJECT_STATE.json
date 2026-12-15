@@ -3482,7 +3482,7 @@
   },
   "current_execution": {
     "updated_at": "2026-12-15",
-    "baseline_main": "ac5a750ca2a9a761301b13bb1cdacb536b799799",
+    "baseline_main": "94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3496,7 +3496,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
+    "current_code_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.4",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -3514,7 +3514,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "02B.3 is merged and main exact/post-merge gates are all green. Begin 02B.4 Trusted Capture Time Provenance from docs/84, reusing D2.4 ClockEvidence. Authenticate trusted host UTC separately from capture clock calibration; do not trust client CaptureContext validity=verified. Then 02B.5 exact Dialog/Fork/SDP/MediaLeg runtime wiring, 02B.6 NOC Finding, and 02B.7 integrated acceptance.",
+    "next_action": "Poll PR #240 exact-head Parser CI 49471357567 and Project Integrity 49471357517. Repair any failing tests without relaxing the Python 3.10–3.13, TShark 5.0.0, TCP 10/100 MiB, paging/export, same-run A/B, adversarial or high-cardinality gates. Keep Draft until green; then merge only exact validated head and verify main post-merge Parser CI/Project Integrity. Next package 02B.5 exact Dialog/Fork/SDP/MediaLeg service wiring; do not enable RTP-stop or start D2.5-B1 early.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3801,7 +3801,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "02B.3 collector registry merged at f3eecc177aaaca978bc82df629de2e4f2c63c6cb. Exact-head Parser CI 49344280746 + Project Integrity 49344280728 SUCCESS; Python 3.10–3.13 each 658 passed / 2 skipped; TShark 5.0.0 SUCCESS; TCP 10 MiB mode/detail, 100 MiB full, paging/export, adversarial and high-cardinality tests SUCCESS. Main post-merge Parser CI 49346014222 SUCCESS; Project Integrity 49346968365 SUCCESS. Docs PR #239 merged at ac5a750ca2a9a761301b13bb1cdacb536b799799. Production service/NOC trust helper wiring not done; RTP-stop remains not_assessed.",
+    "current_work_package_status": "02B.4 first code slice in PR #240. Head 84503b33edb16a26d3ed2ec9401f407ba8bd8734; Project Integrity run 49471357517 SUCCESS; Parser CI run 49471357567 IN_PROGRESS. Exact-head final validation and main post-merge checks are not complete. Production service/NOC wiring remains undone; RTP-stop stays not_assessed.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -5745,14 +5745,14 @@
     "latest_docs_sync_merge": "ac5a750ca2a9a761301b13bb1cdacb536b799799"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "ac5a750ca2a9a761301b13bb1cdacb536b799799",
-  "main_head_at_sync": "ac5a750ca2a9a761301b13bb1cdacb536b799799",
-  "latest_code_pr": 237,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/237",
-  "latest_code_head": "da856fc25d78ddb2db1dd5d21a89cb67f0632663",
-  "latest_code_branch": "feat/dispatch-rtp-collector-registry-02b3-2026-12-15",
-  "latest_code_pr_status": "MERGED_MAIN; exact-head Parser CI 49344280746 / Project Integrity 49344280728 SUCCESS; main post-merge Parser CI 49346014222 / Project Integrity 49346968365 SUCCESS.",
-  "latest_sync_status": "02B.3 handoff/docs sync PR pending; PR #237 code remains open and Parser CI in progress.",
+  "latest_repository_main": "94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5",
+  "main_head_at_sync": "94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5",
+  "latest_code_pr": 240,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/240",
+  "latest_code_head": "84503b33edb16a26d3ed2ec9401f407ba8bd8734",
+  "latest_code_branch": "feat/dispatch-02b4-trusted-capture-clock-2026-12-15",
+  "latest_code_pr_status": "OPEN_DRAFT_MERGEABLE; head 84503b33edb16a26d3ed2ec9401f407ba8bd8734; Project Integrity 49471357517 SUCCESS; Parser CI 49471357567 IN_PROGRESS.",
+  "latest_sync_status": "PR #240 02B.4 implementation and research/documentation sync present on feature branch; exact-head Parser CI pending; keep Draft and do not merge until all gates pass.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5908,15 +5908,15 @@
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49331232123,
   "latest_parser_ci_status": "IN_PROGRESS_AT_DOCS_SYNC",
-  "latest_project_integrity_run": 49346968365,
+  "latest_project_integrity_run": 49347652119,
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49346014222,
-  "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49346968365,
+  "latest_main_parser_ci_status": "SUCCESS on product-code baseline; main head 94b0455 is state-only",
+  "latest_repository_main_project_integrity_run": 49347652119,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #239 final 02B.3 docs/state handoff merge; code PR #237 is f3eecc177aaaca978bc82df629de2e4f2c63c6cb",
+  "latest_repository_main_source": "Main state-sync commit 94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5; Project Integrity run 49347652119 SUCCESS; last product-code Parser CI 49346014222 SUCCESS.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.4",
-  "current_work_package_status": "02B.3 collector registry merged at f3eecc177aaaca978bc82df629de2e4f2c63c6cb. Exact-head Parser CI 49344280746 + Project Integrity 49344280728 SUCCESS; Python 3.10–3.13 each 658 passed / 2 skipped; TShark 5.0.0 SUCCESS; TCP 10 MiB mode/detail, 100 MiB full, paging/export, adversarial and high-cardinality tests SUCCESS. Main post-merge Parser CI 49346014222 SUCCESS; Project Integrity 49346968365 SUCCESS. Docs PR #239 merged at ac5a750ca2a9a761301b13bb1cdacb536b799799. Production service/NOC trust helper wiring not done; RTP-stop remains not_assessed.",
+  "current_work_package_status": "02B.4 first code slice in PR #240. Head 84503b33edb16a26d3ed2ec9401f407ba8bd8734; Project Integrity run 49471357517 SUCCESS; Parser CI run 49471357567 IN_PROGRESS. Exact-head final validation and main post-merge checks are not complete. Production service/NOC wiring remains undone; RTP-stop stays not_assessed.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -7124,48 +7124,38 @@
   "latest_session": {
     "date": "2026-12-15",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.4",
-    "latest_main_head": "ac5a750ca2a9a761301b13bb1cdacb536b799799",
-    "code_pr_number": 237,
-    "code_pr_head": "da856fc25d78ddb2db1dd5d21a89cb67f0632663",
-    "code_pr_merge": "f3eecc177aaaca978bc82df629de2e4f2c63c6cb",
-    "exact_head_parser_ci": {
-      "run": 49344280746,
-      "status": "SUCCESS"
-    },
+    "latest_main_head": "94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5",
+    "code_pr_number": 240,
+    "code_pr_branch": "feat/dispatch-02b4-trusted-capture-clock-2026-12-15",
+    "code_pr_head": "84503b33edb16a26d3ed2ec9401f407ba8bd8734",
+    "code_pr_status": "OPEN_DRAFT",
     "exact_head_project_integrity": {
-      "run": 49344280728,
+      "run": 49471357517,
       "status": "SUCCESS"
     },
-    "main_parser_ci": {
+    "exact_head_parser_ci": {
+      "run": 49471357567,
+      "status": "IN_PROGRESS"
+    },
+    "main_project_integrity": {
+      "run": 49347652119,
+      "status": "SUCCESS"
+    },
+    "last_product_code_parser_ci": {
       "run": 49346014222,
       "status": "SUCCESS"
     },
-    "main_project_integrity": {
-      "run": 49346968365,
-      "status": "SUCCESS"
-    },
-    "docs_pr_number": 239,
-    "docs_pr_merge": "ac5a750ca2a9a761301b13bb1cdacb536b799799",
-    "docs_exact_head_project_integrity": {
-      "run": 49346693357,
-      "status": "SUCCESS"
-    },
-    "docs_main_post_merge_integrity": {
-      "run": 49346968365,
-      "status": "SUCCESS"
-    },
     "completed_work": [
-      "02B.3 immutable trusted-bootstrap collector/sensor/site registry merged",
-      "PR #237 exact-head and main post-merge Parser CI/Project Integrity all SUCCESS",
-      "Python 3.10–3.13 each 658 passed / 2 skipped; TShark 5.0.0 selected suites pass",
-      "10 MiB, 100 MiB, paging/export, A/B, adversarial and high-cardinality TCP benchmarks pass",
-      "PR #239 final docs and state sync merged to main"
+      "Revalidated latest main state and 02B.3 merge/post-merge CI closeout.",
+      "Reviewed existing ClockEvidence, CaptureTimestampBasis, host key resolver and collector registry contracts.",
+      "Implemented host-injected UTC and signed capture-clock calibration resolver as the first 02B.4 slice.",
+      "Added tests for signed exact scope, tampering, registered identity, revocation, host time bounds, calibration validity and unavailable cases.",
+      "Refreshed current OSS issue states and maintainer fix context; added research addendum.",
+      "Updated docs/84, README, docs index, roadmap, R&D control tower and PROJECT_STATE."
     ],
-    "critical_runtime_boundary": "service.py still does not call resolve_rtp_stop_trust_inputs and has no authenticated policy/continuity provider wired to NOC; RTP-stop remains not_assessed.",
-    "next_action": "Begin 02B.4 Trusted Capture Time Provenance using docs/84 and existing D2.4 ClockEvidence. Authenticate host UTC separately from capture clock calibration. Do not trust client CaptureContext validity=verified.",
-    "latest_session_memo": "docs/conversations/2026-12-15_02B3_CollectorRegistry实现与CI接续纪要.md",
-    "baseline_doc": "docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md",
-    "next_design_doc": "docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md"
+    "runtime_boundary": "RTP-stop not_assessed; helper not wired into production service or NOC; real host provider, vendor KMS/Vault adapter and authorized field validation remain open.",
+    "next_action": "Poll 49471357567 to terminal; fix tests without relaxing gates; merge exact validated head only after all required checks succeed; then verify main post-merge Parser CI and Project Integrity.",
+    "latest_session_memo": "docs/conversations/2026-12-15_02B4_TrustedCaptureClock_实施与CI接续纪要.md"
   },
   "last_session_date": "2026-12-15",
   "previous_last_session_2026_12_15_before_final_sync": {
@@ -7259,5 +7249,85 @@
     "latest_session_memo": "docs/conversations/2026-12-15_02B3_CollectorRegistry实现与CI接续纪要.md",
     "baseline_doc": "docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md",
     "next_design_doc": "docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md"
+  },
+  "capture_clock_02b4_2026_12_15": {
+    "date": "2026-12-15",
+    "branch": "feat/dispatch-02b4-trusted-capture-clock-2026-12-15",
+    "pr": 240,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/240",
+    "base_main": "94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5",
+    "head": "84503b33edb16a26d3ed2ec9401f407ba8bd8734",
+    "state": "OPEN_DRAFT_MERGEABLE",
+    "exact_head_project_integrity": {
+      "run": 49471357517,
+      "status": "SUCCESS"
+    },
+    "exact_head_parser_ci": {
+      "run": 49471357567,
+      "status": "IN_PROGRESS"
+    },
+    "implemented": [
+      "host-injected TrustedUtcTimeSource and TrustedUtcReading",
+      "signed capture_clock_calibration record type and 30-day envelope lifetime",
+      "purpose-specific server allowlist/keyring and existing collector registry",
+      "exact input SHA-256, capture ID, PCAPNG Section/interface, collector/sensor/site binding",
+      "reuse ClockEvidence, only verified UTC-to-UTC calibration",
+      "whole host UTC uncertainty interval checked against key and signed record validity",
+      "normalized window accepted only when calibration covers both observation endpoints"
+    ],
+    "tests_added": [
+      "positive exact-scope normalization",
+      "digest/scope/sensor/site mismatch and post-signature tampering",
+      "revoked collector, missing provider/key/registry",
+      "host UTC timezone and uncertainty bounds",
+      "PTP reference rejection without scale conversion",
+      "unverified/out-of-window calibration",
+      "host uncertainty interval crossing issued/expires",
+      "invalid raw observation window"
+    ],
+    "runtime_boundary": "No service.py / NOC wiring; no RTP-stop candidate activation; no real KMS/Vault adapter; no field validation; RTP-stop remains not_assessed.",
+    "research_document": "docs/research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md",
+    "design_document": "docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md",
+    "next_action": "Poll exact-head Parser CI; repair if needed; merge only after all exact-head gates green; then verify main post-merge."
+  },
+  "session_state_sync_2026_12_15_02b4": {
+    "date": "2026-12-15",
+    "branch": "feat/dispatch-02b4-trusted-capture-clock-2026-12-15",
+    "pr": 240,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/240",
+    "base_main": "94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5",
+    "head": "84503b33edb16a26d3ed2ec9401f407ba8bd8734",
+    "state": "OPEN_DRAFT_MERGEABLE",
+    "exact_head_project_integrity": {
+      "run": 49471357517,
+      "status": "SUCCESS"
+    },
+    "exact_head_parser_ci": {
+      "run": 49471357567,
+      "status": "IN_PROGRESS"
+    },
+    "implemented": [
+      "host-injected TrustedUtcTimeSource and TrustedUtcReading",
+      "signed capture_clock_calibration record type and 30-day envelope lifetime",
+      "purpose-specific server allowlist/keyring and existing collector registry",
+      "exact input SHA-256, capture ID, PCAPNG Section/interface, collector/sensor/site binding",
+      "reuse ClockEvidence, only verified UTC-to-UTC calibration",
+      "whole host UTC uncertainty interval checked against key and signed record validity",
+      "normalized window accepted only when calibration covers both observation endpoints"
+    ],
+    "tests_added": [
+      "positive exact-scope normalization",
+      "digest/scope/sensor/site mismatch and post-signature tampering",
+      "revoked collector, missing provider/key/registry",
+      "host UTC timezone and uncertainty bounds",
+      "PTP reference rejection without scale conversion",
+      "unverified/out-of-window calibration",
+      "host uncertainty interval crossing issued/expires",
+      "invalid raw observation window"
+    ],
+    "runtime_boundary": "No service.py / NOC wiring; no RTP-stop candidate activation; no real KMS/Vault adapter; no field validation; RTP-stop remains not_assessed.",
+    "research_document": "docs/research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md",
+    "design_document": "docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md",
+    "next_action": "Poll exact-head Parser CI; repair if needed; merge only after all exact-head gates green; then verify main post-merge."
   }
 }

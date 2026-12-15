@@ -24,6 +24,8 @@ MAX_ENVELOPE_BYTES = 64 * 1024
 MAX_CLOCK_SKEW_SECONDS = 60.0
 MAX_POLICY_ENVELOPE_LIFETIME_SECONDS = 366 * 24 * 60 * 60
 MAX_CONTINUITY_ENVELOPE_LIFETIME_SECONDS = 24 * 60 * 60
+MAX_CAPTURE_CLOCK_ENVELOPE_LIFETIME_SECONDS = 30 * 24 * 60 * 60
+SUPPORTED_TRUST_RECORD_TYPES = {"media_policy", "capture_continuity", "capture_clock_calibration"}
 DIRECTIONS = {"offerer_to_answerer", "answerer_to_offerer"}
 PACKET_DIRECTIONS = {"source_to_destination", "destination_to_source"}
 POLICY_SCOPE_FIELDS = ("site_id", "service_id", "device_profile_id")
@@ -114,7 +116,7 @@ def verify_signed_rtp_stop_record(
     secret material is required. The secret and signed payload are never copied
     into a report; only a small provenance summary is returned.
     """
-    if record_type not in {"media_policy", "capture_continuity"}:
+    if record_type not in SUPPORTED_TRUST_RECORD_TYPES:
         return None, None, ["trusted_record_type_unsupported"]
     if not isinstance(envelope, dict):
         return None, None, ["trusted_record_envelope_missing"]
@@ -147,6 +149,8 @@ def verify_signed_rtp_stop_record(
         MAX_POLICY_ENVELOPE_LIFETIME_SECONDS
         if record_type == "media_policy"
         else MAX_CONTINUITY_ENVELOPE_LIFETIME_SECONDS
+        if record_type == "capture_continuity"
+        else MAX_CAPTURE_CLOCK_ENVELOPE_LIFETIME_SECONDS
     )
     if expires_at - issued_at > max_lifetime:
         return None, None, ["trusted_record_validity_window_too_long"]
@@ -174,11 +178,12 @@ def verify_signed_rtp_stop_record(
     if not hmac.compare_digest(signature_bytes, expected_signature):
         return None, None, ["trusted_record_signature_invalid"]
 
-    reference = (
-        _identifier(payload.get("policy_id"))
-        if record_type == "media_policy"
-        else _identifier(payload.get("manifest_id"))
-    )
+    reference_field = {
+        "media_policy": "policy_id",
+        "capture_continuity": "manifest_id",
+        "capture_clock_calibration": "calibration_id",
+    }[record_type]
+    reference = _identifier(payload.get(reference_field))
     if reference is None:
         return None, None, ["trusted_record_reference_missing"]
 

@@ -1,3 +1,14 @@
+
+
+## 2026-12-15 最新执行状态：02B.4 Trusted Capture Time Provenance（PR #240）
+
+- 当前 main 基线：`94b0455fcd9cf4ba8c69bf9c3fa83882818a34e5`；该提交更新了 02B.3 主线 CI 状态。02B.3 代码与主线检查已完成：PR #237 exact-head Parser CI 49344280746 / Project Integrity 49344280728 SUCCESS；main Parser CI 49346014222 / Project Integrity 49346968365 SUCCESS。
+- 当前代码 PR：[ #240 · 02B.4 Trusted Capture Clock Provenance ](https://github.com/yqh-core/netparse-ops-lab/pull/240)，分支 `feat/dispatch-02b4-trusted-capture-clock-2026-12-15`，head `04d04ad84485de9ead8c0e8affb82145bc756bb5`。PR 保持 Draft；本次记录时 exact-head Actions 尚未返回终态，不得称为通过或合并。
+- 首个切片新增 `netparse/capture_clock_trust.py` 与 `tests/test_capture_clock_trust.py`；扩展原 trust verifier / keyring / secret-source allowlist 支持 `capture_clock_calibration`，复用现有 `ClockEvidence`。
+- 时间证据同时要求 host-injected UTC、host 时间不确定度区间内有效的签名 calibration、exact input digest + Section/interface、已注册 collector/sensor/site 和覆盖整个 capture observation window 的 UTC→UTC 校准。
+- **明确边界：** 不接入生产 `service.py` / NOC；RTP-stop 仍 `not_assessed`；不从客户端 `validity=verified`、PCAP timestamp precision、PCAPNG offset、本地时区或包间到达差推断 UTC；不实现 PTP/TAI 自动转 UTC；不声称真实 KMS/Vault 或现场验证。
+- 设计和验收：[docs/84](docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md)；本轮开源运营信号：[02B.4 research addendum](docs/research/dispatch_02b4_clock_provenance_and_operator_signal_addendum_2026-12-15.md)。
+
 # NetParse Ops Lab
 
 **基于真实网络运维问题，整合成熟开源工具的数通抓包与协议分析平台。**
