@@ -15,10 +15,21 @@ assert.match(html, /subtitle:'导入抓包后选择现场现象/);
 const advanced = html.match(/<details class="advanced-options">([\s\S]*?)<\/details>/);
 assert.ok(advanced, "advanced correlation disclosure must exist");
 assert.ok(!/<details[^>]*class="advanced-options"[^>]*\sopen(?:\s|=|>)/.test(html), "advanced correlation must be closed by default");
-for (const id of ["includeSipCorrelations", "includeSipDialogCorrelations", "includeRtcpCorrelations"]) {
+for (const id of ["tcpMode", "includeSipCorrelations", "includeSipDialogCorrelations", "includeRtcpCorrelations"]) {
   assert.ok(advanced[1].includes(`id="${id}"`), `advanced control missing: ${id}`);
 }
 assert.match(advanced[1], /data-i18n="advancedOptionsHint"/);
+assert.match(advanced[1], /data-i18n="tcpModeLabel"/);
+assert.ok(advanced[1].includes('<option value="full"'), "TCP full mode remains the default");
+
+// Match the visible instructions: load first, choose the scenario, then analyze.
+const uploadStart = html.indexOf('<section class="panel upload"');
+const scenarioBarStart = html.indexOf('<div class="scenario-bar"');
+const scenarioPosition = html.indexOf('id="scenario"', scenarioBarStart);
+const analyzePosition = html.indexOf('id="analyze"', scenarioBarStart);
+assert.ok(uploadStart >= 0 && scenarioBarStart > uploadStart, "scenario selection follows capture import");
+assert.ok(scenarioPosition > scenarioBarStart && analyzePosition > scenarioPosition, "scenario selection must precede the analyze action");
+assert.ok(!html.slice(uploadStart, scenarioBarStart).includes('id="analyze"'), "analyze action must not appear before scenario selection");
 
 // Capture scope and evidence quality precede totals so users see limitations first.
 const results = html.slice(html.indexOf('<section id="results"'));
