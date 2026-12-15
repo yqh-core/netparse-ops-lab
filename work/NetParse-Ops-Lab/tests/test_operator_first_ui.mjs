@@ -42,4 +42,29 @@ const mobileStyle = html.slice(html.indexOf("@media(max-width:680px){"));
 assert.ok(mobileStyle.includes(".advanced-options"),
   "advanced controls must remain usable on narrow screens");
 
-console.log("Operator-first UI regression: progressive disclosure, stable control IDs, bilingual labels, accessible status/focus and readable responsive text passed.");
+const resultsStart = html.indexOf('<section id="results"');
+const qualityPosition = html.indexOf('id="captureQualityPanel"', resultsStart);
+const globalMetricsPosition = html.indexOf('<div class="metrics">', resultsStart);
+assert.ok(resultsStart >= 0 && qualityPosition > resultsStart && qualityPosition < globalMetricsPosition,
+  "capture quality and evidence coverage must appear before aggregate counters");
+
+for (const expected of [
+  "commMoreStats:'更多协议统计（按需展开）'",
+  "commMoreStats:'More protocol statistics (expand as needed)'",
+  "const coreMetrics=[[t('commRegister')",
+  "[t('commCalls'),cl.call_id_group_count||0]",
+  "[t('commRtp'),m.rtp_confirmed_by_sdp_packets||0]",
+  "[t('commDiameter'),d.message_count||0]]",
+  "const advancedMetrics=[[t('commSip')",
+  "[t('commSctp'),st.packet_count||0]]",
+  '<details class="comm-advanced-stats">',
+  "t('commMoreStats')",
+]) assert.ok(html.includes(expected), `missing first-screen information hierarchy: ${expected}`);
+
+const summaryRenderer = html.slice(html.indexOf("function renderCommunication(){"), html.indexOf("findingsRoot.innerHTML="));
+assert.ok(summaryRenderer.includes("coreMetrics.length") === false,
+  "summary should remain a fixed four-core-metric presentation");
+assert.ok(summaryRenderer.includes("metricCards(coreMetrics)") && summaryRenderer.includes("metricCards(advancedMetrics)"),
+  "core and advanced protocol statistics must use the same localized rendering path");
+
+console.log("Operator-first UI regression: progressive disclosure, stable IDs, bilingual/accessibility support, capture-quality-first ordering and four-metric summary passed.");
