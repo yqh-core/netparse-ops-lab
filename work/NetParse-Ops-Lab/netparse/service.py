@@ -630,37 +630,6 @@ def _safe_rtp_stop_reason_codes(values: Any) -> list[str]:
     ][:16]
 
 
-def _sync_rtp_stop_projection(
-    media_lifecycle: dict[str, Any],
-    media_legs: list[dict[str, Any]],
-) -> None:
-    by_leg = {
-        leg.get("media_leg_id"): leg
-        for leg in media_legs
-        if isinstance(leg, dict) and isinstance(leg.get("media_leg_id"), str)
-    }
-    for dialog in media_lifecycle.get("dialogs", []) if isinstance(media_lifecycle.get("dialogs"), list) else []:
-        if not isinstance(dialog, dict):
-            continue
-        for item in dialog.get("rtp_stop_assessments", []) if isinstance(dialog.get("rtp_stop_assessments"), list) else []:
-            if not isinstance(item, dict):
-                continue
-            leg = by_leg.get(item.get("media_leg_id"))
-            assessment = leg.get("rtp_stop_assessment") if isinstance(leg, dict) else None
-            if not isinstance(assessment, dict):
-                continue
-            item.update({
-                "status": assessment.get("status", "not_assessed"),
-                "candidate": assessment.get("status") == "candidate" and assessment.get("candidate") is True,
-                "reason_codes": _safe_rtp_stop_reason_codes(assessment.get("reason_codes")),
-                "last_rtp_frame": assessment.get("last_rtp_frame"),
-                "last_rtp_timestamp": assessment.get("last_rtp_timestamp"),
-                "quiet_interval_ms": assessment.get("quiet_interval_ms"),
-                "max_silence_ms": assessment.get("max_silence_ms"),
-                "evidence_kind": assessment.get("evidence_kind", "UNKNOWN"),
-            })
-
-
 def _apply_rtp_stop_trust_runtime(
     analysis: dict[str, Any],
     *,
@@ -801,7 +770,6 @@ def _apply_rtp_stop_trust_runtime(
             dialog_state=dialog_state,
         )
 
-    _sync_rtp_stop_projection(media_lifecycle, media_legs)
 
 
 def _attach_rtcp_report_block_evidence_locations(
@@ -1098,6 +1066,14 @@ def _build_scoped_communication_analysis(
                         media_lifecycle=media_lifecycle,
                         internal_contexts=internal_rtp_stop_contexts,
                         runtime=rtp_stop_trust_runtime,
+                    )
+                    # Rebuild the public projection from the now-updated legs.
+                    # MediaLeg/epoch IDs remain private; the public report schema
+                    # stays byte-compatible when no trusted runtime is configured.
+                    media_lifecycle = build_per_dialog_media_lifecycle(
+                        analysis,
+                        observation_scope=analysis["observation_scope"],
+                        communication_lifecycle=lifecycle_projection,
                     )
                 lifecycle_projection["media_lifecycle"] = media_lifecycle
                 internal_rtp_stop_contexts.clear()
