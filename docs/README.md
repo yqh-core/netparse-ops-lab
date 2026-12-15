@@ -1,7 +1,7 @@
 ## 2026-12-15 · 最新：02B.6 已合并，进入 02B.7
 
 - PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) merged，main `b9e0c2a`；exact-head Parser CI 49543814851 / Project Integrity 49543814833 SUCCESS。
-- Main post-merge Project Integrity 49545586994 SUCCESS；Parser CI 49545586981 查询时仍运行。
+- Main post-merge Project Integrity 49545586994 SUCCESS；Parser CI 49545586981 SUCCESS。
 - [docs/88 · 02B.7 端到端验收计划](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)：Service→Finding→UI→Evidence frame、negative matrix、batch/privacy/resource gates。
 - [开源状态复核](research/dispatch_oss_market_signal_postmerge_2026-12-15.md)：HOMER 11.0.392、heplify 2.1.2、sngrep 1.10.0、PcapPlusPlus 26.07 和新问题状态。
  
