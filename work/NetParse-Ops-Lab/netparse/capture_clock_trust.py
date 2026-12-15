@@ -244,23 +244,19 @@ def resolve_trusted_capture_clock(
     ):
         return {"status": "unavailable", "reason_codes": ["capture_clock_signing_key_unavailable_or_time_ambiguous"]}
 
-    payload_low, provenance_low, errors_low = verify_signed_rtp_stop_record(
+    # Verify the signature at the central host-time reading. The resolver
+    # above separately proves that the same key is active at both uncertainty
+    # bounds; record validity is checked explicitly below at both bounds.
+    payload, provenance, errors = verify_signed_rtp_stop_record(
         envelope_dict, record_type=CLOCK_RECORD_TYPE,
         trusted_keys={(CLOCK_RECORD_TYPE, issuer_id, key_id): low_key},
-        now_timestamp=low_now,
+        now_timestamp=now.timestamp(),
     )
-    payload_high, provenance_high, errors_high = verify_signed_rtp_stop_record(
-        envelope_dict, record_type=CLOCK_RECORD_TYPE,
-        trusted_keys={(CLOCK_RECORD_TYPE, issuer_id, key_id): high_key},
-        now_timestamp=high_now,
-    )
-    if errors_low or errors_high or payload_low is None or provenance_low is None:
+    if errors or payload is None or provenance is None:
         return {
             "status": "unavailable",
-            "reason_codes": sorted(set(errors_low + errors_high)) or ["capture_clock_record_not_valid"],
+            "reason_codes": sorted(set(errors)) or ["capture_clock_record_not_valid"],
         }
-    if payload_high != payload_low or provenance_high != provenance_low:
-        return {"status": "unavailable", "reason_codes": ["capture_clock_record_time_validation_ambiguous"]}
 
     # Clock-calibration validity is stricter than the generic trust-envelope
     # skew allowance: the complete host-time uncertainty interval must fall
@@ -278,7 +274,6 @@ def resolve_trusted_capture_clock(
     if interval_errors:
         return {"status": "unavailable", "reason_codes": sorted(interval_errors)}
 
-    payload = payload_low
     if set(payload) != CLOCK_PAYLOAD_FIELDS:
         return {"status": "unavailable", "reason_codes": ["capture_clock_payload_shape_invalid"]}
     if (
@@ -295,13 +290,13 @@ def resolve_trusted_capture_clock(
         payload.get("collector_id") != collector_id
         or payload.get("sensor_id") != sensor_id
         or payload.get("site_id") != site_id
-        or provenance_low.get("issuer_id") != collector_id
+        or provenance.get("issuer_id") != collector_id
     ):
         return {"status": "unavailable", "reason_codes": ["capture_clock_registered_identity_mismatch"]}
 
     try:
         registry_errors = collector_registry.authorization_errors(
-            issuer_id=provenance_low["issuer_id"],
+            issuer_id=provenance["issuer_id"],
             collector_id=collector_id,
             sensor_id=sensor_id,
             site_id=site_id,
@@ -377,5 +372,5 @@ def resolve_trusted_capture_clock(
             "evidence_ref": reading.evidence_ref,
             "uncertainty_seconds": uncertainty,
         },
-        "trust_provenance": provenance_low,
+        "trust_provenance": provenance,
     }
