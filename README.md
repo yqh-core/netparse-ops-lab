@@ -1,3 +1,17 @@
+# 2026-12-15 最新执行状态：02B.5 exact Dialog/MediaLeg runtime wiring 已合并
+
+- **main code merge：** PR [#242](https://github.com/yqh-core/netparse-ops-lab/pull/242)，merge `42d4ed1036378e3011af3fceab0048d8a0cab103`；validated head `305ae44c7c48403a385f6388458f982f4c5f3c9c`。
+- **PR exact-head CI：** Parser CI [49475814355](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49475814355) + Project Integrity [49475814310](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49475814310) SUCCESS。
+- **Main post-merge at last check：** Project Integrity [49477144580](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49477144580) SUCCESS；Parser CI [49477144495](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49477144495) Python 3.10–3.13 + TShark 5.0.0 SUCCESS，TCP benchmark still running at handoff; re-check terminal status before claiming full main closeout.
+- **实现：** 复用现有严格 per-Dialog matcher；只对唯一 DERIVED Dialog/Fork/SDP/media contract 产出 Service 内私有 identity side-channel。Host-only immutable `RtpStopTrustRuntime` 通过 `app.state` bootstrap 注入；没有任何 HTTP/Form/JSON/CaptureContext runtime 输入字段。单 capture 可选使用；batch 暂不启用。
+- **隐私修复：** 首轮测试发现公开 Dialog report 曾包含 MediaLeg/epoch id；已删除该字段，改为 runtime-enabled Service 完成评估后重建公开 projection。原始 Call-ID/tags 保持仅内存，不进入 report。
+- **性能：** PR exact-head 10/100 MiB、paging/export、same-run A/B、adversarial、16k/32k/64k reverse/shuffled 全通过。100 MiB A/B RSS 836,972,544 → 830,537,728 B（减少 6,434,816 B / 0.7688%）；elapsed +0.0891%；report bytes delta 0；semantic parity true。
+- **产品边界：** runtime 默认未配置；真实 host UTC/calibration、签名 policy/continuity providers、生产 KMS/Vault/workload identity/audit 及授权现场验证仍未完成。RTP-stop 仍 `not_assessed`；未开启 NOC 根因告警。v0.3.1 local Preview，非生产。
+- **下一唯一代码工作包：02B.6 fail-closed Finding/NOC output**；再 02B.7 full integrated acceptance；Stage 02B 关闭后再做 D2.5-B1 failure-domain-aware KB，不平行扩协议。
+- 设计合同：[docs/85](docs/85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md)；接续纪要：[02B.5 handoff](docs/conversations/2026-12-15_02B5_DialogMediaTrustedRuntime_实施与CI接续纪要.md)。
+
+---
+
 ## 2026-12-15 最新执行状态：02B.4 Trusted Capture Time Provenance 已合并
 
 - **当前 main：** `2daab1734fad666765addf097897a76f5a0ec2e0`（PR #240）。PR [#240](https://github.com/yqh-core/netparse-ops-lab/pull/240) exact validated head `6ae638a99d5acbd24a72d5e825dad6fbd86e3ca0` 已合并。
