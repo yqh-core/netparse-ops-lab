@@ -318,8 +318,8 @@ def test_signed_record_must_be_valid_for_entire_host_time_uncertainty_interval()
     result, _ = _resolve(envelope=envelope, reading=reading)
     assert result["status"] == "unavailable"
     assert result["reason_codes"] == [
-        "trusted_record_issued_in_future",
-        "trusted_record_expired",
+        "capture_clock_record_expired_within_host_time_uncertainty",
+        "capture_clock_record_issued_after_host_time_lower_bound",
     ]
 
 
