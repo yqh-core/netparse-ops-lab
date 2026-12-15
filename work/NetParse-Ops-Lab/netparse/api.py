@@ -6,12 +6,24 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from .service import analyze_capture, analyze_capture_batch, analyze_packet_frame, MAX_CAPTURE_BYTES, MAX_BATCH_FILES, MAX_BATCH_BYTES, MAX_PACKET_FRAME_BYTES
+from .rtp_stop_service import RtpStopTrustRuntime
 from .report_store import packet_report_store, ReportStoreError
 from . import __version__
 
 BASE=Path(__file__).resolve().parent.parent
 app=FastAPI(title="NetParse Ops Lab",version=__version__,description="Operations-focused PCAP/PCAPNG analysis with TCP diagnostics and wired dispatch IMS communication evidence (SIP/SDP/RTP/RTCP/SCTP/Diameter POC).")
 app.mount("/static",StaticFiles(directory=BASE/"web"),name="static")
+
+# Only trusted host startup/bootstrap code may configure this object. No HTTP
+# request, capture_context field or PCAP metadata can supply runtime providers.
+app.state.rtp_stop_trust_runtime = None
+
+
+def configure_rtp_stop_trust_runtime(runtime: RtpStopTrustRuntime | None) -> None:
+    if runtime is not None and not isinstance(runtime, RtpStopTrustRuntime):
+        raise TypeError("runtime must be a host-created RtpStopTrustRuntime or None")
+    app.state.rtp_stop_trust_runtime = runtime
+
 
 def _parse_capture_context_field(raw: str | None):
     # Direct internal calls to this FastAPI endpoint receive the Form marker as
@@ -90,6 +102,7 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
     try:
         context_metadata = _parse_capture_context_field(capture_context)
         include_timeline = _parse_include_observation_timeline(include_observation_timeline)
+        rtp_stop_trust_runtime = getattr(app.state, "rtp_stop_trust_runtime", None)
         if packet_detail_mode == "on_demand":
             analysis_id = packet_report_store.create()
             report = analyze_capture(
@@ -98,9 +111,16 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
                 packet_summary_sink=lambda packet: packet_report_store.append_packet(analysis_id, 0, packet),
                 capture_context=context_metadata,
                 include_observation_timeline=include_timeline,
+                rtp_stop_trust_runtime=rtp_stop_trust_runtime,
             )
             return JSONResponse(packet_report_store.save_report(analysis_id, report))
-        return JSONResponse(analyze_capture(file.file,filename,capture_point,capture_role,tcp_mode=tcp_mode,packet_detail_mode=packet_detail_mode,capture_context=context_metadata,include_observation_timeline=include_timeline))
+        return JSONResponse(analyze_capture(
+            file.file, filename, capture_point, capture_role,
+            tcp_mode=tcp_mode, packet_detail_mode=packet_detail_mode,
+            capture_context=context_metadata,
+            include_observation_timeline=include_timeline,
+            rtp_stop_trust_runtime=rtp_stop_trust_runtime,
+        ))
     except ValueError as e:
         if analysis_id:
             packet_report_store.delete(analysis_id)
