@@ -262,6 +262,22 @@ def resolve_trusted_capture_clock(
     if payload_high != payload_low or provenance_high != provenance_low:
         return {"status": "unavailable", "reason_codes": ["capture_clock_record_time_validation_ambiguous"]}
 
+    # Clock-calibration validity is stricter than the generic trust-envelope
+    # skew allowance: the complete host-time uncertainty interval must fall
+    # inside the record's issued/expires interval.
+    issued_at = _finite_number(envelope_dict.get("issued_at"))
+    expires_at = _finite_number(envelope_dict.get("expires_at"))
+    interval_errors = []
+    if issued_at is None or expires_at is None:
+        interval_errors.append("capture_clock_record_validity_invalid")
+    else:
+        if issued_at > low_now:
+            interval_errors.append("capture_clock_record_issued_after_host_time_lower_bound")
+        if high_now > expires_at:
+            interval_errors.append("capture_clock_record_expired_within_host_time_uncertainty")
+    if interval_errors:
+        return {"status": "unavailable", "reason_codes": sorted(interval_errors)}
+
     payload = payload_low
     if set(payload) != CLOCK_PAYLOAD_FIELDS:
         return {"status": "unavailable", "reason_codes": ["capture_clock_payload_shape_invalid"]}
