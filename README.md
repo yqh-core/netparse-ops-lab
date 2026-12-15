@@ -1,12 +1,15 @@
-## 2026-12-15 最新执行状态：02B.6 已合并，进入 02B.7 集成验收
+## 2026-12-15 最新执行状态：UX-01 首屏体验切片开发中；02B.7 仍是唯一工程 P0
 
-- **main：** `b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6`；PR [#244](https://github.com/yqh-core/netparse-ops-lab/pull/244) 已合并。
-- **02B.6 exact-head CI：** Parser CI [49543814851](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814851) 和 Project Integrity [49543814833](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49543814833) SUCCESS。Python 3.10–3.13、TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 均通过。
-- **main post-merge：** Project Integrity [49545586994](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586994) SUCCESS；Parser CI [49545586981](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49545586981) SUCCESS。
-- **下一唯一工作包：02B.7**，补齐真实 Service → `transport-finding.v1` → 双语 UI → Evidence frame；未知/未评估/歧义/过期/错误 scope/batch 不得产生 Finding。
-- **计划：** [docs/88](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)；[开源研究增补](docs/research/dispatch_oss_market_signal_postmerge_2026-12-15.md)；[接续纪要](docs/conversations/2026-12-15_02B7_02B6合并验收_开源复核与下一阶段接续纪要.md)。
-- **产品限制：** v0.3.1 local Preview，非生产；真实 host trust providers 未部署、无授权现场 PCAP 验证；KB active 规则 synthetic-only，field-confirmed=0、production-verified=0。
+- **main 基线：** `96d1140a6e50505cdda0f8f04028b98edbc784e8`（PR #254 开源 UX 社区信号研究已合并）。
+- **PR #248：** trusted RTP-stop Service / `analyze_capture()` 合成端到端正例已合并；准确 scope 下产生一条规范化 Finding，默认无 runtime 为 `not_assessed` 且 0 Finding。Exact-head Parser CI [49551749426](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49551749426) 和 Project Integrity [49551749508](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49551749508) SUCCESS；main post-merge Parser CI [49553384640](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49553384640) 和 Project Integrity [49553384518](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49553384518) SUCCESS。
+- **PR #247：** 规范化 RTP-stop candidate Finding 已进入 per-Dialog 双语 UI，并支持 last-RTP 证据帧跳转；exact-head 与 main post-merge Parser CI / Project Integrity 均 SUCCESS。
+- **PR #250：** 已合并普通运维优先的 UX 计划 [docs/90](docs/90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md)。
+- **PR #254：** 已合并开源 issue 级体验信号研究 [operator UX community research](docs/research/operator_ux_community_signal_2026-12-15.md)，涵盖可读性、空筛选、响应式布局、告警 deep-link 与键盘操作。
+- **当前 PR #255：** [UX-01 capture-first progressive disclosure](https://github.com/yqh-core/netparse-ops-lab/pull/255)，把抓包质量前置、默认展示四项核心通信统计，其余统计按需展开，并折叠三项实验性跨观察点关联。新增 UI 回归进入 Parser CI；exact-head 验收中，尚未合并。
+- **当前唯一工程 P0：** 02B.7 trusted runtime / exact Dialog-Fork-SDP-MediaLeg / normalized Finding / 双语 UI / Evidence frame 整体闭环，以及 fail-closed negative、unknown、batch、privacy、resource、API/export parity。PR #247 和 #248 是重要已合并切片，不代表 Stage 02B 全部完成。
+- **产品边界：** v0.3.1 local Preview，非生产；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0；授权现场 PCAP parity 与 production decoder 选型仍未完成。
 
+**产品体验原则：** 普通运维先看到抓包质量、业务阶段、核心发现和证据；专家仍可下钻协议字段。避免用指标数量或健康评分掩盖未知。
 ---
 
 # NetParse Ops Lab
