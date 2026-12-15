@@ -5751,8 +5751,8 @@
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/242",
   "latest_code_head": "305ae44c7c48403a385f6388458f982f4c5f3c9c",
   "latest_code_branch": "feat/dispatch-02b5-dialog-media-trust-runtime-2026-12-15",
-  "latest_code_pr_status": "MERGED_MAIN; merge 42d4ed1036378e3011af3fceab0048d8a0cab103; exact-head Parser CI 49475814355 / Project Integrity 49475814310 SUCCESS; main post-merge Project Integrity 49477144580 SUCCESS; main Parser CI 49477144495 in progress at handoff.",
-  "latest_sync_status": "02B.5 implementation merged. Documentation/state closeout PR to sync current work package 02B.6; main post-merge Parser CI 49477144495 pending TCP benchmark terminal status.",
+  "latest_code_pr_status": "MERGED_MAIN; merge 42d4ed1036378e3011af3fceab0048d8a0cab103; exact-head Parser CI 49475814355 / Project Integrity 49475814310 SUCCESS; main post-merge Parser CI 49477144495 / Project Integrity 49477144580 SUCCESS.",
+  "latest_sync_status": "02B.5 implementation merged and all exact-head/main post-merge Parser CI and Project Integrity gates succeeded. Documentation/state closeout PR is being prepared.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5911,7 +5911,7 @@
   "latest_project_integrity_run": 49477144580,
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49477144495,
-  "latest_main_parser_ci_status": "IN_PROGRESS_AT_02B5_DOCS_HANDOFF; Python 3.10–3.13 and TShark 5.0.0 jobs SUCCESS; tcp-mode-benchmark still running.",
+  "latest_main_parser_ci_status": "SUCCESS",
   "latest_repository_main_project_integrity_run": 49477144580,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #242 02B.5 exact Dialog/MediaLeg runtime wiring merge; main post-merge Parser CI run 49477144495 still running at docs handoff, Project Integrity 49477144580 SUCCESS.",
@@ -6412,7 +6412,7 @@
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
   "latest_repository_main_parser_ci_run": 49477144495,
-  "latest_repository_main_parser_ci_status": "IN_PROGRESS_AT_02B5_DOCS_HANDOFF",
+  "latest_repository_main_parser_ci_status": "SUCCESS",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -7144,7 +7144,7 @@
     },
     "main_parser_ci": {
       "run": 49477144495,
-      "status": "IN_PROGRESS_AT_HANDOFF"
+      "status": "SUCCESS"
     },
     "completed_work": [
       "02B.5 strict exact Dialog/Fork/SDP/MediaLeg side-channel and host trust runtime merged",
@@ -7156,7 +7156,7 @@
       "README, docs index, roadmap, R&D control tower, docs/85, and handoff prepared for sync"
     ],
     "runtime_boundary": "Host runtime is optional and unset in current local preview. Real production provider/key management/workload identity and authorized field proof are absent; RTP-stop remains not_assessed by default.",
-    "next_action": "Verify main post-merge Parser CI 49477144495 terminal status. Continue 02B.6 fail-closed Finding/NOC projection; then 02B.7 full integrated acceptance.",
+    "next_action": "Begin 02B.6 fail-closed Finding/NOC projection from main 42d4ed1036378e3011af3fceab0048d8a0cab103; then 02B.7 full integrated acceptance.",
     "latest_session_memo": "docs/conversations/2026-12-15_02B5_DialogMediaTrustedRuntime_实施与CI接续纪要.md"
   },
   "last_session_date": "2026-12-15",
@@ -7371,7 +7371,7 @@
     },
     "main_post_merge_parser_ci": {
       "run": 49477144495,
-      "status": "IN_PROGRESS_AT_HANDOFF"
+      "status": "SUCCESS"
     },
     "main_post_merge_project_integrity": {
       "run": 49477144580,
@@ -7401,7 +7401,8 @@
     "runtime_boundary": "Production runtime remains unset by default; actual host UTC/calibration, signed policy/continuity provider, vendor KMS/Vault/workload identity/audit, authorized field evidence and batch trust integration are not delivered. RTP-stop stays not_assessed unless host config and all evidence gates pass.",
     "design_document": "docs/85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md",
     "handoff": "docs/conversations/2026-12-15_02B5_DialogMediaTrustedRuntime_实施与CI接续纪要.md",
-    "next_action": "Check main Parser CI 49477144495 final status; then 02B.6 fail-closed Finding/NOC output and 02B.7 integrated acceptance."
+    "next_action": "Check main Parser CI 49477144495 final status; then 02B.6 fail-closed Finding/NOC output and 02B.7 integrated acceptance.",
+    "main_post_merge_summary": "Python 3.10–3.13 SUCCESS; TShark 5.0.0 SUCCESS; TCP 10 MiB benchmark SUCCESS."
   },
   "session_state_sync_2026_12_15_02b5": {
     "date": "2026-12-15",
@@ -7422,7 +7423,7 @@
     },
     "main_post_merge_parser_ci": {
       "run": 49477144495,
-      "status": "IN_PROGRESS_AT_HANDOFF"
+      "status": "SUCCESS"
     },
     "main_post_merge_project_integrity": {
       "run": 49477144580,
@@ -7452,6 +7453,7 @@
     "runtime_boundary": "Production runtime remains unset by default; actual host UTC/calibration, signed policy/continuity provider, vendor KMS/Vault/workload identity/audit, authorized field evidence and batch trust integration are not delivered. RTP-stop stays not_assessed unless host config and all evidence gates pass.",
     "design_document": "docs/85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md",
     "handoff": "docs/conversations/2026-12-15_02B5_DialogMediaTrustedRuntime_实施与CI接续纪要.md",
-    "next_action": "Check main Parser CI 49477144495 final status; then 02B.6 fail-closed Finding/NOC output and 02B.7 integrated acceptance."
+    "next_action": "Check main Parser CI 49477144495 final status; then 02B.6 fail-closed Finding/NOC output and 02B.7 integrated acceptance.",
+    "main_post_merge_summary": "Python 3.10–3.13 SUCCESS; TShark 5.0.0 SUCCESS; TCP 10 MiB benchmark SUCCESS."
   }
 }
