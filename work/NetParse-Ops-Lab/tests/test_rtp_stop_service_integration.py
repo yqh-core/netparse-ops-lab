@@ -30,9 +30,9 @@ POLICY_SCOPE = {
     "service_id": "dispatch-voice",
     "device_profile_id": "terminal-v1",
 }
-CLOCK_SECRET = b"clock-secret-material-32-bytes-long"
-POLICY_SECRET = b"policy-secret-material-32-bytes"
-CONTINUITY_SECRET = b"continuity-secret-material-32"
+CLOCK_SECRET = b"clock-secret-material-32-bytes-long-synthetic-key"
+POLICY_SECRET = b"policy-secret-material-32-bytes-synthetic-key"
+CONTINUITY_SECRET = b"continuity-secret-material-32-synthetic-key"
 
 
 def _option(code: int, value: bytes = b"") -> bytes:
