@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "RTP-stop trusted Service integration; then common Finding/KB closure",
+    "current_milestone": "02B.6 fail-closed RTP-stop Finding/NOC projection, followed by 02B.7 integrated acceptance",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-    "current_work_package_status": "02B.3 collector registry merged at f3eecc177aaaca978bc82df629de2e4f2c63c6cb. Exact-head Parser CI 49344280746 + Project Integrity 49344280728 SUCCESS; Python 3.10–3.13 each 658 passed / 2 skipped; TShark 5.0.0 SUCCESS; TCP 10 MiB mode/detail, 100 MiB full, paging/export, adversarial and high-cardinality tests SUCCESS. Main post-merge Parser CI 49346014222 SUCCESS; Project Integrity 49346968365 SUCCESS. Docs PR #239 merged at ac5a750ca2a9a761301b13bb1cdacb536b799799. Production service/NOC trust helper wiring not done; RTP-stop remains not_assessed.",
-    "next_action": "02B.3 is merged and main exact/post-merge gates are all green. Begin 02B.4 Trusted Capture Time Provenance from docs/84, reusing D2.4 ClockEvidence. Authenticate trusted host UTC separately from capture clock calibration; do not trust client CaptureContext validity=verified. Then 02B.5 exact Dialog/Fork/SDP/MediaLeg runtime wiring, 02B.6 NOC Finding, and 02B.7 integrated acceptance.",
+    "current_work_package_status": "02B.5 merged via PR #242 at 42d4ed1036378e3011af3fceab0048d8a0cab103. Exact-head Parser CI 49475814355 and Project Integrity 49475814310 SUCCESS; main post-merge Parser CI 49477144495 and Project Integrity 49477144580 SUCCESS. 02B.5 binds exact Dialog/Fork/SDP/MediaLeg via existing matcher and host-bootstrap trusted runtime. No production providers configured; RTP-stop remains not_assessed by default. Current sole code package: 02B.6 fail-closed RTP-stop Finding/NOC projection using existing transport-finding.v1; only candidate creates a LOW-confidence DERIVED/candidate local report finding, unknown/not_assessed/not_triggered do not alert and no external NOC delivery. Then 02B.7 integrated acceptance; D2.5-B1 only after Stage 02B closes.",
+    "next_action": "Implement 02B.6 only: audit the live transport-finding.v1 consumer and public per-Dialog report contracts; add a minimal RTP-stop candidate projection with LOW confidence, UNKNOWN business severity, DERIVED/candidate status, stable opaque identity and bounded evidence. Do not create findings/alerts for unknown, not_assessed or not_triggered; do not send external NOC alerts. Maintain API/golden/privacy/TCP/resource gates. Then complete 02B.7 integration matrix.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -969,9 +969,9 @@
       {
         "id": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
         "title": "Wire signed RTP-stop policy and collector continuity trust inputs into the application Service",
-        "status": "IN_PROGRESS_PR228_PROVIDER_BOUNDARY_MERGED_SERVICE_WIRING_PENDING",
+        "status": "IN_PROGRESS_02B.6_FAIL_CLOSED_FINDING",
         "priority": "P0",
-        "acceptance_reference": "docs/78_RTP_Stop_Assessment_逐Dialog投影与可信输入实施计划_2026-12-14.md; docs/79_有线调度通信运维工具全局架构校准_开源证据与下一阶段执行基线_2026-12-14.md",
+        "acceptance_reference": "docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md; docs/85_02B.5_Dialog_Fork_SDP_MediaLeg_trusted_Runtime接线合同_2026-12-15.md; docs/70_D2.5-A承载层UDP_TCP_SCTP故障分析与验收计划_2026-12-13.md",
         "scope": "Protected key/issuer registry and rotation/revocation; collector issuance/attestation resolver; trusted CaptureObservation time basis; exact Dialog/fork/SDP revision/media-leg context; fail-closed Service/report/NOC integration.",
         "non_goals": [
           "No request/PCAP supplied key or verified flag",
@@ -979,8 +979,8 @@
           "No global RTP silence timeout",
           "No inference of audible silence, endpoint playback, on-wire loss or physical fault location from one capture"
         ],
-        "current_session_result": "PR #224 merged the signed-envelope verifier. PR #228 merged the application provider interface and exact CaptureTimestampBasis; exact-head Parser CI 49310312476 and Project Integrity 49310312613 SUCCESS. Main Project Integrity 49311655475 SUCCESS; main Parser CI 49311655638 in progress at sync. No provider configured by default; runtime must remain not_assessed.",
-        "next_action": "Implement protected server-side key storage and issuer allowlist with rotation/revocation; wire registered collector attestations and trusted CaptureObservation timestamp basis into Service; resolve exactly one policy + continuity envelope for the exact Dialog/fork/SDP/media epoch; add fail-closed report/NOC output and positive/negative/unknown integration tests. Keep not_assessed until every trust input is authenticated."
+        "current_session_result": "2026-12-15: PR #242 / 02B.5 merged at 42d4ed1; exact-head Parser CI and Project Integrity, plus main post-merge Parser CI and Project Integrity, all SUCCESS. Runtime now binds exact Dialog/SDP/MediaLeg through existing per-Dialog matcher and trusted host bootstrap. Production providers absent; default remains not_assessed. docs/86 defines 02B.6 fail-closed projection and 02B.7 integration acceptance.",
+        "next_action": "Implement 02B.6 only: audit the live transport-finding.v1 consumer and public per-Dialog report contracts; add a minimal RTP-stop candidate projection with LOW confidence, UNKNOWN business severity, DERIVED/candidate status, stable opaque identity and bounded evidence. Do not create findings/alerts for unknown, not_assessed or not_triggered; do not send external NOC alerts. Maintain API/golden/privacy/TCP/resource gates. Then complete 02B.7 integration matrix."
       },
       {
         "id": "D2.5-B1",
@@ -3436,53 +3436,41 @@
     }
   ],
   "last_session": {
-    "date": "2026-12-14",
-    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-    "latest_main_head": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
-    "code_pr_number": 228,
-    "code_pr_head": "b7aee1a1531469d48deb40c72c1c1889669979df",
-    "code_pr_merge": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
+    "date": "2026-12-15",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.6",
+    "latest_main_head": "42d4ed1036378e3011af3fceab0048d8a0cab103",
+    "code_pr_number": 242,
+    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/242",
+    "code_pr_head": "305ae44c7c48403a385f6388458f982f4c5f3c9c",
+    "code_pr_merge": "42d4ed1036378e3011af3fceab0048d8a0cab103",
     "exact_head_parser_ci": {
-      "run": 49310312476,
+      "run": 49475814355,
       "status": "SUCCESS"
     },
     "exact_head_project_integrity": {
-      "run": 49310312613,
+      "run": 49475814310,
       "status": "SUCCESS"
     },
     "main_parser_ci": {
-      "run": 49311655638,
+      "run": 49477144495,
       "status": "SUCCESS"
     },
     "main_project_integrity": {
-      "run": 49311655475,
-      "status": "SUCCESS"
-    },
-    "docs_pr_number": 230,
-    "docs_pr_head": "86c431eacc457a8eb04a9918f7404b2062fe094b",
-    "docs_pr_merge": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
-    "docs_exact_head_integrity": {
-      "run": 49313270399,
-      "status": "SUCCESS"
-    },
-    "main_project_integrity_after_docs_merge": {
-      "run": 49313339484,
+      "run": 49477144580,
       "status": "SUCCESS"
     },
     "completed_work": [
-      "PR #228 merged: application-side RtpStopTrustProvider and CaptureTimestampBasis boundary.",
-      "Market/community evidence addendum and docs/79 global architecture/implementation plan merged.",
-      "README, docs index, roadmap, control tower, PROJECT_STATE and final session handoff synchronized via PR #229/#230.",
-      "PR #228 main post-merge Parser CI/Project Integrity and PR #229/#230 exact-head and main post-merge Project Integrity all SUCCESS."
+      "Verified PR #242 / 02B.5 merged and all exact-head and main post-merge checks passed.",
+      "Audited live rtp_stop.py, rtp_stop_service.py, service.py, communication_media_lifecycle.py and transport_findings.py.",
+      "Reviewed current public issues and operator signals across HOMER, heplify, VoIPmonitor, PcapPlusPlus, sngrep and Reddit, keeping evidence qualitative.",
+      "Created docs/86 architecture and 02B.6 execution contract; synchronized README, docs index, roadmap, control tower and PROJECT_STATE."
     ],
-    "next_action": "Implement protected server-side key storage and issuer allowlist with rotation/revocation; wire registered collector attestations and trusted CaptureObservation timestamp basis into Service; resolve exactly one signed media policy + continuity envelope for the exact Dialog/fork/SDP/media epoch; add fail-closed report/NOC output and positive/negative/unknown integration tests. Keep not_assessed until every trust input is authenticated.",
-    "code_main_head": "02d07ee6d95e0d568e01fe0e20a6cb0f5e3e41d0",
-    "final_main_head": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
-    "final_docs_pr_merge": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
+    "latest_session_memo": "docs/conversations/2026-12-15_全局架构复核_02B5合并验收与02B6执行计划接续纪要.md",
+    "next_action": "Implement 02B.6 only: audit the live transport-finding.v1 consumer and public per-Dialog report contracts; add a minimal RTP-stop candidate projection with LOW confidence, UNKNOWN business severity, DERIVED/candidate status, stable opaque identity and bounded evidence. Do not create findings/alerts for unknown, not_assessed or not_triggered; do not send external NOC alerts. Maintain API/golden/privacy/TCP/resource gates. Then complete 02B.7 integration matrix."
   },
   "current_execution": {
     "updated_at": "2026-12-15",
-    "baseline_main": "2daab1734fad666765addf097897a76f5a0ec2e0",
+    "baseline_main": "42d4ed1036378e3011af3fceab0048d8a0cab103",
     "global_plan": "docs/48_有线调度通信运维全局架构与协议执行计划.md",
     "d2_3": {
       "status": "FIRST_SLICE_MERGED",
@@ -3496,7 +3484,7 @@
       "main_post_merge_project_integrity_run": 48756715213,
       "main_post_merge_project_integrity_status": "SUCCESS"
     },
-    "current_code_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.5",
+    "current_code_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.6",
     "d2_3_1": {
       "status": "CLOSED_ACCEPTED_MERGED_AND_MAIN_POSTMERGE_CI_GREEN",
       "pr": "https://github.com/yqh-core/netparse-ops-lab/pull/72",
@@ -3514,7 +3502,7 @@
       "post_merge_project_integrity_status": "SUCCESS",
       "old_pr_71_status": "CLOSED_UNMERGED_SUPERSEDED"
     },
-    "next_action": "Start 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring from live main. Reuse 02B.1–02B.4 trust contracts; bind trusted host policy/site/time, signed continuity, exact capture scope, unique Dialog/Fork, effective SDP revision and MediaLeg/media epoch. Keep fail-closed and not_assessed for missing/ambiguous inputs. Then 02B.6 NOC Finding, 02B.7 integrated acceptance; D2.5-B1 only after Stage 02B closes.",
+    "next_action": "Implement 02B.6 only: audit the live transport-finding.v1 consumer and public per-Dialog report contracts; add a minimal RTP-stop candidate projection with LOW confidence, UNKNOWN business severity, DERIVED/candidate status, stable opaque identity and bounded evidence. Do not create findings/alerts for unknown, not_assessed or not_triggered; do not send external NOC alerts. Maintain API/golden/privacy/TCP/resource gates. Then complete 02B.7 integration matrix.",
     "known_quality_gaps": [
       {
         "id": "D2.3.1-CLEAN-BASE-ACCEPTANCE",
@@ -3801,7 +3789,7 @@
       },
       "next_slice": "D2.4.2 Independent Observation Timelines: per capture/Section/interface track, raw time and frame evidence links, no unverified clock normalization or cross-capture delay."
     },
-    "current_work_package_status": "02B.4 Trusted Capture Time Provenance merged via PR #240 at 2daab1734fad666765addf097897a76f5a0ec2e0. Exact validated head 6ae638a99d5acbd24a72d5e825dad6fbd86e3ca0; exact-head Parser CI 49471922071 + Project Integrity 49471922098 SUCCESS; main post-merge Parser CI 49473203092 + Project Integrity 49473203073 SUCCESS. Production service/NOC wiring and real host UTC/calibration provider remain not connected; RTP-stop stays not_assessed. Next sole code package: 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring.",
+    "current_work_package_status": "02B.5 merged via PR #242 at 42d4ed1036378e3011af3fceab0048d8a0cab103. Exact-head Parser CI 49475814355 and Project Integrity 49475814310 SUCCESS; main post-merge Parser CI 49477144495 and Project Integrity 49477144580 SUCCESS. 02B.5 binds exact Dialog/Fork/SDP/MediaLeg via existing matcher and host-bootstrap trusted runtime. No production providers configured; RTP-stop remains not_assessed by default. Current sole code package: 02B.6 fail-closed RTP-stop Finding/NOC projection using existing transport-finding.v1; only candidate creates a LOW-confidence DERIVED/candidate local report finding, unknown/not_assessed/not_triggered do not alert and no external NOC delivery. Then 02B.7 integrated acceptance; D2.5-B1 only after Stage 02B closes.",
     "market_research_refresh_2026_12_12": {
       "path": "docs/research/dispatch_market_signal_refresh_2026-12-12.md",
       "date": "2026-12-12",
@@ -4587,7 +4575,7 @@
       "main_post_merge_project_integrity": "SUCCESS (run 48979807519)"
     },
     "latest_docs_sync_commit": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
-    "latest_execution_baseline_doc": "docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md",
+    "latest_execution_baseline_doc": "docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md",
     "docs_sync_parent": "ff627eee49a2696065078944d73672efb96132af",
     "d2_4_3_b3_2": {
       "status": "B3-2.4 SDP-MULTIPORT-01 complete/merged; B3-2 RTP Findings closeout in progress.",
@@ -4835,7 +4823,7 @@
       "parser_ci_status": "SUCCESS"
     },
     "latest_main_after_b3_2": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
-    "latest_session_memo": "docs/conversations/2026-12-15_02B3_CollectorRegistry实现与CI接续纪要.md",
+    "latest_session_memo": "docs/conversations/2026-12-15_全局架构复核_02B5合并验收与02B6执行计划接续纪要.md",
     "docs_sync_latest_pr": 148,
     "docs_sync_memo": "docs/conversations/2026-12-13_B3-2_RTP方向诊断纠偏与开源社区研究交接.md",
     "docs_sync_latest_head": "d31fc72f08c3e84a80036ab3df9ab6112cb1ab3c",
@@ -4947,9 +4935,9 @@
     },
     "docs_sync_exact_head_integrity_run": 49061027509,
     "docs_sync_exact_head_integrity_status": "SUCCESS",
-    "latest_code_pr": 237,
+    "latest_code_pr": 242,
     "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/237",
-    "latest_code_merge_commit": "f3eecc177aaaca978bc82df629de2e4f2c63c6cb",
+    "latest_code_merge_commit": "42d4ed1036378e3011af3fceab0048d8a0cab103",
     "latest_main_after_b3_2_4": "2ad94a4a7dcddaa973b848726cc2b9cbeb18cf14",
     "market_research_followup_2026_12_13": {
       "sources": [
@@ -5190,7 +5178,7 @@
       "project_integrity_status": "SUCCESS"
     },
     "latest_code_pr_status": "MERGED_MAIN; exact-head Parser CI 49344280746 SUCCESS; exact-head Project Integrity 49344280728 SUCCESS; main post-merge Project Integrity 49346014722 SUCCESS; main post-merge Parser CI 49346014222 IN_PROGRESS.",
-    "latest_code_parser_ci_run": 49344280746,
+    "latest_code_parser_ci_run": 49477144495,
     "latest_code_parser_ci_status": "SUCCESS",
     "pr166_ab_retest_failure_2026_12_13": {
       "source_head": "d89eccd39b4776e7826240f9567f0e9ffbc77615",
@@ -5259,7 +5247,7 @@
     },
     "main_head_before_pr169": "e83d494a5241e18226a587c685648a300556867c",
     "last_docs_sync_merge_commit": "ee66278b61a6769c408b697917431bd20e422471",
-    "latest_code_project_integrity_run": 49344280728,
+    "latest_code_project_integrity_run": 49477144580,
     "latest_code_project_integrity_status": "SUCCESS",
     "architecture_reuse_decision_2026_12_13": {
       "d2_4_1": "CaptureContext/ClockEvidence contract and compatibility integration already merged",
@@ -5446,7 +5434,7 @@
         "No production decoder selection"
       ]
     },
-    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.3",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.6",
     "global_architecture_review_2026_12_13": {
       "as_of": "2026-12-13",
       "main_head_at_session_start": "ea0654393d7433641dcde1920e953257b995700b",
@@ -5742,16 +5730,32 @@
       "rtp_stop_status": "not_assessed",
       "next_design_doc": "docs/84_02B.4_Trusted_Capture_Time_Provenance合同草案_2026-12-15.md"
     },
-    "latest_docs_sync_merge": "ac5a750ca2a9a761301b13bb1cdacb536b799799"
+    "latest_docs_sync_merge": "ac5a750ca2a9a761301b13bb1cdacb536b799799",
+    "dispatch_02b5_2026_12_15": {
+      "status": "MERGED_MAIN_CI_GREEN",
+      "pr": 242,
+      "merge_commit": "42d4ed1036378e3011af3fceab0048d8a0cab103",
+      "pr_head": "305ae44c7c48403a385f6388458f982f4c5f3c9c",
+      "exact_head_parser_ci_run": 49475814355,
+      "exact_head_project_integrity_run": 49475814310,
+      "main_parser_ci_run": 49477144495,
+      "main_project_integrity_run": 49477144580
+    },
+    "dispatch_02b6_contract": {
+      "status": "READY",
+      "document": "docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md",
+      "scope": "Fail-closed projection into transport-finding.v1; only candidate creates a local LOW-confidence DERIVED/candidate Finding; no external alert delivery.",
+      "next": "Audit live consumers and goldens, implement smallest compatible projection, add privacy/negative/positive tests and run existing gates."
+    }
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "2daab1734fad666765addf097897a76f5a0ec2e0",
-  "main_head_at_sync": "2daab1734fad666765addf097897a76f5a0ec2e0",
-  "latest_code_pr": 240,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/240",
-  "latest_code_head": "6ae638a99d5acbd24a72d5e825dad6fbd86e3ca0",
-  "latest_code_branch": "feat/dispatch-02b4-trusted-capture-clock-2026-12-15",
-  "latest_code_pr_status": "MERGED_MAIN; merge 2daab1734fad666765addf097897a76f5a0ec2e0; exact-head Parser CI 49471922071 and Project Integrity 49471922098 SUCCESS; main post-merge Parser CI 49473203092 and Project Integrity 49473203073 SUCCESS.",
+  "latest_repository_main": "42d4ed1036378e3011af3fceab0048d8a0cab103",
+  "main_head_at_sync": "42d4ed1036378e3011af3fceab0048d8a0cab103",
+  "latest_code_pr": 242,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/242",
+  "latest_code_head": "305ae44c7c48403a385f6388458f982f4c5f3c9c",
+  "latest_code_branch": "feat/dispatch-02b5-dialog-media-trust-runtime-2026-12-15",
+  "latest_code_pr_status": "MERGED_MAIN; merge 42d4ed1036378e3011af3fceab0048d8a0cab103; exact-head Parser CI 49475814355 SUCCESS; exact-head Project Integrity 49475814310 SUCCESS; main post-merge Parser CI 49477144495 SUCCESS; main post-merge Project Integrity 49477144580 SUCCESS.",
   "latest_sync_status": "02B.4 code merged and main post-merge gates passed. Documentation/research closeout PR #241 is being prepared from the merge SHA; verify its exact-head and main post-merge Project Integrity before closing this session.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -5901,22 +5905,22 @@
     ],
     "product_code_changed": false
   },
-  "latest_code_merge_commit": "f3eecc177aaaca978bc82df629de2e4f2c63c6cb",
-  "latest_code_parser_ci_run": 49344280746,
+  "latest_code_merge_commit": "42d4ed1036378e3011af3fceab0048d8a0cab103",
+  "latest_code_parser_ci_run": 49477144495,
   "latest_code_parser_ci_status": "SUCCESS",
-  "latest_code_project_integrity_run": 49344280728,
+  "latest_code_project_integrity_run": 49477144580,
   "latest_code_project_integrity_status": "SUCCESS",
-  "latest_parser_ci_run": 49331232123,
-  "latest_parser_ci_status": "IN_PROGRESS_AT_DOCS_SYNC",
-  "latest_project_integrity_run": 49473203073,
+  "latest_parser_ci_run": 49477144495,
+  "latest_parser_ci_status": "SUCCESS",
+  "latest_project_integrity_run": 49477144580,
   "latest_project_integrity_status": "SUCCESS",
-  "latest_main_parser_ci_run": 49473203092,
+  "latest_main_parser_ci_run": 49477144495,
   "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49473203073,
+  "latest_repository_main_project_integrity_run": 49477144580,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #240 02B.4 Trusted Capture Time Provenance merge; exact-head and main post-merge Parser CI/Project Integrity SUCCESS.",
-  "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.5",
-  "current_work_package_status": "02B.4 Trusted Capture Time Provenance merged via PR #240 at 2daab1734fad666765addf097897a76f5a0ec2e0. Exact validated head 6ae638a99d5acbd24a72d5e825dad6fbd86e3ca0; exact-head Parser CI 49471922071 + Project Integrity 49471922098 SUCCESS; main post-merge Parser CI 49473203092 + Project Integrity 49473203073 SUCCESS. Production service/NOC wiring and real host UTC/calibration provider remain not connected; RTP-stop stays not_assessed. Next sole code package: 02B.5 exact Dialog/Fork/SDP revision/MediaLeg runtime wiring.",
+  "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.6",
+  "current_work_package_status": "02B.5 merged via PR #242 at 42d4ed1036378e3011af3fceab0048d8a0cab103. Exact-head Parser CI 49475814355 and Project Integrity 49475814310 SUCCESS; main post-merge Parser CI 49477144495 and Project Integrity 49477144580 SUCCESS. 02B.5 binds exact Dialog/Fork/SDP/MediaLeg via existing matcher and host-bootstrap trusted runtime. No production providers configured; RTP-stop remains not_assessed by default. Current sole code package: 02B.6 fail-closed RTP-stop Finding/NOC projection using existing transport-finding.v1; only candidate creates a LOW-confidence DERIVED/candidate local report finding, unknown/not_assessed/not_triggered do not alert and no external NOC delivery. Then 02B.7 integrated acceptance; D2.5-B1 only after Stage 02B closes.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6988,7 +6992,7 @@
     "final_docs_sync_pr": 226,
     "final_docs_sync_merge": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2"
   },
-  "latest_execution_baseline_doc": "docs/81_有线调度通信运维故障归因架构与实施基线_2026-12-15.md",
+  "latest_execution_baseline_doc": "docs/86_有线调度通信运维全局架构校准与02B6执行计划_2026-12-15.md",
   "session_state_sync_2026_12_14_global_ops_refresh": {
     "date": "2026-12-14",
     "source_main": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2",
@@ -7051,7 +7055,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-15_02B3_CollectorRegistry实现与CI接续纪要.md",
+  "latest_session_memo": "docs/conversations/2026-12-15_全局架构复核_02B5合并验收与02B6执行计划接续纪要.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -7101,25 +7105,12 @@
   "market_research_refresh_2026_12_15": {
     "document": "docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md",
     "date": "2026-12-15",
-    "sources": [
-      "HOMER #1162/#1160",
-      "heplify #422/#411",
-      "VoIPmonitor #142/#143/#117",
-      "PcapPlusPlus #1979",
-      "sngrep #466",
-      "Reddit local toolbox/browser-first SIP PCAP/operator workflow/Wireshark VoIP profile discussions",
-      "HOMER HEP ingest benchmark",
-      "Wireshark 5.0.0 release",
-      "Arkime 6.9.3 changelog"
-    ],
     "conclusions": [
-      "Distinguish network path, endpoint/service, capture sensor, analysis pipeline, storage/query and unknown; no forced attribution without evidence.",
-      "Keep product local-first and lightweight; do not clone HOMER/VoIPmonitor ingest/CDR/storage backend.",
-      "Keep ordinary operations view concise and business-stage-first; expert protocol details on demand.",
-      "Convert anecdotal upstream issues into synthetic regression candidates only after validating a gap in NetParse; do not promote KB maturity from issues alone."
+      "Community/GitHub signals are qualitative, not market share or failure-frequency statistics.",
+      "Keep distinct roles: TShark oracle, sngrep ladder, VoIPmonitor capture telemetry, heplify HEP agent, HOMER HEP ingest/storage/query, Arkime/Malcolm/Zeek search, PcapPlusPlus reassembly comparator.",
+      "Prioritize capture trust and stage-of-failure explanation before protocol breadth."
     ],
-    "issue_api": "DISABLED_HTTP_410; use docs/PROJECT_STATE/PR/handoff instead",
-    "evidence_boundary": "Qualitative user/developer reports and forum discussions; not market share, failure frequency or evidence about the target field site."
+    "next_use": "Create synthetic regression only after verifying a concrete NetParse code/test gap."
   },
   "latest_session": {
     "date": "2026-12-15",
@@ -7205,7 +7196,7 @@
     "final_main_head": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
     "final_docs_pr_merge": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_main_sync_commit": "cd6f64b9b7319bae6279eae0993c7168989e2162",
+  "latest_main_sync_commit": "42d4ed1036378e3011af3fceab0048d8a0cab103",
   "session_state_sync_2026_12_15_02b3": {
     "date": "2026-12-15",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.4",
