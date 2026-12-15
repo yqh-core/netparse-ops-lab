@@ -111,7 +111,10 @@ def _payload(*, time_scale="UTC", input_sha256=None, scope=None, validity="verif
     }
 
 
-def _dependencies(envelope=None, *, registry_status="active", reading=None):
+def _dependencies(
+    envelope=None, *, registry_status="active", reading=None,
+    registry_not_before=NOW - 100, registry_not_after=NOW + 100,
+):
     provider = FixedClockProvider(envelope if envelope is not None else _signed_envelope(_payload()))
     key_resolver = AllowlistedRtpStopTrustKeyResolver(
         (
@@ -133,17 +136,24 @@ def _dependencies(envelope=None, *, registry_status="active", reading=None):
             collector_id=COLLECTOR,
             sensor_id=SENSOR,
             site_id=SITE,
-            not_before_timestamp=NOW - 100,
-            not_after_timestamp=NOW + 100,
+            not_before_timestamp=registry_not_before,
+            not_after_timestamp=registry_not_after,
             status=registry_status,
         ),
     ))
     return FixedUtcSource(reading), provider, key_resolver, registry
 
 
-def _resolve(*, envelope=None, reading=None, registry_status="active", **kwargs):
+def _resolve(
+    *, envelope=None, reading=None, registry_status="active",
+    registry_not_before=NOW - 100, registry_not_after=NOW + 100, **kwargs,
+):
     time_source, provider, key_resolver, registry = _dependencies(
-        envelope, registry_status=registry_status, reading=reading,
+        envelope,
+        registry_status=registry_status,
+        reading=reading,
+        registry_not_before=registry_not_before,
+        registry_not_after=registry_not_after,
     )
     options = {
         "time_source": time_source,
@@ -207,6 +217,16 @@ def test_clock_calibration_must_be_registered_and_not_revoked():
     result, _ = _resolve(registry_status="revoked")
     assert result["status"] == "unavailable"
     assert "capture_continuity_collector_revoked" in result["reason_codes"]
+
+
+def test_collector_registration_must_cover_the_entire_host_time_uncertainty_interval():
+    # Host time is NOW +/- 50 ms, while the collector becomes active 20 ms
+    # before NOW. Checking only the upper bound would incorrectly accept it.
+    result, _ = _resolve(registry_not_before=NOW - 0.02)
+    assert result["status"] == "unavailable"
+    assert result["reason_codes"] == [
+        "capture_continuity_collector_registration_not_yet_valid"
+    ]
 
 
 @pytest.mark.parametrize(
