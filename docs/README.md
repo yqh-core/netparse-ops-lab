@@ -1,10 +1,10 @@
-## 2026-12-16 · UX-02A 已合并，02B.7 API 脱敏切片进行中
+## 2026-12-16 · UX-02A 已合并，PR #264 API 异常脱敏待验收
 
 - **main HEAD：** `fab32a408965d6d52142c103e2a0eb3baa5d8136`；PR #263 exact-head Parser CI / Project Integrity 均 SUCCESS。
-- **Main post-merge：** Project Integrity SUCCESS；Parser CI 在本次同步时仍 IN_PROGRESS。
-- **当前唯一 P0：** 02B.7 API exception response redaction、log/traceback/provider/report/export privacy、资源/cardinality 与 API/export/UI unknown/ambiguity parity。
-- **新切片：** `feat/02b7-api-exception-redaction-2026-12-16`；API 四个入口的异常正文脱敏和合成 secret-marker 回归已提交分支。创建 PR 后刷新 exact-head checks。
-- **本轮研究：** [API 异常脱敏与上游工具信号刷新](research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md)；[UX-02A 合并与体验计划](90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md)。
+- **main post-merge：** Project Integrity SUCCESS；Parser CI 在本次同步时仍 IN_PROGRESS。
+- **当前唯一 P0：** 02B.7。Draft [PR #264](https://github.com/yqh-core/netparse-ops-lab/pull/264) 针对 API catch-all 异常响应原文回显，新增四路 secret-marker 回归；exact-head CI 待验收。
+- **02B.7 余项：** log/traceback/provider-record/report/export privacy、resource/cardinality、unknown/ambiguity parity 和全量 DoD。
+- **研究：** [2026-12-16 API 异常脱敏与上游工具信号刷新](research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md)。
 - **阶段顺序：** 02B.7 全 DoD → [docs/91 KB 审计计划](91_有线调度通信运维知识库审计与规则收敛计划.md) → full UX-02 → 故障向导/交接报告。
 
 
