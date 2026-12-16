@@ -52,3 +52,5 @@
 - 本纪要追加了 2026-12-10 官方排障工作流补充研究：采集点/双向镜像优先、SDP 与 RTP tuple 关联、CANCEL 200 与 REGISTER 2xx 语义、RTCP 证据边界。
 
 - [2026-12-10 D1-B 成熟工具语义对照与 Decoder Adapter ADR](2026-12-10_D1-B成熟工具语义对照与Adapter选型ADR.md)：记录 PR #36 合并、PR #37 旧 base 重建、工具版本/许可核验、D1-B/C 当前状态和唯一接续顺序。
+
+- [2026-12-17 文件选择控件键盘可访问性修复与 02B.7 接续](2026-12-17_UX-file-input-keyboard-accessibility.md)：记录 file input display:none 可访问性缺陷、低风险修复、回归测试、CI 状态和 02B.7 后续门禁。

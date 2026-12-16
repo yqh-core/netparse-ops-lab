@@ -1,14 +1,14 @@
-## 2026-12-16 最新状态：UX-02A 已合并，PR #264 API 异常脱敏验收中
+## 2026-12-17 最新状态：PR #265 文件选择键盘可访问性验收中，02B.7 仍为唯一 P0
 
-- **main HEAD：** fab32a408965d6d52142c103e2a0eb3baa5d8136；PR #263 逐 Dialog 摘要/渐进披露已合并。
-- **main post-merge：** Parser CI 49799937036 与 Project Integrity 49799937077 均 SUCCESS。
-- **当前唯一 P0：** 02B.7。Draft PR #264 已覆盖 unexpected Exception、内部 ValueError、错误 JSON 元数据和上传 seek 异常；ReportStoreError 单独保留受控状态提示。
-- **新增回归：** RuntimeError、内部 ValueError、malformed JSON 三组私密 marker，覆盖 /api/analyze、/api/analyze-batch、/api/packet-detail、/api/sample。
-- **研究补充：** sngrep #275 / open PR #564 分别区分 nested VLAN/QinQ 与 VXLAN；另记录逻辑节点 IP 别名和 SCTP chunk-only 能力边界，见 docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md §8。
-- **最新代码与文档 head：** 以 PR #264 live head 为准。Parser CI 最新已观察到 Python 3.10–3.13 和 TShark 5.0.0 均 SUCCESS，TCP 10 MiB 基准后续子项仍运行；Project Integrity 对较早 exact head SUCCESS，新增文档后的最终 head 需刷新。
-- **剩余：** 服务日志/traceback/provider-record/report-export 脱敏、Finding/Evidence/UI cardinality 资源上限、完整 Service/API/export/UI unknown/ambiguity parity。docs/91 仍 BACKLOG。
-- **后续顺序：** 02B.7 全 DoD → KB-A0～A4 → 完整 UX-02 → 故障向导/交接报告。
-- **成熟度：** v0.3.1 local Preview、非生产；KB 21 条（13 active/8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
+- **main HEAD 基线：** `0079f4f7bf9f51a9444fa5823e6d817257ca755a`。
+- **main 检查：** Parser CI [49823159736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159736) 与 Project Integrity [49823159476](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159476) 均 SUCCESS。
+- **已合并：** UX-01、UX-02A（PR #263）和 API exception / ValueError / malformed JSON response redaction（PR #264）。
+- **本轮 UX：** Draft PR [#265](https://github.com/yqh-core/netparse-ops-lab/pull/265)，修复 file input `display:none` 导致键盘无法聚焦的问题；改为 visually-hidden + label `:focus-within` 轮廓，保留上传逻辑；回归检查 DOM label/help 关系。
+- **PR 最新 head：** `5a0780aca4101aee33fa22dffc75f75b334b9e3e`；Parser CI / Project Integrity 正在按最新 head 验收，前一 head 的结果不作为最终依据。
+- **P0 不变：** 02B.7 仍需 logs/tracebacks/provider-record/report-export privacy parity、集成 Finding/Evidence/report/UI cardinality resource caps、full Service/API/export/UI unknown/ambiguity/scope parity。
+- **阶段顺序：** 02B.7 全 DoD → docs/91 KB-A0～A4 → full UX-02 → UX-03 → UX-04。
+- **成熟度：** v0.3.1 local Preview、非生产；KB active synthetic-only；field-confirmed=0、production-verified=0。
+- **本轮接续纪要：** [2026-12-17 文件选择控件键盘可访问性修复与 02B.7 接续](conversations/2026-12-17_UX-file-input-keyboard-accessibility.md)。
 
 ---
 
