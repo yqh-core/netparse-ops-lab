@@ -1,12 +1,11 @@
-## 2026-12-16 · PR #260 已合并，02B.7 继续收口
+## 2026-12-16 · PR #260 已合并，下一切片继续 02B.7 ambiguity/scope E2E
 
-- **main HEAD：** `7cf48b3057643c3a3309a2a6efc59521aa8fac93`（PR #260 merge）。
-- **PR #260 exact-head：** Parser CI [49722939727](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939727) SUCCESS；Project Integrity [49722939776](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939776) SUCCESS。Python 3.10–3.13 each 704 passed / 2 skipped；TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全部通过。
-- **main post-merge：** Project Integrity [49724218905](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218905) SUCCESS；Parser CI [49724218995](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218995) 正在执行，终态待回查。
-- **02B.7 当前状态：** PR #259、#260 已补强 batch trust isolation、API/export parity、provider exception、clock/key/policy/collector/continuity fail-closed E2E；02B.7 尚未整体关闭。
-- **剩余 P0：** full Service/API/export/UI unknown/ambiguity、PCAPNG Section/interface/batch scope isolation、privacy/log/traceback redaction、resource/cardinality caps、最终 DoD。
-- **后续顺序：** 02B.7 全 DoD → [docs/91 KB 审计计划](91_有线调度通信运维知识库审计与规则收敛计划.md)（当前 BACKLOG）→ 完整 UX-02 → 故障向导与交接报告。PR #258 UX-02A 保持 Draft。
-- **产品成熟度：** v0.3.1 local Preview / non-production；KB 13 active synthetic-only；field-confirmed=0、production-verified=0。
+- **main HEAD：** `4a84111e0a1a18827ea5bc81d8930de1876bd040`（包含 PR #260 与文档同步 PR #261）。
+- **PR #260 exact-head：** Parser CI [49722939727](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939727) SUCCESS；Project Integrity [49722939776](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939776) SUCCESS；Python 3.10–3.13 each 704 passed / 2 skipped，TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。
+- **PR #260 main post-merge：** Parser CI [49724218995](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218995) SUCCESS；Project Integrity [49724218905](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218905) SUCCESS。
+- **下一切片分支：** `feat/02b7-service-ambiguity-section-isolation-2026-12-16`，增加 3 个完整 `analyze_capture()` 测试：ambiguous internal binding、CANDIDATE internal association、相同 Call-ID/媒体流跨两个 PCAPNG interface 的 scope isolation。
+- **验收原则：** ambiguous / candidate 不查询 trusted provider、不生成 RTP-stop Finding；两个 interface 各有独立 observation、Finding scope 和 opaque refs，顶层跨 scope 关联保持 not_performed。
+- **未关闭项：** 02B.7 仍需 privacy/log/traceback redaction、integrated resource/cardinality caps 与完整 API/export/UI parity；docs/91 KB 审计仍为 BACKLOG；UX PR #258 保持 Draft。
 
 
 ---
