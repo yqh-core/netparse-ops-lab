@@ -94,8 +94,8 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         file.file.seek(0, 2)
         file_size = file.file.tell()
         file.file.seek(0)
-    except (OSError, ValueError) as e:
-        raise HTTPException(400, f"Could not seek uploaded capture: {e}")
+    except (OSError, ValueError):
+        raise HTTPException(400, "Could not read uploaded capture.")
     if file_size > MAX_CAPTURE_BYTES:
         raise HTTPException(413, f"Capture exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB limit")
     analysis_id = None
@@ -125,10 +125,10 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         if analysis_id:
             packet_report_store.delete(analysis_id)
         raise HTTPException(507 if isinstance(e, ReportStoreError) else 400,str(e))
-    except Exception as e:
+    except Exception:
         if analysis_id:
             packet_report_store.delete(analysis_id)
-        raise HTTPException(400,f"Could not parse capture: {e}")
+        raise HTTPException(400, "Could not analyze capture. Internal error details are withheld.")
 
 # The RTP-stop host runtime is intentionally single-capture-only. A batch may
 # contain unrelated captures, scopes or repeated protocol identities; until a
@@ -160,8 +160,8 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
             upload.file.seek(0, 2)
             file_size = upload.file.tell()
             upload.file.seek(0)
-        except (OSError, ValueError) as e:
-            raise HTTPException(400, f"Could not seek {upload.filename or 'capture'}: {e}")
+        except (OSError, ValueError):
+            raise HTTPException(400, "Could not read uploaded capture.")
         if file_size>MAX_CAPTURE_BYTES:
             raise HTTPException(413,f"{upload.filename or 'capture'} exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file limit")
         total+=file_size
@@ -197,10 +197,10 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
         if analysis_id:
             packet_report_store.delete(analysis_id)
         raise HTTPException(507 if isinstance(e, ReportStoreError) else 400,str(e))
-    except Exception as e:
+    except Exception:
         if analysis_id:
             packet_report_store.delete(analysis_id)
-        raise HTTPException(400,f"Could not compare captures: {e}")
+        raise HTTPException(400, "Could not compare captures. Internal error details are withheld.")
 
 
 @app.get("/api/analysis/{analysis_id}/captures/{capture_index}/packets")
@@ -260,11 +260,11 @@ async def packet_detail(frame: UploadFile=File(...), packet_index: int=Form(...)
         ))
     except ValueError as e:
         raise HTTPException(400,str(e))
-    except Exception as e:
-        raise HTTPException(400,f"Could not decode selected frame: {e}")
+    except Exception:
+        raise HTTPException(400, "Could not decode selected frame. Internal error details are withheld.")
 
 @app.get("/api/sample")
 def sample(tcp_mode: str="full"):
     path=BASE/"samples"/"tcp_ops_lab.pcap"
     try: return JSONResponse(analyze_capture(path.read_bytes(),path.name,"Sample capture point","sample",tcp_mode=tcp_mode))
-    except Exception as e: raise HTTPException(500,str(e))
+    except Exception: raise HTTPException(500, "Sample capture could not be analyzed. Internal error details are withheld.")
