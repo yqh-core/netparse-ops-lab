@@ -5750,14 +5750,14 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
-  "main_head_at_sync": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
-  "latest_code_pr": 263,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/263",
-  "latest_code_head": "5c082578bc89f725676acc10a5a9f80a743f0cd0",
-  "latest_code_branch": "feat/ux-02a-dialog-summary-disclosure-mainline-2026-12-16",
-  "latest_code_pr_status": "OPEN_DRAFT_REBASED_CURRENT_MAIN_EXACT_HEAD_CHECKS_PENDING",
-  "latest_sync_status": "PR #262 merged and exact-head checks green; main post-merge Project Integrity green and Parser CI in progress; UX-02A rebase PR #263 open/draft with exact-head checks pending.",
+  "latest_repository_main": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
+  "main_head_at_sync": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
+  "latest_code_pr": 264,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
+  "latest_code_head": "71d624cd316953a41a73cef1e5f933cd82958409",
+  "latest_code_branch": "feat/02b7-api-exception-redaction-2026-12-16",
+  "latest_code_pr_status": "OPEN_DRAFT_EXACT_HEAD_CHECKS_PENDING",
+  "latest_sync_status": "UX-02A PR #263 merged; main post-merge Project Integrity SUCCESS and Parser CI in progress at sync. PR #264 Draft contains API exception redaction and upstream research; exact-head Parser CI/Project Integrity pending.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5913,15 +5913,15 @@
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49557604490,
   "latest_parser_ci_status": "SUCCESS",
-  "latest_project_integrity_run": 49797837059,
+  "latest_project_integrity_run": 49799937077,
   "latest_project_integrity_status": "SUCCESS",
-  "latest_main_parser_ci_run": 49797836746,
+  "latest_main_parser_ci_run": 49799937036,
   "latest_main_parser_ci_status": "IN_PROGRESS_AT_SESSION_SYNC",
-  "latest_repository_main_project_integrity_run": 49797837059,
+  "latest_repository_main_project_integrity_run": 49799937077,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #262 ambiguity/PCAPNG-interface isolation tests merged at c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c; main post-merge Project Integrity SUCCESS; Parser CI still running at this state sync.",
+  "latest_repository_main_source": "PR #263 UX-02A merged at fab32a408965d6d52142c103e2a0eb3baa5d8136; post-merge Project Integrity 49799937077 SUCCESS; Parser CI 49799937036 in progress at state sync.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "current_work_package_status": "02B.7 remains the sole engineering P0. PR #262 merged at c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c; exact-head Parser CI 49726008465 and Project Integrity 49726008470 SUCCESS. Main post-merge Project Integrity 49797837059 SUCCESS; Parser CI 49797836746 was IN_PROGRESS at this sync. Remaining gates: privacy/log/traceback/provider-record redaction; integrated Finding/Evidence/report/UI cardinality and resource caps; full Service/API/export/UI unknown/ambiguity parity; final 02B.7 DoD. Non-blocking UX-02A presentation slice was rebased to current main and opened as Draft PR #263; old PR #258 closed as superseded. KB audit docs/91 remains BACKLOG until 02B.7 exits.",
+  "current_work_package_status": "02B.7 remains the sole engineering P0. UX-02A PR #263 has merged at main fab32a408965d6d52142c103e2a0eb3baa5d8136 with exact-head Parser CI 49798567210 and Project Integrity 49798567297 SUCCESS. Main post-merge Project Integrity 49799937077 SUCCESS; Parser CI 49799937036 was IN_PROGRESS at sync. Draft PR #264 adds safe static API error responses and synthetic secret-marker regression for /api/analyze, /api/analyze-batch, /api/packet-detail and /api/sample, plus uploaded-file seek error sanitization. This closes only one API response leakage surface. Remaining 02B.7: logs/tracebacks/provider-record/report-export privacy; integrated Finding/Evidence/UI cardinality and resource caps; full Service/API/export/UI unknown/ambiguity parity; final DoD. docs/91 KB-A0 remains BACKLOG until 02B.7 closes.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6416,7 +6416,7 @@
     "current_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/202",
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
-  "latest_repository_main_parser_ci_run": 49797836746,
+  "latest_repository_main_parser_ci_run": 49799937036,
   "latest_repository_main_parser_ci_status": "IN_PROGRESS",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
@@ -7056,7 +7056,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-16_UX02A_主线迁移与02B7验收同步纪要.md",
+  "latest_session_memo": "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -7116,44 +7116,45 @@
   "latest_session": {
     "date": "2026-12-16",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-    "base_main": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
-    "branch": "feat/ux-02a-dialog-summary-disclosure-mainline-2026-12-16",
-    "status": "PR263_OPEN_DRAFT_EXACT_HEAD_CHECKS_PENDING; PR262_MERGED",
+    "base_main": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
+    "branch": "feat/02b7-api-exception-redaction-2026-12-16",
+    "status": "PR264_OPEN_DRAFT_EXACT_HEAD_CHECKS_PENDING; UX02A_PR263_MERGED",
     "completed_work": [
-      "Merged PR #262; exact-head Parser CI 49726008465 and Project Integrity 49726008470 passed.",
-      "Verified main post-merge Project Integrity 49797837059 passed; main Parser CI 49797836746 was still in progress at session sync.",
-      "Compared the original UX-02A base to current main and confirmed no intervening modifications to the two UI/test paths.",
-      "Re-applied only work/NetParse-Ops-Lab/web/index.html and work/NetParse-Ops-Lab/tests/test_operator_first_ui.mjs onto a fresh current-main branch.",
-      "Created Draft PR #263 with compact per-Dialog summary, default-collapsed protocol details, bilingual labels and explicit diagnostic-Finding-only filter scope.",
-      "Closed old UX PR #258 as superseded; old-base CI is not reused."
+      "Merged UX-02A PR #263 at main fab32a408965d6d52142c103e2a0eb3baa5d8136; exact-head Parser CI 49798567210 and Project Integrity 49798567297 SUCCESS.",
+      "Verified main post-merge Project Integrity 49799937077 SUCCESS; main Parser CI 49799937036 was still in progress at sync.",
+      "Audited API single analyze, batch analyze, packet detail and sample routes; identified catch-all exception text and seek-error text being returned to clients.",
+      "Updated API responses to use stable static messages for unexpected exceptions and upload seek failures.",
+      "Added test_unexpected_analysis_exceptions_are_redacted_from_api_responses with a synthetic private marker across four endpoint paths.",
+      "Refreshed mature-tool research with current Wireshark, sngrep, HOMER, Arkime and VoIPmonitor release/issue signals and recorded decisions in docs/research.",
+      "Updated docs/88, docs/90, docs/11, README and docs index; created the dated session handoff."
     ],
     "non_changes": [
-      "No parser, correlation, trust verifier/provider, Finding schema/rules, confidence/severity, KB, TCP, report/API, evidence identity or version changes.",
-      "No changes to 02B.7 fail-closed trust behavior or batch scope policy."
+      "No parser, trust verifier/provider, Dialog/SDP correlation, Finding schema/rules, KB, TCP, report/export schema or version changes.",
+      "No change to batch single-capture trust boundary or fail-closed RTP-stop semantics."
     ],
     "validation": {
-      "pr262_exact_head_parser_ci": {
-        "run": 49726008465,
+      "ux02a_pr263_exact_head_parser_ci": {
+        "run": 49798567210,
         "status": "SUCCESS"
       },
-      "pr262_exact_head_project_integrity": {
-        "run": 49726008470,
+      "ux02a_pr263_exact_head_project_integrity": {
+        "run": 49798567297,
         "status": "SUCCESS"
       },
       "main_post_merge_parser_ci": {
-        "run": 49797836746,
+        "run": 49799937036,
         "status": "IN_PROGRESS_AT_SESSION_SYNC"
       },
       "main_post_merge_project_integrity": {
-        "run": 49797837059,
+        "run": 49799937077,
         "status": "SUCCESS"
       },
-      "pr263_exact_head_parser_ci": "PENDING",
-      "pr263_exact_head_project_integrity": "PENDING"
+      "pr264_exact_head_parser_ci": "PENDING",
+      "pr264_exact_head_project_integrity": "PENDING"
     },
     "remaining_02b7": [
-      "Privacy/log/traceback/provider-record redaction",
-      "Integrated Finding/Evidence/report/UI cardinality and resource caps",
+      "Logs/traceback/provider-record/report-export privacy redaction and API/report parity",
+      "Integrated Finding/Evidence/UI cardinality and resource caps",
       "Full Service/API/export/UI unknown/ambiguity parity",
       "Final 02B.7 Definition of Done and main post-merge gates"
     ],
@@ -7169,16 +7170,12 @@
       "field_confirmed": 0,
       "production_verified": 0
     },
-    "next_action": "Refresh main Parser CI 49797836746 and PR #263 exact-head checks after documentation/state sync; fix only genuine regressions; merge #263 only after all gates pass; continue remaining 02B.7 P0 gates.",
-    "pr": 263,
-    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/263",
-    "head": "5c082578bc89f725676acc10a5a9f80a743f0cd0",
-    "superseded_pr": 258,
-    "superseded_pr_status": "CLOSED_SUPERSEDED_BY_PR263",
-    "main_post_merge": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
-    "handoff": "docs/conversations/2026-12-16_UX02A_主线迁移与02B7验收同步纪要.md",
-    "docs_sync_commit_before_state_refresh": "d9fb0b10816d42c614847c825c900028bbdcc811",
-    "pr_head_with_full_docs_before_state_refresh": "d9fb0b10816d42c614847c825c900028bbdcc811"
+    "next_action": "Refresh main Parser CI 49799937036 and PR #264 latest exact-head Parser CI/Project Integrity after this final state-sync commit. Merge only if all checks pass; continue remaining 02B.7 privacy/resource/API-export-UI gates.",
+    "pr": 264,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
+    "head": "71d624cd316953a41a73cef1e5f933cd82958409",
+    "main_post_merge": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
+    "handoff": "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md"
   },
   "last_session_date": "2026-12-16",
   "previous_last_session_2026_12_15_before_final_sync": {
@@ -7226,7 +7223,7 @@
     "final_main_head": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
     "final_docs_pr_merge": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_main_sync_commit": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
+  "latest_main_sync_commit": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
   "session_state_sync_2026_12_15_02b3": {
     "date": "2026-12-15",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.4",
@@ -7748,5 +7745,31 @@
       "production_verified": 0
     },
     "next": "refresh current main and PR #263 exact-head checks; continue remaining 02B.7 gates"
+  },
+  "session_state_sync_2026_12_16_02b7_api_redaction": {
+    "main": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
+    "branch": "feat/02b7-api-exception-redaction-2026-12-16",
+    "pr": 264,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
+    "head_before_state_update": "71d624cd316953a41a73cef1e5f933cd82958409",
+    "ux02a_pr263_merge": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
+    "ux02a_parser_ci_run": 49798567210,
+    "ux02a_parser_ci_status": "SUCCESS",
+    "ux02a_project_integrity_run": 49798567297,
+    "ux02a_project_integrity_status": "SUCCESS",
+    "main_post_merge_parser_ci_run": 49799937036,
+    "main_post_merge_parser_ci_status": "IN_PROGRESS",
+    "main_post_merge_project_integrity_run": 49799937077,
+    "main_post_merge_project_integrity_status": "SUCCESS",
+    "api_endpoints": [
+      "/api/analyze",
+      "/api/analyze-batch",
+      "/api/packet-detail",
+      "/api/sample"
+    ],
+    "regression_test": "test_unexpected_analysis_exceptions_are_redacted_from_api_responses",
+    "exact_head_checks": "PENDING",
+    "research": "docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md",
+    "handoff": "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md"
   }
 }
