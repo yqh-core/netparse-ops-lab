@@ -73,3 +73,7 @@ Arkime issue #4083（2026-06-30，Open）提出 Sessions 表的键盘行导航�
 - 新增 test_unexpected_value_errors_are_redacted_from_api_responses 对 /api/analyze、/api/analyze-batch、/api/packet-detail、/api/sample 分别注入 secret marker 验证。
 
 **剩余风险边界：** 该改动尚未验证服务端日志/traceback、host provider 的诊断事件、report JSON / 流式导出中是否出现敏感材料；这些仍属于 02B.7 独立 DoD，不因 HTTP body 脱敏而自动关闭。
+
+## 7. Request-JSON echo regression coverage
+
+The first new ValueError regression exposed a test-fixture issue: the batch case had not patched analyze_capture_batch, so the request ran the real batch analyzer and returned 200. The fixture was corrected to patch the exact entry point. A further marker test now submits malformed capture_context, batch capture_points and packet-detail capture_warnings values and asserts that JSON decoding responses do not echo the marker. This closes a test-coverage gap around user-controlled malformed JSON, not a parser or analyzer behavior change.
