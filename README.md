@@ -1,9 +1,12 @@
-## 2026-12-16 当前开发：02B.7 PR #262 验收中
+## 2026-12-16 最新状态：PR #262 已合并，UX-02A 新 PR #263 待验收
 
-- **PR #262：** [服务层歧义与 PCAPNG interface scope 回归](https://github.com/yqh-core/netparse-ops-lab/pull/262) OPEN。
-- **新增全路径测试：** ambiguous duplicate binding 与 CANDIDATE association 不得调用 trusted provider；相同 SIP/SDP/RTP 流跨 interface 0/1 保持独立 scope/Finding/opaque refs，不跨 scope 关联。
-- **首轮 CI 纠正：** Python 3.13 test collection 发现测试类声明顺序错误，已修复并等待最新 head 重跑全门禁。
-- **02B.7 仍是唯一 P0：** privacy/log/traceback、resource/cardinality 和 API/export/UI parity 仍待收口。KB audit docs/91 仍 BACKLOG；UX-02A PR #258 仍 Draft。
+- **main HEAD：** `c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c`。PR #262 已合并；服务层 Dialog/MediaLeg 歧义和 PCAPNG interface 隔离全路径回归已进入 main。
+- **PR #262 exact-head：** Parser CI [49726008465](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49726008465) SUCCESS；Project Integrity [49726008470](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49726008470) SUCCESS。
+- **Main post-merge：** Project Integrity [49797837059](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49797837059) SUCCESS；Parser CI [49797836746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49797836746) 在本次状态同步时仍运行中。
+- **当前唯一工程 P0：** 02B.7 的 privacy/log/traceback redaction、integrated Finding/Evidence/report/UI resource caps、API/export/UI unknown/ambiguity parity 与最终 DoD。完成前不启动 KB 审计。
+- **用户体验改进：** 逐 Dialog 摘要/渐进披露已迁移到当前 main，Draft [PR #263](https://github.com/yqh-core/netparse-ops-lab/pull/263)；默认先显示业务状态和必要信息，Non-2xx ACK/PRACK/媒体证据按需展开。旧 PR #258 已关闭并由 #263 替代；当前 PR 的 exact-head CI 待验收。
+- **后续顺序：** 02B.7 全部 DoD → [docs/91 KB 审计计划](docs/91_有线调度通信运维知识库审计与规则收敛计划.md) → 完整 UX-02 → 常见故障向导/交接报告。
+- **成熟度边界：** v0.3.1 local Preview、非生产；KB 21 条、13 active/8 planned，active synthetic-only；field-confirmed=0、production-verified=0。
 
 
 ---
