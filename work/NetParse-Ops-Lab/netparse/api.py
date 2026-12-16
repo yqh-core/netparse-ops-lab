@@ -94,7 +94,7 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
         file.file.seek(0, 2)
         file_size = file.file.tell()
         file.file.seek(0)
-    except (OSError, ValueError):
+    except Exception:
         raise HTTPException(400, "Could not read uploaded capture.")
     if file_size > MAX_CAPTURE_BYTES:
         raise HTTPException(413, f"Capture exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB limit")
@@ -121,10 +121,14 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
             include_observation_timeline=include_timeline,
             rtp_stop_trust_runtime=rtp_stop_trust_runtime,
         ))
-    except ValueError as e:
+    except ReportStoreError as e:
         if analysis_id:
             packet_report_store.delete(analysis_id)
-        raise HTTPException(507 if isinstance(e, ReportStoreError) else 400,str(e))
+        raise HTTPException(507, str(e))
+    except ValueError:
+        if analysis_id:
+            packet_report_store.delete(analysis_id)
+        raise HTTPException(400, "Could not analyze capture. Check the capture format, request options and analysis limits.")
     except Exception:
         if analysis_id:
             packet_report_store.delete(analysis_id)
@@ -152,15 +156,15 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
             raise ValueError("capture_contexts cannot contain more entries than uploaded captures")
         if any(item is not None and not isinstance(item, dict) for item in contexts):
             raise ValueError("each capture_contexts entry must be a JSON object or null")
-    except (json.JSONDecodeError,ValueError) as e:
-        raise HTTPException(400,f"Invalid capture-point metadata: {e}")
+    except (json.JSONDecodeError,ValueError):
+        raise HTTPException(400,"Invalid capture-point metadata. Expected JSON arrays and objects.")
     captures=[]; total=0
     for index,upload in enumerate(files):
         try:
             upload.file.seek(0, 2)
             file_size = upload.file.tell()
             upload.file.seek(0)
-        except (OSError, ValueError):
+        except Exception:
             raise HTTPException(400, "Could not read uploaded capture.")
         if file_size>MAX_CAPTURE_BYTES:
             raise HTTPException(413,f"{upload.filename or 'capture'} exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file limit")
@@ -193,10 +197,14 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
             include_sip_dialog_correlations=include_sip_dialog_links,
             include_rtcp_correlations=include_rtcp_links,
         ))
-    except ValueError as e:
+    except ReportStoreError as e:
         if analysis_id:
             packet_report_store.delete(analysis_id)
-        raise HTTPException(507 if isinstance(e, ReportStoreError) else 400,str(e))
+        raise HTTPException(507, str(e))
+    except ValueError:
+        if analysis_id:
+            packet_report_store.delete(analysis_id)
+        raise HTTPException(400, "Could not compare captures. Check the capture files, request options and analysis limits.")
     except Exception:
         if analysis_id:
             packet_report_store.delete(analysis_id)
@@ -258,8 +266,8 @@ async def packet_detail(frame: UploadFile=File(...), packet_index: int=Form(...)
             capture_warnings=warnings, window_scale_shift=window_scale_shift,
             timestamp_available=timestamp_available,
         ))
-    except ValueError as e:
-        raise HTTPException(400,str(e))
+    except ValueError:
+        raise HTTPException(400, "Could not decode selected frame. Check the frame metadata and capture data.")
     except Exception:
         raise HTTPException(400, "Could not decode selected frame. Internal error details are withheld.")
 
