@@ -1,13 +1,11 @@
-## 2026-12-15 最新执行状态：UX-01 已合并，02B.7 继续收尾
+## 2026-12-16 最新工程进展：02B.7 批量信任边界与 API/导出一致性测试
 
-- **main HEAD：** `ad9fda67341b4db1eeda89c015fb6755ff4e90e6`；PR [#256](https://github.com/yqh-core/netparse-ops-lab/pull/256) 已合并。
-- **UX-01 exact-head：** Parser CI [49555932503](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49555932503) SUCCESS；Project Integrity [49555932502](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49555932502) SUCCESS。
-- **main post-merge：** Parser CI [49557604490](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49557604490) SUCCESS；Project Integrity [49557604391](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49557604391) SUCCESS。
-- **UX-01 已交付：** “导入 → 选择（可选）排查场景 → 分析”；TCP 模式保持可见且默认 full；三项跨观察点实验关联默认折叠；文件帮助/已选数量辅助提示；抓包质量先于总指标；四项核心通信统计与可展开的更多协议统计；中英文与窄屏/键盘焦点样式。
-- **测试：** Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/导出、PR A/B、adversarial/high-cardinality 和新 UX UI 回归均通过。主分支 push 按设计跳过 PR-only same-run A/B；PR exact-head A/B 已通过。
-- **当前唯一工程 P0：02B.7**。PR #247 已完成 per-Dialog Finding UI，PR #248 已完成 trusted runtime → analyze_capture() 合成正例；剩余为 fail-closed 负例矩阵、unknown/ambiguity、scope/batch isolation、privacy/resource caps、API/export/UI parity 和全量验收。
-- **计划与接续：** [docs/88](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)、[docs/90 UX 计划](docs/90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md)、[docs/89 IMS Cx—SIP 实战需求](docs/89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md)、[UX 社区研究](docs/research/operator_ux_community_signal_2026-12-15.md)、[本轮接续纪要](docs/conversations/2026-12-15_UX01_operator-first首轮实施与02B7接续.md)。
-- **成熟度边界：** v0.3.1 local Preview，非生产；授权现场 PCAP 验证仍未完成；KB active 规则 synthetic-only；field-confirmed=0、production-verified=0。
+- **唯一工程 P0：** 02B.7 按原计划继续；UX-02A 是独立非阻塞工作，不调整优先级。
+- **本轮实施：** 明确 RTP-stop trusted runtime 只用于 single-capture。批量 API 不读取 host runtime，不因相同 Call-ID、SSRC、内容或用户 clock.validity 声明生成 trusted Finding；每个 PCAP 保留独立 capture scope。
+- **新增验收：** 两份相同调度 PCAPNG 的 batch fail-closed / scope isolation；single-capture on-demand API 与流式 JSON export 的 normalized Finding 完全一致。
+- **PR：** [#259](https://github.com/yqh-core/netparse-ops-lab/pull/259) OPEN。Python 3.10–3.13、TShark 5.0.0、性能/导出门禁与 Project Integrity 的最新提交验收尚未全部结束，未标记为已验收。
+- **设计和交接：** [docs/88 02B.7 合同](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [本轮 02B.7 纪要](docs/conversations/2026-12-16_02B7_Batch%E4%BF%A1%E4%BB%BB%E8%BE%B9%E7%95%8C%E4%B8%8EAPI%E5%AF%BC%E5%87%BA%E4%B8%80%E8%87%B4%E6%80%A7%E5%AE%9E%E6%96%BD%E6%8E%A5%E7%BB%AD%E7%BA%AA%E8%A6%81.md)。
+- **产品成熟度：** v0.3.1 local Preview / non-production；KB active rules synthetic-only；field-confirmed=0、production-verified=0。
 
 ---
 

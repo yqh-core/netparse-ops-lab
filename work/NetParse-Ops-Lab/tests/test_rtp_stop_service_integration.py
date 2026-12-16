@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import hashlib
 import hmac
 import ipaddress
@@ -289,6 +290,26 @@ class _SignedRtpStopProvider:
         )
 
 
+class _MutatingRtpStopProvider:
+    def __init__(self, mutation):
+        self.mutation = mutation
+
+    def get_signed_records(self, request):
+        records = _SignedRtpStopProvider().get_signed_records(request)
+        policy = dict(records.media_policy_envelope)
+        continuity = dict(records.continuity_envelope)
+        if self.mutation == "tamper_policy_signature":
+            policy["signature"] = "0" * 64
+        elif self.mutation == "expire_policy":
+            policy["expires_at"] = NOW - 1
+        else:
+            raise AssertionError(f"unknown synthetic mutation: {self.mutation}")
+        return SignedRtpStopTrustRecords(
+            media_policy_envelope=policy,
+            continuity_envelope=continuity,
+        )
+
+
 def _runtime(provider=None):
     keyring = BootstrapRtpStopTrustKeyring((
         RtpStopTrustKey(
@@ -394,6 +415,216 @@ def test_analyze_capture_without_host_runtime_does_not_emit_rtp_stop_finding():
         for item in dialog["rtp_stop_assessments"]
     )
     assert "transport_findings" not in lifecycle
+
+
+def test_batch_api_keeps_single_capture_trust_runtime_isolated_per_file():
+    """Batch analysis must not reuse the single-capture host RTP-stop runtime.
+
+    Until a per-capture trust contract is designed, a configured host runtime is
+    deliberately unavailable to batch requests. Similar SIP identity and media
+    tuples across files must not create cross-capture trusted assessments.
+    """
+    from fastapi.testclient import TestClient
+    from netparse.api import app
+
+    provider = _SignedRtpStopProvider()
+    previous_runtime = getattr(app.state, "rtp_stop_trust_runtime", None)
+    app.state.rtp_stop_trust_runtime = _runtime(provider)
+    capture = _pcapng()
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/analyze-batch",
+                data={
+                    "capture_points": json.dumps(["Endpoint capture", "SBC capture"]),
+                    "capture_roles": json.dumps(["client", "sbc"]),
+                    "capture_contexts": json.dumps([
+                        {"sensor_id": SENSOR, "clock": {"clock_id": "client-asserted", "validity": "verified"}},
+                        {"sensor_id": SENSOR, "clock": {"clock_id": "client-asserted", "validity": "verified"}},
+                    ]),
+                },
+                files=[
+                    ("files", ("endpoint.pcapng", capture, "application/octet-stream")),
+                    ("files", ("sbc.pcapng", capture, "application/octet-stream")),
+                ],
+            )
+    finally:
+        app.state.rtp_stop_trust_runtime = previous_runtime
+
+    assert response.status_code == 200, response.text
+    report = response.json()
+    captures = report["captures"]
+    assert len(captures) == 2
+    assert provider.request is None, "batch must not invoke the single-capture trusted provider"
+
+    observation_scopes = [
+        item["communication_analysis"]["observation_scope"]
+        for item in captures
+    ]
+    assert len({scope["capture_id"] for scope in observation_scopes}) == 2
+
+    for item in captures:
+        lifecycle = item["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+        assert lifecycle["status"] == "analyzed"
+        assert lifecycle["dialog_count"] == 1
+        assert "transport_findings" not in lifecycle
+        assessments = [
+            assessment
+            for dialog in lifecycle["dialogs"]
+            for assessment in dialog["rtp_stop_assessments"]
+        ]
+        assert assessments
+        assert all(assessment["status"] == "not_assessed" for assessment in assessments)
+
+    serialized = json.dumps(report, ensure_ascii=False)
+    for secret in (CLOCK_SECRET, POLICY_SECRET, CONTINUITY_SECRET):
+        assert secret.decode("ascii") not in serialized
+
+
+def test_single_capture_on_demand_api_and_json_export_keep_identical_rtp_finding():
+    """The API report and streamed JSON export must preserve one Finding identically."""
+    from fastapi.testclient import TestClient
+    from netparse.api import app
+
+    previous_runtime = getattr(app.state, "rtp_stop_trust_runtime", None)
+    app.state.rtp_stop_trust_runtime = _runtime()
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/analyze",
+                data={"packet_detail_mode": "on_demand"},
+                files={
+                    "file": (
+                        "trusted-dispatch.pcapng",
+                        _pcapng(),
+                        "application/octet-stream",
+                    )
+                },
+            )
+            assert response.status_code == 200, response.text
+            api_report = response.json()
+            analysis_id = api_report["analysis_id"]
+
+            export_response = client.get(f"/api/analysis/{analysis_id}/export")
+            assert export_response.status_code == 200, export_response.text
+            exported_report = json.loads(export_response.content)
+            close_response = client.delete(f"/api/analysis/{analysis_id}")
+            assert close_response.status_code == 200, close_response.text
+    finally:
+        app.state.rtp_stop_trust_runtime = previous_runtime
+
+    def normalized_findings(report):
+        lifecycle = report["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+        assert len(lifecycle["dialogs"]) == 1
+        findings = lifecycle["transport_findings"]
+        assert len(findings) == 1
+        return findings
+
+    api_findings = normalized_findings(api_report)
+    export_findings = normalized_findings(exported_report)
+    assert api_findings == export_findings
+    assert api_findings[0]["schema_version"] == "transport-finding.v1"
+    assert api_findings[0]["rule_id"] == "RTP_STOP_CANDIDATE"
+    assert api_findings[0]["confidence"] == "LOW"
+    assert api_findings[0]["business_severity"] == "UNKNOWN"
+
+    serialized = json.dumps(exported_report, ensure_ascii=False)
+    for secret in (CLOCK_SECRET, POLICY_SECRET, CONTINUITY_SECRET):
+        assert secret.decode("ascii") not in serialized
+
+
+class _RaisingClockProvider:
+    def get_signed_clock_evidence(self, request):
+        raise RuntimeError("clock-provider-private-secret-do-not-leak")
+
+
+class _RaisingRtpStopProvider:
+    def get_signed_records(self, request):
+        raise RuntimeError("rtp-record-provider-private-secret-do-not-leak")
+
+
+def _assert_full_capture_rtp_stop_is_not_assessed(report, expected_reason):
+    lifecycle = report["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+    assert "transport_findings" not in lifecycle
+    assessments = [
+        assessment
+        for dialog in lifecycle["dialogs"]
+        for assessment in dialog["rtp_stop_assessments"]
+    ]
+    assert assessments
+    assert all(item["status"] == "not_assessed" for item in assessments)
+    assert any(expected_reason in item["reason_codes"] for item in assessments)
+    serialized = json.dumps(report, ensure_ascii=False)
+    assert "private-secret-do-not-leak" not in serialized
+
+
+def test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptions():
+    base = _runtime()
+    runtime = replace(base, clock_provider=_RaisingClockProvider())
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-clock-provider-error.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_clock_provider_failed",
+    )
+
+
+def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_exceptions():
+    runtime = _runtime(_RaisingRtpStopProvider())
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-record-provider-error.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "trusted_rtp_stop_record_provider_failed",
+    )
+
+
+def test_full_analyze_capture_rejects_tampered_policy_signature_before_finding_projection():
+    runtime = _runtime(_MutatingRtpStopProvider("tamper_policy_signature"))
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-tampered-policy.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "trusted_record_signature_invalid",
+    )
+
+
+def test_full_analyze_capture_rejects_expired_policy_record_before_finding_projection():
+    runtime = _runtime(_MutatingRtpStopProvider("expire_policy"))
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-expired-policy.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "trusted_record_expired",
+    )
+
+
+def test_full_analyze_capture_rejects_unregistered_collector_before_policy_lookup():
+    runtime = replace(
+        _runtime(),
+        collector_registry=RtpStopCollectorRegistry(()),
+    )
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-unregistered-collector.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_continuity_collector_unregistered",
+    )
 
 
 def test_verified_continuity_only_fills_missing_filter_and_drop_metadata():

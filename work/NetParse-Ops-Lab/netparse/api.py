@@ -130,6 +130,10 @@ async def analyze(file: UploadFile=File(...), capture_point: str=Form("Unspecifi
             packet_report_store.delete(analysis_id)
         raise HTTPException(400,f"Could not parse capture: {e}")
 
+# The RTP-stop host runtime is intentionally single-capture-only. A batch may
+# contain unrelated captures, scopes or repeated protocol identities; until a
+# per-capture trusted-record contract is implemented, batch requests stay
+# not_assessed and must not reuse app.state.rtp_stop_trust_runtime.
 @app.post("/api/analyze-batch")
 async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=Form("[]"), capture_roles: str=Form("[]"), tcp_mode: str=Form("full"), packet_detail_mode: str=Form("inline"), capture_contexts: str=Form("[]"), include_observation_timeline: bool=Form(False), include_sip_correlations: bool=Form(False), include_sip_dialog_correlations: bool=Form(False), include_rtcp_correlations: bool=Form(False)):
     if len(files)>MAX_BATCH_FILES:
