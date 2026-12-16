@@ -7118,7 +7118,7 @@
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
     "base_main": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
     "branch": "feat/02b7-api-exception-redaction-2026-12-16",
-    "status": "PR264_OPEN_DRAFT_VALUEERROR_FIX_AND_DOCS_SYNC_EXACT_HEAD_CHECKS_PENDING; UX02A_PR263_MERGED",
+    "status": "PR264_OPEN_DRAFT_FINAL_DOCS_SYNC_EXACT_HEAD_CHECKS_PENDING; UX02A_PR263_MERGED",
     "completed_work": [
       "Merged UX-02A PR #263 at main fab32a408965d6d52142c103e2a0eb3baa5d8136; exact-head Parser CI 49798567210 and Project Integrity 49798567297 SUCCESS.",
       "Verified main post-merge Project Integrity 49799937077 SUCCESS; main Parser CI 49799937036 was still in progress at sync.",
@@ -7129,7 +7129,10 @@
       "Updated docs/88, docs/90, docs/11, README and docs index; created the dated session handoff.",
       "Second-pass review found internal ValueError and JSONDecodeError response leaks missed by the initial catch-all-only fix.",
       "Changed analyze, batch and packet-detail internal ValueError handling to fixed safe messages; preserved separately reviewed ReportStoreError status messages; sanitized batch metadata and upload seek errors.",
-      "Added test_unexpected_value_errors_are_redacted_from_api_responses with a secret marker across /api/analyze, /api/analyze-batch, /api/packet-detail and /api/sample; retained RuntimeError regression."
+      "Added test_unexpected_value_errors_are_redacted_from_api_responses with a secret marker across /api/analyze, /api/analyze-batch, /api/packet-detail and /api/sample; retained RuntimeError regression.",
+      "CI found a ValueError regression-test fixture omission: the batch path had not patched analyze_capture_batch. Fixed on b8171b2; Python 3.10 and 3.13 passed on that intermediate head.",
+      "Added malformed JSON marker coverage for single-capture context, batch capture-points metadata and packet-detail capture warnings.",
+      "Updated docs/88, docs/11, docs/90-linked UX notes, README, docs index, research report, handoff memo and machine state to record the exact scope and CI feedback."
     ],
     "non_changes": [
       "No parser, trust verifier/provider, Dialog/SDP correlation, Finding schema/rules, KB, TCP, report/export schema or version changes.",
@@ -7152,8 +7155,8 @@
         "run": 49799937077,
         "status": "SUCCESS"
       },
-      "pr264_exact_head_parser_ci": "PENDING_AFTER_VALUEERROR_FIX_AND_DOCS_SYNC",
-      "pr264_exact_head_project_integrity": "PENDING_AFTER_VALUEERROR_FIX_AND_DOCS_SYNC"
+      "pr264_exact_head_parser_ci": "PENDING_AFTER_FINAL_DOCS_AND_STATE_SYNC",
+      "pr264_exact_head_project_integrity": "PENDING_AFTER_FINAL_DOCS_AND_STATE_SYNC"
     },
     "remaining_02b7": [
       "Service logs, tracebacks, host provider-record diagnostics and report/JSON export privacy redaction plus API/report parity",
@@ -7173,18 +7176,30 @@
       "field_confirmed": 0,
       "production_verified": 0
     },
-    "next_action": "Refresh PR #264 final exact-head Parser CI and Project Integrity after the ValueError fix and state sync. Merge only if both succeed. Then continue the remaining log/traceback/provider-record/report-export privacy slice before resource/cardinality and unknown/ambiguity parity.",
+    "next_action": "Refresh final PR #264 head after docs/state commit; require exact-head Parser CI and Project Integrity SUCCESS. Merge only when both succeed. Then continue non-API HTTP privacy surfaces: logs/tracebacks/provider-record/report-export before resource/cardinality and unknown/ambiguity parity.",
     "pr": 264,
     "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
-    "head": "2dca9a08e5ad482b2fa73950d4160cdceddf1079",
+    "head": "e9943ac5977cd55aaeb02a0586c00b828371166f",
     "main_post_merge": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
     "handoff": "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md",
-    "branch_head_before_state_update": "b28bbd7fa39712dd17b627bb1ae40cfe32521031",
-    "latest_code_commit": "2dca9a08e5ad482b2fa73950d4160cdceddf1079",
+    "branch_head_before_state_update": "664deb412cb42f27c24f83b660fe47706f9e32f2",
+    "latest_code_commit": "e9943ac5977cd55aaeb02a0586c00b828371166f",
     "latest_api_commit": "b0d9d70ceab248beb380af3ef130a2b801a57bc9",
     "latest_test_commit": "2dca9a08e5ad482b2fa73950d4160cdceddf1079",
     "additional_regression_test": "test_unexpected_value_errors_are_redacted_from_api_responses",
-    "value_error_redaction": "implemented; exact-head CI pending"
+    "value_error_redaction": "implemented; exact-head CI pending",
+    "additional_regression_tests": [
+      "test_unexpected_analysis_exceptions_are_redacted_from_api_responses",
+      "test_unexpected_value_errors_are_redacted_from_api_responses",
+      "test_malformed_request_json_is_redacted_from_api_responses"
+    ],
+    "previous_head_ci": {
+      "head": "e9943ac5977cd55aaeb02a0586c00b828371166f",
+      "parser_run": 49802758011,
+      "parser_status": "IN_PROGRESS_AT_PRE_STATE_SYNC",
+      "project_integrity_run": 49802758469,
+      "project_integrity_status": "SUCCESS"
+    }
   },
   "last_session_date": "2026-12-16",
   "previous_last_session_2026_12_15_before_final_sync": {
@@ -7760,7 +7775,7 @@
     "branch": "feat/02b7-api-exception-redaction-2026-12-16",
     "pr": 264,
     "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
-    "head_before_state_update": "b28bbd7fa39712dd17b627bb1ae40cfe32521031",
+    "head_before_state_update": "664deb412cb42f27c24f83b660fe47706f9e32f2",
     "ux02a_pr263_merge": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
     "ux02a_parser_ci_run": 49798567210,
     "ux02a_parser_ci_status": "SUCCESS",
@@ -7777,10 +7792,16 @@
       "/api/sample"
     ],
     "regression_test": "test_unexpected_analysis_exceptions_are_redacted_from_api_responses",
-    "exact_head_checks": "PENDING_AFTER_VALUEERROR_FIX_AND_DOCS_SYNC",
+    "exact_head_checks": "PENDING_AFTER_FINAL_DOCS_AND_STATE_SYNC",
     "research": "docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md",
     "handoff": "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md",
     "additional_regression_test": "test_unexpected_value_errors_are_redacted_from_api_responses",
-    "value_error_redaction": "implemented; exact-head CI pending"
+    "value_error_redaction": "implemented; exact-head CI pending",
+    "additional_regression_tests": [
+      "test_unexpected_analysis_exceptions_are_redacted_from_api_responses",
+      "test_unexpected_value_errors_are_redacted_from_api_responses",
+      "test_malformed_request_json_is_redacted_from_api_responses"
+    ],
+    "latest_code_head": "e9943ac5977cd55aaeb02a0586c00b828371166f"
   }
 }
