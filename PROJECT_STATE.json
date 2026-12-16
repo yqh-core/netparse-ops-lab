@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-15",
+  "last_updated": "2026-12-16",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -5921,7 +5921,7 @@
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #240 02B.4 Trusted Capture Time Provenance merge; exact-head and main post-merge Parser CI/Project Integrity SUCCESS.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "current_work_package_status": "02B.7 is the sole engineering P0. PR #247 merged the per-Dialog normalized Finding UI (exact capture/Section/interface and Dialog/MediaSection identity, bilingual LOW/UNKNOWN labels, capture caveat and last-RTP frame navigation). PR #248 merged the trusted analyze_capture() synthetic positive path: exact Dialog/SDP scope, one candidate assessment + one normalized Finding; default no-runtime remains not_assessed and emits 0 Finding; verified same-scope continuity may fill only absent filter/drop metadata and cannot override observed filter/drop/truncation. Remaining 02B.7 gates: fail-closed negative matrix for provider/signature/key/clock/collector/scope/identity/SDP/media state; unknown and ambiguity; batch isolation; privacy/resource caps; API/export/UI schema parity; full exact-head and main post-merge gates. Do not mark Stage 02B complete until all gates pass. UX-01 presentation changes are merged separately and do not alter this trust/diagnostic contract.",
+  "current_work_package_status": "02B.7 is the sole engineering P0. PR #247 merged the per-Dialog normalized Finding UI (exact capture/Section/interface and Dialog/MediaSection identity, bilingual LOW/UNKNOWN labels, capture caveat and last-RTP frame navigation). PR #248 merged the trusted analyze_capture() synthetic positive path: exact Dialog/SDP scope, one candidate assessment + one normalized Finding; default no-runtime remains not_assessed and emits 0 Finding; verified same-scope continuity may fill only absent filter/drop metadata and cannot override observed filter/drop/truncation. Remaining 02B.7 gates: fail-closed negative matrix for provider/signature/key/clock/collector/scope/identity/SDP/media state; unknown and ambiguity; batch isolation; privacy/resource caps; API/export/UI schema parity; full exact-head and main post-merge gates. Do not mark Stage 02B complete until all gates pass. UX-01 presentation changes are merged separately and do not alter this trust/diagnostic contract. UX-02A is a non-blocking presentation-only branch/PR #258: per-Dialog summary with collapsed detailed ACK/PRACK/media evidence and a selector label clarified as diagnostic-Finding-only. It does not alter 02B.7 trust/diagnostic contracts; PR exact-head gates are pending and 02B.7 remains the only engineering P0.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -7102,7 +7102,7 @@
     "final_main_head": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
     "final_docs_pr_merge": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "last_updated_at": "2026-12-15",
+  "last_updated_at": "2026-12-16",
   "market_research_refresh_2026_12_15": {
     "document": "docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md",
     "date": "2026-12-15",
@@ -7114,49 +7114,44 @@
     "next_use": "Create synthetic regression only after verifying a concrete NetParse code/test gap."
   },
   "latest_session": {
-    "date": "2026-12-15",
+    "date": "2026-12-16",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-    "latest_main_head": "ad9fda67341b4db1eeda89c015fb6755ff4e90e6",
-    "code_pr_number": 256,
-    "code_pr_branch": "feat/operator-ux-01-final-2026-12-15",
-    "code_pr_head": "725191c53acffc4b5b3101564360e73fc310f7f7",
-    "code_pr_merge": "ad9fda67341b4db1eeda89c015fb6755ff4e90e6",
-    "code_pr_status": "MERGED",
-    "exact_head_parser_ci": {
-      "run": 49555932503,
-      "status": "SUCCESS"
-    },
-    "exact_head_project_integrity": {
-      "run": 49555932502,
-      "status": "SUCCESS"
-    },
-    "main_parser_ci": {
-      "run": 49557604490,
-      "status": "SUCCESS"
-    },
-    "main_project_integrity": {
-      "run": 49557604391,
-      "status": "SUCCESS"
-    },
+    "base_main": "01cf44b71de39c2c746f929aa2d05522e415f02a",
+    "ux02a_branch": "feat/ux-02a-dialog-summary-disclosure-2026-12-16",
+    "ux02a_pr": 258,
+    "ux02a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/258",
+    "ux02a_head_before_state_sync": "0dc162914a3ace95b4366558294e658260707c67",
+    "ux02a_code_commits": [
+      "ae102c5da7cdba04093e6e5cc5dd643f2fd0c08b",
+      "036db2778fd9c430ff432d7a84c149a73819d5ae"
+    ],
+    "ux02a_status": "PR_OPEN_CI_QUEUED; state sync commit pending check refresh",
     "completed_work": [
-      "Reviewed the live repo, active P0 and UI/02B.7 implementation; corrected stale README/PROJECT_STATE narrative after PR #247 and #248 were already merged.",
-      "Merged UX-01 operator-first presentation: capture → optional scenario → analyze; TCP mode remains visible with full default; experimental cross-observation controls are collapsed by default.",
-      "Moved Capture Quality & Evidence Coverage ahead of aggregate metrics; reduced default communication summary to four core counters while preserving all specialist counters under More protocol statistics.",
-      "Added upload-help association, aria-live selected-file count, bilingual labels, focus-visible and narrow-screen styling.",
-      "Added and ran test_operator_first_ui.mjs through Parser CI; existing SIP/Dialog and media lifecycle UI regressions also passed.",
-      "Exact-head Parser CI passed Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, paging/export, PR A/B, adversarial/high-cardinality; Project Integrity passed.",
-      "Main post-merge Parser CI and Project Integrity both SUCCESS.",
-      "Updated docs/88, docs/90 and conversation handoff. UX plan/research and de-identified IMS Cx/SIP practice requirements remain linked from docs/README."
+      "Read live main, project state, current UX plan, architecture and the 02B.7 acceptance contract; confirmed no open PRs before starting.",
+      "Rechecked current mature-tool signals: Wireshark layered packet/field/bytes flow; sngrep 1.10.0 (2026-11-25) call/media inspection; HOMER 11.0.392 (2026-12-15); VoIPmonitor capture-path-first troubleshooting; UX community cases on filters, readability, resize and keyboard use.",
+      "Implemented a native collapsed per-Dialog disclosure with bilingual summary, state, message count, initiator/responder tags and early-media state; retained detailed ACK/PRACK/media lifecycle evidence inside it.",
+      "Clarified the communication selector's scope as diagnostic-Finding-only; underlying filter semantics are unchanged.",
+      "Added UI regression assertions and refreshed docs/90, docs/README, README and a dated session handoff."
     ],
-    "superseded_prs": [
-      252,
-      255
+    "explicit_non_changes": [
+      "No parser/correlation/Service-trust/Finding schema or rule changes.",
+      "No change to confidence/severity, KB active rules, TCP analysis, report/API schema, evidence identity or frame navigation semantics.",
+      "No new runtime dependency or version bump."
     ],
-    "runtime_boundary": "v0.3.1 local Preview, not production. KB v1.8.0: 21 rules (13 active / 8 planned); active rules synthetic-regression-only. field-confirmed=0, production-verified=0. Authorized field PCAP parity and real host trust-provider deployment remain incomplete.",
-    "next_action": "Resume 02B.7 only: implement/verify remaining fail-closed negative matrix, unknown/ambiguity, batch/scope isolation, privacy/resource caps and API/export/UI parity; after complete exact-head and main post-merge gates. UX-02 business-readable per-Dialog result page follows only after 02B.7 closes.",
-    "latest_session_memo": "docs/conversations/2026-12-15_UX01_operator-first首轮实施与02B7接续.md"
+    "latest_checks_before_state_sync": {
+      "parser_ci": "QUEUED for exact head 0dc162914a3ace95b4366558294e658260707c67 (run 49719568432)",
+      "project_integrity": "not yet confirmed in surfaced check list"
+    },
+    "maturity": {
+      "release": "v0.3.1 local Preview; non-production",
+      "knowledge_base": "v1.8.0 / 21 rules (13 active, 8 planned); active rules synthetic-regression-only",
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "engineering_p0": "02B.7 remains the sole engineering P0: fail-closed negative matrix, unknown/ambiguity, scope/batch isolation, privacy/resource caps, API/export/UI parity and complete exact-head + main post-merge gates.",
+    "next_action": "Refresh Actions for the final PR head after this state-sync commit; review exact-head Parser CI and Project Integrity; fix only genuine issues without weakening gates. Do not merge until both are green. Continue 02B.7 in parallel as the only engineering P0."
   },
-  "last_session_date": "2026-12-15",
+  "last_session_date": "2026-12-16",
   "previous_last_session_2026_12_15_before_final_sync": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -7435,5 +7430,43 @@
     ],
     "maturity": "v0.3.1 local Preview, non-production. KB active synthetic-only. field-confirmed=0; production-verified=0.",
     "next_p0": "02B.7 fail-closed negative matrix, unknown/ambiguity, scope/batch isolation, privacy/resource caps, API/export/UI parity, full gates."
+  },
+  "session_state_sync_2026_12_16_ux02a": {
+    "date": "2026-12-16",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
+    "base_main": "01cf44b71de39c2c746f929aa2d05522e415f02a",
+    "ux02a_branch": "feat/ux-02a-dialog-summary-disclosure-2026-12-16",
+    "ux02a_pr": 258,
+    "ux02a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/258",
+    "ux02a_head_before_state_sync": "0dc162914a3ace95b4366558294e658260707c67",
+    "ux02a_code_commits": [
+      "ae102c5da7cdba04093e6e5cc5dd643f2fd0c08b",
+      "036db2778fd9c430ff432d7a84c149a73819d5ae"
+    ],
+    "ux02a_status": "PR_OPEN_CI_QUEUED; state sync commit pending check refresh",
+    "completed_work": [
+      "Read live main, project state, current UX plan, architecture and the 02B.7 acceptance contract; confirmed no open PRs before starting.",
+      "Rechecked current mature-tool signals: Wireshark layered packet/field/bytes flow; sngrep 1.10.0 (2026-11-25) call/media inspection; HOMER 11.0.392 (2026-12-15); VoIPmonitor capture-path-first troubleshooting; UX community cases on filters, readability, resize and keyboard use.",
+      "Implemented a native collapsed per-Dialog disclosure with bilingual summary, state, message count, initiator/responder tags and early-media state; retained detailed ACK/PRACK/media lifecycle evidence inside it.",
+      "Clarified the communication selector's scope as diagnostic-Finding-only; underlying filter semantics are unchanged.",
+      "Added UI regression assertions and refreshed docs/90, docs/README, README and a dated session handoff."
+    ],
+    "explicit_non_changes": [
+      "No parser/correlation/Service-trust/Finding schema or rule changes.",
+      "No change to confidence/severity, KB active rules, TCP analysis, report/API schema, evidence identity or frame navigation semantics.",
+      "No new runtime dependency or version bump."
+    ],
+    "latest_checks_before_state_sync": {
+      "parser_ci": "QUEUED for exact head 0dc162914a3ace95b4366558294e658260707c67 (run 49719568432)",
+      "project_integrity": "not yet confirmed in surfaced check list"
+    },
+    "maturity": {
+      "release": "v0.3.1 local Preview; non-production",
+      "knowledge_base": "v1.8.0 / 21 rules (13 active, 8 planned); active rules synthetic-regression-only",
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "engineering_p0": "02B.7 remains the sole engineering P0: fail-closed negative matrix, unknown/ambiguity, scope/batch isolation, privacy/resource caps, API/export/UI parity and complete exact-head + main post-merge gates.",
+    "next_action": "Refresh Actions for the final PR head after this state-sync commit; review exact-head Parser CI and Project Integrity; fix only genuine issues without weakening gates. Do not merge until both are green. Continue 02B.7 in parallel as the only engineering P0."
   }
 }
