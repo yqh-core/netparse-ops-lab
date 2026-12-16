@@ -1,10 +1,11 @@
-## 2026-12-17 最新状态：UX 文件选择键盘可访问性补丁实施中，02B.7 仍为唯一 P0
+## 2026-12-17 最新状态：PR #265 文件选择键盘可访问性验收中，02B.7 仍为唯一 P0
 
 - **main HEAD 基线：** `0079f4f7bf9f51a9444fa5823e6d817257ca755a`。
-- **主线检查：** Parser CI [49823159736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159736) 与 Project Integrity [49823159476](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159476) 均 SUCCESS。
-- **已合并：** UX-01、UX-02A（PR #263）以及 API exception / ValueError / malformed JSON response redaction（PR #264）。
-- **本轮 UX 补丁：** `fix/ux-file-input-keyboard-accessibility-2026-12-17` 修复文件选择 input 的键盘可达性：移除 `display:none`，改为 visually-hidden + label focus-within 轮廓；UI 回归测试已加，exact-head CI 待运行。
-- **P0 不变：** 02B.7 仍需日志/traceback/provider-record/report-export privacy、端到端 Finding/Evidence/report/UI cardinality caps，以及 unknown/ambiguity Service/API/export/UI parity。
+- **main 检查：** Parser CI [49823159736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159736) 与 Project Integrity [49823159476](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159476) 均 SUCCESS。
+- **已合并：** UX-01、UX-02A（PR #263）和 API exception / ValueError / malformed JSON response redaction（PR #264）。
+- **本轮 UX：** Draft PR [#265](https://github.com/yqh-core/netparse-ops-lab/pull/265)，修复 file input `display:none` 导致键盘无法聚焦的问题；改为 visually-hidden + label `:focus-within` 轮廓，保留上传逻辑；回归检查 DOM label/help 关系。
+- **PR 最新 head：** `5a0780aca4101aee33fa22dffc75f75b334b9e3e`；Parser CI / Project Integrity 正在按最新 head 验收，前一 head 的结果不作为最终依据。
+- **P0 不变：** 02B.7 仍需 logs/tracebacks/provider-record/report-export privacy parity、集成 Finding/Evidence/report/UI cardinality resource caps、full Service/API/export/UI unknown/ambiguity/scope parity。
 - **阶段顺序：** 02B.7 全 DoD → docs/91 KB-A0～A4 → full UX-02 → UX-03 → UX-04。
 - **成熟度：** v0.3.1 local Preview、非生产；KB active synthetic-only；field-confirmed=0、production-verified=0。
 - **本轮接续纪要：** [2026-12-17 文件选择控件键盘可访问性修复与 02B.7 接续](conversations/2026-12-17_UX-file-input-keyboard-accessibility.md)。
