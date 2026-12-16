@@ -1,21 +1,12 @@
-## 2026-12-17 最新接续：主分支 02B.7 持续收尾，UX-02B 筛选恢复/窄屏切片进入 PR 验收
+## 2026-12-17 最新接续：PR #266 UX-02B 空状态恢复与窄屏布局验收中
 
-- 本轮 base main：0079f4f7bf9f51a9444fa5823e6d817257ca755a；PR #264 已合并，API 异常回显脱敏；main Parser CI / Project Integrity 均 SUCCESS。
-- 当前 UX-02B 分支：feat/operator-ux-empty-states-responsive-2026-12-17；新增报文空筛选复位、通信 Finding 空筛选复位和 420px 以下布局回归。
-- 实施与接续入口：[docs/92](92_通信运维筛选恢复与窄屏体验优化实施计划_2026-12-17.md)；[上游体验信号研究](research/dispatch_operator_ux_refresh_2026-12-17.md)。
-- 当前唯一工程 P0 仍为 02B.7；docs/91 KB 审计保持 BACKLOG；v0.3.1 仍为 local Preview / non-production。
+- 当前 main：0079f4f7bf9f51a9444fa5823e6d817257ca755a；PR #264 已合并，API 异常响应不再回显内部异常文本；main Parser CI / Project Integrity 均 SUCCESS。
+- 当前代码 PR：[ #266 ](https://github.com/yqh-core/netparse-ops-lab/pull/266)；新增报文筛选复位、通信 Finding 筛选复位和 420px 以下响应式布局回归。
+- PR exact-head：Parser CI [49845105736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49845105736) / Project Integrity [49845105597](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49845105597)，同步时仍运行，须以 live Actions 为准。
+- 新实施与研究：[docs/92](92_通信运维筛选恢复与窄屏体验优化实施计划_2026-12-17.md)；[research](research/dispatch_operator_ux_refresh_2026-12-17.md)；[handoff](conversations/2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md)。
+- 当前唯一工程 P0 是 02B.7；KB-A0～A4 仍 BACKLOG；v0.3.1 local Preview / non-production。
 
-## 2026-12-16 历史状态（供追溯）
-
-- **main HEAD：** fab32a408965d6d52142c103e2a0eb3baa5d8136；PR #263 逐 Dialog 摘要/渐进披露已合并。
-- **main post-merge：** Parser CI 49799937036 与 Project Integrity 49799937077 均 SUCCESS。
-- **当前唯一 P0：** 02B.7。Draft PR #264 已覆盖 unexpected Exception、内部 ValueError、错误 JSON 元数据和上传 seek 异常；ReportStoreError 单独保留受控状态提示。
-- **新增回归：** RuntimeError、内部 ValueError、malformed JSON 三组私密 marker，覆盖 /api/analyze、/api/analyze-batch、/api/packet-detail、/api/sample。
-- **研究补充：** sngrep #275 / open PR #564 分别区分 nested VLAN/QinQ 与 VXLAN；另记录逻辑节点 IP 别名和 SCTP chunk-only 能力边界，见 docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md §8。
-- **最新代码与文档 head：** 以 PR #264 live head 为准。Parser CI 最新已观察到 Python 3.10–3.13 和 TShark 5.0.0 均 SUCCESS，TCP 10 MiB 基准后续子项仍运行；Project Integrity 对较早 exact head SUCCESS，新增文档后的最终 head 需刷新。
-- **剩余：** 服务日志/traceback/provider-record/report-export 脱敏、Finding/Evidence/UI cardinality 资源上限、完整 Service/API/export/UI unknown/ambiguity parity。docs/91 仍 BACKLOG。
-- **后续顺序：** 02B.7 全 DoD → KB-A0～A4 → 完整 UX-02 → 故障向导/交接报告。
-- **成熟度：** v0.3.1 local Preview、非生产；KB 21 条（13 active/8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
+---
 
 ---
 
