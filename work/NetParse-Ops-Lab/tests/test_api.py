@@ -789,3 +789,141 @@ def test_sip_dialog_correlation_flag_defaults_false_and_operator_view_is_opt_in(
         assert enabled.json()["sip_dialog_correlations"]["status"] == "candidate_edges_only"
         assert enabled.json()["sip_dialog_correlations"]["edge_count"] == 0
         assert "sip_transaction_correlations" not in enabled.json()
+
+
+def test_unexpected_analysis_exceptions_are_redacted_from_api_responses(monkeypatch):
+    """Unexpected parser/provider failures must not disclose exception text to clients."""
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret_marker = "rtp-record-provider-private-secret-do-not-leak"
+
+    def fail_with_private_detail(*args, **kwargs):
+        raise RuntimeError(secret_marker)
+
+    data = (ROOT / "samples" / "tcp_ops_lab.pcap").read_bytes()
+    with TestClient(api_module.app) as client:
+        monkeypatch.setattr(api_module, "analyze_capture", fail_with_private_detail)
+        single = client.post(
+            "/api/analyze",
+            files={"file": ("private-error.pcap", data, "application/octet-stream")},
+        )
+        assert single.status_code == 400
+        assert single.json()["detail"] == (
+            "Could not analyze capture. Internal error details are withheld."
+        )
+        assert secret_marker not in single.text
+
+        monkeypatch.setattr(api_module, "analyze_capture_batch", fail_with_private_detail)
+        batch = client.post(
+            "/api/analyze-batch",
+            files=[("files", ("private-error.pcap", data, "application/octet-stream"))],
+        )
+        assert batch.status_code == 400
+        assert batch.json()["detail"] == (
+            "Could not compare captures. Internal error details are withheld."
+        )
+        assert secret_marker not in batch.text
+
+        monkeypatch.setattr(api_module, "analyze_packet_frame", fail_with_private_detail)
+        detail = client.post(
+            "/api/packet-detail",
+            data={"packet_index": "1", "original_len": "64", "link_type": "1"},
+            files={"frame": ("private-frame.bin", bytes(64), "application/octet-stream")},
+        )
+        assert detail.status_code == 400
+        assert detail.json()["detail"] == (
+            "Could not decode selected frame. Internal error details are withheld."
+        )
+        assert secret_marker not in detail.text
+
+        sample = client.get("/api/sample")
+        assert sample.status_code == 500
+        assert sample.json()["detail"] == (
+            "Sample capture could not be analyzed. Internal error details are withheld."
+        )
+        assert secret_marker not in sample.text
+
+def test_unexpected_value_errors_are_redacted_from_api_responses(monkeypatch):
+    """Internal ValueError messages are no safer to expose than other exceptions."""
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret_marker = "decoder-private-value-error-secret-do-not-leak"
+
+    def fail_with_private_value_error(*args, **kwargs):
+        raise ValueError(secret_marker)
+
+    data = (ROOT / "samples" / "tcp_ops_lab.pcap").read_bytes()
+    with TestClient(api_module.app) as client:
+        monkeypatch.setattr(api_module, "analyze_capture", fail_with_private_value_error)
+        single = client.post(
+            "/api/analyze",
+            files={"file": ("value-error.pcap", data, "application/octet-stream")},
+        )
+        assert single.status_code == 400
+        assert "Could not analyze capture." in single.json()["detail"]
+        assert secret_marker not in single.text
+
+        monkeypatch.setattr(api_module, "analyze_capture_batch", fail_with_private_value_error)
+        batch = client.post(
+            "/api/analyze-batch",
+            files=[("files", ("value-error.pcap", data, "application/octet-stream"))],
+        )
+        assert batch.status_code == 400
+        assert "Could not compare captures." in batch.json()["detail"]
+        assert secret_marker not in batch.text
+
+        monkeypatch.setattr(api_module, "analyze_packet_frame", fail_with_private_value_error)
+        detail = client.post(
+            "/api/packet-detail",
+            data={"packet_index": "1", "original_len": "64", "link_type": "1"},
+            files={"frame": ("frame.bin", bytes(64), "application/octet-stream")},
+        )
+        assert detail.status_code == 400
+        assert "Could not decode selected frame." in detail.json()["detail"]
+        assert secret_marker not in detail.text
+
+        sample = client.get("/api/sample")
+        assert sample.status_code == 500
+        assert "Sample capture could not be analyzed." in sample.json()["detail"]
+        assert secret_marker not in sample.text
+
+def test_malformed_request_json_is_redacted_from_api_responses():
+    """Malformed client JSON must not be echoed through JSONDecodeError text."""
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret_marker = "client-json-private-marker-do-not-echo"
+    data = (ROOT / "samples" / "tcp_ops_lab.pcap").read_bytes()
+    with TestClient(api_module.app) as client:
+        single = client.post(
+            "/api/analyze",
+            data={"capture_context": f"{{{secret_marker}"},
+            files={"file": ("bad-context.pcap", data, "application/octet-stream")},
+        )
+        assert single.status_code == 400
+        assert secret_marker not in single.text
+
+        batch = client.post(
+            "/api/analyze-batch",
+            data={"capture_points": f"not-json-{secret_marker}"},
+            files=[("files", ("bad-metadata.pcap", data, "application/octet-stream"))],
+        )
+        assert batch.status_code == 400
+        assert "Invalid capture-point metadata." in batch.json()["detail"]
+        assert secret_marker not in batch.text
+
+        detail = client.post(
+            "/api/packet-detail",
+            data={
+                "packet_index": "1",
+                "original_len": "64",
+                "link_type": "1",
+                "capture_warnings": f"[{secret_marker}",
+            },
+            files={"frame": ("frame.bin", bytes(64), "application/octet-stream")},
+        )
+        assert detail.status_code == 400
+        assert secret_marker not in detail.text
+

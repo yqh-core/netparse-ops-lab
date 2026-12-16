@@ -1,13 +1,14 @@
-## 2026-12-16 最新状态：PR #262 已合并，UX-02A 新 PR #263 待验收
+## 2026-12-16 最新状态：UX-02A 已合并，PR #264 API 异常脱敏验收中
 
-- **main HEAD：** `c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c`。PR #262 已合并；服务层 Dialog/MediaLeg 歧义和 PCAPNG interface 隔离全路径回归已进入 main。
-- **PR #262 exact-head：** Parser CI [49726008465](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49726008465) SUCCESS；Project Integrity [49726008470](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49726008470) SUCCESS。
-- **Main post-merge：** Project Integrity [49797837059](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49797837059) SUCCESS；Parser CI [49797836746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49797836746) 在本次状态同步时仍运行中。
-- **当前唯一工程 P0：** 02B.7 的 privacy/log/traceback redaction、integrated Finding/Evidence/report/UI resource caps、API/export/UI unknown/ambiguity parity 与最终 DoD。完成前不启动 KB 审计。
-- **用户体验改进：** 逐 Dialog 摘要/渐进披露已迁移到当前 main，Draft [PR #263](https://github.com/yqh-core/netparse-ops-lab/pull/263)；默认先显示业务状态和必要信息，Non-2xx ACK/PRACK/媒体证据按需展开。旧 PR #258 已关闭并由 #263 替代；当前 PR 的 exact-head CI 待验收。
-- **后续顺序：** 02B.7 全部 DoD → [docs/91 KB 审计计划](docs/91_有线调度通信运维知识库审计与规则收敛计划.md) → 完整 UX-02 → 常见故障向导/交接报告。
-- **成熟度边界：** v0.3.1 local Preview、非生产；KB 21 条、13 active/8 planned，active synthetic-only；field-confirmed=0、production-verified=0。
-
+- **main HEAD：** fab32a408965d6d52142c103e2a0eb3baa5d8136；PR #263 逐 Dialog 摘要/渐进披露已合并。
+- **main post-merge：** Parser CI 49799937036 与 Project Integrity 49799937077 均 SUCCESS。
+- **当前唯一 P0：** 02B.7。Draft PR #264 已覆盖 unexpected Exception、内部 ValueError、错误 JSON 元数据和上传 seek 异常；ReportStoreError 单独保留受控状态提示。
+- **新增回归：** RuntimeError、内部 ValueError、malformed JSON 三组私密 marker，覆盖 /api/analyze、/api/analyze-batch、/api/packet-detail、/api/sample。
+- **研究补充：** sngrep #275 / open PR #564 分别区分 nested VLAN/QinQ 与 VXLAN；另记录逻辑节点 IP 别名和 SCTP chunk-only 能力边界，见 docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md §8。
+- **最新代码与文档 head：** 以 PR #264 live head 为准。Parser CI 最新已观察到 Python 3.10–3.13 和 TShark 5.0.0 均 SUCCESS，TCP 10 MiB 基准后续子项仍运行；Project Integrity 对较早 exact head SUCCESS，新增文档后的最终 head 需刷新。
+- **剩余：** 服务日志/traceback/provider-record/report-export 脱敏、Finding/Evidence/UI cardinality 资源上限、完整 Service/API/export/UI unknown/ambiguity parity。docs/91 仍 BACKLOG。
+- **后续顺序：** 02B.7 全 DoD → KB-A0～A4 → 完整 UX-02 → 故障向导/交接报告。
+- **成熟度：** v0.3.1 local Preview、非生产；KB 21 条（13 active/8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
 
 ---
 
