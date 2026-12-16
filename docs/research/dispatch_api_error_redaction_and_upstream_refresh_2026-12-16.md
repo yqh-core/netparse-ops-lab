@@ -77,3 +77,21 @@ Arkime issue #4083（2026-06-30，Open）提出 Sessions 表的键盘行导航�
 ## 7. Request-JSON echo regression coverage
 
 The first new ValueError regression exposed a test-fixture issue: the batch case had not patched analyze_capture_batch, so the request ran the real batch analyzer and returned 200. The fixture was corrected to patch the exact entry point. A further marker test now submits malformed capture_context, batch capture_points and packet-detail capture_warnings values and asserts that JSON decoding responses do not echo the marker. This closes a test-coverage gap around user-controlled malformed JSON, not a parser or analyzer behavior change.
+
+
+## 8. sngrep 封装层与运维展示社区样本（复核于 2026-12-16）
+
+为避免把 issue 标题当成精确技术结论，沿 issue comments 与关联 PR 做了二次核对：
+
+- [sngrep #275](https://github.com/irontec/sngrep/issues/275) 创建于 2019-07-11，最近一次更新 2026-08-24。讨论最初以 QinQ/VLAN-over-VLAN 描述；2025-02-04 维护者进一步区分附件：local LAN 样本可识别 SIP，而 AWS 样本使用 VXLAN；当时的临时 VXLAN patch 因假设过多、稳定性不足未进入主分支。
+- [sngrep #564](https://github.com/irontec/sngrep/pull/564) 创建于 2026-08-24，标题为 nested VLAN tags / Q-in-Q parsing fix，最新更新时间 2026-11-25；截至 2026-12-16 GitHub 状态仍为 OPEN，未合并。PR 提议连续跳过多层 802.1Q VLAN 标签，避免报文被跳过或误解析。这个样本与 VXLAN 是两类不同封装，不能合并成一个“QinQ/VXLAN 均支持”的结论。
+- [sngrep #504](https://github.com/irontec/sngrep/issues/504)（2025-03-17 创建）希望将不同接口/节点 IP 合并显示为一个逻辑列。对 NetParse 的启发是普通用户需要理解“逻辑网络节点/路径”，但不得自动把不同 IP 归并成同一设备；只有用户提供并确认的拓扑映射才可显示逻辑名称，原始 endpoint 与证据必须保留。
+- [sngrep #510](https://github.com/irontec/sngrep/issues/510)（2025-06-19 创建）请求 SCTP 支持。NetParse 当前只应描述为已解析 SCTP chunk / 当前 POC 事实，不得由单一协议识别能力推断为完整 SCTP association / 应用层故障诊断。
+
+### NetParse 决策
+
+1. 增加封装层识别与边界展示的针对性验收：单 VLAN、QinQ、多层 VLAN、VXLAN 分开建样本；未支持或无法确认的封装必须呈现“未完整解析/未知”，不能静默跳过后将业务层报文计数解释为 0。
+2. 证据链保留 frame index、interface/section scope、原始 packet bytes/offset 与完整的 encapsulation stack；不能通过去封装丢弃原层信息。
+3. 将“逻辑节点名”作为可选的显式拓扑映射展示，不自动合并 IP、Dialog 或观察点身份。
+4. SCTP 路线按 chunk facts → association identity/state → application integration 分层验收，普通用户只在证据足够时看到简要状态。
+5. 这些仍是少量具体 issue/PR 的定性样本，不代表市场占比或故障频率；只有与现有 decoder 覆盖差距核对后才建立代码工作包。
