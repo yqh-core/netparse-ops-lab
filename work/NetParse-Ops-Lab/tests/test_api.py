@@ -829,7 +829,7 @@ def test_unexpected_analysis_exceptions_are_redacted_from_api_responses(monkeypa
         detail = client.post(
             "/api/packet-detail",
             data={"packet_index": "1", "original_len": "64", "link_type": "1"},
-            files={"frame": ("private-frame.bin", b"\\x00" * 64, "application/octet-stream")},
+            files={"frame": ("private-frame.bin", bytes(64), "application/octet-stream")},
         )
         assert detail.status_code == 400
         assert detail.json()["detail"] == (
