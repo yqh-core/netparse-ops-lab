@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-16",
+  "last_updated": "2026-12-17",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -5750,8 +5750,8 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
-  "main_head_at_sync": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
+  "latest_repository_main": "0079f4f7bf9f51a9444fa5823e6d817257ca755a",
+  "main_head_at_sync": "0079f4f7bf9f51a9444fa5823e6d817257ca755a",
   "latest_code_pr": 264,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
   "latest_code_head": "71d624cd316953a41a73cef1e5f933cd82958409",
@@ -5917,7 +5917,7 @@
   "latest_project_integrity_status": "SUCCESS",
   "latest_main_parser_ci_run": 49799937036,
   "latest_main_parser_ci_status": "IN_PROGRESS_AT_SESSION_SYNC",
-  "latest_repository_main_project_integrity_run": 49799937077,
+  "latest_repository_main_project_integrity_run": 49823159476,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #263 UX-02A merged at fab32a408965d6d52142c103e2a0eb3baa5d8136; post-merge Project Integrity 49799937077 SUCCESS; Parser CI 49799937036 in progress at state sync.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
@@ -6416,8 +6416,8 @@
     "current_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/202",
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
-  "latest_repository_main_parser_ci_run": 49799937036,
-  "latest_repository_main_parser_ci_status": "IN_PROGRESS",
+  "latest_repository_main_parser_ci_run": 49823159736,
+  "latest_repository_main_parser_ci_status": "SUCCESS",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -7845,5 +7845,49 @@
       "sngrep_issue_510": "SCTP support request; keep current NetParse capability claim at SCTP chunk facts",
       "decision": "separate single VLAN, QinQ/multi-tag VLAN and VXLAN test fixtures; unknown encapsulation must not be interpreted as no application traffic"
     }
+  },
+  "session_state_sync_2026_12_17_ux_file_input_accessibility": {
+    "date": "2026-12-17",
+    "base_main": "0079f4f7bf9f51a9444fa5823e6d817257ca755a",
+    "branch": "fix/ux-file-input-keyboard-accessibility-2026-12-17",
+    "ui_commit": "1064fb3a4c3564ea1beb4926a94980381b6dd54d",
+    "test_commit": "83acda1a3f63eb27ab213309a08d455e687ff7fd",
+    "scope": "Keep native file input keyboard reachable and visibly focused; no upload, API, parser, Finding, trust or report semantics changed.",
+    "files": [
+      "work/NetParse-Ops-Lab/web/index.html",
+      "work/NetParse-Ops-Lab/tests/test_operator_first_ui.mjs",
+      "docs/90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md",
+      "docs/conversations/2026-12-17_UX-file-input-keyboard-accessibility.md"
+    ],
+    "regression": "test_operator_first_ui.mjs: file input must not be display:none; clipped input stays focusable; visible focus-within outline; label and uploadHelp association retained.",
+    "validation": {
+      "base_parser_ci": 49823159736,
+      "base_parser_ci_status": "SUCCESS",
+      "base_project_integrity": 49823159476,
+      "base_project_integrity_status": "SUCCESS",
+      "exact_head_parser_ci": "PENDING",
+      "exact_head_project_integrity": "PENDING",
+      "main_post_merge": "NOT_RUN"
+    },
+    "remaining_02b7": [
+      "logs/tracebacks/provider-record/report-export privacy parity",
+      "integrated Finding/Evidence/report/UI/cardinality caps (current TCP reassembly budget does not bound all pipeline/report/UI memory)",
+      "full Service/API/export/UI unknown/ambiguity/scope parity",
+      "final 02B.7 DoD"
+    ],
+    "stage_order": [
+      "02B.7 full DoD",
+      "docs/91 KB-A0 to KB-A4",
+      "full UX-02",
+      "UX-03 troubleshooting wizard",
+      "UX-04 handoff report"
+    ],
+    "maturity": {
+      "release": "v0.3.1 local Preview; non-production",
+      "kb": "21 rules / 13 active / 8 planned; active synthetic-only",
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "next_action": "Run exact-head Parser CI and Project Integrity. Merge only after both pass, then refresh main post-merge checks; resume 02B.7 privacy/resource/unknown parity."
   }
 }
