@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-16",
+  "last_updated": "2026-12-17",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -3436,37 +3436,44 @@
     }
   ],
   "last_session": {
-    "date": "2026-12-15",
+    "date": "2026-12-17",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-    "latest_main_head": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
-    "code_pr_number": 244,
-    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/244",
-    "code_pr_head": "f838e5437e3b6e655c7ab48475a056ac68bdc2d8",
-    "code_pr_merge": "b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6",
+    "latest_main_head": "0079f4f7bf9f51a9444fa5823e6d817257ca755a",
+    "code_pr_number": 266,
+    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/266",
+    "code_pr_head": "c9cb11b0f8341f5ca8cbe7c010024cefead35c41",
+    "code_pr_branch": "feat/operator-ux-empty-states-responsive-2026-12-17",
+    "code_pr_status": "OPEN_EXACT_HEAD_CHECKS_IN_PROGRESS_AT_SYNC",
     "exact_head_parser_ci": {
-      "run": 49543814851,
-      "status": "SUCCESS"
+      "run": 49845105736,
+      "status": "IN_PROGRESS_AT_SYNC"
     },
     "exact_head_project_integrity": {
-      "run": 49543814833,
-      "status": "SUCCESS"
+      "run": 49845105597,
+      "status": "IN_PROGRESS_AT_SYNC"
     },
     "main_parser_ci": {
-      "run": 49545586981,
+      "run": 49823159736,
       "status": "SUCCESS"
     },
     "main_project_integrity": {
-      "run": 49545586994,
+      "run": 49823159476,
       "status": "SUCCESS"
     },
     "completed_work": [
-      "Merged 02B.6 candidate-only RTP-stop Finding projection; all exact-head checks and performance gates passed.",
-      "Rechecked live upstream releases/issues for HOMER, heplify, sngrep, PcapPlusPlus and VoIPmonitor.",
-      "Identified UI gap: existing page renders assessment but not normalized transport_findings; included in 02B.7 plan.",
-      "Created docs/88, live market-status addendum and this session handoff."
+      "Confirmed PR #264 merged and latest main Parser CI / Project Integrity succeeded on 0079f4f.",
+      "Reviewed current operator UX page, filter handling and UI regression tests; found packet and Finding empty-state recovery gaps and narrow-screen filter crowding.",
+      "Implemented bilingual one-click packet-filter reset and distinct empty-capture vs no-filter-match messages.",
+      "Implemented a Finding-filter empty state with one-click restore-all; signaling timeline remains independent of the filter.",
+      "Added <=420px responsive layout rules and static regression assertions.",
+      "Added docs/92 implementation plan, upstream research, session handoff and refreshed docs index/roadmap/long-term control desk/project state."
     ],
-    "latest_session_memo": "docs/conversations/2026-12-15_02B7_02B6合并验收_开源复核与下一阶段接续纪要.md",
-    "next_action": "Implement one full synthetic Service positive case with host-bootstrap trusted runtime, exact Dialog/Fork/SDP/MediaLeg, signed clock/policy/continuity and exactly one RTP-stop candidate Finding; then render the same media_lifecycle.transport_findings in bilingual per-Dialog UI with clickable last-RTP frame. Add negative matrix for trust/signature/key/clock/collector/scope/direction/filter/drop/truncation/Dialog/Fork/SDP revision/MID/BUNDLE/hold/release/threshold, batch isolation, API/export parity, privacy/XSS/resource caps. No new protocol or external NOC."
+    "research": "docs/research/dispatch_operator_ux_refresh_2026-12-17.md",
+    "implementation_plan": "docs/92_通信运维筛选恢复与窄屏体验优化实施计划_2026-12-17.md",
+    "session_memo": "docs/conversations/2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md",
+    "remaining_p0": "02B.7 logs/traceback/provider-record/report-export privacy; integrated Finding/Evidence/UI cardinality/resource caps; unknown/ambiguity parity across Service/API/export/UI; exact DoD.",
+    "browser_validation": "Not performed. Static responsive CSS assertions only; real 360px/resize/DevTools/keyboard browser matrix remains open.",
+    "next_action": "Refresh PR #266 exact-head Parser CI and Project Integrity; only merge after both succeed. Then verify main post-merge checks and continue the remaining 02B.7 P0. After 02B.7 closure, start docs/91 KB-A0-A4, then full UX-02, UX-03 and UX-04."
   },
   "current_execution": {
     "updated_at": "2026-12-15",
@@ -5750,13 +5757,13 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
-  "main_head_at_sync": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
-  "latest_code_pr": 264,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
-  "latest_code_head": "71d624cd316953a41a73cef1e5f933cd82958409",
-  "latest_code_branch": "feat/02b7-api-exception-redaction-2026-12-16",
-  "latest_code_pr_status": "OPEN_DRAFT_EXACT_HEAD_CHECKS_PENDING",
+  "latest_repository_main": "0079f4f7bf9f51a9444fa5823e6d817257ca755a",
+  "main_head_at_sync": "0079f4f7bf9f51a9444fa5823e6d817257ca755a",
+  "latest_code_pr": 266,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/266",
+  "latest_code_head": "c9cb11b0f8341f5ca8cbe7c010024cefead35c41",
+  "latest_code_branch": "feat/operator-ux-empty-states-responsive-2026-12-17",
+  "latest_code_pr_status": "OPEN_EXACT_HEAD_CHECKS_IN_PROGRESS_AT_2026_12_17_SYNC",
   "latest_sync_status": "UX-02A PR #263 merged; main post-merge Project Integrity SUCCESS and Parser CI in progress at sync. PR #264 Draft contains API exception redaction and upstream research; exact-head Parser CI/Project Integrity pending.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -5915,13 +5922,13 @@
   "latest_parser_ci_status": "SUCCESS",
   "latest_project_integrity_run": 49799937077,
   "latest_project_integrity_status": "SUCCESS",
-  "latest_main_parser_ci_run": 49799937036,
-  "latest_main_parser_ci_status": "IN_PROGRESS_AT_SESSION_SYNC",
-  "latest_repository_main_project_integrity_run": 49799937077,
+  "latest_main_parser_ci_run": 49823159736,
+  "latest_main_parser_ci_status": "SUCCESS",
+  "latest_repository_main_project_integrity_run": 49823159476,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #263 UX-02A merged at fab32a408965d6d52142c103e2a0eb3baa5d8136; post-merge Project Integrity 49799937077 SUCCESS; Parser CI 49799937036 in progress at state sync.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "current_work_package_status": "02B.7 remains the sole engineering P0. UX-02A PR #263 has merged at main fab32a408965d6d52142c103e2a0eb3baa5d8136 with exact-head Parser CI 49798567210 and Project Integrity 49798567297 SUCCESS. Main post-merge Project Integrity 49799937077 SUCCESS; Parser CI 49799937036 was IN_PROGRESS at sync. Draft PR #264 adds safe static API error responses and synthetic secret-marker regression for /api/analyze, /api/analyze-batch, /api/packet-detail and /api/sample, plus uploaded-file seek error sanitization. This closes only one API response leakage surface. Remaining 02B.7: logs/tracebacks/provider-record/report-export privacy; integrated Finding/Evidence/UI cardinality and resource caps; full Service/API/export/UI unknown/ambiguity parity; final DoD. docs/91 KB-A0 remains BACKLOG until 02B.7 closes.",
+  "current_work_package_status": "02B.7 remains the sole engineering P0. PR #264 merged into main 0079f4f7bf9f51a9444fa5823e6d817257ca755a; main Parser CI 49823159736 and Project Integrity 49823159476 SUCCESS. PR #266 adds UI-only actionable empty states for packet and communication Finding filters plus <=420px responsive controls; exact-head Parser CI 49845105736 and Project Integrity 49845105597 were in progress at this state sync. This UX slice does not alter parser, trust runtime, Finding semantics/schema, evidence scope, API/export or KB maturity. Remaining 02B.7: logs/tracebacks/provider-record/report-export privacy; Finding/Evidence/UI cardinality and resource caps; full Service/API/export/UI unknown/ambiguity parity; final DoD. docs/91 KB-A0 remains BACKLOG. Browser-level 360px/resize/DevTools/keyboard matrix remains unverified.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6416,8 +6423,8 @@
     "current_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/202",
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
-  "latest_repository_main_parser_ci_run": 49799937036,
-  "latest_repository_main_parser_ci_status": "IN_PROGRESS",
+  "latest_repository_main_parser_ci_run": 49823159736,
+  "latest_repository_main_parser_ci_status": "SUCCESS",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -6668,8 +6675,8 @@
     }
   },
   "latest_main_project_integrity_status": "SUCCESS",
-  "latest_main_project_integrity_run": 49724218905,
-  "latest_updated": "2026-12-15",
+  "latest_main_project_integrity_run": 49823159476,
+  "latest_updated": "2026-12-17",
   "latest_b4_3a_pr": 213,
   "latest_b4_3a_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/213",
   "latest_b4_3a_pr_head": "c9fd2032fb0d696b87ae8c2b9832a28c4ab5f93c",
@@ -6993,7 +7000,7 @@
     "final_docs_sync_pr": 226,
     "final_docs_sync_merge": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2"
   },
-  "latest_execution_baseline_doc": "docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md",
+  "latest_execution_baseline_doc": "docs/92_通信运维筛选恢复与窄屏体验优化实施计划_2026-12-17.md",
   "session_state_sync_2026_12_14_global_ops_refresh": {
     "date": "2026-12-14",
     "source_main": "96e5a77da822188fe6e09142a1fe2c7763cd7cb2",
@@ -7056,7 +7063,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md",
+  "latest_session_memo": "docs/conversations/2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -7102,7 +7109,7 @@
     "final_main_head": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
     "final_docs_pr_merge": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "last_updated_at": "2026-12-16",
+  "last_updated_at": "2026-12-17",
   "market_research_refresh_2026_12_15": {
     "document": "docs/research/dispatch_oss_market_signal_refresh_2026-12-15.md",
     "date": "2026-12-15",
@@ -7227,7 +7234,7 @@
       "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md"
     ]
   },
-  "last_session_date": "2026-12-16",
+  "last_session_date": "2026-12-17",
   "previous_last_session_2026_12_15_before_final_sync": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -7845,5 +7852,45 @@
       "sngrep_issue_510": "SCTP support request; keep current NetParse capability claim at SCTP chunk facts",
       "decision": "separate single VLAN, QinQ/multi-tag VLAN and VXLAN test fixtures; unknown encapsulation must not be interpreted as no application traffic"
     }
+  },
+  "session_state_sync_2026_12_17_operator_ux_02b_empty_states": {
+    "date": "2026-12-17",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
+    "latest_main_head": "0079f4f7bf9f51a9444fa5823e6d817257ca755a",
+    "code_pr_number": 266,
+    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/266",
+    "code_pr_head": "c9cb11b0f8341f5ca8cbe7c010024cefead35c41",
+    "code_pr_branch": "feat/operator-ux-empty-states-responsive-2026-12-17",
+    "code_pr_status": "OPEN_EXACT_HEAD_CHECKS_IN_PROGRESS_AT_SYNC",
+    "exact_head_parser_ci": {
+      "run": 49845105736,
+      "status": "IN_PROGRESS_AT_SYNC"
+    },
+    "exact_head_project_integrity": {
+      "run": 49845105597,
+      "status": "IN_PROGRESS_AT_SYNC"
+    },
+    "main_parser_ci": {
+      "run": 49823159736,
+      "status": "SUCCESS"
+    },
+    "main_project_integrity": {
+      "run": 49823159476,
+      "status": "SUCCESS"
+    },
+    "completed_work": [
+      "Confirmed PR #264 merged and latest main Parser CI / Project Integrity succeeded on 0079f4f.",
+      "Reviewed current operator UX page, filter handling and UI regression tests; found packet and Finding empty-state recovery gaps and narrow-screen filter crowding.",
+      "Implemented bilingual one-click packet-filter reset and distinct empty-capture vs no-filter-match messages.",
+      "Implemented a Finding-filter empty state with one-click restore-all; signaling timeline remains independent of the filter.",
+      "Added <=420px responsive layout rules and static regression assertions.",
+      "Added docs/92 implementation plan, upstream research, session handoff and refreshed docs index/roadmap/long-term control desk/project state."
+    ],
+    "research": "docs/research/dispatch_operator_ux_refresh_2026-12-17.md",
+    "implementation_plan": "docs/92_通信运维筛选恢复与窄屏体验优化实施计划_2026-12-17.md",
+    "session_memo": "docs/conversations/2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md",
+    "remaining_p0": "02B.7 logs/traceback/provider-record/report-export privacy; integrated Finding/Evidence/UI cardinality/resource caps; unknown/ambiguity parity across Service/API/export/UI; exact DoD.",
+    "browser_validation": "Not performed. Static responsive CSS assertions only; real 360px/resize/DevTools/keyboard browser matrix remains open.",
+    "next_action": "Refresh PR #266 exact-head Parser CI and Project Integrity; only merge after both succeed. Then verify main post-merge checks and continue the remaining 02B.7 P0. After 02B.7 closure, start docs/91 KB-A0-A4, then full UX-02, UX-03 and UX-04."
   }
 }
