@@ -7851,7 +7851,7 @@
     "base_main": "0079f4f7bf9f51a9444fa5823e6d817257ca755a",
     "branch": "fix/ux-file-input-keyboard-accessibility-2026-12-17",
     "ui_commit": "1064fb3a4c3564ea1beb4926a94980381b6dd54d",
-    "test_commit": "83acda1a3f63eb27ab213309a08d455e687ff7fd",
+    "test_commit": "5a0780aca4101aee33fa22dffc75f75b334b9e3e",
     "scope": "Keep native file input keyboard reachable and visibly focused; no upload, API, parser, Finding, trust or report semantics changed.",
     "files": [
       "work/NetParse-Ops-Lab/web/index.html",
@@ -7865,8 +7865,8 @@
       "base_parser_ci_status": "SUCCESS",
       "base_project_integrity": 49823159476,
       "base_project_integrity_status": "SUCCESS",
-      "exact_head_parser_ci": "PENDING",
-      "exact_head_project_integrity": "PENDING",
+      "exact_head_parser_ci": "PENDING_LATEST_HEAD_AFTER_TEST_ASSERTION_FIX",
+      "exact_head_project_integrity": "PENDING_LATEST_HEAD_AFTER_TEST_ASSERTION_FIX",
       "main_post_merge": "NOT_RUN"
     },
     "remaining_02b7": [
@@ -7888,6 +7888,9 @@
       "field_confirmed": 0,
       "production_verified": 0
     },
-    "next_action": "Run exact-head Parser CI and Project Integrity. Merge only after both pass, then refresh main post-merge checks; resume 02B.7 privacy/resource/unknown parity."
+    "next_action": "Use latest PR head 5a0780aca4101aee33fa22dffc75f75b334b9e3e for Parser CI and Project Integrity. Merge only after both pass, then refresh main post-merge checks.",
+    "pr": 265,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/265",
+    "latest_head": "5a0780aca4101aee33fa22dffc75f75b334b9e3e"
   }
 }
