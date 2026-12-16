@@ -1,13 +1,15 @@
-## 2026-12-17 最新接续：PR #266 UX-02B 空状态恢复与窄屏布局验收中
+## 2026-12-17 最新接续：PR #266 合并键盘可访问性与筛选/窄屏 UX，最终 head 门禁重跑中
 
-- 当前 main：0079f4f7bf9f51a9444fa5823e6d817257ca755a；PR #264 已合并，API 异常响应不再回显内部异常文本；main Parser CI / Project Integrity 均 SUCCESS。
-- 当前代码 PR：[ #266 ](https://github.com/yqh-core/netparse-ops-lab/pull/266)；新增报文筛选复位、通信 Finding 筛选复位和 420px 以下响应式布局回归。
-- PR exact-head：Parser CI [49845105736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49845105736) / Project Integrity [49845105597](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49845105597)，同步时仍运行，须以 live Actions 为准。
-- 新实施与研究：[docs/92](92_通信运维筛选恢复与窄屏体验优化实施计划_2026-12-17.md)；[research](research/dispatch_operator_ux_refresh_2026-12-17.md)；[handoff](conversations/2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md)。
-- 当前唯一工程 P0 是 02B.7；KB-A0～A4 仍 BACKLOG；v0.3.1 local Preview / non-production。
+- main HEAD：2d3a02ff7283301b0d9ac5269ad2e76156ec85a1；PR #265 文件选择器键盘可达性已合入；main Project Integrity 49847124802 SUCCESS，Parser CI 49847124867 当时仍运行。
+- 当前 UX PR：https://github.com/yqh-core/netparse-ops-lab/pull/266；最新代码 head ede56088e3610adc175fe785a82dae3070ddec38 已双亲整合 #265 键盘可访问修复与 #266 报文/Finding 空状态恢复、420px 以下布局；PR 当前 clean。
+- 代码集成 head 检查：Project Integrity 49847405003 SUCCESS；Parser CI 49847405139 当时仍运行。最终文档同步后会再触发完整检查。
+- 唯一工程 P0：02B.7 未关闭，剩余日志/traceback/provider-record/report-export 隐私、Finding/Evidence/UI cardinality 资源上限、Service/API/export/UI unknown/ambiguity/scope parity 和最终 DoD。
+- 本轮体验成果：原生文件选择器可键盘聚焦并显示焦点；报文空筛选可复位；通信 Finding 空筛选可恢复全部；信令时间线保持独立；窄屏输入与分页更易操作。
+- 接续资料：docs/92、dispatch_operator_ux_refresh_2026-12-17、UX-02B 纪要、文件控件无障碍纪要。
+- 后续顺序：PR #266 最新 head 双门禁通过并合入 → main post-merge 双门禁 → 02B.7 全 DoD → docs/91 KB-A0～A4 → 完整 UX-02 → UX-03/04。
+- 成熟度：v0.3.1 local Preview / non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。未做真实设备浏览器矩阵，不宣称 UX-02 完成。
 
 ---
-
 ---
 
 ---

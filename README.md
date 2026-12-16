@@ -1,15 +1,15 @@
-## 2026-12-17 最新状态：PR #266 筛选空状态与窄屏 UX 切片验收中
+## 2026-12-17 最新状态：PR #266 合并键盘可访问性与筛选/窄屏 UX，最终 head 门禁重跑中
 
-- **main HEAD：** 0079f4f7bf9f51a9444fa5823e6d817257ca755a；PR #264 的 API 异常回显脱敏已合并；main Parser CI [49823159736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159736) 与 Project Integrity [49823159476](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159476) 均 SUCCESS。
-- **当前 UX PR：** [#266](https://github.com/yqh-core/netparse-ops-lab/pull/266)；增加报文筛选空状态一键恢复、通信 Finding 筛选恢复、420px 以下布局与静态 UI 回归。当前 PR head 在状态记录时为 c9cb11b0f8341f5ca8cbe7c010024cefead35c41。
-- **PR exact-head gates：** Parser CI [49845105736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49845105736) 与 Project Integrity [49845105597](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49845105597) 已启动；状态同步时仍在执行，必须回查最终结果。
-- **唯一工程 P0：** 02B.7 未关闭；日志/traceback/provider-record/report-export 隐私、Finding/Evidence/UI cardinality 资源上限、unknown/ambiguity 的 Service/API/export/UI parity 仍待完成。
-- **实施与研究：** [docs/92](docs/92_通信运维筛选恢复与窄屏体验优化实施计划_2026-12-17.md)、[上游体验信号](docs/research/dispatch_operator_ux_refresh_2026-12-17.md)、[接续纪要](docs/conversations/2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md)。
-- **顺序：** 02B.7 全 DoD → docs/91 KB-A0～A4 → 全量 UX-02 → UX-03 故障向导 → UX-04 交接报告。
-- **成熟度：** v0.3.1 local Preview / non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。未进行真实浏览器 360px/resize/DevTools 矩阵测试。
+- main HEAD：2d3a02ff7283301b0d9ac5269ad2e76156ec85a1；PR #265 文件选择器键盘可达性已合入；main Project Integrity 49847124802 SUCCESS，Parser CI 49847124867 当时仍运行。
+- 当前 UX PR：https://github.com/yqh-core/netparse-ops-lab/pull/266；最新代码 head ede56088e3610adc175fe785a82dae3070ddec38 已双亲整合 #265 键盘可访问修复与 #266 报文/Finding 空状态恢复、420px 以下布局；PR 当前 clean。
+- 代码集成 head 检查：Project Integrity 49847405003 SUCCESS；Parser CI 49847405139 当时仍运行。最终文档同步后会再触发完整检查。
+- 唯一工程 P0：02B.7 未关闭，剩余日志/traceback/provider-record/report-export 隐私、Finding/Evidence/UI cardinality 资源上限、Service/API/export/UI unknown/ambiguity/scope parity 和最终 DoD。
+- 本轮体验成果：原生文件选择器可键盘聚焦并显示焦点；报文空筛选可复位；通信 Finding 空筛选可恢复全部；信令时间线保持独立；窄屏输入与分页更易操作。
+- 接续资料：docs/92、dispatch_operator_ux_refresh_2026-12-17、UX-02B 纪要、文件控件无障碍纪要。
+- 后续顺序：PR #266 最新 head 双门禁通过并合入 → main post-merge 双门禁 → 02B.7 全 DoD → docs/91 KB-A0～A4 → 完整 UX-02 → UX-03/04。
+- 成熟度：v0.3.1 local Preview / non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。未做真实设备浏览器矩阵，不宣称 UX-02 完成。
 
 ---
-
 ---
 
 ---
