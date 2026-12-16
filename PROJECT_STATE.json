@@ -7132,7 +7132,9 @@
       "Added test_unexpected_value_errors_are_redacted_from_api_responses with a secret marker across /api/analyze, /api/analyze-batch, /api/packet-detail and /api/sample; retained RuntimeError regression.",
       "CI found a ValueError regression-test fixture omission: the batch path had not patched analyze_capture_batch. Fixed on b8171b2; Python 3.10 and 3.13 passed on that intermediate head.",
       "Added malformed JSON marker coverage for single-capture context, batch capture-points metadata and packet-detail capture warnings.",
-      "Updated docs/88, docs/11, docs/90-linked UX notes, README, docs index, research report, handoff memo and machine state to record the exact scope and CI feedback."
+      "Updated docs/88, docs/11, docs/90-linked UX notes, README, docs index, research report, handoff memo and machine state to record the exact scope and CI feedback.",
+      "Reviewed sngrep issue #275 comments and PR #564: separately documented QinQ/multi-tag VLAN and VXLAN; added explicit capability boundary and capture-quality follow-up, without adding new P0.",
+      "Recorded sngrep #504 logical-node display request and #510 SCTP request as qualitative community signals; prohibited automatic endpoint merging and overclaiming full SCTP diagnostics."
     ],
     "non_changes": [
       "No parser, trust verifier/provider, Dialog/SDP correlation, Finding schema/rules, KB, TCP, report/export schema or version changes.",
@@ -7176,7 +7178,7 @@
       "field_confirmed": 0,
       "production_verified": 0
     },
-    "next_action": "Refresh final PR #264 head after docs/state commit; require exact-head Parser CI and Project Integrity SUCCESS. Merge only when both succeed. Then continue non-API HTTP privacy surfaces: logs/tracebacks/provider-record/report-export before resource/cardinality and unknown/ambiguity parity.",
+    "next_action": "Refresh final PR #264 live head and exact-head Parser CI + Project Integrity after this additional OSS research/document sync. Merge only if both latest-head gates pass. Continue remaining 02B.7 privacy/resource/unknown-ambiguity gates.",
     "pr": 264,
     "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
     "head": "e9943ac5977cd55aaeb02a0586c00b828371166f",
@@ -7199,7 +7201,31 @@
       "parser_status": "IN_PROGRESS_AT_PRE_STATE_SYNC",
       "project_integrity_run": 49802758469,
       "project_integrity_status": "SUCCESS"
-    }
+    },
+    "oss_research": {
+      "sngrep_issue_275": {
+        "created": "2019-07-11",
+        "updated": "2026-08-24",
+        "finding": "maintainer discussion distinguishes QinQ/multi-tag VLAN from AWS VXLAN capture"
+      },
+      "sngrep_pr_564": {
+        "created": "2026-08-24",
+        "updated": "2026-11-25",
+        "state": "OPEN_NOT_MERGED_AT_REVIEW",
+        "purpose": "nested VLAN / Q-in-Q parsing fix"
+      },
+      "sngrep_issue_504": "logical IP / node column request; future aliasing must be explicit topology map",
+      "sngrep_issue_510": "SCTP support request; keep current NetParse capability claim at SCTP chunk facts",
+      "decision": "separate single VLAN, QinQ/multi-tag VLAN and VXLAN test fixtures; unknown encapsulation must not be interpreted as no application traffic"
+    },
+    "latest_docs_changes": [
+      "docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md",
+      "docs/90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md",
+      "docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md",
+      "README.md",
+      "docs/README.md",
+      "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md"
+    ]
   },
   "last_session_date": "2026-12-16",
   "previous_last_session_2026_12_15_before_final_sync": {
@@ -7792,7 +7818,7 @@
       "/api/sample"
     ],
     "regression_test": "test_unexpected_analysis_exceptions_are_redacted_from_api_responses",
-    "exact_head_checks": "PENDING_AFTER_FINAL_DOCS_AND_STATE_SYNC",
+    "exact_head_checks": "PENDING_AFTER_RESEARCH_AND_DOCS_SYNC",
     "research": "docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md",
     "handoff": "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md",
     "additional_regression_test": "test_unexpected_value_errors_are_redacted_from_api_responses",
@@ -7802,6 +7828,22 @@
       "test_unexpected_value_errors_are_redacted_from_api_responses",
       "test_malformed_request_json_is_redacted_from_api_responses"
     ],
-    "latest_code_head": "e9943ac5977cd55aaeb02a0586c00b828371166f"
+    "latest_code_head": "e9943ac5977cd55aaeb02a0586c00b828371166f",
+    "oss_research": {
+      "sngrep_issue_275": {
+        "created": "2019-07-11",
+        "updated": "2026-08-24",
+        "finding": "maintainer discussion distinguishes QinQ/multi-tag VLAN from AWS VXLAN capture"
+      },
+      "sngrep_pr_564": {
+        "created": "2026-08-24",
+        "updated": "2026-11-25",
+        "state": "OPEN_NOT_MERGED_AT_REVIEW",
+        "purpose": "nested VLAN / Q-in-Q parsing fix"
+      },
+      "sngrep_issue_504": "logical IP / node column request; future aliasing must be explicit topology map",
+      "sngrep_issue_510": "SCTP support request; keep current NetParse capability claim at SCTP chunk facts",
+      "decision": "separate single VLAN, QinQ/multi-tag VLAN and VXLAN test fixtures; unknown encapsulation must not be interpreted as no application traffic"
+    }
   }
 }
