@@ -1,12 +1,12 @@
-## 2026-12-16 当前工程进展：PR #259 合并，02B.7 继续收口
+## 2026-12-16 最新执行状态：PR #260 已合并，02B.7 仍是唯一 P0
 
-- **PR #259 已合并：** main merge `5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0`；精确提交 Parser CI / Project Integrity 全部 SUCCESS。
-- **合并后检查：** main Project Integrity SUCCESS；Parser CI [49722162329](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722162329) 正在执行，终态待回查。
-- **当前唯一 P0：** 02B.7 未整体关闭。下一分支增加 9 个 full `analyze_capture()` 信任负例，确保时钟、密钥用途、策略和采集连续性无效时都维持 `not_assessed`、0 Finding。
-- **下一代码切片：** [PR #260](https://github.com/yqh-core/netparse-ops-lab/pull/260) OPEN，新增 9 个完整服务层 fail-closed 负例；exact-head Parser CI / Project Integrity 正在执行。
-- **计划：** [02B.7 验收合同](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [本轮接续纪要](docs/conversations/2026-12-16_02B7_时钟密钥用途与采集连续性负例贯通纪要.md) · [知识库审计计划（BACKLOG）](docs/91_有线调度通信运维知识库审计与规则收敛计划.md)。
-- **阶段治理：** 02B.7 全部关闭后才启动知识库审计；然后 UX-02 完整业务页；最后故障向导与交接报告。PR #258 UX-02A 保持 Draft。
-- **成熟度：** v0.3.1 local Preview / non-production；KB 13 active synthetic-only；field-confirmed=0、production-verified=0。
+- **main HEAD：** `7cf48b3057643c3a3309a2a6efc59521aa8fac93`。
+- **PR #259：** 合并 SHA `5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0`；精确 head CI 与 Project Integrity 均成功。
+- **PR #260：** 合并 SHA `7cf48b3057643c3a3309a2a6efc59521aa8fac93`；exact-head Parser CI [49722939727](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939727) 和 Project Integrity [49722939776](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939776) 均 SUCCESS。Python 3.10–3.13 各 704 passed / 2 skipped；TShark 5.0.0、10/100 MiB、分页/导出、A/B、adversarial 与 high-cardinality 均通过。
+- **main post-merge：** Project Integrity [49724218905](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218905) SUCCESS；Parser CI [49724218995](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218995) 正在执行，最终状态待回查。
+- **当前 P0：** 02B.7 没有整体关闭；仍要完成 unknown/ambiguity 完整 Service/API/export/UI 行为、Section/interface/batch scope 隔离、privacy/log/traceback redaction 和 resource/cardinality 约束。
+- **阶段顺序：** 02B.7 全 DoD → docs/91 知识库审计（BACKLOG）→ 完整 UX-02 → 常见故障向导与交接报告。PR #258 UX-02A 保持 Draft。
+- **成熟度：** v0.3.1 local Preview / non-production；KB active synthetic-only；field-confirmed=0、production-verified=0。
 
 
 ---
