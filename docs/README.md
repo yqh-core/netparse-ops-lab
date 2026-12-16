@@ -1,12 +1,9 @@
-## 2026-12-16 · PR #260 已合并，02B.7 继续收口
+## 2026-12-16 · PR #262：服务层歧义与 PCAPNG interface scope 回归
 
-- **main HEAD：** `7cf48b3057643c3a3309a2a6efc59521aa8fac93`（PR #260 merge）。
-- **PR #260 exact-head：** Parser CI [49722939727](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939727) SUCCESS；Project Integrity [49722939776](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939776) SUCCESS。Python 3.10–3.13 each 704 passed / 2 skipped；TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全部通过。
-- **main post-merge：** Project Integrity [49724218905](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218905) SUCCESS；Parser CI [49724218995](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218995) 正在执行，终态待回查。
-- **02B.7 当前状态：** PR #259、#260 已补强 batch trust isolation、API/export parity、provider exception、clock/key/policy/collector/continuity fail-closed E2E；02B.7 尚未整体关闭。
-- **剩余 P0：** full Service/API/export/UI unknown/ambiguity、PCAPNG Section/interface/batch scope isolation、privacy/log/traceback redaction、resource/cardinality caps、最终 DoD。
-- **后续顺序：** 02B.7 全 DoD → [docs/91 KB 审计计划](91_有线调度通信运维知识库审计与规则收敛计划.md)（当前 BACKLOG）→ 完整 UX-02 → 故障向导与交接报告。PR #258 UX-02A 保持 Draft。
-- **产品成熟度：** v0.3.1 local Preview / non-production；KB 13 active synthetic-only；field-confirmed=0、production-verified=0。
+- **PR：** [#262](https://github.com/yqh-core/netparse-ops-lab/pull/262) OPEN；主线仍为 02B.7。
+- **本轮测试：** duplicate internal binding / CANDIDATE association 均不得查询 trusted provider；相同 SIP/SDP/RTP flow 跨两个 PCAPNG interface 必须形成独立 observation/Finding/scope/opaque refs，cross-scope correlation 保持 not_performed。
+- **CI 状态：** 首轮 Python 3.13 test collection 发现测试 provider 类声明顺序问题，已在分支修正，最新 head 需要重新跑全套 Parser CI 与 Project Integrity。
+- **接续：** [本轮纪要](conversations/2026-12-16_02B7_歧义与PCAPNG接口范围全路径回归纪要.md) · [02B.7 验收合同](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [阶段二 KB 审计（BACKLOG）](91_有线调度通信运维知识库审计与规则收敛计划.md)。
 
 
 ---

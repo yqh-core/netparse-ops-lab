@@ -167,6 +167,44 @@ def _pcapng() -> bytes:
     return shb + idb + epbs + isb
 
 
+
+def _pcapng_with_same_flow_on_two_interfaces() -> bytes:
+    """Duplicate the exact synthetic SIP/SDP/RTP flow onto two PCAPNG interfaces."""
+    capture = _pcapng()
+    blocks = []
+    offset = 0
+    while offset < len(capture):
+        block_type, block_length = struct.unpack_from("<II", capture, offset)
+        assert block_length >= 12 and block_length % 4 == 0
+        block = capture[offset:offset + block_length]
+        assert len(block) == block_length
+        blocks.append((block_type, block))
+        offset += block_length
+    assert offset == len(capture)
+    section = [block for kind, block in blocks if kind == 0x0A0D0D0A]
+    interfaces = [block for kind, block in blocks if kind == 1]
+    packets = [block for kind, block in blocks if kind == 6]
+    statistics = [block for kind, block in blocks if kind == 5]
+    assert len(section) == 1 and len(interfaces) == 1
+    assert len(packets) == 5 and len(statistics) == 1
+
+    packets_on_second_interface = []
+    for original in packets:
+        duplicate = bytearray(original)
+        struct.pack_into("<I", duplicate, 8, 1)
+        packets_on_second_interface.append(bytes(duplicate))
+    second_interface_statistics = bytearray(statistics[0])
+    struct.pack_into("<I", second_interface_statistics, 8, 1)
+    return (
+        section[0]
+        + interfaces[0]
+        + interfaces[0]
+        + b"".join(packets)
+        + b"".join(packets_on_second_interface)
+        + statistics[0]
+        + bytes(second_interface_statistics)
+    )
+
 def _resign_envelope(envelope: dict, secret: bytes) -> dict:
     unsigned = {key: value for key, value in envelope.items() if key != "signature"}
     canonical = json.dumps(
@@ -323,6 +361,16 @@ class _SignedRtpStopProvider:
                 CONTINUITY_SECRET, continuity,
             ),
         )
+
+
+class _RecordingSignedRtpStopProvider(_SignedRtpStopProvider):
+    def __init__(self):
+        super().__init__()
+        self.requests = []
+
+    def get_signed_records(self, request):
+        self.requests.append(request)
+        return super().get_signed_records(request)
 
 
 class _MutatingRtpStopProvider:
@@ -837,6 +885,123 @@ def test_full_analyze_capture_rejects_revoked_collector_registration():
         report,
         "capture_continuity_collector_revoked",
     )
+
+
+def test_full_analyze_capture_skips_trusted_provider_for_ambiguous_internal_binding(monkeypatch):
+    from netparse import service as service_module
+
+    provider = _RecordingSignedRtpStopProvider()
+    original_builder = service_module.build_per_dialog_media_lifecycle
+
+    def duplicate_internal_contexts(*args, **kwargs):
+        result = original_builder(*args, **kwargs)
+        sink = kwargs.get("internal_rtp_stop_context_sink")
+        if sink is not None and sink:
+            sink.append(dict(sink[0]))
+        return result
+
+    monkeypatch.setattr(
+        service_module,
+        "build_per_dialog_media_lifecycle",
+        duplicate_internal_contexts,
+    )
+    report = service_module.analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-ambiguous-internal-binding.pcapng",
+        rtp_stop_trust_runtime=_runtime(provider),
+    )
+
+    assert provider.requests == [], "ambiguous Dialog/MediaLeg binding must not query trusted records"
+    lifecycle = report["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+    assert "transport_findings" not in lifecycle
+    assert not any(
+        assessment.get("candidate") is True
+        for dialog in lifecycle["dialogs"]
+        for assessment in dialog.get("rtp_stop_assessments", [])
+    )
+
+
+def test_full_analyze_capture_skips_trusted_provider_for_candidate_internal_binding(monkeypatch):
+    from netparse import service as service_module
+
+    provider = _RecordingSignedRtpStopProvider()
+    original_builder = service_module.build_per_dialog_media_lifecycle
+
+    def downgrade_internal_context(*args, **kwargs):
+        result = original_builder(*args, **kwargs)
+        sink = kwargs.get("internal_rtp_stop_context_sink")
+        if sink is not None:
+            for context in sink:
+                context["association_status"] = "CANDIDATE"
+        return result
+
+    monkeypatch.setattr(
+        service_module,
+        "build_per_dialog_media_lifecycle",
+        downgrade_internal_context,
+    )
+    report = service_module.analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-candidate-internal-binding.pcapng",
+        rtp_stop_trust_runtime=_runtime(provider),
+    )
+
+    assert provider.requests == [], "CANDIDATE association is not trusted enough for provider lookup"
+    lifecycle = report["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+    assert "transport_findings" not in lifecycle
+    assert not any(
+        assessment.get("candidate") is True
+        for dialog in lifecycle["dialogs"]
+        for assessment in dialog.get("rtp_stop_assessments", [])
+    )
+
+
+def test_full_analyze_capture_keeps_identical_dialogs_isolated_by_pcapng_interface_scope():
+    provider = _RecordingSignedRtpStopProvider()
+    report = analyze_capture(
+        _pcapng_with_same_flow_on_two_interfaces(),
+        filename="synthetic-dispatch-two-interface-scopes.pcapng",
+        rtp_stop_trust_runtime=_runtime(provider),
+    )
+
+    communication = report["communication_analysis"]
+    assert communication["status"] == "scope_partitioned"
+    observations = communication["observations"]
+    assert len(observations) == 2
+    interface_ids = [
+        item["observation_scope"]["interface_id"]
+        for item in observations
+    ]
+    assert interface_ids == [0, 1]
+    assert len(provider.requests) == 2
+    request_interfaces = [
+        request.capture_scope["interface_id"]
+        for request in provider.requests
+    ]
+    assert request_interfaces == [0, 1]
+
+    dialog_refs = []
+    media_section_refs = []
+    for item in observations:
+        analysis = item["analysis"]
+        scope = analysis["observation_scope"]
+        lifecycle = analysis["communication_lifecycle"]["media_lifecycle"]
+        assert scope["interface_id"] == item["observation_scope"]["interface_id"]
+        assert lifecycle["status"] == "analyzed"
+        assert lifecycle["dialog_count"] == 1
+        assert len(lifecycle["dialogs"]) == 1
+        finding_list = lifecycle["transport_findings"]
+        assert len(finding_list) == 1
+        finding = finding_list[0]
+        assert finding["scope"]["capture_id"] == scope["capture_id"]
+        assert finding["scope"]["section_index"] == scope["section_index"] == 0
+        assert finding["scope"]["interface_id"] == scope["interface_id"]
+        dialog_refs.append(finding["scope"]["dialog_ref"])
+        media_section_refs.append(finding["scope"]["media_section_ref"])
+
+    assert len(set(dialog_refs)) == 2
+    assert len(set(media_section_refs)) == 2
+    assert communication["cross_scope_correlation"]["status"] == "not_performed"
 
 
 def test_verified_continuity_only_fills_missing_filter_and_drop_metadata():

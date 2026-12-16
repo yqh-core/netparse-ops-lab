@@ -1,12 +1,9 @@
-## 2026-12-16 最新执行状态：PR #260 已合并，02B.7 仍是唯一 P0
+## 2026-12-16 当前开发：02B.7 PR #262 验收中
 
-- **main HEAD：** `7cf48b3057643c3a3309a2a6efc59521aa8fac93`。
-- **PR #259：** 合并 SHA `5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0`；精确 head CI 与 Project Integrity 均成功。
-- **PR #260：** 合并 SHA `7cf48b3057643c3a3309a2a6efc59521aa8fac93`；exact-head Parser CI [49722939727](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939727) 和 Project Integrity [49722939776](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939776) 均 SUCCESS。Python 3.10–3.13 各 704 passed / 2 skipped；TShark 5.0.0、10/100 MiB、分页/导出、A/B、adversarial 与 high-cardinality 均通过。
-- **main post-merge：** Project Integrity [49724218905](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218905) SUCCESS；Parser CI [49724218995](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218995) 正在执行，最终状态待回查。
-- **当前 P0：** 02B.7 没有整体关闭；仍要完成 unknown/ambiguity 完整 Service/API/export/UI 行为、Section/interface/batch scope 隔离、privacy/log/traceback redaction 和 resource/cardinality 约束。
-- **阶段顺序：** 02B.7 全 DoD → docs/91 知识库审计（BACKLOG）→ 完整 UX-02 → 常见故障向导与交接报告。PR #258 UX-02A 保持 Draft。
-- **成熟度：** v0.3.1 local Preview / non-production；KB active synthetic-only；field-confirmed=0、production-verified=0。
+- **PR #262：** [服务层歧义与 PCAPNG interface scope 回归](https://github.com/yqh-core/netparse-ops-lab/pull/262) OPEN。
+- **新增全路径测试：** ambiguous duplicate binding 与 CANDIDATE association 不得调用 trusted provider；相同 SIP/SDP/RTP 流跨 interface 0/1 保持独立 scope/Finding/opaque refs，不跨 scope 关联。
+- **首轮 CI 纠正：** Python 3.13 test collection 发现测试类声明顺序错误，已修复并等待最新 head 重跑全门禁。
+- **02B.7 仍是唯一 P0：** privacy/log/traceback、resource/cardinality 和 API/export/UI parity 仍待收口。KB audit docs/91 仍 BACKLOG；UX-02A PR #258 仍 Draft。
 
 
 ---
