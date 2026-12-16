@@ -1,13 +1,12 @@
-## 2026-12-15 最新执行状态：UX-01 已合并，02B.7 继续收尾
+## 2026-12-16 最新执行状态：UX-02A Dialog 渐进披露已实现，待 PR 验收
 
-- **main HEAD：** `ad9fda67341b4db1eeda89c015fb6755ff4e90e6`；PR [#256](https://github.com/yqh-core/netparse-ops-lab/pull/256) 已合并。
-- **UX-01 exact-head：** Parser CI [49555932503](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49555932503) SUCCESS；Project Integrity [49555932502](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49555932502) SUCCESS。
-- **main post-merge：** Parser CI [49557604490](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49557604490) SUCCESS；Project Integrity [49557604391](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49557604391) SUCCESS。
-- **UX-01 已交付：** “导入 → 选择（可选）排查场景 → 分析”；TCP 模式保持可见且默认 full；三项跨观察点实验关联默认折叠；文件帮助/已选数量辅助提示；抓包质量先于总指标；四项核心通信统计与可展开的更多协议统计；中英文与窄屏/键盘焦点样式。
-- **测试：** Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/导出、PR A/B、adversarial/high-cardinality 和新 UX UI 回归均通过。主分支 push 按设计跳过 PR-only same-run A/B；PR exact-head A/B 已通过。
-- **当前唯一工程 P0：02B.7**。PR #247 已完成 per-Dialog Finding UI，PR #248 已完成 trusted runtime → analyze_capture() 合成正例；剩余为 fail-closed 负例矩阵、unknown/ambiguity、scope/batch isolation、privacy/resource caps、API/export/UI parity 和全量验收。
-- **计划与接续：** [docs/88](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)、[docs/90 UX 计划](docs/90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md)、[docs/89 IMS Cx—SIP 实战需求](docs/89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md)、[UX 社区研究](docs/research/operator_ux_community_signal_2026-12-15.md)、[本轮接续纪要](docs/conversations/2026-12-15_UX01_operator-first首轮实施与02B7接续.md)。
-- **成熟度边界：** v0.3.1 local Preview，非生产；授权现场 PCAP 验证仍未完成；KB active 规则 synthetic-only；field-confirmed=0、production-verified=0。
+- **代码基线：** 从 main `01cf44b71de39c2c746f929aa2d05522e415f02a` 创建独立分支 `feat/ux-02a-dialog-summary-disclosure-2026-12-16`；本轮尚未合并 main。
+- **本轮 UX-02A：** SIP Dialog 首屏改为紧凑摘要，详细 ACK/PRACK/媒体生命周期按需展开；呼叫组与早期媒体字段双语化；筛选器明确说明只筛选诊断线索。
+- **不变更：** Parser、信令关联、Service trust、Finding schema/规则、KB、TCP 分析、报告结构与证据引用；不新增 runtime 依赖，不提升 v0.3.1 版本号。
+- **回归：** 扩展既有 `test_operator_first_ui.mjs`；PR exact-head Parser CI / Project Integrity 待检查。未通过 Actions 前不标记验收。
+- **唯一工程 P0 仍为 02B.7：** fail-closed 负例矩阵、unknown/ambiguity、scope/batch isolation、privacy/resource caps、API/export/UI parity 与全套验收。
+- **项目成熟度：** v0.3.1 local Preview / non-production；KB active 规则 synthetic-only；field-confirmed=0、production-verified=0。
+- **本轮资料：** [UX-02A 接续纪要](docs/conversations/2026-12-16_UX02A_Dialog摘要与渐进披露实施接续纪要.md) · [UX 总计划](docs/90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md) · [UX 社区信号](docs/research/operator_ux_community_signal_2026-12-15.md) · [02B.7 验收计划](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)。
 
 ---
 
