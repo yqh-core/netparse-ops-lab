@@ -1,11 +1,9 @@
-## 2026-12-16 · 02B.7 服务层歧义与 PCAPNG interface scope 全路径回归
+## 2026-12-16 · PR #262：服务层歧义与 PCAPNG interface scope 回归
 
-- **main 基线：** `4a84111e0a1a18827ea5bc81d8930de1876bd040`。
-- **当前切片：** `feat/02b7-service-ambiguity-section-isolation-2026-12-16`。新增 3 个真实 `analyze_capture()` 回归：重复 internal binding 不调用 trusted provider；CANDIDATE association 不调用 trusted provider；相同 SIP/SDP/RTP 流跨两个 PCAPNG interface 保持独立 observation、Finding 与 opaque refs，cross-scope correlation 仍 not_performed。
-- **状态：** 测试与文档已写入并回读；PR exact-head Parser CI / Project Integrity 待启动，尚不标记验收。
-- **工程 P0：** 02B.7 仍未关闭；后续剩余 privacy/log/traceback、资源/cardinality、完整 API/export/UI unknown/ambiguity parity 与全量 DoD。
-- **顺序：** 02B.7 全 DoD → [docs/91 KB 审计（BACKLOG）](91_有线调度通信运维知识库审计与规则收敛计划.md) → 完整 UX-02 → 常见故障向导/交接报告；PR #258 UX-02A 保持 Draft。
-- **接续纪要：** [2026-12-16 02B.7 ambiguity/scope E2E](conversations/2026-12-16_02B7_歧义与PCAPNG接口范围全路径回归纪要.md)。
+- **PR：** [#262](https://github.com/yqh-core/netparse-ops-lab/pull/262) OPEN；主线仍为 02B.7。
+- **本轮测试：** duplicate internal binding / CANDIDATE association 均不得查询 trusted provider；相同 SIP/SDP/RTP flow 跨两个 PCAPNG interface 必须形成独立 observation/Finding/scope/opaque refs，cross-scope correlation 保持 not_performed。
+- **CI 状态：** 首轮 Python 3.13 test collection 发现测试 provider 类声明顺序问题，已在分支修正，最新 head 需要重新跑全套 Parser CI 与 Project Integrity。
+- **接续：** [本轮纪要](conversations/2026-12-16_02B7_歧义与PCAPNG接口范围全路径回归纪要.md) · [02B.7 验收合同](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [阶段二 KB 审计（BACKLOG）](91_有线调度通信运维知识库审计与规则收敛计划.md)。
 
 
 ---
