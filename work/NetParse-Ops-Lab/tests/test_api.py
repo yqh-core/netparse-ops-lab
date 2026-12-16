@@ -843,3 +843,48 @@ def test_unexpected_analysis_exceptions_are_redacted_from_api_responses(monkeypa
             "Sample capture could not be analyzed. Internal error details are withheld."
         )
         assert secret_marker not in sample.text
+
+def test_unexpected_value_errors_are_redacted_from_api_responses(monkeypatch):
+    """Internal ValueError messages are no safer to expose than other exceptions."""
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret_marker = "decoder-private-value-error-secret-do-not-leak"
+
+    def fail_with_private_value_error(*args, **kwargs):
+        raise ValueError(secret_marker)
+
+    data = (ROOT / "samples" / "tcp_ops_lab.pcap").read_bytes()
+    with TestClient(api_module.app) as client:
+        monkeypatch.setattr(api_module, "analyze_capture", fail_with_private_value_error)
+        single = client.post(
+            "/api/analyze",
+            files={"file": ("value-error.pcap", data, "application/octet-stream")},
+        )
+        assert single.status_code == 400
+        assert "Could not analyze capture." in single.json()["detail"]
+        assert secret_marker not in single.text
+
+        batch = client.post(
+            "/api/analyze-batch",
+            files=[("files", ("value-error.pcap", data, "application/octet-stream"))],
+        )
+        assert batch.status_code == 400
+        assert "Could not compare captures." in batch.json()["detail"]
+        assert secret_marker not in batch.text
+
+        monkeypatch.setattr(api_module, "analyze_packet_frame", fail_with_private_value_error)
+        detail = client.post(
+            "/api/packet-detail",
+            data={"packet_index": "1", "original_len": "64", "link_type": "1"},
+            files={"frame": ("frame.bin", bytes(64), "application/octet-stream")},
+        )
+        assert detail.status_code == 400
+        assert "Could not decode selected frame." in detail.json()["detail"]
+        assert secret_marker not in detail.text
+
+        sample = client.get("/api/sample")
+        assert sample.status_code == 500
+        assert "Sample capture could not be analyzed." in sample.json()["detail"]
+        assert secret_marker not in sample.text
+
