@@ -1,12 +1,12 @@
-## 2026-12-16 最新状态：PR #262 已合并，UX-02A 新 PR #263 待验收
+## 2026-12-16 最新状态：UX-02A 已合并，02B.7 API 脱敏修复正在验收
 
-- **main HEAD：** `c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c`。PR #262 已合并；服务层 Dialog/MediaLeg 歧义和 PCAPNG interface 隔离全路径回归已进入 main。
-- **PR #262 exact-head：** Parser CI [49726008465](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49726008465) SUCCESS；Project Integrity [49726008470](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49726008470) SUCCESS。
-- **Main post-merge：** Project Integrity [49797837059](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49797837059) SUCCESS；Parser CI [49797836746](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49797836746) 在本次状态同步时仍运行中。
-- **当前唯一工程 P0：** 02B.7 的 privacy/log/traceback redaction、integrated Finding/Evidence/report/UI resource caps、API/export/UI unknown/ambiguity parity 与最终 DoD。完成前不启动 KB 审计。
-- **用户体验改进：** 逐 Dialog 摘要/渐进披露已迁移到当前 main，Draft [PR #263](https://github.com/yqh-core/netparse-ops-lab/pull/263)；默认先显示业务状态和必要信息，Non-2xx ACK/PRACK/媒体证据按需展开。旧 PR #258 已关闭并由 #263 替代；当前 PR 的 exact-head CI 待验收。
-- **后续顺序：** 02B.7 全部 DoD → [docs/91 KB 审计计划](docs/91_有线调度通信运维知识库审计与规则收敛计划.md) → 完整 UX-02 → 常见故障向导/交接报告。
-- **成熟度边界：** v0.3.1 local Preview、非生产；KB 21 条、13 active/8 planned，active synthetic-only；field-confirmed=0、production-verified=0。
+- **main HEAD：** `fab32a408965d6d52142c103e2a0eb3baa5d8136`；PR #263 逐 Dialog 摘要/渐进披露已合并。
+- **PR #263 exact-head：** Parser CI [49798567210](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49798567210) SUCCESS；Project Integrity [49798567297](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49798567297) SUCCESS。
+- **Main post-merge：** Project Integrity [49799937077](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49799937077) SUCCESS；Parser CI [49799937036](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49799937036) 在本次同步时仍运行中。
+- **当前唯一 P0：** 02B.7；分支 `feat/02b7-api-exception-redaction-2026-12-16` 正在收敛异常响应脱敏，覆盖单文件/批量分析、单帧解码与样本接口，并增加 secret-marker 回归。
+- **剩余：** 完整日志/traceback/provider/report/export privacy、资源/cardinality 上限与 Service/API/export/UI unknown/ambiguity parity。docs/91 KB 审计仍 BACKLOG。
+- **后续顺序：** 02B.7 全 DoD → KB-A0～A4 → 完整 UX-02 → 故障向导与交接报告。
+- **成熟度：** v0.3.1 local Preview、非生产；21 条规则（13 active/8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
 
 
 ---
