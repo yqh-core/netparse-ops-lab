@@ -1,11 +1,10 @@
-## 2026-12-15 · 最新执行基线：UX-01 已合并，02B.7 继续收尾
+## 2026-12-16 · 最新执行基线：UX-02A Dialog 渐进披露已实现，待 PR 验收
 
-- **main：** `ad9fda67341b4db1eeda89c015fb6755ff4e90e6`；PR #256 merged。
-- **UX-01 exact-head：** Parser CI 49555932503 SUCCESS；Project Integrity 49555932502 SUCCESS。
-- **main post-merge：** Parser CI 49557604490 SUCCESS；Project Integrity 49557604391 SUCCESS。
-- **UX-01：** 简化导入/场景/分析顺序，保留可见 TCP full 默认，折叠实验性跨点关联；采集质量优先、核心统计渐进披露、双语和辅助提示。实现及测试见 [PR #256](https://github.com/yqh-core/netparse-ops-lab/pull/256)。
-- **唯一 P0：** 02B.7 fail-closed 负例、unknown/ambiguity、scope/batch isolation、privacy/resource、API/export/UI parity 与整体验收；PR #247/#248 正向 UI/Service 链路已经合并。
-- **重要入口：** [docs/88 · 02B.7](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [docs/90 · UX 路线](90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md) · [docs/89 · IMS Cx/SIP 实战](89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md) · [UX 社区研究](research/operator_ux_community_signal_2026-12-15.md) · [UX-01 接续纪要](conversations/2026-12-15_UX01_operator-first首轮实施与02B7接续.md)。
+- **代码基线：** main `01cf44b71de39c2c746f929aa2d05522e415f02a`；分支 `feat/ux-02a-dialog-summary-disclosure-2026-12-16`。
+- **UX-02A：** Dialog 摘要默认显示，ACK/PRACK/媒体生命周期详情按需展开；双语化呼叫组与早期媒体文案；诊断筛选器明确其作用范围。
+- **验收状态：** UI 静态回归已扩展；PR exact-head Parser CI / Project Integrity 尚待执行。未取得 Actions 结果前不标记 PASS。
+- **唯一工程 P0：** 02B.7 的负例、unknown/ambiguity、scope/batch、privacy/resource、API/export/UI parity 与全门禁。
+- **重要入口：** [UX-02A 接续纪要](conversations/2026-12-16_UX02A_Dialog摘要与渐进披露实施接续纪要.md) · [UX 总计划](90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md) · [UX 社区研究](research/operator_ux_community_signal_2026-12-15.md) · [02B.7 端到端验收](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md)。
 - **产品边界：** v0.3.1 local Preview / non-production；KB active synthetic-only；field-confirmed=0；production-verified=0。
 
 ---
