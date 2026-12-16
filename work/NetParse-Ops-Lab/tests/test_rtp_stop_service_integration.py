@@ -290,6 +290,26 @@ class _SignedRtpStopProvider:
         )
 
 
+class _MutatingRtpStopProvider:
+    def __init__(self, mutation):
+        self.mutation = mutation
+
+    def get_signed_records(self, request):
+        records = _SignedRtpStopProvider().get_signed_records(request)
+        policy = dict(records.media_policy_envelope)
+        continuity = dict(records.continuity_envelope)
+        if self.mutation == "tamper_policy_signature":
+            policy["signature"] = "0" * 64
+        elif self.mutation == "expire_policy":
+            policy["expires_at"] = NOW - 1
+        else:
+            raise AssertionError(f"unknown synthetic mutation: {self.mutation}")
+        return SignedRtpStopTrustRecords(
+            media_policy_envelope=policy,
+            continuity_envelope=continuity,
+        )
+
+
 def _runtime(provider=None):
     keyring = BootstrapRtpStopTrustKeyring((
         RtpStopTrustKey(
@@ -562,6 +582,48 @@ def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_excepti
     _assert_full_capture_rtp_stop_is_not_assessed(
         report,
         "trusted_rtp_stop_record_provider_failed",
+    )
+
+
+def test_full_analyze_capture_rejects_tampered_policy_signature_before_finding_projection():
+    runtime = _runtime(_MutatingRtpStopProvider("tamper_policy_signature"))
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-tampered-policy.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "trusted_record_signature_invalid",
+    )
+
+
+def test_full_analyze_capture_rejects_expired_policy_record_before_finding_projection():
+    runtime = _runtime(_MutatingRtpStopProvider("expire_policy"))
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-expired-policy.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "trusted_record_expired",
+    )
+
+
+def test_full_analyze_capture_rejects_unregistered_collector_before_policy_lookup():
+    runtime = replace(
+        _runtime(),
+        collector_registry=RtpStopCollectorRegistry(()),
+    )
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-unregistered-collector.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_clock_collector_unregistered",
     )
 
 
