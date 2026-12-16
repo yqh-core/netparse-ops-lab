@@ -1,10 +1,9 @@
-## 2026-12-16 继续 02B.7：Dialog 歧义与 PCAPNG 接口范围隔离
+## 2026-12-16 当前开发：02B.7 PR #262 验收中
 
-- main 基线 `4a84111e0a1a18827ea5bc81d8930de1876bd040`。
-- 新分支 `feat/02b7-service-ambiguity-section-isolation-2026-12-16` 新增三个完整 `analyze_capture()` 测试：ambiguous binding 不触发 provider、CANDIDATE association 不触发 provider、相同对话跨两个 PCAPNG interface 产生独立 scope 和 Finding。
-- 仍是 02B.7 P0；PR exact-head CI 待运行。privacy/log/traceback、资源上限、API/export/UI unknown/ambiguity parity 尚需完成。
-- 顺序不变：02B.7 全 DoD → KB 审计（docs/91 BACKLOG）→ full UX-02 → 故障向导与交接报告。UX-02A PR #258 保持 Draft。
-- [本轮接续纪要](docs/conversations/2026-12-16_02B7_歧义与PCAPNG接口范围全路径回归纪要.md)。
+- **PR #262：** [服务层歧义与 PCAPNG interface scope 回归](https://github.com/yqh-core/netparse-ops-lab/pull/262) OPEN。
+- **新增全路径测试：** ambiguous duplicate binding 与 CANDIDATE association 不得调用 trusted provider；相同 SIP/SDP/RTP 流跨 interface 0/1 保持独立 scope/Finding/opaque refs，不跨 scope 关联。
+- **首轮 CI 纠正：** Python 3.13 test collection 发现测试类声明顺序错误，已修复并等待最新 head 重跑全门禁。
+- **02B.7 仍是唯一 P0：** privacy/log/traceback、resource/cardinality 和 API/export/UI parity 仍待收口。KB audit docs/91 仍 BACKLOG；UX-02A PR #258 仍 Draft。
 
 
 ---
