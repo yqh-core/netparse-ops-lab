@@ -623,7 +623,7 @@ def test_full_analyze_capture_rejects_unregistered_collector_before_policy_looku
     )
     _assert_full_capture_rtp_stop_is_not_assessed(
         report,
-        "capture_clock_collector_unregistered",
+        "capture_continuity_collector_unregistered",
     )
 
 
