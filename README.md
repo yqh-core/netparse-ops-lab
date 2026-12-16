@@ -3,7 +3,7 @@
 - **唯一工程 P0：** 02B.7 按原计划继续；UX-02A 是独立非阻塞工作，不调整优先级。
 - **本轮实施：** 明确 RTP-stop trusted runtime 只用于 single-capture。批量 API 不读取 host runtime，不因相同 Call-ID、SSRC、内容或用户 clock.validity 声明生成 trusted Finding；每个 PCAP 保留独立 capture scope。
 - **新增验收：** 两份相同调度 PCAPNG 的 batch fail-closed / scope isolation；single-capture on-demand API 与流式 JSON export 的 normalized Finding 完全一致。
-- **分支：** `feat/02b7-batch-trust-boundary-and-api-parity-2026-12-16`。PR exact-head Parser CI 与 Project Integrity 尚待实际运行，未标记为已验收。
+- **PR：** [#259](https://github.com/yqh-core/netparse-ops-lab/pull/259) OPEN。Python 3.10–3.13、TShark 5.0.0、性能/导出门禁与 Project Integrity 的最新提交验收尚未全部结束，未标记为已验收。
 - **设计和交接：** [docs/88 02B.7 合同](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [本轮 02B.7 纪要](docs/conversations/2026-12-16_02B7_Batch%E4%BF%A1%E4%BB%BB%E8%BE%B9%E7%95%8C%E4%B8%8EAPI%E5%AF%BC%E5%87%BA%E4%B8%80%E8%87%B4%E6%80%A7%E5%AE%9E%E6%96%BD%E6%8E%A5%E7%BB%AD%E7%BA%AA%E8%A6%81.md)。
 - **产品成熟度：** v0.3.1 local Preview / non-production；KB active rules synthetic-only；field-confirmed=0、production-verified=0。
 
