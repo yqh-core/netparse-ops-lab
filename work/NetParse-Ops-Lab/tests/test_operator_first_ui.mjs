@@ -87,4 +87,18 @@ for (const key of ["commEarlyMedia", "commOffer", "commAnswer"]) {
   assert.ok(html.includes(key), `missing bilingual per-Dialog label: ${key}`);
 }
 
+// The custom file chooser remains keyboard reachable and exposes visible focus.
+const fileInputRule = html.match(/\.filebtn input\{([^}]*)\}/);
+assert.ok(fileInputRule, "file input must have a dedicated visual-hiding rule");
+assert.ok(!/display\s*:\s*none/.test(fileInputRule[1]),
+  "file input must not be display:none because that removes it from keyboard navigation");
+for (const declaration of [
+  "position:absolute", "width:1px", "height:1px", "clip:rect(0,0,0,0)", "clip-path:inset(50%)"
+]) assert.ok(fileInputRule[1].includes(declaration), `file input visual hiding must preserve focusability: ${declaration}`);
+assert.match(html, /\.filebtn\{position:relative\}/);
+assert.match(html, /\.filebtn:focus-within\{outline:3px solid #7998f0;outline-offset:2px\}/,
+  "keyboard focus on the native file input must be visible on its label");
+assert.match(html, /<label class="filebtn primary">[\\s\\S]*?<input id="file" type="file"[^>]*aria-describedby="uploadHelp"/,
+  "the input remains named by its wrapping label and linked help text");
+
 console.log("UX-01 regression: operator sequence, TCP mode visibility, advanced associations, accessible file status, capture-quality-first results and compact/advanced stats passed.");
