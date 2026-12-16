@@ -1,14 +1,14 @@
-## 2026-12-16 最新状态：UX-02A 已合并，PR #264 API 异常脱敏验收中
+## 2026-12-17 最新状态：PR #266 筛选空状态与窄屏 UX 切片验收中
 
-- **main HEAD：** fab32a408965d6d52142c103e2a0eb3baa5d8136；PR #263 逐 Dialog 摘要/渐进披露已合并。
-- **main post-merge：** Parser CI 49799937036 与 Project Integrity 49799937077 均 SUCCESS。
-- **当前唯一 P0：** 02B.7。Draft PR #264 已覆盖 unexpected Exception、内部 ValueError、错误 JSON 元数据和上传 seek 异常；ReportStoreError 单独保留受控状态提示。
-- **新增回归：** RuntimeError、内部 ValueError、malformed JSON 三组私密 marker，覆盖 /api/analyze、/api/analyze-batch、/api/packet-detail、/api/sample。
-- **研究补充：** sngrep #275 / open PR #564 分别区分 nested VLAN/QinQ 与 VXLAN；另记录逻辑节点 IP 别名和 SCTP chunk-only 能力边界，见 docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md §8。
-- **最新代码与文档 head：** 以 PR #264 live head 为准。Parser CI 最新已观察到 Python 3.10–3.13 和 TShark 5.0.0 均 SUCCESS，TCP 10 MiB 基准后续子项仍运行；Project Integrity 对较早 exact head SUCCESS，新增文档后的最终 head 需刷新。
-- **剩余：** 服务日志/traceback/provider-record/report-export 脱敏、Finding/Evidence/UI cardinality 资源上限、完整 Service/API/export/UI unknown/ambiguity parity。docs/91 仍 BACKLOG。
-- **后续顺序：** 02B.7 全 DoD → KB-A0～A4 → 完整 UX-02 → 故障向导/交接报告。
-- **成熟度：** v0.3.1 local Preview、非生产；KB 21 条（13 active/8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
+- **main HEAD：** 0079f4f7bf9f51a9444fa5823e6d817257ca755a；PR #264 的 API 异常回显脱敏已合并；main Parser CI [49823159736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159736) 与 Project Integrity [49823159476](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49823159476) 均 SUCCESS。
+- **当前 UX PR：** [#266](https://github.com/yqh-core/netparse-ops-lab/pull/266)；增加报文筛选空状态一键恢复、通信 Finding 筛选恢复、420px 以下布局与静态 UI 回归。当前 PR head 在状态记录时为 c9cb11b0f8341f5ca8cbe7c010024cefead35c41。
+- **PR exact-head gates：** Parser CI [49845105736](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49845105736) 与 Project Integrity [49845105597](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49845105597) 已启动；状态同步时仍在执行，必须回查最终结果。
+- **唯一工程 P0：** 02B.7 未关闭；日志/traceback/provider-record/report-export 隐私、Finding/Evidence/UI cardinality 资源上限、unknown/ambiguity 的 Service/API/export/UI parity 仍待完成。
+- **实施与研究：** [docs/92](docs/92_通信运维筛选恢复与窄屏体验优化实施计划_2026-12-17.md)、[上游体验信号](docs/research/dispatch_operator_ux_refresh_2026-12-17.md)、[接续纪要](docs/conversations/2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md)。
+- **顺序：** 02B.7 全 DoD → docs/91 KB-A0～A4 → 全量 UX-02 → UX-03 故障向导 → UX-04 交接报告。
+- **成熟度：** v0.3.1 local Preview / non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。未进行真实浏览器 360px/resize/DevTools 矩阵测试。
+
+---
 
 ---
 
