@@ -292,16 +292,6 @@ class _SignedClockProvider:
         )
 
 
-class _RecordingSignedRtpStopProvider(_SignedRtpStopProvider):
-    def __init__(self):
-        super().__init__()
-        self.requests = []
-
-    def get_signed_records(self, request):
-        self.requests.append(request)
-        return super().get_signed_records(request)
-
-
 class _MutatingClockProvider:
     def __init__(self, mutation):
         self.mutation = mutation
@@ -371,6 +361,16 @@ class _SignedRtpStopProvider:
                 CONTINUITY_SECRET, continuity,
             ),
         )
+
+
+class _RecordingSignedRtpStopProvider(_SignedRtpStopProvider):
+    def __init__(self):
+        super().__init__()
+        self.requests = []
+
+    def get_signed_records(self, request):
+        self.requests.append(request)
+        return super().get_signed_records(request)
 
 
 class _MutatingRtpStopProvider:
