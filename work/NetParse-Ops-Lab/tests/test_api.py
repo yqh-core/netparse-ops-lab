@@ -889,3 +889,41 @@ def test_unexpected_value_errors_are_redacted_from_api_responses(monkeypatch):
         assert "Sample capture could not be analyzed." in sample.json()["detail"]
         assert secret_marker not in sample.text
 
+def test_malformed_request_json_is_redacted_from_api_responses():
+    """Malformed client JSON must not be echoed through JSONDecodeError text."""
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret_marker = "client-json-private-marker-do-not-echo"
+    data = (ROOT / "samples" / "tcp_ops_lab.pcap").read_bytes()
+    with TestClient(api_module.app) as client:
+        single = client.post(
+            "/api/analyze",
+            data={"capture_context": f"{{{secret_marker}"},
+            files={"file": ("bad-context.pcap", data, "application/octet-stream")},
+        )
+        assert single.status_code == 400
+        assert secret_marker not in single.text
+
+        batch = client.post(
+            "/api/analyze-batch",
+            data={"capture_points": f"not-json-{secret_marker}"},
+            files=[("files", ("bad-metadata.pcap", data, "application/octet-stream"))],
+        )
+        assert batch.status_code == 400
+        assert "Invalid capture-point metadata." in batch.json()["detail"]
+        assert secret_marker not in batch.text
+
+        detail = client.post(
+            "/api/packet-detail",
+            data={
+                "packet_index": "1",
+                "original_len": "64",
+                "link_type": "1",
+                "capture_warnings": f"[{secret_marker}",
+            },
+            files={"frame": ("frame.bin", bytes(64), "application/octet-stream")},
+        )
+        assert detail.status_code == 400
+        assert secret_marker not in detail.text
+
