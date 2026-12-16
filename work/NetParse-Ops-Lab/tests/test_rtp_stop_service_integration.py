@@ -167,6 +167,20 @@ def _pcapng() -> bytes:
     return shb + idb + epbs + isb
 
 
+def _resign_envelope(envelope: dict, secret: bytes) -> dict:
+    unsigned = {key: value for key, value in envelope.items() if key != "signature"}
+    canonical = json.dumps(
+        unsigned,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    signed = dict(unsigned)
+    signed["signature"] = hmac.new(secret, canonical, hashlib.sha256).hexdigest()
+    return signed
+
+
 def _signed_envelope(
     record_type: str,
     issuer_id: str,
@@ -240,6 +254,27 @@ class _SignedClockProvider:
         )
 
 
+class _MutatingClockProvider:
+    def __init__(self, mutation):
+        self.mutation = mutation
+
+    def get_signed_clock_evidence(self, request):
+        envelope = _SignedClockProvider().get_signed_clock_evidence(request)
+        payload = dict(envelope["payload"])
+        clock = dict(payload["clock_evidence"])
+        if self.mutation == "capture_digest_mismatch":
+            payload["input_sha256"] = "0" * 64
+        elif self.mutation == "collector_sensor_mismatch":
+            payload["sensor_id"] = "unregistered-sensor"
+        elif self.mutation == "calibration_does_not_cover_observation":
+            clock["valid_until"] = "2023-11-14T22:12:00Z"
+            payload["clock_evidence"] = clock
+        else:
+            raise AssertionError(f"unknown synthetic clock mutation: {self.mutation}")
+        envelope["payload"] = payload
+        return _resign_envelope(envelope, CLOCK_SECRET)
+
+
 class _SignedRtpStopProvider:
     def __init__(self):
         self.request = None
@@ -302,6 +337,27 @@ class _MutatingRtpStopProvider:
             policy["signature"] = "0" * 64
         elif self.mutation == "expire_policy":
             policy["expires_at"] = NOW - 1
+        elif self.mutation == "policy_scope_mismatch":
+            payload = dict(policy["payload"])
+            payload["service_id"] = "other-service"
+            policy["payload"] = payload
+            policy = _resign_envelope(policy, POLICY_SECRET)
+        elif self.mutation == "nonzero_capture_drop":
+            payload = dict(continuity["payload"])
+            payload["dropped_packet_count"] = 1
+            continuity["payload"] = payload
+            continuity = _resign_envelope(continuity, CONTINUITY_SECRET)
+        elif self.mutation == "capture_filter_applied":
+            payload = dict(continuity["payload"])
+            payload["filter_applied"] = True
+            continuity["payload"] = payload
+            continuity = _resign_envelope(continuity, CONTINUITY_SECRET)
+        elif self.mutation == "continuity_scope_mismatch":
+            payload = dict(continuity["payload"])
+            payload["scope"] = dict(payload["scope"])
+            payload["scope"]["interface_id"] = 99
+            continuity["payload"] = payload
+            continuity = _resign_envelope(continuity, CONTINUITY_SECRET)
         else:
             raise AssertionError(f"unknown synthetic mutation: {self.mutation}")
         return SignedRtpStopTrustRecords(
@@ -624,6 +680,162 @@ def test_full_analyze_capture_rejects_unregistered_collector_before_policy_looku
     _assert_full_capture_rtp_stop_is_not_assessed(
         report,
         "capture_continuity_collector_unregistered",
+    )
+
+
+def test_full_analyze_capture_rejects_clock_capture_digest_mismatch():
+    runtime = replace(_runtime(), clock_provider=_MutatingClockProvider("capture_digest_mismatch"))
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-clock-digest-mismatch.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_clock_capture_scope_or_digest_mismatch",
+    )
+
+
+def test_full_analyze_capture_rejects_clock_collector_sensor_mismatch():
+    runtime = replace(_runtime(), clock_provider=_MutatingClockProvider("collector_sensor_mismatch"))
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-clock-sensor-mismatch.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_continuity_collector_sensor_mismatch",
+    )
+
+
+def test_full_analyze_capture_rejects_clock_calibration_not_covering_capture_window():
+    runtime = replace(
+        _runtime(),
+        clock_provider=_MutatingClockProvider("calibration_does_not_cover_observation"),
+    )
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-clock-window-expired.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_clock_calibration_window_does_not_cover_observation",
+    )
+
+
+def test_full_analyze_capture_rejects_wrong_purpose_policy_signing_key():
+    runtime = _runtime()
+    keyring = BootstrapRtpStopTrustKeyring((
+        RtpStopTrustKey(
+            record_type=CLOCK_RECORD_TYPE,
+            issuer_id=COLLECTOR,
+            key_id="clock-key-1",
+            secret=CLOCK_SECRET,
+            not_before_timestamp=NOW - 100,
+            not_after_timestamp=NOW + 100,
+        ),
+        # Deliberately place the policy key under another record purpose.
+        RtpStopTrustKey(
+            record_type="capture_continuity",
+            issuer_id="policy-admin",
+            key_id="policy-key-1",
+            secret=POLICY_SECRET,
+            not_before_timestamp=NOW - 100,
+            not_after_timestamp=NOW + 100,
+        ),
+        RtpStopTrustKey(
+            record_type="capture_continuity",
+            issuer_id=COLLECTOR,
+            key_id="continuity-key-1",
+            secret=CONTINUITY_SECRET,
+            not_before_timestamp=NOW - 100,
+            not_after_timestamp=NOW + 100,
+        ),
+    ))
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-wrong-purpose-key.pcapng",
+        rtp_stop_trust_runtime=replace(runtime, key_resolver=keyring),
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "trusted_record_signing_key_unavailable",
+    )
+
+
+def test_full_analyze_capture_rejects_policy_scope_mismatch():
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-policy-scope-mismatch.pcapng",
+        rtp_stop_trust_runtime=_runtime(_MutatingRtpStopProvider("policy_scope_mismatch")),
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "expected_media_policy_scope_mismatch",
+    )
+
+
+def test_full_analyze_capture_rejects_signed_continuity_nonzero_drop_count():
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-continuity-drop-count.pcapng",
+        rtp_stop_trust_runtime=_runtime(_MutatingRtpStopProvider("nonzero_capture_drop")),
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_continuity_drop_count_nonzero",
+    )
+
+
+def test_full_analyze_capture_rejects_signed_continuity_filter_applied():
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-continuity-filtered.pcapng",
+        rtp_stop_trust_runtime=_runtime(_MutatingRtpStopProvider("capture_filter_applied")),
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_continuity_filter_absence_not_verified",
+    )
+
+
+def test_full_analyze_capture_rejects_signed_continuity_scope_mismatch():
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-continuity-scope-mismatch.pcapng",
+        rtp_stop_trust_runtime=_runtime(_MutatingRtpStopProvider("continuity_scope_mismatch")),
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_continuity_scope_mismatch",
+    )
+
+
+def test_full_analyze_capture_rejects_revoked_collector_registration():
+    runtime = replace(
+        _runtime(),
+        collector_registry=RtpStopCollectorRegistry((
+            RtpStopCollectorBinding(
+                issuer_id=COLLECTOR,
+                collector_id=COLLECTOR,
+                sensor_id=SENSOR,
+                site_id=SITE,
+                not_before_timestamp=NOW - 100,
+                not_after_timestamp=NOW + 100,
+                status="revoked",
+            ),
+        )),
+    )
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-revoked-collector.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_continuity_collector_revoked",
     )
 
 

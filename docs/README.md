@@ -1,11 +1,13 @@
-## 2026-12-16 · 当前主线：02B.7 批量信任边界与 API/导出一致性 PR #259
+## 2026-12-16 · 当前唯一工程 P0：02B.7 可信输入全路径负例继续收口
 
-- **工程 P0：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7`，不因 UX 项目偏移。
-- **本轮切片：** 当前 `RtpStopTrustRuntime` 明确是单抓包合同；批量 API 不复用它。新增端到端回归，证明两份相同 PCAPNG 仍保持独立 scope、batch 不能调用 trusted provider、用户自报 clock validity 不会生成 RTP-stop Finding。
-- **API / Export：** 新增单抓包 on-demand API 与流式 JSON export 的规范化 Finding 逐字段一致性测试。
-- **PR：** [#259](https://github.com/yqh-core/netparse-ops-lab/pull/259) OPEN；分支 `feat/02b7-batch-trust-boundary-and-api-parity-2026-12-16`。Project Integrity 已在前一精确提交通过；包含新异常回归和状态同步的最新提交仍待 exact-head Parser CI / Project Integrity。
-- **重要记录：** [02B.7 端到端验收合同](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [2026-12-16 实施接续纪要](conversations/2026-12-16_02B7_Batch信任边界与API导出一致性实施接续纪要.md) · [UX-02A 独立接续纪要](conversations/2026-12-16_UX02A_Dialog摘要与渐进披露实施接续纪要.md)。
-- **未完成限制：** 该切片不启用 batch RTP-stop trust，不等于 02B.7 整体关闭；剩余 negative/unknown/ambiguity、privacy/resource 与其他 API/export/UI gate 仍须完成。
+- **PR #259 已合并 main：** merge `5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0`；exact-head Parser CI [49721076322](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49721076322) 与 Project Integrity [49721076352](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49721076352) 均 SUCCESS。
+- **main post-merge：** Project Integrity [49722162342](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722162342) SUCCESS；Parser CI [49722162329](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722162329) 正在执行，完成后需回写终态。
+- **下一代码切片：** [PR #260](https://github.com/yqh-core/netparse-ops-lab/pull/260) OPEN，分支 `feat/02b7-clock-key-continuity-negative-e2e-2026-12-16`；新增 9 个完整 `analyze_capture()` 负例，覆盖 clock digest/collector identity/calibration window、wrong-purpose key、policy scope、drop/filter、continuity scope 和 revoked collector。要求 `not_assessed`、0 Finding。Exact-head Parser CI / Project Integrity 仍在执行。
+- **验收边界：** 不修改 trust verifier、Parser、Finding schema、KB、TCP 或版本；本分支 exact-head Parser CI / Project Integrity 尚待。
+- **权威入口：** [docs/88 · 02B.7 验收合同](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [本轮 02B.7 接续纪要](conversations/2026-12-16_02B7_时钟密钥用途与采集连续性负例贯通纪要.md) · [阶段二 KB 审计计划（BACKLOG）](91_有线调度通信运维知识库审计与规则收敛计划.md)。
+- **阶段顺序：** 02B.7 全 DoD → KB-A0～A4 审计/收敛 → UX-02 完整业务结果页 → UX-03/04 常见故障向导与交接报告。PR #258 UX-02A 保持 Draft，不抢占当前 P0。
+- **成熟度：** v0.3.1 local Preview / non-production；21 条 KB 中 13 active 仍 synthetic-only；field-confirmed=0、production-verified=0。
+
 
 ---
 

@@ -5750,13 +5750,13 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "ad9fda67341b4db1eeda89c015fb6755ff4e90e6",
-  "main_head_at_sync": "ad9fda67341b4db1eeda89c015fb6755ff4e90e6",
-  "latest_code_pr": 256,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/256",
-  "latest_code_head": "725191c53acffc4b5b3101564360e73fc310f7f7",
-  "latest_code_branch": "feat/operator-ux-01-final-2026-12-15",
-  "latest_code_pr_status": "MERGED_MAIN; merge ad9fda67341b4db1eeda89c015fb6755ff4e90e6; exact-head Parser CI 49555932503 SUCCESS; exact-head Project Integrity 49555932502 SUCCESS; main post-merge Parser CI 49557604490 SUCCESS; main post-merge Project Integrity 49557604391 SUCCESS.",
+  "latest_repository_main": "5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0",
+  "main_head_at_sync": "5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0",
+  "latest_code_pr": 260,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/260",
+  "latest_code_head": "f50f098d06e5bb38befadc76487b7c0330bf0fb9",
+  "latest_code_branch": "feat/02b7-clock-key-continuity-negative-e2e-2026-12-16",
+  "latest_code_pr_status": "OPEN_VALIDATION_PENDING",
   "latest_sync_status": "02B.4 code merged and main post-merge gates passed. Documentation/research closeout PR #241 is being prepared from the merge SHA; verify its exact-head and main post-merge Project Integrity before closing this session.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -5921,7 +5921,7 @@
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #240 02B.4 Trusted Capture Time Provenance merge; exact-head and main post-merge Parser CI/Project Integrity SUCCESS.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "current_work_package_status": "02B.7 is the sole engineering P0. PR #247 merged the per-Dialog normalized Finding UI (exact capture/Section/interface and Dialog/MediaSection identity, bilingual LOW/UNKNOWN labels, capture caveat and last-RTP frame navigation). PR #248 merged the trusted analyze_capture() synthetic positive path: exact Dialog/SDP scope, one candidate assessment + one normalized Finding; default no-runtime remains not_assessed and emits 0 Finding; verified same-scope continuity may fill only absent filter/drop metadata and cannot override observed filter/drop/truncation. Remaining 02B.7 gates: fail-closed negative matrix for provider/signature/key/clock/collector/scope/identity/SDP/media state; unknown and ambiguity; batch isolation; privacy/resource caps; API/export/UI schema parity; full exact-head and main post-merge gates. Do not mark Stage 02B complete until all gates pass. UX-01 presentation changes are merged separately and do not alter this trust/diagnostic contract. 2026-12-16 slice: batch API explicitly remains outside the single-capture RtpStopTrustRuntime contract; batch tests must prove no host provider call, no cross-file RTP-stop Finding and independent capture scopes. Single-capture on-demand API and streamed JSON export must carry identical normalized Finding. PR exact-head checks pending. Added full analyze_capture() integration negative cases for clock-provider and signed-record-provider exceptions; report must remain not_assessed/0 Finding and must not expose exception bodies. Current implementation/test slice is PR #259 (open): batch API remains outside single-capture RTP-stop trust, API/export Finding parity, and full-service clock/provider exception fail-closed tests. Exact-head validation is pending after final state-sync commit. Added full-service synthetic negative tests for tampered policy signature, expired policy envelope, and unregistered Collector; all must remain not_assessed and emit zero RTP-stop Finding. Latest CI found a test-only expected reason-code mismatch for the unregistered Collector case; corrected the expected value to the registry's actual stable code capture_continuity_collector_unregistered. No production trust logic changed.",
+  "current_work_package_status": "02B.7 remains the sole engineering P0 and is not closed yet. PR #259 merged at 5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0; exact-head Parser CI 49721076322 and Project Integrity 49721076352 passed; main post-merge Project Integrity 49722162342 passed and Parser CI 49722162329 was IN_PROGRESS at last sync (Python 3.10–3.13 and TShark had passed). New branch feat/02b7-clock-key-continuity-negative-e2e-2026-12-16 adds nine analyze_capture() fail-closed tests covering clock digest/sensor/window, wrong-purpose key, policy scope, signed drop/filter/scope, and revoked collector. Remaining overall 02B.7 DoD: unknown/ambiguity full service/API/export/UI parity, exact PCAPNG section/interface and batch scope, privacy/log/traceback redaction, resource/cardinality caps, and final main post-merge gates. docs/91 KB audit plan is BACKLOG only; do not start Phase 2 until 02B.7 closes. PR #258 UX-02A remains Draft. PR #259 merged at 5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0; PR exact-head Parser CI 49721076322 and Project Integrity 49721076352 SUCCESS. Main post-merge Project Integrity 49722162342 SUCCESS; main Parser CI 49722162329 was still running at sync. PR #260 now OPEN with nine additional full analyze_capture() negative cases for clock digest/sensor/window, wrong-purpose policy key, policy scope, continuity drop/filter/scope and revoked collector. 02B.7 remains open until unknown/ambiguity, section/interface/batch isolation, privacy/resource/cardinality and API/export/UI parity gates close.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -7116,51 +7116,76 @@
   "latest_session": {
     "date": "2026-12-16",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-    "base_main": "01cf44b71de39c2c746f929aa2d05522e415f02a",
-    "branch": "feat/02b7-batch-trust-boundary-and-api-parity-2026-12-16",
-    "pr": 259,
-    "status": "PR_OPEN_REASON_CODE_ASSERTION_FIXED_FINAL_CHECKS_PENDING",
+    "main_head": "5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0",
+    "branch": "feat/02b7-clock-key-continuity-negative-e2e-2026-12-16",
+    "pr": 260,
+    "status": "PR_OPEN_EXACT_HEAD_CHECKS_RUNNING",
+    "prior_slice": {
+      "pr": 259,
+      "merge_sha": "5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0",
+      "exact_head_parser_ci": {
+        "run": 49721076322,
+        "status": "SUCCESS"
+      },
+      "exact_head_project_integrity": {
+        "run": 49721076352,
+        "status": "SUCCESS"
+      },
+      "main_post_merge_project_integrity": {
+        "run": 49722162342,
+        "status": "SUCCESS"
+      },
+      "main_post_merge_parser_ci": {
+        "run": 49722162329,
+        "status": "IN_PROGRESS_AT_SYNC"
+      }
+    },
     "completed_work": [
-      "Re-read live main, 02B.7 end-to-end acceptance contract, trust runtime implementation, API, batch service and existing negative/unit suites.",
-      "Confirmed RtpStopTrustRuntime is explicitly single-capture-only; /api/analyze injects host runtime while /api/analyze-batch intentionally does not reuse it.",
-      "Added batch API regression: configured host runtime is not called for two identical synthetic dispatch PCAPNG files; each file retains independent capture scope; assessments remain not_assessed; no RTP-stop Finding is emitted; client clock.validity=verified metadata cannot enable the trusted path.",
-      "Added single-capture on-demand API + streamed JSON export regression: normalized transport-finding.v1 is identical in API and export, with HMAC key bytes absent.",
-      "Added API boundary comment and updated docs/88, docs/README, README and dated handoff.",
-      "Added full analyze_capture() integration regressions for clock and signed-record provider exceptions; verifies not_assessed, 0 Finding, sanitized reason codes and no exception secret text in serialized reports.",
-      "Added full analyze_capture() service negatives for tampered policy signature, expired media-policy envelope, and unregistered collector; each must remain not_assessed and emit zero Finding.",
-      "Corrected the unregistered-collector negative test to assert the collector registry's actual stable reason code capture_continuity_collector_unregistered; no implementation logic was changed."
+      "Confirmed PR #259 merged and exact-head Parser CI / Project Integrity both SUCCESS.",
+      "Confirmed main post-merge Project Integrity SUCCESS; main Parser CI was still running, with Python 3.10–3.13 and TShark oracle success already observed at sync time.",
+      "Continued 02B.7 in a new branch from merged main; added nine full analyze_capture() synthetic negative tests for clock digest/sensor/calibration-window, wrong-purpose policy key, policy scope, signed drop/filter/continuity scope, and revoked Collector registration.",
+      "Added correctly re-signed mutated envelopes so scope/drop/filter tests reach the intended verifier path and cannot pass merely because an HMAC is invalid.",
+      "Updated docs/88, created docs/91 KB audit plan (BACKLOG only), refreshed README/docs index/docs/11 and a dated handoff.",
+      "Kept PR #258 UX-02A Draft and downstream of current 02B.7 P0."
     ],
-    "non_changes": [
-      "No RTP-stop runtime expansion to batch; this is intentionally deferred until a per-capture trust contract exists.",
-      "No parser, correlation, trust verification algorithm, Finding schema/rules, confidence/severity, KB or TCP changes.",
-      "No production/field-validation claim and no version bump."
+    "explicit_non_changes": [
+      "No trust verification implementation, parser, correlation, Finding schema/rules/thresholds, KB active rules, TCP or version changes.",
+      "No batch RTP-stop trusted runtime enablement.",
+      "No production or field validation claims."
     ],
-    "source_paths": [
-      "work/NetParse-Ops-Lab/netparse/api.py",
-      "work/NetParse-Ops-Lab/tests/test_rtp_stop_service_integration.py",
-      "docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md",
-      "docs/conversations/2026-12-16_02B7_Batch信任边界与API导出一致性实施接续纪要.md"
-    ],
-    "test_names": [
-      "test_batch_api_keeps_single_capture_trust_runtime_isolated_per_file",
-      "test_single_capture_on_demand_api_and_json_export_keep_identical_rtp_finding",
-      "test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptions",
-      "test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_exceptions",
-      "test_full_analyze_capture_rejects_tampered_policy_signature_before_finding_projection",
-      "test_full_analyze_capture_rejects_expired_policy_record_before_finding_projection",
-      "test_full_analyze_capture_rejects_unregistered_collector_before_policy_lookup"
+    "new_test_names": [
+      "test_full_analyze_capture_rejects_clock_capture_digest_mismatch",
+      "test_full_analyze_capture_rejects_clock_collector_sensor_mismatch",
+      "test_full_analyze_capture_rejects_clock_calibration_not_covering_capture_window",
+      "test_full_analyze_capture_rejects_wrong_purpose_policy_signing_key",
+      "test_full_analyze_capture_rejects_policy_scope_mismatch",
+      "test_full_analyze_capture_rejects_signed_continuity_nonzero_drop_count",
+      "test_full_analyze_capture_rejects_signed_continuity_filter_applied",
+      "test_full_analyze_capture_rejects_signed_continuity_scope_mismatch",
+      "test_full_analyze_capture_rejects_revoked_collector_registration"
     ],
     "validation": {
-      "previous_head_parser_ci": "FAILURE: one assertion expected incorrect reason-code prefix",
-      "fix_commit": "21678710acc690c2b34b3f6c5221e4581ba72f7f",
-      "latest_head_parser_ci": "PENDING",
-      "latest_head_project_integrity": "PENDING",
-      "main_post_merge": "NOT_APPLICABLE_UNTIL_MERGED"
+      "branch_source_readback": "SUCCESS",
+      "exact_head_parser_ci": "IN_PROGRESS",
+      "exact_head_project_integrity": "IN_PROGRESS",
+      "main_post_merge_parser_ci": "IN_PROGRESS",
+      "main_post_merge_project_integrity": "SUCCESS"
     },
-    "engineering_p0": "02B.7 remains the sole engineering P0. Remaining: fail-closed negative matrix/clock-provider errors, unknown and ambiguity, exact per-Dialog scope isolation across sections/interfaces, privacy/resource caps and complete API/export/UI parity, then all exact-head and main post-merge gates.",
-    "next_action": "Confirm new-head Parser CI and Project Integrity after the reason-code correction and final docs/state sync; only merge PR #259 after all test and performance gates are green.",
-    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/259",
-    "head_before_final_state_sync": "f25aeadea2781964535d8f2754c37466cc719136"
+    "stage_order": {
+      "phase1": "02B.7 remains active; do not close until all negative/unknown/ambiguity/scope/privacy/resource/API-export-UI gates pass.",
+      "phase2": "docs/91 KB-A0..A4 audit plan is BACKLOG; start only after 02B.7 DoD.",
+      "phase3": "Full UX-02 business result page; PR #258 remains Draft/parked.",
+      "phase4": "Common troubleshooting guide and handoff report after KB audit."
+    },
+    "product_maturity": {
+      "release": "v0.3.1 local Preview; non-production",
+      "kb": "v1.8.0 / 21 rules (13 active / 8 planned), active synthetic regression only",
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "next_action": "Review exact-head PR #260 Parser CI and Project Integrity; fix only real failures without weakening tests. Then verify main post-merge checks and continue remaining 02B.7 unknown/ambiguity, privacy/resource and API/export/UI gates.",
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/260",
+    "head": "f50f098d06e5bb38befadc76487b7c0330bf0fb9"
   },
   "last_session_date": "2026-12-16",
   "previous_last_session_2026_12_15_before_final_sync": {
@@ -7448,7 +7473,7 @@
     "base_main": "01cf44b71de39c2c746f929aa2d05522e415f02a",
     "branch": "feat/02b7-batch-trust-boundary-and-api-parity-2026-12-16",
     "pr": 259,
-    "status": "PR_OPEN_REASON_CODE_ASSERTION_FIXED_FINAL_CHECKS_PENDING",
+    "status": "MERGED_MAIN_PR_AND_EXACT_HEAD_GATES_SUCCESS_MAIN_POSTMERGE_PARSER_RUNNING",
     "completed_work": [
       "Re-read live main, 02B.7 end-to-end acceptance contract, trust runtime implementation, API, batch service and existing negative/unit suites.",
       "Confirmed RtpStopTrustRuntime is explicitly single-capture-only; /api/analyze injects host runtime while /api/analyze-batch intentionally does not reuse it.",
@@ -7489,6 +7514,99 @@
     "engineering_p0": "02B.7 remains the sole engineering P0. Remaining: fail-closed negative matrix/clock-provider errors, unknown and ambiguity, exact per-Dialog scope isolation across sections/interfaces, privacy/resource caps and complete API/export/UI parity, then all exact-head and main post-merge gates.",
     "next_action": "Confirm new-head Parser CI and Project Integrity after the reason-code correction and final docs/state sync; only merge PR #259 after all test and performance gates are green.",
     "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/259",
-    "head_before_final_state_sync": "f25aeadea2781964535d8f2754c37466cc719136"
+    "head_before_final_state_sync": "f25aeadea2781964535d8f2754c37466cc719136",
+    "merge_sha": "5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0",
+    "exact_head": "0ba3ca59d962943f33d39943b70ce015f0a1183e",
+    "exact_head_parser_ci": {
+      "run": 49721076322,
+      "status": "SUCCESS"
+    },
+    "exact_head_project_integrity": {
+      "run": 49721076352,
+      "status": "SUCCESS"
+    },
+    "main_post_merge_project_integrity": {
+      "run": 49722162342,
+      "status": "SUCCESS"
+    },
+    "main_post_merge_parser_ci": {
+      "run": 49722162329,
+      "status": "IN_PROGRESS_AT_SYNC"
+    },
+    "product_maturity": "v0.3.1 local Preview / non-production; KB active synthetic-only; field-confirmed=0; production-verified=0"
+  },
+  "session_state_sync_2026_12_16_02b7_clock_key_negative": {
+    "date": "2026-12-16",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
+    "main_head": "5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0",
+    "branch": "feat/02b7-clock-key-continuity-negative-e2e-2026-12-16",
+    "pr": 260,
+    "status": "PR_OPEN_EXACT_HEAD_CHECKS_RUNNING",
+    "prior_slice": {
+      "pr": 259,
+      "merge_sha": "5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0",
+      "exact_head_parser_ci": {
+        "run": 49721076322,
+        "status": "SUCCESS"
+      },
+      "exact_head_project_integrity": {
+        "run": 49721076352,
+        "status": "SUCCESS"
+      },
+      "main_post_merge_project_integrity": {
+        "run": 49722162342,
+        "status": "SUCCESS"
+      },
+      "main_post_merge_parser_ci": {
+        "run": 49722162329,
+        "status": "IN_PROGRESS_AT_SYNC"
+      }
+    },
+    "completed_work": [
+      "Confirmed PR #259 merged and exact-head Parser CI / Project Integrity both SUCCESS.",
+      "Confirmed main post-merge Project Integrity SUCCESS; main Parser CI was still running, with Python 3.10–3.13 and TShark oracle success already observed at sync time.",
+      "Continued 02B.7 in a new branch from merged main; added nine full analyze_capture() synthetic negative tests for clock digest/sensor/calibration-window, wrong-purpose policy key, policy scope, signed drop/filter/continuity scope, and revoked Collector registration.",
+      "Added correctly re-signed mutated envelopes so scope/drop/filter tests reach the intended verifier path and cannot pass merely because an HMAC is invalid.",
+      "Updated docs/88, created docs/91 KB audit plan (BACKLOG only), refreshed README/docs index/docs/11 and a dated handoff.",
+      "Kept PR #258 UX-02A Draft and downstream of current 02B.7 P0."
+    ],
+    "explicit_non_changes": [
+      "No trust verification implementation, parser, correlation, Finding schema/rules/thresholds, KB active rules, TCP or version changes.",
+      "No batch RTP-stop trusted runtime enablement.",
+      "No production or field validation claims."
+    ],
+    "new_test_names": [
+      "test_full_analyze_capture_rejects_clock_capture_digest_mismatch",
+      "test_full_analyze_capture_rejects_clock_collector_sensor_mismatch",
+      "test_full_analyze_capture_rejects_clock_calibration_not_covering_capture_window",
+      "test_full_analyze_capture_rejects_wrong_purpose_policy_signing_key",
+      "test_full_analyze_capture_rejects_policy_scope_mismatch",
+      "test_full_analyze_capture_rejects_signed_continuity_nonzero_drop_count",
+      "test_full_analyze_capture_rejects_signed_continuity_filter_applied",
+      "test_full_analyze_capture_rejects_signed_continuity_scope_mismatch",
+      "test_full_analyze_capture_rejects_revoked_collector_registration"
+    ],
+    "validation": {
+      "branch_source_readback": "SUCCESS",
+      "exact_head_parser_ci": "IN_PROGRESS",
+      "exact_head_project_integrity": "IN_PROGRESS",
+      "main_post_merge_parser_ci": "IN_PROGRESS",
+      "main_post_merge_project_integrity": "SUCCESS"
+    },
+    "stage_order": {
+      "phase1": "02B.7 remains active; do not close until all negative/unknown/ambiguity/scope/privacy/resource/API-export-UI gates pass.",
+      "phase2": "docs/91 KB-A0..A4 audit plan is BACKLOG; start only after 02B.7 DoD.",
+      "phase3": "Full UX-02 business result page; PR #258 remains Draft/parked.",
+      "phase4": "Common troubleshooting guide and handoff report after KB audit."
+    },
+    "product_maturity": {
+      "release": "v0.3.1 local Preview; non-production",
+      "kb": "v1.8.0 / 21 rules (13 active / 8 planned), active synthetic regression only",
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "next_action": "Review exact-head PR #260 Parser CI and Project Integrity; fix only real failures without weakening tests. Then verify main post-merge checks and continue remaining 02B.7 unknown/ambiguity, privacy/resource and API/export/UI gates.",
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/260",
+    "head": "f50f098d06e5bb38befadc76487b7c0330bf0fb9"
   }
 }

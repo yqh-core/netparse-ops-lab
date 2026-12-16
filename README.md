@@ -1,11 +1,13 @@
-## 2026-12-16 最新工程进展：02B.7 批量信任边界与 API/导出一致性测试
+## 2026-12-16 当前工程进展：PR #259 合并，02B.7 继续收口
 
-- **唯一工程 P0：** 02B.7 按原计划继续；UX-02A 是独立非阻塞工作，不调整优先级。
-- **本轮实施：** 明确 RTP-stop trusted runtime 只用于 single-capture。批量 API 不读取 host runtime，不因相同 Call-ID、SSRC、内容或用户 clock.validity 声明生成 trusted Finding；每个 PCAP 保留独立 capture scope。
-- **新增验收：** 两份相同调度 PCAPNG 的 batch fail-closed / scope isolation；single-capture on-demand API 与流式 JSON export 的 normalized Finding 完全一致。
-- **PR：** [#259](https://github.com/yqh-core/netparse-ops-lab/pull/259) OPEN。Python 3.10–3.13、TShark 5.0.0、性能/导出门禁与 Project Integrity 的最新提交验收尚未全部结束，未标记为已验收。
-- **设计和交接：** [docs/88 02B.7 合同](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [本轮 02B.7 纪要](docs/conversations/2026-12-16_02B7_Batch%E4%BF%A1%E4%BB%BB%E8%BE%B9%E7%95%8C%E4%B8%8EAPI%E5%AF%BC%E5%87%BA%E4%B8%80%E8%87%B4%E6%80%A7%E5%AE%9E%E6%96%BD%E6%8E%A5%E7%BB%AD%E7%BA%AA%E8%A6%81.md)。
-- **产品成熟度：** v0.3.1 local Preview / non-production；KB active rules synthetic-only；field-confirmed=0、production-verified=0。
+- **PR #259 已合并：** main merge `5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0`；精确提交 Parser CI / Project Integrity 全部 SUCCESS。
+- **合并后检查：** main Project Integrity SUCCESS；Parser CI [49722162329](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722162329) 正在执行，终态待回查。
+- **当前唯一 P0：** 02B.7 未整体关闭。下一分支增加 9 个 full `analyze_capture()` 信任负例，确保时钟、密钥用途、策略和采集连续性无效时都维持 `not_assessed`、0 Finding。
+- **下一代码切片：** [PR #260](https://github.com/yqh-core/netparse-ops-lab/pull/260) OPEN，新增 9 个完整服务层 fail-closed 负例；exact-head Parser CI / Project Integrity 正在执行。
+- **计划：** [02B.7 验收合同](docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [本轮接续纪要](docs/conversations/2026-12-16_02B7_时钟密钥用途与采集连续性负例贯通纪要.md) · [知识库审计计划（BACKLOG）](docs/91_有线调度通信运维知识库审计与规则收敛计划.md)。
+- **阶段治理：** 02B.7 全部关闭后才启动知识库审计；然后 UX-02 完整业务页；最后故障向导与交接报告。PR #258 UX-02A 保持 Draft。
+- **成熟度：** v0.3.1 local Preview / non-production；KB 13 active synthetic-only；field-confirmed=0、production-verified=0。
+
 
 ---
 
