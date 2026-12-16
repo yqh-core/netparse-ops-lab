@@ -705,7 +705,7 @@ def test_full_analyze_capture_rejects_clock_collector_sensor_mismatch():
     )
     _assert_full_capture_rtp_stop_is_not_assessed(
         report,
-        "capture_clock_registered_identity_mismatch",
+        "capture_continuity_collector_sensor_mismatch",
     )
 
 
