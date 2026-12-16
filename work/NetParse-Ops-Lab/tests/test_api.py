@@ -541,7 +541,6 @@ def test_upload_size_limits_return_413_without_materializing_full_upload(monkeyp
 
         monkeypatch.setattr(api_module, "MAX_CAPTURE_BYTES", 100)
         monkeypatch.setattr(api_module, "MAX_BATCH_BYTES", 7)
-        monkeypatch.setattr(api_module, "analyze_capture_batch", fail_with_private_value_error)
         batch = client.post(
             "/api/analyze-batch",
             data={"capture_points": "[]", "capture_roles": "[]"},
@@ -866,6 +865,7 @@ def test_unexpected_value_errors_are_redacted_from_api_responses(monkeypatch):
         assert "Could not analyze capture." in single.json()["detail"]
         assert secret_marker not in single.text
 
+        monkeypatch.setattr(api_module, "analyze_capture_batch", fail_with_private_value_error)
         batch = client.post(
             "/api/analyze-batch",
             files=[("files", ("value-error.pcap", data, "application/octet-stream"))],
