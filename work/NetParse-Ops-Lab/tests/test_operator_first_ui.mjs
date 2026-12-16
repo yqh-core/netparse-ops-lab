@@ -98,7 +98,12 @@ for (const declaration of [
 assert.match(html, /\.filebtn\{position:relative\}/);
 assert.match(html, /\.filebtn:focus-within\{outline:3px solid #7998f0;outline-offset:2px\}/,
   "keyboard focus on the native file input must be visible on its label");
-assert.match(html, /<label class="filebtn primary">[\\s\\S]*?<input id="file" type="file"[^>]*aria-describedby="uploadHelp"/,
-  "the input remains named by its wrapping label and linked help text");
+const chooserLabelStart = html.indexOf('<label class="filebtn primary">');
+const chooserInputIndex = html.indexOf('<input id="file" type="file"', chooserLabelStart);
+const chooserLabelEnd = html.indexOf("</label>", chooserLabelStart);
+assert.ok(chooserLabelStart >= 0 && chooserInputIndex > chooserLabelStart && chooserInputIndex < chooserLabelEnd,
+  "the native file input remains inside its accessible wrapping label");
+assert.ok(html.slice(chooserInputIndex, chooserLabelEnd).includes('aria-describedby="uploadHelp"'),
+  "the input remains associated with upload help text");
 
 console.log("UX-01 regression: operator sequence, TCP mode visibility, advanced associations, accessible file status, capture-quality-first results and compact/advanced stats passed.");
