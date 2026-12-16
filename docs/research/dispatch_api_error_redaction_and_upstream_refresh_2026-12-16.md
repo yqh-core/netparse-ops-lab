@@ -60,3 +60,16 @@ Arkime issue #4083（2026-06-30，Open）提出 Sessions 表的键盘行导航�
 - 本轮 API 回归使用合成输入，证明异常字符串不会被响应体回显；不证明生产部署的所有日志收集器均完成脱敏。
 - 产品仍为 v0.3.1 local Preview / non-production。
 - field-confirmed=0；production-verified=0。
+
+## 6. API 异常脱敏的二次审查发现
+
+首轮改动覆盖 Exception catch-all 后，复核 API 源码发现 ValueError 仍被优先捕获并原样返回。不能假定所有 ValueError 都是受控用户输入校验：它也可能来自内部 Service / decoder；JSONDecodeError 可能包含请求内容片段。因此：
+
+- 内部分析层 ValueError 不再原样回传；客户端收到固定的“检查抓包格式、请求选项和分析限制”提示。
+- ReportStoreError 作为专用子类单独处理；其仓库定义中的文案为受控容量/报告状态提示，因此保留状态码和提示。
+- batch capture-point metadata 的 JSONDecodeError 改成静态说明，避免原始 JSON 文本被拼接进响应。
+- packet-detail 的内部 ValueError 改为固定的帧元数据/抓包检查提示。
+- 上传文件 seek 意外异常统一固定文案。
+- 新增 test_unexpected_value_errors_are_redacted_from_api_responses 对 /api/analyze、/api/analyze-batch、/api/packet-detail、/api/sample 分别注入 secret marker 验证。
+
+**剩余风险边界：** 该改动尚未验证服务端日志/traceback、host provider 的诊断事件、report JSON / 流式导出中是否出现敏感材料；这些仍属于 02B.7 独立 DoD，不因 HTTP body 脱敏而自动关闭。
