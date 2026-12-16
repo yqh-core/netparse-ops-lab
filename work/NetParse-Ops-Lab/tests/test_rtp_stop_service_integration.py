@@ -418,8 +418,8 @@ def test_batch_api_keeps_single_capture_trust_runtime_isolated_per_file():
                     "capture_points": json.dumps(["Endpoint capture", "SBC capture"]),
                     "capture_roles": json.dumps(["client", "sbc"]),
                     "capture_contexts": json.dumps([
-                        {"sensor_id": SENSOR, "verified": True, "trust_status": "verified"},
-                        {"sensor_id": SENSOR, "verified": True, "trust_status": "verified"},
+                        {"sensor_id": SENSOR, "clock": {"clock_id": "client-asserted", "validity": "verified"}},
+                        {"sensor_id": SENSOR, "clock": {"clock_id": "client-asserted", "validity": "verified"}},
                     ]),
                 },
                 files=[
