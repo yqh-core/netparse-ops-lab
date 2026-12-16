@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import hashlib
 import hmac
 import ipaddress
@@ -510,6 +511,58 @@ def test_single_capture_on_demand_api_and_json_export_keep_identical_rtp_finding
     serialized = json.dumps(exported_report, ensure_ascii=False)
     for secret in (CLOCK_SECRET, POLICY_SECRET, CONTINUITY_SECRET):
         assert secret.decode("ascii") not in serialized
+
+
+class _RaisingClockProvider:
+    def get_signed_clock_evidence(self, request):
+        raise RuntimeError("clock-provider-private-secret-do-not-leak")
+
+
+class _RaisingRtpStopProvider:
+    def get_signed_records(self, request):
+        raise RuntimeError("rtp-record-provider-private-secret-do-not-leak")
+
+
+def _assert_full_capture_rtp_stop_is_not_assessed(report, expected_reason):
+    lifecycle = report["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+    assert "transport_findings" not in lifecycle
+    assessments = [
+        assessment
+        for dialog in lifecycle["dialogs"]
+        for assessment in dialog["rtp_stop_assessments"]
+    ]
+    assert assessments
+    assert all(item["status"] == "not_assessed" for item in assessments)
+    assert any(expected_reason in item["reason_codes"] for item in assessments)
+    serialized = json.dumps(report, ensure_ascii=False)
+    assert "private-secret-do-not-leak" not in serialized
+
+
+def test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptions():
+    base = _runtime()
+    runtime = replace(base, clock_provider=_RaisingClockProvider())
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-clock-provider-error.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "capture_clock_provider_failed",
+    )
+
+
+def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_exceptions():
+    runtime = _runtime(_RaisingRtpStopProvider())
+    report = analyze_capture(
+        _pcapng(),
+        filename="synthetic-dispatch-record-provider-error.pcapng",
+        rtp_stop_trust_runtime=runtime,
+    )
+    _assert_full_capture_rtp_stop_is_not_assessed(
+        report,
+        "trusted_rtp_stop_record_provider_failed",
+    )
 
 
 def test_verified_continuity_only_fills_missing_filter_and_drop_metadata():
