@@ -1,12 +1,11 @@
-## 2026-12-15 · 最新执行基线：UX-01 已合并，02B.7 继续收尾
+## 2026-12-16 · 当前主线：02B.7 批量信任边界与 API/导出一致性验收
 
-- **main：** `ad9fda67341b4db1eeda89c015fb6755ff4e90e6`；PR #256 merged。
-- **UX-01 exact-head：** Parser CI 49555932503 SUCCESS；Project Integrity 49555932502 SUCCESS。
-- **main post-merge：** Parser CI 49557604490 SUCCESS；Project Integrity 49557604391 SUCCESS。
-- **UX-01：** 简化导入/场景/分析顺序，保留可见 TCP full 默认，折叠实验性跨点关联；采集质量优先、核心统计渐进披露、双语和辅助提示。实现及测试见 [PR #256](https://github.com/yqh-core/netparse-ops-lab/pull/256)。
-- **唯一 P0：** 02B.7 fail-closed 负例、unknown/ambiguity、scope/batch isolation、privacy/resource、API/export/UI parity 与整体验收；PR #247/#248 正向 UI/Service 链路已经合并。
-- **重要入口：** [docs/88 · 02B.7](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [docs/90 · UX 路线](90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md) · [docs/89 · IMS Cx/SIP 实战](89_实战案例提炼_IMS_Cx-SIP注册诊断与群组呼叫关联_2026-12-15.md) · [UX 社区研究](research/operator_ux_community_signal_2026-12-15.md) · [UX-01 接续纪要](conversations/2026-12-15_UX01_operator-first首轮实施与02B7接续.md)。
-- **产品边界：** v0.3.1 local Preview / non-production；KB active synthetic-only；field-confirmed=0；production-verified=0。
+- **工程 P0：** `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7`，不因 UX 项目偏移。
+- **本轮切片：** 当前 `RtpStopTrustRuntime` 明确是单抓包合同；批量 API 不复用它。新增端到端回归，证明两份相同 PCAPNG 仍保持独立 scope、batch 不能调用 trusted provider、用户自报 clock validity 不会生成 RTP-stop Finding。
+- **API / Export：** 新增单抓包 on-demand API 与流式 JSON export 的规范化 Finding 逐字段一致性测试。
+- **代码分支：** `feat/02b7-batch-trust-boundary-and-api-parity-2026-12-16`；Parser CI / Project Integrity 等 PR exact-head 门禁待运行，未提前宣称通过。
+- **重要记录：** [02B.7 端到端验收合同](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [2026-12-16 实施接续纪要](conversations/2026-12-16_02B7_Batch信任边界与API导出一致性实施接续纪要.md) · [UX-02A 独立接续纪要](conversations/2026-12-16_UX02A_Dialog摘要与渐进披露实施接续纪要.md)。
+- **未完成限制：** 该切片不启用 batch RTP-stop trust，不等于 02B.7 整体关闭；剩余 negative/unknown/ambiguity、privacy/resource 与其他 API/export/UI gate 仍须完成。
 
 ---
 
