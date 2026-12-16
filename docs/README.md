@@ -1,12 +1,14 @@
-## 2026-12-16 · UX-02A 已合并，PR #264 API 异常脱敏待验收
+## 2026-12-16 最新状态：UX-02A 已合并，PR #264 API 错误脱敏补强待验收
 
-- **main HEAD：** `fab32a408965d6d52142c103e2a0eb3baa5d8136`；PR #263 exact-head Parser CI / Project Integrity 均 SUCCESS。
-- **main post-merge：** Project Integrity SUCCESS；Parser CI 在本次同步时仍 IN_PROGRESS。
-- **当前唯一 P0：** 02B.7。Draft [PR #264](https://github.com/yqh-core/netparse-ops-lab/pull/264) 针对 API catch-all 异常响应原文回显，新增四路 secret-marker 回归；exact-head CI 待验收。
-- **02B.7 余项：** log/traceback/provider-record/report/export privacy、resource/cardinality、unknown/ambiguity parity 和全量 DoD。
-- **研究：** [2026-12-16 API 异常脱敏与上游工具信号刷新](research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md)。
-- **阶段顺序：** 02B.7 全 DoD → [docs/91 KB 审计计划](91_有线调度通信运维知识库审计与规则收敛计划.md) → full UX-02 → 故障向导/交接报告。
-
+- **main HEAD：** fab32a408965d6d52142c103e2a0eb3baa5d8136；PR #263 的逐 Dialog 摘要/渐进披露已合并。
+- **PR #263 exact-head：** Parser CI 49798567210 与 Project Integrity 49798567297 均 SUCCESS。
+- **Main post-merge：** Parser CI 49799937036 与 Project Integrity 49799937077 均 SUCCESS。
+- **当前唯一 P0：** 02B.7。Draft PR #264：API catch-all 与内部 ValueError 均使用固定安全提示；ReportStoreError 仅保留静态、受控的状态提示；batch JSON 元数据和上传 seek 异常不回显底层细节。
+- **新增回归：** RuntimeError 与 ValueError 两组私密 marker 测试覆盖 /api/analyze、/api/analyze-batch、/api/packet-detail、/api/sample。
+- **验收状态：** 代码修正和文档同步已触发新一轮 exact-head 检查；必须以最终 PR head 的 Parser CI + Project Integrity 为准，不用旧 head 结果代替。
+- **剩余：** 服务日志/traceback/provider-record/report-export 脱敏、Finding/Evidence/UI cardinality 资源上限、完整 Service/API/export/UI unknown/ambiguity parity。docs/91 知识库审计仍 BACKLOG。
+- **后续顺序：** 02B.7 全 DoD → KB-A0～A4 → 完整 UX-02 → 故障向导/交接报告。
+- **成熟度：** v0.3.1 local Preview、非生产；KB 21 条（13 active/8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
 
 ---
 
