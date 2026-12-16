@@ -1,12 +1,12 @@
-## 2026-12-16 最新状态：UX-02A 已合并，02B.7 API 脱敏修复正在验收
+## 2026-12-16 最新状态：UX-02A 已合并，PR #264 API 异常脱敏待验收
 
-- **main HEAD：** `fab32a408965d6d52142c103e2a0eb3baa5d8136`；PR #263 逐 Dialog 摘要/渐进披露已合并。
-- **PR #263 exact-head：** Parser CI [49798567210](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49798567210) SUCCESS；Project Integrity [49798567297](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49798567297) SUCCESS。
+- **main HEAD：** `fab32a408965d6d52142c103e2a0eb3baa5d8136`；PR #263 的逐 Dialog 摘要/渐进披露已合并。
+- **PR #263 exact-head：** Parser CI [49798567210](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49798567210) 与 Project Integrity [49798567297](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49798567297) 均 SUCCESS。
 - **Main post-merge：** Project Integrity [49799937077](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49799937077) SUCCESS；Parser CI [49799937036](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49799937036) 在本次同步时仍运行中。
-- **当前唯一 P0：** 02B.7；分支 `feat/02b7-api-exception-redaction-2026-12-16` 正在收敛异常响应脱敏，覆盖单文件/批量分析、单帧解码与样本接口，并增加 secret-marker 回归。
-- **剩余：** 完整日志/traceback/provider/report/export privacy、资源/cardinality 上限与 Service/API/export/UI unknown/ambiguity parity。docs/91 KB 审计仍 BACKLOG。
-- **后续顺序：** 02B.7 全 DoD → KB-A0～A4 → 完整 UX-02 → 故障向导与交接报告。
-- **成熟度：** v0.3.1 local Preview、非生产；21 条规则（13 active/8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
+- **当前唯一 P0：** 02B.7；Draft [PR #264](https://github.com/yqh-core/netparse-ops-lab/pull/264) 修复单文件/批量/单帧/样本 API 异常原文回显，并加 secret-marker 回归。CI 待验收。
+- **剩余：** 日志/traceback/provider/report/export 脱敏、资源/cardinality、完整 API-export-UI unknown/ambiguity parity。docs/91 知识库审计仍 BACKLOG。
+- **后续顺序：** 02B.7 全 DoD → KB-A0～A4 → 完整 UX-02 → 故障向导/交接报告。
+- **成熟度：** v0.3.1 local Preview、非生产；KB 21 条（13 active/8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
 
 
 ---
