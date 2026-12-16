@@ -1,11 +1,11 @@
-## 2026-12-16 · PR #260 已合并，下一切片继续 02B.7 ambiguity/scope E2E
+## 2026-12-16 · 02B.7 服务层歧义与 PCAPNG interface scope 全路径回归
 
-- **main HEAD：** `4a84111e0a1a18827ea5bc81d8930de1876bd040`（包含 PR #260 与文档同步 PR #261）。
-- **PR #260 exact-head：** Parser CI [49722939727](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939727) SUCCESS；Project Integrity [49722939776](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939776) SUCCESS；Python 3.10–3.13 each 704 passed / 2 skipped，TShark 5.0.0、10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。
-- **PR #260 main post-merge：** Parser CI [49724218995](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218995) SUCCESS；Project Integrity [49724218905](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218905) SUCCESS。
-- **下一切片分支：** `feat/02b7-service-ambiguity-section-isolation-2026-12-16`，增加 3 个完整 `analyze_capture()` 测试：ambiguous internal binding、CANDIDATE internal association、相同 Call-ID/媒体流跨两个 PCAPNG interface 的 scope isolation。
-- **验收原则：** ambiguous / candidate 不查询 trusted provider、不生成 RTP-stop Finding；两个 interface 各有独立 observation、Finding scope 和 opaque refs，顶层跨 scope 关联保持 not_performed。
-- **未关闭项：** 02B.7 仍需 privacy/log/traceback redaction、integrated resource/cardinality caps 与完整 API/export/UI parity；docs/91 KB 审计仍为 BACKLOG；UX PR #258 保持 Draft。
+- **main 基线：** `4a84111e0a1a18827ea5bc81d8930de1876bd040`。
+- **当前切片：** `feat/02b7-service-ambiguity-section-isolation-2026-12-16`。新增 3 个真实 `analyze_capture()` 回归：重复 internal binding 不调用 trusted provider；CANDIDATE association 不调用 trusted provider；相同 SIP/SDP/RTP 流跨两个 PCAPNG interface 保持独立 observation、Finding 与 opaque refs，cross-scope correlation 仍 not_performed。
+- **状态：** 测试与文档已写入并回读；PR exact-head Parser CI / Project Integrity 待启动，尚不标记验收。
+- **工程 P0：** 02B.7 仍未关闭；后续剩余 privacy/log/traceback、资源/cardinality、完整 API/export/UI unknown/ambiguity parity 与全量 DoD。
+- **顺序：** 02B.7 全 DoD → [docs/91 KB 审计（BACKLOG）](91_有线调度通信运维知识库审计与规则收敛计划.md) → 完整 UX-02 → 常见故障向导/交接报告；PR #258 UX-02A 保持 Draft。
+- **接续纪要：** [2026-12-16 02B.7 ambiguity/scope E2E](conversations/2026-12-16_02B7_歧义与PCAPNG接口范围全路径回归纪要.md)。
 
 
 ---
