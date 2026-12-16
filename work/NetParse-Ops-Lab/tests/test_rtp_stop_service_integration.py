@@ -396,6 +396,122 @@ def test_analyze_capture_without_host_runtime_does_not_emit_rtp_stop_finding():
     assert "transport_findings" not in lifecycle
 
 
+def test_batch_api_keeps_single_capture_trust_runtime_isolated_per_file():
+    """Batch analysis must not reuse the single-capture host RTP-stop runtime.
+
+    Until a per-capture trust contract is designed, a configured host runtime is
+    deliberately unavailable to batch requests. Similar SIP identity and media
+    tuples across files must not create cross-capture trusted assessments.
+    """
+    from fastapi.testclient import TestClient
+    from netparse.api import app
+
+    provider = _SignedRtpStopProvider()
+    previous_runtime = getattr(app.state, "rtp_stop_trust_runtime", None)
+    app.state.rtp_stop_trust_runtime = _runtime(provider)
+    capture = _pcapng()
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/analyze-batch",
+                data={
+                    "capture_points": json.dumps(["Endpoint capture", "SBC capture"]),
+                    "capture_roles": json.dumps(["client", "sbc"]),
+                    "capture_contexts": json.dumps([
+                        {"sensor_id": SENSOR, "verified": True, "trust_status": "verified"},
+                        {"sensor_id": SENSOR, "verified": True, "trust_status": "verified"},
+                    ]),
+                },
+                files=[
+                    ("files", ("endpoint.pcapng", capture, "application/octet-stream")),
+                    ("files", ("sbc.pcapng", capture, "application/octet-stream")),
+                ],
+            )
+    finally:
+        app.state.rtp_stop_trust_runtime = previous_runtime
+
+    assert response.status_code == 200, response.text
+    report = response.json()
+    captures = report["captures"]
+    assert len(captures) == 2
+    assert provider.request is None, "batch must not invoke the single-capture trusted provider"
+
+    observation_scopes = [
+        item["communication_analysis"]["observation_scope"]
+        for item in captures
+    ]
+    assert len({scope["capture_id"] for scope in observation_scopes}) == 2
+
+    for item in captures:
+        lifecycle = item["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+        assert lifecycle["status"] == "analyzed"
+        assert lifecycle["dialog_count"] == 1
+        assert "transport_findings" not in lifecycle
+        assessments = [
+            assessment
+            for dialog in lifecycle["dialogs"]
+            for assessment in dialog["rtp_stop_assessments"]
+        ]
+        assert assessments
+        assert all(assessment["status"] == "not_assessed" for assessment in assessments)
+
+    serialized = json.dumps(report, ensure_ascii=False)
+    for secret in (CLOCK_SECRET, POLICY_SECRET, CONTINUITY_SECRET):
+        assert secret.decode("ascii") not in serialized
+
+
+def test_single_capture_on_demand_api_and_json_export_keep_identical_rtp_finding():
+    """The API report and streamed JSON export must preserve one Finding identically."""
+    from fastapi.testclient import TestClient
+    from netparse.api import app
+
+    previous_runtime = getattr(app.state, "rtp_stop_trust_runtime", None)
+    app.state.rtp_stop_trust_runtime = _runtime()
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/analyze",
+                data={"packet_detail_mode": "on_demand"},
+                files={
+                    "file": (
+                        "trusted-dispatch.pcapng",
+                        _pcapng(),
+                        "application/octet-stream",
+                    )
+                },
+            )
+            assert response.status_code == 200, response.text
+            api_report = response.json()
+            analysis_id = api_report["analysis_id"]
+
+            export_response = client.get(f"/api/analysis/{analysis_id}/export")
+            assert export_response.status_code == 200, export_response.text
+            exported_report = json.loads(export_response.content)
+            close_response = client.delete(f"/api/analysis/{analysis_id}")
+            assert close_response.status_code == 200, close_response.text
+    finally:
+        app.state.rtp_stop_trust_runtime = previous_runtime
+
+    def normalized_findings(report):
+        lifecycle = report["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+        assert len(lifecycle["dialogs"]) == 1
+        findings = lifecycle["transport_findings"]
+        assert len(findings) == 1
+        return findings
+
+    api_findings = normalized_findings(api_report)
+    export_findings = normalized_findings(exported_report)
+    assert api_findings == export_findings
+    assert api_findings[0]["schema_version"] == "transport-finding.v1"
+    assert api_findings[0]["rule_id"] == "RTP_STOP_CANDIDATE"
+    assert api_findings[0]["confidence"] == "LOW"
+    assert api_findings[0]["business_severity"] == "UNKNOWN"
+
+    serialized = json.dumps(exported_report, ensure_ascii=False)
+    for secret in (CLOCK_SECRET, POLICY_SECRET, CONTINUITY_SECRET):
+        assert secret.decode("ascii") not in serialized
+
+
 def test_verified_continuity_only_fills_missing_filter_and_drop_metadata():
     scope = {"capture_id": "capture-a", "section_index": 0, "interface_id": 0}
     quality = {
