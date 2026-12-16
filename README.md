@@ -1,10 +1,10 @@
-## 2026-12-16 最新进展：PR #260 全门禁通过并合并，继续 02B.7
+## 2026-12-16 继续 02B.7：Dialog 歧义与 PCAPNG 接口范围隔离
 
-- **main HEAD：** `4a84111e0a1a18827ea5bc81d8930de1876bd040`（含 PR #260 merge 与文档同步）。
-- **PR #260 exact-head / main post-merge：** Parser CI、Project Integrity 均 SUCCESS。Python 3.10–3.13 each 704 passed / 2 skipped；TShark 5.0.0、10/100 MiB、分页/导出、A/B、adversarial 与 high-cardinality 全通过。
-- **下一 02B.7 切片：** `feat/02b7-service-ambiguity-section-isolation-2026-12-16`，新增三个 full `analyze_capture()` 测试，覆盖重复 internal Dialog/MediaLeg binding、CANDIDATE association 不触发 trusted lookup，以及相同对话跨两个 PCAPNG interface 保持独立 scope。
-- **剩余 02B.7：** privacy/log/traceback、integrated resource/cardinality、API/export/UI parity 与完整 unknown/ambiguity/Section/interface DoD。
-- **顺序：** 02B.7 全 DoD → docs/91 KB audit (BACKLOG) → full UX-02 → troubleshooting/hand-off；UX-02A PR #258 remains Draft.
+- main 基线 `4a84111e0a1a18827ea5bc81d8930de1876bd040`。
+- 新分支 `feat/02b7-service-ambiguity-section-isolation-2026-12-16` 新增三个完整 `analyze_capture()` 测试：ambiguous binding 不触发 provider、CANDIDATE association 不触发 provider、相同对话跨两个 PCAPNG interface 产生独立 scope 和 Finding。
+- 仍是 02B.7 P0；PR exact-head CI 待运行。privacy/log/traceback、资源上限、API/export/UI unknown/ambiguity parity 尚需完成。
+- 顺序不变：02B.7 全 DoD → KB 审计（docs/91 BACKLOG）→ full UX-02 → 故障向导与交接报告。UX-02A PR #258 保持 Draft。
+- [本轮接续纪要](docs/conversations/2026-12-16_02B7_歧义与PCAPNG接口范围全路径回归纪要.md)。
 
 
 ---
