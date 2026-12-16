@@ -1,12 +1,12 @@
-## 2026-12-16 · 当前唯一工程 P0：02B.7 可信输入全路径负例继续收口
+## 2026-12-16 · PR #260 已合并，02B.7 继续收口
 
-- **PR #259 已合并 main：** merge `5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0`；exact-head Parser CI [49721076322](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49721076322) 与 Project Integrity [49721076352](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49721076352) 均 SUCCESS。
-- **main post-merge：** Project Integrity [49722162342](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722162342) SUCCESS；Parser CI [49722162329](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722162329) 正在执行，完成后需回写终态。
-- **下一代码切片：** [PR #260](https://github.com/yqh-core/netparse-ops-lab/pull/260) OPEN，分支 `feat/02b7-clock-key-continuity-negative-e2e-2026-12-16`；新增 9 个完整 `analyze_capture()` 负例，覆盖 clock digest/collector identity/calibration window、wrong-purpose key、policy scope、drop/filter、continuity scope 和 revoked collector。要求 `not_assessed`、0 Finding。Exact-head Parser CI / Project Integrity 仍在执行。
-- **验收边界：** 不修改 trust verifier、Parser、Finding schema、KB、TCP 或版本；本分支 exact-head Parser CI / Project Integrity 尚待。
-- **权威入口：** [docs/88 · 02B.7 验收合同](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [本轮 02B.7 接续纪要](conversations/2026-12-16_02B7_时钟密钥用途与采集连续性负例贯通纪要.md) · [阶段二 KB 审计计划（BACKLOG）](91_有线调度通信运维知识库审计与规则收敛计划.md)。
-- **阶段顺序：** 02B.7 全 DoD → KB-A0～A4 审计/收敛 → UX-02 完整业务结果页 → UX-03/04 常见故障向导与交接报告。PR #258 UX-02A 保持 Draft，不抢占当前 P0。
-- **成熟度：** v0.3.1 local Preview / non-production；21 条 KB 中 13 active 仍 synthetic-only；field-confirmed=0、production-verified=0。
+- **main HEAD：** `7cf48b3057643c3a3309a2a6efc59521aa8fac93`（PR #260 merge）。
+- **PR #260 exact-head：** Parser CI [49722939727](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939727) SUCCESS；Project Integrity [49722939776](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722939776) SUCCESS。Python 3.10–3.13 each 704 passed / 2 skipped；TShark 5.0.0、10/100 MiB、paging/export、same-run A/B、adversarial/high-cardinality 全部通过。
+- **main post-merge：** Project Integrity [49724218905](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218905) SUCCESS；Parser CI [49724218995](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49724218995) 正在执行，终态待回查。
+- **02B.7 当前状态：** PR #259、#260 已补强 batch trust isolation、API/export parity、provider exception、clock/key/policy/collector/continuity fail-closed E2E；02B.7 尚未整体关闭。
+- **剩余 P0：** full Service/API/export/UI unknown/ambiguity、PCAPNG Section/interface/batch scope isolation、privacy/log/traceback redaction、resource/cardinality caps、最终 DoD。
+- **后续顺序：** 02B.7 全 DoD → [docs/91 KB 审计计划](91_有线调度通信运维知识库审计与规则收敛计划.md)（当前 BACKLOG）→ 完整 UX-02 → 故障向导与交接报告。PR #258 UX-02A 保持 Draft。
+- **产品成熟度：** v0.3.1 local Preview / non-production；KB 13 active synthetic-only；field-confirmed=0、production-verified=0。
 
 
 ---
