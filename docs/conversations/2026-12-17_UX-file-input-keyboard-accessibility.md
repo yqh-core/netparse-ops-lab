@@ -21,8 +21,10 @@
 ## 当前验收
 - Code commits:
   - UI `1064fb3a4c3564ea1beb4926a94980381b6dd54d`
-  - UI regression `83acda1a3f63eb27ab213309a08d455e687ff7fd`
-- Parser CI / Project Integrity: pending exact-head checks.
+  - UI regression first draft `83acda1a3f63eb27ab213309a08d455e687ff7fd`; final corrected regression commit `5a0780aca4101aee33fa22dffc75f75b334b9e3e`
+- Draft PR: [#265](https://github.com/yqh-core/netparse-ops-lab/pull/265).
+- Latest exact head after test-assertion correction: `5a0780aca4101aee33fa22dffc75f75b334b9e3e`.
+- Parser CI / Project Integrity: pending latest-head terminal checks; older-head checks do not qualify.
 - This is a scoped accessibility fix, not completion of full UX-02 and not a closure of 02B.7.
 
 ## 02B.7 remaining engineering P0
