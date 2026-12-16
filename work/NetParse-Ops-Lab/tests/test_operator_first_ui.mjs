@@ -67,4 +67,24 @@ for (const label of [
   "更多协议统计", "More protocol statistics"
 ]) assert.ok(html.includes(label), `missing bilingual copy: ${label}`);
 
+// Per-Dialog operator summary keeps the call list scannable; protocol details are revealed on demand.
+assert.ok(html.includes('class="comm-dialog"'), "per-Dialog details use a native disclosure");
+assert.match(html, /const dialogSummary='<summary>/);
+assert.match(html, /const dialogStateClass=/);
+assert.match(html, /Number\(dialog\.message_count\|\|0\)/);
+assert.match(html, /non2xxAckHtml\+prackEvents\+mediaLifecycleHtml/);
+assert.match(html, /return '<details class="comm-dialog">/);
+assert.ok(!html.includes('<details class="comm-dialog" open'), "per-Dialog disclosures are collapsed by default");
+assert.match(html, /\.comm-dialog>summary\{cursor:pointer/);
+assert.ok(html.includes("esc(lang==='zh'?'通话组':'Call group')"), "call group title is bilingual");
+
+// The selector filters diagnostic Findings only; its label must not imply that all timelines are filtered.
+assert.match(html, /for="communicationScenarioFilter" data-i18n="commFindingFilter"/);
+for (const label of ["诊断线索筛选", "Finding filter", "全部诊断线索", "All findings"]) {
+  assert.ok(html.includes(label), `missing diagnostic-filter scope copy: ${label}`);
+}
+for (const key of ["commEarlyMedia", "commOffer", "commAnswer"]) {
+  assert.ok(html.includes(key), `missing bilingual per-Dialog label: ${key}`);
+}
+
 console.log("UX-01 regression: operator sequence, TCP mode visibility, advanced associations, accessible file status, capture-quality-first results and compact/advanced stats passed.");

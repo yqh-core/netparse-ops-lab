@@ -5750,14 +5750,14 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "4a84111e0a1a18827ea5bc81d8930de1876bd040",
-  "main_head_at_sync": "4a84111e0a1a18827ea5bc81d8930de1876bd040",
-  "latest_code_pr": 262,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/262",
-  "latest_code_head": "ea99d729aff24fcf77762bc355ff9e81da5c3cc0",
-  "latest_code_branch": "feat/02b7-service-ambiguity-section-isolation-2026-12-16",
-  "latest_code_pr_status": "OPEN_VALIDATION_PENDING",
-  "latest_sync_status": "02B.4 code merged and main post-merge gates passed. Documentation/research closeout PR #241 is being prepared from the merge SHA; verify its exact-head and main post-merge Project Integrity before closing this session.",
+  "latest_repository_main": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
+  "main_head_at_sync": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
+  "latest_code_pr": 263,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/263",
+  "latest_code_head": "5c082578bc89f725676acc10a5a9f80a743f0cd0",
+  "latest_code_branch": "feat/ux-02a-dialog-summary-disclosure-mainline-2026-12-16",
+  "latest_code_pr_status": "OPEN_DRAFT_REBASED_CURRENT_MAIN_EXACT_HEAD_CHECKS_PENDING",
+  "latest_sync_status": "PR #262 merged and exact-head checks green; main post-merge Project Integrity green and Parser CI in progress; UX-02A rebase PR #263 open/draft with exact-head checks pending.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5913,15 +5913,15 @@
   "latest_code_project_integrity_status": "SUCCESS",
   "latest_parser_ci_run": 49557604490,
   "latest_parser_ci_status": "SUCCESS",
-  "latest_project_integrity_run": 49557604391,
+  "latest_project_integrity_run": 49797837059,
   "latest_project_integrity_status": "SUCCESS",
-  "latest_main_parser_ci_run": 49724218995,
-  "latest_main_parser_ci_status": "SUCCESS",
-  "latest_repository_main_project_integrity_run": 49557604391,
+  "latest_main_parser_ci_run": 49797836746,
+  "latest_main_parser_ci_status": "IN_PROGRESS_AT_SESSION_SYNC",
+  "latest_repository_main_project_integrity_run": 49797837059,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #240 02B.4 Trusted Capture Time Provenance merge; exact-head and main post-merge Parser CI/Project Integrity SUCCESS.",
+  "latest_repository_main_source": "PR #262 ambiguity/PCAPNG-interface isolation tests merged at c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c; main post-merge Project Integrity SUCCESS; Parser CI still running at this state sync.",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "current_work_package_status": "02B.7 remains the sole engineering P0. PR #259/#260 and main post-merge gates are green. Current branch feat/02b7-service-ambiguity-section-isolation-2026-12-16 adds three full analyze_capture() tests: ambiguous duplicate internal binding must not invoke trusted provider or project Finding; CANDIDATE association must not invoke trusted provider; identical signaling/media flow on two PCAPNG interfaces stays separate with per-interface provider calls, Finding scopes and opaque refs, cross_scope_correlation=not_performed. Remaining: privacy/log/traceback, integrated resource/cardinality caps, full API/export/UI unknown/ambiguity parity and final 02B.7 DoD. docs/91 remains BACKLOG; PR #258 UX-02A remains Draft. PR #262 open adds three full-service tests for ambiguous duplicate binding/provider suppression, CANDIDATE/provider suppression and identical SIP/SDP/RTP on two PCAPNG interfaces remaining independent. First CI collection found _RecordingSignedRtpStopProvider declared before its base class; fixed by moving it after the base provider. Exact-head checks for corrected head pending.",
+  "current_work_package_status": "02B.7 remains the sole engineering P0. PR #262 merged at c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c; exact-head Parser CI 49726008465 and Project Integrity 49726008470 SUCCESS. Main post-merge Project Integrity 49797837059 SUCCESS; Parser CI 49797836746 was IN_PROGRESS at this sync. Remaining gates: privacy/log/traceback/provider-record redaction; integrated Finding/Evidence/report/UI cardinality and resource caps; full Service/API/export/UI unknown/ambiguity parity; final 02B.7 DoD. Non-blocking UX-02A presentation slice was rebased to current main and opened as Draft PR #263; old PR #258 closed as superseded. KB audit docs/91 remains BACKLOG until 02B.7 exits.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -6416,8 +6416,8 @@
     "current_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/202",
     "docs_pr_status": "OPEN_AWAITING_EXACT_HEAD_PROJECT_INTEGRITY"
   },
-  "latest_repository_main_parser_ci_run": 49473203092,
-  "latest_repository_main_parser_ci_status": "SUCCESS",
+  "latest_repository_main_parser_ci_run": 49797836746,
+  "latest_repository_main_parser_ci_status": "IN_PROGRESS",
   "session_state_sync_2026_12_14_a3_postmerge": {
     "branch": "docs/a3-postmerge-a4-index-plan-2026-12-14",
     "base_main": "82e4c68feaca40f58e85fea36b75a98d6bef9d9d",
@@ -7056,7 +7056,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-15_UX01_operator-first首轮实施与02B7接续.md",
+  "latest_session_memo": "docs/conversations/2026-12-16_UX02A_主线迁移与02B7验收同步纪要.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -7116,55 +7116,69 @@
   "latest_session": {
     "date": "2026-12-16",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-    "base_main": "4a84111e0a1a18827ea5bc81d8930de1876bd040",
-    "branch": "feat/02b7-service-ambiguity-section-isolation-2026-12-16",
-    "status": "PR_OPEN_TEST_COLLECTION_ORDER_FIXED_FINAL_CHECKS_PENDING",
+    "base_main": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
+    "branch": "feat/ux-02a-dialog-summary-disclosure-mainline-2026-12-16",
+    "status": "PR263_OPEN_DRAFT_EXACT_HEAD_CHECKS_PENDING; PR262_MERGED",
     "completed_work": [
-      "PR #259 and #260 merged; exact-head Parser CI/Project Integrity and main post-merge gates are green.",
-      "Added full analyze_capture() test for duplicated internal Dialog/MediaLeg binding; trusted provider must not be queried and no RTP-stop Finding may be projected.",
-      "Added full analyze_capture() test for CANDIDATE internal association; trusted provider must not be queried and no RTP-stop Finding may be projected.",
-      "Added a PCAPNG fixture with identical synthetic SIP/SDP/RTP traffic on interface 0 and 1; asserts two independent observations, provider lookup per scope, distinct opaque refs and no cross-scope correlation.",
-      "Updated docs/88, README, docs index, docs/11 and dated session handoff."
-    ],
-    "test_names": [
-      "test_full_analyze_capture_skips_trusted_provider_for_ambiguous_internal_binding",
-      "test_full_analyze_capture_skips_trusted_provider_for_candidate_internal_binding",
-      "test_full_analyze_capture_keeps_identical_dialogs_isolated_by_pcapng_interface_scope"
+      "Merged PR #262; exact-head Parser CI 49726008465 and Project Integrity 49726008470 passed.",
+      "Verified main post-merge Project Integrity 49797837059 passed; main Parser CI 49797836746 was still in progress at session sync.",
+      "Compared the original UX-02A base to current main and confirmed no intervening modifications to the two UI/test paths.",
+      "Re-applied only work/NetParse-Ops-Lab/web/index.html and work/NetParse-Ops-Lab/tests/test_operator_first_ui.mjs onto a fresh current-main branch.",
+      "Created Draft PR #263 with compact per-Dialog summary, default-collapsed protocol details, bilingual labels and explicit diagnostic-Finding-only filter scope.",
+      "Closed old UX PR #258 as superseded; old-base CI is not reused."
     ],
     "non_changes": [
-      "No parser, trust verifier, correlation algorithm, Finding schema/rules, KB or TCP changes.",
-      "No cross-interface auto-correlation and no batch trusted runtime enablement."
+      "No parser, correlation, trust verifier/provider, Finding schema/rules, confidence/severity, KB, TCP, report/API, evidence identity or version changes.",
+      "No changes to 02B.7 fail-closed trust behavior or batch scope policy."
     ],
     "validation": {
-      "first_head_parser_ci": "FAILURE_PY313_TEST_COLLECTION_NAMEERROR",
-      "correction_commit": "ea99d729aff24fcf77762bc355ff9e81da5c3cc0",
-      "latest_head_parser_ci": "PENDING",
-      "latest_head_project_integrity": "PENDING",
-      "main_post_merge_parser_ci": "SUCCESS",
-      "main_post_merge_project_integrity": "SUCCESS"
+      "pr262_exact_head_parser_ci": {
+        "run": 49726008465,
+        "status": "SUCCESS"
+      },
+      "pr262_exact_head_project_integrity": {
+        "run": 49726008470,
+        "status": "SUCCESS"
+      },
+      "main_post_merge_parser_ci": {
+        "run": 49797836746,
+        "status": "IN_PROGRESS_AT_SESSION_SYNC"
+      },
+      "main_post_merge_project_integrity": {
+        "run": 49797837059,
+        "status": "SUCCESS"
+      },
+      "pr263_exact_head_parser_ci": "PENDING",
+      "pr263_exact_head_project_integrity": "PENDING"
     },
     "remaining_02b7": [
       "Privacy/log/traceback/provider-record redaction",
-      "Integrated Finding/Evidence/report/UI/cardinality resource caps",
+      "Integrated Finding/Evidence/report/UI cardinality and resource caps",
       "Full Service/API/export/UI unknown/ambiguity parity",
-      "Final 02B.7 Definition of Done"
+      "Final 02B.7 Definition of Done and main post-merge gates"
     ],
     "stage_order": {
       "phase1": "02B.7 remains sole engineering P0 until full DoD",
-      "phase2": "docs/91 KB audit remains BACKLOG until 02B.7 closes",
-      "phase3": "full UX-02 after KB audit; PR #258 remains Draft",
-      "phase4": "troubleshooting wizard and handoff after full UX-02"
+      "phase2": "docs/91 D2.5-B1 KB-A0–A4 remains BACKLOG until 02B.7 closes",
+      "phase3": "Complete UX-02 business-readable result page after KB audit",
+      "phase4": "Build common troubleshooting guide and handoff report after full UX-02"
     },
     "maturity": {
       "release": "v0.3.1 local Preview; non-production",
-      "kb": "21 rules / 13 active, 8 planned; active synthetic only",
+      "kb": "21 rules / 13 active, 8 planned; active synthetic-regression-only",
       "field_confirmed": 0,
       "production_verified": 0
     },
-    "next_action": "Refresh exact-head PR #262 Parser CI and Project Integrity for the corrected provider declaration order. Fix any genuine fixture/assertion issue found next; do not weaken scope or fail-closed expectations. Merge only when all gates green.",
-    "pr": 262,
-    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/262",
-    "head": "ea99d729aff24fcf77762bc355ff9e81da5c3cc0"
+    "next_action": "Refresh main Parser CI 49797836746 and PR #263 exact-head checks after documentation/state sync; fix only genuine regressions; merge #263 only after all gates pass; continue remaining 02B.7 P0 gates.",
+    "pr": 263,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/263",
+    "head": "5c082578bc89f725676acc10a5a9f80a743f0cd0",
+    "superseded_pr": 258,
+    "superseded_pr_status": "CLOSED_SUPERSEDED_BY_PR263",
+    "main_post_merge": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
+    "handoff": "docs/conversations/2026-12-16_UX02A_主线迁移与02B7验收同步纪要.md",
+    "docs_sync_commit_before_state_refresh": "d9fb0b10816d42c614847c825c900028bbdcc811",
+    "pr_head_with_full_docs_before_state_refresh": "d9fb0b10816d42c614847c825c900028bbdcc811"
   },
   "last_session_date": "2026-12-16",
   "previous_last_session_2026_12_15_before_final_sync": {
@@ -7212,7 +7226,7 @@
     "final_main_head": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e",
     "final_docs_pr_merge": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_main_sync_commit": "4a84111e0a1a18827ea5bc81d8930de1876bd040",
+  "latest_main_sync_commit": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
   "session_state_sync_2026_12_15_02b3": {
     "date": "2026-12-15",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.4",
@@ -7706,5 +7720,33 @@
     "pr": 262,
     "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/262",
     "head": "ea99d729aff24fcf77762bc355ff9e81da5c3cc0"
+  },
+  "session_state_sync_2026_12_16_ux02a": {
+    "main": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
+    "pr": 263,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/263",
+    "branch": "feat/ux-02a-dialog-summary-disclosure-mainline-2026-12-16",
+    "head": "5c082578bc89f725676acc10a5a9f80a743f0cd0",
+    "previous_pr_258": "CLOSED_SUPERSEDED",
+    "pr_262_merge": "c52370b9a4e25419c477d75a4e0d26a3d1f4fd9c",
+    "pr_262_parser_ci_run": 49726008465,
+    "pr_262_parser_ci_status": "SUCCESS",
+    "pr_262_project_integrity_run": 49726008470,
+    "pr_262_project_integrity_status": "SUCCESS",
+    "main_post_merge_parser_ci_run": 49797836746,
+    "main_post_merge_parser_ci_status": "IN_PROGRESS",
+    "main_post_merge_project_integrity_run": 49797837059,
+    "main_post_merge_project_integrity_status": "SUCCESS",
+    "ux_scope": [
+      "per-Dialog concise bilingual summary",
+      "collapsed-by-default Non-2xx ACK/PRACK/media lifecycle details",
+      "diagnostic-Finding-only selector semantics"
+    ],
+    "maturity": {
+      "release": "v0.3.1 local Preview; non-production",
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "next": "refresh current main and PR #263 exact-head checks; continue remaining 02B.7 gates"
   }
 }
