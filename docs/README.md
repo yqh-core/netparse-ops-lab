@@ -2,7 +2,7 @@
 
 - **PR #259 已合并 main：** merge `5a96dfcd5aec6dbbb7d1dd816e37aa12443c8ba0`；exact-head Parser CI [49721076322](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49721076322) 与 Project Integrity [49721076352](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49721076352) 均 SUCCESS。
 - **main post-merge：** Project Integrity [49722162342](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722162342) SUCCESS；Parser CI [49722162329](https://github.com/yqh-core/netparse-ops-lab/actions/runs/49722162329) 正在执行，完成后需回写终态。
-- **下一代码切片：** 分支 `feat/02b7-clock-key-continuity-negative-e2e-2026-12-16`，新增 9 个完整 `analyze_capture()` 负例，覆盖 clock digest/collector identity/calibration window、wrong-purpose key、policy scope、drop/filter、continuity scope 和 revoked collector。要求 `not_assessed`、0 Finding。
+- **下一代码切片：** [PR #260](https://github.com/yqh-core/netparse-ops-lab/pull/260) OPEN，分支 `feat/02b7-clock-key-continuity-negative-e2e-2026-12-16`；新增 9 个完整 `analyze_capture()` 负例，覆盖 clock digest/collector identity/calibration window、wrong-purpose key、policy scope、drop/filter、continuity scope 和 revoked collector。要求 `not_assessed`、0 Finding。Exact-head Parser CI / Project Integrity 仍在执行。
 - **验收边界：** 不修改 trust verifier、Parser、Finding schema、KB、TCP 或版本；本分支 exact-head Parser CI / Project Integrity 尚待。
 - **权威入口：** [docs/88 · 02B.7 验收合同](88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md) · [本轮 02B.7 接续纪要](conversations/2026-12-16_02B7_时钟密钥用途与采集连续性负例贯通纪要.md) · [阶段二 KB 审计计划（BACKLOG）](91_有线调度通信运维知识库审计与规则收敛计划.md)。
 - **阶段顺序：** 02B.7 全 DoD → KB-A0～A4 审计/收敛 → UX-02 完整业务结果页 → UX-03/04 常见故障向导与交接报告。PR #258 UX-02A 保持 Draft，不抢占当前 P0。
