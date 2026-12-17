@@ -2,7 +2,7 @@
 
 - **main HEAD：** `bf711d12955503d7b6a69286ffb22802b1b83109`（PR #266 合并）；#266 精确 head 的 Parser CI / Project Integrity 均 SUCCESS。
 - **最新 UX 实施：** PR [#267](https://github.com/yqh-core/netparse-ops-lab/pull/267) 为 TCP 会话卡片增加每页 50 条分页，只渲染当前页描述对象，保留原始会话引用及完整分析/Finding/Evidence/JSON export。
-- **PR #267 当前 head：** `a5a573277441cf3e198567c8e5c1c243e322e997`；Parser CI / Project Integrity 待精确 head 终态确认。
+- **PR #267 当前 head：** `04a65d945f882e01d0927c6b162aa6a146587921`；Parser CI / Project Integrity 待精确 head 终态确认。
 - **已合并 UX：** 键盘可达的 PCAP 文件选择器、报文与 Finding 空筛选恢复、<=420px 窄屏布局；分页属于展示层，不修改协议/证据语义。
 - **唯一工程 P0：** 02B.7 仍未关闭：logs/tracebacks/provider-record/report-export privacy parity、Finding/Evidence/report/UI cardinality resource caps、Service/API/export/UI unknown/ambiguity/scope parity 和最终 DoD。
 - **阶段顺序：** PR #267 双门禁 → main post-merge → 02B.7 全 DoD → docs/91 KB-A0～A4 → full UX-02 → UX-03/04。
