@@ -123,4 +123,18 @@ assert.ok(chooserLabelStart >= 0 && chooserInputIndex > chooserLabelStart && cho
 assert.ok(html.slice(chooserInputIndex, chooserLabelEnd).includes('aria-describedby="uploadHelp"'),
   "the input remains associated with upload help text");
 
-console.log("UX-01 regression: operator sequence, TCP mode visibility, advanced associations, accessible file status, capture-quality-first results and compact/advanced stats passed.");
+// TCP session cards are paged in bounded batches without copying all session objects.
+assert.match(html, /const PACKET_PAGE_SIZE=200, SESSION_PAGE_SIZE=50/);
+assert.match(html, /sessionPage=0, lastAnalyzedTcpMode/);
+assert.match(html, /const pageCount=Math\.max\(1,Math\.ceil\(total\/SESSION_PAGE_SIZE\)\)/);
+assert.match(html, /const pageSessions=\[\];let cursor=0/);
+assert.match(html, /pageSessions\.push\(\{session:sessions\[i-cursor\]/);
+assert.match(html, /<nav class="session-pager"/);
+assert.match(html, /data-session-page="prev"/);
+assert.match(html, /data-session-page="next"/);
+assert.match(html, /aria-live="polite"/);
+assert.match(html, /sessionPage=0;if\(analysis\)renderSessions\(\)/, "scenario changes reset session pagination");
+assert.match(html, /sessionPage=0;analysis=wrapReport\(data\)/, "new reports reset session pagination");
+assert.match(html, /\.session-pager \.field-meta\{order:-1;flex-basis:100%\}/, "session pagination remains readable on narrow screens");
+
+console.log("UX-01/02 regression: operator sequence, capture accessibility, filter recovery, responsive layout and bounded TCP session pagination passed.");
