@@ -3442,8 +3442,8 @@
     "code_pr_number": 267,
     "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/267",
     "code_pr_branch": "feat/operator-session-list-pagination-2026-12-17",
-    "code_pr_head": "04a65d945f882e01d0927c6b162aa6a146587921",
-    "code_pr_status": "OPEN_EXACT_HEAD_CHECKS_PENDING_AFTER_DOC_SYNC",
+    "code_pr_head": "a5a573277441cf3e198567c8e5c1c243e322e997",
+    "code_pr_status": "OPEN_EXACT_HEAD_CHECKS_PENDING",
     "completed_work": [
       "Merged PR #266: keyboard-accessible capture selection, actionable packet/Finding empty states and narrow-screen controls.",
       "Identified full TCP session-card rendering and object-copy cost in active renderSessions().",
@@ -3453,7 +3453,16 @@
     ],
     "browser_validation": "Not performed; static UI/DOM/CSS assertions only. Real 360px/resize/keyboard/DevTools browser matrix remains open.",
     "remaining_p0": "02B.7 logs/tracebacks/provider-record/report-export privacy; Finding/Evidence/UI cardinality and resource caps; unknown/ambiguity/scope parity across Service/API/export/UI; final DoD.",
-    "next_action": "Refresh exact-head Parser CI and Project Integrity for PR #267; merge only after both pass and verify main post-merge. Then continue 02B.7 to full DoD; KB-A0–A4 and full UX-02/UX-03/04 remain sequenced after 02B.7."
+    "next_action": "Refresh exact-head Parser CI and Project Integrity for PR #267; merge only after both pass and verify main post-merge. Then continue 02B.7 to full DoD; KB-A0–A4 and full UX-02/UX-03/04 remain sequenced after 02B.7.",
+    "docs_sync_head": "a6d3e33cb097775ce0d78d32c0bb9d5c81cf7e73",
+    "exact_head_parser_ci": {
+      "run": 49977525671,
+      "status": "IN_PROGRESS_AT_SYNC"
+    },
+    "exact_head_project_integrity": {
+      "run": 49977525664,
+      "status": "SUCCESS"
+    }
   },
   "current_execution": {
     "updated_at": "2026-12-15",
@@ -5741,9 +5750,9 @@
   "main_head_at_sync": "bf711d12955503d7b6a69286ffb22802b1b83109",
   "latest_code_pr": 267,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/267",
-  "latest_code_head": "04a65d945f882e01d0927c6b162aa6a146587921",
+  "latest_code_head": "a5a573277441cf3e198567c8e5c1c243e322e997",
   "latest_code_branch": "feat/operator-session-list-pagination-2026-12-17",
-  "latest_code_pr_status": "OPEN_EXACT_HEAD_CHECKS_PENDING_AFTER_DOC_SYNC",
+  "latest_code_pr_status": "OPEN_EXACT_HEAD_CHECKS_PENDING",
   "latest_sync_status": "PR #266 merged at bf711d1; PR #267 adds bounded 50-card TCP session pagination with static UI regressions; exact-head gates pending. 02B.7 remains sole engineering P0.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -7942,7 +7951,13 @@
     "scope": "Presentation-only 50-session page; no parser, TCP semantics, Finding schema, Evidence identity, API, report data or export changes.",
     "research_doc": "docs/93_TCP会话列表分页与大抓包交互性能优化_2026-12-17.md",
     "handoff": "docs/conversations/2026-12-17_TCP会话列表分页实施与接续纪要.md",
-    "status": "OPEN_EXACT_HEAD_CHECKS_PENDING_AFTER_DOC_SYNC",
-    "next": "Exact-head Parser CI + Project Integrity, then merge and main post-merge verification; resume 02B.7."
+    "status": "OPEN_EXACT_HEAD_CHECKS_PENDING",
+    "next": "Exact-head Parser CI + Project Integrity, then merge and main post-merge verification; resume 02B.7.",
+    "code_head": "a5a573277441cf3e198567c8e5c1c243e322e997",
+    "docs_sync_head": "a6d3e33cb097775ce0d78d32c0bb9d5c81cf7e73",
+    "parser_ci_run": 49977525671,
+    "parser_ci_status": "IN_PROGRESS_AT_SYNC",
+    "project_integrity_run": 49977525664,
+    "project_integrity_status": "SUCCESS"
   }
 }
