@@ -67,6 +67,23 @@ for (const label of [
   "更多协议统计", "More protocol statistics"
 ]) assert.ok(html.includes(label), `missing bilingual copy: ${label}`);
 
+// Empty states are actionable: clear packet filters and restore all communication Findings.
+assert.match(html, /function renderPacketEmpty\(root,query,filter\)/);
+assert.match(html, /data-clear-packet-filters/);
+assert.match(html, /renderPacketEmpty\(root,query,filter\)/);
+assert.match(html, /data-clear-comm-filter/);
+assert.match(html, /communicationScenarioFilter.*value='all'.*renderCommunication\(\)/);
+for (const label of [
+  '清除筛选', 'Clear filters',
+  '清除诊断筛选', 'Clear finding filter',
+  '当前筛选条件没有匹配报文', 'No packets match these filters'
+]) assert.ok(html.includes(label), "missing actionable empty-state copy: " + label);
+
+// 360px-class viewports stack packet filters and keep pagination/file controls readable.
+assert.match(html, /@media\(max-width:420px\)\{[\s\S]*?\.filters\{flex-direction:column\}/);
+assert.match(html, /\.filters input,\.filters select\{width:100%;min-width:0\}/);
+assert.match(html, /\.packet-pager-actions \.btn\{flex:1\}/);
+
 // Per-Dialog operator summary keeps the call list scannable; protocol details are revealed on demand.
 assert.ok(html.includes('class="comm-dialog"'), "per-Dialog details use a native disclosure");
 assert.match(html, /const dialogSummary='<summary>/);

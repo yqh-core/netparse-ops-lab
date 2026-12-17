@@ -54,3 +54,5 @@
 - [2026-12-10 D1-B 成熟工具语义对照与 Decoder Adapter ADR](2026-12-10_D1-B成熟工具语义对照与Adapter选型ADR.md)：记录 PR #36 合并、PR #37 旧 base 重建、工具版本/许可核验、D1-B/C 当前状态和唯一接续顺序。
 
 - [2026-12-17 文件选择控件键盘可访问性修复与 02B.7 接续](2026-12-17_UX-file-input-keyboard-accessibility.md)：记录 file input display:none 可访问性缺陷、低风险修复、回归测试、CI 状态和 02B.7 后续门禁。
+
+- [2026-12-17 UX-02B 筛选恢复与窄屏布局接续](2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md)：记录 PR #265 keyboard accessibility merge 与 PR #266 双亲整合、最新 head CI 和 02B.7 P0 接续。
