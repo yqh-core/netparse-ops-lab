@@ -8253,7 +8253,7 @@
       "v0.3.1 remains older TCP local Preview, not SIP field-validated release."
     ]
   },
-  "latest_main_after_docs_sync": "e86ae595a2f4c11e18d1b4d9e167cfd59f2faffb",
+  "latest_main_after_docs_sync": "900639eadf5a859800470760dc6f8e8c23ecfc7a",
   "session_state_sync_2026_12_18_dialog_ambiguity_ui": {
     "as_of": "2026-12-18",
     "main_head": "e86ae595a2f4c11e18d1b4d9e167cfd59f2faffb",
@@ -8297,5 +8297,69 @@
     "no_wsl": true,
     "no_field_or_production_validation": true,
     "product_version_boundary": "v0.3.1 remains older TCP local Preview, not SIP field-validated."
-  }
+  },
+
+  "session_state_sync_2026_12_18_pr285_merge": {
+    "date": "2026-12-18",
+    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
+    "latest_main_head": "900639eadf5a859800470760dc6f8e8c23ecfc7a",
+    "merged_pr_285": {
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/285",
+      "head": "fd03c9e7ffd060ab36cd00fe83c00c9fa38d1f26",
+      "merge_commit": "900639eadf5a859800470760dc6f8e8c23ecfc7a",
+      "summary": "Bilingual capture-level unmatched SDP media contract presentation; reason-specific safe labels; UNKNOWN preserved; Offer/Answer evidence frame navigation; 20-row cap; no address/port/time-nearness fallback."
+    },
+    "exact_head_validation": {
+      "parser_ci_run": 50217408535,
+      "python_3_10": "SUCCESS",
+      "python_3_11": "SUCCESS",
+      "python_3_12": "SUCCESS",
+      "python_3_13": "SUCCESS",
+      "tshark_5_0_0": "SUCCESS",
+      "tcp_scale_benchmark": "SUCCESS",
+      "benchmark_steps": [
+        "10 MiB full vs diagnostics-only",
+        "inline fields vs on-demand selected-frame details",
+        "100 MiB full analysis",
+        "100 MiB server-side paging and full export",
+        "same-run base vs PR on-demand session-facts A/B",
+        "adversarial interval insertion complexity",
+        "high-cardinality reverse and shuffled TCP intervals"
+      ],
+      "project_integrity_run": 50217408563,
+      "project_integrity": "SUCCESS"
+    },
+    "pr_283": "CLOSED_SUPERSEDED_BY_PR_285",
+    "main_post_merge_checks": "Not yet observed in this sync; verify before claiming main CI success.",
+    "privacy_review_remaining": [
+      "report-store SQLite/runtime exception handling",
+      "packet paging and streaming JSON export exception/traceback boundary",
+      "report filename/user metadata policy",
+      "provider records/logs/report/export sensitive-field negative tests"
+    ],
+    "remaining_02b7": [
+      "privacy/log/traceback/provider-record/report/export parity",
+      "cross-layer UNKNOWN/CANDIDATE/not_assessed/ambiguous/scope parity",
+      "integrated Finding/Evidence/report/UI cardinality/resource caps",
+      "final 02B.7 DoD"
+    ],
+    "maturity": {
+      "release": "v0.3.1 local Preview; non-production",
+      "kb": "21 rules (13 active / 8 planned), active synthetic regression only",
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "constraints": [
+      "No WSL",
+      "No field/production validation claim",
+      "Do not start KB-A0 before 02B.7 DoD closes"
+    ]
+  },
+  "latest_code_pr": 285,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/285",
+  "latest_code_head": "fd03c9e7ffd060ab36cd00fe83c00c9fa38d1f26",
+  "latest_code_merge_commit": "900639eadf5a859800470760dc6f8e8c23ecfc7a",
+  "latest_code_pr_status": "MERGED_EXACT_HEAD_ALL_GATES_SUCCESS",
+  "latest_main_after_docs_sync": "900639eadf5a859800470760dc6f8e8c23ecfc7a"
+
 }
