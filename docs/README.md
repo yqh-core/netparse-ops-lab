@@ -378,3 +378,8 @@
 ## 2026-12-18 · 媒体 Finding 展示数量透明化
 
 - [媒体 Finding 展示数量透明化与接续纪要](conversations/2026-12-18_媒体Finding展示数量透明化与接续纪要.md)：PR #272 双语展示 shown/total、12 条预览上限、完整导出不变、精确 HEAD CI 状态与 02B.7 下一步。
+
+
+## 2026-12-18 · RTP Finding 资源上限计数
+
+- [RTP Finding 资源上限计数与 CI 接续纪要](conversations/2026-12-18_RTP-Finding资源上限计数与CI接续纪要.md)：记录 PR #274 的 4,000 Finding / 2,000 Dialog 截断计数、下界语义、回归用例及 PR #272 性能验收状态。
