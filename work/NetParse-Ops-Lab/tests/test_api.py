@@ -938,3 +938,60 @@ def test_malformed_request_json_is_redacted_from_api_responses():
         assert detail.status_code == 400
         assert secret_marker not in detail.text
 
+
+
+def test_report_store_packet_page_sqlite_errors_are_redacted(monkeypatch):
+    import sqlite3
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret = "/srv/private/customer-incident/report-store.sqlite3: disk I/O error"
+
+    def fail_page(*args, **kwargs):
+        raise sqlite3.OperationalError(secret)
+
+    monkeypatch.setattr(api_module.packet_report_store, "get_page", fail_page)
+    with TestClient(api_module.app) as client:
+        response = client.get("/api/analysis/private-id/captures/0/packets")
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Packet page could not be read. Internal error details are withheld."
+    assert secret not in response.text
+
+
+def test_report_export_start_sqlite_errors_are_redacted(monkeypatch):
+    import sqlite3
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret = "/srv/private/customer-incident/export.sqlite3: database is malformed"
+
+    def fail_validate(*args, **kwargs):
+        raise sqlite3.DatabaseError(secret)
+
+    monkeypatch.setattr(api_module.packet_report_store, "validate", fail_validate)
+    with TestClient(api_module.app) as client:
+        response = client.get("/api/analysis/private-id/export")
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Report export could not be started. Internal error details are withheld."
+    assert secret not in response.text
+
+
+def test_streaming_export_runtime_errors_do_not_echo_exception_or_traceback(monkeypatch, caplog):
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret = "/srv/private/customer-incident/export.sqlite3: internal iterator failure"
+
+    def broken_export(*args, **kwargs):
+        yield b'{"partial":'
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(api_module.packet_report_store, "validate", lambda *args, **kwargs: None)
+    monkeypatch.setattr(api_module.packet_report_store, "iter_export", broken_export)
+    with TestClient(api_module.app) as client:
+        response = client.get("/api/analysis/private-id/export")
+    assert response.status_code == 200
+    assert response.content == b'{"partial":'
+    assert secret not in response.text
+    assert secret not in caplog.text
+    assert "internal details withheld" in caplog.text.lower()
