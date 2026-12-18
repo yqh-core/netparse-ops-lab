@@ -4,13 +4,20 @@
 
 ## Live main baseline
 
-- **main HEAD before UX-02A:** `601ca3aa912609ad9a11779a5457c650b9b434d5` (PR #301 KB-A0 audit sync). **Last code-bearing main commit before this UX branch:** `b71528c00c596de4a4050d54951d9a7f52f4e31a` (PR #299).
+- **main after UX-02A merge:** `ed86f0de2e91094ae052e718fd66f975458cdb1d` (PR #302). PR #302 code head was `946a278d772135282adea93525be42766161ae18`.
 - **PR #296** merged as `94762f0405da8b5221f1d7ba15eb468828463360`: Windows wired-dispatch Preview quickstart and mainline documentation handoff.
 - **PR #297** merged as `44888ee4fbcf907f50b7449e970c84096610d312`: unified per-capture output budget for materialized normalized transport Findings and Evidence references; stable ordering; discovered/emitted/omitted counts; batch allowances remain independent.
 - **PR #298** merged as `f202f83f4ef263c8f2bfbc641475c6ae8c406a3e`: lifecycle projection truncation is explicit for call groups, Dialogs and timeline events; bilingual UI tells operators when a call lifecycle preview is incomplete.
 - **PR #299** merged as `b71528c00c596de4a4050d54951d9a7f52f4e31a`: real synthetic signed RTP trust envelopes/signatures/key material are verified absent from API reports and streamed JSON exports; provider failure remains `not_assessed`, with private exception sentinel absent from response/export/logs.
 - **PR #300** merged as `b52049cf913482a8da7cc4e8a40ce9531019886b`: 02B.7 closeout, current status, roadmap, open-source workflow research and session handoff were synchronized; Project Integrity #50241569155 SUCCESS.
 - **PR #301** merged as `601ca3aa912609ad9a11779a5457c650b9b434d5`: KB-A0 runtime/test traceability audit and current package/handoff sync; exact-head Project Integrity #50242422883 SUCCESS, merge-main Project Integrity #50242511142 SUCCESS.
+
+## PR #302 · UX-02A call-group search
+
+- Merged as `ed86f0de2e91094ae052e718fd66f975458cdb1d`; privacy-safe call-group search supports frame/range, SIP method and lifecycle state; filtering occurs before the per-capture 50-group UI cap; matched/total/rendered counters, no-match state, clear and 120 ms debounce are present; a new report resets the query.
+- Search does not index Call-ID, SIP URI, phone numbers, From/To tags or Dialog identity; no API, export, parser or server-side index change.
+- Exact-head Parser CI [50243434217](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50243434217) SUCCESS; Project Integrity [50243434105](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50243434105) SUCCESS. Python 3.10–3.13: 736 passed / 2 skipped each; TShark 5.0.0 oracle and 10/100 MiB, paging/export, A/B, adversarial and high-cardinality benchmarks SUCCESS.
+- Merge-main Project Integrity [50244307574](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50244307574) SUCCESS. Merge-main Parser CI [50244307602](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50244307602) is running at this documentation sync; do not mark post-merge CI all-green until it completes.
 
 ## Exact-head validation
 
@@ -59,8 +66,9 @@ Wireshark/TShark remain the decode/field oracle; sngrep remains the SIP ladder c
 
 ## Next execution
 
-1. **UX-02A pending PR:** privacy-safe call-group locator by frame/range, SIP method and lifecycle state; filter before per-capture 50-group display cap; no Call-ID/URI/tag indexing; bilingual and responsive.
-2. Pass exact-head Parser CI and Project Integrity, then verify merge-main Project Integrity.
-3. Continue KB-A1 (SCTP DATA versus Diameter transaction rule boundary), KB-A2 (code-to-rule positive/negative/unknown tests and catalog IDs), KB-A3 (1–3 prioritized operator checks).
-4. Continue UX-02/UX-03/04 with traceable evidence navigation, lifecycle summary and capture-scope/truncation clarity.
-5. Keep the Windows local Preview usable while avoiding production-readiness claims.
+1. UX-02A is merged. Verify merge-main Parser CI [#50244307602](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50244307602); Project Integrity [#50244307574](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50244307574) already SUCCESS.
+2. KB-A1: decide SCTP DATA reassembly vs Diameter transaction rule boundaries; do not add rules without separate root-cause evidence and distinct operator actions.
+3. KB-A2: add exact/prefix code-to-rule positive/negative/unknown tests and catalog test IDs; maintain synthetic-only maturity.
+4. KB-A3: define 1–3 prioritized operator actions per rule, with deeper protocol checks in expert details.
+5. UX-02B/UX-03: make frame evidence navigation, lifecycle summary and capture-scope/truncation easier to understand; keep the interface simple and bilingual.
+6. Keep Windows local Preview usable; avoid production-readiness claims.
