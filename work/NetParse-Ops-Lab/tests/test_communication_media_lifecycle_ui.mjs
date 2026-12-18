@@ -365,3 +365,54 @@ function candidateDialog(overrides = {}) {
   assert.match(output, /12 \/ 13/);
   assert.ok(!output.includes("rtpStopFindingLimit"));
 }
+
+
+{
+  const d = candidateDialog({
+    transport_finding_projection: {
+      status: "truncated",
+      eligible_count: 20,
+      returned_count: 15,
+      global_limit: 4000,
+    },
+  });
+  const findings = Array.from({ length: 14 }, (_, index) => {
+    const item = normalizedFinding(d.dialog_ref);
+    item.finding_id = String(index + 1).padStart(24, "0");
+    return item;
+  });
+  const output = render({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: findings,
+  }, 0, 1, 0);
+  assert.match(output, /Shown in UI \/ emitted in report \/ eligible:/);
+  assert.match(output, /12 \/ 15 \/ 20/);
+  assert.match(output, /Some eligible Findings were not emitted/);
+
+  const zhOutput = makeRenderer("zh")({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: findings,
+  }, 0, 1, 0);
+  assert.match(zhOutput, /界面显示 \/ 报告输出 \/ 符合条件： 12 \/ 15 \/ 20/);
+  assert.match(zhOutput, /部分符合条件的 Finding 未纳入输出/);
+}
+
+{
+  const d = candidateDialog({
+    transport_finding_projection: {
+      status: "truncated",
+      eligible_count: 3,
+      returned_count: 0,
+      global_limit: 4000,
+    },
+  });
+  const output = render({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: [],
+  }, 0, 1, 0);
+  assert.match(output, /0 \/ 0 \/ 3/);
+  assert.match(output, /Some eligible Findings were not emitted/);
+}
