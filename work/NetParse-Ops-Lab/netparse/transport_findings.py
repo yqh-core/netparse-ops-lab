@@ -672,7 +672,9 @@ def project_rtp_stop_findings(
 
     projected: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    for dialog in dialogs[:2000]:
+    eligible_count = 0
+    inspected_dialogs = dialogs[:2000]
+    for dialog in inspected_dialogs:
         if not isinstance(dialog, dict) or dialog.get("association_status") != "DERIVED":
             continue
         dialog_ref = _safe_opaque_ref(dialog.get("dialog_ref"), "dialog-")
@@ -682,6 +684,8 @@ def project_rtp_stop_findings(
         if not isinstance(assessments, list):
             continue
 
+        dialog_eligible_count = 0
+        dialog_returned_count = 0
         for assessment in assessments[:64]:
             if not isinstance(assessment, dict):
                 continue
@@ -722,6 +726,10 @@ def project_rtp_stop_findings(
             if finding_id in seen_ids:
                 continue
             seen_ids.add(finding_id)
+            eligible_count += 1
+            dialog_eligible_count += 1
+            if len(projected) >= MAX_RTP_STOP_FINDINGS:
+                continue
 
             facts: dict[str, Any] = {
                 "status": "candidate",
@@ -768,7 +776,24 @@ def project_rtp_stop_findings(
                 "evidence_truncated": False,
                 "facts": facts,
             })
-            if len(projected) >= MAX_RTP_STOP_FINDINGS:
-                return projected
+            dialog_returned_count += 1
 
+        dialog["transport_finding_projection"] = {
+            "status": "truncated" if dialog_returned_count < dialog_eligible_count else "complete",
+            "eligible_count": dialog_eligible_count,
+            "returned_count": dialog_returned_count,
+            "global_limit": MAX_RTP_STOP_FINDINGS,
+        }
+
+    dialogs_truncated = len(dialogs) > len(inspected_dialogs)
+    media_lifecycle["transport_finding_projection"] = {
+        "status": "truncated" if eligible_count > len(projected) or dialogs_truncated else "complete",
+        "eligible_count": eligible_count,
+        "eligible_count_is_lower_bound": dialogs_truncated,
+        "inspected_dialog_count": len(inspected_dialogs),
+        "input_dialog_count": len(dialogs),
+        "returned_count": len(projected),
+        "finding_limit": MAX_RTP_STOP_FINDINGS,
+        "dialog_limit": 2000,
+    }
     return projected

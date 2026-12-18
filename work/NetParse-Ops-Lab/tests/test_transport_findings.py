@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from netparse.service import analyze_capture
 from netparse.transport_findings import (
     MAX_TRANSPORT_EVIDENCE_FRAMES,
+    MAX_RTP_STOP_FINDINGS,
     project_tcp_session_findings,
     project_udp_datagram_findings,
     project_sctp_packet_findings,
@@ -804,6 +805,77 @@ def test_rtp_stop_finding_projects_only_candidate_with_low_confidence_and_opaque
     assert "Call-ID" not in rendered
     assert "from-tag" not in rendered
     assert "192.0.2." not in rendered
+
+
+
+def test_rtp_stop_finding_cap_reports_exact_counts_and_per_dialog_truncation():
+    lifecycle = _rtp_stop_media_lifecycle()
+    dialogs = []
+    for dialog_index in range(2000):
+        dialog = {
+            "dialog_ref": "dialog-" + f"{dialog_index:024x}",
+            "association_status": "DERIVED",
+            "rtp_stop_assessments": [],
+        }
+        for assessment_index in range(3):
+            assessment = dict(lifecycle["dialogs"][0]["rtp_stop_assessments"][0])
+            unique_index = dialog_index * 3 + assessment_index + 1
+            assessment["media_section_ref"] = "media-section-" + f"{unique_index:024x}"
+            assessment["contract_ref"] = "media-contract-" + f"{unique_index:024x}"
+            assessment["media_index"] = assessment_index
+            dialog["rtp_stop_assessments"].append(assessment)
+        dialogs.append(dialog)
+    lifecycle["dialogs"] = dialogs
+
+    findings = project_rtp_stop_findings(lifecycle, "UNKNOWN")
+
+    assert len(findings) == MAX_RTP_STOP_FINDINGS
+    assert lifecycle["transport_finding_projection"] == {
+        "status": "truncated",
+        "eligible_count": 6000,
+        "eligible_count_is_lower_bound": False,
+        "inspected_dialog_count": 2000,
+        "input_dialog_count": 2000,
+        "returned_count": MAX_RTP_STOP_FINDINGS,
+        "finding_limit": MAX_RTP_STOP_FINDINGS,
+        "dialog_limit": 2000,
+    }
+    assert dialogs[0]["transport_finding_projection"] == {
+        "status": "complete",
+        "eligible_count": 3,
+        "returned_count": 3,
+        "global_limit": MAX_RTP_STOP_FINDINGS,
+    }
+    assert dialogs[-1]["transport_finding_projection"] == {
+        "status": "truncated",
+        "eligible_count": 3,
+        "returned_count": 0,
+        "global_limit": MAX_RTP_STOP_FINDINGS,
+    }
+
+
+def test_rtp_stop_finding_dialog_input_limit_is_reported_as_lower_bound():
+    lifecycle = _rtp_stop_media_lifecycle()
+    lifecycle["dialogs"] = [
+        {
+            "dialog_ref": "dialog-" + f"{index:024x}",
+            "association_status": "DERIVED",
+            "rtp_stop_assessments": [],
+        }
+        for index in range(2001)
+    ]
+
+    assert project_rtp_stop_findings(lifecycle) == []
+    assert lifecycle["transport_finding_projection"] == {
+        "status": "truncated",
+        "eligible_count": 0,
+        "eligible_count_is_lower_bound": True,
+        "inspected_dialog_count": 2000,
+        "input_dialog_count": 2001,
+        "returned_count": 0,
+        "finding_limit": MAX_RTP_STOP_FINDINGS,
+        "dialog_limit": 2000,
+    }
 
 
 def test_rtp_stop_unknown_not_assessed_not_triggered_and_non_candidate_never_project():
