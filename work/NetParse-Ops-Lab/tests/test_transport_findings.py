@@ -1230,6 +1230,66 @@ def test_capture_budget_updates_nested_projection_returned_count():
     }
 
 
+
+def test_capture_budget_synchronizes_rtp_per_dialog_returned_counts():
+    lifecycle = {
+        "dialogs": [
+            {
+                "dialog_ref": "dialog-a",
+                "transport_finding_projection": {
+                    "status": "complete",
+                    "eligible_count": 1,
+                    "returned_count": 1,
+                },
+            },
+            {
+                "dialog_ref": "dialog-b",
+                "transport_finding_projection": {
+                    "status": "complete",
+                    "eligible_count": 1,
+                    "returned_count": 1,
+                },
+            },
+        ],
+        "transport_findings": [
+            {
+                **_budget_finding("rtp-a", [10]),
+                "facts": {"dialog_ref": "dialog-a"},
+            },
+            {
+                **_budget_finding("rtp-b", [20]),
+                "facts": {"dialog_ref": "dialog-b"},
+            },
+        ],
+        "transport_finding_projection": {
+            "status": "complete",
+            "eligible_count": 2,
+            "returned_count": 2,
+        },
+    }
+    report = {
+        "communication_analysis": {
+            "communication_lifecycle": {"media_lifecycle": lifecycle},
+        },
+    }
+
+    summary = apply_transport_finding_budget(
+        report, finding_limit=1, evidence_ref_limit=10,
+    )
+
+    assert summary["findings"] == {"discovered": 2, "emitted": 1, "omitted": 1}
+    assert lifecycle["transport_finding_projection"]["returned_count"] == 1
+    assert lifecycle["dialogs"][0]["transport_finding_projection"]["returned_count"] == 1
+    assert lifecycle["dialogs"][1]["transport_finding_projection"] == {
+        "status": "truncated",
+        "eligible_count": 1,
+        "returned_count": 0,
+        "pre_capture_budget_returned_count": 1,
+        "capture_budget_omitted_count": 1,
+        "capture_budget_truncated": True,
+    }
+
+
 def test_unified_finding_budget_default_limits_are_documented_and_bounded():
     assert MAX_TRANSPORT_FINDINGS_PER_CAPTURE == 20_000
     assert MAX_TRANSPORT_EVIDENCE_REFS_PER_CAPTURE == 100_000

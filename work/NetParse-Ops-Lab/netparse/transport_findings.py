@@ -246,6 +246,46 @@ def apply_transport_finding_budget(
 
     sync_projection_metadata(report)
 
+    def sync_rtp_dialog_projection_metadata(node: Any) -> None:
+        if isinstance(node, dict):
+            records = node.get("transport_findings")
+            dialogs = node.get("dialogs")
+            if isinstance(records, list) and isinstance(dialogs, list):
+                emitted_by_dialog: dict[str, int] = {}
+                for finding in records:
+                    if not isinstance(finding, dict):
+                        continue
+                    facts = finding.get("facts")
+                    dialog_ref = facts.get("dialog_ref") if isinstance(facts, dict) else None
+                    if isinstance(dialog_ref, str) and dialog_ref:
+                        emitted_by_dialog[dialog_ref] = emitted_by_dialog.get(dialog_ref, 0) + 1
+                for dialog in dialogs:
+                    if not isinstance(dialog, dict):
+                        continue
+                    dialog_ref = dialog.get("dialog_ref")
+                    projection = dialog.get("transport_finding_projection")
+                    if not isinstance(dialog_ref, str) or not isinstance(projection, dict):
+                        continue
+                    prior_returned = projection.get("returned_count")
+                    actual_returned = emitted_by_dialog.get(dialog_ref, 0)
+                    if (
+                        isinstance(prior_returned, int)
+                        and not isinstance(prior_returned, bool)
+                        and prior_returned > actual_returned
+                    ):
+                        projection.setdefault("pre_capture_budget_returned_count", prior_returned)
+                        projection["returned_count"] = actual_returned
+                        projection["capture_budget_omitted_count"] = prior_returned - actual_returned
+                        projection["capture_budget_truncated"] = True
+                        projection["status"] = "truncated"
+            for child in node.values():
+                sync_rtp_dialog_projection_metadata(child)
+        elif isinstance(node, list):
+            for child in node:
+                sync_rtp_dialog_projection_metadata(child)
+
+    sync_rtp_dialog_projection_metadata(report)
+
     finding_count_omitted = finding_count_discovered - finding_count_emitted
     evidence_ref_count_omitted = evidence_ref_count_discovered - evidence_ref_count_emitted
     status = (
