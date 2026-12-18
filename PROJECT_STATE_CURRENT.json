@@ -67,11 +67,11 @@
     "Do not expose unauthenticated Preview beyond localhost"
   ],
   "next_actions": [
-    "Verify main Parser CI run 50224376010",
-    "Complete 02B.7 privacy and cross-layer semantic parity",
-    "Implement explicit client-side JSON completion validation for exports",
-    "Continue call-centric operator UX and concise evidence-linked next checks",
-    "After 02B.7 DoD, proceed KB-A0–A4 then UX-02 and UX-03/04"
+    "Wait for PR #290 and #291 TCP scale benchmark jobs to finish; merge only after all exact-head checks pass",
+    "Get PR #292 Actions registered and validate batch/on-demand/export RTP-stop not_assessed parity",
+    "Audit provider-record/log/report/export sentinel privacy and integrated Finding/Evidence cardinality/resource limits",
+    "Close 02B.7 with exact-head and main post-merge gates",
+    "After 02B.7, proceed KB-A0–A4 then UX-02 and UX-03/04"
   ],
   "latest_ui_pr": {
     "number": 290,
@@ -81,8 +81,8 @@
     "project_integrity_run": 50224969807,
     "parser_ci_run": 50224969891,
     "python_matrix": "3.10–3.13 SUCCESS",
+    "tshark_oracle": "SUCCESS",
     "remaining_checks": [
-      "TShark 5.0.0 oracle",
       "TCP scale benchmark"
     ]
   },
@@ -92,5 +92,25 @@
     "merge_commit": "fc08b4f6b916fb340ace24359511711ea9a27e38",
     "project_integrity_post_merge": 50224723345,
     "status": "MERGED / POST_MERGE_PROJECT_INTEGRITY_SUCCESS"
+  },
+  "latest_docs_pr": {
+    "number": 291,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/291",
+    "head": "8760072a89ff37933e02c46e1279dc1d66135134",
+    "status": "OPEN / PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
+    "project_integrity_run": 50225193831,
+    "parser_ci_run": 50225193640,
+    "python_matrix": "3.10–3.13 SUCCESS",
+    "tshark_oracle": "SUCCESS",
+    "remaining_checks": [
+      "TCP scale benchmark"
+    ]
+  },
+  "latest_02b7_regression_pr": {
+    "number": 292,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/292",
+    "head": "d900eb6e49b216494d4c38f754760cc87ea14b5d",
+    "status": "OPEN / CI_NOT_YET_VISIBLE",
+    "scope": "batch + on_demand + API + JSON export RTP-stop not_assessed parity and trust-provider isolation"
   }
 }
