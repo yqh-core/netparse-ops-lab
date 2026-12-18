@@ -4,12 +4,26 @@
 
 ## Live code baseline
 
-- Main after PR #287 merge: `68e44f92309bdf095959cf625d0e1b656fcea8c9`.
+- Main after PR #290 merge: `4e7ca83d5a433af59aa8cdcedeeb41697c49a6eb`.
 - PR [#287](https://github.com/yqh-core/netparse-ops-lab/pull/287) merged: report-store packet-page and JSON export exception privacy.
+- PR [#290](https://github.com/yqh-core/netparse-ops-lab/pull/290) merged: browser validates streamed JSON syntax and analysis identity before download; exact-head Parser CI and Project Integrity succeeded.
 - PR #287 exact head: `8467e6034dfddfa8263148d4f4bb39259b678fdb6`.
 - Exact-head Parser CI [50220864455](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50220864455) SUCCESS; Project Integrity [50220864497](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50220864497) SUCCESS.
 - Main post-merge Project Integrity [50224375955](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50224375955) SUCCESS.
 - Main post-merge Parser CI [50224376010](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50224376010) was IN_PROGRESS at this sync; do not claim main is fully green until it completes.
+
+## Latest UI improvement merged
+
+- PR #290 merged as `4e7ca83d5a433af59aa8cdcedeeb41697c49a6eb`.
+- Exact-head Project Integrity #50224969807: SUCCESS.
+- Exact-head Parser CI #50224969891: SUCCESS (Python 3.10–3.13, TShark 5.0.0, TCP scale benchmark).
+
+## 02B.7 cross-layer regression added
+
+- PR [#293](https://github.com/yqh-core/netparse-ops-lab/pull/293): end-to-end test for batch + on-demand + JSON export. It verifies that a configured single-capture RTP-stop trust provider is never reused by batch processing, each capture remains `not_assessed`, API and export lifecycle projections match, and synthetic secret material is absent.
+- PR #293 exact head: `0953b14ffb14dafa42a02b03a94e174a424ec7da`; PR is OPEN and exact-head CI is running.
+- PR [#294](https://github.com/yqh-core/netparse-ops-lab/pull/294): rebased Windows wired-dispatch Preview quickstart and current-state handoff. Exact-head Project Integrity and Parser CI are required.
+- PR #290: Project Integrity #50224969807 SUCCESS; Parser CI #50224969891 IN_PROGRESS (Python matrix and TShark oracle passed; TCP scale benchmark still running).
 
 ## Current P0
 
@@ -17,10 +31,10 @@
 
 PR #287 closes report-store SQLite/API exception redaction and suppresses stream exception details/tracebacks. Remaining DoD:
 
-1. Provider records, logs, reports and JSON exports: sentinel-based sensitive-field negative tests.
-2. Cross-layer `UNKNOWN`, `CANDIDATE`, `not_assessed`, ambiguous association and scope semantics consistent across Service/API/JSON/UI.
-3. Integrated Finding/Evidence/report/UI cardinality and resource-cap accounting.
-4. Streaming export client must reject incomplete JSON after a mid-stream failure; the server cannot change HTTP status after response headers have been sent.
+1. Complete sentinel-based privacy negative tests for provider records, logs, reports and exports; existing coverage is substantial but must be audited for every trust-record surface.
+2. Complete cross-layer `UNKNOWN`, `CANDIDATE`, `not_assessed`, ambiguity and scope parity, including batch + on-demand + export (new regression PR #292).
+3. Close integrated Finding/Evidence/report/UI cardinality and resource-cap accounting, including explicit truncation counters.
+4. Merge client-side incomplete JSON rejection only after exact-head CI and benchmark gates pass (PR #290).
 5. Final exact-head gates and main post-merge gates.
 
 Do not start KB-A0 before 02B.7 closes.
@@ -40,7 +54,7 @@ Do not start KB-A0 before 02B.7 closes.
 - HOMER: HEP capture, search, call-flow and packet drill-down; its role is ingest/search/observability, not a replacement offline PCAP decoder.
 - Product differentiation: a simple operator workflow linking call lifecycle, capture quality, evidence frames, uncertainty and 1–3 next checks.
 
-See [2026-12-18 research addendum](docs/research/dispatch_operator_workflow_refresh_2026-12-18.md) and [session handoff](docs/conversations/2026-12-18_02B7_ReportStore隐私收尾与UX接续纪要.md).
+See [2026-12-18 research addendum](docs/research/dispatch_operator_workflow_refresh_2026-12-18.md), [session handoff](docs/conversations/2026-12-18_02B7_ReportStore隐私收尾与UX接续纪要.md), and [wired-dispatch Preview quickstart](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md).
 
 ## Fastest current use
 
@@ -53,14 +67,14 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 .\run_demo.ps1
 ```
 
-Open http://127.0.0.1:8000. The current documented quickstart is [QUICKSTART_LOCAL_PREVIEW_2026-12-09.md](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md).
+Open http://127.0.0.1:8000. The current Windows quickstart is [QUICKSTART_LOCAL_PREVIEW_2026-12-09.md](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md); wired-dispatch workflow steps are in [QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md).
 
 Important: this is the v0.3.1 TCP-focused local Preview quickstart. It is not a production-ready wired-dispatch IMS release. Use synthetic demo data first; only use authorized, appropriately protected PCAP/PCAPNG captures. Keep the server bound to 127.0.0.1.
 
 ## Next execution order
 
-1. Verify main Parser CI run 50224376010.
-2. Finish 02B.7 privacy and cross-layer semantic parity.
-3. Add client-side export integrity validation and explicit incomplete-export UX.
-4. Continue call-centric UX: lifecycle timeline → primary Finding → evidence frame → capture limitations → concise next checks.
-5. Close 02B.7 before KB-A0–A4, then UX-02 and UX-03/04.
+1. Validate and merge PR #294 after its exact-head Project Integrity and Parser CI complete.
+2. Validate PR #293 batch/on-demand/export RTP trust parity regression; fix any failures before merge.
+3. Audit provider record/log/report/export sentinel privacy coverage and integrated Finding/Evidence cardinality limits.
+4. Close 02B.7 with exact-head and main post-merge gates.
+5. Only then proceed KB-A0–A4, followed by call-centric UX-02 and UX-03/04.
