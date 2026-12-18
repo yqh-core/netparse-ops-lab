@@ -1,13 +1,14 @@
-## 2026-12-18 当前权威状态 · PR #309 已合并
+## 2026-12-18 最新状态 · PR #310 已合并
 
-- **当前 main HEAD：** `08278fa593259a377600f69794f2e3d93fa3b4f6`。
-- **PR #308 代码基线：** 已合并；Parser CI #50261009670 与 Project Integrity #50261009642 SUCCESS。Python 3.10–3.13、TShark 5.0.0 oracle、UI 与 TCP 性能门禁通过。
-- **PR #309 文档/状态同步：** 已合并；main post-merge Project Integrity [#50262265394](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50262265394) SUCCESS。该 PR 只改文档/状态，不改 parser 运行时代码，因此未重复跑 Parser CI。
-- **KB-A2 当前成熟度：** catalog v1.10.0，22 条规则（14 active / 8 planned），59 个合成 source-case；仍有 16 个逐规则类别缺口，分布在 13 条规则。active 全部为 `synthetic_regression_only`；field-confirmed=0、production-verified=0。
-- **本轮开源对标：** 更新 `docs/research/dispatch_operator_workflow_refresh_2026-12-18.md`，复核 Wireshark/TShark、HOMER 11、VoIPmonitor、Arkime。结论：借鉴字段/证据、HEP 多点检索、媒体质量指标来源分离、PCAP 索引能力；不把 Linux/K8s/Elasticsearch 等重型服务引入 Windows 本机 Preview 的必需依赖。
-- **下一工作包：** 按 SIP → RTP/RTCP → SCTP/Diameter → TCP 顺序补 16 个规则专属合成场景；之后 KB-A3 将每条规则收敛为 1–3 项运维动作，再做 UX-02B/UX-03。
-- **交付入口：** [Windows Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；[下载 main ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。本地服务仅监听 `127.0.0.1:8000`。
-- **跟踪约束：** 仓库 GitHub Issues 已关闭（API 返回 410）；使用路线图、PR 和状态 JSON 作为持久任务台账。
+- **当前 main HEAD：** `d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec`。
+- **PR #308 代码基线：** `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`；Parser CI #50261009670、Project Integrity #50261009642 SUCCESS。
+- **PR #309 状态同步：** 合并提交 `08278fa593259a377600f69794f2e3d93fa3b4f6`；Project Integrity #50262265394 SUCCESS。
+- **PR #310 开源对标与续接：** 合并提交 `d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec`；exact-head Project Integrity #50305617894 与 main post-merge Project Integrity #50305685123 均 SUCCESS。文档专用 PR 未改运行时代码。
+- **KB-A2：** 14 active / 8 planned，59 个合成 source-case；16 个逐规则覆盖缺口尚未完成。所有 active 规则仍 synthetic-only，现场确认 0、生产验证 0。
+- **本轮对标：** Wireshark/TShark、HOMER 11、VoIPmonitor、Arkime；保持 Windows 本地优先，不引入重型外部服务强制依赖，RTP/RTCP 数据按来源区分。
+- **下一步：** SIP → RTP/RTCP → SCTP/Diameter → TCP，逐项补齐 16 个规则专属合成场景；然后 KB-A3 和 UX-02B/UX-03。
+- **GitHub Issues：** 仓库已禁用 Issues（API HTTP 410），持续通过路线图、PR 和状态 JSON 管理任务。
+- **用户入口：** [Windows Preview 指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；[下载 main ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。
 
 ## Live main baseline
 
