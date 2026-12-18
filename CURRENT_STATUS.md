@@ -10,12 +10,13 @@
 
 ## 2026-12-18 最新状态 · PR #310 已合并
 
-- **当前 main HEAD：** `d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec`。
+- **当前 main HEAD：** `09ccb81f696b8ccea8038a430912e69b2af107c8`（PR #312 已合并）。
 - **PR #308 代码基线：** `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`；Parser CI #50261009670、Project Integrity #50261009642 SUCCESS。
 - **PR #309 状态同步：** 合并提交 `08278fa593259a377600f69794f2e3d93fa3b4f6`；Project Integrity #50262265394 SUCCESS。
 - **PR #310 开源对标与续接：** 合并提交 `d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec`；exact-head Project Integrity #50305617894 与 main post-merge Project Integrity #50305685123 均 SUCCESS。文档专用 PR 未改运行时代码。
 - **KB-A2：** 14 active / 8 planned，59 个合成 source-case；16 个逐规则覆盖缺口尚未完成。所有 active 规则仍 synthetic-only，现场确认 0、生产验证 0。
 - **本轮对标：** Wireshark/TShark、HOMER 11、VoIPmonitor、Arkime；保持 Windows 本地优先，不引入重型外部服务强制依赖，RTP/RTCP 数据按来源区分。
+- **PR #312：** 修正 current_work_package 注册后，exact-head Project Integrity 重跑 #50322356574 SUCCESS；合并提交 `09ccb81f696b8ccea8038a430912e69b2af107c8`。合并后 main Project Integrity #50323874483 在本次交接时仍 queued，尚不能记为通过。
 - **下一步：** SIP → RTP/RTCP → SCTP/Diameter → TCP，逐项补齐 16 个规则专属合成场景；然后 KB-A3 和 UX-02B/UX-03。
 - **GitHub Issues：** 仓库已禁用 Issues（API HTTP 410），持续通过路线图、PR 和状态 JSON 管理任务。
 - **用户入口：** [Windows Preview 指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；[下载 main ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。
