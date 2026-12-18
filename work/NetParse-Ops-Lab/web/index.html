@@ -648,7 +648,7 @@ function renderPerDialogMediaLifecycle(lifecycle, callIndex, dialogIndex, captur
 function renderUnmatchedMediaContracts(lifecycle,captureIndex){
  if(!lifecycle||typeof lifecycle!=='object')return '';
  const rows=Array.isArray(lifecycle.unmatched_contracts)?lifecycle.unmatched_contracts:[];
- const total=Number.isSafeInteger(lifecycle.unmatched_contract_count)&&lifecycle.unmatched_contract_count>=0?lifecycle.unmatched_contract_count:rows.length;
+ const total=rows.length;
  if(!total&&!rows.length)return '';
  const reasonLabels={ambiguous_multiple_dialog_matches:'commMediaUnmatchedAmbiguous',observation_scope_mismatch:'commMediaUnmatchedScope',incomplete_dialog_identity:'commMediaUnmatchedIdentity',negotiation_identity_mismatch:'commMediaUnmatchedNegotiation',lifecycle_dialog_not_unique:'commMediaUnmatchedLifecycle',negotiation_event_evidence_incomplete:'commMediaUnmatchedEvidence'};
  const visible=rows.slice(0,20);
