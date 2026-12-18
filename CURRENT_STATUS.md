@@ -4,7 +4,7 @@
 
 ## Live main baseline
 
-- **main after UX-02A final gate sync:** `5c4b718cf5161106b0fe481890eed44f8b82f6b4` (PR #305). PR #302 code merge was `ed86f0de2e91094ae052e718fd66f975458cdb1d`; PR #303 user-guide sync was `9bf3c663e5f2ebe1e44b3b8417c748edc00aba0c`.
+- **main after KB-A1 merge:** `751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f` (PR #306). UX-02A is closed; KB-A1 code is merged and awaiting only the merge-main Parser CI final result.
 - **PR #296** merged as `94762f0405da8b5221f1d7ba15eb468828463360`: Windows wired-dispatch Preview quickstart and mainline documentation handoff.
 - **PR #297** merged as `44888ee4fbcf907f50b7449e970c84096610d312`: unified per-capture output budget for materialized normalized transport Findings and Evidence references; stable ordering; discovered/emitted/omitted counts; batch allowances remain independent.
 - **PR #298** merged as `f202f83f4ef263c8f2bfbc641475c6ae8c406a3e`: lifecycle projection truncation is explicit for call groups, Dialogs and timeline events; bilingual UI tells operators when a call lifecycle preview is incomplete.
@@ -67,18 +67,20 @@ See [2026-12-18 open-source workflow evidence refresh](docs/research/dispatch_op
 
 Wireshark/TShark remain the decode/field oracle; sngrep remains the SIP ladder comparator; HOMER is HEP ingest/search/observability architecture; VoIPmonitor is the RTP/RTCP quality-metric semantic comparator. Do not misrepresent endpoint-reported RTCP values as sniffer-measured packet loss, or modeled MOS as a directly observed user experience.
 
-## Current batch · KB-A1 (PR pending)
+## Completed batch · KB-A1 (PR #306 merged; all exact-head and merge-main gates green)
 
-- Split implemented: `SCTP-REASS-001` v1 owns only `IMS_SCTP_DATA_*`; `SCTP-DIA-001` v2 owns Diameter message/transaction exact codes, including `IMS_DIAMETER_MESSAGE_*`.
-- Catalog v1.9.0: 22 rules / 14 active / 8 planned. All active rules remain synthetic-only; field-confirmed=0, production-verified=0.
-- UI adds “承载与重组 / Transport & reassembly”; Diameter scenario is application-layer only; Finding metadata shows the protocol layer.
-- Decision record: `docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md`; handoff: `docs/conversations/2026-12-18_KB-A1_SCTP-Diameter边界分离实施接续纪要.md`.
-- Exact-head Parser CI / Project Integrity are still pending; do not merge until both succeed.
+- PR #306 merged as `751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f`: `SCTP-REASS-001` v1 owns only `IMS_SCTP_DATA_*`; `SCTP-DIA-001` v2 owns Diameter message/transaction exact codes, including `IMS_DIAMETER_MESSAGE_*`.
+- Catalog v1.9.0: 22 rules / 14 active / 8 planned. All 14 active rules remain synthetic-only; field-confirmed=0, production-verified=0.
+- UI adds “承载与重组 / Transport & reassembly”; Diameter scenario remains application-layer only; Finding metadata exposes protocol layer with concise Chinese/English explanations.
+- Exact-head Parser CI #50249637942 / Project Integrity #50249637938 SUCCESS.
+- Merge-main Project Integrity #50251046945 / Parser CI #50251048237 SUCCESS. Parser CI includes Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, paging/export, A/B, adversarial and high-cardinality tests.
 
+Decision record: `docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md`; implementation handoff: `docs/conversations/2026-12-18_KB-A1_SCTP-Diameter边界分离实施接续纪要.md`.
 ## Next execution
 
-1. Complete KB-A1 exact-head and merge-main gates.
-2. KB-A2: add test_case_ids and synthetic source-case traceability for all active rules, with positive / negative / unknown regression coverage.
-3. KB-A3: reduce first-screen checks to 1–3 genuinely prioritized actions per rule; keep deeper protocol details in expert expansion.
-4. UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state restoration.
-5. Keep Windows local Preview usable; no WSL and no production-readiness claims.
+1. **KB-A2 READY:** add `test_case_ids` and synthetic source-case references for all 14 active rules; cover positive, negative, unknown, partial-capture and wrong-direction cases.
+2. Test exact-code and longest-prefix ownership so each diagnostic maps to exactly one rule, including near-neighbor non-matching codes.
+3. Keep all active rules synthetic-only until authorized field evidence exists; current field-confirmed=0 and production-verified=0.
+4. **KB-A3:** curate 1–3 prioritized operator checks per active rule and move deeper protocol steps into expert details.
+5. **UX-02B/UX-03:** traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state recovery.
+6. Keep Windows local Preview usable; no WSL and no production-readiness claims.

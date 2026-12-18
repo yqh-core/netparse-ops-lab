@@ -70,3 +70,21 @@
 1. **KB-A2**：补齐 active 规则的 `test_case_ids`、正例/反例/unknown 追溯；测试 exact-code 与 longest-prefix 只能命中一条规则。
 2. **KB-A3**：按“先看什么 / 正常是什么 / 下一步去哪查”重整 1–3 项优先检查；详细字段放专家展开，不改短清单的协议依据。
 3. **UX-02B**：补证据帧与诊断卡/事务/通话时间线之间的双向导航，并让筛选条件能恢复、清除且不覆盖原始报告。
+
+
+## GitHub 验收与合并记录
+
+- PR #306：https://github.com/yqh-core/netparse-ops-lab/pull/306
+- 合并提交：`751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f`
+- Exact-head Parser CI #50249637942 SUCCESS；Project Integrity #50249637938 SUCCESS。
+- Exact-head Parser CI 包含 Python 3.10–3.13、UI/JS 回归、TShark 5.0.0、10 MiB 模式对照与按需详情、100 MiB 全量/分页/导出、session-facts A/B、adversarial 和 high-cardinality 区间测试，全部 SUCCESS。
+- Merge-main Project Integrity #50251046945 与 Parser CI #50251048237 均 SUCCESS。KB-A1 可正式关闭，下一工作包 KB-A2。
+- 本规则拆分没有提升现场或生产成熟度：14 active 继续 synthetic_regression_only。
+
+
+## 最终状态（2026-12-18）
+
+- PR #306 merge-main Parser CI #50251048237：SUCCESS。
+- PR #306 merge-main Project Integrity #50251046945：SUCCESS。
+- KB-A1 CLOSED；catalog 维持 v1.9.0 / 22 rules / 14 active / 8 planned。
+- 下一工作包 KB-A2：14 条 active 的正例、反例、unknown/partial/wrong-direction 与 test_case_ids/source-case traceability。
