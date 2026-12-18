@@ -176,12 +176,12 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "Verify merge-main Parser CI #50251048237 reaches SUCCESS; merge-main Project Integrity #50251046945 already SUCCESS",
-    "After main gate succeeds, close KB-A1 and start KB-A2: add test_case_ids and synthetic source-case references for all 14 active rules; cover positive, negative and unknown/partial/wrong-direction cases",
-    "KB-A2: test exact-code and longest-prefix ownership with exactly one rule match; no overlapping code/prefix mapping",
-    "KB-A3: curate 1–3 prioritized operator checks per active rule and place deeper engineering checks in expert details",
+    "Verify merge-main Parser CI #50251048237 completes SUCCESS; merge-main Project Integrity #50251046945 already SUCCESS",
+    "After main Parser CI is green, start KB-A2: add test_case_ids and synthetic source-case references for all 14 active rules; cover positive, negative, unknown, partial-capture and wrong-direction cases",
+    "KB-A2: prove exact-code and longest-prefix matching assign each diagnostic code to exactly one rule owner",
+    "KB-A3: curate 1–3 prioritized operator checks per active rule and move deeper protocol steps to expert detail",
     "UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state recovery",
-    "Keep Windows Preview local-only, do not use WSL, and sync GitHub state/handoff after each completed batch"
+    "Keep Windows Preview local-only, no WSL, and sync state/handoff after each completed batch"
   ],
   "closed_work_package": {
     "status": "CLOSED",
