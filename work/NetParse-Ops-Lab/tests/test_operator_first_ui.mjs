@@ -102,6 +102,7 @@ assert.match(html, /callEntries=calls\.map[\s\S]*?filter\(function\(entry\)\{ret
 assert.match(html, /callEntries\.slice\(0,50\)/, "filtering must happen before the 50-row display cap so later calls remain findable");
 assert.match(html, /commCallSearchNoMatches/);
 assert.match(html, /communicationCallSearchClear.*addEventListener\('click'/);
+assert.match(html, /communicationCallSearchTimer=setTimeout\(\(\)=>\{communicationCallSearchTimer=null;renderCommunication\(\);\},120\)/, "call search re-render is debounced to keep typing responsive");
 assert.match(html, /communicationCallSearchCount.*aria-live="polite"|id="communicationCallSearchCount" class="field-meta" aria-live="polite"/);
 assert.match(html, /\.comm-call-toolbar/);
 assert.match(html, /\.comm-call-toolbar label,\.comm-call-toolbar input\{flex-basis:100%\}/);
