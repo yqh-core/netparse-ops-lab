@@ -719,7 +719,7 @@ def _assert_full_capture_rtp_stop_is_not_assessed(report, expected_reason):
     assert "private-secret-do-not-leak" not in serialized
 
 
-def test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptions():
+def test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptions(caplog):
     base = _runtime()
     runtime = replace(base, clock_provider=_RaisingClockProvider())
     report = analyze_capture(
@@ -731,9 +731,10 @@ def test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptio
         report,
         "capture_clock_provider_failed",
     )
+    assert "clock-provider-private-secret-do-not-leak" not in caplog.text
 
 
-def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_exceptions():
+def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_exceptions(caplog):
     runtime = _runtime(_RaisingRtpStopProvider())
     report = analyze_capture(
         _pcapng(),
@@ -744,6 +745,7 @@ def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_excepti
         report,
         "trusted_rtp_stop_record_provider_failed",
     )
+    assert "rtp-record-provider-private-secret-do-not-leak" not in caplog.text
 
 
 def test_full_analyze_capture_rejects_tampered_policy_signature_before_finding_projection():
