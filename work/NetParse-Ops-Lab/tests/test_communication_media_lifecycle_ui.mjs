@@ -155,6 +155,30 @@ function dialog(overrides = {}) {
   assert.match(htmlOut, /en:commMediaLifecycleLimit/);
 }
 
+{
+  const d = candidateDialog();
+  const findings = Array.from({ length: 14 }, (_, index) => {
+    const item = normalizedFinding(d.dialog_ref);
+    item.finding_id = String(index + 1).padStart(24, "0");
+    return item;
+  });
+  const output = render({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: findings,
+  }, 0, 1, 0);
+  assert.match(output, /Showing 12 of 14/);
+  assert.match(output, /en:rtpStopFindingLimit/);
+
+  const zhOutput = makeRenderer("zh")({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: findings,
+  }, 0, 1, 0);
+  assert.match(zhOutput, /显示 12 \/ 14 条/);
+  assert.match(zhOutput, /zh:rtpStopFindingLimit/);
+}
+
 console.log("Communication media lifecycle UI regression: exact Dialog locator, bilingual labels, frame navigation, timestamp caveat, ambiguity, XSS escaping and 50-event limit passed.");
 
 
