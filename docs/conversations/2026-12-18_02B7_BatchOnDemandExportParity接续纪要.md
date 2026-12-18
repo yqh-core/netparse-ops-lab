@@ -36,3 +36,10 @@ The intended default operator flow remains: business outcome → primary finding
 - Knowledge base has 21 rules (13 active / 8 planned); active rules remain synthetic-regression-only.
 - Field-confirmed rules: 0; production-verified rules: 0.
 - Do not upload unauthorized PCAPs or secrets to GitHub. No WSL. Do not expose unauthenticated Preview beyond localhost.
+
+
+## Documentation PR tracking update
+
+- The old PR #294 has been closed as superseded; no unique content was dropped.
+- Replacement PR #296: https://github.com/yqh-core/netparse-ops-lab/pull/296. Branch was created directly from main baseline `1a9dcd49fed192f2799b5db66fe47745a4b29d33`.
+- On the first PR #296 head `9b93284ed0d6549dba0dbce4e5cc167a03d092cc`, Project Integrity #50230964760 succeeded; Parser CI #50230964777 was in progress. The subsequent status-sync commits changed the exact head; re-fetch current PR head and Actions before merge.
