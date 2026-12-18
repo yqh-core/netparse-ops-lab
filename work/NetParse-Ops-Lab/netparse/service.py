@@ -9,6 +9,7 @@ from .transport_findings import project_tcp_session_findings, transport_capture_
 from .transport_findings import project_udp_datagram_findings
 from .transport_findings import project_sctp_packet_findings, project_sctp_reassembly_findings
 from .transport_findings import project_rtp_stop_findings
+from .transport_findings import apply_transport_finding_budget, aggregate_transport_finding_budgets
 from .triage import scenario_catalog
 import hashlib
 import math
@@ -1309,6 +1310,11 @@ def analyze_capture(
         if findings:
             sctp_findings_by_frame[int(packet.index)] = findings
 
+    packet_findings_by_frame = {
+        frame: udp_findings_by_frame.get(frame, []) + sctp_findings_by_frame.get(frame, [])
+        for frame in sorted(set(udp_findings_by_frame) | set(sctp_findings_by_frame))
+    }
+
     # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
     communication_analysis = _build_scoped_communication_analysis(
         parsed, sessions, capture_id=capture_scope_id, tcp_mode=tcp_mode,
@@ -1385,32 +1391,31 @@ def analyze_capture(
         # the legacy packet serializer shape byte-for-byte.
         for packet_output in report["packets"]:
             frame = int(packet_output.get("index") or 0)
-            findings = (
-                udp_findings_by_frame.get(frame, [])
-                + sctp_findings_by_frame.get(frame, [])
-            )
+            findings = packet_findings_by_frame.get(frame, [])
             if findings:
                 packet_output["transport_findings"] = findings
 
+    # Apply the same capture-wide Finding/Evidence allowance to inline reports
+    # and the lists that will later be attached to on-demand packet summaries.
+    # This runs before report persistence and JSON export serialization.
+    apply_transport_finding_budget(
+        report,
+        packet_findings_by_frame if packet_summary_sink is not None else None,
+    )
     if packet_summary_sink is not None:
         if packet_detail_mode != "on_demand":
             raise ValueError("packet_summary_sink requires packet_detail_mode='on_demand'")
-        if udp_findings_by_frame or sctp_findings_by_frame:
-            original_sink = packet_summary_sink
+        packet_summary_sink_original = packet_summary_sink
 
-            def _sink_with_transport_findings(packet_summary):
-                frame = int(packet_summary.get("index") or 0)
-                findings = (
-                    udp_findings_by_frame.get(frame, [])
-                    + sctp_findings_by_frame.get(frame, [])
-                )
-                if findings:
-                    packet_summary["transport_findings"] = findings
-                original_sink(packet_summary)
+        def _sink_with_transport_findings(packet_summary):
+            frame = int(packet_summary.get("index") or 0)
+            findings = packet_findings_by_frame.get(frame, [])
+            if findings:
+                packet_summary["transport_findings"] = findings
+            packet_summary_sink_original(packet_summary)
 
-            packet_summary_sink = _sink_with_transport_findings
         for packet in parsed:
-            packet_summary_sink(_packet_summary_dict(packet))
+            _sink_with_transport_findings(_packet_summary_dict(packet))
     resource_events = [
         event
         for session in sessions
@@ -1723,6 +1728,7 @@ def analyze_capture_batch(
         "total_sessions_per_capture":sum(x["session_count"] for x in reports),
         "correlated_flow_count":len(correlated),"multi_point_flow_count":sum(1 for x in correlated if x["same_tuple_seen_at_multiple_points"]),
         "captures":reports,"correlated_flows":correlated,"scenarios":scenario_catalog(),
+        "transport_finding_budget": aggregate_transport_finding_budgets(reports),
         "correlation_warnings":correlation_warnings,
         "correlation_limitations":[
             "Packets and TCP sessions are analyzed independently per capture point; packet counts are not merged across observation points.",
