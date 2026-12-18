@@ -24,19 +24,19 @@ function makeRenderer(language = "en") {
   return context.renderPerDialogMediaLifecycle;
 }
 
-const unmatchedMatch = html.match(/function renderUnmatchedMediaContracts\\([\\s\\S]*?\\n\\}\\nfunction renderCommunication\\(/);
+const unmatchedMatch = html.match(/function renderUnmatchedMediaContracts\([\s\S]*?\n\}\nfunction renderCommunication\(/);
 assert.ok(unmatchedMatch, "unmatched media contract renderer must remain before renderCommunication");
-const unmatchedSource = unmatchedMatch[0].replace(/\\nfunction renderCommunication\\($/, "");
+const unmatchedSource = unmatchedMatch[0].replace(/\nfunction renderCommunication\($/, "");
 function makeUnmatchedRenderer(language = "en") {
   const context = {
     lang: language,
     t: (key) => language + ":" + key,
-    esc: (value) => String(value ?? "").replace(/[&<>\"']/g, (ch) => ({
+    esc: (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     })[ch]),
     communicationFrameButtons: (frames, captureIndex) => (frames || []).map((frame) => '<button data-comm-frame="' + Number(frame) + '" data-comm-capture="' + Number(captureIndex) + '">#' + Number(frame) + "</button>").join(""),
   };
-  vm.runInNewContext(unmatchedSource + "\\nthis.renderUnmatchedMediaContracts = renderUnmatchedMediaContracts;", context);
+  vm.runInNewContext(unmatchedSource + "\nthis.renderUnmatchedMediaContracts = renderUnmatchedMediaContracts;", context);
   return context.renderUnmatchedMediaContracts;
 }
 
