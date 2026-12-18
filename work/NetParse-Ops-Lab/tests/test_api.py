@@ -539,6 +539,17 @@ def test_upload_size_limits_return_413_without_materializing_full_upload(monkeyp
         )
         assert single.status_code == 413
 
+        monkeypatch.setattr(api_module, "MAX_CAPTURE_BYTES", 3)
+        private_name = "customer-555-PRIVATE-IDENTIFIER.pcap"
+        oversized_batch_file = client.post(
+            "/api/analyze-batch",
+            data={"capture_points": "[]", "capture_roles": "[]"},
+            files=[("files", (private_name, b"1234", "application/octet-stream"))],
+        )
+        assert oversized_batch_file.status_code == 413
+        assert private_name not in oversized_batch_file.text
+        assert "per-file upload limit" in oversized_batch_file.text
+
         monkeypatch.setattr(api_module, "MAX_CAPTURE_BYTES", 100)
         monkeypatch.setattr(api_module, "MAX_BATCH_BYTES", 7)
         batch = client.post(
