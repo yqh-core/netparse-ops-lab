@@ -61,3 +61,11 @@ Do not report PR #293/#294/#295 as merged or all-green until their exact-head Pa
 ## Status-document self-validation note
 
 The latest CURRENT_STATUS / PROJECT_STATE_CURRENT edits are part of PR #294 itself. Their final commit necessarily creates a new exact-head CI run. Resolve the live PR head and Actions runs from GitHub; do not treat earlier PR #294 runs as validation of this final status-sync commit.
+
+
+## 2026-12-18 final merge update
+
+- PR #293 merged as `9c40f352cc90e55b1b908c731dbb0cb4233998e9`. Exact-head Project Integrity #50226116940 and Parser CI #50226116893 SUCCESS; Python 3.10–3.13, TShark 5.0.0 oracle and TCP 10 MiB benchmark all passed.
+- PR #295 merged as `1a9dcd49fed192f2799b5db66fe47745a4b29d33`. Exact-head Project Integrity #50226214896 and Parser CI #50226214845 SUCCESS; executable Node VM browser export behavior test is now in CI.
+- PR #294 remains the Windows wired-dispatch Preview quickstart/status handoff. Its status snapshot was refreshed in this branch; exact-head Actions must validate these latest documentation commits before merge.
+- Main baseline after the two merges: `1a9dcd49fed192f2799b5db66fe47745a4b29d33`.
