@@ -78,5 +78,13 @@
 - 合并提交：`751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f`
 - Exact-head Parser CI #50249637942 SUCCESS；Project Integrity #50249637938 SUCCESS。
 - Exact-head Parser CI 包含 Python 3.10–3.13、UI/JS 回归、TShark 5.0.0、10 MiB 模式对照与按需详情、100 MiB 全量/分页/导出、session-facts A/B、adversarial 和 high-cardinality 区间测试，全部 SUCCESS。
-- Merge-main Project Integrity #50251046945 SUCCESS；merge-main Parser CI #50251048237 在本次文档同步时 IN_PROGRESS，需在后续会话/状态回写中确认最终结论。
+- Merge-main Project Integrity #50251046945 与 Parser CI #50251048237 均 SUCCESS。KB-A1 可正式关闭，下一工作包 KB-A2。
 - 本规则拆分没有提升现场或生产成熟度：14 active 继续 synthetic_regression_only。
+
+
+## 最终状态（2026-12-18）
+
+- PR #306 merge-main Parser CI #50251048237：SUCCESS。
+- PR #306 merge-main Project Integrity #50251046945：SUCCESS。
+- KB-A1 CLOSED；catalog 维持 v1.9.0 / 22 rules / 14 active / 8 planned。
+- 下一工作包 KB-A2：14 条 active 的正例、反例、unknown/partial/wrong-direction 与 test_case_ids/source-case traceability。
