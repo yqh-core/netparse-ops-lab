@@ -504,6 +504,7 @@ function candidateDialog(overrides = {}) {
   assert.match(output, /en:commMediaUnmatchedNoFallback/);
   const zhOutput = makeUnmatchedRenderer("zh")({ unmatched_contract_count: 1, unmatched_contracts: [{ association_status: "UNKNOWN", association_reason: "ambiguous_multiple_dialog_matches" }] }, 0);
   assert.match(zhOutput, /zh:commMediaUnmatchedAmbiguous/);
+  assert.match(zhOutput, /zh:commMediaLifecycleUnknown/);
   const limited = renderUnmatched({ unmatched_contract_count: 25, unmatched_contracts: Array.from({ length: 25 }, () => ({ association_status: "UNKNOWN", association_reason: "ambiguous_multiple_dialog_matches" })) }, 0);
   assert.equal((limited.match(/class="comm-event"/g) || []).length, 20);
   assert.match(limited, /en:commMediaUnmatchedLimit/);
