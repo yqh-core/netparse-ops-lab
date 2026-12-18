@@ -478,6 +478,10 @@ def main() -> int:
         # D2.3.1 adds explicit timestamp completeness and chronology evidence;
         # account for that top-level JSON property as additive lifecycle metadata.
         components.pop("timing_evidence_property_json_bytes", None)
+        # 02B.7 adds per-capture Finding/Evidence budget accounting. The batch
+        # aggregate is measured in batch_metadata_without_captures_json_bytes;
+        # this component accounts for the capture-level property inside captures.
+        components.pop("transport_finding_budget_property_json_bytes", None)
         # D2.4 adds top-level observation correlation/time-comparability metadata.
         # Its exact bytes are accounted separately; semantic flow parity uses a
         # projection that excludes only these additive clock-interpretation fields.
@@ -536,6 +540,10 @@ def main() -> int:
         head[0]["report_components"].get("timing_evidence_property_json_bytes", 0)
         - baseline[0]["report_components"].get("timing_evidence_property_json_bytes", 0)
     )
+    transport_finding_budget_bytes_delta = int(
+        head[0]["report_components"].get("transport_finding_budget_property_json_bytes", 0)
+        - baseline[0]["report_components"].get("transport_finding_budget_property_json_bytes", 0)
+    )
     batch_metadata_bytes_delta = int(
         head[0]["report_components"].get("batch_metadata_without_captures_json_bytes", 0)
         - baseline[0]["report_components"].get("batch_metadata_without_captures_json_bytes", 0)
@@ -551,8 +559,9 @@ def main() -> int:
     expected_additive_report_bytes_delta = (
         lifecycle_session_bytes_delta + communication_analysis_bytes_delta
         + ip_fragment_analysis_bytes_delta + capture_observation_bytes_delta
-        + timing_evidence_bytes_delta + batch_metadata_bytes_delta
-        + capabilities_bytes_delta + capture_limitations_bytes_delta
+        + timing_evidence_bytes_delta + transport_finding_budget_bytes_delta
+        + batch_metadata_bytes_delta + capabilities_bytes_delta
+        + capture_limitations_bytes_delta
     )
     parity["report_metadata_size_is_accounted_for"] = (
         report_bytes_delta == expected_additive_report_bytes_delta
@@ -604,6 +613,7 @@ def main() -> int:
             "ip_fragment_analysis_property_json_bytes_delta": ip_fragment_analysis_bytes_delta,
             "capture_observation_property_json_bytes_delta": capture_observation_bytes_delta,
             "timing_evidence_property_json_bytes_delta": timing_evidence_bytes_delta,
+            "transport_finding_budget_property_json_bytes_delta": transport_finding_budget_bytes_delta,
             "batch_metadata_without_captures_json_bytes_delta": batch_metadata_bytes_delta,
             "correlated_flow_json_bytes_delta": int(head[0].get("correlated_flow_json_bytes", 0) - baseline[0].get("correlated_flow_json_bytes", 0)),
             "capabilities_json_bytes_delta": capabilities_bytes_delta,

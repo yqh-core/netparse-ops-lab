@@ -7,7 +7,11 @@ from typing import Any
 
 TRANSPORT_FINDING_SCHEMA_VERSION = "transport-finding.v1"
 MAX_TRANSPORT_EVIDENCE_FRAMES = 16
+MAX_TRANSPORT_FINDINGS_PER_CAPTURE = 20_000
+MAX_TRANSPORT_EVIDENCE_REFS_PER_CAPTURE = 100_000
+MAX_SCTP_REASSEMBLY_FINDING_INPUTS = 200
 MAX_RTP_STOP_FINDINGS = 4000
+TRANSPORT_FINDING_BUDGET_SCHEMA_VERSION = "transport-finding-budget.v1"
 RTP_STOP_FINDING_RULE_ID = "RTP_STOP_CANDIDATE"
 
 _OBSERVED_TCP_CODES = {
@@ -79,6 +83,347 @@ def _evidence_kind(code: str, category: str) -> str:
 def _relation_status(code: str) -> str:
     return "candidate" if "CANDIDATE" in code else "not_applicable"
 
+
+
+def _safe_evidence_total(finding: dict[str, Any], evidence_refs: list[Any]) -> int:
+    value = finding.get("evidence_total_count")
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return max(value, len(evidence_refs))
+    return len(evidence_refs)
+
+
+def _collect_transport_projection_lists(value: Any):
+    """Collect normalized Finding lists and count already-reported upstream caps."""
+    finding_lists: list[list] = []
+    seen_lists: set[int] = set()
+    upstream_truncations = 0
+
+    def add_finding_list(records: Any) -> None:
+        if not isinstance(records, list) or not records:
+            return
+        identity = id(records)
+        if identity not in seen_lists:
+            seen_lists.add(identity)
+            finding_lists.append(records)
+
+    def walk_communication(node: Any) -> None:
+        nonlocal upstream_truncations
+        if isinstance(node, dict):
+            for key, child in node.items():
+                if key == "transport_finding_projection" and isinstance(child, dict):
+                    if child.get("status") == "truncated":
+                        upstream_truncations += 1
+                if key == "transport_findings" and isinstance(child, list):
+                    add_finding_list(child)
+                    continue
+                if isinstance(child, (dict, list)):
+                    walk_communication(child)
+        elif isinstance(node, list):
+            for child in node:
+                if isinstance(child, (dict, list)):
+                    walk_communication(child)
+
+    # Keep the hot TCP session path shallow: stream_analysis can contain a large
+    # sequence-space model and is unrelated to normalized Finding discovery.
+    # Sessions are indexed directly; only the compact communication projection
+    # needs a recursive walk for SCTP and per-Dialog RTP Findings.
+    sessions = value.get("sessions")
+    if isinstance(sessions, list):
+        for session in sessions:
+            if isinstance(session, dict):
+                add_finding_list(session.get("transport_findings"))
+    add_finding_list(value.get("transport_findings"))
+    walk_communication(value.get("communication_analysis"))
+    return finding_lists, upstream_truncations
+
+
+def apply_transport_finding_budget(
+    report: dict[str, Any],
+    packet_findings_by_frame: dict[int, list[dict[str, Any]]] | None = None,
+    *,
+    finding_limit: int | None = None,
+    evidence_ref_limit: int | None = None,
+) -> dict[str, Any]:
+    """Bound normalized Finding/Evidence projection before API/export serialization.
+
+    The allowance is per capture. Source projection order is preserved, so the
+    same report input always retains the same Finding and evidence prefix.
+    Packet-level lists can be supplied separately for on-demand paging; callers
+    must pass the exact lists later attached to each selected packet summary.
+    """
+    if not isinstance(report, dict):
+        raise TypeError("report must be a dictionary")
+    finding_limit = (
+        MAX_TRANSPORT_FINDINGS_PER_CAPTURE if finding_limit is None else finding_limit
+    )
+    evidence_ref_limit = (
+        MAX_TRANSPORT_EVIDENCE_REFS_PER_CAPTURE
+        if evidence_ref_limit is None else evidence_ref_limit
+    )
+    for name, value in (
+        ("finding_limit", finding_limit),
+        ("evidence_ref_limit", evidence_ref_limit),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{name} must be a non-negative integer")
+
+    finding_lists, upstream_truncations = _collect_transport_projection_lists(report)
+    if packet_findings_by_frame is not None:
+        if not isinstance(packet_findings_by_frame, dict):
+            raise TypeError("packet_findings_by_frame must be a dictionary")
+        known_lists = {id(records) for records in finding_lists}
+        for frame in sorted(packet_findings_by_frame):
+            records = packet_findings_by_frame[frame]
+            if isinstance(records, list) and id(records) not in known_lists:
+                finding_lists.append(records)
+                known_lists.add(id(records))
+
+    finding_count_discovered = 0
+    evidence_ref_count_discovered = 0
+    for records in finding_lists:
+        for finding in records:
+            if not isinstance(finding, dict):
+                continue
+            finding_count_discovered += 1
+            refs = finding.get("evidence_refs")
+            refs = refs if isinstance(refs, list) else []
+            total = _safe_evidence_total(finding, refs)
+            evidence_ref_count_discovered += total
+
+    finding_count_emitted = 0
+    evidence_omitted_before_capture_budget = 0
+    evidence_ref_count_emitted = 0
+    findings_omitted_by_finding_limit = 0
+    findings_omitted_by_evidence_limit = 0
+    evidence_omitted_by_finding_limit = 0
+    evidence_omitted_by_evidence_limit = 0
+    malformed_entries_removed = 0
+
+    for records in finding_lists:
+        # Compact in place. Most captures stay below the generous output ceiling;
+        # avoid allocating a second list for every Finding collection on that path.
+        original_length = len(records)
+        write_index = 0
+        for read_index in range(original_length):
+            finding = records[read_index]
+            if not isinstance(finding, dict):
+                malformed_entries_removed += 1
+                continue
+            refs = finding.get("evidence_refs")
+            refs = refs if isinstance(refs, list) else []
+            total = _safe_evidence_total(finding, refs)
+
+            if finding_count_emitted >= finding_limit:
+                findings_omitted_by_finding_limit += 1
+                evidence_omitted_by_finding_limit += total
+                continue
+
+            remaining_refs = max(0, evidence_ref_limit - evidence_ref_count_emitted)
+            selected_count = min(len(refs), remaining_refs)
+            if total > 0 and selected_count == 0:
+                findings_omitted_by_evidence_limit += 1
+                evidence_omitted_by_evidence_limit += total
+                continue
+
+            evidence_omitted_before_capture_budget += max(0, total - len(refs))
+            if selected_count < len(refs):
+                evidence_omitted_by_evidence_limit += len(refs) - selected_count
+                finding["evidence_refs"] = refs[:selected_count]
+            finding["evidence_truncated"] = bool(
+                finding.get("evidence_truncated") or total > selected_count
+            )
+            finding["evidence_omitted_count"] = max(0, total - selected_count)
+            evidence_ref_count_emitted += selected_count
+            finding_count_emitted += 1
+
+            if write_index != read_index:
+                records[write_index] = finding
+            write_index += 1
+        if write_index < original_length:
+            del records[write_index:]
+
+    def sync_projection_metadata(node: Any) -> None:
+        if isinstance(node, dict):
+            projection = node.get("transport_finding_projection")
+            records = node.get("transport_findings")
+            if isinstance(projection, dict) and isinstance(records, list):
+                prior_returned = projection.get("returned_count")
+                if (
+                    isinstance(prior_returned, int)
+                    and not isinstance(prior_returned, bool)
+                    and prior_returned > len(records)
+                ):
+                    projection.setdefault("pre_capture_budget_returned_count", prior_returned)
+                    projection["returned_count"] = len(records)
+                    projection["capture_budget_omitted_count"] = prior_returned - len(records)
+                    projection["capture_budget_truncated"] = True
+                    projection["status"] = "truncated"
+            for child in node.values():
+                sync_projection_metadata(child)
+        elif isinstance(node, list):
+            for child in node:
+                sync_projection_metadata(child)
+
+    findings_removed = bool(
+        findings_omitted_by_finding_limit
+        or findings_omitted_by_evidence_limit
+        or malformed_entries_removed
+    )
+    if findings_removed:
+        sync_projection_metadata(report.get("communication_analysis"))
+
+    def sync_rtp_dialog_projection_metadata(node: Any) -> None:
+        if isinstance(node, dict):
+            records = node.get("transport_findings")
+            dialogs = node.get("dialogs")
+            if isinstance(records, list) and isinstance(dialogs, list):
+                emitted_by_dialog: dict[str, int] = {}
+                for finding in records:
+                    if not isinstance(finding, dict):
+                        continue
+                    facts = finding.get("facts")
+                    dialog_ref = facts.get("dialog_ref") if isinstance(facts, dict) else None
+                    if isinstance(dialog_ref, str) and dialog_ref:
+                        emitted_by_dialog[dialog_ref] = emitted_by_dialog.get(dialog_ref, 0) + 1
+                for dialog in dialogs:
+                    if not isinstance(dialog, dict):
+                        continue
+                    dialog_ref = dialog.get("dialog_ref")
+                    projection = dialog.get("transport_finding_projection")
+                    if not isinstance(dialog_ref, str) or not isinstance(projection, dict):
+                        continue
+                    prior_returned = projection.get("returned_count")
+                    actual_returned = emitted_by_dialog.get(dialog_ref, 0)
+                    if (
+                        isinstance(prior_returned, int)
+                        and not isinstance(prior_returned, bool)
+                        and prior_returned > actual_returned
+                    ):
+                        projection.setdefault("pre_capture_budget_returned_count", prior_returned)
+                        projection["returned_count"] = actual_returned
+                        projection["capture_budget_omitted_count"] = prior_returned - actual_returned
+                        projection["capture_budget_truncated"] = True
+                        projection["status"] = "truncated"
+            for child in node.values():
+                sync_rtp_dialog_projection_metadata(child)
+        elif isinstance(node, list):
+            for child in node:
+                sync_rtp_dialog_projection_metadata(child)
+
+    if findings_removed:
+        sync_rtp_dialog_projection_metadata(report.get("communication_analysis"))
+
+    finding_count_omitted = finding_count_discovered - finding_count_emitted
+    evidence_ref_count_omitted = evidence_ref_count_discovered - evidence_ref_count_emitted
+    status = (
+        "truncated"
+        if (
+            finding_count_omitted
+            or evidence_ref_count_omitted
+            or upstream_truncations
+            or malformed_entries_removed
+        )
+        else "complete"
+    )
+    summary = {
+        "schema_version": TRANSPORT_FINDING_BUDGET_SCHEMA_VERSION,
+        "scope": "per_capture",
+        "measurement_scope": "materialized_normalized_transport_findings_only",
+        "enforcement_stage": "post_protocol_projection_pre_report_serialization",
+        "counts_are_lower_bounds_when_upstream_projection_truncated": True,
+        "status": status,
+        "ordering": "stable_source_projection_order",
+        "limits": {
+            "findings": finding_limit,
+            "evidence_refs": evidence_ref_limit,
+            "evidence_refs_per_tcp_finding": MAX_TRANSPORT_EVIDENCE_FRAMES,
+        },
+        "findings": {
+            "discovered": finding_count_discovered,
+            "emitted": finding_count_emitted,
+            "omitted": finding_count_omitted,
+        },
+        "evidence_refs": {
+            "discovered": evidence_ref_count_discovered,
+            "emitted": evidence_ref_count_emitted,
+            "omitted": evidence_ref_count_omitted,
+        },
+        "omission_reasons": {
+            "finding_limit": {
+                "findings": findings_omitted_by_finding_limit,
+                "evidence_refs": evidence_omitted_by_finding_limit,
+            },
+            "capture_evidence_limit": {
+                "findings": findings_omitted_by_evidence_limit,
+                "evidence_refs": evidence_omitted_by_evidence_limit,
+            },
+            "prior_per_finding_evidence_limit": {
+                "evidence_refs": evidence_omitted_before_capture_budget,
+            },
+            "upstream_projection_limit": {
+                "projections": upstream_truncations,
+            },
+            "malformed_entries": {
+                "removed": malformed_entries_removed,
+            },
+        },
+    }
+    report["transport_finding_budget"] = summary
+    return summary
+
+
+def aggregate_transport_finding_budgets(
+    reports: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Summarize independently bounded captures without sharing their allowances."""
+    summaries = [
+        (index, report.get("transport_finding_budget"))
+        for index, report in enumerate(reports)
+        if isinstance(report, dict)
+        and isinstance(report.get("transport_finding_budget"), dict)
+    ]
+    finding_totals = {
+        key: sum(int(summary.get("findings", {}).get(key, 0)) for _, summary in summaries)
+        for key in ("discovered", "emitted", "omitted")
+    }
+    evidence_totals = {
+        key: sum(int(summary.get("evidence_refs", {}).get(key, 0)) for _, summary in summaries)
+        for key in ("discovered", "emitted", "omitted")
+    }
+    upstream_truncations = sum(
+        int(summary.get("omission_reasons", {}).get("upstream_projection_limit", {}).get("projections", 0))
+        for _, summary in summaries
+    )
+    if len(summaries) != len(reports):
+        status = "not_available"
+    elif any(summary.get("status") == "truncated" for _, summary in summaries):
+        status = "truncated"
+    else:
+        status = "complete"
+    return {
+        "schema_version": TRANSPORT_FINDING_BUDGET_SCHEMA_VERSION,
+        "scope": "multi_capture_batch",
+        "measurement_scope": "materialized_normalized_transport_findings_only",
+        "enforcement_stage": "post_protocol_projection_pre_report_serialization",
+        "counts_are_lower_bounds_when_upstream_projection_truncated": True,
+        "budget_model": "independent_per_capture_no_shared_finding_allowance",
+        "status": status,
+        "capture_count": len(reports),
+        "captures_with_budget": len(summaries),
+        "findings": finding_totals,
+        "evidence_refs": evidence_totals,
+        "upstream_projection_truncation_count": upstream_truncations,
+        "per_capture": [
+            {
+                "capture_index": index,
+                "status": summary.get("status", "unknown"),
+                "limits": summary.get("limits", {}),
+                "findings": summary.get("findings", {}),
+                "evidence_refs": summary.get("evidence_refs", {}),
+            }
+            for index, summary in summaries
+        ],
+    }
 
 def project_tcp_session_findings(
     session: dict[str, Any],
@@ -559,7 +904,8 @@ def project_sctp_reassembly_findings(
         return []
 
     findings: list[dict[str, Any]] = []
-    for item in incomplete[:200]:
+    inspected = incomplete[:MAX_SCTP_REASSEMBLY_FINDING_INPUTS]
+    for item in inspected:
         if not isinstance(item, dict):
             continue
         status = str(item.get("status") or "")
@@ -597,7 +943,17 @@ def project_sctp_reassembly_findings(
             capture_completeness=capture_completeness,
             evidence_kind="DERIVED", relation_status="candidate", facts=facts,
         ))
-    return findings[:200]
+    input_truncated = len(incomplete) > len(inspected)
+    sctp_analysis["transport_finding_projection"] = {
+        "status": "truncated" if input_truncated else "complete",
+        "input_count": len(incomplete),
+        "inspected_input_count": len(inspected),
+        "eligible_count": len(findings),
+        "eligible_count_is_lower_bound": input_truncated,
+        "returned_count": len(findings),
+        "input_limit": MAX_SCTP_REASSEMBLY_FINDING_INPUTS,
+    }
+    return findings
 
 
 
@@ -673,6 +1029,7 @@ def project_rtp_stop_findings(
     projected: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     eligible_count = 0
+    assessment_input_truncated = False
     inspected_dialogs = dialogs[:2000]
     for dialog in inspected_dialogs:
         if not isinstance(dialog, dict) or dialog.get("association_status") != "DERIVED":
@@ -686,7 +1043,10 @@ def project_rtp_stop_findings(
 
         dialog_eligible_count = 0
         dialog_returned_count = 0
-        for assessment in assessments[:64]:
+        inspected_assessments = assessments[:64]
+        dialog_assessments_truncated = len(assessments) > len(inspected_assessments)
+        assessment_input_truncated = assessment_input_truncated or dialog_assessments_truncated
+        for assessment in inspected_assessments:
             if not isinstance(assessment, dict):
                 continue
             if assessment.get("status") != "candidate" or assessment.get("candidate") is not True:
@@ -779,21 +1139,36 @@ def project_rtp_stop_findings(
             dialog_returned_count += 1
 
         dialog["transport_finding_projection"] = {
-            "status": "truncated" if dialog_returned_count < dialog_eligible_count else "complete",
+            "status": "truncated"
+            if (
+                dialog_returned_count < dialog_eligible_count
+                or dialog_assessments_truncated
+            ) else "complete",
             "eligible_count": dialog_eligible_count,
+            "eligible_count_is_lower_bound": dialog_assessments_truncated,
+            "input_assessment_count": len(assessments),
+            "inspected_assessment_count": len(inspected_assessments),
             "returned_count": dialog_returned_count,
             "global_limit": MAX_RTP_STOP_FINDINGS,
+            "assessment_limit": 64,
         }
 
     dialogs_truncated = len(dialogs) > len(inspected_dialogs)
     media_lifecycle["transport_finding_projection"] = {
-        "status": "truncated" if eligible_count > len(projected) or dialogs_truncated else "complete",
+        "status": "truncated"
+        if (
+            eligible_count > len(projected)
+            or dialogs_truncated
+            or assessment_input_truncated
+        ) else "complete",
         "eligible_count": eligible_count,
-        "eligible_count_is_lower_bound": dialogs_truncated,
+        "eligible_count_is_lower_bound": dialogs_truncated or assessment_input_truncated,
+        "assessment_input_truncated": assessment_input_truncated,
         "inspected_dialog_count": len(inspected_dialogs),
         "input_dialog_count": len(dialogs),
         "returned_count": len(projected),
         "finding_limit": MAX_RTP_STOP_FINDINGS,
         "dialog_limit": 2000,
+        "assessment_limit_per_dialog": 64,
     }
     return projected

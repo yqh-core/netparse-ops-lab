@@ -8,6 +8,10 @@ from netparse.service import analyze_capture
 from netparse.transport_findings import (
     MAX_TRANSPORT_EVIDENCE_FRAMES,
     MAX_RTP_STOP_FINDINGS,
+    MAX_TRANSPORT_FINDINGS_PER_CAPTURE,
+    MAX_TRANSPORT_EVIDENCE_REFS_PER_CAPTURE,
+    apply_transport_finding_budget,
+    aggregate_transport_finding_budgets,
     project_tcp_session_findings,
     project_udp_datagram_findings,
     project_sctp_packet_findings,
@@ -834,23 +838,33 @@ def test_rtp_stop_finding_cap_reports_exact_counts_and_per_dialog_truncation():
         "status": "truncated",
         "eligible_count": 6000,
         "eligible_count_is_lower_bound": False,
+        "assessment_input_truncated": False,
         "inspected_dialog_count": 2000,
         "input_dialog_count": 2000,
         "returned_count": MAX_RTP_STOP_FINDINGS,
         "finding_limit": MAX_RTP_STOP_FINDINGS,
         "dialog_limit": 2000,
+        "assessment_limit_per_dialog": 64,
     }
     assert dialogs[0]["transport_finding_projection"] == {
         "status": "complete",
         "eligible_count": 3,
+        "eligible_count_is_lower_bound": False,
+        "input_assessment_count": 3,
+        "inspected_assessment_count": 3,
         "returned_count": 3,
         "global_limit": MAX_RTP_STOP_FINDINGS,
+        "assessment_limit": 64,
     }
     assert dialogs[-1]["transport_finding_projection"] == {
         "status": "truncated",
         "eligible_count": 3,
+        "eligible_count_is_lower_bound": False,
+        "input_assessment_count": 3,
+        "inspected_assessment_count": 3,
         "returned_count": 0,
         "global_limit": MAX_RTP_STOP_FINDINGS,
+        "assessment_limit": 64,
     }
 
 
@@ -870,11 +884,13 @@ def test_rtp_stop_finding_dialog_input_limit_is_reported_as_lower_bound():
         "status": "truncated",
         "eligible_count": 0,
         "eligible_count_is_lower_bound": True,
+        "assessment_input_truncated": False,
         "inspected_dialog_count": 2000,
         "input_dialog_count": 2001,
         "returned_count": 0,
         "finding_limit": MAX_RTP_STOP_FINDINGS,
         "dialog_limit": 2000,
+        "assessment_limit_per_dialog": 64,
     }
 
 
@@ -906,3 +922,390 @@ def test_rtp_stop_projection_rejects_ambiguous_dialog_missing_opaque_refs_or_fra
     lifecycle = _rtp_stop_media_lifecycle()
     lifecycle["observation_scope"].pop("interface_id")
     assert project_rtp_stop_findings(lifecycle) == []
+
+
+
+def test_sctp_reassembly_finding_input_limit_is_explicit_and_lower_bound():
+    sctp_analysis = {
+        "incomplete_messages": [
+            {
+                "status": "orphan_fragment",
+                "association_id": f"sctp-association-{index}",
+                "frame_indices": [index + 1],
+            }
+            for index in range(201)
+        ],
+    }
+
+    findings = project_sctp_reassembly_findings(
+        sctp_analysis, "capture-scope", 0, 0,
+    )
+
+    assert len(findings) == 200
+    assert sctp_analysis["transport_finding_projection"] == {
+        "status": "truncated",
+        "input_count": 201,
+        "inspected_input_count": 200,
+        "eligible_count": 200,
+        "eligible_count_is_lower_bound": True,
+        "returned_count": 200,
+        "input_limit": 200,
+    }
+
+
+def test_rtp_stop_assessment_input_limit_is_explicit_and_lower_bound():
+    lifecycle = _rtp_stop_media_lifecycle()
+    source = lifecycle["dialogs"][0]["rtp_stop_assessments"][0]
+    assessments = []
+    for index in range(65):
+        assessment = dict(source)
+        assessment["media_section_ref"] = "media-section-" + f"{index + 1:024x}"
+        assessment["contract_ref"] = "media-contract-" + f"{index + 1:024x}"
+        assessment["media_index"] = index
+        assessments.append(assessment)
+    lifecycle["dialogs"][0]["rtp_stop_assessments"] = assessments
+
+    findings = project_rtp_stop_findings(lifecycle)
+
+    assert len(findings) == 64
+    assert lifecycle["transport_finding_projection"]["status"] == "truncated"
+    assert lifecycle["transport_finding_projection"]["assessment_input_truncated"] is True
+    assert lifecycle["transport_finding_projection"]["eligible_count"] == 64
+    assert lifecycle["transport_finding_projection"]["eligible_count_is_lower_bound"] is True
+    dialog_projection = lifecycle["dialogs"][0]["transport_finding_projection"]
+    assert dialog_projection["input_assessment_count"] == 65
+    assert dialog_projection["inspected_assessment_count"] == 64
+    assert dialog_projection["eligible_count_is_lower_bound"] is True
+
+
+def _budget_finding(finding_id: str, frames: list[int]) -> dict:
+    return {
+        "schema_version": "transport-finding.v1",
+        "finding_id": finding_id,
+        "evidence_refs": [{"type": "frame", "frame": frame} for frame in frames],
+        "evidence_total_count": len(frames),
+        "evidence_truncated": False,
+    }
+
+
+def test_unified_finding_budget_accepts_exact_boundary_and_reports_complete():
+    first = _budget_finding("finding-a", [1, 2])
+    second = _budget_finding("finding-b", [3])
+    report = {
+        "sessions": [{"transport_findings": [first]}],
+        "communication_analysis": {"sctp": {"transport_findings": [second]}},
+    }
+
+    summary = apply_transport_finding_budget(
+        report, finding_limit=2, evidence_ref_limit=3,
+    )
+
+    assert summary["status"] == "complete"
+    assert summary["measurement_scope"] == "materialized_normalized_transport_findings_only"
+    assert summary["enforcement_stage"] == "post_protocol_projection_pre_report_serialization"
+    assert summary["counts_are_lower_bounds_when_upstream_projection_truncated"] is True
+    assert summary["findings"] == {"discovered": 2, "emitted": 2, "omitted": 0}
+    assert summary["evidence_refs"] == {"discovered": 3, "emitted": 3, "omitted": 0}
+    assert len(report["sessions"][0]["transport_findings"]) == 1
+    assert report["sessions"][0]["transport_findings"][0]["evidence_omitted_count"] == 0
+
+
+def test_unified_finding_budget_preserves_untruncated_evidence_list_identity():
+    finding = _budget_finding("finding-a", [1, 2])
+    refs = finding["evidence_refs"]
+    records = [finding]
+    report = {"sessions": [{"transport_findings": records}]}
+
+    summary = apply_transport_finding_budget(
+        report, finding_limit=10, evidence_ref_limit=10,
+    )
+
+    assert summary["status"] == "complete"
+    assert report["sessions"][0]["transport_findings"] is records
+    assert report["sessions"][0]["transport_findings"][0]["evidence_refs"] is refs
+    assert report["sessions"][0]["transport_findings"][0]["evidence_truncated"] is False
+
+
+def test_unified_finding_budget_truncates_deterministically_without_dangling_refs():
+    def make_report():
+        return {
+            "sessions": [{
+                "transport_findings": [
+                    _budget_finding("finding-a", [1, 2]),
+                    _budget_finding("finding-b", [3, 4]),
+                ],
+            }],
+            "communication_analysis": {
+                "sctp": {"transport_findings": [_budget_finding("finding-c", [5])]},
+            },
+        }
+
+    first = make_report()
+    second = make_report()
+    first_summary = apply_transport_finding_budget(
+        first, finding_limit=2, evidence_ref_limit=3,
+    )
+    second_summary = apply_transport_finding_budget(
+        second, finding_limit=2, evidence_ref_limit=3,
+    )
+
+    assert first_summary == second_summary
+    assert first_summary["status"] == "truncated"
+    assert first_summary["findings"] == {"discovered": 3, "emitted": 2, "omitted": 1}
+    assert first_summary["evidence_refs"] == {"discovered": 5, "emitted": 3, "omitted": 2}
+    assert [item["finding_id"] for item in first["sessions"][0]["transport_findings"]] == [
+        "finding-a", "finding-b",
+    ]
+    assert first["sessions"][0]["transport_findings"][1]["evidence_refs"] == [
+        {"type": "frame", "frame": 3},
+    ]
+    assert first["sessions"][0]["transport_findings"][1]["evidence_truncated"] is True
+    assert first["sessions"][0]["transport_findings"][1]["evidence_omitted_count"] == 1
+    assert first["communication_analysis"]["sctp"]["transport_findings"] == []
+    assert all(
+        ref["frame"] >= 1
+        for session in first["sessions"]
+        for finding in session["transport_findings"]
+        for ref in finding["evidence_refs"]
+    )
+    assert first_summary["omission_reasons"]["finding_limit"]["findings"] == 1
+    assert first_summary["omission_reasons"]["capture_evidence_limit"]["evidence_refs"] == 1
+
+
+def test_unified_finding_budget_counts_prior_per_finding_truncation_and_upstream_limits():
+    finding = _budget_finding("finding-a", [1, 2])
+    finding["evidence_total_count"] = 5
+    finding["evidence_truncated"] = True
+    report = {
+        "sessions": [{"transport_findings": [finding]}],
+        "communication_analysis": {
+            "communication_lifecycle": {
+                "media_lifecycle": {
+                    "transport_finding_projection": {
+                        "status": "truncated",
+                        "eligible_count": 9,
+                        "eligible_count_is_lower_bound": True,
+                    },
+                },
+            },
+        },
+    }
+
+    summary = apply_transport_finding_budget(
+        report, finding_limit=10, evidence_ref_limit=10,
+    )
+
+    assert summary["status"] == "truncated"
+    assert summary["evidence_refs"] == {"discovered": 5, "emitted": 2, "omitted": 3}
+    assert summary["omission_reasons"]["prior_per_finding_evidence_limit"]["evidence_refs"] == 3
+    assert summary["omission_reasons"]["upstream_projection_limit"]["projections"] == 1
+
+
+def test_unified_finding_budget_uses_exact_same_packet_lists_for_on_demand_sink():
+    packet_findings = {
+        10: [
+            _budget_finding("packet-a", [10]),
+            _budget_finding("packet-b", [10]),
+        ],
+        11: [_budget_finding("packet-c", [11])],
+    }
+    report = {"sessions": [{"transport_findings": [_budget_finding("session", [9])]}]}
+
+    summary = apply_transport_finding_budget(
+        report, packet_findings, finding_limit=2, evidence_ref_limit=2,
+    )
+
+    assert summary["findings"] == {"discovered": 4, "emitted": 2, "omitted": 2}
+    assert summary["evidence_refs"] == {"discovered": 4, "emitted": 2, "omitted": 2}
+    assert len(packet_findings[10]) == 1
+    assert packet_findings[10][0]["finding_id"] == "packet-a"
+    assert packet_findings[11] == []
+
+
+
+def test_inline_and_on_demand_finding_budget_projection_is_identical():
+    def make_findings():
+        return {
+            1: [_budget_finding("packet-1a", [1]), _budget_finding("packet-1b", [1])],
+            2: [_budget_finding("packet-2a", [2])],
+        }
+
+    inline_packet_lists = make_findings()
+    inline_report = {
+        "sessions": [{"transport_findings": [_budget_finding("session", [3])]}],
+        "communication_analysis": {
+            "sctp": {"transport_findings": [_budget_finding("association", [4])]},
+        },
+        "packets": [
+            {"index": frame, "transport_findings": records}
+            for frame, records in inline_packet_lists.items()
+        ],
+    }
+    on_demand_packet_lists = make_findings()
+    on_demand_report = {
+        "sessions": [{"transport_findings": [_budget_finding("session", [3])]}],
+        "communication_analysis": {
+            "sctp": {"transport_findings": [_budget_finding("association", [4])]},
+        },
+        "packets": [],
+    }
+
+    inline_summary = apply_transport_finding_budget(
+        inline_report, inline_packet_lists, finding_limit=3, evidence_ref_limit=3,
+    )
+    on_demand_summary = apply_transport_finding_budget(
+        on_demand_report, on_demand_packet_lists, finding_limit=3, evidence_ref_limit=3,
+    )
+
+    assert inline_summary == on_demand_summary
+    assert [
+        item["finding_id"]
+        for packet in inline_report["packets"]
+        for item in packet["transport_findings"]
+    ] == [
+        item["finding_id"]
+        for frame in sorted(on_demand_packet_lists)
+        for item in on_demand_packet_lists[frame]
+    ]
+    assert inline_summary["findings"] == {"discovered": 5, "emitted": 3, "omitted": 2}
+    assert inline_summary["evidence_refs"] == {"discovered": 5, "emitted": 3, "omitted": 2}
+
+
+def test_unified_finding_budget_rejects_invalid_limits():
+    report = {"sessions": []}
+    for kwargs in (
+        {"finding_limit": -1},
+        {"finding_limit": True},
+        {"evidence_ref_limit": -1},
+        {"evidence_ref_limit": False},
+    ):
+        try:
+            apply_transport_finding_budget(report, **kwargs)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid Finding/Evidence budget was accepted")
+
+
+def test_batch_finding_budget_aggregates_independent_per_capture_allowances():
+    first = {"sessions": [{"transport_findings": [
+        _budget_finding("capture-a-1", [1, 2]),
+        _budget_finding("capture-a-2", [3]),
+    ]}]}
+    second = {"sessions": [{"transport_findings": [
+        _budget_finding("capture-b-1", [4, 5]),
+        _budget_finding("capture-b-2", [6]),
+    ]}]}
+    apply_transport_finding_budget(first, finding_limit=1, evidence_ref_limit=1)
+    apply_transport_finding_budget(second, finding_limit=1, evidence_ref_limit=1)
+
+    aggregate = aggregate_transport_finding_budgets([first, second])
+
+    assert aggregate["status"] == "truncated"
+    assert aggregate["measurement_scope"] == "materialized_normalized_transport_findings_only"
+    assert aggregate["enforcement_stage"] == "post_protocol_projection_pre_report_serialization"
+    assert aggregate["budget_model"] == "independent_per_capture_no_shared_finding_allowance"
+    assert aggregate["findings"] == {"discovered": 4, "emitted": 2, "omitted": 2}
+    assert aggregate["evidence_refs"] == {"discovered": 6, "emitted": 2, "omitted": 4}
+    assert [item["findings"]["emitted"] for item in aggregate["per_capture"]] == [1, 1]
+
+
+
+def test_capture_budget_updates_nested_projection_returned_count():
+    findings = [
+        _budget_finding("finding-a", [1]),
+        _budget_finding("finding-b", [2]),
+    ]
+    projection = {
+        "status": "complete",
+        "eligible_count": 2,
+        "returned_count": 2,
+    }
+    report = {
+        "communication_analysis": {
+            "sctp": {
+                "transport_finding_projection": projection,
+                "transport_findings": findings,
+            },
+        },
+    }
+
+    summary = apply_transport_finding_budget(
+        report, finding_limit=1, evidence_ref_limit=10,
+    )
+
+    assert summary["status"] == "truncated"
+    assert report["communication_analysis"]["sctp"]["transport_findings"] == [findings[0]]
+    assert projection == {
+        "status": "truncated",
+        "eligible_count": 2,
+        "returned_count": 1,
+        "pre_capture_budget_returned_count": 2,
+        "capture_budget_omitted_count": 1,
+        "capture_budget_truncated": True,
+    }
+
+
+
+def test_capture_budget_synchronizes_rtp_per_dialog_returned_counts():
+    lifecycle = {
+        "dialogs": [
+            {
+                "dialog_ref": "dialog-a",
+                "transport_finding_projection": {
+                    "status": "complete",
+                    "eligible_count": 1,
+                    "returned_count": 1,
+                },
+            },
+            {
+                "dialog_ref": "dialog-b",
+                "transport_finding_projection": {
+                    "status": "complete",
+                    "eligible_count": 1,
+                    "returned_count": 1,
+                },
+            },
+        ],
+        "transport_findings": [
+            {
+                **_budget_finding("rtp-a", [10]),
+                "facts": {"dialog_ref": "dialog-a"},
+            },
+            {
+                **_budget_finding("rtp-b", [20]),
+                "facts": {"dialog_ref": "dialog-b"},
+            },
+        ],
+        "transport_finding_projection": {
+            "status": "complete",
+            "eligible_count": 2,
+            "returned_count": 2,
+        },
+    }
+    report = {
+        "communication_analysis": {
+            "communication_lifecycle": {"media_lifecycle": lifecycle},
+        },
+    }
+
+    summary = apply_transport_finding_budget(
+        report, finding_limit=1, evidence_ref_limit=10,
+    )
+
+    assert summary["findings"] == {"discovered": 2, "emitted": 1, "omitted": 1}
+    assert lifecycle["transport_finding_projection"]["returned_count"] == 1
+    assert lifecycle["dialogs"][0]["transport_finding_projection"]["returned_count"] == 1
+    assert lifecycle["dialogs"][1]["transport_finding_projection"] == {
+        "status": "truncated",
+        "eligible_count": 1,
+        "returned_count": 0,
+        "pre_capture_budget_returned_count": 1,
+        "capture_budget_omitted_count": 1,
+        "capture_budget_truncated": True,
+    }
+
+
+def test_unified_finding_budget_default_limits_are_documented_and_bounded():
+    assert MAX_TRANSPORT_FINDINGS_PER_CAPTURE == 20_000
+    assert MAX_TRANSPORT_EVIDENCE_REFS_PER_CAPTURE == 100_000

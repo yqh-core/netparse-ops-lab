@@ -527,6 +527,111 @@ def test_on_demand_single_capture_uses_report_store_and_exports_all_summaries():
         assert complete['packets'][:4]==page.json()['packets']
         client.delete(f'/api/analysis/{analysis_id}')
 
+
+def test_transport_finding_budget_matches_api_export_and_batch_capture_scopes(monkeypatch):
+    import json
+    import netparse.service as service
+    from netparse.transport_findings import apply_transport_finding_budget as apply_budget
+
+    data = (ROOT / "samples" / "tcp_ops_lab.pcap").read_bytes()
+
+    def finding(code, frames):
+        return {
+            "schema_version": "transport-finding.v1",
+            "finding_id": code.lower(),
+            "rule_id": code,
+            "protocol": "TCP",
+            "evidence_refs": [{"type": "frame", "frame": frame} for frame in frames],
+            "evidence_total_count": len(frames),
+            "evidence_truncated": False,
+        }
+
+    monkeypatch.setattr(
+        service,
+        "project_tcp_session_findings",
+        lambda session, capture_completeness="UNKNOWN": [
+            finding("TCP_TEST_FIRST", [1, 2]),
+            finding("TCP_TEST_SECOND", [3]),
+        ],
+    )
+
+    def constrained_budget(report, packet_findings_by_frame=None):
+        return apply_budget(
+            report,
+            packet_findings_by_frame,
+            finding_limit=1,
+            evidence_ref_limit=1,
+        )
+
+    monkeypatch.setattr(service, "apply_transport_finding_budget", constrained_budget)
+
+    with TestClient(app) as client:
+        inline = client.post(
+            "/api/analyze",
+            files={"file": ("budget-inline.pcap", data, "application/octet-stream")},
+        )
+        assert inline.status_code == 200, inline.text
+        inline_report = inline.json()
+        inline_budget = inline_report["transport_finding_budget"]
+        assert inline_budget["status"] == "truncated"
+        assert inline_budget["findings"] == {
+            "discovered": 2, "emitted": 1, "omitted": 1,
+        }
+        assert inline_budget["evidence_refs"] == {
+            "discovered": 3, "emitted": 1, "omitted": 2,
+        }
+        assert len(inline_report["sessions"][0]["transport_findings"]) == 1
+        inline_finding = inline_report["sessions"][0]["transport_findings"][0]
+        assert inline_finding["evidence_refs"] == [{"type": "frame", "frame": 1}]
+        assert inline_finding["evidence_truncated"] is True
+        assert inline_finding["evidence_omitted_count"] == 1
+
+        on_demand = client.post(
+            "/api/analyze",
+            data={"packet_detail_mode": "on_demand"},
+            files={"file": ("budget-on-demand.pcap", data, "application/octet-stream")},
+        )
+        assert on_demand.status_code == 200, on_demand.text
+        on_demand_report = on_demand.json()
+        analysis_id = on_demand_report["analysis_id"]
+        assert on_demand_report["transport_finding_budget"] == inline_budget
+        assert on_demand_report["sessions"][0]["transport_findings"] == inline_report["sessions"][0]["transport_findings"]
+
+        exported = client.get(f"/api/analysis/{analysis_id}/export")
+        assert exported.status_code == 200
+        exported_report = json.loads(exported.content)
+        assert exported_report["transport_finding_budget"] == on_demand_report["transport_finding_budget"]
+        assert exported_report["sessions"][0]["transport_findings"] == on_demand_report["sessions"][0]["transport_findings"]
+        client.delete(f"/api/analysis/{analysis_id}")
+
+        batch = client.post(
+            "/api/analyze-batch",
+            data={
+                "capture_points": '["Capture A","Capture B"]',
+                "capture_roles": '["client","server"]',
+            },
+            files=[
+                ("files", ("capture-a.pcap", data, "application/octet-stream")),
+                ("files", ("capture-b.pcap", data, "application/octet-stream")),
+            ],
+        )
+        assert batch.status_code == 200, batch.text
+        batch_report = batch.json()
+        assert batch_report["transport_finding_budget"]["status"] == "truncated"
+        assert batch_report["transport_finding_budget"]["budget_model"] == "independent_per_capture_no_shared_finding_allowance"
+        assert batch_report["transport_finding_budget"]["findings"] == {
+            "discovered": 4, "emitted": 2, "omitted": 2,
+        }
+        assert batch_report["transport_finding_budget"]["evidence_refs"] == {
+            "discovered": 6, "emitted": 2, "omitted": 4,
+        }
+        for capture in batch_report["captures"]:
+            assert capture["transport_finding_budget"]["findings"] == {
+                "discovered": 2, "emitted": 1, "omitted": 1,
+            }
+            assert len(capture["sessions"][0]["transport_findings"]) == 1
+
+
 def test_upload_size_limits_return_413_without_materializing_full_upload(monkeypatch):
     from fastapi.testclient import TestClient
     import netparse.api as api_module
