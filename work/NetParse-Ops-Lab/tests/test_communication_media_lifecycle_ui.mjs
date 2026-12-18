@@ -490,7 +490,7 @@ function candidateDialog(overrides = {}) {
 
 {
   const renderUnmatched = makeUnmatchedRenderer("en");
-  const output = renderUnmatched({ unmatched_contract_count: 2, unmatched_contracts: [
+  const output = renderUnmatched({ unmatched_contract_count: 99, unmatched_contracts: [
     { association_status: "UNKNOWN", association_reason: "ambiguous_multiple_dialog_matches", offer_frame: 18, answer_frame: 25 },
     { association_status: "UNKNOWN", association_reason: "incomplete_dialog_identity", offer_frame: 30 },
   ] }, 4);
@@ -499,6 +499,8 @@ function candidateDialog(overrides = {}) {
   assert.match(output, /en:commMediaUnmatchedIdentity/);
   assert.match(output, /data-comm-frame="18"/);
   assert.match(output, /data-comm-capture="4"/);
+  assert.match(output, /2 unmatched contract\\(s\\)/);
+  assert.doesNotMatch(output, /99 unmatched/);
   assert.match(output, /en:commMediaUnmatchedNoFallback/);
   const zhOutput = makeUnmatchedRenderer("zh")({ unmatched_contract_count: 1, unmatched_contracts: [{ association_status: "UNKNOWN", association_reason: "ambiguous_multiple_dialog_matches" }] }, 0);
   assert.match(zhOutput, /zh:commMediaUnmatchedAmbiguous/);
