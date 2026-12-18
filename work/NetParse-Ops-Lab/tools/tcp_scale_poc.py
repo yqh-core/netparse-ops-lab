@@ -306,6 +306,10 @@ def profile_report_components(report: dict) -> dict:
         json_property_size_bytes("timing_evidence", report["timing_evidence"])
         if "timing_evidence" in report else 0
     )
+    transport_finding_budget_property_bytes = (
+        json_property_size_bytes("transport_finding_budget", report["transport_finding_budget"])
+        if "transport_finding_budget" in report else 0
+    )
 
     return {
         "packet_count": len(packets),
@@ -325,6 +329,7 @@ def profile_report_components(report: dict) -> dict:
         "ip_fragment_analysis_property_json_bytes": ip_fragment_analysis_property_bytes,
         "capture_observation_property_json_bytes": capture_observation_property_bytes,
         "timing_evidence_property_json_bytes": timing_evidence_property_bytes,
+        "transport_finding_budget_property_json_bytes": transport_finding_budget_property_bytes,
         "capabilities_json_bytes": json_size_bytes(report.get("capabilities", {})),
         "capture_limitations_json_bytes": json_size_bytes(report.get("capture_limitations", [])),
         "diagnostic_json_bytes": json_size_bytes(report.get("diagnostic_counts", {})),
