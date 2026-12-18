@@ -585,6 +585,63 @@ def test_batch_api_keeps_single_capture_trust_runtime_isolated_per_file():
         assert secret.decode("ascii") not in serialized
 
 
+def test_batch_on_demand_api_and_json_export_preserve_not_assessed_scope():
+    """On-demand batch API and JSON export must agree on per-file trust isolation."""
+    from fastapi.testclient import TestClient
+    from netparse.api import app
+
+    provider = _SignedRtpStopProvider()
+    previous_runtime = getattr(app.state, "rtp_stop_trust_runtime", None)
+    app.state.rtp_stop_trust_runtime = _runtime(provider)
+    capture = _pcapng()
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/analyze-batch",
+                data={
+                    "packet_detail_mode": "on_demand",
+                    "capture_points": json.dumps(["Endpoint capture", "SBC capture"]),
+                    "capture_roles": json.dumps(["client", "sbc"]),
+                },
+                files=[
+                    ("files", ("endpoint.pcapng", capture, "application/octet-stream")),
+                    ("files", ("sbc.pcapng", capture, "application/octet-stream")),
+                ],
+            )
+            assert response.status_code == 200, response.text
+            api_report = response.json()
+            analysis_id = api_report["analysis_id"]
+
+            export_response = client.get(f"/api/analysis/{analysis_id}/export")
+            assert export_response.status_code == 200, export_response.text
+            exported_report = json.loads(export_response.content)
+            close_response = client.delete(f"/api/analysis/{analysis_id}")
+            assert close_response.status_code == 200, close_response.text
+    finally:
+        app.state.rtp_stop_trust_runtime = previous_runtime
+
+    assert provider.request is None, "batch must not invoke the single-capture trusted provider"
+    assert len(api_report["captures"]) == len(exported_report["captures"]) == 2
+
+    for api_capture, exported_capture in zip(api_report["captures"], exported_report["captures"]):
+        api_lifecycle = api_capture["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+        exported_lifecycle = exported_capture["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+        assert api_lifecycle == exported_lifecycle
+        assert api_lifecycle["status"] == "analyzed"
+        assert "transport_findings" not in api_lifecycle
+        assessments = [
+            assessment
+            for dialog in api_lifecycle["dialogs"]
+            for assessment in dialog["rtp_stop_assessments"]
+        ]
+        assert assessments
+        assert all(item["status"] == "not_assessed" for item in assessments)
+
+    serialized = json.dumps(exported_report, ensure_ascii=False)
+    for secret in (CLOCK_SECRET, POLICY_SECRET, CONTINUITY_SECRET):
+        assert secret.decode("ascii") not in serialized
+
+
 def test_single_capture_on_demand_api_and_json_export_keep_identical_rtp_finding():
     """The API report and streamed JSON export must preserve one Finding identically."""
     from fastapi.testclient import TestClient
@@ -662,7 +719,7 @@ def _assert_full_capture_rtp_stop_is_not_assessed(report, expected_reason):
     assert "private-secret-do-not-leak" not in serialized
 
 
-def test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptions():
+def test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptions(caplog):
     base = _runtime()
     runtime = replace(base, clock_provider=_RaisingClockProvider())
     report = analyze_capture(
@@ -674,9 +731,10 @@ def test_full_analyze_capture_fails_closed_and_sanitizes_clock_provider_exceptio
         report,
         "capture_clock_provider_failed",
     )
+    assert "clock-provider-private-secret-do-not-leak" not in caplog.text
 
 
-def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_exceptions():
+def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_exceptions(caplog):
     runtime = _runtime(_RaisingRtpStopProvider())
     report = analyze_capture(
         _pcapng(),
@@ -687,6 +745,7 @@ def test_full_analyze_capture_fails_closed_and_sanitizes_record_provider_excepti
         report,
         "trusted_rtp_stop_record_provider_failed",
     )
+    assert "rtp-record-provider-private-secret-do-not-leak" not in caplog.text
 
 
 def test_full_analyze_capture_rejects_tampered_policy_signature_before_finding_projection():
