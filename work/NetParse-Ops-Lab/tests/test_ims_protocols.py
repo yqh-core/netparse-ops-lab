@@ -2205,7 +2205,7 @@ def test_ims_knowledge_catalog_has_twenty_two_unique_versioned_rules_and_clear_a
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.9.0"
+    assert catalog["catalog_version"] == "1.10.0"
     assert len(rules) == 22
     assert len(set(identifiers)) == len(identifiers)
     assert all(isinstance(rule["version"], int) and rule["version"] >= 1 for rule in rules)
