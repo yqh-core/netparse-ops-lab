@@ -1,6 +1,6 @@
-## 2026-12-18 最新状态：02B.7 已关闭；KB-A0 完成；UX-02A CLOSED；KB-A1 实施中
+## 2026-12-18 最新状态：02B.7 已关闭；KB-A0 完成；UX-02A CLOSED；KB-A1 已合并
 
-- **当前 main HEAD：** `5c4b718cf5161106b0fe481890eed44f8b82f6b4`（PR #305 final gate sync）。
+- **当前 main HEAD：** `751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f`（PR #306 KB-A1 split）。
 - **PR #297：** Finding/Evidence 每抓包输出预算、稳定排序、发现/输出/遗漏统计和独立批次预算已合并；精确 head Parser CI / Project Integrity 均 SUCCESS。
 - **PR #298：** SIP 生命周期 call-group/Dialog/event 截断原因与中英文不完整预览提示已合并；精确 head与合并后 main 的 Parser CI / Project Integrity 均 SUCCESS。
 - **PR #299：** Provider 签名信封、签名值、host key 不进入 API 报告/SQLite report-store JSON export；provider 异常保持 not_assessed，私有哨兵不进入 response/export/logs。精确 head Parser CI / Project Integrity 均 SUCCESS。
@@ -11,7 +11,7 @@
 - **UX-02A（PR #302 merged）：** 通信面板支持按帧号/范围、SIP method、生命周期状态定位通话组；匹配/总数/显示数、空结果/清除、120ms debounce、双语窄屏；过滤先于每 capture 50 组 cap；不索引 Call-ID/URI/号码/tag，不改变 API/export/parser。精确提交 Parser CI 与 Project Integrity 均 SUCCESS，10/100 MiB 与 TShark/分页/A-B/adversarial/high-cardinality 门禁通过。PR #302 merge-main Parser CI #50244307602 和 Project Integrity #50244307574 均 SUCCESS。PR #303 exact-head Parser CI #50244626108 / Project Integrity #50244626144 均 SUCCESS；PR #303 merge-main Project Integrity #50245712575 SUCCESS。PR #303 merge-main Parser CI #50245712597 SUCCESS，包含 Python 3.10–3.13、TShark 5.0.0 与完整 TCP 基准。PR #304 exact-head Project Integrity #50246269901 和 merge-main Project Integrity #50246362786 均 SUCCESS。详见 [UX-02A](96_UX-02A_隐私安全通话组定位与筛选_2026-12-18.md)。
 - **用户快速上手：** [Windows 有线调度 Preview 快速指南](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)，已新增 UX-02A 通话组定位步骤。
 - **竞品研究：** [2026-12-18 开源工具/运维工作流增补](research/dispatch_operator_workflow_refresh_2026-12-18.md)；[KB-A0 审计](94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md)；[KB-A0 接续纪要](conversations/2026-12-18_KB-A0审计与通话中心UX接续纪要.md)；[UX-02A 最新接续纪要](conversations/2026-12-18_UX02A通话组定位筛选实施与接续纪要.md)。
-- **KB-A1（当前 PR pending）：** 将 SCTP DATA 重组与 Diameter message/transaction 故障域拆开；catalog v1.9.0，22 rules（14 active / 8 planned）。所有 active 仍 synthetic-only；field-confirmed=0、production-verified=0。新增“承载与重组”筛选，Diameter finding 不再继承 SCTP reassembly 规则。
+- **KB-A1（PR #306 merged）：** 将 SCTP DATA 重组与 Diameter message/transaction 故障域拆开；catalog v1.9.0，22 rules（14 active / 8 planned）。所有 active 仍 synthetic-only；field-confirmed=0、production-verified=0。新增“承载与重组”筛选，Diameter finding 不再继承 SCTP reassembly 规则。Exact-head Parser CI #50249637942 / Project Integrity #50249637938 SUCCESS；merge-main Project Integrity #50251046945 SUCCESS；merge-main Parser CI #50251048237 在同步时 IN_PROGRESS。
 - **成熟度：** v0.3.1 local Preview/non-production。
 
 ---
