@@ -5,7 +5,7 @@
 - **未完成项：** 仍有 16 个逐规则覆盖缺口；active 规则均为 synthetic-only，field-confirmed=0、production-verified=0。下一步按缺口补反例/截断/方向用例，再完成 KB-A3 的 1–3 项操作员优先检查。
 - **验证：** PR exact-head Parser CI #50260010107 / Project Integrity #50260010120 SUCCESS；main post-merge Parser CI #50261009670 / Project Integrity #50261009642 SUCCESS。Python 3.10–3.13、TShark 5.0.0、UI 和完整 TCP 性能门禁均通过。
 - **性能 A/B：** 100 MiB base/PR 报文、会话、Finding 与流重组语义一致；PR 峰值 RSS 降低 0.1288%，耗时改善 0.9659%，在项目门槛内。
-- **使用入口：** [Windows 有线调度 Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；可直接下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)，无需 WSL 或先安装 Git。进入 `work/NetParse-Ops-Lab` 后运行 `.\\run_demo.ps1`，浏览器打开 `http://127.0.0.1:8000`。旧 `v0.3.1` release ZIP 为历史快照。
+- **使用入口：** [Windows 有线调度 Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；可直接下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)，无需 WSL 或先安装 Git。进入 `work/NetParse-Ops-Lab` 后运行 `.\run_demo.ps1`，浏览器打开 `http://127.0.0.1:8000`。旧 `v0.3.1` release ZIP 为历史快照。
 - **成熟度边界：** v0.3.1 local Preview / non-production；仅在本机/受控环境使用，不要绑定 `0.0.0.0` 或暴露公网；只分析获授权并脱敏的抓包。
 
 ---
