@@ -4,12 +4,13 @@
 
 ## Live main baseline
 
-- **main HEAD at this sync:** `b52049cf913482a8da7cc4e8a40ce9531019886b` (PR #300 documentation sync). **Last code-bearing main commit:** `b71528c00c596de4a4050d54951d9a7f52f4e31a` (PR #299).
+- **main HEAD before UX-02A:** `601ca3aa912609ad9a11779a5457c650b9b434d5` (PR #301 KB-A0 audit sync). **Last code-bearing main commit before this UX branch:** `b71528c00c596de4a4050d54951d9a7f52f4e31a` (PR #299).
 - **PR #296** merged as `94762f0405da8b5221f1d7ba15eb468828463360`: Windows wired-dispatch Preview quickstart and mainline documentation handoff.
 - **PR #297** merged as `44888ee4fbcf907f50b7449e970c84096610d312`: unified per-capture output budget for materialized normalized transport Findings and Evidence references; stable ordering; discovered/emitted/omitted counts; batch allowances remain independent.
 - **PR #298** merged as `f202f83f4ef263c8f2bfbc641475c6ae8c406a3e`: lifecycle projection truncation is explicit for call groups, Dialogs and timeline events; bilingual UI tells operators when a call lifecycle preview is incomplete.
 - **PR #299** merged as `b71528c00c596de4a4050d54951d9a7f52f4e31a`: real synthetic signed RTP trust envelopes/signatures/key material are verified absent from API reports and streamed JSON exports; provider failure remains `not_assessed`, with private exception sentinel absent from response/export/logs.
 - **PR #300** merged as `b52049cf913482a8da7cc4e8a40ce9531019886b`: 02B.7 closeout, current status, roadmap, open-source workflow research and session handoff were synchronized; Project Integrity #50241569155 SUCCESS.
+- **PR #301** merged as `601ca3aa912609ad9a11779a5457c650b9b434d5`: KB-A0 runtime/test traceability audit and current package/handoff sync; exact-head Project Integrity #50242422883 SUCCESS, merge-main Project Integrity #50242511142 SUCCESS.
 
 ## Exact-head validation
 
@@ -58,7 +59,8 @@ Wireshark/TShark remain the decode/field oracle; sngrep remains the SIP ladder c
 
 ## Next execution
 
-1. KB-A0 inventory is complete; execute KB-A1 to decide the SCTP/Diameter boundary and preserve distinct SDP/RTP and SIP call/release evidence semantics.
-2. Execute KB-A2 with code-to-rule mapping tests, positive/negative/unknown cases and catalog test IDs; keep all active rules synthetic-only.
-3. Execute KB-A3 to reduce each rule to 1–3 prioritized operator checks, then UX-02/UX-03/04 for call-centric location, lifecycle summary, evidence drill-down and scope/truncation clarity.
-4. Keep the Windows local Preview usable while avoiding production-readiness claims.
+1. **UX-02A pending PR:** privacy-safe call-group locator by frame/range, SIP method and lifecycle state; filter before per-capture 50-group display cap; no Call-ID/URI/tag indexing; bilingual and responsive.
+2. Pass exact-head Parser CI and Project Integrity, then verify merge-main Project Integrity.
+3. Continue KB-A1 (SCTP DATA versus Diameter transaction rule boundary), KB-A2 (code-to-rule positive/negative/unknown tests and catalog IDs), KB-A3 (1–3 prioritized operator checks).
+4. Continue UX-02/UX-03/04 with traceable evidence navigation, lifecycle summary and capture-scope/truncation clarity.
+5. Keep the Windows local Preview usable while avoiding production-readiness claims.
