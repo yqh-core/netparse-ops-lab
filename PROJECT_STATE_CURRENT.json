@@ -4,8 +4,8 @@
   "repository": "yqh-core/netparse-ops-lab",
   "main_head_after_code_merge": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
   "product_baseline": "v0.3.1 local Preview; non-production",
-  "current_work_package": "KB-A1 / failure-domain rule boundary and overlap convergence",
-  "work_package_status": "READY",
+  "current_work_package": "UX-02A / privacy-safe call group search",
+  "work_package_status": "READY_FOR_PR",
   "merged_prs": [
     {
       "number": 296,
@@ -114,7 +114,7 @@
   },
   "quickstart": "work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md",
   "research_addendum": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
-  "latest_handoff": "docs/conversations/2026-12-18_KB-A0审计与通话中心UX接续纪要.md",
+  "latest_handoff": "docs/conversations/2026-12-18_UX02A通话组定位筛选实施与接续纪要.md",
   "research_sources": [
     "https://www.wireshark.org/docs/wsug_html/",
     "https://www.wireshark.org/docs/man-pages/tshark.html",
@@ -135,11 +135,12 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "KB-A1: decide whether SCTP DATA reassembly and Diameter transaction findings need separate knowledge rules; preserve SDP-MEDIA/RTP-MATCH, RTP-FLOW/RTP-MATCH, SIP-CALL/SIP-REL boundaries with evidence-based rationale",
-    "KB-A2: add exact/prefix code-to-rule mapping tests, positive/negative/unknown fixtures and test_case_ids for every active rule; record no independent field cases explicitly",
-    "KB-A3: curate 1–3 prioritized operator checks per rule and place deeper checks in expert details; align UI display with the catalog priority",
-    "UX-02/UX-03/04: add privacy-safe call-centric search/selection, compact lifecycle summary, evidence-frame drill-down, capture scope/truncation clarity and responsive interaction",
-    "KB-A4: keep maturity synthetic-only until authorized field evidence and all production gates exist",
+    "Complete UX-02A exact-head Parser CI and Project Integrity; merge only after both succeed",
+    "Check merge-main Project Integrity and update the live handoff",
+    "KB-A1: decide the SCTP DATA reassembly vs Diameter transaction rule boundary; preserve distinct SDP/RTP and SIP call/release evidence semantics",
+    "KB-A2: add exact/prefix code-to-rule tests, positive/negative/unknown cases and catalog test_case_ids; retain synthetic-only maturity",
+    "KB-A3: set 1–3 prioritized operator checks per rule and place deeper protocol checks in expert details",
+    "Continue UX-02/UX-03/04: evidence navigation, lifecycle summary, capture-scope/truncation visibility and responsive operation",
     "Keep the Windows local Preview quickstart accurate; sync GitHub status and handoff after each completed batch"
   ],
   "closed_work_package": {
@@ -156,7 +157,7 @@
       "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
     ]
   },
-  "next_work_package": "KB-A2 / exact rule mapping, positive-negative coverage and test traceability",
+  "next_work_package": "KB-A1 / failure-domain rule boundary and overlap convergence",
   "closeout": {
     "date": "2026-12-18",
     "main_post_merge_parser_ci": 50240346375,
@@ -166,7 +167,7 @@
     "tshark_5_0_0_oracle": "SUCCESS",
     "tcp_performance_and_resource_benchmarks": "SUCCESS"
   },
-  "main_head_at_last_sync": "b52049cf913482a8da7cc4e8a40ce9531019886b",
+  "main_head_at_last_sync": "601ca3aa912609ad9a11779a5457c650b9b434d5",
   "kb_a0_audit": {
     "document": "docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md",
     "catalog_version": "1.8.0",
@@ -183,5 +184,23 @@
     "active_rules_with_more_than_three_next_checks": 11,
     "ui_visible_next_checks": 2,
     "status": "AUDIT_COMPLETE"
+  },
+  "ux_02a": {
+    "document": "docs/96_UX-02A_隐私安全通话组定位与筛选_2026-12-18.md",
+    "status": "READY_FOR_PR",
+    "features": [
+      "frame number and frame-range search",
+      "SIP request method search",
+      "lifecycle state search",
+      "filter before per-capture 50-call display cap",
+      "matched/total/rendered count",
+      "empty state and clear action",
+      "zh/en copy and narrow-screen layout",
+      "120ms debounce and reset on new report"
+    ],
+    "privacy_scope": "No Call-ID, SIP URI, phone number, From/To tags or Dialog identity values are indexed",
+    "api_or_export_changes": false,
+    "parser_changes": false,
+    "test_file": "work/NetParse-Ops-Lab/tests/test_operator_first_ui.mjs"
   }
 }
