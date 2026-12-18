@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "last_updated": "2026-12-18",
+  "supersedes": "Older current-status snapshot fields in PROJECT_STATE.json; preserves historical ledger there.",
+  "repository": "yqh-core/netparse-ops-lab",
+  "main_head_after_code_merge": "68e44f92309bdf095959cf625d0e1b656fcea8c9",
+  "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
+  "merged_pr": {
+    "number": 287,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/287",
+    "head": "8467e6034dfddfa8263148d4f4bb39259b678fdb6",
+    "merge_commit": "68e44f92309bdf095959cf625d0e1b656fcea8c9",
+    "summary": "Redact unexpected report-store SQLite/page/export-start errors, preflight lazy export stream, suppress exception details and tracebacks after streaming starts."
+  },
+  "exact_head_checks": {
+    "parser_ci": {
+      "run": 50220864455,
+      "status": "SUCCESS"
+    },
+    "project_integrity": {
+      "run": 50220864497,
+      "status": "SUCCESS"
+    },
+    "python": "3.10–3.13 SUCCESS",
+    "tshark": "5.0.0 synthetic IMS/D1-B/LinkType/PCAPNG/IPv4-IPv6 fragment oracle SUCCESS",
+    "tcp_scale_benchmark": "SUCCESS"
+  },
+  "main_post_merge_checks": {
+    "project_integrity": {
+      "run": 50224375955,
+      "status": "SUCCESS"
+    },
+    "parser_ci": {
+      "run": 50224376010,
+      "status": "IN_PROGRESS at sync"
+    }
+  },
+  "maturity": {
+    "product": "v0.3.1 local Preview; non-production",
+    "knowledge_base": {
+      "total": 21,
+      "active": 13,
+      "planned": 8,
+      "active_validation": "synthetic_regression_only"
+    },
+    "field_confirmed": 0,
+    "production_verified": 0
+  },
+  "remaining_02b7": [
+    "Provider records/logs/reports/JSON export sensitive-field negative tests",
+    "UNKNOWN/CANDIDATE/not_assessed/ambiguous/scope parity across Service/API/export/UI",
+    "Integrated Finding/Evidence/report/UI cardinality and resource caps",
+    "Client rejects incomplete JSON after mid-stream export failure",
+    "Final 02B.7 DoD and main post-merge checks"
+  ],
+  "research_sources": [
+    "https://www.wireshark.org/docs/wsug_html/",
+    "https://www.wireshark.org/docs/man-pages/tshark.html",
+    "https://github.com/irontec/sngrep",
+    "https://sipcapture.org/",
+    "https://help.yeastar.com/en/ycm-byoi/topics/view-and-analyze-sip-traffic-with-homer.html"
+  ],
+  "constraints": [
+    "No WSL",
+    "No field or production validation claim",
+    "Do not start KB-A0 before 02B.7 closes",
+    "Do not expose unauthenticated Preview beyond localhost"
+  ],
+  "next_actions": [
+    "Verify main Parser CI run 50224376010",
+    "Complete 02B.7 privacy and cross-layer semantic parity",
+    "Implement explicit client-side JSON completion validation for exports",
+    "Continue call-centric operator UX and concise evidence-linked next checks",
+    "After 02B.7 DoD, proceed KB-A0–A4 then UX-02 and UX-03/04"
+  ]
+}
