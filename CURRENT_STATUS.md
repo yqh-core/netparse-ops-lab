@@ -17,13 +17,13 @@
 - **PR #299** head `82801e71a0ec12f8c8dec2e3571d1308d629b5d3`: Parser CI [50239013094](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50239013094) SUCCESS; Project Integrity [50239013160](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50239013160) SUCCESS.
 - Exact-head Parser CI for #297–#299 passed Python 3.10–3.13 and the Wireshark/TShark 5.0.0 oracle. The long TCP benchmark passed 10 MiB full/diagnostics and inline/on-demand, near-limit 100 MiB full analysis, 100 MiB paging/full export, same-run base-vs-PR session-facts A/B, adversarial interval complexity and high-cardinality reverse/shuffled intervals.
 - **PR #298 post-merge main checks:** Parser CI [50238881955](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50238881955) SUCCESS; Project Integrity [50238882011](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50238882011) SUCCESS.
-- **PR #299 post-merge main checks:** Project Integrity [50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) SUCCESS; Parser CI [50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) was IN_PROGRESS at this documentation sync. Python 3.10–3.13 and TShark 5.0.0 were already SUCCESS; TCP performance steps were still running. Do not mark the mainline fully green or close 02B.7 until this run reaches SUCCESS.
+- **PR #299 post-merge main checks:** Project Integrity [50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) SUCCESS; Parser CI [50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) SUCCESS. Python 3.10–3.13, TShark 5.0.0 oracle and all TCP 10/100 MiB, paging/export, A/B, adversarial and high-cardinality benchmark steps completed successfully.
 
 ## 02B.7 acceptance status
 
 `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7`
 
-Implementation and exact-PR gates are complete; the only final gate still open at this sync is PR #299's main post-merge Parser CI.
+Implementation, exact-head PR gates and main post-merge gates are all complete. **02B.7 is CLOSED as of 2026-12-18.**
 
 - Provider/trust privacy: tests cover host-owned key bytes, signed envelope values and raw envelope serialization absent from report/API/export; provider exception sentinel absent from response/export/logs.
 - Semantic parity: earlier regression work preserves `UNKNOWN`, `CANDIDATE`, `not_assessed`, ambiguous association and capture scope across service/API/batch/on-demand/export/UI.
