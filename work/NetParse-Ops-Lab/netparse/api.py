@@ -1,7 +1,9 @@
 from __future__ import annotations
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 import json
+import logging
+import sqlite3
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -11,6 +13,8 @@ from .report_store import packet_report_store, ReportStoreError
 from . import __version__
 
 BASE=Path(__file__).resolve().parent.parent
+logger = logging.getLogger(__name__)
+
 app=FastAPI(title="NetParse Ops Lab",version=__version__,description="Operations-focused PCAP/PCAPNG analysis with TCP diagnostics and wired dispatch IMS communication evidence (SIP/SDP/RTP/RTCP/SCTP/Diameter POC).")
 app.mount("/static",StaticFiles(directory=BASE/"web"),name="static")
 
@@ -211,6 +215,20 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
         raise HTTPException(400, "Could not compare captures. Internal error details are withheld.")
 
 
+def _safe_export_stream(stream: Iterator[bytes]) -> Iterator[bytes]:
+    """Keep post-header streaming failures out of response bodies and logs.
+
+    Once StreamingResponse sends headers, an HTTP error status cannot be
+    substituted. A failed stream is therefore terminated (the JSON document
+    remains incomplete and clients must reject it); only a fixed diagnostic is
+    logged, without exception text or traceback.
+    """
+    try:
+        yield from stream
+    except Exception:
+        logger.error("Report JSON export stream terminated before completion; internal details withheld.")
+
+
 @app.get("/api/analysis/{analysis_id}/captures/{capture_index}/packets")
 def analysis_packet_page(analysis_id: str, capture_index: int, offset: int = 0, limit: int = 200,
                          search: str = "", protocol: str = "all"):
@@ -223,13 +241,17 @@ def analysis_packet_page(analysis_id: str, capture_index: int, offset: int = 0, 
         raise HTTPException(404, str(e))
     except ReportStoreError as e:
         raise HTTPException(400, str(e))
+    except sqlite3.Error:
+        raise HTTPException(500, "Packet page could not be read. Internal error details are withheld.")
+    except Exception:
+        raise HTTPException(500, "Packet page could not be read. Internal error details are withheld.")
 
 
 @app.get("/api/analysis/{analysis_id}/export")
 def export_analysis_report(analysis_id: str):
     try:
         packet_report_store.validate(analysis_id)
-        stream = packet_report_store.iter_export(analysis_id)
+        stream = _safe_export_stream(packet_report_store.iter_export(analysis_id))
         return StreamingResponse(
             stream, media_type="application/json",
             headers={"Content-Disposition": 'attachment; filename="netparse-ops-analysis.json"'},
@@ -238,6 +260,10 @@ def export_analysis_report(analysis_id: str):
         raise HTTPException(404, str(e))
     except ReportStoreError as e:
         raise HTTPException(400, str(e))
+    except sqlite3.Error:
+        raise HTTPException(500, "Report export could not be started. Internal error details are withheld.")
+    except Exception:
+        raise HTTPException(500, "Report export could not be started. Internal error details are withheld.")
 
 
 @app.delete("/api/analysis/{analysis_id}")
