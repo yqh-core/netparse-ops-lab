@@ -5746,14 +5746,14 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "0f2418e7b22de42641972f95074aeff69ef6bbb5",
-  "main_head_at_sync": "0f2418e7b22de42641972f95074aeff69ef6bbb5",
-  "latest_code_pr": 274,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/274",
-  "latest_code_head": "33c69b6a3ff35d81ca3b62f8e7c826918c295427",
-  "latest_code_branch": "fix/rtp-stop-finding-cap-accounting-2026-12-18",
-  "latest_code_pr_status": "PR274_OPEN_CORE_MATRIX_TSHARK_PROJECT_STATE_GREEN_TCP_BENCHMARK_RUNNING",
-  "latest_sync_status": "PR #278 state/handoff update merged at 0f2418e. PR #274 backend cap accounting: Python 3.10-3.13, TShark 5.0.0 and Project Integrity passed; TCP benchmark currently at same-run base-vs-PR session-facts A/B. PR #277 UI cap disclosure now includes per-Dialog emitted/eligible/visible counts and once-per-capture warning for >2,000 Dialog lower-bound; current head 47610195, Project Integrity passed, Parser CI in progress.",
+  "latest_repository_main": "11cbcf00456cfd89439f50be6f8c0283b00c4456",
+  "main_head_at_sync": "11cbcf00456cfd89439f50be6f8c0283b00c4456",
+  "latest_code_pr": 277,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/277",
+  "latest_code_head": "02c6d11650bd214db6c6cbdc9b7b32b8e4c1af5a",
+  "latest_code_branch": "fix/ui-rtp-finding-cap-disclosure-2026-12-18",
+  "latest_code_pr_status": "OPEN_EXACT_HEAD_PYTHON_MATRIX_TSHARK_PROJECT_INTEGRITY_GREEN_TCP_BENCHMARK_PENDING",
+  "latest_sync_status": "PR #274 backend projection-cap accounting merged at 11cbcf0 after exact-head Python 3.10-3.13, TShark 5.0.0, Project Integrity and all TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality benchmarks passed. Post-merge main Parser CI and Project Integrity are running. PR #277 UI consumes the metadata; exact head 02c6d116 has Python 3.10-3.13, TShark 5.0.0 and Project Integrity green; TCP benchmark queued/in progress. PR #277 base refreshed to main at 11cbcf0.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5902,7 +5902,7 @@
     ],
     "product_code_changed": false
   },
-  "latest_code_merge_commit": "7cf48b3057643c3a3309a2a6efc59521aa8fac93",
+  "latest_code_merge_commit": "11cbcf00456cfd89439f50be6f8c0283b00c4456",
   "latest_code_parser_ci_run": 49722939727,
   "latest_code_parser_ci_status": "SUCCESS",
   "latest_code_project_integrity_run": 49722939776,
@@ -8089,7 +8089,7 @@
   },
   "session_state_sync_2026_12_18_ui_projection": {
     "date": "2026-12-18",
-    "main_head": "2a4d9db980f7a3f3e99a8486a292f26746d3fe12",
+    "main_head": "11cbcf00456cfd89439f50be6f8c0283b00c4456",
     "backend_pr": {
       "number": 274,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/274",
@@ -8103,19 +8103,22 @@
         "python_3_13": "SUCCESS",
         "tshark_5_0_0": "SUCCESS",
         "project_integrity": "SUCCESS",
-        "tcp_mode_benchmark": "IN_PROGRESS",
+        "tcp_mode_benchmark": "SUCCESS",
         "benchmark_last_completed": "10 MiB mode comparison, on-demand frame details, 100 MiB full on-demand analysis",
-        "benchmark_current": "same-run base-vs-PR on-demand TCP session-facts A/B",
+        "benchmark_current": "all exact-head benchmark steps completed SUCCESS: 10 MiB modes, on-demand details, 100 MiB full analysis, paging/export, same-run A/B, adversarial and high-cardinality reverse/shuffled intervals",
         "benchmark_pending": "same-run base-vs-PR session facts A/B; adversarial interval complexity; high-cardinality reverse/shuffled intervals",
-        "local_tests": "NOT_RUN"
+        "local_tests": "NOT_RUN",
+        "post_merge_parser_ci": "IN_PROGRESS",
+        "post_merge_project_integrity": "IN_PROGRESS"
       },
-      "status": "OPEN_DO_NOT_MERGE_UNTIL_TCP_BENCHMARK_GREEN"
+      "status": "MERGED",
+      "merge_sha": "11cbcf00456cfd89439f50be6f8c0283b00c4456"
     },
     "ui_pr": {
       "number": 277,
       "url": "https://github.com/yqh-core/netparse-ops-lab/pull/277",
       "branch": "fix/ui-rtp-finding-cap-disclosure-2026-12-18",
-      "head": "47610195b7737b9a145e7387f5a9ed8df07d1f14",
+      "head": "02c6d11650bd214db6c6cbdc9b7b32b8e4c1af5a",
       "scope": "Bilingual visible/emitted/eligible counts; explicit per-Dialog truncation warning including zero-emitted cases; once-per-capture warning when >2,000 Dialogs make total counts a lower bound; keep 12-card preview; backward-compatible if metadata absent.",
       "tests": [
         "12 visible / 15 emitted / 20 eligible",
@@ -8125,14 +8128,18 @@
         "2,000 inspected / 2,001 input Dialogs; lifecycle-level lower-bound warning"
       ],
       "validation": {
-        "exact_head": "47610195b7737b9a145e7387f5a9ed8df07d1f14",
+        "exact_head": "02c6d11650bd214db6c6cbdc9b7b32b8e4c1af5a",
+        "python_3_10": "SUCCESS",
+        "python_3_11": "SUCCESS",
+        "python_3_12": "SUCCESS",
+        "python_3_13": "SUCCESS",
+        "tshark_5_0_0": "SUCCESS",
         "project_integrity": "SUCCESS",
-        "parser_matrix": "IN_PROGRESS",
-        "tshark_5_0_0": "IN_PROGRESS",
-        "tcp_mode_benchmark": "IN_PROGRESS",
+        "tcp_mode_benchmark": "QUEUED_OR_IN_PROGRESS",
         "local_tests": "NOT_RUN",
-        "note": "The previous UI head 624721a had all four Python parser jobs and TShark oracle SUCCESS; after the final lifecycle-level warning update, this new exact head is under fresh validation. No test pass is carried forward across changed commits."
-      }
+        "note": "All exact-head parser matrix jobs, inline JS syntax and Node UI regressions passed after fixing two test-harness issues found by CI (regex escaping and newline escaping). TShark 5.0.0 and Project Integrity passed. Benchmark remains pending; do not merge until it succeeds."
+      },
+      "base_main_head": "11cbcf00456cfd89439f50be6f8c0283b00c4456"
     },
     "superseded_prs": [
       {
@@ -8166,12 +8173,10 @@
       "Final exact-head Parser CI, Project Integrity, TCP scale benchmarks and post-merge main checks"
     ],
     "next_actions": [
-      "Refresh current PR #277 exact-head Parser CI/TShark and complete benchmark; do not carry earlier head results forward.",
-      "Wait for and inspect PR #274 remaining 100 MiB paging/export, A/B and adversarial/high-cardinality benchmark steps; merge only when every exact-head check is green.",
-      "Run PR #277 exact-head UI/Parser/Project Integrity checks; ensure its main-targeted check suite starts and all required checks pass.",
-      "After PR #274 merges, rebase/refresh PR #277 against current main and validate the end-to-end metadata-to-UI contract.",
-      "Expose lifecycle-level lower-bound warning for >2,000 Dialog input once per capture/analysis view, not duplicated per Dialog card.",
-      "Continue privacy/log/traceback/provider-record/report-export parity and unknown/ambiguity parity."
+      "Finish PR #277 TCP scale benchmark; merge only after all exact-head checks are green.",
+      "Verify PR #274 post-merge main Parser CI and Project Integrity.",
+      "After PR #277 merges, verify post-merge main checks and end-to-end backend metadata to UI behavior.",
+      "Continue privacy/log/traceback/provider-record/report-export parity and unknown/ambiguity/scope parity."
     ],
     "non_changes": [
       "No trust policy or candidate eligibility semantics changed.",
