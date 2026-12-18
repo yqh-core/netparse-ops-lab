@@ -373,3 +373,8 @@
 - Python 3.10–3.13 各 640 passed / 2 skipped；TShark 5.0.0 与 TCP 10/100 MiB、paging/export、A/B、adversarial/high-cardinality 全通过。
 - [docs/82 · 02B.2 合同](82_02B.2平台无关SecretSource适配器与IssuerAllowlist实施合同_2026-12-15.md)；[02B.2 接续纪要](conversations/2026-12-15_02B2_SecretSourceAllowlist实施与接续纪要.md)。
 - 这只是平台无关接口/allowlist 合同，不是实际云 KMS/Vault；下一步唯一代码包为 02B.3 collector identity/continuity attestation。
+
+
+## 2026-12-18 · 媒体 Finding 展示数量透明化
+
+- [媒体 Finding 展示数量透明化与接续纪要](conversations/2026-12-18_媒体Finding展示数量透明化与接续纪要.md)：PR #272 双语展示 shown/total、12 条预览上限、完整导出不变、精确 HEAD CI 状态与 02B.7 下一步。
