@@ -674,7 +674,7 @@ function communicationCallMatchesSearch(call,query){
  const state=String(call.state||'');
  const stateLabel=communicationState(call.state);
  const searchable=[call.first_frame,call.last_frame,methods,state,stateLabel,call.dialog_count,call.sdp_revision_count].join(' ').toLocaleLowerCase();
- const frameNumber=/^\\d+$/.test(normalized)?Number(normalized):NaN;
+ const frameNumber=/^\d+$/.test(normalized)?Number(normalized):NaN;
  const withinFrameRange=Number.isSafeInteger(frameNumber)&&frameNumber>=Number(call.first_frame)&&frameNumber<=Number(call.last_frame);
  return withinFrameRange||searchable.includes(normalized);
 }
@@ -691,7 +691,7 @@ function renderCommunication(){
  if(callToolbar)callToolbar.classList.toggle('hidden',allCallCount===0);
  if($('communicationCallSearchCount'))$('communicationCallSearchCount').textContent=callSearchValue
   ?(lang==='zh'?'匹配 '+matchedCallCount+' / '+allCallCount+' 组通话；显示 '+visibleCallCount+' 组':'Matched '+matchedCallCount+' / '+allCallCount+' call groups; showing '+visibleCallCount)
-  :(lang==='zh'?'共 '+allCallCount+' 组通话；显示 '+visibleCallCount+' 组':' '+allCallCount+' call groups; showing '+visibleCallCount);
+  :(lang==='zh'?'共 '+allCallCount+' 组通话；显示 '+visibleCallCount+' 组':allCallCount+' call groups; showing '+visibleCallCount);
  if($('communicationCallSearchClear'))$('communicationCallSearchClear').classList.toggle('hidden',!callSearchValue);
  summary.innerHTML=captures.map(function(item){
   const a=item.communication,cap=item.capture,s=a.sip||{},r=a.registration||{},cl=a.calls||{},m=a.media||{},d=a.diameter||{},st=a.sctp||{};
