@@ -62,6 +62,14 @@
       "parser_ci": 50244626108,
       "project_integrity": 50244626144,
       "summary": "Synced UX-02A closeout, live status, roadmap, startup instructions and Windows quickstart call-finder instructions."
+    },
+    {
+      "number": 304,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/304",
+      "merge_commit": "31c739d936736e0d39b5e16095740ed44f1ec551",
+      "project_integrity": 50246269901,
+      "merge_main_project_integrity": 50246362786,
+      "summary": "Finalized UX-02A closeout state, current main baseline and KB-A1 handoff."
     }
   ],
   "main_post_merge_checks": {
@@ -151,12 +159,11 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "If PR #303 merge-main Parser CI #50245712597 is still running, re-fetch its final conclusion; exact-head and previous mainline code gates already passed",
     "Start KB-A1: decide whether SCTP DATA reassembly and Diameter transaction findings belong in separate knowledge rules; preserve SDP/RTP and SIP call/release evidence boundaries",
-    "Continue KB-A2: add exact/prefix code-to-rule positive/negative/unknown tests and catalog test_case_ids; retain synthetic-only maturity",
-    "Continue KB-A3: curate 1–3 prioritized operator checks per rule and move deeper engineering checks into expert details",
-    "Then continue UX-02B/UX-03: evidence-frame navigation, compact lifecycle summary, capture scope/truncation visibility and responsive operation",
-    "Keep Windows Preview local-only, no WSL, and sync GitHub status/handoff after each batch"
+    "Continue KB-A2: add exact/prefix code-to-rule positive/negative/unknown tests and catalog test_case_ids; keep all active rules synthetic-only",
+    "Continue KB-A3: curate 1–3 prioritized operator checks per rule and place deeper checks in expert details",
+    "Continue UX-02B/UX-03: traceable evidence-frame navigation, compact call/dialog lifecycle summary, capture scope/truncation visibility and responsive operation",
+    "Keep Windows local Preview local-only, no WSL; sync GitHub status and handoff after every completed batch"
   ],
   "closed_work_package": {
     "status": "CLOSED",
@@ -182,7 +189,7 @@
     "tshark_5_0_0_oracle": "SUCCESS",
     "tcp_performance_and_resource_benchmarks": "SUCCESS"
   },
-  "main_head_at_last_sync": "9bf3c663e5f2ebe1e44b3b8417c748edc00aba0c",
+  "main_head_at_last_sync": "31c739d936736e0d39b5e16095740ed44f1ec551",
   "kb_a0_audit": {
     "document": "docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md",
     "catalog_version": "1.8.0",
@@ -257,7 +264,7 @@
         },
         "parser_ci": {
           "run_id": 50245712597,
-          "status": "IN_PROGRESS",
+          "status": "SUCCESS",
           "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50245712597"
         }
       }
@@ -277,6 +284,21 @@
         "status": "SUCCESS",
         "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50244626144"
       }
+    }
+  },
+  "final_state_sync": {
+    "pr_number": 304,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/304",
+    "merge_commit": "31c739d936736e0d39b5e16095740ed44f1ec551",
+    "exact_head_project_integrity": {
+      "run_id": 50246269901,
+      "status": "SUCCESS",
+      "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50246269901"
+    },
+    "merge_main_project_integrity": {
+      "run_id": 50246362786,
+      "status": "SUCCESS",
+      "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50246362786"
     }
   }
 }
