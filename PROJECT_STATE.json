@@ -5749,14 +5749,14 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
-  "main_head_at_sync": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
+  "latest_repository_main": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+  "main_head_at_sync": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
   "latest_code_pr": 308,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
-  "latest_code_head": "73af9691a2886ec2aeb21a24a13edfb623fae049",
+  "latest_code_head": "3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b",
   "latest_code_branch": "feat/kb-a2-traceability-preview-2026-12-18",
-  "latest_code_pr_status": "OPEN_EXACT_HEAD_CI_RERUN_PENDING_AFTER_VERSION_ASSERTION_FIX",
-  "latest_sync_status": "PR_308_OPEN",
+  "latest_code_pr_status": "MERGED_ALL_EXACT_HEAD_AND_POST_MERGE_MAIN_CHECKS_SUCCESS",
+  "latest_sync_status": "POST_MERGE_STATE_SYNC_IN_PROGRESS",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5905,22 +5905,22 @@
     ],
     "product_code_changed": false
   },
-  "latest_code_merge_commit": "900639eadf5a859800470760dc6f8e8c23ecfc7a",
+  "latest_code_merge_commit": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
   "latest_code_parser_ci_run": 49722939727,
   "latest_code_parser_ci_status": "SUCCESS",
   "latest_code_project_integrity_run": 49722939776,
   "latest_code_project_integrity_status": "SUCCESS",
-  "latest_parser_ci_run": 49557604490,
+  "latest_parser_ci_run": 50261009670,
   "latest_parser_ci_status": "SUCCESS",
-  "latest_project_integrity_run": 49799937077,
+  "latest_project_integrity_run": 50261009642,
   "latest_project_integrity_status": "SUCCESS",
-  "latest_main_parser_ci_run": 49977229312,
-  "latest_main_parser_ci_status": "IN_PROGRESS_AT_SYNC",
-  "latest_repository_main_project_integrity_run": 49977229480,
+  "latest_main_parser_ci_run": 50261009670,
+  "latest_main_parser_ci_status": "SUCCESS",
+  "latest_repository_main_project_integrity_run": 50261009642,
   "latest_repository_main_project_integrity_status": "SUCCESS",
-  "latest_repository_main_source": "PR #266 merged at bf711d12955503d7b6a69286ffb22802b1b83109; main Project Integrity 49977229480 SUCCESS; main Parser CI 49977229312 IN_PROGRESS at session sync.",
-  "current_work_package": "KB-A2 / active-rule synthetic test traceability and per-rule coverage gaps",
-  "current_work_package_status": "IN_PROGRESS_PR_308",
+  "latest_repository_main_source": "PR #308 merged as 2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4; main Parser CI 50261009670 SUCCESS; Project Integrity 50261009642 SUCCESS.",
+  "current_work_package": "KB-A2 follow-up / close 16 remaining per-rule synthetic coverage gaps",
+  "current_work_package_status": "TRACEABILITY_BASELINE_MERGED_GAPS_REMAIN",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -7055,7 +7055,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-18_KB-A2规则追溯与Preview使用入口优化接续纪要.md",
+  "latest_session_memo": "docs/conversations/2026-12-18_KB-A2_PostMerge与下一阶段接续纪要.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -7112,121 +7112,8 @@
     ],
     "next_use": "Create synthetic regression only after verifying a concrete NetParse code/test gap."
   },
-  "latest_session": {
-    "date": "2026-12-16",
-    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-    "base_main": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
-    "branch": "feat/02b7-api-exception-redaction-2026-12-16",
-    "status": "PR264_OPEN_DRAFT_FINAL_DOCS_SYNC_EXACT_HEAD_CHECKS_PENDING; UX02A_PR263_MERGED",
-    "completed_work": [
-      "Merged UX-02A PR #263 at main fab32a408965d6d52142c103e2a0eb3baa5d8136; exact-head Parser CI 49798567210 and Project Integrity 49798567297 SUCCESS.",
-      "Verified main post-merge Project Integrity 49799937077 SUCCESS; main Parser CI 49799937036 was still in progress at sync.",
-      "Audited API single analyze, batch analyze, packet detail and sample routes; identified catch-all exception text and seek-error text being returned to clients.",
-      "Updated API responses to use stable static messages for unexpected exceptions and upload seek failures.",
-      "Added test_unexpected_analysis_exceptions_are_redacted_from_api_responses with a synthetic private marker across four endpoint paths.",
-      "Refreshed mature-tool research with current Wireshark, sngrep, HOMER, Arkime and VoIPmonitor release/issue signals and recorded decisions in docs/research.",
-      "Updated docs/88, docs/90, docs/11, README and docs index; created the dated session handoff.",
-      "Second-pass review found internal ValueError and JSONDecodeError response leaks missed by the initial catch-all-only fix.",
-      "Changed analyze, batch and packet-detail internal ValueError handling to fixed safe messages; preserved separately reviewed ReportStoreError status messages; sanitized batch metadata and upload seek errors.",
-      "Added test_unexpected_value_errors_are_redacted_from_api_responses with a secret marker across /api/analyze, /api/analyze-batch, /api/packet-detail and /api/sample; retained RuntimeError regression.",
-      "CI found a ValueError regression-test fixture omission: the batch path had not patched analyze_capture_batch. Fixed on b8171b2; Python 3.10 and 3.13 passed on that intermediate head.",
-      "Added malformed JSON marker coverage for single-capture context, batch capture-points metadata and packet-detail capture warnings.",
-      "Updated docs/88, docs/11, docs/90-linked UX notes, README, docs index, research report, handoff memo and machine state to record the exact scope and CI feedback.",
-      "Reviewed sngrep issue #275 comments and PR #564: separately documented QinQ/multi-tag VLAN and VXLAN; added explicit capability boundary and capture-quality follow-up, without adding new P0.",
-      "Recorded sngrep #504 logical-node display request and #510 SCTP request as qualitative community signals; prohibited automatic endpoint merging and overclaiming full SCTP diagnostics."
-    ],
-    "non_changes": [
-      "No parser, trust verifier/provider, Dialog/SDP correlation, Finding schema/rules, KB, TCP, report/export schema or version changes.",
-      "No change to batch single-capture trust boundary or fail-closed RTP-stop semantics."
-    ],
-    "validation": {
-      "ux02a_pr263_exact_head_parser_ci": {
-        "run": 49798567210,
-        "status": "SUCCESS"
-      },
-      "ux02a_pr263_exact_head_project_integrity": {
-        "run": 49798567297,
-        "status": "SUCCESS"
-      },
-      "main_post_merge_parser_ci": {
-        "run": 49799937036,
-        "status": "SUCCESS"
-      },
-      "main_post_merge_project_integrity": {
-        "run": 49799937077,
-        "status": "SUCCESS"
-      },
-      "pr264_exact_head_parser_ci": "PENDING_AFTER_FINAL_DOCS_AND_STATE_SYNC",
-      "pr264_exact_head_project_integrity": "PENDING_AFTER_FINAL_DOCS_AND_STATE_SYNC"
-    },
-    "remaining_02b7": [
-      "Service logs, tracebacks, host provider-record diagnostics and report/JSON export privacy redaction plus API/report parity",
-      "Integrated Finding/Evidence/UI cardinality and resource caps",
-      "Full Service/API/export/UI unknown/ambiguity parity",
-      "Final 02B.7 Definition of Done and main post-merge gates"
-    ],
-    "stage_order": {
-      "phase1": "02B.7 remains sole engineering P0 until full DoD",
-      "phase2": "docs/91 D2.5-B1 KB-A0–A4 remains BACKLOG until 02B.7 closes",
-      "phase3": "Complete UX-02 business-readable result page after KB audit",
-      "phase4": "Build common troubleshooting guide and handoff report after full UX-02"
-    },
-    "maturity": {
-      "release": "v0.3.1 local Preview; non-production",
-      "kb": "21 rules / 13 active, 8 planned; active synthetic-regression-only",
-      "field_confirmed": 0,
-      "production_verified": 0
-    },
-    "next_action": "Refresh final PR #264 live head and exact-head Parser CI + Project Integrity after this additional OSS research/document sync. Merge only if both latest-head gates pass. Continue remaining 02B.7 privacy/resource/unknown-ambiguity gates.",
-    "pr": 264,
-    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/264",
-    "head": "e9943ac5977cd55aaeb02a0586c00b828371166f",
-    "main_post_merge": "fab32a408965d6d52142c103e2a0eb3baa5d8136",
-    "handoff": "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md",
-    "branch_head_before_state_update": "664deb412cb42f27c24f83b660fe47706f9e32f2",
-    "latest_code_commit": "e9943ac5977cd55aaeb02a0586c00b828371166f",
-    "latest_api_commit": "b0d9d70ceab248beb380af3ef130a2b801a57bc9",
-    "latest_test_commit": "2dca9a08e5ad482b2fa73950d4160cdceddf1079",
-    "additional_regression_test": "test_unexpected_value_errors_are_redacted_from_api_responses",
-    "value_error_redaction": "implemented; exact-head CI pending",
-    "additional_regression_tests": [
-      "test_unexpected_analysis_exceptions_are_redacted_from_api_responses",
-      "test_unexpected_value_errors_are_redacted_from_api_responses",
-      "test_malformed_request_json_is_redacted_from_api_responses"
-    ],
-    "previous_head_ci": {
-      "head": "e9943ac5977cd55aaeb02a0586c00b828371166f",
-      "parser_run": 49802758011,
-      "parser_status": "IN_PROGRESS_AT_PRE_STATE_SYNC",
-      "project_integrity_run": 49802758469,
-      "project_integrity_status": "SUCCESS"
-    },
-    "oss_research": {
-      "sngrep_issue_275": {
-        "created": "2019-07-11",
-        "updated": "2026-08-24",
-        "finding": "maintainer discussion distinguishes QinQ/multi-tag VLAN from AWS VXLAN capture"
-      },
-      "sngrep_pr_564": {
-        "created": "2026-08-24",
-        "updated": "2026-11-25",
-        "state": "OPEN_NOT_MERGED_AT_REVIEW",
-        "purpose": "nested VLAN / Q-in-Q parsing fix"
-      },
-      "sngrep_issue_504": "logical IP / node column request; future aliasing must be explicit topology map",
-      "sngrep_issue_510": "SCTP support request; keep current NetParse capability claim at SCTP chunk facts",
-      "decision": "separate single VLAN, QinQ/multi-tag VLAN and VXLAN test fixtures; unknown encapsulation must not be interpreted as no application traffic"
-    },
-    "latest_docs_changes": [
-      "docs/research/dispatch_api_error_redaction_and_upstream_refresh_2026-12-16.md",
-      "docs/90_通信数通运维工具用户体验与结果展示优化计划_2026-12-15.md",
-      "docs/88_02B7_端到端集成验收与可见Finding呈现计划_2026-12-15.md",
-      "README.md",
-      "docs/README.md",
-      "docs/conversations/2026-12-16_02B7_API异常脱敏与上游信号刷新纪要.md"
-    ]
-  },
-  "last_session_date": "2026-12-17",
+  "latest_session": "2026-12-18 KB-A2 traceability baseline merged; 16 per-rule coverage gaps remain.",
+  "last_session_date": "2026-12-18",
   "previous_last_session_2026_12_15_before_final_sync": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -8390,5 +8277,83 @@
     "product_version": "0.3.1 local Preview",
     "no_wsl": true,
     "handoff": "docs/conversations/2026-12-18_KB-A2规则追溯与Preview使用入口优化接续纪要.md"
+  },
+  "latest_main_after_kb_a2": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+  "session_state_sync_2026_12_18_kb_a2_postmerge": {
+    "date": "2026-12-18",
+    "repository": "yqh-core/netparse-ops-lab",
+    "main_head": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+    "pr": 308,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
+    "pr_head": "3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b",
+    "merge_commit": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+    "pr_status": "MERGED",
+    "exact_head_validation": {
+      "parser_ci": {
+        "run": 50260010107,
+        "status": "SUCCESS"
+      },
+      "project_integrity": {
+        "run": 50260010120,
+        "status": "SUCCESS"
+      },
+      "python_matrix": "3.10–3.13: 740 passed / 2 skipped each",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "tcp_benchmark": "SUCCESS"
+    },
+    "main_post_merge_validation": {
+      "parser_ci": {
+        "run": 50261009670,
+        "status": "SUCCESS"
+      },
+      "project_integrity": {
+        "run": 50261009642,
+        "status": "SUCCESS"
+      }
+    },
+    "changes": {
+      "catalog_version": "1.10.0",
+      "rules": {
+        "total": 22,
+        "active": 14,
+        "planned": 8
+      },
+      "synthetic_source_case_mappings": 59,
+      "catalog_level_coverage": [
+        "positive",
+        "negative",
+        "unknown",
+        "partial_capture",
+        "wrong_direction"
+      ],
+      "remaining_per_rule_category_gaps": 16,
+      "traceability_test": "tests/test_knowledge_catalog_traceability.py",
+      "code_semantics_changed": false,
+      "field_confirmed": 0,
+      "production_verified": 0
+    },
+    "performance_ab_100mib": {
+      "semantic_parity": true,
+      "baseline_peak_rss_bytes": 831918080,
+      "pr_peak_rss_bytes": 830846976,
+      "rss_change_ratio": -0.001288,
+      "baseline_elapsed_seconds": 20.703586,
+      "pr_elapsed_seconds": 20.50361,
+      "elapsed_change_ratio": -0.009659,
+      "threshold_rss_percent": 5,
+      "threshold_elapsed_percent": 15,
+      "accepted": true
+    },
+    "user_delivery": {
+      "current_main_zip": "https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip",
+      "quickstart": "work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md",
+      "preview_url": "http://127.0.0.1:8000",
+      "start_script": "run_demo.ps1",
+      "old_v031_release_zip_is_historical_snapshot": true,
+      "local_only": true,
+      "no_wsl": true
+    },
+    "next_work_package": "Fill 16 per-rule coverage gaps; then KB-A3 operator-first next checks; then UX-02B/UX-03.",
+    "handoff": "docs/conversations/2026-12-18_KB-A2_PostMerge与下一阶段接续纪要.md"
   }
 }

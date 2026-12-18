@@ -56,3 +56,12 @@
 - KB-A2 尚未完全关闭：先按 coverage_gaps 补齐逐条规则最小反例、截断和方向场景，再补测试；随后才进入 KB-A3 的每规则 1–3 项运维首选检查。
 - 继续 UX-02B/UX-03：Finding 一键回到原始证据帧、首屏展示采集范围/截断数、过滤状态恢复。
 - 始终不使用 WSL；所有原始现场 PCAP 必须获得授权并脱敏，禁止提交 GitHub/CI。
+
+
+## Post-merge final correction (2026-12-18)
+
+PR #308 has now been merged as `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`; PR head was `3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b`. Exact-head Parser CI #50260010107 and Project Integrity #50260010120 both SUCCESS. Main post-merge Parser CI #50261009670 and Project Integrity #50261009642 both SUCCESS. Python 3.10–3.13 each report 740 passed / 2 skipped; TShark 5.0.0, UI regression and complete TCP performance benchmark gates are all SUCCESS.
+
+The 100 MiB base/PR A/B preserved packet/session/Finding/TCP stream semantic parity. PR peak RSS was 830,846,976 bytes vs 831,918,080 baseline (-0.1288%); PR elapsed was 20.503610 s vs 20.703586 s baseline (-0.9659%). All performance budgets passed.
+
+KB-A2 traceability baseline is merged, not fully closed: 59 mappings, 16 per-rule category gaps remain; all active rule validation stays synthetic-only. The next work package is to fill those gaps, then complete KB-A3 operator-first checks and UX-02B/UX-03. See the new [PostMerge handoff](KB-A2_PostMerge与下一阶段接续纪要.md).

@@ -2,10 +2,10 @@
   "schema_version": 2,
   "last_updated": "2026-12-18",
   "repository": "yqh-core/netparse-ops-lab",
-  "main_head_after_code_merge": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
+  "main_head_after_code_merge": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
   "product_baseline": "v0.3.1 local Preview; non-production",
-  "current_work_package": "KB-A2 / active-rule synthetic test traceability and per-rule coverage gaps",
-  "work_package_status": "IN_PROGRESS_PR_308",
+  "current_work_package": "KB-A2 follow-up / close 16 remaining per-rule synthetic coverage gaps",
+  "work_package_status": "TRACEABILITY_BASELINE_MERGED_GAPS_REMAIN",
   "merged_prs": [
     {
       "number": 296,
@@ -87,6 +87,12 @@
       "project_integrity": 50249637938,
       "merge_main_project_integrity": 50251046945,
       "summary": "Split SCTP DATA reassembly from Diameter message/transaction findings; catalog v1.9.0, transport/Diameter UI filter separation, and rule-boundary regression coverage."
+    },
+    {
+      "number": 308,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
+      "merge_commit": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+      "summary": "KB-A2 active rule synthetic-case traceability (59 cases), per-rule coverage gaps, code-owner regression tests, and current Windows Preview ZIP startup guidance."
     }
   ],
   "main_post_merge_checks": {
@@ -122,6 +128,22 @@
         "run": 50253614624,
         "status": "SUCCESS"
       }
+    },
+    "after_pr308": {
+      "parser_ci": {
+        "run": 50261009670,
+        "status": "SUCCESS",
+        "head": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4"
+      },
+      "project_integrity": {
+        "run": 50261009642,
+        "status": "SUCCESS",
+        "head": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4"
+      },
+      "python_matrix": "3.10–3.13 SUCCESS; 740 passed / 2 skipped each",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "tcp_benchmark": "SUCCESS",
+      "ui_regressions": "SUCCESS"
     }
   },
   "exact_head_validation": {
@@ -139,6 +161,22 @@
       "parser_ci": 50239013094,
       "project_integrity": 50239013160,
       "status": "SUCCESS"
+    },
+    "pr308": {
+      "head": "3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b",
+      "parser_ci": {
+        "run": 50260010107,
+        "status": "SUCCESS"
+      },
+      "project_integrity": {
+        "run": 50260010120,
+        "status": "SUCCESS"
+      },
+      "python_matrix": "3.10–3.13; 740 passed / 2 skipped each",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "tcp_benchmark": "SUCCESS",
+      "merged": true,
+      "merge_commit": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4"
     }
   },
   "remaining_02b7": [],
@@ -166,7 +204,7 @@
   },
   "quickstart": "work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md",
   "research_addendum": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
-  "latest_handoff": "docs/conversations/2026-12-18_KB-A2规则追溯与Preview使用入口优化接续纪要.md",
+  "latest_handoff": "docs/conversations/2026-12-18_KB-A2_PostMerge与下一阶段接续纪要.md",
   "research_sources": [
     "https://www.wireshark.org/docs/wsug_html/",
     "https://www.wireshark.org/docs/man-pages/tshark.html",
@@ -207,7 +245,7 @@
       "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
     ]
   },
-  "next_work_package": "KB-A2 / fill rule-specific coverage gaps, then operator-first KB-A3",
+  "next_work_package": "KB-A2 follow-up: fill 16 per-rule coverage gaps; then operator-first KB-A3 and UX-02B/UX-03",
   "closeout": {
     "date": "2026-12-18",
     "main_post_merge_parser_ci": 50240346375,
@@ -217,7 +255,7 @@
     "tshark_5_0_0_oracle": "SUCCESS",
     "tcp_performance_and_resource_benchmarks": "SUCCESS"
   },
-  "main_head_at_last_sync": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
+  "main_head_at_last_sync": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
   "kb_a0_audit": {
     "document": "docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md",
     "catalog_version": "1.8.0",
@@ -396,13 +434,15 @@
   "latest_pr": 308,
   "latest_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
   "latest_branch": "feat/kb-a2-traceability-preview-2026-12-18",
-  "latest_code_head": "73af9691a2886ec2aeb21a24a13edfb623fae049",
-  "latest_code_pr_status": "OPEN_EXACT_HEAD_CI_RERUN_PENDING_AFTER_VERSION_ASSERTION_FIX",
+  "latest_code_head": "3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b",
+  "latest_code_pr_status": "MERGED_ALL_EXACT_HEAD_AND_POST_MERGE_MAIN_CHECKS_SUCCESS",
   "kb_a2": {
-    "status": "IN_PROGRESS",
+    "status": "TRACEABILITY_BASELINE_MERGED_PER_RULE_GAPS_REMAIN",
     "pull_request": 308,
     "url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
     "branch": "feat/kb-a2-traceability-preview-2026-12-18",
+    "exact_head": "3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b",
+    "merge_commit": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
     "catalog_version": "1.10.0",
     "total_rules": 22,
     "active_rules": 14,
@@ -416,19 +456,98 @@
       "wrong_direction"
     ],
     "per_rule_category_gaps": 16,
+    "per_rule_gaps": {
+      "TCP-STREAM-001": [
+        "wrong_direction"
+      ],
+      "SIP-REG-001": [
+        "partial_capture",
+        "wrong_direction"
+      ],
+      "SIP-CALL-001": [
+        "wrong_direction"
+      ],
+      "SIP-PRACK-001": [
+        "partial_capture"
+      ],
+      "SIP-REL-001": [
+        "wrong_direction"
+      ],
+      "SIP-SESSION-001": [
+        "partial_capture",
+        "wrong_direction"
+      ],
+      "SDP-OA-001": [],
+      "SDP-MEDIA-001": [
+        "wrong_direction"
+      ],
+      "RTP-FLOW-001": [
+        "negative"
+      ],
+      "RTP-SEQ-001": [
+        "partial_capture",
+        "wrong_direction"
+      ],
+      "RTCP-RPT-001": [
+        "negative"
+      ],
+      "SCTP-REASS-001": [
+        "wrong_direction"
+      ],
+      "SCTP-DIA-001": [
+        "wrong_direction"
+      ],
+      "RTP-MATCH-001": [
+        "partial_capture"
+      ]
+    },
     "all_active_synthetic_only": true,
     "field_confirmed": 0,
     "production_verified": 0,
-    "initial_head_project_integrity": {
-      "run": 50259727993,
-      "status": "SUCCESS"
+    "exact_head_checks": {
+      "parser_ci": {
+        "run": 50260010107,
+        "status": "SUCCESS"
+      },
+      "project_integrity": {
+        "run": 50260010120,
+        "status": "SUCCESS"
+      },
+      "python_matrix": "3.10–3.13; 740 passed / 2 skipped",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "tcp_benchmark": "SUCCESS"
     },
-    "initial_head_parser_ci": {
-      "run": 50259727983,
-      "status": "FAILURE",
-      "reason": "four stale catalog version assertions expected 1.9.0; all four Python versions 736 passed / 4 failed / 2 skipped"
+    "post_merge_main_checks": {
+      "parser_ci": {
+        "run": 50261009670,
+        "status": "SUCCESS",
+        "head": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4"
+      },
+      "project_integrity": {
+        "run": 50261009642,
+        "status": "SUCCESS",
+        "head": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4"
+      }
     },
-    "fix_commit": "73af9691a2886ec2aeb21a24a13edfb623fae049",
-    "fixed_head_ci_status": "PENDING"
-  }
+    "benchmark_ab_100mib": {
+      "parity": "ALL_PACKET_SESSION_FINDING_AND_TCP_STREAM_SEMANTICS_MATCH",
+      "baseline_peak_rss_bytes": 831918080,
+      "pr_peak_rss_bytes": 830846976,
+      "peak_rss_change_ratio": -0.001288,
+      "baseline_elapsed_seconds": 20.703586,
+      "pr_elapsed_seconds": 20.50361,
+      "elapsed_change_ratio": -0.009659,
+      "acceptance": {
+        "rss_5_percent_budget": "PASS",
+        "elapsed_15_percent_budget": "PASS"
+      }
+    },
+    "next_actions": [
+      "Add synthetic wrong-direction, partial-capture or negative regression tests for each remaining per-rule coverage gap; preserve evidence and unknown/candidate boundaries.",
+      "Complete KB-A3: curate only 1–3 prioritized operator actions per active rule; put protocol/RFC deep details in expert expansion.",
+      "Continue UX-02B/UX-03: direct evidence-frame navigation, clear capture-scope and truncation indicators, and filter-state restoration.",
+      "Do not mark active rules field-validated until authorized sanitized real PCAP/PCAPNG has been independently reviewed."
+    ]
+  },
+  "latest_code_merge_commit": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4"
 }

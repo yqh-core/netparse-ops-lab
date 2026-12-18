@@ -1,19 +1,18 @@
-# NetParse Ops Lab — Current Status (2026-12-18)
+## 2026-12-18 最终同步 · KB-A2 追溯基线已合并
 
-> This file is the live status overlay. `PROJECT_STATE_CURRENT.json` is the machine-readable snapshot; `PROJECT_STATE.json` remains the historical ledger. Always re-fetch current main and Actions before acting on this snapshot.
-
-## 2026-12-18 最新执行批次 · KB-A2 / PR #308
-
-- **main 基线：** 3a1984c6175b09f5c51c5ede46f6aad989ce8ab8；该 main push 的 Parser CI #50253614625 与 Project Integrity #50253614624 均 SUCCESS。
-- **PR：** [#308](https://github.com/yqh-core/netparse-ops-lab/pull/308)，分支 feat/kb-a2-traceability-preview-2026-12-18，目标 main。当前代码修复提交 73af9691a2886ec2aeb21a24a13edfb623fae049。
-- **KB 目录：** v1.10.0，22 rules（14 active / 8 planned），59 条 synthetic source-case 映射，positive / negative / unknown / partial_capture / wrong_direction 五类在 active 集合均有引用；16 个逐规则类别缺口仍显式列在 catalog.coverage_gaps。
-- **门禁过程：** PR 初始 head 的 Project Integrity #50259727993 SUCCESS；Parser CI #50259727983 曾因 4 个旧版本断言（仍期望 v1.9.0）失败，四个 Python 版本均为 736 passed / 4 failed / 2 skipped。已将全部四处期望改为 v1.10.0，提交 73af969；修复后的精确 head CI 尚待确认，不得标记通过。
-- **范围：** 本 PR 未更改 parser 协议逻辑或 0.3.1 产品版本；所有 active KB 仍 synthetic_regression_only，field-confirmed=0、production-verified=0。
-- **用户使用入口：** work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md 支持下载 main ZIP 后直接在 Windows PowerShell 启动；旧 releases/v0.3.1 ZIP 是历史快照。
+- **当前 main HEAD：** `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`；PR [#308](https://github.com/yqh-core/netparse-ops-lab/pull/308) 已合并，PR head `3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b`。
+- **PR #308 exact-head 验证：** Parser CI [#50260010107](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50260010107) SUCCESS；Project Integrity [#50260010120](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50260010120) SUCCESS。
+- **Main post-merge 验证：** Parser CI [#50261009670](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50261009670) SUCCESS；Project Integrity [#50261009642](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50261009642) SUCCESS。Python 3.10–3.13、TShark 5.0.0 oracle、UI 回归和完整 TCP 基准均通过。
+- **KB-A2 首批追溯基线：** catalog v1.10.0，22 条规则（14 active / 8 planned），14 条 active 映射 59 个合成 source-case；positive / negative / unknown / partial_capture / wrong_direction 五类在规则集合级均有测试引用。仍有 **16 个逐规则类别缺口**，KB-A2 尚未全部关闭。
+- **证据成熟度：** active 规则均保持 `synthetic_regression_only`；现场确认 0、生产验证 0。合成回归不等于真实网络现场验证。
+- **100 MiB A/B：** packet/session/Finding/TCP stream 语义校验一致；峰值 RSS 831,918,080 → 830,846,976 bytes（下降 0.1288%）；耗时 20.703586 → 20.503610 s（改善 0.9659%）。RSS 5%、耗时 15% 项目门槛均通过。
+- **其他性能门禁：** 10 MiB 全量/诊断模式和按需字段对比、100 MiB 完整分析、分页/导出、对抗区间插入、16K/32K/64K 反向与乱序高基数测试均 SUCCESS。
+- **本机使用：** [Windows Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。旧 `releases/v0.3.1` ZIP 是历史快照；服务仅监听 `127.0.0.1:8000`。
+- **下一工作包：** 补齐 16 个逐规则覆盖缺口，再推进 KB-A3（每条规则 1–3 项优先排查动作，深层 RFC 解释放专家展开），随后继续 UX-02B/UX-03 的证据范围、截断提示和筛选恢复。
 
 ## Live main baseline
 
-- **main after KB-A1/docs sync:** `3a1984c6175b09f5c51c5ede46f6aad989ce8ab8`. PR #306 code and PR #307 documentation/state synchronization are merged; main push Parser CI #50253614625 and Project Integrity #50253614624 are SUCCESS.
+- **main after PR #308:** `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`. PR #308 merged; main push Parser CI #50261009670 and Project Integrity #50261009642 are SUCCESS.
 - **PR #296** merged as `94762f0405da8b5221f1d7ba15eb468828463360`: Windows wired-dispatch Preview quickstart and mainline documentation handoff.
 - **PR #297** merged as `44888ee4fbcf907f50b7449e970c84096610d312`: unified per-capture output budget for materialized normalized transport Findings and Evidence references; stable ordering; discovered/emitted/omitted counts; batch allowances remain independent.
 - **PR #298** merged as `f202f83f4ef263c8f2bfbc641475c6ae8c406a3e`: lifecycle projection truncation is explicit for call groups, Dialogs and timeline events; bilingual UI tells operators when a call lifecycle preview is incomplete.
