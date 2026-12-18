@@ -32,7 +32,7 @@ Implementation and exact-PR gates are complete; the only final gate still open a
 - Export integrity: previous PR #290/#295 checks reject malformed, truncated or mismatched streamed JSON before download.
 - **Important limit scope:** the unified transport budget applies to normalized transport Findings already materialized by protocol projection and is enforced before report serialization. It does not by itself cap peak parser working-set memory or every legacy communication diagnostic. Existing admission, reassembly, report-store and per-projection limits remain separate and must be interpreted on their own scope.
 
-02B.7 should be marked CLOSED only after [main post-merge Parser CI #50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) succeeds. If it fails, fix the regression on a new branch and re-run the full exact-head gates.
+Closure recorded after [main post-merge Parser CI #50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) and [Project Integrity #50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) both succeeded. Re-open 02B.7 only if a regression is found.
 
 ## Product status and operator start
 
@@ -57,7 +57,7 @@ Wireshark/TShark remain the decode/field oracle; sngrep remains the SIP ladder c
 
 ## Next execution
 
-1. Verify main post-merge Parser CI #50240346375 reaches SUCCESS; then close 02B.7 and update this file/state snapshot to reflect the final result.
-2. After 02B.7 is closed, execute KB-A0–A4 using the existing short-rule/strict-evidence format.
+1. Start KB-A0–A4 using the existing concise rule format and strict evidence/forbidden-inference guardrails.
+2. Validate each rule against synthetic fixtures and mature-tool semantics; do not convert public issue anecdotes into frequency claims.
 3. Then proceed UX-02 and UX-03/04: operator-first call selection, compact lifecycle summary, traceable evidence drill-down and bounded detail expansion.
 4. Keep the Windows local Preview usable while avoiding production-readiness claims.

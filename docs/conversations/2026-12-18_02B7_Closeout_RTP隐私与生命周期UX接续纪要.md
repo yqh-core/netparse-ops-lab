@@ -38,9 +38,10 @@
 ## Main post-merge status
 
 - PR #299 Project Integrity #50240346387 SUCCESS.
-- Main post-merge Parser CI #50240346375 was IN_PROGRESS at this handoff/documentation sync.
-- At the last check, Python 3.10–3.13 and TShark 5.0.0 oracle were SUCCESS; TCP benchmark was still running (100 MiB and remaining resource benchmarks).
-- **Do not close 02B.7 until #50240346375 reaches SUCCESS.** If failed, isolate the failing benchmark/test and fix on a new branch.
+- Main post-merge Parser CI [#50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) SUCCESS.
+- Main post-merge Project Integrity [#50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) SUCCESS.
+- Parser CI completed Python 3.10–3.13, TShark 5.0.0 and all 10/100 MiB, paging/export, A/B, adversarial and high-cardinality interval benchmarks.
+- **02B.7 is CLOSED (2026-12-18).** Re-open only if a regression is found.
 
 ## 02B.7 DoD snapshot
 
@@ -49,7 +50,7 @@ Implementation coverage now exists for:
 2. `UNKNOWN`, `CANDIDATE`, `not_assessed`, ambiguity and scope parity across service/API/batch/on-demand/export/UI (including prior PR #293 and UI regressions).
 3. Finding/Evidence/resource projection counts and explicit UI truncation state (PR #297 and #298).
 4. Browser streamed-export validation rejects malformed/truncated/identity-mismatched JSON before download (PR #290/#295).
-5. Exact-head gates pass; main post-merge Parser CI #50240346375 remains final gate at sync.
+5. Exact-head and main post-merge gates all pass; 02B.7 is closed.
 
 ## Product/UX and open-source research
 
@@ -70,7 +71,6 @@ Implementation coverage now exists for:
 
 ## Next execution
 
-1. Verify main post-merge Parser CI #50240346375 reaches SUCCESS; then formally mark 02B.7 closed and record final run SHA/status.
-2. If the main run fails, fix the exact failure before starting any new protocol scope.
-3. Once 02B.7 closes, proceed KB-A0–A4 per docs/91 using concise operator-readable rules and strict evidence constraints.
-4. Then continue UX-02/UX-03/04: target call selection, readable lifecycle summary, evidence drill-down, media direction/scope and truncation visibility.
+1. Begin KB-A0–A4 per docs/91 using concise operator-readable rules and strict evidence constraints.
+2. Validate every rule against synthetic fixtures and source-backed protocol semantics; keep UNKNOWN and forbidden inferences explicit.
+3. Then continue UX-02/UX-03/04: target call selection, readable lifecycle summary, evidence drill-down, media direction/scope and truncation visibility.

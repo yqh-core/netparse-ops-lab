@@ -1,11 +1,11 @@
-## 2026-12-18 最新状态：PR #299 已合并；02B.7 等待主线最终 Parser CI
+## 2026-12-18 最新状态：02B.7 已关闭；PR #299 后主线全绿；下一工作包 KB-A0–A4
 
 - **当前 main HEAD：** `b71528c00c596de4a4050d54951d9a7f52f4e31a`（PR #299）。
 - **PR #297：** Finding/Evidence 每抓包输出预算、稳定排序、发现/输出/遗漏统计和独立批次预算已合并；精确 head Parser CI / Project Integrity 均 SUCCESS。
 - **PR #298：** SIP 生命周期 call-group/Dialog/event 截断原因与中英文不完整预览提示已合并；精确 head与合并后 main 的 Parser CI / Project Integrity 均 SUCCESS。
 - **PR #299：** Provider 签名信封、签名值、host key 不进入 API 报告/SQLite report-store JSON export；provider 异常保持 not_assessed，私有哨兵不进入 response/export/logs。精确 head Parser CI / Project Integrity 均 SUCCESS。
-- **PR #299 main post-merge：** Project Integrity [50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) SUCCESS；Parser CI [50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) 在本次文档同步时仍在执行 100 MiB/高基数 benchmark；不能提前记作全绿。
-- **02B.7：** 实现切片和精确 PR 门禁已完成，唯一待办是 main post-merge Parser CI 达到 SUCCESS；未完成前不关闭 02B.7。
+- **PR #299 main post-merge：** Project Integrity [50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) 与 Parser CI [50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/导出、A/B、adversarial 与高基数 interval）。
+- **02B.7：** 已于 2026-12-18 CLOSED；隐私、语义 parity、Finding/Evidence/UI 截断和资源门禁均通过。下一阶段 KB-A0–A4。
 - **用户快速上手：** [Windows 有线调度 Preview 快速指南](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。
 - **竞品研究：** [2026-12-18 开源工具/运维工作流增补](research/dispatch_operator_workflow_refresh_2026-12-18.md)；[本轮接续纪要](conversations/2026-12-18_02B7_Closeout_RTP隐私与生命周期UX接续纪要.md)。
 - **成熟度：** v0.3.1 local Preview/non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。

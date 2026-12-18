@@ -4,8 +4,8 @@
   "repository": "yqh-core/netparse-ops-lab",
   "main_head_after_code_merge": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
   "product_baseline": "v0.3.1 local Preview; non-production",
-  "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "work_package_status": "IMPLEMENTATION_AND_EXACT_HEAD_GATES_COMPLETE__MAIN_POST_MERGE_PARSER_CI_PENDING",
+  "current_work_package": "KB-A0–A4 / concise communication operations troubleshooting knowledge base",
+  "work_package_status": "CLOSED",
   "merged_prs": [
     {
       "number": 296,
@@ -55,7 +55,7 @@
     "after_pr299": {
       "parser_ci": {
         "run": 50240346375,
-        "status": "IN_PROGRESS_AT_DOC_SYNC"
+        "status": "SUCCESS"
       },
       "project_integrity": {
         "run": 50240346387,
@@ -63,7 +63,7 @@
       },
       "python_matrix": "3.10–3.13 SUCCESS",
       "tshark_5_0_0_oracle": "SUCCESS",
-      "tcp_benchmark": "IN_PROGRESS_AT_DOC_SYNC"
+      "tcp_benchmark": "SUCCESS"
     }
   },
   "exact_head_validation": {
@@ -83,9 +83,7 @@
       "status": "SUCCESS"
     }
   },
-  "remaining_02b7": [
-    "Confirm main post-merge Parser CI run 50240346375 reaches SUCCESS; close 02B.7 only after its final benchmark step completes."
-  ],
+  "remaining_02b7": [],
   "scope_limits": {
     "unified_transport_finding_budget": {
       "findings_per_capture": 20000,
@@ -127,12 +125,26 @@
     "Bind unauthenticated Preview to 127.0.0.1 only",
     "Use synthetic captures first; never commit unauthorized PCAPs or secrets",
     "No field or production validation claim",
-    "Do not start KB-A0–A4 before 02B.7 closes"
+    "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "Check main post-merge Parser CI 50240346375 and close 02B.7 if all jobs succeed",
-    "Execute KB-A0–A4 with concise operator-facing rules and evidence constraints",
-    "Then implement UX-02 and UX-03/04 operator-first call workflow improvements",
-    "Keep the Windows Preview quickstart accurate and update GitHub status/handoff after each batch"
-  ]
+    "Begin KB-A0–A4 using the existing concise rule format and evidence/forbidden-inference guardrails",
+    "Validate each knowledge rule against synthetic regression fixtures and mature-tool semantics",
+    "Then implement UX-02/UX-03/04 operator-first call selection, lifecycle summary, evidence drill-down and concise next checks",
+    "Keep Windows Preview localhost-only and synchronize GitHub status/handoff after each batch"
+  ],
+  "closed_work_package": {
+    "status": "CLOSED",
+    "closed_on": "2026-12-18",
+    "final_main_head": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
+    "main_post_merge_parser_ci": 50240346375,
+    "main_post_merge_project_integrity": 50240346387,
+    "closure_basis": [
+      "Provider signed envelopes, signatures and host key bytes excluded from API/report-store JSON export; provider exception sentinel absent from response/export/logs.",
+      "UNKNOWN/CANDIDATE/not_assessed/ambiguity and scope parity covered across service/API/batch/on-demand/export/UI.",
+      "Finding/Evidence output caps, truncation counts and per-capture batch isolation implemented; lifecycle call-group/Dialog/event projection truncation exposed in the UI.",
+      "Browser rejects malformed/truncated/identity-mismatched streamed JSON before download.",
+      "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
+    ]
+  }
 }
