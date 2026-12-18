@@ -1,10 +1,13 @@
-## 2026-12-18 · KB-A2 规则测试追溯首批实现（PR #308 修复后复验中）
+## 2026-12-18 · KB-A2 追溯基线已合并（PR #308 / main 全绿）
 
-- [KB-A2 规则证据追溯与测试覆盖基线](98_KB-A2_知识规则证据追溯与测试覆盖基线_2026-12-18.md)：14 条 active 规则映射 59 个合成 source-case，记录 16 个逐规则 coverage gaps；增加引用存在性、覆盖类型和编码归属回归。PR #308 初始 Parser CI 发现 4 个遗留版本断言，已修复，待精确 head 重跑。
-- [有线调度通信本机 Preview 快速上手](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)：提供 main ZIP 下载和 Windows PowerShell 启动方式，说明旧 v0.3.1 release ZIP 的历史边界。
-- [KB-A2 接续纪要](conversations/2026-12-18_KB-A2规则追溯与Preview使用入口优化接续纪要.md)：记录本轮分支、修改范围、测试门禁和后续缺口。
+- [KB-A2 规则证据追溯与测试覆盖基线](98_KB-A2_知识规则证据追溯与测试覆盖基线_2026-12-18.md)：22 条规则（14 active / 8 planned），14 条 active 建立 59 个 synthetic source-case 引用；五类测试在规则集合级齐备，仍有 16 个逐规则类别缺口。
+- [PR #308 合并与完整验收](https://github.com/yqh-core/netparse-ops-lab/pull/308)：合并提交 `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`；exact-head Parser CI #50260010107 / Project Integrity #50260010120 SUCCESS；main post-merge Parser CI #50261009670 / Project Integrity #50261009642 SUCCESS。
+- [KB-A2 PostMerge 接续纪要](conversations/2026-12-18_KB-A2_PostMerge与下一阶段接续纪要.md)：记录准确主线、性能对照、使用方式和下一工作包。
+- [Windows 有线调度 Preview 快速上手](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)：下载 main ZIP 后以 PowerShell 启动；旧 v0.3.1 release ZIP 仅为历史快照。
+- 证据边界：active 规则均 synthetic_regression_only；现场确认 0，生产验证 0。
 
-## 2026-12-18 最新状态：02B.7 已关闭；KB-A0 完成；UX-02A CLOSED；KB-A1 已合并
+
+## 历史状态快照（2026-12-18 · PR #308 合并前；当前状态见最上方）
 
 - **当前 main HEAD：** `751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f`（PR #306 KB-A1 split）。
 - **PR #297：** Finding/Evidence 每抓包输出预算、稳定排序、发现/输出/遗漏统计和独立批次预算已合并；精确 head Parser CI / Project Integrity 均 SUCCESS。
