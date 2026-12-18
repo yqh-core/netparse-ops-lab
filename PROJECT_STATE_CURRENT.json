@@ -72,5 +72,25 @@
     "Implement explicit client-side JSON completion validation for exports",
     "Continue call-centric operator UX and concise evidence-linked next checks",
     "After 02B.7 DoD, proceed KB-A0–A4 then UX-02 and UX-03/04"
-  ]
+  ],
+  "latest_ui_pr": {
+    "number": 290,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/290",
+    "head": "e7b37d208b66f9c3ae8f8fa354ea9c25a744cc89",
+    "status": "OPEN / PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
+    "project_integrity_run": 50224969807,
+    "parser_ci_run": 50224969891,
+    "python_matrix": "3.10–3.13 SUCCESS",
+    "remaining_checks": [
+      "TShark 5.0.0 oracle",
+      "TCP scale benchmark"
+    ]
+  },
+  "latest_main_docs_pr": {
+    "number": 288,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/288",
+    "merge_commit": "fc08b4f6b916fb340ace24359511711ea9a27e38",
+    "project_integrity_post_merge": 50224723345,
+    "status": "MERGED / POST_MERGE_PROJECT_INTEGRITY_SUCCESS"
+  }
 }
