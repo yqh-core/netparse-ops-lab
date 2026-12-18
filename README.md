@@ -1,13 +1,12 @@
-## 2026-12-18 晚间状态：主线文档已同步，KB-A2 进入逐规则补缺
+## 2026-12-18 最新状态：PR #310 已合并
 
-- 当前 main：`08278fa593259a377600f69794f2e3d93fa3b4f6`；PR #308 代码基线和 PR #309 状态同步均已合并。
-- PR #309 post-merge Project Integrity #50262265394 SUCCESS；PR #308 主线 Parser CI #50261009670 / Project Integrity #50261009642 SUCCESS。
-- KB-A2：22 条规则、14 active / 8 planned、59 个 synthetic source-case；16 个逐规则覆盖缺口仍待补齐（13 条规则），不是已关闭状态。
-- 新增开源工具对标复核：Wireshark/TShark、HOMER 11、VoIPmonitor、Arkime。保持 Windows 本地优先，不引入 Linux/K8s/Elasticsearch 强制运行依赖；RTP 抓包观察、RTCP 端点报告与估算指标分开呈现。
-- 下一步：按 SIP → RTP/RTCP → SCTP/Diameter → TCP 补齐规则专属测试；然后 KB-A3 简化运维动作，再推进 UX-02B/UX-03。
-- 使用：[Windows Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；[下载 main ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。
+- 当前 main `d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec`；PR #308 代码基线、PR #309/310 文档状态与研究同步均已合并。
+- PR #310 exact-head Project Integrity #50305617894 与 main post-merge Project Integrity #50305685123 SUCCESS。
+- KB-A2 有 16 个逐规则类别缺口待完成，分布在 13 条 active 规则；14 active 规则均为 synthetic-only，不能宣称现场验证。
+- 已复核 Wireshark/TShark、HOMER 11、VoIPmonitor、Arkime；本地 Windows Preview 不强制依赖 Linux/K8s/搜索集群。
+- 下一步按 SIP → RTP/RTCP → SCTP/Diameter → TCP 完成规则专属测试，再做 KB-A3 与 UX-02B/UX-03。
+- [Windows Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md) · [下载 main ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)
 
----
 
 # NetParse Ops Lab
 **基于真实网络运维问题，整合成熟开源工具的数通抓包与协议分析平台。**
