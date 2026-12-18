@@ -5746,14 +5746,14 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "fe4987cd20d6c28827280e009a74881ffd72c754",
-  "main_head_at_sync": "fe4987cd20d6c28827280e009a74881ffd72c754",
-  "latest_code_pr": 272,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/272",
-  "latest_code_head": "ff451c24882a75539c33328bf128253f10622815",
-  "latest_code_branch": "fix/ui-media-finding-count-visibility-2026-12-18",
-  "latest_code_pr_status": "OPEN_EXACT_HEAD_CORE_MATRIX_GREEN_10MIB_BENCHMARK_PENDING",
-  "latest_sync_status": "PR #271 merged at fe4987c; PR #272 adds bilingual shown/total disclosure for normalized media Finding preview while retaining the 12-card UI cap and complete report/export. Exact-head checks running at sync.",
+  "latest_repository_main": "44f0b83a33f60f03e0dc04fbddc4bcb5e5aa6cae",
+  "main_head_at_sync": "44f0b83a33f60f03e0dc04fbddc4bcb5e5aa6cae",
+  "latest_code_pr": 274,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/274",
+  "latest_code_head": "33c69b6a3ff35d81ca3b62f8e7c826918c295427",
+  "latest_code_branch": "fix/rtp-stop-finding-cap-accounting-2026-12-18",
+  "latest_code_pr_status": "OPEN_EXACT_HEAD_CI_RUNNING",
+  "latest_sync_status": "PR #273 docs/state handoff merged at 44f0b83. PR #272 UX preview count change has Python 3.10-3.13 and TShark 5.0.0 checks green; long TCP mode benchmark remains in progress. PR #274 adds explicit 4,000 Finding / 2,000 Dialog projection-cap accounting and exact-vs-lower-bound semantics; exact-head CI running.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -7052,7 +7052,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-18_媒体Finding展示数量透明化与接续纪要.md",
+  "latest_session_memo": "docs/conversations/2026-12-18_RTP-Finding资源上限计数与CI接续纪要.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -8041,5 +8041,50 @@
       "Final 02B.7 DoD and main post-merge gates"
     ],
     "next_action": "Finish exact-head PR #272 checks; merge only if all required checks pass. Then continue the remaining 02B.7 integrated privacy/resource/unknown-parity gate. KB-A0 and full UX-02 remain downstream of 02B.7 closure."
+  },
+  "session_state_sync_2026_12_18_rtp_finding_cap": {
+    "date": "2026-12-18",
+    "main_head": "44f0b83a33f60f03e0dc04fbddc4bcb5e5aa6cae",
+    "code_pr": 274,
+    "code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/274",
+    "code_branch": "fix/rtp-stop-finding-cap-accounting-2026-12-18",
+    "code_head": "33c69b6a3ff35d81ca3b62f8e7c826918c295427",
+    "scope": "Make existing RTP-stop Finding projection caps observable: per-Dialog eligible/returned counts, lifecycle total/returned counts, explicit lower-bound when >2,000 Dialogs, preserving 4,000 Finding and 2,000 Dialog caps.",
+    "files": [
+      "work/NetParse-Ops-Lab/netparse/transport_findings.py",
+      "work/NetParse-Ops-Lab/tests/test_transport_findings.py"
+    ],
+    "tests": [
+      "6,000 eligible RTP-stop Findings against 4,000 projection cap",
+      "2,001 Dialog input against 2,000 inspection cap"
+    ],
+    "validation": {
+      "exact_head": "33c69b6a3ff35d81ca3b62f8e7c826918c295427",
+      "parser_matrix": "RUNNING_AT_SYNC",
+      "tshark_5_0_0": "RUNNING_AT_SYNC",
+      "project_integrity": "RUNNING_AT_SYNC",
+      "local_tests": "NOT_RUN",
+      "note": "No merge until all exact-head required checks pass."
+    },
+    "preceding_pr272": {
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/272",
+      "head": "ff451c24882a75539c33328bf128253f10622815",
+      "python_3_10_to_3_13": "SUCCESS",
+      "tshark_5_0_0": "SUCCESS",
+      "tcp_mode_benchmark": "IN_PROGRESS",
+      "note": "Benchmark includes 10 MiB, 100 MiB, on-demand details, paging/export, base-vs-PR and adversarial/high-cardinality intervals. It is not yet complete."
+    },
+    "next_actions": [
+      "Refresh PR #272 benchmark and PR #274 exact-head checks; merge each only after its full required gates pass.",
+      "Connect per-Dialog transport_finding_projection metadata to bilingual UI, including clear count/limit wording without implying missing Findings do not exist.",
+      "Complete 02B.7 privacy/log/traceback/provider-record/report-export parity and unknown/ambiguity parity.",
+      "Update project state and dated handoff after each completed batch."
+    ],
+    "non_changes": [
+      "No parser or trust-verifier semantics changed.",
+      "No Finding schema/rule meaning changed; metadata is additive report projection accounting.",
+      "No WSL.",
+      "No field-confirmed or production-verified claim."
+    ]
   }
 }
