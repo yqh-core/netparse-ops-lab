@@ -323,12 +323,13 @@
     "production_verified": 0,
     "split": {
       "new_rule_id": "SCTP-REASS-001",
-      "new_rule_version": 2,
+      "new_rule_version": 1,
       "new_rule_prefix": "IMS_SCTP_DATA_",
       "narrowed_rule_id": "SCTP-DIA-001",
       "old_rule_version": 1,
       "diameter_message_prefix": "IMS_DIAMETER_MESSAGE_",
-      "protocols_separated": true
+      "protocols_separated": true,
+      "narrowed_rule_version": 2
     },
     "code_files": [
       "work/NetParse-Ops-Lab/netparse/knowledge/ims_rules_v1.json",
