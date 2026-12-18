@@ -39,3 +39,12 @@
 2. KB-A2：为 14 条 active rule 补齐 test_case_ids、synthetic source case 和正/反/unknown/partial/wrong-direction 回归；按 exact code / longest prefix 做单规则 owner 验证。
 3. KB-A3：每条规则整理 1–3 项真正优先的运维检查动作，详细字段放专家展开。
 4. UX-02B/UX-03：通话、Dialog、Finding、Evidence frame 之间的导航和筛选状态恢复；scope/truncation 的首屏说明。
+
+
+## KB-A1 完整关闭与 KB-A2 接续（2026-12-18）
+
+- 当前 main HEAD：`751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f`（PR #306 merge）。
+- 合并后 main Parser CI #50251048237 / Project Integrity #50251046945 均 SUCCESS；精确 head Parser CI #50249637942 / Project Integrity #50249637938 均 SUCCESS。
+- KB-A1 已 CLOSED；目录 v1.9.0（22 rules / 14 active / 8 planned），14 active 继续 synthetic-only。
+- Windows 快速指南已增加“承载重组与 Diameter 事务”的用户操作说明：先分清捕获/重组完整性，再检查 Diameter framing/transaction，不把缺片直接解释为应用超时。
+- 下一 READY 工作包：KB-A2，为所有 active rule 补 test_case_ids、synthetic source-case traceability，并覆盖 positive / negative / unknown / partial / wrong-direction。
