@@ -191,7 +191,7 @@ function dialog(overrides = {}) {
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
       })[ch]),
     };
-    vm.runInNewContext(summaryMatch[0] + "\\nthis.renderRtpStopFindingProjectionSummary = renderRtpStopFindingProjectionSummary;", context);
+    vm.runInNewContext(summaryMatch[0] + "\nthis.renderRtpStopFindingProjectionSummary = renderRtpStopFindingProjectionSummary;", context);
     return context.renderRtpStopFindingProjectionSummary;
   }
   const lifecycle = {
