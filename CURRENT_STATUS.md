@@ -67,11 +67,18 @@ See [2026-12-18 open-source workflow evidence refresh](docs/research/dispatch_op
 
 Wireshark/TShark remain the decode/field oracle; sngrep remains the SIP ladder comparator; HOMER is HEP ingest/search/observability architecture; VoIPmonitor is the RTP/RTCP quality-metric semantic comparator. Do not misrepresent endpoint-reported RTCP values as sniffer-measured packet loss, or modeled MOS as a directly observed user experience.
 
+## Current batch · KB-A1 (PR pending)
+
+- Split implemented: `SCTP-REASS-001` v1 owns only `IMS_SCTP_DATA_*`; `SCTP-DIA-001` v2 owns Diameter message/transaction exact codes, including `IMS_DIAMETER_MESSAGE_*`.
+- Catalog v1.9.0: 22 rules / 14 active / 8 planned. All active rules remain synthetic-only; field-confirmed=0, production-verified=0.
+- UI adds “承载与重组 / Transport & reassembly”; Diameter scenario is application-layer only; Finding metadata shows the protocol layer.
+- Decision record: `docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md`; handoff: `docs/conversations/2026-12-18_KB-A1_SCTP-Diameter边界分离实施接续纪要.md`.
+- Exact-head Parser CI / Project Integrity are still pending; do not merge until both succeed.
+
 ## Next execution
 
-1. UX-02A is merged. Verify merge-main Parser CI [#50244307602](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50244307602); Project Integrity [#50244307574](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50244307574) already SUCCESS.
-2. KB-A1: decide SCTP DATA reassembly vs Diameter transaction rule boundaries; do not add rules without separate root-cause evidence and distinct operator actions.
-3. KB-A2: add exact/prefix code-to-rule positive/negative/unknown tests and catalog test IDs; maintain synthetic-only maturity.
-4. KB-A3: define 1–3 prioritized operator actions per rule, with deeper protocol checks in expert details.
-5. UX-02B/UX-03: make frame evidence navigation, lifecycle summary and capture-scope/truncation easier to understand; keep the interface simple and bilingual.
-6. Keep Windows local Preview usable; avoid production-readiness claims.
+1. Complete KB-A1 exact-head and merge-main gates.
+2. KB-A2: add test_case_ids and synthetic source-case traceability for all active rules, with positive / negative / unknown regression coverage.
+3. KB-A3: reduce first-screen checks to 1–3 genuinely prioritized actions per rule; keep deeper protocol details in expert expansion.
+4. UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state restoration.
+5. Keep Windows local Preview usable; no WSL and no production-readiness claims.
