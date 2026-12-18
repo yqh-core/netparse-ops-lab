@@ -363,9 +363,15 @@ def build_per_dialog_media_lifecycle(
             answer_frame,
         )
         association_status = "UNKNOWN"
+        association_reason = "no_unique_dialog_match"
         linked_dialog: dict[str, Any] | None = None
         lifecycle_event: dict[str, Any] | None = None
         source_dialog: dict[str, Any] | None = None
+
+        if not scope_valid:
+            association_reason = "observation_scope_mismatch"
+        elif call_id is None or tags is None or media_index is None:
+            association_reason = "incomplete_dialog_identity"
 
         if scope_valid and call_id is not None and tags is not None and media_index is not None:
             matches = source_dialogs.get((call_id, tags), [])
@@ -399,6 +405,7 @@ def build_per_dialog_media_lifecycle(
                         # A Dialog match alone is insufficient when the
                         # contract's negotiation identity cannot be verified.
                         association_status = "UNKNOWN"
+                        association_reason = "negotiation_identity_mismatch"
                     elif (
                         answer_frame is not None
                         and answer_frame in timeline_frames
@@ -412,13 +419,21 @@ def build_per_dialog_media_lifecycle(
                             and linked_dialog.get("state") == "DERIVED"
                             else "CANDIDATE"
                         )
+                        association_reason = (
+                            "exact_dialog_and_event_match"
+                            if association_status == "DERIVED"
+                            else "dialog_or_tag_role_confidence_limited"
+                        )
                     else:
                         linked_dialog = source_lifecycle_dialog
                         association_status = "CANDIDATE"
+                        association_reason = "negotiation_event_evidence_incomplete"
                 else:
                     association_status = "UNKNOWN"
+                    association_reason = "lifecycle_dialog_not_unique"
             elif len(matches) > 1:
                 association_status = "UNKNOWN"
+                association_reason = "ambiguous_multiple_dialog_matches"
 
         contract_ref = (
             _opaque_ref(
@@ -527,6 +542,7 @@ def build_per_dialog_media_lifecycle(
             "call_ref": linked_dialog.get("call_ref") if linked_dialog else None,
             "dialog_ref": linked_dialog.get("dialog_ref") if linked_dialog else None,
             "association_status": association_status,
+            "association_reason": association_reason,
             "contract_state": state,
             "media_index": media_index,
             "media_type": media_type if isinstance(media_type, str) else None,
@@ -557,6 +573,7 @@ def build_per_dialog_media_lifecycle(
                 unresolved_contracts.append({
                     "contract_ref": contract_ref,
                     "association_status": association_status,
+                    "association_reason": association_reason,
                     "contract_state": state,
                     "offer_frame": offer_frame,
                     "answer_frame": answer_frame,
