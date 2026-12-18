@@ -1,6 +1,6 @@
-## 2026-12-18 最新状态：02B.7 已关闭；KB-A0 审计完成；UX-02A 通话定位筛选实施中
+## 2026-12-18 最新状态：02B.7 已关闭；KB-A0 审计完成；UX-02A 已合并
 
-- **UX-02A 基线 main HEAD：** `601ca3aa912609ad9a11779a5457c650b9b434d5`（PR #301 KB-A0 audit sync）；last code commit remains `b71528c00c596de4a4050d54951d9a7f52f4e31a`（PR #299）。
+- **当前 main HEAD：** `ed86f0de2e91094ae052e718fd66f975458cdb1d`（PR #302 UX-02A）。
 - **PR #297：** Finding/Evidence 每抓包输出预算、稳定排序、发现/输出/遗漏统计和独立批次预算已合并；精确 head Parser CI / Project Integrity 均 SUCCESS。
 - **PR #298：** SIP 生命周期 call-group/Dialog/event 截断原因与中英文不完整预览提示已合并；精确 head与合并后 main 的 Parser CI / Project Integrity 均 SUCCESS。
 - **PR #299：** Provider 签名信封、签名值、host key 不进入 API 报告/SQLite report-store JSON export；provider 异常保持 not_assessed，私有哨兵不进入 response/export/logs。精确 head Parser CI / Project Integrity 均 SUCCESS。
@@ -8,7 +8,7 @@
 - **PR #300：** 已于 2026-12-18 合并，Project Integrity #50241569155 SUCCESS；同步了 02B.7 关闭状态和接续文档。
 - **02B.7：** 已于 2026-12-18 CLOSED；隐私、语义 parity、Finding/Evidence/UI 截断和资源门禁均通过。
 - **KB-A0：** 21 条规则的 runtime matcher、函数、代表性测试及追溯缺口已盘点，见 [KB-A0 审计](94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md)。
-- **UX-02A（PR pending）：** 在通信面板增加隐私安全的通话组定位筛选；按帧范围/SIP method/生命周期状态搜索；不索引 Call-ID/URI/tag；过滤后再做每 capture 50 组 cap。详细规格：[UX-02A](96_UX-02A_隐私安全通话组定位与筛选_2026-12-18.md)。
+- **UX-02A（PR #302 merged）：** 通信面板支持按帧号/范围、SIP method、生命周期状态定位通话组；匹配/总数/显示数、空结果/清除、120ms debounce、双语窄屏；过滤先于每 capture 50 组 cap；不索引 Call-ID/URI/号码/tag，不改变 API/export/parser。精确提交 Parser CI 与 Project Integrity 均 SUCCESS，10/100 MiB 与 TShark/分页/A-B/adversarial/high-cardinality 门禁通过。合并后 main Parser CI #50244307602 正在跑；Project Integrity #50244307574 SUCCESS。详见 [UX-02A](96_UX-02A_隐私安全通话组定位与筛选_2026-12-18.md)。
 - **用户快速上手：** [Windows 有线调度 Preview 快速指南](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。
 - **竞品研究：** [2026-12-18 开源工具/运维工作流增补](research/dispatch_operator_workflow_refresh_2026-12-18.md)；[KB-A0 审计](94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md)；[KB-A0 接续纪要](conversations/2026-12-18_KB-A0审计与通话中心UX接续纪要.md)；[UX-02A 最新接续纪要](conversations/2026-12-18_UX02A通话组定位筛选实施与接续纪要.md)。
 - **成熟度：** v0.3.1 local Preview/non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
