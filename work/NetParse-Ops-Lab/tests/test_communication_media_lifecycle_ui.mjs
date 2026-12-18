@@ -24,9 +24,9 @@ function makeRenderer(language = "en") {
   return context.renderPerDialogMediaLifecycle;
 }
 
-const unmatchedMatch = html.match(/function renderUnmatchedMediaContracts\([\s\S]*?\n\}\nfunction renderCommunication\(/);
+const unmatchedMatch = html.match(/function renderUnmatchedMediaContracts\([\s\S]*?\n\}\nfunction renderSipDialogCorrelations\(/);
 assert.ok(unmatchedMatch, "unmatched media contract renderer must remain before renderCommunication");
-const unmatchedSource = unmatchedMatch[0].replace(/\nfunction renderCommunication\($/, "");
+const unmatchedSource = unmatchedMatch[0].replace(/\nfunction renderSipDialogCorrelations\($/, "");
 function makeUnmatchedRenderer(language = "en") {
   const context = {
     lang: language,
