@@ -406,6 +406,22 @@ function communicationFindingText(finding){
    caveats:['这表示本次捕获到的完整用户消息未通过 Diameter 结构检查，不单独证明哪一端或中间设备造成了问题。']
   };
  }
+ if(findingCode.indexOf('IMS_SCTP_DATA_')===0&&lang==='en'){
+  return {
+   title:'SCTP transport data could not be fully reassembled',
+   detail:'The capture contains an SCTP DATA gap, conflicting TSN, orphan fragment, resource limit or unsupported I-DATA interleaving. Original diagnostic: '+String(finding.detail||'not provided'),
+   recommendation:'Confirm that both directions of the same association are visible. Then inspect DATA TSN order, B/E flags, duplicate/conflicting chunks and I-DATA use. Do not infer packet loss from a single-point gap.',
+   caveats:['A fragment absent from this capture does not prove that the sender did not transmit it or that the network dropped it.']
+  };
+ }
+ if(findingCode.indexOf('IMS_DIAMETER_MESSAGE_')===0&&lang==='en'){
+  return {
+   title:'Diameter message structure could not be fully decoded',
+   detail:'The SCTP user message was reassembled, but the Diameter message length, message boundary or AVP structure did not pass validation. Original diagnostic: '+String(finding.detail||'not provided'),
+   recommendation:'Inspect the cited frames and verify the 20-byte Diameter base header, Message-Length, message boundary and AVP length/alignment before attributing the issue to a peer.',
+   caveats:['This says the captured complete user message failed Diameter structure checks; it does not by itself identify which endpoint or intermediate device caused the issue.']
+  };
+ }
  const localized=translations[finding.code||''];
  return localized&&localized[lang]?localized[lang]:finding;
 }
