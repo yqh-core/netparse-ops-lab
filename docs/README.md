@@ -1,13 +1,15 @@
-## 2026-12-18 最新状态：02B.7 已关闭；PR #299 后主线全绿；下一工作包 KB-A0–A4
+## 2026-12-18 最新状态：02B.7 已关闭；PR #300 文档同步合并；KB-A0 审计完成；下一工作包 KB-A1
 
-- **当前 main HEAD：** `b71528c00c596de4a4050d54951d9a7f52f4e31a`（PR #299）。
+- **当前 main HEAD：** `b52049cf913482a8da7cc4e8a40ce9531019886b`（PR #300 文档同步）；最后一个代码提交为 `b71528c00c596de4a4050d54951d9a7f52f4e31a`（PR #299）。
 - **PR #297：** Finding/Evidence 每抓包输出预算、稳定排序、发现/输出/遗漏统计和独立批次预算已合并；精确 head Parser CI / Project Integrity 均 SUCCESS。
 - **PR #298：** SIP 生命周期 call-group/Dialog/event 截断原因与中英文不完整预览提示已合并；精确 head与合并后 main 的 Parser CI / Project Integrity 均 SUCCESS。
 - **PR #299：** Provider 签名信封、签名值、host key 不进入 API 报告/SQLite report-store JSON export；provider 异常保持 not_assessed，私有哨兵不进入 response/export/logs。精确 head Parser CI / Project Integrity 均 SUCCESS。
 - **PR #299 main post-merge：** Project Integrity [50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) 与 Parser CI [50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) 均 SUCCESS（Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/导出、A/B、adversarial 与高基数 interval）。
-- **02B.7：** 已于 2026-12-18 CLOSED；隐私、语义 parity、Finding/Evidence/UI 截断和资源门禁均通过。下一阶段 KB-A0–A4。
+- **PR #300：** 已于 2026-12-18 合并，Project Integrity #50241569155 SUCCESS；同步了 02B.7 关闭状态和接续文档。
+- **02B.7：** 已于 2026-12-18 CLOSED；隐私、语义 parity、Finding/Evidence/UI 截断和资源门禁均通过。
+- **KB-A0：** 21 条规则的 runtime matcher、函数、代表性测试及追溯缺口已盘点，见 [KB-A0 审计](94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md)。下一工作包 KB-A1：SCTP/Diameter 职责边界与规则收敛。
 - **用户快速上手：** [Windows 有线调度 Preview 快速指南](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。
-- **竞品研究：** [2026-12-18 开源工具/运维工作流增补](research/dispatch_operator_workflow_refresh_2026-12-18.md)；[本轮接续纪要](conversations/2026-12-18_02B7_Closeout_RTP隐私与生命周期UX接续纪要.md)。
+- **竞品研究：** [2026-12-18 开源工具/运维工作流增补](research/dispatch_operator_workflow_refresh_2026-12-18.md)；[KB-A0 审计](94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md)；[最新接续纪要](conversations/2026-12-18_KB-A0审计与通话中心UX接续纪要.md)。
 - **成熟度：** v0.3.1 local Preview/non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
 
 ---
