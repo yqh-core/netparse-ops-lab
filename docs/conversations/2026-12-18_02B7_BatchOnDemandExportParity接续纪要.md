@@ -56,3 +56,8 @@ These sources establish product capabilities and workflow patterns, not market d
 - PR #292 and PR #291 were closed as superseded by rebased PR #293 and PR #294 respectively; no code or documentation content was dropped.
 
 Do not report PR #293/#294/#295 as merged or all-green until their exact-head Parser CI finishes. Keep the main baseline at `4e7ca83d5a433af59aa8cdcedeeb41697c49a6eb` until subsequent merge commits are verified.
+
+
+## Status-document self-validation note
+
+The latest CURRENT_STATUS / PROJECT_STATE_CURRENT edits are part of PR #294 itself. Their final commit necessarily creates a new exact-head CI run. Resolve the live PR head and Actions runs from GitHub; do not treat earlier PR #294 runs as validation of this final status-sync commit.
