@@ -2,9 +2,18 @@
 
 > This file is the live status overlay. `PROJECT_STATE_CURRENT.json` is the machine-readable snapshot; `PROJECT_STATE.json` remains the historical ledger. Always re-fetch current main and Actions before acting on this snapshot.
 
+## 2026-12-18 最新执行批次 · KB-A2 / PR #308
+
+- **main 基线：** 3a1984c6175b09f5c51c5ede46f6aad989ce8ab8；该 main push 的 Parser CI #50253614625 与 Project Integrity #50253614624 均 SUCCESS。
+- **PR：** [#308](https://github.com/yqh-core/netparse-ops-lab/pull/308)，分支 feat/kb-a2-traceability-preview-2026-12-18，目标 main。当前代码修复提交 73af9691a2886ec2aeb21a24a13edfb623fae049。
+- **KB 目录：** v1.10.0，22 rules（14 active / 8 planned），59 条 synthetic source-case 映射，positive / negative / unknown / partial_capture / wrong_direction 五类在 active 集合均有引用；16 个逐规则类别缺口仍显式列在 catalog.coverage_gaps。
+- **门禁过程：** PR 初始 head 的 Project Integrity #50259727993 SUCCESS；Parser CI #50259727983 曾因 4 个旧版本断言（仍期望 v1.9.0）失败，四个 Python 版本均为 736 passed / 4 failed / 2 skipped。已将全部四处期望改为 v1.10.0，提交 73af969；修复后的精确 head CI 尚待确认，不得标记通过。
+- **范围：** 本 PR 未更改 parser 协议逻辑或 0.3.1 产品版本；所有 active KB 仍 synthetic_regression_only，field-confirmed=0、production-verified=0。
+- **用户使用入口：** work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md 支持下载 main ZIP 后直接在 Windows PowerShell 启动；旧 releases/v0.3.1 ZIP 是历史快照。
+
 ## Live main baseline
 
-- **main after KB-A1 merge:** `751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f` (PR #306). UX-02A is closed; KB-A1 code is merged and awaiting only the merge-main Parser CI final result.
+- **main after KB-A1/docs sync:** `3a1984c6175b09f5c51c5ede46f6aad989ce8ab8`. PR #306 code and PR #307 documentation/state synchronization are merged; main push Parser CI #50253614625 and Project Integrity #50253614624 are SUCCESS.
 - **PR #296** merged as `94762f0405da8b5221f1d7ba15eb468828463360`: Windows wired-dispatch Preview quickstart and mainline documentation handoff.
 - **PR #297** merged as `44888ee4fbcf907f50b7449e970c84096610d312`: unified per-capture output budget for materialized normalized transport Findings and Evidence references; stable ordering; discovered/emitted/omitted counts; batch allowances remain independent.
 - **PR #298** merged as `f202f83f4ef263c8f2bfbc641475c6ae8c406a3e`: lifecycle projection truncation is explicit for call groups, Dialogs and timeline events; bilingual UI tells operators when a call lifecycle preview is incomplete.

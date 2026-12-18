@@ -1,18 +1,11 @@
-## 2026-12-17 最新状态：PR #266 已合并；PR #267 TCP 会话分页验收中
+## 2026-12-18 最新执行状态：PR #308 已创建；修复后 CI 复验中
 
-- **main HEAD：** `bf711d12955503d7b6a69286ffb22802b1b83109`（PR #266 合并）；#266 精确 head 的 Parser CI / Project Integrity 均 SUCCESS。
-- **最新 UX 实施：** PR [#267](https://github.com/yqh-core/netparse-ops-lab/pull/267) 为 TCP 会话卡片增加每页 50 条分页，只渲染当前页描述对象，保留原始会话引用及完整分析/Finding/Evidence/JSON export。
-- **PR #267 当前 head：** `04a65d945f882e01d0927c6b162aa6a146587921`；Parser CI / Project Integrity 待精确 head 终态确认。
-- **已合并 UX：** 键盘可达的 PCAP 文件选择器、报文与 Finding 空筛选恢复、<=420px 窄屏布局；分页属于展示层，不修改协议/证据语义。
-- **唯一工程 P0：** 02B.7 仍未关闭：logs/tracebacks/provider-record/report-export privacy parity、Finding/Evidence/report/UI cardinality resource caps、Service/API/export/UI unknown/ambiguity/scope parity 和最终 DoD。
-- **阶段顺序：** PR #267 双门禁 → main post-merge → 02B.7 全 DoD → docs/91 KB-A0～A4 → full UX-02 → UX-03/04。
-- **成熟度：** v0.3.1 local Preview / non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
-- **本轮资料：** [docs/93](docs/93_TCP会话列表分页与大抓包交互性能优化_2026-12-17.md)；[实施交接](docs/conversations/2026-12-17_TCP会话列表分页实施与接续纪要.md)；[UX #267](https://github.com/yqh-core/netparse-ops-lab/pull/267)。
-
----
-
----
----
+- **当前 main 基线：** `3a1984c6175b09f5c51c5ede46f6aad989ce8ab8`；02B.7 已关闭，UX-02A 已合并，KB-A1 已关闭。
+- **当前执行主线：** KB-A2，为 14 条 active 规则建立测试函数与合成 source-case 的逐条追溯；新增 AST 引用校验、五类覆盖分布检查、exact-code / longest-prefix / 近似码边界回归。
+- **规则边界：** 目录 v1.10.0 保持 22 条（14 active / 8 planned）；集合级五类覆盖已映射，但仍有 16 个逐规则类别缺口；active 仍为 synthetic-only，现场确认 0、生产验证 0。初始 PR CI 的四个旧版本断言已修复，精确 head 复验未完成。
+- **可用入口：** [Windows 有线调度 Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。当前集成工作树在 `work/NetParse-Ops-Lab`；仓库 releases 下旧 v0.3.1 ZIP 只是历史快照，首次使用应下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。
+- **成熟度：** v0.3.1 local Preview / non-production。只在 Windows 本机或受控环境使用，默认绑定 127.0.0.1；不提交未经授权 PCAP/凭证，不声明生产就绪。
+- **本次研究：** Wireshark/TShark 用于字段与 Expert Info 线索；sngrep 用于 SIP ladder；HOMER 用于 HEP/多观察点检索架构；VoIPmonitor 用于 RTP/RTCP 指标语义；Arkime 用于大规模 PCAP 元数据检索参考。研究条目见 docs/research/dispatch_operator_workflow_refresh_2026-12-18.md。
 
 ---
 
