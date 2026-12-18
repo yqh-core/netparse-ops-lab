@@ -3,7 +3,7 @@
   "last_updated": "2026-12-18",
   "supersedes": "Older current-status snapshot fields in PROJECT_STATE.json; preserves historical ledger there.",
   "repository": "yqh-core/netparse-ops-lab",
-  "main_head_after_code_merge": "68e44f92309bdf095959cf625d0e1b656fcea8c9",
+  "main_head_after_code_merge": "1a9dcd49fed192f2799b5db66fe47745a4b29d33",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
   "merged_pr": {
     "number": 287,
@@ -67,10 +67,41 @@
     "Do not expose unauthenticated Preview beyond localhost"
   ],
   "next_actions": [
-    "Verify main Parser CI run 50224376010",
-    "Complete 02B.7 privacy and cross-layer semantic parity",
-    "Implement explicit client-side JSON completion validation for exports",
-    "Continue call-centric operator UX and concise evidence-linked next checks",
-    "After 02B.7 DoD, proceed KB-A0–A4 then UX-02 and UX-03/04"
-  ]
+    "Validate and merge the mainline-based Windows wired-dispatch Preview quickstart/status handoff",
+    "Complete integrated Finding/Evidence/report/UI cardinality and resource caps with explicit truncation accounting",
+    "Audit provider record/log/report/export sentinel privacy coverage and cross-layer semantic parity",
+    "Close 02B.7 with exact-head and main post-merge gates",
+    "After 02B.7, proceed KB-A0–A4 then UX-02 and UX-03/04"
+  ],
+  "latest_02b7_regression_pr": {
+    "number": 293,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/293",
+    "merge_commit": "9c40f352cc90e55b1b908c731dbb0cb4233998e9",
+    "status": "MERGED / EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS / PARSER_CI_SUCCESS",
+    "project_integrity_run": 50226116940,
+    "parser_ci_run": 50226116893,
+    "python_matrix": "3.10–3.13 SUCCESS",
+    "tshark_oracle": "5.0.0 SUCCESS",
+    "tcp_scale_benchmark": "10 MiB SUCCESS"
+  },
+  "latest_ui_behavior_test_pr": {
+    "number": 295,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/295",
+    "merge_commit": "1a9dcd49fed192f2799b5db66fe47745a4b29d33",
+    "status": "MERGED / EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS / PARSER_CI_SUCCESS",
+    "project_integrity_run": 50226214896,
+    "parser_ci_run": 50226214845,
+    "python_matrix": "3.10–3.13 SUCCESS",
+    "tshark_oracle": "5.0.0 SUCCESS",
+    "tcp_scale_benchmark": "10 MiB SUCCESS"
+  },
+  "latest_docs_pr": {
+    "number": 296,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/296",
+    "head": "9b93284ed0d6549dba0dbce4e5cc167a03d092cc",
+    "base": "1a9dcd49fed192f2799b5db66fe47745a4b29d33",
+    "status": "OPEN / EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
+    "project_integrity_run": 50230964760,
+    "parser_ci_run": 50230964777
+  }
 }
