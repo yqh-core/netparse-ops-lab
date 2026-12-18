@@ -128,10 +128,10 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "Begin KB-A0–A4 using the existing concise rule format and evidence/forbidden-inference guardrails",
-    "Validate each knowledge rule against synthetic regression fixtures and mature-tool semantics",
-    "Then implement UX-02/UX-03/04 operator-first call selection, lifecycle summary, evidence drill-down and concise next checks",
-    "Keep Windows Preview localhost-only and synchronize GitHub status/handoff after each batch"
+    "Execute KB-A0: audit all 21 rules against actual runtime trigger code, diagnostic codes, test IDs, prerequisites, contrary evidence, false-positive boundaries and maturity",
+    "Complete KB-A1–A4 only after the audit; preserve concise operator guidance (1–3 prioritized next checks) and evidence-linked unknown states",
+    "Then implement UX-02/UX-03/04: call-centric search/selection, lifecycle summary, evidence drill-down, scope/truncation clarity and responsive layout",
+    "Keep the Windows local Preview quickstart accurate and sync GitHub status/handoff after each batch"
   ],
   "closed_work_package": {
     "status": "CLOSED",
@@ -146,5 +146,15 @@
       "Browser rejects malformed/truncated/identity-mismatched streamed JSON before download.",
       "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
     ]
+  },
+  "next_work_package": "D2.5-B1 Failure-domain-aware Finding/Knowledge Base / KB-A0 audit",
+  "closeout": {
+    "date": "2026-12-18",
+    "main_post_merge_parser_ci": 50240346375,
+    "main_post_merge_project_integrity": 50240346387,
+    "status": "SUCCESS",
+    "python_matrix": "3.10–3.13 SUCCESS",
+    "tshark_5_0_0_oracle": "SUCCESS",
+    "tcp_performance_and_resource_benchmarks": "SUCCESS"
   }
 }
