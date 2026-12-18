@@ -1001,6 +1001,9 @@ def test_unified_finding_budget_accepts_exact_boundary_and_reports_complete():
     )
 
     assert summary["status"] == "complete"
+    assert summary["measurement_scope"] == "materialized_normalized_transport_findings_only"
+    assert summary["enforcement_stage"] == "post_protocol_projection_pre_report_serialization"
+    assert summary["counts_are_lower_bounds_when_upstream_projection_truncated"] is True
     assert summary["findings"] == {"discovered": 2, "emitted": 2, "omitted": 0}
     assert summary["evidence_refs"] == {"discovered": 3, "emitted": 3, "omitted": 0}
     assert len(report["sessions"][0]["transport_findings"]) == 1
@@ -1183,6 +1186,8 @@ def test_batch_finding_budget_aggregates_independent_per_capture_allowances():
     aggregate = aggregate_transport_finding_budgets([first, second])
 
     assert aggregate["status"] == "truncated"
+    assert aggregate["measurement_scope"] == "materialized_normalized_transport_findings_only"
+    assert aggregate["enforcement_stage"] == "post_protocol_projection_pre_report_serialization"
     assert aggregate["budget_model"] == "independent_per_capture_no_shared_finding_allowance"
     assert aggregate["findings"] == {"discovered": 4, "emitted": 2, "omitted": 2}
     assert aggregate["evidence_refs"] == {"discovered": 6, "emitted": 2, "omitted": 4}

@@ -261,6 +261,9 @@ def apply_transport_finding_budget(
     summary = {
         "schema_version": TRANSPORT_FINDING_BUDGET_SCHEMA_VERSION,
         "scope": "per_capture",
+        "measurement_scope": "materialized_normalized_transport_findings_only",
+        "enforcement_stage": "post_protocol_projection_pre_report_serialization",
+        "counts_are_lower_bounds_when_upstream_projection_truncated": True,
         "status": status,
         "ordering": "stable_source_projection_order",
         "limits": {
@@ -333,6 +336,9 @@ def aggregate_transport_finding_budgets(
     return {
         "schema_version": TRANSPORT_FINDING_BUDGET_SCHEMA_VERSION,
         "scope": "multi_capture_batch",
+        "measurement_scope": "materialized_normalized_transport_findings_only",
+        "enforcement_stage": "post_protocol_projection_pre_report_serialization",
+        "counts_are_lower_bounds_when_upstream_projection_truncated": True,
         "budget_model": "independent_per_capture_no_shared_finding_allowance",
         "status": status,
         "capture_count": len(reports),
