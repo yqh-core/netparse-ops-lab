@@ -2,10 +2,10 @@
   "schema_version": 2,
   "last_updated": "2026-12-18",
   "repository": "yqh-core/netparse-ops-lab",
-  "main_head_after_code_merge": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
+  "main_head_after_code_merge": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
   "product_baseline": "v0.3.1 local Preview; non-production",
-  "current_work_package": "KB-A2 / exact rule traceability and positive-negative-unknown regression coverage",
-  "work_package_status": "READY",
+  "current_work_package": "KB-A2 / active-rule synthetic test traceability and per-rule coverage gaps",
+  "work_package_status": "IN_PROGRESS_PR_308",
   "merged_prs": [
     {
       "number": 296,
@@ -112,6 +112,16 @@
       "python_matrix": "3.10–3.13 SUCCESS",
       "tshark_5_0_0_oracle": "SUCCESS",
       "tcp_benchmark": "SUCCESS"
+    },
+    "after_pr307_docs_sync": {
+      "parser_ci": {
+        "run": 50253614625,
+        "status": "SUCCESS"
+      },
+      "project_integrity": {
+        "run": 50253614624,
+        "status": "SUCCESS"
+      }
     }
   },
   "exact_head_validation": {
@@ -145,9 +155,10 @@
   },
   "maturity": {
     "knowledge_base": {
-      "total": 21,
-      "active": 13,
+      "total": 22,
+      "active": 14,
       "planned": 8,
+      "catalog_version": "1.10.0",
       "active_validation": "synthetic_regression_only"
     },
     "field_confirmed": 0,
@@ -155,7 +166,7 @@
   },
   "quickstart": "work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md",
   "research_addendum": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
-  "latest_handoff": "docs/conversations/2026-12-18_KB-A1_SCTP-Diameter边界分离实施接续纪要.md",
+  "latest_handoff": "docs/conversations/2026-12-18_KB-A2规则追溯与Preview使用入口优化接续纪要.md",
   "research_sources": [
     "https://www.wireshark.org/docs/wsug_html/",
     "https://www.wireshark.org/docs/man-pages/tshark.html",
@@ -176,12 +187,11 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "Start KB-A2: add test_case_ids and synthetic source-case references for all 14 active rules; cover positive, negative, unknown, partial-capture and wrong-direction cases",
-    "KB-A2: verify exact-code and longest-prefix matching assign each diagnostic code to exactly one rule owner; test both matched and non-matched near-neighbor codes",
-    "KB-A2: keep every active rule synthetic_regression_only until authorized field evidence is captured and reviewed; current field_confirmed=0 / production_verified=0",
-    "KB-A3: curate 1–3 prioritized operator checks per active rule and move detailed engineering steps into expert expansion",
-    "UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, capture scope/truncation clarity and filter-state recovery",
-    "Keep Windows Preview local-only, no WSL, and sync GitHub state/handoff after each completed batch"
+    "PR #308: verify exact-head Parser CI after replacing four stale 1.9.0 test expectations with 1.10.0; verify Project Integrity on the same final head.",
+    "KB-A2: add targeted synthetic regression cases for the 16 rule-category gaps; do not claim each rule covers all five categories yet.",
+    "KB-A3: after KB-A2 closes, reduce default operator guidance to 1–3 prioritized checks per active rule and move deep RFC details into expert expansion.",
+    "UX-02B/UX-03: add one-click Finding-to-evidence-frame navigation, capture-scope/truncation clarity, and filter-state recovery.",
+    "Keep all active rules synthetic_regression_only until authorized sanitized field captures are independently reviewed; maintain local-only Windows Preview and no WSL."
   ],
   "closed_work_package": {
     "status": "CLOSED",
@@ -197,7 +207,7 @@
       "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
     ]
   },
-  "next_work_package": "KB-A3 / operator-first prioritized checks for each active rule",
+  "next_work_package": "KB-A2 / fill rule-specific coverage gaps, then operator-first KB-A3",
   "closeout": {
     "date": "2026-12-18",
     "main_post_merge_parser_ci": 50240346375,
@@ -207,7 +217,7 @@
     "tshark_5_0_0_oracle": "SUCCESS",
     "tcp_performance_and_resource_benchmarks": "SUCCESS"
   },
-  "main_head_at_last_sync": "751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f",
+  "main_head_at_last_sync": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
   "kb_a0_audit": {
     "document": "docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md",
     "catalog_version": "1.8.0",
@@ -382,5 +392,43 @@
         "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50251048237"
       }
     }
+  },
+  "latest_pr": 308,
+  "latest_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
+  "latest_branch": "feat/kb-a2-traceability-preview-2026-12-18",
+  "latest_code_head": "73af9691a2886ec2aeb21a24a13edfb623fae049",
+  "latest_code_pr_status": "OPEN_EXACT_HEAD_CI_RERUN_PENDING_AFTER_VERSION_ASSERTION_FIX",
+  "kb_a2": {
+    "status": "IN_PROGRESS",
+    "pull_request": 308,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
+    "branch": "feat/kb-a2-traceability-preview-2026-12-18",
+    "catalog_version": "1.10.0",
+    "total_rules": 22,
+    "active_rules": 14,
+    "planned_rules": 8,
+    "synthetic_source_case_mappings": 59,
+    "catalog_level_coverage": [
+      "positive",
+      "negative",
+      "unknown",
+      "partial_capture",
+      "wrong_direction"
+    ],
+    "per_rule_category_gaps": 16,
+    "all_active_synthetic_only": true,
+    "field_confirmed": 0,
+    "production_verified": 0,
+    "initial_head_project_integrity": {
+      "run": 50259727993,
+      "status": "SUCCESS"
+    },
+    "initial_head_parser_ci": {
+      "run": 50259727983,
+      "status": "FAILURE",
+      "reason": "four stale catalog version assertions expected 1.9.0; all four Python versions 736 passed / 4 failed / 2 skipped"
+    },
+    "fix_commit": "73af9691a2886ec2aeb21a24a13edfb623fae049",
+    "fixed_head_ci_status": "PENDING"
   }
 }
