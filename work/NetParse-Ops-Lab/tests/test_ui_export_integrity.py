@@ -10,6 +10,7 @@ def test_streamed_export_is_validated_before_download():
     assert "await response.text()" in export_function
     assert "JSON.parse(exportText)" in export_function
     assert "exported.analysis_id!==analysis.analysis_id" in export_function
+    assert "exported=null" in export_function
     assert "new Blob([exportText]" in export_function
     assert "await response.blob()" not in export_function
     assert "exportIntegrityError" in html
