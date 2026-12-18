@@ -1,3 +1,13 @@
+## 2026-12-18 状态一致性校正（KB-A2 接续）
+
+- PR #310 已合并至 main `d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec`；exact-head / main post-merge Project Integrity 均 SUCCESS。
+- 当前唯一执行包：KB-A2 16 个逐规则覆盖缺口，分布在 13 条 Active 规则；不是 02B.7（02B.7 已关闭）。
+- KB v1.10.0：22 条（14 active / 8 planned），59 个 synthetic source-case；field-confirmed=0、production-verified=0。
+- 本分支同步 PROJECT_STATE.json、PROJECT_STATE_CURRENT.json、docs/11 和 dated handoff，修正顶层执行状态与最近接续记录不一致的问题。
+- 下一步按 SIP → RTP/RTCP → SCTP/Diameter → TCP 补齐规则专属合成场景；之后 KB-A3，再 UX-02B/UX-03。
+
+---
+
 ## 2026-12-18 最新状态 · PR #310 已合并
 
 - **当前 main HEAD：** `d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec`。

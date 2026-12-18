@@ -438,10 +438,10 @@
     "dispatch_linktype_oracle_status": "D2.1.1 COMPLETE: 8 deterministic synthetic PCAP/PCAPNG captures; 70 selected field/value/offset comparisons; 0 mismatches. PDML bitmask omitted by TShark for some PCP/DEI bit fields is reported explicitly as unavailable while value and absolute byte offset are compared."
   },
   "execution": {
-    "current_milestone": "02B.7 end-to-end integration acceptance and UI-visible Finding; after Stage 02B close start D2.5-B1 failure-domain Finding/KB",
-    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
-    "current_work_package_status": "02B.6 PR #244 merged at b9e0c2a8fdcff0cfe4de70a278bd19a67e0369d6. Exact-head Parser CI 49543814851 and Project Integrity 49543814833 SUCCESS. Main post-merge Project Integrity 49545586994 SUCCESS; main post-merge Parser CI 49545586981 was IN_PROGRESS at last check. 02B.7 is the sole next package: end-to-end host trusted runtime → exact Dialog/Fork/SDP/MediaLeg → transport-finding.v1 → bilingual UI → evidence-frame navigation, with fail-closed trust/clock/collector/scope/identity/media-state/batch/privacy/resource gates. Current UI shows rtp_stop_assessments but not normalized media_lifecycle.transport_findings; close this visibility gap before Stage 02B closes.",
-    "next_action": "Implement one full synthetic Service positive case with host-bootstrap trusted runtime, exact Dialog/Fork/SDP/MediaLeg, signed clock/policy/continuity and exactly one RTP-stop candidate Finding; then render the same media_lifecycle.transport_findings in bilingual per-Dialog UI with clickable last-RTP frame. Add negative matrix for trust/signature/key/clock/collector/scope/direction/filter/drop/truncation/Dialog/Fork/SDP revision/MID/BUNDLE/hold/release/threshold, batch isolation, API/export parity, privacy/XSS/resource caps. No new protocol or external NOC.",
+    "current_milestone": "KB-A2 per-rule synthetic coverage closure → KB-A3 operator-first next checks → UX-02B/UX-03; 02B.7 is closed.",
+    "current_work_package": "DISPATCH-IMS-KB-A2-FOLLOWUP",
+    "current_work_package_status": "IN_PROGRESS — 16 per-rule category gaps across 13 active rules remain; catalog baseline v1.10.0 merged. Field-confirmed=0; production-verified=0.",
+    "next_action": "Implement the 16 missing rule/category fixtures in SIP → RTP/RTCP → SCTP/Diameter → TCP order. For each case add an independently named fixture/test, verify the rule trigger and counterexample, preserve explicit unknown/partial/wrong-direction semantics, and update the traceability catalog. Run exact-head Parser CI, TShark 5.0.0 oracle, Project Integrity and full TCP scale benchmarks; merge only after all gates pass. Then KB-A3 and UX-02B/UX-03.",
     "active_work_packages": [
       {
         "id": "MARKET-01",
@@ -996,6 +996,21 @@
           "No root cause from single-point packet absence"
         ],
         "current_session_result": "Research/design only; no runtime schema or code implemented in this session. Blocked until 02B trust integration is complete."
+      },
+      {
+        "id": "DISPATCH-IMS-KB-A2-FOLLOWUP",
+        "title": "Close 16 per-rule synthetic knowledge-base coverage gaps, then KB-A3 and operator-first UX",
+        "status": "IN_PROGRESS",
+        "priority": "P0",
+        "acceptance_reference": "docs/conversations/2026-12-18_KB-A2-16项规则缺口与接续纪要.md",
+        "scope": "Close 16 rule/category gaps across 13 active rules in SIP → RTP/RTCP → SCTP/Diameter → TCP order. Add named deterministic synthetic cases with positive/negative/unknown/partial/wrong-direction evidence as applicable; preserve evidence boundaries and catalog traceability. Then KB-A3 plain-language next checks and UX-02B/UX-03 evidence navigation and scope explanations.",
+        "non_goals": [
+          "No field-confirmed or production-verified promotion from synthetic tests",
+          "No raw PCAP, credentials, SIP identities, phone numbers or private payloads in public repository",
+          "No wholesale parser rewrite or mandatory Linux/Kubernetes/search-cluster runtime"
+        ],
+        "current_session_result": "2026-12-18: KB-A2 traceability baseline v1.10.0 is merged (22 rules, 14 active, 8 planned, 59 synthetic mappings). 16 per-rule category gaps across 13 active rules remain. PR #312 documents current state but Project Integrity found current_work_package missing from active_work_packages; validator fix is being applied on this branch.",
+        "next_action": "Implement the 16 rule-specific fixtures and tests, update catalog traceability, run exact-head Parser CI, fixed TShark 5.0.0 oracle, Project Integrity and full TCP scale gates. Then KB-A3 and UX-02B/UX-03."
       }
     ],
     "milestone_status": {
@@ -3437,35 +3452,39 @@
   ],
   "last_session": {
     "date": "2026-12-18",
-    "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-    "latest_main_head": "e86ae595a2f4c11e18d1b4d9e167cfd59f2faffb",
+    "current_work_package": "KB-A2-FOLLOWUP-16-PER-RULE-COVERAGE-GAPS",
+    "latest_main_head": "d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec",
     "completed_work": [
-      "PR #280 merged at 88592e472fa6ea83fdf7a581de49c76dca49fa1c: batch upload per-file size errors no longer echo user-provided capture filenames.",
-      "PR #282 merged at e86ae595a2f4c11e18d1b4d9e167cfd59f2faffb: additive association_reason distinguishes ambiguous multiple Dialog matches and other unknown causes while preserving association_status=UNKNOWN.",
-      "PR #282 exact-head Python 3.10–3.13, TShark 5.0.0, TCP benchmark, Project Integrity and main post-merge Parser CI/Project Integrity all SUCCESS.",
-      "PR #283 implements bilingual capture-level unmatched SDP contract reasons, evidence-frame navigation, safe fallback labels and a 20-row UI cap."
+      "PR #308 merged: catalog v1.10.0, 22 rules (14 active / 8 planned), 59 synthetic source-case mappings and per-rule coverage-gap tracking.",
+      "PR #309 merged: research and session-state synchronization.",
+      "PR #310 merged: open-source tool-fit research and next-stage handoff; exact-head Project Integrity #50305617894 and main post-merge Project Integrity #50305685123 SUCCESS.",
+      "Confirmed 02B.7 closeout in CURRENT_STATUS.md; current engineering focus is KB-A2 per-rule coverage, not the superseded 02B.7 integration package.",
+      "Revalidated Windows Preview quickstart and current-main ZIP entry point."
     ],
-    "open_code_pr": {
-      "number": 283,
-      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/283",
-      "branch": "fix/ui-unmatched-sdp-association-reasons-2026-12-18",
-      "head": "37c4a530337326557e0e199bffa6e3fa1c02acbe",
-      "status": "DRAFT_EXACT_HEAD_CI_AND_TCP_BENCHMARK_IN_PROGRESS",
-      "parser_ci_run": 50216820483,
-      "python_3_10": "SUCCESS",
-      "python_3_11": "SUCCESS",
-      "python_3_12": "SUCCESS",
-      "python_3_13": "SUCCESS",
-      "tshark_5_0_0": "SUCCESS",
-      "tcp_mode_benchmark": "IN_PROGRESS",
-      "project_integrity_run": 50216820497,
-      "project_integrity": "SUCCESS"
+    "remaining_work": [
+      "16 per-rule category gaps across 13 active rules remain open.",
+      "KB-A3: reduce each active rule to 1–3 prioritized operator actions.",
+      "UX-02B/UX-03: evidence-frame navigation, scope/truncation/unknown explanations, and filter-state continuity.",
+      "Authorized field-PCAP parity and production verification remain blocked/not performed."
+    ],
+    "next_action": "Implement rule-specific missing synthetic cases in SIP → RTP/RTCP → SCTP/Diameter → TCP order; preserve negative and unknown semantics; run exact-head full gates before merge.",
+    "maturity": {
+      "catalog_version": "1.10.0",
+      "rules_total": 22,
+      "active": 14,
+      "planned": 8,
+      "synthetic_source_case_mappings": 59,
+      "per_rule_category_gaps": 16,
+      "field_confirmed": 0,
+      "production_verified": 0,
+      "product_version": "v0.3.1 local Preview / non-production"
     },
-    "browser_validation": "Not performed; static UI/DOM/JavaScript regression only. No field/production validation.",
-    "remaining_p0": "02B.7 report-store/page/export exception and traceback privacy; provider-record/log/report/JSON export sensitive-field parity; Finding/Evidence/report/UI cardinality and resource caps; UNKNOWN/CANDIDATE/not_assessed/ambiguous/scope parity across Service/API/export/UI; final DoD.",
-    "next_action": "Finish PR #283 exact-head TCP benchmark and required checks; merge only after all success and verify main post-merge. Then harden report-store/page/export exception surfaces and add privacy negative tests; finish cross-layer status/scope parity and integrated resource caps. KB-A0 and broader UX remain sequenced after 02B.7 closure.",
-    "session_memo": "docs/conversations/2026-12-18_02B7_Dialog歧义原因与UI呈现接续纪要.md",
-    "docs_sync_branch": "docs/2026-12-18-02b7-dialog-ambiguity-ui-handoff"
+    "constraints": [
+      "No WSL",
+      "Do not upload raw PCAP, credentials, SIP identities or private payloads",
+      "Do not equate synthetic tests with field validation",
+      "Keep Windows local-first; no mandatory Linux/K8s/search cluster"
+    ]
   },
   "current_execution": {
     "updated_at": "2026-12-18",
@@ -5919,8 +5938,8 @@
   "latest_repository_main_project_integrity_run": 50261009642,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #308 merged as 2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4; main Parser CI 50261009670 SUCCESS; Project Integrity 50261009642 SUCCESS.",
-  "current_work_package": "KB-A2 follow-up / close 16 remaining per-rule synthetic coverage gaps",
-  "current_work_package_status": "TRACEABILITY_BASELINE_MERGED_GAPS_REMAIN",
+  "current_work_package": "DISPATCH-IMS-KB-A2-FOLLOWUP",
+  "current_work_package_status": "16 per-rule category gaps remain across 13 active rules; traceability baseline merged, no field/production validation.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -7112,7 +7131,7 @@
     ],
     "next_use": "Create synthetic regression only after verifying a concrete NetParse code/test gap."
   },
-  "latest_session": "2026-12-18: PR #310 open-source tool-fit research and KB-A2 follow-up handoff merged; all 16 rule-specific gaps remain to be implemented.",
+  "latest_session": "2026-12-18: PR #310 research merged; current KB-A2 follow-up has 16 rule/category gaps. State consistency branch docs/2026-12-18-kb-a2-current-state-handoff records the corrected package and handoff.",
   "last_session_date": "2026-12-18",
   "previous_last_session_2026_12_15_before_final_sync": {
     "date": "2026-12-14",
@@ -8425,5 +8444,42 @@
     "next": "Rule-specific tests in SIP -> RTP/RTCP -> SCTP/Diameter -> TCP order; then KB-A3; then UX-02B/UX-03."
   },
   "latest_docs_exact_head_integrity_run": 50305617894,
-  "latest_docs_exact_head_integrity_status": "SUCCESS"
+  "latest_docs_exact_head_integrity_status": "SUCCESS",
+  "session_state_sync_2026_12_18_kb_a2_followup": {
+    "date": "2026-12-18",
+    "main_head": "d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec",
+    "completed": [
+      "PR #310 merged; open-source research/handoff updated; 02B.7 is closed."
+    ],
+    "current_package": "KB-A2 per-rule synthetic coverage closure",
+    "catalog": {
+      "version": "1.10.0",
+      "total": 22,
+      "active": 14,
+      "planned": 8,
+      "synthetic_source_case_mappings": 59,
+      "per_rule_category_gaps": 16,
+      "affected_active_rules": 13
+    },
+    "next": [
+      "SIP gaps",
+      "RTP/RTCP gaps",
+      "SCTP/Diameter gaps",
+      "TCP gaps",
+      "KB-A3 operator-first actions",
+      "UX-02B/UX-03"
+    ],
+    "maturity": {
+      "field_confirmed": 0,
+      "production_verified": 0,
+      "product_version": "v0.3.1 local Preview / non-production"
+    },
+    "constraints": [
+      "No WSL",
+      "No raw capture or secrets in public repo",
+      "Synthetic-only validation"
+    ],
+    "handoff": "docs/conversations/2026-12-18_KB-A2-16项规则缺口与接续纪要.md"
+  },
+  "last_session_memo": "docs/conversations/2026-12-18_KB-A2-16项规则缺口与接续纪要.md"
 }
