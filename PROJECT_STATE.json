@@ -5749,8 +5749,8 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "08278fa593259a377600f69794f2e3d93fa3b4f6",
-  "main_head_at_sync": "08278fa593259a377600f69794f2e3d93fa3b4f6",
+  "latest_repository_main": "d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec",
+  "main_head_at_sync": "d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec",
   "latest_code_pr": 308,
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
   "latest_code_head": "3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b",
@@ -7112,7 +7112,7 @@
     ],
     "next_use": "Create synthetic regression only after verifying a concrete NetParse code/test gap."
   },
-  "latest_session": "2026-12-18 late session: refreshed open-source tool fit and corrected post-merge project state; KB-A2 16 per-rule gaps remain.",
+  "latest_session": "2026-12-18: PR #310 open-source tool-fit research and KB-A2 follow-up handoff merged; all 16 rule-specific gaps remain to be implemented.",
   "last_session_date": "2026-12-18",
   "previous_last_session_2026_12_15_before_final_sync": {
     "date": "2026-12-14",
@@ -8356,11 +8356,11 @@
     "next_work_package": "Fill 16 per-rule coverage gaps; then KB-A3 operator-first next checks; then UX-02B/UX-03.",
     "handoff": "docs/conversations/2026-12-18_KB-A2_PostMerge与下一阶段接续纪要.md"
   },
-  "latest_docs_pr": 309,
-  "latest_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/309",
-  "latest_docs_merge_commit": "08278fa593259a377600f69794f2e3d93fa3b4f6",
-  "latest_docs_pr_status": "MERGED_PROJECT_INTEGRITY_POST_MERGE_SUCCESS",
-  "latest_docs_post_merge_integrity_run": 50262265394,
+  "latest_docs_pr": 310,
+  "latest_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/310",
+  "latest_docs_merge_commit": "d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec",
+  "latest_docs_pr_status": "MERGED_PROJECT_INTEGRITY_PR_AND_POST_MERGE_SUCCESS",
+  "latest_docs_post_merge_integrity_run": 50305685123,
   "latest_docs_post_merge_integrity_status": "SUCCESS",
   "latest_research_update": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
   "github_issues_disabled": true,
@@ -8423,5 +8423,7 @@
     "note": "13 rules / 16 rule-category pairs; all active validation remains synthetic-only. No rule is marked field-confirmed or production-verified.",
     "tracking": "GitHub Issues disabled (410); track work in docs, PRs and PROJECT_STATE.",
     "next": "Rule-specific tests in SIP -> RTP/RTCP -> SCTP/Diameter -> TCP order; then KB-A3; then UX-02B/UX-03."
-  }
+  },
+  "latest_docs_exact_head_integrity_run": 50305617894,
+  "latest_docs_exact_head_integrity_status": "SUCCESS"
 }
