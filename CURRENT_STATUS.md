@@ -4,7 +4,7 @@
 
 ## Live main baseline
 
-- **main after final UX-02A documentation sync:** `9bf3c663e5f2ebe1e44b3b8417c748edc00aba0c` (PR #303). PR #302 code merge was `ed86f0de2e91094ae052e718fd66f975458cdb1d`.
+- **main after final UX-02A state sync:** `31c739d936736e0d39b5e16095740ed44f1ec551` (PR #304). PR #302 code merge was `ed86f0de2e91094ae052e718fd66f975458cdb1d`; PR #303 user-guide sync was `9bf3c663e5f2ebe1e44b3b8417c748edc00aba0c`.
 - **PR #296** merged as `94762f0405da8b5221f1d7ba15eb468828463360`: Windows wired-dispatch Preview quickstart and mainline documentation handoff.
 - **PR #297** merged as `44888ee4fbcf907f50b7449e970c84096610d312`: unified per-capture output budget for materialized normalized transport Findings and Evidence references; stable ordering; discovered/emitted/omitted counts; batch allowances remain independent.
 - **PR #298** merged as `f202f83f4ef263c8f2bfbc641475c6ae8c406a3e`: lifecycle projection truncation is explicit for call groups, Dialogs and timeline events; bilingual UI tells operators when a call lifecycle preview is incomplete.
@@ -12,7 +12,8 @@
 - **PR #300** merged as `b52049cf913482a8da7cc4e8a40ce9531019886b`: 02B.7 closeout, current status, roadmap, open-source workflow research and session handoff were synchronized; Project Integrity #50241569155 SUCCESS.
 - **PR #301** merged as `601ca3aa912609ad9a11779a5457c650b9b434d5`: KB-A0 runtime/test traceability audit and current package/handoff sync; exact-head Project Integrity #50242422883 SUCCESS, merge-main Project Integrity #50242511142 SUCCESS.
 - **PR #302** merged as `ed86f0de2e91094ae052e718fd66f975458cdb1d`: privacy-safe call-group finder; exact-head Parser CI #50243434217 and Project Integrity #50243434105 SUCCESS; merge-main Parser CI #50244307602 and Project Integrity #50244307574 SUCCESS.
-- **PR #303** merged as `9bf3c663e5f2ebe1e44b3b8417c748edc00aba0c`: final status/roadmap/new-session/Windows quickstart sync; exact-head Parser CI #50244626108 and Project Integrity #50244626144 SUCCESS; merge-main Project Integrity #50245712575 SUCCESS. Merge-main Parser CI #50245712597 was still IN_PROGRESS at this final state sync; Python 3.10–3.13 and TShark 5.0.0 jobs had completed successfully; 10 MiB TCP benchmark was running.
+- **PR #303** merged as `9bf3c663e5f2ebe1e44b3b8417c748edc00aba0c`: final status/roadmap/new-session/Windows quickstart sync; exact-head Parser CI #50244626108 and Project Integrity #50244626144 SUCCESS; merge-main Project Integrity #50245712575 and Parser CI #50245712597 both SUCCESS.
+- **PR #304** merged as `31c739d936736e0d39b5e16095740ed44f1ec551`: final project state and KB-A1 handoff; exact-head Project Integrity #50246269901 SUCCESS and merge-main Project Integrity #50246362786 SUCCESS.
 
 ## PR #302 · UX-02A call-group search
 
