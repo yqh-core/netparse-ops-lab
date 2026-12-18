@@ -181,7 +181,7 @@ function dialog(overrides = {}) {
 
 
 {
-  const summaryMatch = html.match(/function renderRtpStopFindingProjectionSummary\\([\\s\\S]*?\\n}\\n/);
+  const summaryMatch = html.match(/function renderRtpStopFindingProjectionSummary\([\s\S]*?\n}\n/);
   assert.ok(summaryMatch, "lifecycle projection summary helper must remain independently testable");
   function makeSummaryRenderer(language = "en") {
     const context = {
