@@ -200,6 +200,10 @@ def test_duplicate_source_dialog_identity_is_not_resolved_by_order_or_tuple_fall
     assert media["dialogs"][0]["contract_count"] == 0
     assert media["unmatched_contract_count"] == 1
     assert media["unmatched_contracts"][0]["association_status"] == "UNKNOWN"
+    assert media["unmatched_contracts"][0]["association_reason"] == "ambiguous_multiple_dialog_matches"
+    assert "private-call-id" not in repr(media)
+    assert "private-from-tag" not in repr(media)
+    assert "private-to-tag" not in repr(media)
 
 
 def test_missing_or_incomplete_dialog_tag_set_remains_unmatched():
