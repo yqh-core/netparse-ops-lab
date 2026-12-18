@@ -89,7 +89,7 @@ assert.ok(html.includes('id="communicationCallToolbar"'), "call finder toolbar m
 assert.match(html, /id="communicationCallSearch" class="control" type="search"/);
 assert.ok(html.includes("commCallSearchLabel") && html.includes("commCallSearchPlaceholder"));
 assert.ok(html.includes("commCallSearchHelp") && html.includes("commCallSearchClear"));
-const callSearchFunction = html.match(/function communicationCallMatchesSearch\(call,query\)\{([\\s\\S]*?)\n\}/);
+const callSearchFunction = html.match(/function communicationCallMatchesSearch\(call,query\)\{([\s\S]*?)\n\}/);
 assert.ok(callSearchFunction, "call search must have a dedicated matcher");
 assert.match(callSearchFunction[1], /first_frame/);
 assert.match(callSearchFunction[1], /last_frame/);
