@@ -45,3 +45,14 @@ These sources establish product capabilities and workflow patterns, not market d
 - KB 21 rules (13 active / 8 planned), active synthetic-regression-only.
 - Field-confirmed: 0; production-verified: 0.
 - No WSL. Keep unauthenticated Preview bound to localhost.
+
+
+## 2026-12-18 later-session addendum
+
+- PR #290 merged to main as `4e7ca83d5a433af59aa8cdcedeeb41697c49a6eb`; exact-head Parser CI #50224969891 and Project Integrity #50224969807 both SUCCESS.
+- PR #293 now carries the rebased batch + on-demand + JSON export trust-scope regression at exact head `67ca901a8ea2a4d9e6f92a1f91861b5fe2f7b662`. It additionally asserts that provider exception sentinels never enter application logs. Project Integrity #50226116940 SUCCESS; Parser CI #50226116893 in progress (Python matrix SUCCESS; TShark and TCP benchmark still running).
+- PR #294 is the rebased Windows wired-dispatch Preview quickstart and state handoff. Project Integrity #50226039598 SUCCESS; Parser CI #50226039610 in progress (Python matrix and TShark oracle SUCCESS; TCP benchmark running).
+- PR #295 adds an executable Node VM test for the actual browser `exportReport()` behavior. It rejects truncated/malformed/null/array-root/mismatched reports without download and permits one download only for a valid matching report. Project Integrity #50226214896 SUCCESS; Parser CI #50226214845 in progress.
+- PR #292 and PR #291 were closed as superseded by rebased PR #293 and PR #294 respectively; no code or documentation content was dropped.
+
+Do not report PR #293/#294/#295 as merged or all-green until their exact-head Parser CI finishes. Keep the main baseline at `4e7ca83d5a433af59aa8cdcedeeb41697c49a6eb` until subsequent merge commits are verified.
