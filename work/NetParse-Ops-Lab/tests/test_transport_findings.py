@@ -1010,6 +1010,22 @@ def test_unified_finding_budget_accepts_exact_boundary_and_reports_complete():
     assert report["sessions"][0]["transport_findings"][0]["evidence_omitted_count"] == 0
 
 
+def test_unified_finding_budget_preserves_untruncated_evidence_list_identity():
+    finding = _budget_finding("finding-a", [1, 2])
+    refs = finding["evidence_refs"]
+    records = [finding]
+    report = {"sessions": [{"transport_findings": records}]}
+
+    summary = apply_transport_finding_budget(
+        report, finding_limit=10, evidence_ref_limit=10,
+    )
+
+    assert summary["status"] == "complete"
+    assert report["sessions"][0]["transport_findings"] is records
+    assert report["sessions"][0]["transport_findings"][0]["evidence_refs"] is refs
+    assert report["sessions"][0]["transport_findings"][0]["evidence_truncated"] is False
+
+
 def test_unified_finding_budget_truncates_deterministically_without_dangling_refs():
     def make_report():
         return {
