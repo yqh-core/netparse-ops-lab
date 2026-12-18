@@ -367,10 +367,12 @@ class _RecordingSignedRtpStopProvider(_SignedRtpStopProvider):
     def __init__(self):
         super().__init__()
         self.requests = []
+        self.records = None
 
     def get_signed_records(self, request):
         self.requests.append(request)
-        return super().get_signed_records(request)
+        self.records = super().get_signed_records(request)
+        return self.records
 
 
 class _MutatingRtpStopProvider:
@@ -647,8 +649,9 @@ def test_single_capture_on_demand_api_and_json_export_keep_identical_rtp_finding
     from fastapi.testclient import TestClient
     from netparse.api import app
 
+    provider = _RecordingSignedRtpStopProvider()
     previous_runtime = getattr(app.state, "rtp_stop_trust_runtime", None)
-    app.state.rtp_stop_trust_runtime = _runtime()
+    app.state.rtp_stop_trust_runtime = _runtime(provider)
     try:
         with TestClient(app) as client:
             response = client.post(
@@ -689,9 +692,28 @@ def test_single_capture_on_demand_api_and_json_export_keep_identical_rtp_finding
     assert api_findings[0]["confidence"] == "LOW"
     assert api_findings[0]["business_severity"] == "UNKNOWN"
 
-    serialized = json.dumps(exported_report, ensure_ascii=False)
-    for secret in (CLOCK_SECRET, POLICY_SECRET, CONTINUITY_SECRET):
-        assert secret.decode("ascii") not in serialized
+    serialized_api = json.dumps(api_report, ensure_ascii=False)
+    serialized_export = json.dumps(exported_report, ensure_ascii=False)
+    for serialized in (serialized_api, serialized_export):
+        for secret in (CLOCK_SECRET, POLICY_SECRET, CONTINUITY_SECRET):
+            assert secret.decode("ascii") not in serialized
+        assert "media_policy_envelope" not in serialized
+        assert "continuity_envelope" not in serialized
+
+    assert provider.records is not None
+    raw_envelopes = (
+        provider.records.media_policy_envelope,
+        provider.records.continuity_envelope,
+    )
+    for envelope in raw_envelopes:
+        assert envelope["signature"] not in serialized_api
+        assert envelope["signature"] not in serialized_export
+        raw_envelope_json = json.dumps(
+            envelope, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False,
+        )
+        assert raw_envelope_json not in serialized_api
+        assert raw_envelope_json not in serialized_export
 
 
 class _RaisingClockProvider:
@@ -1106,3 +1128,55 @@ def test_verified_continuity_never_overrides_observed_filter_or_nonzero_drop():
     assert resolved["capture_filter_present"] is True
     assert resolved["drop_counter_status"] == "nonzero"
     assert resolved["truncated_packet_count"] == 1
+
+
+def test_api_and_on_demand_json_export_keep_provider_exception_private(caplog):
+    """A failed trusted provider stays not_assessed across API and report export."""
+    from fastapi.testclient import TestClient
+    from netparse.api import app
+
+    secret_marker = "rtp-record-provider-private-secret-do-not-leak"
+    previous_runtime = getattr(app.state, "rtp_stop_trust_runtime", None)
+    app.state.rtp_stop_trust_runtime = _runtime(_RaisingRtpStopProvider())
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/analyze",
+                data={"packet_detail_mode": "on_demand"},
+                files={
+                    "file": (
+                        "private-provider-error.pcapng",
+                        _pcapng(),
+                        "application/octet-stream",
+                    )
+                },
+            )
+            assert response.status_code == 200, response.text
+            report = response.json()
+            analysis_id = report["analysis_id"]
+            lifecycle = report["communication_analysis"]["communication_lifecycle"]["media_lifecycle"]
+            assert lifecycle["status"] == "analyzed"
+            assert "transport_findings" not in lifecycle
+            assessments = [
+                item
+                for dialog in lifecycle["dialogs"]
+                for item in dialog["rtp_stop_assessments"]
+            ]
+            assert assessments
+            assert all(item["status"] == "not_assessed" for item in assessments)
+            assert any(
+                "trusted_rtp_stop_record_provider_failed" in item["reason_codes"]
+                for item in assessments
+            )
+
+            export = client.get(f"/api/analysis/{analysis_id}/export")
+            assert export.status_code == 200, export.text
+            exported = export.json()
+            assert exported["communication_analysis"]["communication_lifecycle"]["media_lifecycle"] == lifecycle
+            client.delete(f"/api/analysis/{analysis_id}")
+    finally:
+        app.state.rtp_stop_trust_runtime = previous_runtime
+
+    for serialized in (response.text, json.dumps(exported, ensure_ascii=False), caplog.text):
+        assert secret_marker not in serialized
+
