@@ -607,12 +607,13 @@ function renderPerDialogMediaLifecycle(lifecycle, callIndex, dialogIndex, captur
   });
  }):[];
  const normalizedRtpFindings=scopedNormalizedRtpFindings.slice(0,12);
+ const normalizedFindingCountLabel=lang==='zh'?'显示 '+normalizedRtpFindings.length+' / '+scopedNormalizedRtpFindings.length+' 条':'Showing '+normalizedRtpFindings.length+' of '+scopedNormalizedRtpFindings.length;
  const findingProjection=dialog.transport_finding_projection&&typeof dialog.transport_finding_projection==='object'?dialog.transport_finding_projection:null;
  const projectionEligible=findingProjection&&Number.isSafeInteger(findingProjection.eligible_count)&&findingProjection.eligible_count>=0?findingProjection.eligible_count:null;
  const projectionReturned=findingProjection&&Number.isSafeInteger(findingProjection.returned_count)&&findingProjection.returned_count>=0?findingProjection.returned_count:null;
  const projectionCountHtml=projectionEligible!==null&&projectionReturned!==null?'<div class="field-meta">'+esc(t('rtpStopFindingProjectionCount'))+' '+normalizedRtpFindings.length+' / '+projectionReturned+' / '+projectionEligible+'</div>':'';
  const projectionTruncatedHtml=findingProjection&&findingProjection.status==='truncated'?'<div class="quality-note">'+esc(t('rtpStopFindingProjectionTruncated'))+'</div>':'';
- const normalizedFindingHtml=(normalizedRtpFindings.length||findingProjection)?'<div class="comm-box"><div class="comm-call-head"><strong>'+esc(t('rtpStopFindingTitle'))+'</strong><span class="status warning">'+esc(t('rtpStopCandidate'))+'</span><span class="pill">'+esc(t('rtpStopFindingConfidence'))+'</span><span class="pill">'+esc(t('rtpStopFindingBusinessImpact'))+'</span></div>'+projectionCountHtml+projectionTruncatedHtml+normalizedRtpFindings.map(function(finding){
+ const normalizedFindingHtml=(normalizedRtpFindings.length||findingProjection)?'<div class="comm-box"><div class="comm-call-head"><strong>'+esc(t('rtpStopFindingTitle'))+'</strong><span class="pill">'+esc(normalizedFindingCountLabel)+'</span><span class="status warning">'+esc(t('rtpStopCandidate'))+'</span><span class="pill">'+esc(t('rtpStopFindingConfidence'))+'</span><span class="pill">'+esc(t('rtpStopFindingBusinessImpact'))+'</span></div>'+projectionCountHtml+projectionTruncatedHtml+normalizedRtpFindings.map(function(finding){
   const frames=Array.isArray(finding.evidence_refs)?finding.evidence_refs.map(function(ref){return ref&&ref.frame;}):[];
   const validFrames=frames.filter(function(frame,index,array){return Number.isInteger(frame)&&frame>0&&array.indexOf(frame)===index;}).slice(0,8);
   const facts=finding.facts&&typeof finding.facts==='object'?finding.facts:{};
