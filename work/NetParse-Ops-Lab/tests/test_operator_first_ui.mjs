@@ -84,6 +84,28 @@ assert.match(html, /@media\(max-width:420px\)\{[\s\S]*?\.filters\{flex-direction
 assert.match(html, /\.filters input,\.filters select\{width:100%;min-width:0\}/);
 assert.match(html, /\.packet-pager-actions \.btn\{flex:1\}/);
 
+// Call-group search is operator-first and privacy-safe: frame range, SIP methods and lifecycle state only.
+assert.ok(html.includes('id="communicationCallToolbar"'), "call finder toolbar must be present");
+assert.match(html, /id="communicationCallSearch" class="control" type="search"/);
+assert.ok(html.includes("commCallSearchLabel") && html.includes("commCallSearchPlaceholder"));
+assert.ok(html.includes("commCallSearchHelp") && html.includes("commCallSearchClear"));
+const callSearchFunction = html.match(/function communicationCallMatchesSearch\(call,query\)\{([\\s\\S]*?)\n\}/);
+assert.ok(callSearchFunction, "call search must have a dedicated matcher");
+assert.match(callSearchFunction[1], /first_frame/);
+assert.match(callSearchFunction[1], /last_frame/);
+assert.match(callSearchFunction[1], /request_methods/);
+assert.match(callSearchFunction[1], /communicationState/);
+assert.match(callSearchFunction[1], /withinFrameRange/);
+assert.doesNotMatch(callSearchFunction[1], /call_id|callid|sip_uri|from_uri|to_uri|initiating_tag|responding_tag/i,
+  "call finder must not index or expose private signaling identities");
+assert.match(html, /callEntries=calls\.map[\s\S]*?filter\(function\(entry\)\{return communicationCallMatchesSearch/);
+assert.match(html, /callEntries\.slice\(0,50\)/, "filtering must happen before the 50-row display cap so later calls remain findable");
+assert.match(html, /commCallSearchNoMatches/);
+assert.match(html, /communicationCallSearchClear.*addEventListener\('click'/);
+assert.match(html, /communicationCallSearchCount.*aria-live="polite"|id="communicationCallSearchCount" class="field-meta" aria-live="polite"/);
+assert.match(html, /\.comm-call-toolbar/);
+assert.match(html, /\.comm-call-toolbar label,\.comm-call-toolbar input\{flex-basis:100%\}/);
+
 // Per-Dialog operator summary keeps the call list scannable; protocol details are revealed on demand.
 assert.ok(html.includes('class="comm-dialog"'), "per-Dialog details use a native disclosure");
 assert.match(html, /const dialogSummary='<summary>/);
