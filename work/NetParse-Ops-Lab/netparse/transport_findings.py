@@ -222,6 +222,30 @@ def apply_transport_finding_budget(
             kept.append(finding)
         records[:] = kept
 
+    def sync_projection_metadata(node: Any) -> None:
+        if isinstance(node, dict):
+            projection = node.get("transport_finding_projection")
+            records = node.get("transport_findings")
+            if isinstance(projection, dict) and isinstance(records, list):
+                prior_returned = projection.get("returned_count")
+                if (
+                    isinstance(prior_returned, int)
+                    and not isinstance(prior_returned, bool)
+                    and prior_returned > len(records)
+                ):
+                    projection.setdefault("pre_capture_budget_returned_count", prior_returned)
+                    projection["returned_count"] = len(records)
+                    projection["capture_budget_omitted_count"] = prior_returned - len(records)
+                    projection["capture_budget_truncated"] = True
+                    projection["status"] = "truncated"
+            for child in node.values():
+                sync_projection_metadata(child)
+        elif isinstance(node, list):
+            for child in node:
+                sync_projection_metadata(child)
+
+    sync_projection_metadata(report)
+
     finding_count_omitted = finding_count_discovered - finding_count_emitted
     evidence_ref_count_omitted = evidence_ref_count_discovered - evidence_ref_count_emitted
     status = (
@@ -320,6 +344,7 @@ def aggregate_transport_finding_budgets(
             {
                 "capture_index": index,
                 "status": summary.get("status", "unknown"),
+                "limits": summary.get("limits", {}),
                 "findings": summary.get("findings", {}),
                 "evidence_refs": summary.get("evidence_refs", {}),
             }

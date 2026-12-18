@@ -1189,6 +1189,42 @@ def test_batch_finding_budget_aggregates_independent_per_capture_allowances():
     assert [item["findings"]["emitted"] for item in aggregate["per_capture"]] == [1, 1]
 
 
+
+def test_capture_budget_updates_nested_projection_returned_count():
+    findings = [
+        _budget_finding("finding-a", [1]),
+        _budget_finding("finding-b", [2]),
+    ]
+    projection = {
+        "status": "complete",
+        "eligible_count": 2,
+        "returned_count": 2,
+    }
+    report = {
+        "communication_analysis": {
+            "sctp": {
+                "transport_finding_projection": projection,
+                "transport_findings": findings,
+            },
+        },
+    }
+
+    summary = apply_transport_finding_budget(
+        report, finding_limit=1, evidence_ref_limit=10,
+    )
+
+    assert summary["status"] == "truncated"
+    assert report["communication_analysis"]["sctp"]["transport_findings"] == [findings[0]]
+    assert projection == {
+        "status": "truncated",
+        "eligible_count": 2,
+        "returned_count": 1,
+        "pre_capture_budget_returned_count": 2,
+        "capture_budget_omitted_count": 1,
+        "capture_budget_truncated": True,
+    }
+
+
 def test_unified_finding_budget_default_limits_are_documented_and_bounded():
     assert MAX_TRANSPORT_FINDINGS_PER_CAPTURE == 20_000
     assert MAX_TRANSPORT_EVIDENCE_REFS_PER_CAPTURE == 100_000
