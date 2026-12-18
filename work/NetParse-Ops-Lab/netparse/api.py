@@ -4,6 +4,7 @@ from typing import Any, Iterator
 import json
 import logging
 import sqlite3
+from itertools import chain
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -251,7 +252,12 @@ def analysis_packet_page(analysis_id: str, capture_index: int, offset: int = 0, 
 def export_analysis_report(analysis_id: str):
     try:
         packet_report_store.validate(analysis_id)
-        stream = _safe_export_stream(packet_report_store.iter_export(analysis_id))
+        # Prime the lazy generator before StreamingResponse sends HTTP headers.
+        # SQLite/setup failures on the first read can still become a redacted 500;
+        # later failures terminate the already-started JSON stream safely.
+        stream = packet_report_store.iter_export(analysis_id)
+        first_chunk = next(stream)
+        stream = _safe_export_stream(chain((first_chunk,), stream))
         return StreamingResponse(
             stream, media_type="application/json",
             headers={"Content-Disposition": 'attachment; filename="netparse-ops-analysis.json"'},
