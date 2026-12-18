@@ -76,6 +76,7 @@ Wireshark/TShark remain the decode/field oracle; sngrep remains the SIP ladder c
 - Merge-main Project Integrity #50251046945 SUCCESS; merge-main Parser CI #50251048237 was IN_PROGRESS at this sync.
 
 Decision record: `docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md`; handoff: `docs/conversations/2026-12-18_KB-A1_SCTP-Diameter边界分离实施接续纪要.md`.
+
 ## Next execution
 
 1. Verify merge-main Parser CI #50251048237 reaches SUCCESS; merge-main Project Integrity #50251046945 is already SUCCESS.
