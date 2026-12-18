@@ -1,3 +1,16 @@
+## 2026-12-18 最新状态：PR #285 已合并；02B.7 继续收尾
+
+- **main HEAD：** `900639eadf5a859800470760dc6f8e8c23ecfc7a`（PR #285）。
+- **PR #285：** [未唯一关联 SDP 媒体合同的原因展示](https://github.com/yqh-core/netparse-ops-lab/pull/285) 已合并；保留 UNKNOWN，按稳定原因码显示歧义/范围/身份/协商/生命周期/证据不足，支持 Offer/Answer 帧定位，最多展示 20 条，不使用地址/端口/时间近似回退。
+- **精确 HEAD 验证：** Parser CI [50217408535](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50217408535) SUCCESS（Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/完整导出、base 对照、恶意区间和高基数逆序/乱序基准）；Project Integrity [50217408563](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50217408563) SUCCESS。
+- **PR #283：** 已关闭，由 #285 rebase 替代。PR #277 main post-merge Parser CI 与 Project Integrity 均 SUCCESS。
+- **唯一工程 P0：** 02B.7 未关闭。剩余重点：report-store/分页/流式 JSON 导出的异常与 traceback 隐私边界；Provider records/logs/report/export 敏感字段负向测试；Service/API/JSON/UI 的 UNKNOWN、CANDIDATE、not_assessed、歧义和 scope 语义一致性；集成资源上限及最终 DoD。
+- **阶段顺序：** 02B.7 全 DoD → docs/91 KB-A0～A4 → 通话中心 UX 后续阶段。
+- **成熟度边界：** v0.3.1 仍是旧 TCP local Preview / non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
+- **本轮接续纪要：** [PR #285 合并与 02B.7 后续收尾](conversations/2026-12-18_02B7_PR285合并与隐私一致性收尾接续纪要.md)。
+
+---
+
 ## 2026-12-17 最新状态：PR #266 已合并；PR #267 TCP 会话分页验收中
 
 - **main HEAD：** `bf711d12955503d7b6a69286ffb22802b1b83109`（PR #266 合并）；#266 精确 head 的 Parser CI / Project Integrity 均 SUCCESS。
