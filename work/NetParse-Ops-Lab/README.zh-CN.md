@@ -1,12 +1,18 @@
 # NetParse Ops Lab｜数通与有线调度通信运维分析工具
 
-**版本：0.3.1 Preview｜本机试用说明更新 2026-12-09**
+**版本：0.3.1 Preview｜集成工作树说明更新 2026-12-18**
 
-> 当前是本机 Preview，不是托管在线服务或正式发行包。请先看[Windows 本机快速上手指南](docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md)。
+> 当前是本机 Preview，不是托管在线服务或生产发行包。请先看[Windows 有线调度 Preview 快速上手指南](docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。
 
-NetParse Ops Lab 面向网络与通信运维现场排障：工程师导入一份或多份 PCAP / PCAPNG 后，可查看协议栈、TCP 会话，并在有线调度 IMS POC 中查看 SIP 注册、呼叫 Dialog、SDP 媒体协商、RTP/RTCP 和 Diameter 线索，再回到原始帧核对证据。
+NetParse Ops Lab 面向网络与通信运维人员：导入一份或多份 PCAP / PCAPNG，先检查抓包质量与观察范围，再查看 TCP 会话及有线调度 IMS 的 REGISTER、SIP transaction/Dialog/fork、SDP offer/answer、RTP/RTCP、SCTP DATA 重组和 Diameter 事务，所有诊断均可回到原始帧核对。
 
-当前可试用版本仍为 v0.3.1 Preview。IMS 多协议分析 POC 已通过 PR #30 合并到 main，PR-head 与合并后 Parser CI / Project Integrity 已通过；但现场 PCAP 字段/帧/offset 对拍、完整状态机、故障规则现场验证和生产部署仍未验收。当前唯一主工作包为 DISPATCH-IMS-D1。产品仍以本地/受控 PCAP 分析为主，不是公网监控 SaaS。
+## 当前集成状态（2026-12-18）
+
+- 当前可试用工作树位于仓库的 work/NetParse-Ops-Lab；它包含已集成的 TCP 与有线调度通信分析代码、Web UI、自动化测试、样例和 Windows 启动脚本。
+- 02B.7 隐私/资源/状态一致性工作包已关闭；UX-02A 通话组隐私安全定位已合并；KB-A1 已把 SCTP DATA 重组与 Diameter 消息/事务分离。
+- 当前知识目录为 22 条规则（14 active / 8 planned）；active 规则均为 synthetic-regression-only，现场确认 0、生产验证 0。知识规则目录 v1.10.0 增加测试用例追溯和逐条覆盖缺口记录（以最新 main 为准）。
+- 历史 releases/v0.3.1 ZIP 不是当前完整集成工作树。首次使用请下载仓库 main ZIP，再按快速指南运行。
+- 产品仍是本机 Preview：无多用户认证/权限管理；不得监听 0.0.0.0、暴露公网或上传未授权抓包；不支持的协议扩展必须保留 unknown/unsupported 边界。
 
 ## 主要工作流
 
