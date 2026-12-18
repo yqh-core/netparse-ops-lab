@@ -7116,7 +7116,7 @@
     ],
     "next_use": "Create synthetic regression only after verifying a concrete NetParse code/test gap."
   },
-  "latest_session": "2026-12-18: PR #310 merged; main d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec. Current package is KB-A2 follow-up: 16 per-rule synthetic coverage gaps across 13 active rules. 02B.7 closed; no field/production validation claims.",
+  "latest_session": "2026-12-18: PR #310 research merged; current KB-A2 follow-up has 16 rule/category gaps. State consistency branch docs/2026-12-18-kb-a2-current-state-handoff records the corrected package and handoff.",
   "last_session_date": "2026-12-18",
   "previous_last_session_2026_12_15_before_final_sync": {
     "date": "2026-12-14",
@@ -8463,6 +8463,8 @@
       "No WSL",
       "No raw capture or secrets in public repo",
       "Synthetic-only validation"
-    ]
-  }
+    ],
+    "handoff": "docs/conversations/2026-12-18_KB-A2-16项规则缺口与接续纪要.md"
+  },
+  "last_session_memo": "docs/conversations/2026-12-18_KB-A2-16项规则缺口与接续纪要.md"
 }
