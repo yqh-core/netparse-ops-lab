@@ -383,3 +383,8 @@
 ## 2026-12-18 · RTP Finding 资源上限计数
 
 - [RTP Finding 资源上限计数与 CI 接续纪要](conversations/2026-12-18_RTP-Finding资源上限计数与CI接续纪要.md)：记录 PR #274 的 4,000 Finding / 2,000 Dialog 截断计数、下界语义、回归用例及 PR #272 性能验收状态。
+
+
+## 2026-12-18 · RTP Finding 投影计数与 UI 接续
+
+- [RTP Finding 投影计数与界面接续纪要](conversations/2026-12-18_RTP-Finding投影计数与界面接续纪要.md)：PR #274 后端 4,000/2,000 资源上限计数、PR #277 双语界面三类数量与截断提示、CI 真实状态及 02B.7 接续顺序。
