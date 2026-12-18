@@ -5,7 +5,7 @@
   "main_head_after_code_merge": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
   "product_baseline": "v0.3.1 local Preview; non-production",
   "current_work_package": "KB-A1 / separate SCTP DATA reassembly from Diameter message and transaction findings",
-  "work_package_status": "READY_FOR_PR",
+  "work_package_status": "MERGED_MAIN_PARSER_CI_PENDING",
   "merged_prs": [
     {
       "number": 296,
@@ -78,6 +78,15 @@
       "exact_head_project_integrity": 50246613045,
       "merge_main_project_integrity": 50246680764,
       "summary": "Marked UX-02A post-merge validation and state sync complete."
+    },
+    {
+      "number": 306,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/306",
+      "merge_commit": "751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f",
+      "parser_ci": 50249637942,
+      "project_integrity": 50249637938,
+      "merge_main_project_integrity": 50251046945,
+      "summary": "Split SCTP DATA reassembly from Diameter message/transaction findings; catalog v1.9.0, transport/Diameter UI filter separation, and rule-boundary regression coverage."
     }
   ],
   "main_post_merge_checks": {
@@ -167,13 +176,12 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "Run exact-head Parser CI for Python 3.10–3.13, inline JS/UI regressions, TShark 5.0.0 and 10/100 MiB TCP/performance gates; fix failures before merge",
-    "Run exact-head Project Integrity and merge only after both required gates succeed",
-    "After merge, verify main Parser CI and Project Integrity, then update current status and session handoff",
-    "KB-A2: add catalog test_case_ids and synthetic source-case references for all active rules; cover positive, negative and unknown/partial/wrong-direction cases",
-    "KB-A3: curate 1–3 prioritized operator checks per active rule and show deeper checks only on expert expansion",
+    "Verify merge-main Parser CI #50251048237 reaches SUCCESS; merge-main Project Integrity #50251046945 already SUCCESS",
+    "After main gate succeeds, close KB-A1 and start KB-A2: add test_case_ids and synthetic source-case references for all 14 active rules; cover positive, negative and unknown/partial/wrong-direction cases",
+    "KB-A2: test exact-code and longest-prefix ownership with exactly one rule match; no overlapping code/prefix mapping",
+    "KB-A3: curate 1–3 prioritized operator checks per active rule and place deeper engineering checks in expert details",
     "UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state recovery",
-    "Keep Windows Preview local-only, do not use WSL, and sync GitHub after each completed batch"
+    "Keep Windows Preview local-only, do not use WSL, and sync GitHub state/handoff after each completed batch"
   ],
   "closed_work_package": {
     "status": "CLOSED",
@@ -199,7 +207,7 @@
     "tshark_5_0_0_oracle": "SUCCESS",
     "tcp_performance_and_resource_benchmarks": "SUCCESS"
   },
-  "main_head_at_last_sync": "5c4b718cf5161106b0fe481890eed44f8b82f6b4",
+  "main_head_at_last_sync": "751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f",
   "kb_a0_audit": {
     "document": "docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md",
     "catalog_version": "1.8.0",
@@ -313,7 +321,7 @@
   },
   "kb_a1": {
     "decision_document": "docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md",
-    "status": "IMPLEMENTED_PENDING_GATES",
+    "status": "MERGED_MAIN_PARSER_CI_PENDING",
     "catalog_version": "1.9.0",
     "rule_count": 22,
     "active": 14,
@@ -345,6 +353,34 @@
       "diameter_filter_excludes_sctp_reassembly": true,
       "finding_protocol_layer_visible": true,
       "new_diagnostic_copy_zh_en": true
+    },
+    "pull_request": {
+      "number": 306,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/306",
+      "code_head": "020c46e1affdc70a6be02c6193757a17e7db6b7d",
+      "merge_commit": "751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f",
+      "exact_head_parser_ci": {
+        "run_id": 50249637942,
+        "status": "SUCCESS",
+        "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50249637942"
+      },
+      "exact_head_project_integrity": {
+        "run_id": 50249637938,
+        "status": "SUCCESS",
+        "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50249637938"
+      }
+    },
+    "merge_main_gates": {
+      "project_integrity": {
+        "run_id": 50251046945,
+        "status": "SUCCESS",
+        "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50251046945"
+      },
+      "parser_ci": {
+        "run_id": 50251048237,
+        "status": "IN_PROGRESS",
+        "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50251048237"
+      }
     }
   }
 }
