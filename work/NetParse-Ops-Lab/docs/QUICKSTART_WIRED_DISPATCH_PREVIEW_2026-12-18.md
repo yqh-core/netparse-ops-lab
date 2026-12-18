@@ -2,6 +2,18 @@
 
 更新：2026-12-18。适用：Windows 10/11、Python 3.10+、Git、Edge/Chrome。无需 WSL，无需先安装 TShark。
 
+## 0. 获取当前集成版（推荐下载 ZIP，无需安装 Git）
+
+[下载当前 main 主线源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。下载后解压，在 PowerShell 中进入：
+
+```powershell
+Set-Location .\netparse-ops-lab-main\work\NetParse-Ops-Lab
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+.\run_demo.ps1
+```
+
+也可以用 Git 克隆（见下方）。注意：仓库 releases 目录中的 v0.3.1 ZIP 是较早的历史快照，不等同于当前已整合的有线调度工作树；使用最新功能时请下载 main 源码 ZIP 或克隆 main。
+
 ## 1. 启动
 
 PowerShell：
