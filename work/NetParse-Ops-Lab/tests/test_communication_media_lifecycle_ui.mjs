@@ -386,17 +386,17 @@ function candidateDialog(overrides = {}) {
     dialogs: [d],
     transport_findings: findings,
   }, 0, 1, 0);
-  assert.match(output, /Shown in UI \/ emitted in report \/ eligible:/);
+  assert.match(output, /en:rtpStopFindingProjectionCount/);
   assert.match(output, /12 \/ 15 \/ 20/);
-  assert.match(output, /Some eligible Findings were not emitted/);
+  assert.match(output, /en:rtpStopFindingProjectionTruncated/);
 
   const zhOutput = makeRenderer("zh")({
     observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
     dialogs: [d],
     transport_findings: findings,
   }, 0, 1, 0);
-  assert.match(zhOutput, /界面显示 \/ 报告输出 \/ 符合条件： 12 \/ 15 \/ 20/);
-  assert.match(zhOutput, /部分符合条件的 Finding 未纳入输出/);
+  assert.match(zhOutput, /zh:rtpStopFindingProjectionCount 12 \/ 15 \/ 20/);
+  assert.match(zhOutput, /zh:rtpStopFindingProjectionTruncated/);
 }
 
 {
@@ -414,5 +414,5 @@ function candidateDialog(overrides = {}) {
     transport_findings: [],
   }, 0, 1, 0);
   assert.match(output, /0 \/ 0 \/ 3/);
-  assert.match(output, /Some eligible Findings were not emitted/);
+  assert.match(output, /en:rtpStopFindingProjectionTruncated/);
 }
