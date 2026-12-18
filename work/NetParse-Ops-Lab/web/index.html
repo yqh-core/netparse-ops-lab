@@ -1023,6 +1023,7 @@ async function exportReport(){
    let exported;
    try{exported=JSON.parse(exportText)}catch{throw new Error(t('exportIntegrityError'))}
    if(!exported||typeof exported!=='object'||Array.isArray(exported)||exported.analysis_id!==analysis.analysis_id)throw new Error(t('exportIntegrityError'));
+   exported=null;
    const blob=new Blob([exportText],{type:'application/json'});
    const url=URL.createObjectURL(blob);
    const a=document.createElement('a');a.href=url;a.download='netparse-ops-analysis.json';a.click();URL.revokeObjectURL(url);
