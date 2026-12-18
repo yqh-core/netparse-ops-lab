@@ -1103,6 +1103,71 @@ def test_unified_finding_budget_uses_exact_same_packet_lists_for_on_demand_sink(
     assert packet_findings[11] == []
 
 
+
+def test_inline_and_on_demand_finding_budget_projection_is_identical():
+    def make_findings():
+        return {
+            1: [_budget_finding("packet-1a", [1]), _budget_finding("packet-1b", [1])],
+            2: [_budget_finding("packet-2a", [2])],
+        }
+
+    inline_packet_lists = make_findings()
+    inline_report = {
+        "sessions": [{"transport_findings": [_budget_finding("session", [3])]}],
+        "communication_analysis": {
+            "sctp": {"transport_findings": [_budget_finding("association", [4])]},
+        },
+        "packets": [
+            {"index": frame, "transport_findings": records}
+            for frame, records in inline_packet_lists.items()
+        ],
+    }
+    on_demand_packet_lists = make_findings()
+    on_demand_report = {
+        "sessions": [{"transport_findings": [_budget_finding("session", [3])]}],
+        "communication_analysis": {
+            "sctp": {"transport_findings": [_budget_finding("association", [4])]},
+        },
+        "packets": [],
+    }
+
+    inline_summary = apply_transport_finding_budget(
+        inline_report, inline_packet_lists, finding_limit=3, evidence_ref_limit=3,
+    )
+    on_demand_summary = apply_transport_finding_budget(
+        on_demand_report, on_demand_packet_lists, finding_limit=3, evidence_ref_limit=3,
+    )
+
+    assert inline_summary == on_demand_summary
+    assert [
+        item["finding_id"]
+        for packet in inline_report["packets"]
+        for item in packet["transport_findings"]
+    ] == [
+        item["finding_id"]
+        for frame in sorted(on_demand_packet_lists)
+        for item in on_demand_packet_lists[frame]
+    ]
+    assert inline_summary["findings"] == {"discovered": 5, "emitted": 3, "omitted": 2}
+    assert inline_summary["evidence_refs"] == {"discovered": 5, "emitted": 3, "omitted": 2}
+
+
+def test_unified_finding_budget_rejects_invalid_limits():
+    report = {"sessions": []}
+    for kwargs in (
+        {"finding_limit": -1},
+        {"finding_limit": True},
+        {"evidence_ref_limit": -1},
+        {"evidence_ref_limit": False},
+    ):
+        try:
+            apply_transport_finding_budget(report, **kwargs)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid Finding/Evidence budget was accepted")
+
+
 def test_batch_finding_budget_aggregates_independent_per_capture_allowances():
     first = {"sessions": [{"transport_findings": [
         _budget_finding("capture-a-1", [1, 2]),

@@ -1398,10 +1398,7 @@ def analyze_capture(
     # Apply the same capture-wide Finding/Evidence allowance to inline reports
     # and the lists that will later be attached to on-demand packet summaries.
     # This runs before report persistence and JSON export serialization.
-    apply_transport_finding_budget(
-        report,
-        packet_findings_by_frame if packet_summary_sink is not None else None,
-    )
+    apply_transport_finding_budget(report, packet_findings_by_frame)
     if packet_summary_sink is not None:
         if packet_detail_mode != "on_demand":
             raise ValueError("packet_summary_sink requires packet_detail_mode='on_demand'")

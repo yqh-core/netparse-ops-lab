@@ -102,6 +102,10 @@ def _collect_transport_projection_lists(value: Any):
         nonlocal upstream_truncations
         if isinstance(node, dict):
             for key, child in node.items():
+                # Packet summaries are supplied separately in capture-frame order
+                # so inline and on-demand modes share the exact same budget order.
+                if node is value and key == "packets":
+                    continue
                 if key == "transport_finding_projection" and isinstance(child, dict):
                     if child.get("status") == "truncated":
                         upstream_truncations += 1
