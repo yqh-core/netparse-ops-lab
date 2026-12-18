@@ -4,12 +4,19 @@
 
 ## Live code baseline
 
-- Main after PR #287 merge: `68e44f92309bdf095959cf625d0e1b656fcea8c9`.
+- Main after PR #293 and #295 merges: `1a9dcd49fed192f2799b5db66fe47745a4b29d33`.
 - PR [#287](https://github.com/yqh-core/netparse-ops-lab/pull/287) merged: report-store packet-page and JSON export exception privacy.
 - PR #287 exact head: `8467e6034dfddfa8263148d4f4bb39259b678fdb6`.
 - Exact-head Parser CI [50220864455](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50220864455) SUCCESS; Project Integrity [50220864497](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50220864497) SUCCESS.
 - Main post-merge Project Integrity [50224375955](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50224375955) SUCCESS.
 - Main post-merge Parser CI [50224376010](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50224376010) was IN_PROGRESS at this sync; do not claim main is fully green until it completes.
+
+## Latest merged regression and UX work
+
+- PR #290 merged as `4e7ca83d5a433af59aa8cdcedeeb41697c49a6eb`: streamed JSON syntax and analysis identity validation before download. Exact-head Parser CI #50224969891 and Project Integrity #50224969807 SUCCESS.
+- PR #293 merged as `9c40f352cc90e55b1b908c731dbb0cb4233998e9`: batch + on-demand + JSON export RTP-stop trust-scope parity; provider not invoked by batch; `not_assessed` preserved; API/export lifecycle parity; sensitive sentinels excluded from report/logs. Exact-head Parser CI #50226116893 and Project Integrity #50226116940 SUCCESS.
+- PR #295 merged as `1a9dcd49fed192f2799b5db66fe47745a4b29d33`: executable Node VM browser behavior tests for malformed/truncated/non-object/mismatched JSON rejection and valid download. Exact-head Parser CI #50226214845 and Project Integrity #50226214896 SUCCESS.
+- PR #294's original docs branch is superseded by a new mainline-based documentation PR; do not use the old branch as the source of truth.
 
 ## Current P0
 
@@ -59,8 +66,8 @@ Important: this is the v0.3.1 TCP-focused local Preview quickstart. It is not a 
 
 ## Next execution order
 
-1. Verify main Parser CI run 50224376010.
-2. Finish 02B.7 privacy and cross-layer semantic parity.
-3. Add client-side export integrity validation and explicit incomplete-export UX.
-4. Continue call-centric UX: lifecycle timeline → primary Finding → evidence frame → capture limitations → concise next checks.
-5. Close 02B.7 before KB-A0–A4, then UX-02 and UX-03/04.
+1. Refresh and merge the mainline-based Windows wired-dispatch Preview quickstart/status handoff after exact-head checks.
+2. Complete integrated Finding/Evidence/report/UI cardinality and resource-cap accounting, including explicit truncation counters.
+3. Audit all provider-record/log/report/export sentinel privacy surfaces and cross-layer uncertainty/scope parity.
+4. Run exact-head CI and main post-merge CI; close 02B.7 only when all DoD items pass.
+5. After 02B.7 closes, proceed KB-A0–A4, then UX-02 and UX-03/04.
