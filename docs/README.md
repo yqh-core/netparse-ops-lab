@@ -1,3 +1,10 @@
+## 2026-12-18 晚间研发续接（main `08278fa`）
+
+- [开源工具对标补充](research/dispatch_operator_workflow_refresh_2026-12-18.md)：Wireshark/TShark、HOMER 11、VoIPmonitor、Arkime 能力边界与本地优先取舍。
+- [KB-A2 基线](98_KB-A2_知识规则证据追溯与测试覆盖基线_2026-12-18.md)：14 active / 59 synthetic cases；16 per-rule coverage gaps 尚未关闭。
+- [Windows Preview 使用指南](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。
+- PR #309 文档/状态同步已合并；Project Integrity #50262265394 SUCCESS。
+
 ## 2026-12-18 · KB-A2 追溯基线已合并（PR #308 / main 全绿）
 
 - [KB-A2 规则证据追溯与测试覆盖基线](98_KB-A2_知识规则证据追溯与测试覆盖基线_2026-12-18.md)：22 条规则（14 active / 8 planned），14 条 active 建立 59 个 synthetic source-case 引用；五类测试在规则集合级齐备，仍有 16 个逐规则类别缺口。
