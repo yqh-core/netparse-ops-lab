@@ -4,7 +4,7 @@
 
 ## Live code baseline
 
-- Main after PR #290 merge: `4e7ca83d5a433af59aa8cdcedeeb41697c49a6eb`.
+- Main after PR #293 and #295 merges: `1a9dcd49fed192f2799b5db66fe47745a4b29d33`.
 - PR [#287](https://github.com/yqh-core/netparse-ops-lab/pull/287) merged: report-store packet-page and JSON export exception privacy.
 - PR [#290](https://github.com/yqh-core/netparse-ops-lab/pull/290) merged: browser validates streamed JSON syntax and analysis identity before download; exact-head Parser CI and Project Integrity succeeded.
 - PR #287 exact head: `8467e6034dfddfa8263148d4f4bb39259b678fdb6`.
@@ -20,10 +20,10 @@
 
 ## 02B.7 cross-layer regression added
 
-- PR [#293](https://github.com/yqh-core/netparse-ops-lab/pull/293): end-to-end test for batch + on-demand + JSON export. It verifies that a configured single-capture RTP-stop trust provider is never reused by batch processing, each capture remains `not_assessed`, API and export lifecycle projections match, and synthetic secret material is absent.
+- PR [#293](https://github.com/yqh-core/netparse-ops-lab/pull/293) MERGED as `9c40f352cc90e55b1b908c731dbb0cb4233998e9`: batch + on-demand + JSON export trust-scope parity. It verifies that a configured single-capture RTP-stop trust provider is never reused by batch processing, each capture remains `not_assessed`, API and export lifecycle projections match, and synthetic secret material is absent.
 - PR #293 exact head: `67ca901a8ea2a4d9e6f92a1f91861b5fe2f7b662`; PR is OPEN. Project Integrity #50226116940 SUCCESS; Parser CI #50226116893 is running (Python 3.10–3.13 passed; TShark oracle and TCP benchmark are in progress). Added log-sentinel assertions for provider exception paths.
 - PR [#294](https://github.com/yqh-core/netparse-ops-lab/pull/294): rebased Windows wired-dispatch Preview quickstart and current-state handoff. The documentation branch has a newer status-sync commit; exact-head Project Integrity and Parser CI were re-triggered for that final commit. Re-check PR #294 Actions before merge; no pass claim for the final head yet.
-- PR [#295](https://github.com/yqh-core/netparse-ops-lab/pull/295): adds executable Node VM tests for the actual browser export function (truncated/malformed/null/array/mismatched reports rejected; valid matching report downloaded). Exact-head Project Integrity #50226214896 SUCCESS; Parser CI #50226214845 is running.
+- PR [#295](https://github.com/yqh-core/netparse-ops-lab/pull/295) MERGED as `1a9dcd49fed192f2799b5db66fe47745a4b29d33`: adds executable Node VM tests for the actual browser export function (truncated/malformed/null/array/mismatched reports rejected; valid matching report downloaded). Exact-head Project Integrity #50226214896 SUCCESS; Parser CI #50226214845 is running.
 - PR #290: Project Integrity #50224969807 SUCCESS; Parser CI #50224969891 IN_PROGRESS (Python matrix and TShark oracle passed; TCP scale benchmark still running).
 
 ## Current P0
@@ -80,3 +80,8 @@ Important: this is the v0.3.1 TCP-focused local Preview quickstart. It is not a 
 3. Audit provider record/log/report/export sentinel privacy coverage and integrated Finding/Evidence cardinality limits.
 4. Close 02B.7 with exact-head and main post-merge gates.
 5. Only then proceed KB-A0–A4, followed by call-centric UX-02 and UX-03/04.
+
+
+## 2026-12-18 merge refresh
+
+PR #293 and PR #295 are merged. Both exact-head Project Integrity and Parser CI runs passed, including Python 3.10–3.13, Wireshark/TShark 5.0.0 and TCP 10 MiB benchmark. Current main baseline: `1a9dcd49fed192f2799b5db66fe47745a4b29d33`. PR #294 still needs its status snapshot and handoff refreshed against this baseline before merge.
