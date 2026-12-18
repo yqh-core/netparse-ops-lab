@@ -5749,14 +5749,14 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "e86ae595a2f4c11e18d1b4d9e167cfd59f2faffb",
-  "main_head_at_sync": "cd1c6d19b2922eada828548b4d5b2685325a35ec",
-  "latest_code_pr": 280,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/280",
-  "latest_code_head": "dc9dacfed2a156af0255c89140b421db723e8847",
-  "latest_code_branch": "fix/api-upload-error-privacy-2026-12-18",
-  "latest_code_pr_status": "OPEN_PYTHON_MATRIX_TSHARK_PROJECT_STATE_GREEN_TCP_BENCHMARK_RUNNING",
-  "latest_sync_status": "PR #277 merged at 7f13ae8 after exact-head Python 3.10-3.13, TShark 5.0.0, UI regression and all TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality benchmarks passed. PR #269 call-centric UX research/handoff merged at cd1c6d1 after Project Integrity success; PR #268 closed as superseded. PR #280 privacy hardening for upload filename reflection: Python 3.10-3.13 and TShark 5.0.0 passed, Project Integrity passed, TCP benchmark running. Main post-merge checks for PR #277 still running at last check.",
+  "latest_repository_main": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
+  "main_head_at_sync": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
+  "latest_code_pr": 308,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/308",
+  "latest_code_head": "73af9691a2886ec2aeb21a24a13edfb623fae049",
+  "latest_code_branch": "feat/kb-a2-traceability-preview-2026-12-18",
+  "latest_code_pr_status": "OPEN_EXACT_HEAD_CI_RERUN_PENDING_AFTER_VERSION_ASSERTION_FIX",
+  "latest_sync_status": "PR_308_OPEN",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -5905,7 +5905,7 @@
     ],
     "product_code_changed": false
   },
-  "latest_code_merge_commit": "11cbcf00456cfd89439f50be6f8c0283b00c4456",
+  "latest_code_merge_commit": "900639eadf5a859800470760dc6f8e8c23ecfc7a",
   "latest_code_parser_ci_run": 49722939727,
   "latest_code_parser_ci_status": "SUCCESS",
   "latest_code_project_integrity_run": 49722939776,
@@ -5919,8 +5919,8 @@
   "latest_repository_main_project_integrity_run": 49977229480,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #266 merged at bf711d12955503d7b6a69286ffb22802b1b83109; main Project Integrity 49977229480 SUCCESS; main Parser CI 49977229312 IN_PROGRESS at session sync.",
-  "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "current_work_package_status": "02B.7 remains the sole engineering P0. PR #266 merged at bf711d12955503d7b6a69286ffb22802b1b83109 after exact-head Parser CI and Project Integrity SUCCESS. PR #267 open on feat/operator-session-list-pagination-2026-12-17 at a5a573277441cf3e198567c8e5c1c243e322e997; adds presentation-only 50-session pagination, preserves full analysis/Finding/Evidence/export, and includes static bilingual/keyboard/responsive regressions. Exact-head gates pending. Remaining 02B.7: logs/tracebacks/provider-record/report-export privacy parity; integrated Finding/Evidence/report/UI cardinality/resource caps; full Service/API/export/UI unknown/ambiguity/scope parity; final DoD. UX browser matrix remains open. KB-A0–A4 stays blocked behind 02B.7.",
+  "current_work_package": "KB-A2 / active-rule synthetic test traceability and per-rule coverage gaps",
+  "current_work_package_status": "IN_PROGRESS_PR_308",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
     "pr": 189,
@@ -7055,7 +7055,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-18_02B7-资源提示合并与上传错误隐私修复接续.md",
+  "latest_session_memo": "docs/conversations/2026-12-18_KB-A2规则追溯与Preview使用入口优化接续纪要.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -8298,7 +8298,6 @@
     "no_field_or_production_validation": true,
     "product_version_boundary": "v0.3.1 remains older TCP local Preview, not SIP field-validated."
   },
-
   "session_state_sync_2026_12_18_pr285_merge": {
     "date": "2026-12-18",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
@@ -8355,11 +8354,41 @@
       "Do not start KB-A0 before 02B.7 DoD closes"
     ]
   },
-  "latest_code_pr": 285,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/285",
-  "latest_code_head": "fd03c9e7ffd060ab36cd00fe83c00c9fa38d1f26",
-  "latest_code_merge_commit": "900639eadf5a859800470760dc6f8e8c23ecfc7a",
-  "latest_code_pr_status": "MERGED_EXACT_HEAD_ALL_GATES_SUCCESS",
-  "latest_main_after_docs_sync": "900639eadf5a859800470760dc6f8e8c23ecfc7a"
-
+  "session_state_sync_2026_12_18_kb_a2": {
+    "date": "2026-12-18",
+    "base_main": "3a1984c6175b09f5c51c5ede46f6aad989ce8ab8",
+    "pr": 308,
+    "branch": "feat/kb-a2-traceability-preview-2026-12-18",
+    "latest_code_commit": "73af9691a2886ec2aeb21a24a13edfb623fae049",
+    "catalog_version": "1.10.0",
+    "rules": {
+      "total": 22,
+      "active": 14,
+      "planned": 8
+    },
+    "synthetic_source_case_mappings": 59,
+    "catalog_coverage": [
+      "positive",
+      "negative",
+      "unknown",
+      "partial_capture",
+      "wrong_direction"
+    ],
+    "per_rule_coverage_gaps": 16,
+    "project_integrity_initial_head": {
+      "run": 50259727993,
+      "status": "SUCCESS"
+    },
+    "parser_ci_initial_head": {
+      "run": 50259727983,
+      "status": "FAILURE",
+      "cause": "four stale 1.9.0 version expectations"
+    },
+    "parser_ci_fix_status": "PENDING",
+    "field_confirmed": 0,
+    "production_verified": 0,
+    "product_version": "0.3.1 local Preview",
+    "no_wsl": true,
+    "handoff": "docs/conversations/2026-12-18_KB-A2规则追溯与Preview使用入口优化接续纪要.md"
+  }
 }
