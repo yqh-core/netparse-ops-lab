@@ -60,3 +60,31 @@
 截至 2026-12-18：PR #297 的 Finding/Evidence 输出预算、PR #298 的通信生命周期截断提示、PR #299 的 RTP trust 隐私负例均已合并；主分支 Parser CI [#50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) 与 Project Integrity [#50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) 全部 SUCCESS，包含 Python 3.10–3.13、TShark 5.0.0 和 10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 测试。**02B.7 已正式关闭。**
 
 下一步按仓库冻结顺序：KB-A0 逐条核验 21 条规则的代码触发、诊断码、测试、前置条件和反证，再做 KB-A1–A4 的规则收敛与正反例补齐，最后推进 UX-02/UX-03/04。知识规则要简短、证据约束明确、普通通信运维可读；不要为了协议数量牺牲 TCP、SIP/SDP/RTP 生命周期可信度。
+
+
+## KB-A1 补充调研：SCTP 与 Diameter 故障域边界（2026-12-18）
+
+本次以标准正文和成熟工具工作流核验规则边界，不用 issue 数或单个用户报告推导市场故障频率。
+
+### 标准与字段核验
+
+- [RFC 9260 — SCTP](https://www.rfc-editor.org/rfc/rfc9260) 定义 SCTP DATA chunk 的 TSN、U、B/E 和 user-message fragmentation/reassembly 语义；RFC 9260 已取代 RFC 4960 作为基础 SCTP 规范。NetParse 的 TSN gap/conflict、B/E 消息边界和 association generation 都属于承载层事实。
+- [RFC 8260 — User Message Interleaving](https://www.rfc-editor.org/rfc/rfc8260) 定义 I-DATA 与用户消息交错扩展。当前实现未支持 I-DATA 时应输出 unsupported 状态，并保留原始 frame evidence；不能将 unsupported 宣称为丢包或 Diameter transaction error。
+- [RFC 6733 — Diameter Base Protocol](https://www.rfc-editor.org/rfc/rfc6733) 把 Hop-by-Hop Identifier 定义为 Request/Answer 匹配辅助字段；End-to-End Identifier 用于 duplicate detection，并且答案按对应请求携带的值回送。故事务关联需要应用/命令/Hop-by-Hop/peer 方向及 End-to-End consistency evidence，不能把这些字段统称为一个不透明 transaction ID。
+- [Wireshark SCTP display filter reference](https://www.wireshark.org/docs/dfref/s/sctp.html) 可作为 TSN、SACK acknowledgment、association/chunk 字段的 oracle；不需要另造一个通用 SCTP dissector。
+
+### 工具定位与取舍
+
+- [sngrep](https://github.com/irontec/sngrep) 主要解决 SIP call/message flow 的快速终端查看；其 [TODO](https://github.com/irontec/sngrep/blob/master/TODO) 明确记录 IP fragmentation/TCP segmentation 顺序假设、PSH 不能可靠代表一个 SIP message、长时间运行内存及 dialog limit 内部耦合等工程事项。它对 SIP ladder UX 有参考价值，但不是 Diameter/SCTP 事务诊断器。
+- [sngrep Issue #408](https://github.com/irontec/sngrep/issues/408) 是 Call Flow 消息次序异常的单个公开问题，可用于构造 ordering/retransmission negative fixtures；不能据此推断该问题发生频率。
+- [HOMER 11 documentation](https://sipcapture.github.io/homer/) 与 [HOMER 11 repository](https://github.com/sipcapture/homer/tree/homer11) 展示 HEP ingestion、DuckLake/Parquet storage、查询/API 与多观察点检索架构；它属于 telecom observability/storage 平台，不是本地离线 PCAP parser 的替代品。其 AGPL-3.0 许可意味着代码整合需要单独许可证/部署 ADR；本轮不复制其代码。
+- [VoIPmonitor RTP guide](https://www.voipmonitor.org/doc/Understanding_the_RTP_Protocol) 继续作为 RTP/jitter/MOS/RTCP 语义参考；与本次 SCTP/Diameter split 无直接 parser 依赖，不应被扩张成额外的媒体质量推断。
+
+### 对产品流程的直接影响
+
+- 诊断筛选新增“承载与重组 / Transport & reassembly”，只呈现 TCP SIP stream 与 SCTP DATA reassembly 线索。
+- Diameter 筛选只呈现 Diameter message framing 与 request/answer transaction 线索。
+- Finding 卡显示知识规则所属 protocol layer；用户可以从“承载没有完整重组”转到“Diameter 消息或事务是否成立”，不再看到一条同时建议检查 TSN 和 HSS/AS 的混合规则。
+- 两类发现仍回到各自的原始帧集合；不得跨层合并证据或用缺片推断应用超时。
+
+该补充仅说明协议职责、成熟工具定位和用户操作路径，不构成市场规模/高频故障统计。现场案例与生产验证计数仍为 0。
