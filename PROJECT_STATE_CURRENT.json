@@ -67,9 +67,10 @@
     "Do not expose unauthenticated Preview beyond localhost"
   ],
   "next_actions": [
-    "Validate PR #294 exact-head Project Integrity and Parser CI, then merge",
-    "Validate PR #293 batch/on-demand/export RTP trust parity regression and fix failures",
-    "Audit provider-record/log/report/export sentinel privacy and integrated Finding/Evidence cardinality/resource limits",
+    "Finish PR #293 exact-head TShark and TCP benchmark checks; merge only after all gates pass",
+    "Finish PR #294 and #295 exact-head CI; merge after required gates pass",
+    "Re-sync CURRENT_STATUS.md and PROJECT_STATE_CURRENT.json after each merge",
+    "Audit integrated Finding/Evidence/report/UI cardinality and resource limits",
     "Close 02B.7 with exact-head and main post-merge gates",
     "After 02B.7, proceed KB-A0–A4 then UX-02 and UX-03/04"
   ],
@@ -95,14 +96,41 @@
   "latest_docs_pr": {
     "number": 294,
     "url": "https://github.com/yqh-core/netparse-ops-lab/pull/294",
-    "status": "OPEN / EXACT_HEAD_CHECKS_PENDING",
-    "purpose": "rebased Windows wired-dispatch Preview quickstart and current status/handoff"
+    "head": "951af4f782f968691a17e20f1422c069c59580c3",
+    "status": "OPEN / PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
+    "project_integrity_run": 50226039598,
+    "parser_ci_run": 50226039610,
+    "python_matrix": "3.10–3.13 SUCCESS",
+    "tshark_oracle": "SUCCESS",
+    "remaining_checks": [
+      "TCP scale benchmark"
+    ]
   },
   "latest_02b7_regression_pr": {
     "number": 293,
     "url": "https://github.com/yqh-core/netparse-ops-lab/pull/293",
-    "head": "0953b14ffb14dafa42a02b03a94e174a424ec7da",
-    "status": "OPEN / EXACT_HEAD_CI_IN_PROGRESS",
-    "scope": "batch + on_demand + API + JSON export RTP-stop not_assessed parity and trust-provider isolation"
+    "head": "67ca901a8ea2a4d9e6f92a1f91861b5fe2f7b662",
+    "status": "OPEN / PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
+    "project_integrity_run": 50226116940,
+    "parser_ci_run": 50226116893,
+    "python_matrix": "3.10–3.13 SUCCESS",
+    "remaining_checks": [
+      "TShark 5.0.0 oracle",
+      "TCP scale benchmark"
+    ],
+    "coverage": [
+      "batch + on_demand + API + JSON export RTP-stop not_assessed parity",
+      "trust provider not invoked in batch",
+      "provider exception sentinel absent from report and logs"
+    ]
+  },
+  "latest_ui_behavior_test_pr": {
+    "number": 295,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/295",
+    "head": "5434e7432a53533716ea4737706e73440dbc6f7c",
+    "status": "OPEN / PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
+    "project_integrity_run": 50226214896,
+    "parser_ci_run": 50226214845,
+    "scope": "Node VM executes actual exportReport browser function against malformed/truncated/non-object/mismatched and valid response cases"
   }
 }
