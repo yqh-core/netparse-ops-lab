@@ -1,19 +1,13 @@
 ## 2026-12-18 最终同步 · KB-A2 追溯基线已合并
 
-- **当前 main HEAD：** `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`；PR [#308](https://github.com/yqh-core/netparse-ops-lab/pull/308) 已合并，PR head `3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b`，合并提交即当前 main HEAD。
+- **当前 main HEAD：** `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`；PR [#308](https://github.com/yqh-core/netparse-ops-lab/pull/308) 已合并，PR head `3eb579bfe60f6b87a7af0e8774d69a5c490d1f2b`。
 - **PR #308 exact-head 验证：** Parser CI [#50260010107](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50260010107) SUCCESS；Project Integrity [#50260010120](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50260010120) SUCCESS。
 - **Main post-merge 验证：** Parser CI [#50261009670](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50261009670) SUCCESS；Project Integrity [#50261009642](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50261009642) SUCCESS。Python 3.10–3.13、TShark 5.0.0 oracle、UI 回归和完整 TCP 基准均通过。
-- **KB-A2 已完成首批追溯基线：** catalog v1.10.0，22 条规则（14 active / 8 planned），14 条 active 映射 59 个合成 source-case；positive / negative / unknown / partial_capture / wrong_direction 五类在规则集合级均有测试引用。仍有 **16 个逐规则类别缺口**，不宣称 KB-A2 全部关闭。
-- **证据成熟度：** active 规则均保持 `synthetic_regression_only`；现场确认 0、生产验证 0。不能将合成回归场景写成真实网络故障验证。
-- **100 MiB A/B：** base / PR 的报文、会话、Finding、TCP 流语义校验一致；峰值 RSS 831,918,080 → 830,846,976 bytes（下降 0.1288%）；耗时 20.703586 → 20.503610 s（改善 0.9659%）。项目预算门槛为 RSS 5%、耗时 15%，均通过。
+- **KB-A2 首批追溯基线：** catalog v1.10.0，22 条规则（14 active / 8 planned），14 条 active 映射 59 个合成 source-case；positive / negative / unknown / partial_capture / wrong_direction 五类在规则集合级均有测试引用。仍有 **16 个逐规则类别缺口**，KB-A2 尚未全部关闭。
+- **证据成熟度：** active 规则均保持 `synthetic_regression_only`；现场确认 0、生产验证 0。合成回归不等于真实网络现场验证。
+- **100 MiB A/B：** packet/session/Finding/TCP stream 语义校验一致；峰值 RSS 831,918,080 → 830,846,976 bytes（下降 0.1288%）；耗时 20.703586 → 20.503610 s（改善 0.9659%）。RSS 5%、耗时 15% 项目门槛均通过。
 - **其他性能门禁：** 10 MiB 全量/诊断模式和按需字段对比、100 MiB 完整分析、分页/导出、对抗区间插入、16K/32K/64K 反向与乱序高基数测试均 SUCCESS。
-- **本机使用：** [Windows Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)，旧 `releases/v0.3.1` ZIP 是历史快照。服务只监听 `127.0.0.1:8000`。
-- **下一工作包：** 补齐 16 个逐规则覆盖缺口，再推进 KB-A3（每条规则 1–3 项优先排查动作，深层 RFC 解释放专家展开），随后继续 UX-02B/UX-03 的证据范围、截断提示和筛选恢复。
-
-证 0。不能将合成回归场景写成真实网络故障验证。
-- **100 MiB A/B：** base / PR 的报文、会话、Finding、TCP 流语义校验一致；峰值 RSS 831,918,080 → 830,846,976 bytes（下降 0.1288%）；耗时 20.703586 → 20.503610 s（改善 0.9659%）。项目预算门槛为 RSS 5%、耗时 15%，均通过。
-- **其他性能门禁：** 10 MiB 全量/诊断模式和按需字段对比、100 MiB 完整分析、分页/导出、对抗区间插入、16K/32K/64K 反向与乱序高基数测试均 SUCCESS。
-- **本机使用：** [Windows Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)，旧 `releases/v0.3.1` ZIP 是历史快照。服务只监听 `127.0.0.1:8000`。
+- **本机使用：** [Windows Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。旧 `releases/v0.3.1` ZIP 是历史快照；服务仅监听 `127.0.0.1:8000`。
 - **下一工作包：** 补齐 16 个逐规则覆盖缺口，再推进 KB-A3（每条规则 1–3 项优先排查动作，深层 RFC 解释放专家展开），随后继续 UX-02B/UX-03 的证据范围、截断提示和筛选恢复。
 
 ## Live main baseline
