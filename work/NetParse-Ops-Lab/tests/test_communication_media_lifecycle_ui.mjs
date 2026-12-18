@@ -155,6 +155,59 @@ function dialog(overrides = {}) {
   assert.match(htmlOut, /en:commMediaLifecycleLimit/);
 }
 
+
+{
+  const d = candidateDialog({
+    transport_finding_projection: {
+      status: "complete",
+      eligible_count: 14,
+      returned_count: 14,
+      global_limit: 4000,
+    },
+  });
+  const findings = Array.from({ length: 14 }, (_, index) => {
+    const item = normalizedFinding(d.dialog_ref);
+    item.finding_id = String(index + 1).padStart(24, "0");
+    return item;
+  });
+  const output = render({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: findings,
+  }, 0, 1, 0);
+  assert.match(output, /12 \/ 14 \/ 14/);
+  assert.ok(!output.includes("en:rtpStopFindingProjectionTruncated"));
+}
+
+
+{
+  const summaryMatch = html.match(/function renderRtpStopFindingProjectionSummary\([\s\S]*?\n}\n/);
+  assert.ok(summaryMatch, "lifecycle projection summary helper must remain independently testable");
+  function makeSummaryRenderer(language = "en") {
+    const context = {
+      lang: language,
+      t: (key) => language + ":" + key,
+      esc: (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[ch]),
+    };
+    vm.runInNewContext(summaryMatch[0] + "\nthis.renderRtpStopFindingProjectionSummary = renderRtpStopFindingProjectionSummary;", context);
+    return context.renderRtpStopFindingProjectionSummary;
+  }
+  const lifecycle = {
+    transport_finding_projection: {
+      status: "truncated",
+      eligible_count: 0,
+      eligible_count_is_lower_bound: true,
+      inspected_dialog_count: 2000,
+      input_dialog_count: 2001,
+    },
+  };
+  assert.match(makeSummaryRenderer("en")(lifecycle), /en:rtpStopFindingDialogLimit 2000 \/ 2001 en:rtpStopFindingDialogLimitSuffix/);
+  assert.match(makeSummaryRenderer("zh")(lifecycle), /zh:rtpStopFindingDialogLimit 2000 \/ 2001 zh:rtpStopFindingDialogLimitSuffix/);
+  assert.equal(makeSummaryRenderer("en")({ transport_finding_projection: { eligible_count_is_lower_bound: false } }), "");
+}
+
 console.log("Communication media lifecycle UI regression: exact Dialog locator, bilingual labels, frame navigation, timestamp caveat, ambiguity, XSS escaping and 50-event limit passed.");
 
 
@@ -364,4 +417,57 @@ function candidateDialog(overrides = {}) {
   assert.match(output, /data-comm-frame="50"/);
   assert.match(output, /12 \/ 13/);
   assert.ok(!output.includes("rtpStopFindingLimit"));
+}
+
+
+{
+  const d = candidateDialog({
+    transport_finding_projection: {
+      status: "truncated",
+      eligible_count: 20,
+      returned_count: 15,
+      global_limit: 4000,
+    },
+  });
+  const findings = Array.from({ length: 14 }, (_, index) => {
+    const item = normalizedFinding(d.dialog_ref);
+    item.finding_id = String(index + 1).padStart(24, "0");
+    return item;
+  });
+  const output = render({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: findings,
+  }, 0, 1, 0);
+  assert.match(output, /en:rtpStopFindingProjectionCount/);
+  assert.match(output, /Showing 12 of 14/);
+  assert.match(output, /12 \/ 15 \/ 20/);
+  assert.match(output, /en:rtpStopFindingProjectionTruncated/);
+
+  const zhOutput = makeRenderer("zh")({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: findings,
+  }, 0, 1, 0);
+  assert.match(zhOutput, /显示 12 \/ 14 条/);
+  assert.match(zhOutput, /zh:rtpStopFindingProjectionCount 12 \/ 15 \/ 20/);
+  assert.match(zhOutput, /zh:rtpStopFindingProjectionTruncated/);
+}
+
+{
+  const d = candidateDialog({
+    transport_finding_projection: {
+      status: "truncated",
+      eligible_count: 3,
+      returned_count: 0,
+      global_limit: 4000,
+    },
+  });
+  const output = render({
+    observation_scope: { capture_id: "capture-test", section_index: 0, interface_id: 1 },
+    dialogs: [d],
+    transport_findings: [],
+  }, 0, 1, 0);
+  assert.match(output, /0 \/ 0 \/ 3/);
+  assert.match(output, /en:rtpStopFindingProjectionTruncated/);
 }
