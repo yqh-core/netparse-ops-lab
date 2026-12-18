@@ -5746,14 +5746,14 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "bf711d12955503d7b6a69286ffb22802b1b83109",
-  "main_head_at_sync": "bf711d12955503d7b6a69286ffb22802b1b83109",
-  "latest_code_pr": 267,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/267",
-  "latest_code_head": "a5a573277441cf3e198567c8e5c1c243e322e997",
-  "latest_code_branch": "feat/operator-session-list-pagination-2026-12-17",
-  "latest_code_pr_status": "OPEN_EXACT_HEAD_CHECKS_PENDING",
-  "latest_sync_status": "PR #266 merged at bf711d1; PR #267 adds bounded 50-card TCP session pagination with static UI regressions; exact-head gates pending. 02B.7 remains sole engineering P0.",
+  "latest_repository_main": "fe4987cd20d6c28827280e009a74881ffd72c754",
+  "main_head_at_sync": "fe4987cd20d6c28827280e009a74881ffd72c754",
+  "latest_code_pr": 272,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/272",
+  "latest_code_head": "ff451c24882a75539c33328bf128253f10622815",
+  "latest_code_branch": "fix/ui-media-finding-count-visibility-2026-12-18",
+  "latest_code_pr_status": "OPEN_EXACT_HEAD_CORE_MATRIX_GREEN_10MIB_BENCHMARK_PENDING",
+  "latest_sync_status": "PR #271 merged at fe4987c; PR #272 adds bilingual shown/total disclosure for normalized media Finding preview while retaining the 12-card UI cap and complete report/export. Exact-head checks running at sync.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -7052,7 +7052,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-17_UX02B_筛选恢复与窄屏布局接续纪要.md",
+  "latest_session_memo": "docs/conversations/2026-12-18_媒体Finding展示数量透明化与接续纪要.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -8002,5 +8002,44 @@
     "next_action": "Do not add protocols or start KB-A0 yet. Read live main code/tests for the remaining 02B.7 privacy/resource/unknown parity gaps; implement one bounded code+test slice on a clean branch; run exact-head Parser CI and Project Integrity; merge only after gates pass; verify post-merge main. After Stage 02B DoD closes, start docs/91 KB-A0, then complete UX-02/03/04 and build a fresh Windows SIP Preview package.",
     "no_wsl": true,
     "evidence_note": "This session merged PR #270 documentation only. No runtime code was changed and no Parser CI was run for PR #270. Main post-merge Project Integrity was queued at last check; do not mark it passed until terminal result is read."
+  },
+  "session_state_sync_2026_12_18_media_finding_count": {
+    "date": "2026-12-18",
+    "main_head": "fe4987cd20d6c28827280e009a74881ffd72c754",
+    "pr": 272,
+    "pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/272",
+    "branch": "fix/ui-media-finding-count-visibility-2026-12-18",
+    "head": "ff451c24882a75539c33328bf128253f10622815",
+    "scope": "Per-Dialog normalized RTP media Finding preview now explicitly shows visible / total count in Chinese and English. Existing 12-card UI cap and complete report/export remain unchanged.",
+    "files": [
+      "work/NetParse-Ops-Lab/web/index.html",
+      "work/NetParse-Ops-Lab/tests/test_communication_media_lifecycle_ui.mjs"
+    ],
+    "tests": [
+      "bilingual 14-Finding preview count regression"
+    ],
+    "validation": {
+      "parser_python_3_11": "SUCCESS",
+      "parser_python_3_12": "SUCCESS",
+      "parser_python_3_10": "SUCCESS",
+      "parser_python_3_13": "SUCCESS",
+      "tshark_5_0_0": "SUCCESS",
+      "project_state": "SUCCESS",
+      "exact_head": "ff451c24882a75539c33328bf128253f10622815",
+      "note": "All four Python parser matrix jobs and TShark 5.0.0 oracle passed; 10 MiB TCP mode benchmark remained in progress at final live check. Do not merge until it completes successfully.",
+      "tcp_mode_benchmark_10_mib": "IN_PROGRESS"
+    },
+    "non_changes": [
+      "No parser, trust, Finding schema, Service, API, report/export or KB semantics changed.",
+      "No production or field-validation claim; v0.3.1 remains local Preview/non-production.",
+      "No WSL used."
+    ],
+    "remaining_02b7": [
+      "Privacy/log/traceback/provider-record/report-export parity",
+      "Integrated Finding/Evidence/report/UI cardinality and resource caps",
+      "Full Service/API/export/UI unknown/ambiguity/scope parity",
+      "Final 02B.7 DoD and main post-merge gates"
+    ],
+    "next_action": "Finish exact-head PR #272 checks; merge only if all required checks pass. Then continue the remaining 02B.7 integrated privacy/resource/unknown-parity gate. KB-A0 and full UX-02 remain downstream of 02B.7 closure."
   }
 }
