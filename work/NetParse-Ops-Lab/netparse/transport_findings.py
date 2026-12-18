@@ -163,7 +163,6 @@ def apply_transport_finding_budget(
 
     finding_count_discovered = 0
     evidence_ref_count_discovered = 0
-    evidence_omitted_before_capture_budget = 0
     for records in finding_lists:
         for finding in records:
             if not isinstance(finding, dict):
@@ -173,9 +172,9 @@ def apply_transport_finding_budget(
             refs = refs if isinstance(refs, list) else []
             total = _safe_evidence_total(finding, refs)
             evidence_ref_count_discovered += total
-            evidence_omitted_before_capture_budget += max(0, total - len(refs))
 
     finding_count_emitted = 0
+    evidence_omitted_before_capture_budget = 0
     evidence_ref_count_emitted = 0
     findings_omitted_by_finding_limit = 0
     findings_omitted_by_evidence_limit = 0
@@ -205,6 +204,7 @@ def apply_transport_finding_budget(
                 evidence_omitted_by_evidence_limit += total
                 continue
 
+            evidence_omitted_before_capture_budget += max(0, total - len(refs))
             if selected_count < len(refs):
                 evidence_omitted_by_evidence_limit += len(refs) - selected_count
             finding["evidence_refs"] = refs[:selected_count]

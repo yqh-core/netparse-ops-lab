@@ -838,23 +838,33 @@ def test_rtp_stop_finding_cap_reports_exact_counts_and_per_dialog_truncation():
         "status": "truncated",
         "eligible_count": 6000,
         "eligible_count_is_lower_bound": False,
+        "assessment_input_truncated": False,
         "inspected_dialog_count": 2000,
         "input_dialog_count": 2000,
         "returned_count": MAX_RTP_STOP_FINDINGS,
         "finding_limit": MAX_RTP_STOP_FINDINGS,
         "dialog_limit": 2000,
+        "assessment_limit_per_dialog": 64,
     }
     assert dialogs[0]["transport_finding_projection"] == {
         "status": "complete",
         "eligible_count": 3,
+        "eligible_count_is_lower_bound": False,
+        "input_assessment_count": 3,
+        "inspected_assessment_count": 3,
         "returned_count": 3,
         "global_limit": MAX_RTP_STOP_FINDINGS,
+        "assessment_limit": 64,
     }
     assert dialogs[-1]["transport_finding_projection"] == {
         "status": "truncated",
         "eligible_count": 3,
+        "eligible_count_is_lower_bound": False,
+        "input_assessment_count": 3,
+        "inspected_assessment_count": 3,
         "returned_count": 0,
         "global_limit": MAX_RTP_STOP_FINDINGS,
+        "assessment_limit": 64,
     }
 
 
@@ -874,11 +884,13 @@ def test_rtp_stop_finding_dialog_input_limit_is_reported_as_lower_bound():
         "status": "truncated",
         "eligible_count": 0,
         "eligible_count_is_lower_bound": True,
+        "assessment_input_truncated": False,
         "inspected_dialog_count": 2000,
         "input_dialog_count": 2001,
         "returned_count": 0,
         "finding_limit": MAX_RTP_STOP_FINDINGS,
         "dialog_limit": 2000,
+        "assessment_limit_per_dialog": 64,
     }
 
 
@@ -910,6 +922,60 @@ def test_rtp_stop_projection_rejects_ambiguous_dialog_missing_opaque_refs_or_fra
     lifecycle = _rtp_stop_media_lifecycle()
     lifecycle["observation_scope"].pop("interface_id")
     assert project_rtp_stop_findings(lifecycle) == []
+
+
+
+def test_sctp_reassembly_finding_input_limit_is_explicit_and_lower_bound():
+    sctp_analysis = {
+        "incomplete_messages": [
+            {
+                "status": "orphan_fragment",
+                "association_id": f"sctp-association-{index}",
+                "frame_indices": [index + 1],
+            }
+            for index in range(201)
+        ],
+    }
+
+    findings = project_sctp_reassembly_findings(
+        sctp_analysis, "capture-scope", 0, 0,
+    )
+
+    assert len(findings) == 200
+    assert sctp_analysis["transport_finding_projection"] == {
+        "status": "truncated",
+        "input_count": 201,
+        "inspected_input_count": 200,
+        "eligible_count": 200,
+        "eligible_count_is_lower_bound": True,
+        "returned_count": 200,
+        "input_limit": 200,
+    }
+
+
+def test_rtp_stop_assessment_input_limit_is_explicit_and_lower_bound():
+    lifecycle = _rtp_stop_media_lifecycle()
+    source = lifecycle["dialogs"][0]["rtp_stop_assessments"][0]
+    assessments = []
+    for index in range(65):
+        assessment = dict(source)
+        assessment["media_section_ref"] = "media-section-" + f"{index + 1:024x}"
+        assessment["contract_ref"] = "media-contract-" + f"{index + 1:024x}"
+        assessment["media_index"] = index
+        assessments.append(assessment)
+    lifecycle["dialogs"][0]["rtp_stop_assessments"] = assessments
+
+    findings = project_rtp_stop_findings(lifecycle)
+
+    assert len(findings) == 64
+    assert lifecycle["transport_finding_projection"]["status"] == "truncated"
+    assert lifecycle["transport_finding_projection"]["assessment_input_truncated"] is True
+    assert lifecycle["transport_finding_projection"]["eligible_count"] == 64
+    assert lifecycle["transport_finding_projection"]["eligible_count_is_lower_bound"] is True
+    dialog_projection = lifecycle["dialogs"][0]["transport_finding_projection"]
+    assert dialog_projection["input_assessment_count"] == 65
+    assert dialog_projection["inspected_assessment_count"] == 64
+    assert dialog_projection["eligible_count_is_lower_bound"] is True
 
 
 def _budget_finding(finding_id: str, frames: list[int]) -> dict:
@@ -1056,3 +1122,8 @@ def test_batch_finding_budget_aggregates_independent_per_capture_allowances():
     assert aggregate["findings"] == {"discovered": 4, "emitted": 2, "omitted": 2}
     assert aggregate["evidence_refs"] == {"discovered": 6, "emitted": 2, "omitted": 4}
     assert [item["findings"]["emitted"] for item in aggregate["per_capture"]] == [1, 1]
+
+
+def test_unified_finding_budget_default_limits_are_documented_and_bounded():
+    assert MAX_TRANSPORT_FINDINGS_PER_CAPTURE == 20_000
+    assert MAX_TRANSPORT_EVIDENCE_REFS_PER_CAPTURE == 100_000
