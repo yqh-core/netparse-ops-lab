@@ -4,8 +4,8 @@
   "repository": "yqh-core/netparse-ops-lab",
   "main_head_after_code_merge": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
   "product_baseline": "v0.3.1 local Preview; non-production",
-  "current_work_package": "KB-A0–A4 / concise communication operations troubleshooting knowledge base",
-  "work_package_status": "CLOSED",
+  "current_work_package": "KB-A1 / failure-domain rule boundary and overlap convergence",
+  "work_package_status": "READY",
   "merged_prs": [
     {
       "number": 296,
@@ -39,6 +39,13 @@
       "parser_ci": 50239013094,
       "project_integrity": 50239013160,
       "summary": "API/report-store/JSON-export privacy regression for raw signed RTP trust envelopes, signatures, key bytes and provider exceptions."
+    },
+    {
+      "number": 300,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/300",
+      "merge_commit": "b52049cf913482a8da7cc4e8a40ce9531019886b",
+      "project_integrity": 50241569155,
+      "summary": "Synced 02B.7 closeout, current status, roadmap, open-source research and session handoff."
     }
   ],
   "main_post_merge_checks": {
@@ -107,7 +114,7 @@
   },
   "quickstart": "work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md",
   "research_addendum": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
-  "latest_handoff": "docs/conversations/2026-12-18_02B7_Closeout_RTP隐私与生命周期UX接续纪要.md",
+  "latest_handoff": "docs/conversations/2026-12-18_KB-A0审计与通话中心UX接续纪要.md",
   "research_sources": [
     "https://www.wireshark.org/docs/wsug_html/",
     "https://www.wireshark.org/docs/man-pages/tshark.html",
@@ -128,10 +135,12 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "Execute KB-A0: audit all 21 rules against actual runtime trigger code, diagnostic codes, test IDs, prerequisites, contrary evidence, false-positive boundaries and maturity",
-    "Complete KB-A1–A4 only after the audit; preserve concise operator guidance (1–3 prioritized next checks) and evidence-linked unknown states",
-    "Then implement UX-02/UX-03/04: call-centric search/selection, lifecycle summary, evidence drill-down, scope/truncation clarity and responsive layout",
-    "Keep the Windows local Preview quickstart accurate and sync GitHub status/handoff after each batch"
+    "KB-A1: decide whether SCTP DATA reassembly and Diameter transaction findings need separate knowledge rules; preserve SDP-MEDIA/RTP-MATCH, RTP-FLOW/RTP-MATCH, SIP-CALL/SIP-REL boundaries with evidence-based rationale",
+    "KB-A2: add exact/prefix code-to-rule mapping tests, positive/negative/unknown fixtures and test_case_ids for every active rule; record no independent field cases explicitly",
+    "KB-A3: curate 1–3 prioritized operator checks per rule and place deeper checks in expert details; align UI display with the catalog priority",
+    "UX-02/UX-03/04: add privacy-safe call-centric search/selection, compact lifecycle summary, evidence-frame drill-down, capture scope/truncation clarity and responsive interaction",
+    "KB-A4: keep maturity synthetic-only until authorized field evidence and all production gates exist",
+    "Keep the Windows local Preview quickstart accurate; sync GitHub status and handoff after each completed batch"
   ],
   "closed_work_package": {
     "status": "CLOSED",
@@ -147,7 +156,7 @@
       "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
     ]
   },
-  "next_work_package": "D2.5-B1 Failure-domain-aware Finding/Knowledge Base / KB-A0 audit",
+  "next_work_package": "KB-A2 / exact rule mapping, positive-negative coverage and test traceability",
   "closeout": {
     "date": "2026-12-18",
     "main_post_merge_parser_ci": 50240346375,
@@ -156,5 +165,23 @@
     "python_matrix": "3.10–3.13 SUCCESS",
     "tshark_5_0_0_oracle": "SUCCESS",
     "tcp_performance_and_resource_benchmarks": "SUCCESS"
+  },
+  "main_head_at_last_sync": "b52049cf913482a8da7cc4e8a40ce9531019886b",
+  "kb_a0_audit": {
+    "document": "docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md",
+    "catalog_version": "1.8.0",
+    "total_rules": 21,
+    "active": 13,
+    "planned": 8,
+    "active_with_exact_or_prefix_matcher": 13,
+    "planned_without_matcher": 8,
+    "source_cases_recorded": 0,
+    "test_case_ids_recorded": 0,
+    "active_synthetic_only": 13,
+    "field_confirmed": 0,
+    "production_verified": 0,
+    "active_rules_with_more_than_three_next_checks": 11,
+    "ui_visible_next_checks": 2,
+    "status": "AUDIT_COMPLETE"
   }
-}
+}\n
