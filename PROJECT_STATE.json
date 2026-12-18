@@ -5752,7 +5752,7 @@
   "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/272",
   "latest_code_head": "ff451c24882a75539c33328bf128253f10622815",
   "latest_code_branch": "fix/ui-media-finding-count-visibility-2026-12-18",
-  "latest_code_pr_status": "OPEN_EXACT_HEAD_CHECKS_RUNNING",
+  "latest_code_pr_status": "OPEN_EXACT_HEAD_CORE_MATRIX_GREEN_10MIB_BENCHMARK_PENDING",
   "latest_sync_status": "PR #271 merged at fe4987c; PR #272 adds bilingual shown/total disclosure for normalized media Finding preview while retaining the 12-card UI cap and complete report/export. Exact-head checks running at sync.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
@@ -8021,12 +8021,13 @@
     "validation": {
       "parser_python_3_11": "SUCCESS",
       "parser_python_3_12": "SUCCESS",
-      "parser_python_3_10": "IN_PROGRESS",
-      "parser_python_3_13": "IN_PROGRESS",
-      "tshark_5_0_0": "IN_PROGRESS",
+      "parser_python_3_10": "SUCCESS",
+      "parser_python_3_13": "SUCCESS",
+      "tshark_5_0_0": "SUCCESS",
       "project_state": "SUCCESS",
       "exact_head": "ff451c24882a75539c33328bf128253f10622815",
-      "note": "No merge or all-green claim until every required exact-head check is complete."
+      "note": "All four Python parser matrix jobs and TShark 5.0.0 oracle passed; 10 MiB TCP mode benchmark remained in progress at final live check. Do not merge until it completes successfully.",
+      "tcp_mode_benchmark_10_mib": "IN_PROGRESS"
     },
     "non_changes": [
       "No parser, trust, Finding schema, Service, API, report/export or KB semantics changed.",
