@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "catalog_id": "wired_dispatch_ims",
-  "catalog_version": "1.9.0",
+  "catalog_version": "1.10.0",
   "updated_at": "2026-12-18",
-  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation. Version 1.5.0 adds four source-backed planned/draft candidates for INVITE 2xx Contact, SDP rejected media-section port 0, Diameter Grouped/Vendor-Specific AVP context, and RTP tuple/SSRC epochs. These rules do not emit findings; all 12 existing active rules remain synthetic_regression_only pending authorized field validation. Version 1.6.0 adds RFC 3264 SDP direction-pair validation, directional RTP permission and separate RTCP eligibility for valid inactive media. Direction mismatches reuse SDP-OA-001; all active rules remain synthetic_regression_only pending authorized field validation. Version 1.7.0 adds two low-confidence RTP endpoint/PT mismatch candidate findings only when one effective active SDP section is uniquely identified; ambiguous sections and incomplete payload maps remain generic unlinked candidates. All 13 active rules have synthetic regression coverage only and require authorized field validation before production claims. Version 1.8.0 adds reason-specific operator guidance and scoped contract candidate counts to generic unlinked RTP candidates; unique endpoint/PT mismatches remain under RTP-MATCH-001. All active rules remain synthetic_regression_only pending authorized field validation.",
+  "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation. Version 1.5.0 adds four source-backed planned/draft candidates for INVITE 2xx Contact, SDP rejected media-section port 0, Diameter Grouped/Vendor-Specific AVP context, and RTP tuple/SSRC epochs. These rules do not emit findings; all 12 existing active rules remain synthetic_regression_only pending authorized field validation. Version 1.6.0 adds RFC 3264 SDP direction-pair validation, directional RTP permission and separate RTCP eligibility for valid inactive media. Direction mismatches reuse SDP-OA-001; all active rules remain synthetic_regression_only pending authorized field validation. Version 1.7.0 adds two low-confidence RTP endpoint/PT mismatch candidate findings only when one effective active SDP section is uniquely identified; ambiguous sections and incomplete payload maps remain generic unlinked candidates. All 13 active rules have synthetic regression coverage only and require authorized field validation before production claims. Version 1.8.0 adds reason-specific operator guidance and scoped contract candidate counts to generic unlinked RTP candidates; unique endpoint/PT mismatches remain under RTP-MATCH-001. All active rules remain synthetic_regression_only pending authorized field validation. Version 1.10.0 maps every active rule to named synthetic regression tests and source-case purposes; coverage gaps are explicit and do not imply field validation.",
   "impact_model": {
     "business_severity": [
       "critical",
@@ -192,7 +192,47 @@
         "RFC 9293",
         "RFC 3261"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_sip_over_tcp_reassembles_split_messages_and_survives_on_demand_mode",
+        "test_sip_over_tcp_gap_is_not_filled_or_crossed_during_framing",
+        "test_sip_over_tcp_conflicting_retransmission_is_not_trusted",
+        "test_sip_tcp_direction_resource_budget_is_explicit_and_never_parses_partial_bytes"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "TCP-STREAM-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_over_tcp_reassembles_split_messages_and_survives_on_demand_mode",
+          "coverage_type": "positive",
+          "purpose": "完整 TCP 字节流按 SIP Content-Length 分帧，并在按需详情模式下保持一致。"
+        },
+        {
+          "case_id": "TCP-STREAM-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_over_tcp_gap_is_not_filled_or_crossed_during_framing",
+          "coverage_type": "partial_capture",
+          "purpose": "序列空间存在缺口时不拼接缺失字节，也不跨缺口解析 SIP 消息。"
+        },
+        {
+          "case_id": "TCP-STREAM-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_over_tcp_conflicting_retransmission_is_not_trusted",
+          "coverage_type": "negative",
+          "purpose": "重传重叠字节冲突时不信任冲突数据。"
+        },
+        {
+          "case_id": "TCP-STREAM-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_tcp_direction_resource_budget_is_explicit_and_never_parses_partial_bytes",
+          "coverage_type": "unknown",
+          "purpose": "单向或资源受限输入不得把不完整字节提升为已解析消息。"
+        }
+      ],
+      "coverage_gaps": [
+        "wrong_direction"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SIP-REG-001",
@@ -233,7 +273,48 @@
         "RFC 3261 §§10, 22",
         "3GPP TS 24.229"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_register_reports_registrar_granted_contact_bindings_separately_from_request",
+        "test_register_challenge_retry_then_refresh_failure_is_not_reported_as_success",
+        "test_register_does_not_infer_granted_contact_expiry_from_request_or_response_expires_header",
+        "test_register_single_contact_removal_does_not_mark_entire_aor_unregistered"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SIP-REG-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_register_reports_registrar_granted_contact_bindings_separately_from_request",
+          "coverage_type": "positive",
+          "purpose": "区分 REGISTER 请求值与 registrar 实际授予的 Contact binding。"
+        },
+        {
+          "case_id": "SIP-REG-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_register_challenge_retry_then_refresh_failure_is_not_reported_as_success",
+          "coverage_type": "negative",
+          "purpose": "认证重试之后刷新失败，不得沿用早期成功状态。"
+        },
+        {
+          "case_id": "SIP-REG-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_register_does_not_infer_granted_contact_expiry_from_request_or_response_expires_header",
+          "coverage_type": "unknown",
+          "purpose": "缺少明确授予证据时，不推断绑定过期时间。"
+        },
+        {
+          "case_id": "SIP-REG-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_register_single_contact_removal_does_not_mark_entire_aor_unregistered",
+          "coverage_type": "negative",
+          "purpose": "单个 Contact 删除不应误判整个 AoR 已注销。"
+        }
+      ],
+      "coverage_gaps": [
+        "partial_capture",
+        "wrong_direction"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SIP-CALL-001",
@@ -276,7 +357,47 @@
         "RFC 3261 §§12, 13, 21",
         "3GPP TS 24.229"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated",
+        "test_2xx_style_new_branch_ack_does_not_satisfy_non_2xx_invite_ack",
+        "test_initial_invite_without_remote_to_tag_is_not_counted_as_dialog",
+        "test_missing_ack_and_bye_response_are_not_observed_not_remote_failure"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SIP-CALL-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated",
+          "coverage_type": "positive",
+          "purpose": "完整事务、临时响应、最终响应和 Dialog 生命周期按身份关联。"
+        },
+        {
+          "case_id": "SIP-CALL-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_2xx_style_new_branch_ack_does_not_satisfy_non_2xx_invite_ack",
+          "coverage_type": "negative",
+          "purpose": "不同 ACK 分支不能错误满足非 2xx INVITE ACK 条件。"
+        },
+        {
+          "case_id": "SIP-CALL-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_initial_invite_without_remote_to_tag_is_not_counted_as_dialog",
+          "coverage_type": "unknown",
+          "purpose": "只有初始 INVITE、尚无远端 tag 时不虚构 Dialog。"
+        },
+        {
+          "case_id": "SIP-CALL-001-SYN-04",
+          "test_file": "tests/test_communication_lifecycle.py",
+          "test_case_id": "test_missing_ack_and_bye_response_are_not_observed_not_remote_failure",
+          "coverage_type": "partial_capture",
+          "purpose": "缺少 ACK/BYE 响应只作为当前抓包未观察到，不直接归因为远端失败。"
+        }
+      ],
+      "coverage_gaps": [
+        "wrong_direction"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SIP-PRACK-001",
@@ -316,7 +437,55 @@
         "RFC 3262 §§3–5",
         "RFC 3261"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated",
+        "test_required_100rel_without_matching_prack_is_reported_not_treated_as_media_success",
+        "test_100rel_require_comma_list_and_invalid_rseq_are_explicit",
+        "test_sdp_delayed_offer_rejects_ack_and_prack_with_reversed_dialog_tag_roles",
+        "test_forked_early_dialogs_reuse_same_rseq_without_cross_associating_prack_or_sdp"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SIP-PRACK-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_reliable_183_prack_ack_and_dialog_tag_direction_are_correlated",
+          "coverage_type": "positive",
+          "purpose": "100rel/RSeq、PRACK/RAck 和对应响应完整匹配。"
+        },
+        {
+          "case_id": "SIP-PRACK-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_required_100rel_without_matching_prack_is_reported_not_treated_as_media_success",
+          "coverage_type": "negative",
+          "purpose": "需要可靠临时响应确认时，缺少匹配 PRACK 不得表示媒体已建立。"
+        },
+        {
+          "case_id": "SIP-PRACK-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_100rel_require_comma_list_and_invalid_rseq_are_explicit",
+          "coverage_type": "negative",
+          "purpose": "错误或不完整的 100rel/RSeq 条件被显式识别。"
+        },
+        {
+          "case_id": "SIP-PRACK-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_delayed_offer_rejects_ack_and_prack_with_reversed_dialog_tag_roles",
+          "coverage_type": "wrong_direction",
+          "purpose": "反向 Dialog tag 不能满足 ACK/PRACK 关联。"
+        },
+        {
+          "case_id": "SIP-PRACK-001-SYN-05",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_forked_early_dialogs_reuse_same_rseq_without_cross_associating_prack_or_sdp",
+          "coverage_type": "unknown",
+          "purpose": "相同 RSeq 出现在不同 fork Dialog 时保持各自关联，不强行合并。"
+        }
+      ],
+      "coverage_gaps": [
+        "partial_capture"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SIP-REL-001",
@@ -353,7 +522,47 @@
       "standards": [
         "RFC 3261 §§9, 15"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_sip_cancel_200_and_invite_487_are_separate_transactions",
+        "test_release_pending_is_not_reported_as_confirmed_release",
+        "test_missing_ack_and_bye_response_are_not_observed_not_remote_failure",
+        "test_cancel_and_invite_487_remain_distinct_and_require_both_observations"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SIP-REL-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_cancel_200_and_invite_487_are_separate_transactions",
+          "coverage_type": "positive",
+          "purpose": "CANCEL/200 与原 INVITE/487 分别形成独立事务。"
+        },
+        {
+          "case_id": "SIP-REL-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_release_pending_is_not_reported_as_confirmed_release",
+          "coverage_type": "unknown",
+          "purpose": "存在释放迹象但缺少闭环证据时维持 pending。"
+        },
+        {
+          "case_id": "SIP-REL-001-SYN-03",
+          "test_file": "tests/test_communication_lifecycle.py",
+          "test_case_id": "test_missing_ack_and_bye_response_are_not_observed_not_remote_failure",
+          "coverage_type": "partial_capture",
+          "purpose": "捕获范围未覆盖完整释放过程时只报告未观察到。"
+        },
+        {
+          "case_id": "SIP-REL-001-SYN-04",
+          "test_file": "tests/test_communication_lifecycle.py",
+          "test_case_id": "test_cancel_and_invite_487_remain_distinct_and_require_both_observations",
+          "coverage_type": "negative",
+          "purpose": "仅有 CANCEL 成功不能替代原 INVITE 终态证据。"
+        }
+      ],
+      "coverage_gaps": [
+        "wrong_direction"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SIP-SESSION-001",
@@ -401,7 +610,48 @@
         "RFC 3261",
         "RFC 3311"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_sip_session_timer_422_min_se_retry_is_linked_by_call_id_method_cseq_and_dialog",
+        "test_sip_session_timer_422_without_required_min_se_is_reported_without_inventing_retry",
+        "test_sip_session_timer_retry_below_422_min_se_is_flagged_but_not_called_media_failure",
+        "test_sip_session_timer_pre_dialog_422_to_tag_does_not_leak_min_se_into_established_dialog"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SIP-SESSION-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_session_timer_422_min_se_retry_is_linked_by_call_id_method_cseq_and_dialog",
+          "coverage_type": "positive",
+          "purpose": "422、Min-SE 和后续重试按 Call-ID/CSeq/Dialog 精确关联。"
+        },
+        {
+          "case_id": "SIP-SESSION-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_session_timer_422_without_required_min_se_is_reported_without_inventing_retry",
+          "coverage_type": "negative",
+          "purpose": "不符合规范的 Min-SE 信息被指出，但不虚构后续重试。"
+        },
+        {
+          "case_id": "SIP-SESSION-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_session_timer_retry_below_422_min_se_is_flagged_but_not_called_media_failure",
+          "coverage_type": "negative",
+          "purpose": "重试值低于先前要求时标记协商问题，不误报媒体故障。"
+        },
+        {
+          "case_id": "SIP-SESSION-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_session_timer_pre_dialog_422_to_tag_does_not_leak_min_se_into_established_dialog",
+          "coverage_type": "unknown",
+          "purpose": "尚未建立 Dialog 的响应不能污染后续 Dialog 的状态。"
+        }
+      ],
+      "coverage_gaps": [
+        "partial_capture",
+        "wrong_direction"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SDP-OA-001",
@@ -460,7 +710,53 @@
         "RFC 3311",
         "RFC 6141"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_rfc3264_sdp_offer_answer_direction_matrix",
+        "test_sdp_answer_without_common_payload_type_does_not_activate_media",
+        "test_sdp_offer_without_answer_does_not_confirm_rtp_candidate",
+        "test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp",
+        "test_sip_sdp_body_parses_and_content_length_truncation_is_explicit"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SDP-OA-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rfc3264_sdp_offer_answer_direction_matrix",
+          "coverage_type": "positive",
+          "purpose": "按 RFC 3264 验证方向组合与合法 offer/answer 结果。"
+        },
+        {
+          "case_id": "SDP-OA-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_answer_without_common_payload_type_does_not_activate_media",
+          "coverage_type": "negative",
+          "purpose": "没有共同 Payload Type 时不得激活媒体合同。"
+        },
+        {
+          "case_id": "SDP-OA-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_offer_without_answer_does_not_confirm_rtp_candidate",
+          "coverage_type": "unknown",
+          "purpose": "只观察到 Offer、未观察到 Answer 时不确认有效媒体合同。"
+        },
+        {
+          "case_id": "SDP-OA-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp",
+          "coverage_type": "wrong_direction",
+          "purpose": "不兼容方向对不能激活 RTP/RTCP 媒体方向。"
+        },
+        {
+          "case_id": "SDP-OA-001-SYN-05",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sip_sdp_body_parses_and_content_length_truncation_is_explicit",
+          "coverage_type": "partial_capture",
+          "purpose": "SIP body 被截断时保留不完整状态，不把部分 SDP 当作完整合同。"
+        }
+      ],
+      "coverage_gaps": [],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SDP-MEDIA-001",
@@ -503,7 +799,53 @@
         "RFC 3264",
         "RFC 3550"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_sdp_rtp_matching_obeys_the_negotiated_one_way_direction",
+        "test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp",
+        "test_sdp_media_no_rtp_finding_uses_frame_order_when_capture_timestamps_are_missing",
+        "test_sdp_offer_without_answer_does_not_confirm_rtp_candidate",
+        "test_sdp_media_rule_reports_rtp_not_observed_with_evidence_and_capture_caveat"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SDP-MEDIA-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_rtp_matching_obeys_the_negotiated_one_way_direction",
+          "coverage_type": "positive",
+          "purpose": "只确认 SDP 允许方向上的 RTP 包。"
+        },
+        {
+          "case_id": "SDP-MEDIA-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp",
+          "coverage_type": "wrong_direction",
+          "purpose": "方向不兼容时不把反向 RTP 包记为已协商媒体。"
+        },
+        {
+          "case_id": "SDP-MEDIA-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_media_no_rtp_finding_uses_frame_order_when_capture_timestamps_are_missing",
+          "coverage_type": "unknown",
+          "purpose": "没有可信时间戳时按帧顺序保留证据，不伪造时间间隔。"
+        },
+        {
+          "case_id": "SDP-MEDIA-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_offer_without_answer_does_not_confirm_rtp_candidate",
+          "coverage_type": "partial_capture",
+          "purpose": "未捕获 Answer 时不确认 RTP 与本次 Dialog 的关联。"
+        },
+        {
+          "case_id": "SDP-MEDIA-001-SYN-05",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_media_rule_reports_rtp_not_observed_with_evidence_and_capture_caveat",
+          "coverage_type": "negative",
+          "purpose": "当前观察点未见 RTP 时保留采集点限制，不据此认定端点或链路故障。"
+        }
+      ],
+      "coverage_gaps": [],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "RTP-FLOW-001",
@@ -547,7 +889,47 @@
         "RFC 3550",
         "RFC 3264"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_media_only_rtp_candidates_are_visible_without_fabricating_sdp_association",
+        "test_unlinked_rtp_candidate_reason_endpoint_mismatch_when_multiple_sections_compete",
+        "test_unlinked_rtp_candidate_reason_distinguishes_ambiguous_direction",
+        "test_sdp_offer_without_answer_does_not_confirm_rtp_candidate"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "RTP-FLOW-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_media_only_rtp_candidates_are_visible_without_fabricating_sdp_association",
+          "coverage_type": "positive",
+          "purpose": "没有唯一 SDP 合同时仍展示结构化 RTP 候选，而不虚构归属。"
+        },
+        {
+          "case_id": "RTP-FLOW-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_unlinked_rtp_candidate_reason_endpoint_mismatch_when_multiple_sections_compete",
+          "coverage_type": "unknown",
+          "purpose": "多个媒体 section 竞争时说明端点不匹配原因，不强行绑定。"
+        },
+        {
+          "case_id": "RTP-FLOW-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_unlinked_rtp_candidate_reason_distinguishes_ambiguous_direction",
+          "coverage_type": "wrong_direction",
+          "purpose": "方向无法唯一确认时保持 unlinked candidate。"
+        },
+        {
+          "case_id": "RTP-FLOW-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sdp_offer_without_answer_does_not_confirm_rtp_candidate",
+          "coverage_type": "partial_capture",
+          "purpose": "缺少 SDP Answer 时不把 RTP 候选提升为确认媒体流。"
+        }
+      ],
+      "coverage_gaps": [
+        "negative"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "RTP-SEQ-001",
@@ -588,7 +970,38 @@
       "standards": [
         "RFC 3550 §§5.1, 6.4.1, 6.4.2"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_rtp_sequence_anomaly_rule_uses_per_flow_threshold_and_capture_caveats"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "RTP-SEQ-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtp_sequence_anomaly_rule_uses_per_flow_threshold_and_capture_caveats",
+          "coverage_type": "positive",
+          "purpose": "超过当前流阈值时生成低置信度序列异常候选。"
+        },
+        {
+          "case_id": "RTP-SEQ-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtp_sequence_anomaly_rule_uses_per_flow_threshold_and_capture_caveats",
+          "coverage_type": "negative",
+          "purpose": "同一测试中的连续序列样本不生成异常 Finding。"
+        },
+        {
+          "case_id": "RTP-SEQ-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtp_sequence_anomaly_rule_uses_per_flow_threshold_and_capture_caveats",
+          "coverage_type": "unknown",
+          "purpose": "诊断保留低置信度和抓包边界说明，不将候选解释为确定丢包。"
+        }
+      ],
+      "coverage_gaps": [
+        "partial_capture",
+        "wrong_direction"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "RTCP-RPT-001",
@@ -628,7 +1041,47 @@
         "RFC 3550",
         "RFC 3611"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_rtcp_rr_report_block_fields_are_decoded",
+        "test_rtcp_reporter_and_target_ssrc_are_separate_and_unobserved_target_is_not_loss",
+        "test_rtcp_report_cannot_borrow_sdp_contract_across_pcapng_scope",
+        "test_rtcp_report_direction_uses_exact_sdp_endpoint_pairs_when_media_ips_overlap"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "RTCP-RPT-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtcp_rr_report_block_fields_are_decoded",
+          "coverage_type": "positive",
+          "purpose": "解码 Receiver Report 与 Report Block 字段。"
+        },
+        {
+          "case_id": "RTCP-RPT-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtcp_reporter_and_target_ssrc_are_separate_and_unobserved_target_is_not_loss",
+          "coverage_type": "unknown",
+          "purpose": "Reporter 与 Target 区分；未观察到目标流不等同丢包。"
+        },
+        {
+          "case_id": "RTCP-RPT-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtcp_report_cannot_borrow_sdp_contract_across_pcapng_scope",
+          "coverage_type": "partial_capture",
+          "purpose": "不同 PCAPNG Section/interface scope 之间不借用 SDP 合同。"
+        },
+        {
+          "case_id": "RTCP-RPT-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtcp_report_direction_uses_exact_sdp_endpoint_pairs_when_media_ips_overlap",
+          "coverage_type": "wrong_direction",
+          "purpose": "端点 IP 重叠时按精确端口对和协商方向归属报告块。"
+        }
+      ],
+      "coverage_gaps": [
+        "negative"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SCTP-REASS-001",
@@ -664,7 +1117,47 @@
         "RFC 9260 §§6.1–6.6",
         "RFC 8260"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_sctp_data_tsns_reassemble_out_of_order_into_diameter",
+        "test_sctp_data_gap_does_not_synthesize_a_complete_diameter_message",
+        "test_sctp_conflicting_duplicate_tsn_blocks_diameter_reassembly",
+        "test_sctp_i_data_interleaving_is_reported_and_not_misdecoded"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SCTP-REASS-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sctp_data_tsns_reassemble_out_of_order_into_diameter",
+          "coverage_type": "positive",
+          "purpose": "乱序 TSN 在可证明的消息边界内完成重组。"
+        },
+        {
+          "case_id": "SCTP-REASS-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sctp_data_gap_does_not_synthesize_a_complete_diameter_message",
+          "coverage_type": "partial_capture",
+          "purpose": "TSN 缺片时不得合成完整上层消息。"
+        },
+        {
+          "case_id": "SCTP-REASS-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sctp_conflicting_duplicate_tsn_blocks_diameter_reassembly",
+          "coverage_type": "negative",
+          "purpose": "同一 TSN 冲突内容会阻断不可信重组。"
+        },
+        {
+          "case_id": "SCTP-REASS-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sctp_i_data_interleaving_is_reported_and_not_misdecoded",
+          "coverage_type": "unknown",
+          "purpose": "遇到当前不支持的 I-DATA 时明确报告 unsupported，而不伪解码。"
+        }
+      ],
+      "coverage_gaps": [
+        "wrong_direction"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SCTP-DIA-001",
@@ -708,7 +1201,55 @@
         "3GPP TS 29.228",
         "3GPP TS 29.329"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_sctp_data_chunk_and_diameter_cx_transaction_are_exposed",
+        "test_diameter_answer_end_to_end_mismatch_is_not_confirmed_as_answer",
+        "test_diameter_informational_result_1001_is_not_reported_as_failure",
+        "test_sctp_diameter_valid_message_plus_truncated_tail_preserves_both_results",
+        "test_sctp_port_3868_without_diameter_ppid_is_not_decoded_as_diameter"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "SCTP-DIA-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sctp_data_chunk_and_diameter_cx_transaction_are_exposed",
+          "coverage_type": "positive",
+          "purpose": "完整 SCTP user message 上承载的 Diameter Cx 事务被识别。"
+        },
+        {
+          "case_id": "SCTP-DIA-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_diameter_answer_end_to_end_mismatch_is_not_confirmed_as_answer",
+          "coverage_type": "negative",
+          "purpose": "End-to-End 不一致时不把 Answer 认作匹配响应。"
+        },
+        {
+          "case_id": "SCTP-DIA-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_diameter_informational_result_1001_is_not_reported_as_failure",
+          "coverage_type": "unknown",
+          "purpose": "Informational Result-Code 不误判为终态失败。"
+        },
+        {
+          "case_id": "SCTP-DIA-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sctp_diameter_valid_message_plus_truncated_tail_preserves_both_results",
+          "coverage_type": "partial_capture",
+          "purpose": "完整消息与后续截断尾部并存时分别保留，不互相覆盖。"
+        },
+        {
+          "case_id": "SCTP-DIA-001-SYN-05",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_sctp_port_3868_without_diameter_ppid_is_not_decoded_as_diameter",
+          "coverage_type": "negative",
+          "purpose": "不能仅凭端口 3868 推断 Diameter，必须检查 SCTP PPID。"
+        }
+      ],
+      "coverage_gaps": [
+        "wrong_direction"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
       "id": "SIP-RESP-001",
@@ -914,8 +1455,68 @@
         "RFC 3264",
         "RFC 8866"
       ],
-      "validation_status": "synthetic_regression_only"
+      "validation_status": "synthetic_regression_only",
+      "test_case_ids": [
+        "test_rtp_endpoint_mismatch_candidate_requires_one_pt_compatible_active_section",
+        "test_rtp_payload_type_mismatch_requires_exact_endpoint_pair_and_permitted_direction",
+        "test_rtp_mismatch_candidate_stays_generic_when_multiple_media_sections_match_payload_type",
+        "test_rtp_payload_type_mismatch_candidate_requires_unique_endpoint_overlap"
+      ],
+      "synthetic_source_cases": [
+        {
+          "case_id": "RTP-MATCH-001-SYN-01",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtp_endpoint_mismatch_candidate_requires_one_pt_compatible_active_section",
+          "coverage_type": "positive",
+          "purpose": "只有一个唯一且 PT 兼容的有效媒体 section 时才生成 endpoint mismatch candidate。"
+        },
+        {
+          "case_id": "RTP-MATCH-001-SYN-02",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtp_payload_type_mismatch_requires_exact_endpoint_pair_and_permitted_direction",
+          "coverage_type": "wrong_direction",
+          "purpose": "PT 不匹配判断必须同时满足精确端点对和允许方向。"
+        },
+        {
+          "case_id": "RTP-MATCH-001-SYN-03",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtp_mismatch_candidate_stays_generic_when_multiple_media_sections_match_payload_type",
+          "coverage_type": "unknown",
+          "purpose": "多个 section 匹配时退回通用候选，避免错误归属。"
+        },
+        {
+          "case_id": "RTP-MATCH-001-SYN-04",
+          "test_file": "tests/test_ims_protocols.py",
+          "test_case_id": "test_rtp_payload_type_mismatch_candidate_requires_unique_endpoint_overlap",
+          "coverage_type": "negative",
+          "purpose": "缺少唯一 endpoint overlap 时不生成窄化 PT mismatch 结论。"
+        }
+      ],
+      "coverage_gaps": [
+        "partial_capture"
+      ],
+      "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     }
   ],
-  "validation_scope": "No authorized sanitized field-PCAP rule validation is claimed yet. Field evidence and production acceptance are separate gates."
+  "validation_scope": "No authorized sanitized field-PCAP rule validation is claimed yet. Field evidence and production acceptance are separate gates.",
+  "traceability_policy": {
+    "schema_version": 1,
+    "evidence_class": "synthetic_regression_only",
+    "required_coverage_categories": [
+      "positive",
+      "negative",
+      "unknown",
+      "partial_capture",
+      "wrong_direction"
+    ],
+    "category_semantics": {
+      "positive": "A bounded synthetic case where the rule's expected observation is present.",
+      "negative": "A counterexample that must not trigger the rule or must not be overstated.",
+      "unknown": "An ambiguous or insufficient-evidence case that must remain unknown/candidate.",
+      "partial_capture": "A truncated, one-sided, scope-limited or incomplete observation that must not be treated as complete.",
+      "wrong_direction": "A reversed or disallowed direction/identity case that must not be cross-associated."
+    },
+    "gap_semantics": "coverage_gaps lists categories not yet evidenced for that specific rule. The catalog-level regression suite requires all categories to exist across the active set, not for every rule.",
+    "field_validation": "No source case is field-confirmed. Only authorized sanitized PCAP review can change validation_status."
+  }
 }
