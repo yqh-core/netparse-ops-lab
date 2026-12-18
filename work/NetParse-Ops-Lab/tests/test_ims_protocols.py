@@ -694,6 +694,31 @@ def test_sctp_data_gap_does_not_synthesize_a_complete_diameter_message():
     assert all(item.get("knowledge", {}).get("protocols") == ["SCTP"] for item in sctp_findings)
 
 
+def test_sctp_and_diameter_findings_keep_separate_failure_domain_rules():
+    partial = _diameter(16777216, 300, True, 0x01020304, [])
+    complete_request = _diameter(16777216, 300, True, 0x10203040, [])
+    frames = [
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, partial[:12],
+                    flags=0x02, tsn=100),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, partial[12:],
+                    flags=0x01, tsn=102),
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, complete_request,
+                    flags=0x03, tsn=200),
+    ]
+    diagnostics = analyze_capture(_pcap(frames))["communication_analysis"]["diagnostics"]
+    sctp_finding = next(
+        item for item in diagnostics if item["code"] == "IMS_SCTP_DATA_INCOMPLETE_USER_MESSAGE"
+    )
+    diameter_finding = next(
+        item for item in diagnostics if item["code"] == "IMS_DIAMETER_NO_ANSWER"
+    )
+    assert sctp_finding["rule_id"] == "SCTP-REASS-001"
+    assert sctp_finding["knowledge"]["protocols"] == ["SCTP"]
+    assert diameter_finding["rule_id"] == "SCTP-DIA-001"
+    assert diameter_finding["knowledge"]["protocols"] == ["Diameter"]
+    assert sctp_finding["evidence"] != diameter_finding["evidence"]
+
+
 def test_sctp_duplicate_identical_tsn_is_deduplicated():
     diameter = _diameter(16777216, 300, True, 0x01020304, [])
     left, right = diameter[:13], diameter[13:]
