@@ -96,9 +96,12 @@
     "tcp_scale_benchmark": "10 MiB SUCCESS"
   },
   "latest_docs_pr": {
-    "number": null,
-    "branch": "docs/wired-dispatch-preview-mainline-sync-2026-12-18",
-    "status": "OPENING / EXACT_HEAD_CHECKS_PENDING",
-    "supersedes_pr": 294
+    "number": 296,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/296",
+    "head": "9b93284ed0d6549dba0dbce4e5cc167a03d092cc",
+    "base": "1a9dcd49fed192f2799b5db66fe47745a4b29d33",
+    "status": "OPEN / EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
+    "project_integrity_run": 50230964760,
+    "parser_ci_run": 50230964777
   }
 }
