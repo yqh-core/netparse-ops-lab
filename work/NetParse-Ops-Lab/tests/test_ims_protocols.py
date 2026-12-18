@@ -685,6 +685,13 @@ def test_sctp_data_gap_does_not_synthesize_a_complete_diameter_message():
     statuses = {item["status"] for item in communication["sctp"]["incomplete_messages"]}
     assert "incomplete_user_message" in statuses
     assert "orphan_fragment" in statuses
+    sctp_findings = [
+        item for item in communication["diagnostics"]
+        if str(item.get("code", "")).startswith("IMS_SCTP_DATA_")
+    ]
+    assert sctp_findings
+    assert all(item.get("rule_id") == "SCTP-REASS-001" for item in sctp_findings)
+    assert all(item.get("knowledge", {}).get("protocols") == ["SCTP"] for item in sctp_findings)
 
 
 def test_sctp_duplicate_identical_tsn_is_deduplicated():
@@ -1166,6 +1173,17 @@ def test_diameter_request_without_answer_and_error_result_generate_findings():
         item["code"] for item in no_answer_report["communication_analysis"]["diagnostics"]
     }
     assert "IMS_DIAMETER_NO_ANSWER" in no_answer_codes
+    no_answer_finding = next(
+        item for item in no_answer_report["communication_analysis"]["diagnostics"]
+        if item["code"] == "IMS_DIAMETER_NO_ANSWER"
+    )
+    assert no_answer_finding["rule_id"] == "SCTP-DIA-001"
+    assert no_answer_finding["knowledge"]["protocols"] == ["Diameter"]
+    assert not any(
+        item["rule_id"] == "SCTP-REASS-001"
+        for item in no_answer_report["communication_analysis"]["diagnostics"]
+        if item["code"].startswith("IMS_DIAMETER")
+    )
 
     answer = _diameter(app_id, 300, False, 0x10203040, [
         _avp(268, (5001).to_bytes(4, "big")),
@@ -1178,7 +1196,29 @@ def test_diameter_request_without_answer_and_error_result_generate_findings():
         item["code"] for item in error_report["communication_analysis"]["diagnostics"]
     }
     assert "IMS_DIAMETER_RESULT_FAILURE" in error_codes
+    error_finding = next(
+        item for item in error_report["communication_analysis"]["diagnostics"]
+        if item["code"] == "IMS_DIAMETER_RESULT_FAILURE"
+    )
+    assert error_finding["rule_id"] == "SCTP-DIA-001"
 
+
+def test_diameter_malformed_sctp_user_message_maps_to_diameter_rule():
+    malformed = b"\\x02" + bytes(19)  # Invalid Diameter version in a complete PPID 46 user message.
+    report = analyze_capture(_pcap([
+        _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, malformed),
+    ]))
+    diagnostics = report["communication_analysis"]["diagnostics"]
+    finding = next(
+        item for item in diagnostics
+        if item["code"] == "IMS_DIAMETER_MESSAGE_INVALID_DIAMETER_USER_MESSAGE"
+    )
+    assert finding["rule_id"] == "SCTP-DIA-001"
+    assert finding["knowledge"]["protocols"] == ["Diameter"]
+    assert not any(
+        item["code"].startswith("IMS_SCTP_DATA_")
+        for item in diagnostics
+    )
 
 
 def test_diameter_informational_result_1001_is_not_reported_as_failure():
@@ -2140,18 +2180,19 @@ def test_ims_knowledge_catalog_has_twenty_one_unique_versioned_rules_and_clear_a
     rules = catalog["rules"]
     identifiers = [rule["id"] for rule in rules]
     assert catalog["catalog_id"] == "wired_dispatch_ims"
-    assert catalog["catalog_version"] == "1.8.0"
-    assert len(rules) == 21
+    assert catalog["catalog_version"] == "1.9.0"
+    assert len(rules) == 22
     assert len(set(identifiers)) == len(identifiers)
     assert all(isinstance(rule["version"], int) and rule["version"] >= 1 for rule in rules)
     versions = {rule["id"]: rule["version"] for rule in rules}
     assert versions["SDP-OA-001"] == 2
     assert versions["SDP-MEDIA-001"] == 2
     assert versions["RTP-FLOW-001"] == 2
+    assert versions["SCTP-DIA-001"] == 2
     assert all(
         rule["version"] == 1
         for rule in rules
-        if rule["id"] not in {"SDP-OA-001", "SDP-MEDIA-001", "RTP-FLOW-001"}
+        if rule["id"] not in {"SDP-OA-001", "SDP-MEDIA-001", "RTP-FLOW-001", "SCTP-DIA-001"}
     )
     active = {rule["id"] for rule in rules if rule["status"] == "active"}
     assert {
@@ -2164,11 +2205,22 @@ def test_ims_knowledge_catalog_has_twenty_one_unique_versioned_rules_and_clear_a
         "RTP-FLOW-001",
         "RTP-MATCH-001",
         "SCTP-DIA-001",
+        "SCTP-REASS-001",
     } <= active
+    assert active == {
+        "TCP-STREAM-001", "SIP-REG-001", "SIP-CALL-001", "SIP-PRACK-001",
+        "SIP-REL-001", "SIP-SESSION-001", "SDP-OA-001", "SDP-MEDIA-001",
+        "RTP-FLOW-001", "RTP-SEQ-001", "RTCP-RPT-001", "SCTP-DIA-001",
+        "SCTP-REASS-001", "RTP-MATCH-001",
+    }
     planned = {rule["id"]: rule for rule in rules if rule["status"] == "planned"}
-    assert len(active) == 13
+    assert len(active) == 14
     assert len(planned) == 8
     assert {"SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"} <= set(planned)
+    rules_by_id = {rule["id"]: rule for rule in rules}
+    assert rules_by_id["SCTP-REASS-001"]["code_prefixes"] == ["IMS_SCTP_DATA_"]
+    assert "code_prefixes" not in rules_by_id["SCTP-DIA-001"]
+    assert rules_by_id["SCTP-DIA-001"]["protocols"] == ["Diameter"]
     assert all(planned[rid]["validation_status"] == "draft" for rid in (
         "SIP-RESP-001", "SDP-PORT0-001", "DIA-AVP-001", "RTP-EPOCH-001"
     ))
@@ -2614,6 +2666,22 @@ def test_ims_rule_catalog_diagnostic_codes_have_one_owner():
             else:
                 owners[code] = rule["id"]
     assert not duplicates, f"diagnostic codes must have exactly one owning rule: {duplicates}"
+
+    prefix_owners = {}
+    duplicate_prefixes = {}
+    for rule in catalog.get("rules", []):
+        for prefix in rule.get("code_prefixes", []):
+            if prefix in prefix_owners:
+                duplicate_prefixes.setdefault(prefix, [prefix_owners[prefix]]).append(rule["id"])
+            else:
+                prefix_owners[prefix] = rule["id"]
+    assert not duplicate_prefixes, f"diagnostic prefixes must have one owner: {duplicate_prefixes}"
+    for code, owner in owners.items():
+        for prefix, prefix_owner in prefix_owners.items():
+            if code.startswith(prefix):
+                assert owner == prefix_owner, f"{code} overlaps prefix {prefix} owned by {prefix_owner}"
+    assert prefix_owners["IMS_SCTP_DATA_"] == "SCTP-REASS-001"
+    assert owners["IMS_DIAMETER_MESSAGE_INVALID_DIAMETER_USER_MESSAGE"] == "SCTP-DIA-001"
 
 
 def test_sdp_delayed_offer_in_invite_2xx_is_answered_in_ack_and_activates_at_ack():
