@@ -2198,7 +2198,7 @@ def test_100rel_require_comma_list_and_invalid_rseq_are_explicit():
     assert invalid_rseq_finding["knowledge"]["validation_status"] == "synthetic_regression_only"
 
 
-def test_ims_knowledge_catalog_has_twenty_one_unique_versioned_rules_and_clear_active_scope():
+def test_ims_knowledge_catalog_has_twenty_two_unique_versioned_rules_and_clear_active_scope():
     from netparse.knowledge import get_ims_rule_catalog
 
     catalog = get_ims_rule_catalog()
