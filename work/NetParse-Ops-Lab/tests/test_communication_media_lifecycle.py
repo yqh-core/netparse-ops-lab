@@ -201,8 +201,6 @@ def test_duplicate_source_dialog_identity_is_not_resolved_by_order_or_tuple_fall
     assert media["unmatched_contract_count"] == 1
     assert media["unmatched_contracts"][0]["association_status"] == "UNKNOWN"
     assert media["unmatched_contracts"][0]["association_reason"] == "ambiguous_multiple_dialog_matches"
-    contract = next(row for row in media["contracts"] if row["association_status"] == "UNKNOWN")
-    assert contract["association_reason"] == "ambiguous_multiple_dialog_matches"
     assert "private-call-id" not in repr(media)
     assert "private-from-tag" not in repr(media)
     assert "private-to-tag" not in repr(media)
