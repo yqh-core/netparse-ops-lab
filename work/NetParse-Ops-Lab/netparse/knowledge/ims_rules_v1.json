@@ -819,7 +819,7 @@
           "case_id": "SDP-MEDIA-001-SYN-02",
           "test_file": "tests/test_ims_protocols.py",
           "test_case_id": "test_sdp_incompatible_offer_answer_direction_does_not_activate_rtp_or_rtcp",
-          "coverage_type": "wrong_direction",
+          "coverage_type": "negative",
           "purpose": "方向不兼容时不把反向 RTP 包记为已协商媒体。"
         },
         {
@@ -840,11 +840,13 @@
           "case_id": "SDP-MEDIA-001-SYN-05",
           "test_file": "tests/test_ims_protocols.py",
           "test_case_id": "test_sdp_media_rule_reports_rtp_not_observed_with_evidence_and_capture_caveat",
-          "coverage_type": "negative",
+          "coverage_type": "positive",
           "purpose": "当前观察点未见 RTP 时保留采集点限制，不据此认定端点或链路故障。"
         }
       ],
-      "coverage_gaps": [],
+      "coverage_gaps": [
+        "wrong_direction"
+      ],
       "traceability_status": "MAPPED_TO_SYNTHETIC_REGRESSION_CASES"
     },
     {
