@@ -74,3 +74,21 @@ PCAP 可能含 SIP URI、Call-ID、内部 IP、端口、SSRC、账号和业务�
 - 搜索只作用于浏览器当前已返回的分析结果；每个抓包点最多显示 50 个匹配通话组。缩小条件可在较长列表中继续定位。
 - 点击“清除筛选”恢复全部通话组；重新分析新抓包时旧筛选会自动清空。
 - 搜索不使用 Call-ID、SIP URI、号码或 Dialog tag；需要核对身份时请展开 Dialog，并以抓包证据帧为准。
+
+
+## 9. 区分承载重组与 Diameter 事务问题（KB-A1）
+
+通信业务分析面板现在把两类 Finding 分开显示：
+
+**承载与重组 / Transport & reassembly**
+- 用于 TCP SIP stream 与 SCTP DATA 用户消息重组问题。
+- 看到 `SCTP-REASS-001` 时，先确认同一 SCTP association 的双向抓包，再看 TSN、DATA B/E 标志、重复/冲突 chunk，以及是否使用当前版本尚不支持的 I-DATA。
+- 单点抓包缺少一个 fragment，不等于网络一定丢包；如果没有 INIT/INIT-ACK，关联上下文可能是中途抓取。
+
+**Diameter**
+- 仅在一个完整的 SCTP PPID 46 用户消息重组后分析 Diameter 报文和事务。
+- 看到 `SCTP-DIA-001` 时，先查看 Diameter Header / Message-Length / AVP 边界，再核对 Application-ID、Command-Code、Hop-by-Hop、End-to-End、对端方向与 Result-Code。
+- Request 未观察到 Answer 可能是 Answer 不在当前时间窗或观测点；不能单凭离线抓包认定 HSS/AS 超时。
+- 1000 类 informational 与 redirect 结果不是普通终态失败，不要把它们当成拒绝或超时。
+
+界面筛选“承载与重组”只显示 TCP/SCTP 承载层线索；“Diameter”只显示应用层消息/事务线索。Finding 卡片会显示所属协议层。两类 Finding 都可展开原始证据帧，按各自层级逐步排查；不要跨层借用证据或用时间近似合并事务。
