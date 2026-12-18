@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
 
@@ -83,6 +84,50 @@ for (const label of [
 assert.match(html, /@media\(max-width:420px\)\{[\s\S]*?\.filters\{flex-direction:column\}/);
 assert.match(html, /\.filters input,\.filters select\{width:100%;min-width:0\}/);
 assert.match(html, /\.packet-pager-actions \.btn\{flex:1\}/);
+
+// Call-group search is operator-first and privacy-safe: frame range, SIP methods and lifecycle state only.
+assert.ok(html.includes('id="communicationCallToolbar"'), "call finder toolbar must be present");
+assert.match(html, /id="communicationCallSearch" class="control" type="search"/);
+assert.match(html, /id="communicationCallSearch"[^>]*aria-describedby="communicationCallSearchHelp"/);
+const callMatcherSource = html.match(/function communicationCallMatchesSearch\(call,query\)\{[\s\S]*?\n\}/);
+assert.ok(callMatcherSource, "call group matcher must be independently testable");
+const callMatcherContext = {
+  communicationState: (state) => state === "release_pending" ? "Release pending" : String(state ?? "unknown")
+};
+vm.runInNewContext(callMatcherSource[0] + "\nthis.matchCall = communicationCallMatchesSearch;", callMatcherContext);
+const sampleCall = {
+  first_frame: 100, last_frame: 120, request_methods: ["INVITE", "BYE"],
+  state: "release_pending", dialog_count: 2, sdp_revision_count: 3,
+  call_id: "private-call-id", sip_uri: "sip:private@example.invalid",
+  initiating_tag: "private-tag", responding_tag: "private-tag-2"
+};
+assert.equal(callMatcherContext.matchCall(sampleCall, "110"), true, "numeric frame inside the call range must match");
+assert.equal(callMatcherContext.matchCall(sampleCall, "invite"), true, "SIP methods must match case-insensitively");
+assert.equal(callMatcherContext.matchCall(sampleCall, "release pending"), true, "localized lifecycle state must be searchable");
+assert.equal(callMatcherContext.matchCall(sampleCall, "PRIVATE-CALL-ID"), false, "Call-ID must not be searched");
+assert.equal(callMatcherContext.matchCall(sampleCall, "private@example.invalid"), false, "SIP URI must not be searched");
+assert.equal(callMatcherContext.matchCall(sampleCall, "private-tag"), false, "Dialog tags must not be searched");
+assert.equal(callMatcherContext.matchCall(sampleCall, "no-such-method"), false, "unmatched queries must be rejected");
+assert.ok(html.includes("commCallSearchLabel") && html.includes("commCallSearchPlaceholder"));
+assert.ok(html.includes("commCallSearchHelp") && html.includes("commCallSearchClear"));
+const callSearchFunction = html.match(/function communicationCallMatchesSearch\(call,query\)\{([\s\S]*?)\n\}/);
+assert.ok(callSearchFunction, "call search must have a dedicated matcher");
+assert.match(callSearchFunction[1], /first_frame/);
+assert.match(callSearchFunction[1], /last_frame/);
+assert.match(callSearchFunction[1], /request_methods/);
+assert.match(callSearchFunction[1], /communicationState/);
+assert.match(callSearchFunction[1], /withinFrameRange/);
+assert.doesNotMatch(callSearchFunction[1], /call_id|callid|sip_uri|from_uri|to_uri|initiating_tag|responding_tag/i,
+  "call finder must not index or expose private signaling identities");
+assert.match(html, /callEntries=calls\.map[\s\S]*?filter\(function\(entry\)\{return communicationCallMatchesSearch/);
+assert.match(html, /callEntries\.slice\(0,50\)/, "filtering must happen before the 50-row display cap so later calls remain findable");
+assert.match(html, /commCallSearchNoMatches/);
+assert.match(html, /communicationCallSearchClear.*addEventListener\('click'/);
+assert.match(html, /communicationCallSearchTimer=setTimeout\(\(\)=>\{communicationCallSearchTimer=null;renderCommunication\(\);\},120\)/, "call search re-render is debounced to keep typing responsive");
+assert.match(html, /communicationCallSearchCount.*aria-live="polite"|id="communicationCallSearchCount" class="field-meta" aria-live="polite"/);
+assert.match(html, /function showReport\(data\)[\s\S]*?\$\('communicationCallSearch'\)\.value='';/, "a new analysis must not inherit a previous call search");
+assert.match(html, /\.comm-call-toolbar/);
+assert.match(html, /\.comm-call-toolbar label,\.comm-call-toolbar input\{flex-basis:100%\}/);
 
 // Per-Dialog operator summary keeps the call list scannable; protocol details are revealed on demand.
 assert.ok(html.includes('class="comm-dialog"'), "per-Dialog details use a native disclosure");
