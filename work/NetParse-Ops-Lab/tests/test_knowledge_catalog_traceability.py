@@ -20,7 +20,7 @@ def _test_definitions(test_root: Path) -> dict[str, set[str]]:
     definitions: dict[str, set[str]] = {}
     for path in sorted(test_root.glob("test_*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        "tests/" + path.relative_to(test_root).as_posix(): {
+        definitions["tests/" + path.relative_to(test_root).as_posix()] = {
             node.name
             for node in ast.walk(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
