@@ -4,7 +4,7 @@
 
 ## Live main baseline
 
-- **main after final UX-02A state sync:** `31c739d936736e0d39b5e16095740ed44f1ec551` (PR #304). PR #302 code merge was `ed86f0de2e91094ae052e718fd66f975458cdb1d`; PR #303 user-guide sync was `9bf3c663e5f2ebe1e44b3b8417c748edc00aba0c`.
+- **main after UX-02A final gate sync:** `5c4b718cf5161106b0fe481890eed44f8b82f6b4` (PR #305). PR #302 code merge was `ed86f0de2e91094ae052e718fd66f975458cdb1d`; PR #303 user-guide sync was `9bf3c663e5f2ebe1e44b3b8417c748edc00aba0c`.
 - **PR #296** merged as `94762f0405da8b5221f1d7ba15eb468828463360`: Windows wired-dispatch Preview quickstart and mainline documentation handoff.
 - **PR #297** merged as `44888ee4fbcf907f50b7449e970c84096610d312`: unified per-capture output budget for materialized normalized transport Findings and Evidence references; stable ordering; discovered/emitted/omitted counts; batch allowances remain independent.
 - **PR #298** merged as `f202f83f4ef263c8f2bfbc641475c6ae8c406a3e`: lifecycle projection truncation is explicit for call groups, Dialogs and timeline events; bilingual UI tells operators when a call lifecycle preview is incomplete.
