@@ -67,20 +67,20 @@ See [2026-12-18 open-source workflow evidence refresh](docs/research/dispatch_op
 
 Wireshark/TShark remain the decode/field oracle; sngrep remains the SIP ladder comparator; HOMER is HEP ingest/search/observability architecture; VoIPmonitor is the RTP/RTCP quality-metric semantic comparator. Do not misrepresent endpoint-reported RTCP values as sniffer-measured packet loss, or modeled MOS as a directly observed user experience.
 
-## Current batch · KB-A1 (PR #306 merged; main Parser CI pending)
+## Completed batch · KB-A1 (PR #306 merged; all exact-head and merge-main gates green)
 
 - PR #306 merged as `751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f`: `SCTP-REASS-001` v1 owns only `IMS_SCTP_DATA_*`; `SCTP-DIA-001` v2 owns Diameter message/transaction exact codes, including `IMS_DIAMETER_MESSAGE_*`.
 - Catalog v1.9.0: 22 rules / 14 active / 8 planned. All 14 active rules remain synthetic-only; field-confirmed=0, production-verified=0.
-- UI has “承载与重组 / Transport & reassembly”; the Diameter scenario is application-layer only; Finding metadata exposes the protocol layer; both languages have concise explanatory copy.
-- Exact-head Parser CI #50249637942 and Project Integrity #50249637938 SUCCESS. Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, paging/export, A/B, adversarial and high-cardinality tests passed.
-- Merge-main Project Integrity #50251046945 SUCCESS; merge-main Parser CI #50251048237 was IN_PROGRESS at this sync.
+- UI adds “承载与重组 / Transport & reassembly”; Diameter scenario remains application-layer only; Finding metadata exposes protocol layer with concise Chinese/English explanations.
+- Exact-head Parser CI #50249637942 / Project Integrity #50249637938 SUCCESS.
+- Merge-main Project Integrity #50251046945 / Parser CI #50251048237 SUCCESS. Parser CI includes Python 3.10–3.13, TShark 5.0.0, 10/100 MiB, paging/export, A/B, adversarial and high-cardinality tests.
 
-Decision record: `docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md`; handoff: `docs/conversations/2026-12-18_KB-A1_SCTP-Diameter边界分离实施接续纪要.md`.
-
+Decision record: `docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md`; implementation handoff: `docs/conversations/2026-12-18_KB-A1_SCTP-Diameter边界分离实施接续纪要.md`.
 ## Next execution
 
-1. Verify merge-main Parser CI #50251048237 reaches SUCCESS; merge-main Project Integrity #50251046945 is already SUCCESS.
-2. After KB-A1 main gates are green, proceed to KB-A2: add test_case_ids and synthetic source-case traceability for all active rules, with positive / negative / unknown regression coverage.
-3. KB-A3: reduce first-screen checks to 1–3 genuinely prioritized actions per rule; keep deeper protocol details in expert expansion.
-4. UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state restoration.
-5. Keep Windows local Preview usable; no WSL and no production-readiness claims.
+1. **KB-A2 READY:** add `test_case_ids` and synthetic source-case references for all 14 active rules; cover positive, negative, unknown, partial-capture and wrong-direction cases.
+2. Test exact-code and longest-prefix ownership so each diagnostic maps to exactly one rule, including near-neighbor non-matching codes.
+3. Keep all active rules synthetic-only until authorized field evidence exists; current field-confirmed=0 and production-verified=0.
+4. **KB-A3:** curate 1–3 prioritized operator checks per active rule and move deeper protocol steps into expert details.
+5. **UX-02B/UX-03:** traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state recovery.
+6. Keep Windows local Preview usable; no WSL and no production-readiness claims.
