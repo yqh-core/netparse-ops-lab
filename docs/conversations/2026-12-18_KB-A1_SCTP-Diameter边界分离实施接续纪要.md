@@ -29,12 +29,13 @@
 - 详细决策：[docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md](../97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md)
 
 ## 当前门禁状态
-- 代码与测试已提交到实施分支；等待 exact-head Parser CI（Python 3.10–3.13、TShark 5.0.0、TCP 10/100 MiB/performance parity）和 Project Integrity。
-- 不合并，直到 exact-head gates 全部 SUCCESS；合并后复查 merge-main Parser CI 与 Project Integrity。
+- PR #306 已合并到 main：`751f482d6a1c1b1b9f82feeee6581b2d1dd4f22f`。
+- Exact-head Parser CI #50249637942 与 Project Integrity #50249637938 均 SUCCESS；Python 3.10–3.13、TShark 5.0.0、10/100 MiB、分页/导出、session-facts A/B、adversarial 和 high-cardinality 区间测试全部通过。
+- Merge-main Project Integrity #50251046945 SUCCESS；merge-main Parser CI #50251048237 在此纪要更新时 IN_PROGRESS，下一会话先确认最终结论。
 - 不声称现场或生产验证；不上传真实 PCAP、号码、Call-ID、SIP URI、凭证、签名/密钥。
 
 ## 下一工作包
-1. KB-A1 gates 通过后关闭本批。
-2. KB-A2：为每条 active rule 补齐 test_case_ids、synthetic source case 和正/反/unknown 回归；按 exact code / longest prefix 做单规则 owner 验证。
+1. 确认 merge-main Parser CI #50251048237 SUCCESS；merge-main Project Integrity #50251046945 已成功。
+2. KB-A2：为 14 条 active rule 补齐 test_case_ids、synthetic source case 和正/反/unknown/partial/wrong-direction 回归；按 exact code / longest prefix 做单规则 owner 验证。
 3. KB-A3：每条规则整理 1–3 项真正优先的运维检查动作，详细字段放专家展开。
 4. UX-02B/UX-03：通话、Dialog、Finding、Evidence frame 之间的导航和筛选状态恢复；scope/truncation 的首屏说明。
