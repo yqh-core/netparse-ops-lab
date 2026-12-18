@@ -167,7 +167,7 @@ async def analyze_batch(files: list[UploadFile]=File(...), capture_points: str=F
         except Exception:
             raise HTTPException(400, "Could not read uploaded capture.")
         if file_size>MAX_CAPTURE_BYTES:
-            raise HTTPException(413,f"{upload.filename or 'capture'} exceeds {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file limit")
+            raise HTTPException(413, f"A capture exceeds the {MAX_CAPTURE_BYTES//(1024*1024)} MB per-file upload limit.")
         total+=file_size
         if total>MAX_BATCH_BYTES:
             raise HTTPException(413,f"Combined capture size exceeds {MAX_BATCH_BYTES//(1024*1024)} MB")
