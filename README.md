@@ -1,12 +1,11 @@
-## 2026-12-18 最新执行状态：PR #308 已合并，主线门禁全绿
+## 2026-12-18 晚间状态：主线文档已同步，KB-A2 进入逐规则补缺
 
-- **当前 main HEAD：** `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`，PR [#308](https://github.com/yqh-core/netparse-ops-lab/pull/308) 已合并。
-- **KB-A2 首批成果：** 知识目录 v1.10.0，22 条规则（14 active / 8 planned）；14 条 active 规则建立 59 个合成测试场景追溯，新增 AST 引用存在性、诊断码精确/最长前缀归属与近似码边界回归。
-- **未完成项：** 仍有 16 个逐规则覆盖缺口；active 规则均为 synthetic-only，field-confirmed=0、production-verified=0。下一步按缺口补反例/截断/方向用例，再完成 KB-A3 的 1–3 项操作员优先检查。
-- **验证：** PR exact-head Parser CI #50260010107 / Project Integrity #50260010120 SUCCESS；main post-merge Parser CI #50261009670 / Project Integrity #50261009642 SUCCESS。Python 3.10–3.13、TShark 5.0.0、UI 和完整 TCP 性能门禁均通过。
-- **性能 A/B：** 100 MiB base/PR 报文、会话、Finding 与流重组语义一致；PR 峰值 RSS 降低 0.1288%，耗时改善 0.9659%，在项目门槛内。
-- **使用入口：** [Windows 有线调度 Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；可直接下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)，无需 WSL 或先安装 Git。进入 `work/NetParse-Ops-Lab` 后运行 `.\run_demo.ps1`，浏览器打开 `http://127.0.0.1:8000`。旧 `v0.3.1` release ZIP 为历史快照。
-- **成熟度边界：** v0.3.1 local Preview / non-production；仅在本机/受控环境使用，不要绑定 `0.0.0.0` 或暴露公网；只分析获授权并脱敏的抓包。
+- 当前 main：`08278fa593259a377600f69794f2e3d93fa3b4f6`；PR #308 代码基线和 PR #309 状态同步均已合并。
+- PR #309 post-merge Project Integrity #50262265394 SUCCESS；PR #308 主线 Parser CI #50261009670 / Project Integrity #50261009642 SUCCESS。
+- KB-A2：22 条规则、14 active / 8 planned、59 个 synthetic source-case；16 个逐规则覆盖缺口仍待补齐（13 条规则），不是已关闭状态。
+- 新增开源工具对标复核：Wireshark/TShark、HOMER 11、VoIPmonitor、Arkime。保持 Windows 本地优先，不引入 Linux/K8s/Elasticsearch 强制运行依赖；RTP 抓包观察、RTCP 端点报告与估算指标分开呈现。
+- 下一步：按 SIP → RTP/RTCP → SCTP/Diameter → TCP 补齐规则专属测试；然后 KB-A3 简化运维动作，再推进 UX-02B/UX-03。
+- 使用：[Windows Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；[下载 main ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。
 
 ---
 
