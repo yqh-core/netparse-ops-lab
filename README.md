@@ -1,11 +1,12 @@
-## 2026-12-18 最新执行状态：PR #308 已创建；修复后 CI 复验中
+## 2026-12-18 最新执行状态：PR #308 已合并，主线门禁全绿
 
-- **当前 main 基线：** `3a1984c6175b09f5c51c5ede46f6aad989ce8ab8`；02B.7 已关闭，UX-02A 已合并，KB-A1 已关闭。
-- **当前执行主线：** KB-A2，为 14 条 active 规则建立测试函数与合成 source-case 的逐条追溯；新增 AST 引用校验、五类覆盖分布检查、exact-code / longest-prefix / 近似码边界回归。
-- **规则边界：** 目录 v1.10.0 保持 22 条（14 active / 8 planned）；集合级五类覆盖已映射，但仍有 16 个逐规则类别缺口；active 仍为 synthetic-only，现场确认 0、生产验证 0。初始 PR CI 的四个旧版本断言已修复，精确 head 复验未完成。
-- **可用入口：** [Windows 有线调度 Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。当前集成工作树在 `work/NetParse-Ops-Lab`；仓库 releases 下旧 v0.3.1 ZIP 只是历史快照，首次使用应下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。
-- **成熟度：** v0.3.1 local Preview / non-production。只在 Windows 本机或受控环境使用，默认绑定 127.0.0.1；不提交未经授权 PCAP/凭证，不声明生产就绪。
-- **本次研究：** Wireshark/TShark 用于字段与 Expert Info 线索；sngrep 用于 SIP ladder；HOMER 用于 HEP/多观察点检索架构；VoIPmonitor 用于 RTP/RTCP 指标语义；Arkime 用于大规模 PCAP 元数据检索参考。研究条目见 docs/research/dispatch_operator_workflow_refresh_2026-12-18.md。
+- **当前 main HEAD：** `2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4`，PR [#308](https://github.com/yqh-core/netparse-ops-lab/pull/308) 已合并。
+- **KB-A2 首批成果：** 知识目录 v1.10.0，22 条规则（14 active / 8 planned）；14 条 active 规则建立 59 个合成测试场景追溯，新增 AST 引用存在性、诊断码精确/最长前缀归属与近似码边界回归。
+- **未完成项：** 仍有 16 个逐规则覆盖缺口；active 规则均为 synthetic-only，field-confirmed=0、production-verified=0。下一步按缺口补反例/截断/方向用例，再完成 KB-A3 的 1–3 项操作员优先检查。
+- **验证：** PR exact-head Parser CI #50260010107 / Project Integrity #50260010120 SUCCESS；main post-merge Parser CI #50261009670 / Project Integrity #50261009642 SUCCESS。Python 3.10–3.13、TShark 5.0.0、UI 和完整 TCP 性能门禁均通过。
+- **性能 A/B：** 100 MiB base/PR 报文、会话、Finding 与流重组语义一致；PR 峰值 RSS 降低 0.1288%，耗时改善 0.9659%，在项目门槛内。
+- **使用入口：** [Windows 有线调度 Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)；可直接下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)，无需 WSL 或先安装 Git。进入 `work/NetParse-Ops-Lab` 后运行 `.\\run_demo.ps1`，浏览器打开 `http://127.0.0.1:8000`。旧 `v0.3.1` release ZIP 为历史快照。
+- **成熟度边界：** v0.3.1 local Preview / non-production；仅在本机/受控环境使用，不要绑定 `0.0.0.0` 或暴露公网；只分析获授权并脱敏的抓包。
 
 ---
 
