@@ -667,8 +667,6 @@ function renderPerDialogMediaLifecycle(lifecycle, callIndex, dialogIndex, captur
  return '<div class="comm-box"><div class="comm-call-head"><strong>'+esc(t('commMediaLifecycle'))+'</strong><span class="status '+associationClass+'">'+esc(associationLabel)+'</span><span class="pill">'+Number(dialog.contract_count||0)+' contracts · '+Number(dialog.event_count||0)+' events</span></div>'+eventHtml+rtpStopHtml+normalizedFindingHtml+limitationHtml+eventLimitNotice+'<div class="quality-note">'+esc(t('commMediaLifecycleCaveat'))+'</div></div>';
 }
 
-
-
 function renderCommunication(){
  const panel=$('communicationPanel'),summary=$('communicationSummary'),findingsRoot=$('communicationFindings'),callsRoot=$('communicationCalls');
  const captures=(analysis&&analysis.captures||[]).map(function(capture,index){return {capture:capture,index:index,communication:capture.communication_analysis};}).filter(function(item){return item.communication&&item.communication.status==='analyzed';});
