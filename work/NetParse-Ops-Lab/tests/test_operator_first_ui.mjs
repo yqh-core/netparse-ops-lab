@@ -115,8 +115,8 @@ assert.ok(html.includes("commCallSearchHelp") && html.includes("commCallSearchCl
 assert.match(html, /<option value="transport" data-i18n="commTransportScenario">/);
 assert.match(html, /commTransportScenario:'承载与重组'/);
 assert.match(html, /commTransportScenario:'Transport & reassembly'/);
-assert.match(html, /scenario==='transport'[\\s\\S]*?IMS_SCTP_DATA_[\\s\\S]*?IMS_CALL_SIP_TCP_/);
-assert.match(html, /IMS_DIAMETER_MESSAGE_[\\s\\S]*?Diameter 消息结构未能完整解析/);
+assert.match(html, /scenario==='transport'[\s\S]*?IMS_SCTP_DATA_[\s\S]*?IMS_CALL_SIP_TCP_/);
+assert.match(html, /IMS_DIAMETER_MESSAGE_[\s\S]*?Diameter 消息结构未能完整解析/);
 assert.match(html, /SCTP 承载数据分片未能完整重组/);
 assert.ok(html.includes("Array.isArray(kb.protocols)&&kb.protocols.length"), "Finding cards must expose the knowledge rule protocol layer");
 assert.ok(html.includes("(scenario==='diameter'&&code.indexOf('IMS_DIAMETER')===0)"), "Diameter filter must remain application-layer only");
