@@ -110,6 +110,15 @@ assert.equal(callMatcherContext.matchCall(sampleCall, "private-tag"), false, "Di
 assert.equal(callMatcherContext.matchCall(sampleCall, "no-such-method"), false, "unmatched queries must be rejected");
 assert.ok(html.includes("commCallSearchLabel") && html.includes("commCallSearchPlaceholder"));
 assert.ok(html.includes("commCallSearchHelp") && html.includes("commCallSearchClear"));
+ 
+// SCTP reassembly and Diameter application-message findings are separate operator filters.
+assert.match(html, /<option value="transport" data-i18n="commTransportScenario">/);
+assert.match(html, /commTransportScenario:'承载与重组'/);
+assert.match(html, /commTransportScenario:'Transport & reassembly'/);
+assert.match(html, /scenario==='transport'[\\s\\S]*?IMS_SCTP_DATA_[\\s\\S]*?IMS_CALL_SIP_TCP_/);
+assert.match(html, /IMS_DIAMETER_MESSAGE_[\\s\\S]*?Diameter 消息结构未能完整解析/);
+assert.match(html, /SCTP 承载数据分片未能完整重组/);
+assert.match(html, /kb\.protocols\)\&\&kb\.protocols\.length/);
 const callSearchFunction = html.match(/function communicationCallMatchesSearch\(call,query\)\{([\s\S]*?)\n\}/);
 assert.ok(callSearchFunction, "call search must have a dedicated matcher");
 assert.match(callSearchFunction[1], /first_frame/);
