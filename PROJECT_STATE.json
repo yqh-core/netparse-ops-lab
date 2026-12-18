@@ -5746,14 +5746,14 @@
     "docs_sync_initial_head": "8ad6d1241cd2038ef339227d6df3d9e4a8122b10"
   },
   "product_strategy_status": "Current product hypothesis: local-first evidence-driven wired-dispatch communications troubleshooting. Differentiator is cross-layer business lifecycle + capture quality + evidence-bound next checks, not decoder breadth. v0.3.1 local Preview; KB v1.8.0 21 rules with 13 active synthetic-only; field-confirmed=0, production-verified=0; authorized field parity D1-A BLOCKED; production decoder D1-C NOT_SELECTED. See docs/76.",
-  "latest_repository_main": "11cbcf00456cfd89439f50be6f8c0283b00c4456",
-  "main_head_at_sync": "11cbcf00456cfd89439f50be6f8c0283b00c4456",
-  "latest_code_pr": 277,
-  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/277",
-  "latest_code_head": "02c6d11650bd214db6c6cbdc9b7b32b8e4c1af5a",
-  "latest_code_branch": "fix/ui-rtp-finding-cap-disclosure-2026-12-18",
-  "latest_code_pr_status": "OPEN_EXACT_HEAD_PYTHON_MATRIX_TSHARK_PROJECT_INTEGRITY_GREEN_TCP_BENCHMARK_PENDING",
-  "latest_sync_status": "PR #274 backend projection-cap accounting merged at 11cbcf0 after exact-head Python 3.10-3.13, TShark 5.0.0, Project Integrity and all TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality benchmarks passed. Post-merge main Parser CI and Project Integrity are running. PR #277 UI consumes the metadata; exact head 02c6d116 has Python 3.10-3.13, TShark 5.0.0 and Project Integrity green; TCP benchmark queued/in progress. PR #277 base refreshed to main at 11cbcf0.",
+  "latest_repository_main": "cd1c6d19b2922eada828548b4d5b2685325a35ec",
+  "main_head_at_sync": "cd1c6d19b2922eada828548b4d5b2685325a35ec",
+  "latest_code_pr": 280,
+  "latest_code_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/280",
+  "latest_code_head": "dc9dacfed2a156af0255c89140b421db723e8847",
+  "latest_code_branch": "fix/api-upload-error-privacy-2026-12-18",
+  "latest_code_pr_status": "OPEN_PYTHON_MATRIX_TSHARK_PROJECT_STATE_GREEN_TCP_BENCHMARK_RUNNING",
+  "latest_sync_status": "PR #277 merged at 7f13ae8 after exact-head Python 3.10-3.13, TShark 5.0.0, UI regression and all TCP 10/100 MiB, paging/export, A/B, adversarial/high-cardinality benchmarks passed. PR #269 call-centric UX research/handoff merged at cd1c6d1 after Project Integrity success; PR #268 closed as superseded. PR #280 privacy hardening for upload filename reflection: Python 3.10-3.13 and TShark 5.0.0 passed, Project Integrity passed, TCP benchmark running. Main post-merge checks for PR #277 still running at last check.",
   "rtcp_report_block_evidence_location_2026_12_13": {
     "branch": "feat/rtcp-report-block-evidence-locations-2026-12-13",
     "pr": 177,
@@ -7052,7 +7052,7 @@
     "docs_final_state_sync_commit": "654d41c74a58ada667778b3d1fac1b9a419be027",
     "final_main_at_sync": "ca0e3c8efe156eb8c1ef7edee77c0f841b0e7d7e"
   },
-  "latest_session_memo": "docs/conversations/2026-12-18_RTP-Finding投影计数与界面接续纪要.md",
+  "latest_session_memo": "docs/conversations/2026-12-18_02B7-资源提示合并与上传错误隐私修复接续.md",
   "previous_last_session_2026_12_14": {
     "date": "2026-12-14",
     "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION",
@@ -8184,6 +8184,70 @@
       "No WSL.",
       "No field-confirmed or production-verified claim; v0.3.1 remains older TCP local Preview/non-production.",
       "The UI now has a once-per-capture warning for Dialog inspection truncation; it does not infer the number of omitted Dialogs or omitted Finding identities."
+    ]
+  },
+  "session_state_sync_2026_12_18_privacy": {
+    "date": "2026-12-18",
+    "main_head": "cd1c6d19b2922eada828548b4d5b2685325a35ec",
+    "merged": [
+      {
+        "pr": 277,
+        "merge_sha": "7f13ae88707147e1ed80604c1200a12413c6681a",
+        "summary": "Bilingual per-Dialog visible/emitted/eligible Finding counts, truncation warning, lifecycle-level >2,000 Dialog lower-bound warning. Exact-head Python 3.10-3.13, TShark 5.0.0, Project Integrity, and TCP scale benchmark all passed."
+      },
+      {
+        "pr": 269,
+        "merge_sha": "cd1c6d19b2922eada828548b4d5b2685325a35ec",
+        "summary": "Call-centric operator UX research and session handoff. Project Integrity passed."
+      }
+    ],
+    "closed_superseded": [
+      {
+        "pr": 268,
+        "reason": "Superseded by PR #269 merged into main."
+      }
+    ],
+    "current_code_pr": {
+      "number": 280,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/280",
+      "branch": "fix/api-upload-error-privacy-2026-12-18",
+      "head": "dc9dacfed2a156af0255c89140b421db723e8847",
+      "base_main": "cd1c6d19b2922eada828548b4d5b2685325a35ec",
+      "scope": "Do not echo user-supplied batch capture filenames in 413 per-file upload errors; add regression with sentinel customer/incident filename.",
+      "validation": {
+        "python_3_10": "SUCCESS",
+        "python_3_11": "SUCCESS",
+        "python_3_12": "SUCCESS",
+        "python_3_13": "SUCCESS",
+        "tshark_5_0_0": "SUCCESS",
+        "project_integrity": "SUCCESS",
+        "tcp_mode_benchmark": "IN_PROGRESS",
+        "local_tests": "NOT_RUN"
+      },
+      "status": "OPEN_DO_NOT_MERGE_UNTIL_EXACT_HEAD_TCP_BENCHMARK_SUCCESS"
+    },
+    "post_merge_main_checks": {
+      "pr277_parser_ci": "IN_PROGRESS",
+      "pr277_project_integrity": "SUCCESS",
+      "note": "Post-merge main Parser CI was running at last live check; no final success claim."
+    },
+    "remaining_02b7": [
+      "Privacy parity for user-controlled identifiers, logs, tracebacks, provider records, reports and JSON export",
+      "Integrated Finding/Evidence/report/UI cardinality and resource caps",
+      "Unknown/not_assessed/ambiguous/scope parity across Service, API, export and UI",
+      "Final exact-head Parser CI, Project Integrity, TCP scale benchmarks and post-merge main checks"
+    ],
+    "next_actions": [
+      "Finish PR #280 exact-head TCP benchmark and verify its current base is main; merge only when every required check is green.",
+      "Verify PR #277 post-merge main Parser CI completes successfully.",
+      "Continue privacy review across logs, tracebacks, provider records, report and JSON export; avoid assuming generic exception handlers alone prove full privacy parity.",
+      "Audit Unknown/not_assessed/ambiguous/scope across Service, API, JSON export and UI, then add cross-layer regression tests.",
+      "After code changes, update PROJECT_STATE and dated handoff with exact heads and check results."
+    ],
+    "non_changes": [
+      "No WSL.",
+      "No production/field validation claim.",
+      "v0.3.1 remains older TCP local Preview, not SIP field-validated release."
     ]
   }
 }
