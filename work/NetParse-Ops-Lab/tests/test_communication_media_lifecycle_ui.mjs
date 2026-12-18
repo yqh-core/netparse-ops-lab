@@ -203,8 +203,8 @@ function dialog(overrides = {}) {
       input_dialog_count: 2001,
     },
   };
-  assert.match(makeSummaryRenderer("en")(lifecycle), /en:rtpStopFindingDialogLimit 2000 \/ 2001 Dialogs/);
-  assert.match(makeSummaryRenderer("zh")(lifecycle), /zh:rtpStopFindingDialogLimit 2000 \/ 2001 Dialogs/);
+  assert.match(makeSummaryRenderer("en")(lifecycle), /en:rtpStopFindingDialogLimit 2000 \/ 2001 en:rtpStopFindingDialogLimitSuffix/);
+  assert.match(makeSummaryRenderer("zh")(lifecycle), /zh:rtpStopFindingDialogLimit 2000 \/ 2001 zh:rtpStopFindingDialogLimitSuffix/);
   assert.equal(makeSummaryRenderer("en")({ transport_finding_projection: { eligible_count_is_lower_bound: false } }), "");
 }
 
