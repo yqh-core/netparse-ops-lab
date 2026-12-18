@@ -273,6 +273,32 @@ def test_reinvite_ack_is_a_session_update_not_the_initial_call_confirmation():
     assert reinvite_ack["phase"] == "session_update"
 
 
+
+def test_global_event_limit_has_exact_incomplete_projection_accounting(monkeypatch):
+    import netparse.communication_lifecycle as lifecycle_module
+
+    monkeypatch.setattr(lifecycle_module, "MAX_EVENTS", 2)
+    monkeypatch.setattr(lifecycle_module, "MAX_EVENTS_PER_DIALOG", 10)
+    dialogs = [
+        _base_dialog([
+            _event(offset + 1, "OPTIONS", "OPTIONS", offset + 1, f"z9hG4bK-{offset}"),
+            _event(offset + 2, "OPTIONS", "OPTIONS", offset + 2, f"z9hG4bK-{offset + 1}"),
+        ])
+        for offset in (0, 10)
+    ]
+
+    lifecycle = build_communication_lifecycle(
+        _analysis(dialogs), observation_scope=SCOPE,
+    )
+
+    assert lifecycle["status"] == "truncated"
+    assert lifecycle["source_timeline_entry_count"] == 4
+    assert lifecycle["event_count"] == 2
+    assert lifecycle["events_truncated"] == 2
+    assert lifecycle["truncation"]["events"]["omission_reasons"]["total_event_limit"] == 2
+
+
+
 def test_prack_failure_is_exposed_as_failure_not_unknown():
     timeline = [
         _event(
