@@ -96,15 +96,8 @@
   "latest_docs_pr": {
     "number": 294,
     "url": "https://github.com/yqh-core/netparse-ops-lab/pull/294",
-    "head": "951af4f782f968691a17e20f1422c069c59580c3",
-    "status": "OPEN / PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
-    "project_integrity_run": 50226039598,
-    "parser_ci_run": 50226039610,
-    "python_matrix": "3.10–3.13 SUCCESS",
-    "tshark_oracle": "SUCCESS",
-    "remaining_checks": [
-      "TCP scale benchmark"
-    ]
+    "status": "OPEN / FINAL_STATUS_SYNC_COMMIT_PENDING_EXACT_HEAD_CHECKS",
+    "note": "Resolve current head SHA and Actions from the live PR; this state file is part of the status-sync branch itself."
   },
   "latest_02b7_regression_pr": {
     "number": 293,
