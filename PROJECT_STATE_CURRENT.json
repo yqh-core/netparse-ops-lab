@@ -2,7 +2,7 @@
   "schema_version": 2,
   "last_updated": "2026-12-18",
   "repository": "yqh-core/netparse-ops-lab",
-  "main_head_after_code_merge": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+  "main_head_after_code_merge": "08278fa593259a377600f69794f2e3d93fa3b4f6",
   "product_baseline": "v0.3.1 local Preview; non-production",
   "current_work_package": "KB-A2 follow-up / close 16 remaining per-rule synthetic coverage gaps",
   "work_package_status": "TRACEABILITY_BASELINE_MERGED_GAPS_REMAIN",
@@ -245,7 +245,7 @@
       "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
     ]
   },
-  "next_work_package": "KB-A2 follow-up: fill 16 per-rule coverage gaps; then operator-first KB-A3 and UX-02B/UX-03",
+  "next_work_package": "Close 16 per-rule gaps with rule-specific synthetic cases; then KB-A3 operator-first guidance; then UX-02B/UX-03",
   "closeout": {
     "date": "2026-12-18",
     "main_post_merge_parser_ci": 50240346375,
@@ -255,7 +255,7 @@
     "tshark_5_0_0_oracle": "SUCCESS",
     "tcp_performance_and_resource_benchmarks": "SUCCESS"
   },
-  "main_head_at_last_sync": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+  "main_head_at_last_sync": "08278fa593259a377600f69794f2e3d93fa3b4f6",
   "kb_a0_audit": {
     "document": "docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md",
     "catalog_version": "1.8.0",
@@ -543,11 +543,26 @@
       }
     },
     "next_actions": [
-      "Add synthetic wrong-direction, partial-capture or negative regression tests for each remaining per-rule coverage gap; preserve evidence and unknown/candidate boundaries.",
-      "Complete KB-A3: curate only 1–3 prioritized operator actions per active rule; put protocol/RFC deep details in expert expansion.",
-      "Continue UX-02B/UX-03: direct evidence-frame navigation, clear capture-scope and truncation indicators, and filter-state restoration.",
-      "Do not mark active rules field-validated until authorized sanitized real PCAP/PCAPNG has been independently reviewed."
+      "Create a dedicated PR for the 16 per-rule gaps; every new source-case must reference a real named test proving the rule-specific boundary.",
+      "Prioritize SIP transaction/registration/Dialog/PRACK/release/session timer direction and truncation tests.",
+      "Then add RTP/RTCP negative, partial-visibility and per-direction cases; then SCTP/Diameter association and request/answer direction; finally TCP SIP stream direction.",
+      "Keep every active rule synthetic_regression_only; no field or production validation claims.",
+      "After KB-A2, complete KB-A3 with 1–3 operator-first checks per rule, then UX-02B/UX-03."
     ]
   },
-  "latest_code_merge_commit": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4"
+  "latest_code_merge_commit": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+  "latest_docs_merge_commit": "08278fa593259a377600f69794f2e3d93fa3b4f6",
+  "latest_docs_pr": 309,
+  "latest_docs_pr_url": "https://github.com/yqh-core/netparse-ops-lab/pull/309",
+  "latest_docs_pr_status": "MERGED_PROJECT_INTEGRITY_POST_MERGE_SUCCESS",
+  "latest_docs_post_merge_integrity": {
+    "run": 50262265394,
+    "status": "SUCCESS",
+    "head": "08278fa593259a377600f69794f2e3d93fa3b4f6"
+  },
+  "latest_research_update": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
+  "research_update_date": "2026-12-18",
+  "research_update_summary": "Rechecked Wireshark/TShark, HOMER 11, VoIPmonitor and Arkime public capabilities; reaffirm local-first/no mandatory external stack and source-separated RTP/RTCP metrics.",
+  "github_issues_disabled": true,
+  "github_issue_tracking_note": "Repository has Issues disabled (GitHub API returned 410); track work packages in docs/roadmap, PRs and PROJECT_STATE instead."
 }
