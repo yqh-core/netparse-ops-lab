@@ -26,6 +26,8 @@ if (-not (Test-Path $venvPython)) {
 }
 
 & $venvPython --version
+& $venvPython -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)"
+if ($LASTEXITCODE -ne 0) { throw "Python 3.10 or newer is required. The selected interpreter is too old." }
 & $venvPython -m pip install --upgrade pip
 if ($LASTEXITCODE -ne 0) { throw "Upgrading pip failed (exit code $LASTEXITCODE)." }
 
