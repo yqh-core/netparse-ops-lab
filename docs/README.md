@@ -9,7 +9,7 @@
 - **02B.7：** 已于 2026-12-18 CLOSED；隐私、语义 parity、Finding/Evidence/UI 截断和资源门禁均通过。
 - **KB-A0：** 21 条规则的 runtime matcher、函数、代表性测试及追溯缺口已盘点，见 [KB-A0 审计](94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md)。下一工作包 KB-A1：SCTP/Diameter 职责边界与规则收敛。
 - **用户快速上手：** [Windows 有线调度 Preview 快速指南](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。
-- **竞品研究：** [2026-12-18 开源工具/运维工作流增补](research/dispatch_operator_workflow_refresh_2026-12-18.md)；[KB-A0 审计](docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md)；[最新接续纪要](conversations/2026-12-18_KB-A0审计与通话中心UX接续纪要.md)。
+- **竞品研究：** [2026-12-18 开源工具/运维工作流增补](research/dispatch_operator_workflow_refresh_2026-12-18.md)；[KB-A0 审计](94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md)；[最新接续纪要](conversations/2026-12-18_KB-A0审计与通话中心UX接续纪要.md)。
 - **成熟度：** v0.3.1 local Preview/non-production；KB 21 条（13 active / 8 planned），active synthetic-only；field-confirmed=0、production-verified=0。
 
 ---
