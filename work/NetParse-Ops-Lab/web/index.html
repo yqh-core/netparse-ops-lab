@@ -444,8 +444,9 @@ function renderUnmatchedMediaContracts(lifecycle,captureIndex){
  const items=visible.map(function(row){
   const reason=reasonLabels[row&&row.association_reason]||'commMediaUnmatchedGeneric';
   const status=String(row&&row.association_status||'UNKNOWN');
+  const statusLabel=status==='UNKNOWN'?t('commMediaLifecycleUnknown'):status;
   const frames=[row&&row.offer_frame,row&&row.answer_frame].filter(function(frame,index,array){return Number.isInteger(frame)&&frame>0&&array.indexOf(frame)===index;});
-  return '<div class="comm-event"><span class="status info">'+esc(status)+'</span><span>'+esc(t(reason))+'</span>'+communicationFrameButtons(frames,captureIndex)+'</div>';
+  return '<div class="comm-event"><span class="status info">'+esc(statusLabel)+'</span><span>'+esc(t(reason))+'</span>'+communicationFrameButtons(frames,captureIndex)+'</div>';
  }).join('');
  const countLabel=lang==='zh'?'共 '+total+' 条未能唯一关联':total+' unmatched contract(s)';
  return '<div class="comm-box"><h3>'+esc(t('commMediaUnmatchedTitle'))+'</h3><div class="field-meta">'+esc(countLabel)+'</div>'+items+(total>visible.length?'<div class="field-meta">'+esc(t('commMediaUnmatchedLimit'))+'</div>':'')+'<div class="quality-note">'+esc(t('commMediaUnmatchedNoFallback'))+'</div></div>';
