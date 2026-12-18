@@ -387,6 +387,7 @@ function candidateDialog(overrides = {}) {
     transport_findings: findings,
   }, 0, 1, 0);
   assert.match(output, /en:rtpStopFindingProjectionCount/);
+  assert.match(output, /Showing 12 of 14/);
   assert.match(output, /12 \/ 15 \/ 20/);
   assert.match(output, /en:rtpStopFindingProjectionTruncated/);
 
@@ -395,6 +396,7 @@ function candidateDialog(overrides = {}) {
     dialogs: [d],
     transport_findings: findings,
   }, 0, 1, 0);
+  assert.match(zhOutput, /显示 12 \/ 14 条/);
   assert.match(zhOutput, /zh:rtpStopFindingProjectionCount 12 \/ 15 \/ 20/);
   assert.match(zhOutput, /zh:rtpStopFindingProjectionTruncated/);
 }
