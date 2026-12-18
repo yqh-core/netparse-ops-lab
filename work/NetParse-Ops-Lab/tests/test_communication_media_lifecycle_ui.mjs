@@ -24,6 +24,22 @@ function makeRenderer(language = "en") {
   return context.renderPerDialogMediaLifecycle;
 }
 
+const unmatchedMatch = html.match(/function renderUnmatchedMediaContracts\\([\\s\\S]*?\\n\\}\\nfunction renderCommunication\\(/);
+assert.ok(unmatchedMatch, "unmatched media contract renderer must remain before renderCommunication");
+const unmatchedSource = unmatchedMatch[0].replace(/\\nfunction renderCommunication\\($/, "");
+function makeUnmatchedRenderer(language = "en") {
+  const context = {
+    lang: language,
+    t: (key) => language + ":" + key,
+    esc: (value) => String(value ?? "").replace(/[&<>\"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[ch]),
+    communicationFrameButtons: (frames, captureIndex) => (frames || []).map((frame) => '<button data-comm-frame="' + Number(frame) + '" data-comm-capture="' + Number(captureIndex) + '">#' + Number(frame) + "</button>").join(""),
+  };
+  vm.runInNewContext(unmatchedSource + "\\nthis.renderUnmatchedMediaContracts = renderUnmatchedMediaContracts;", context);
+  return context.renderUnmatchedMediaContracts;
+}
+
 const render = makeRenderer("en");
 function dialog(overrides = {}) {
   return {
@@ -470,4 +486,26 @@ function candidateDialog(overrides = {}) {
   }, 0, 1, 0);
   assert.match(output, /0 \/ 0 \/ 3/);
   assert.match(output, /en:rtpStopFindingProjectionTruncated/);
+}
+
+{
+  const renderUnmatched = makeUnmatchedRenderer("en");
+  const output = renderUnmatched({ unmatched_contract_count: 2, unmatched_contracts: [
+    { association_status: "UNKNOWN", association_reason: "ambiguous_multiple_dialog_matches", offer_frame: 18, answer_frame: 25 },
+    { association_status: "UNKNOWN", association_reason: "incomplete_dialog_identity", offer_frame: 30 },
+  ] }, 4);
+  assert.match(output, /en:commMediaUnmatchedTitle/);
+  assert.match(output, /en:commMediaUnmatchedAmbiguous/);
+  assert.match(output, /en:commMediaUnmatchedIdentity/);
+  assert.match(output, /data-comm-frame="18"/);
+  assert.match(output, /data-comm-capture="4"/);
+  assert.match(output, /en:commMediaUnmatchedNoFallback/);
+  const zhOutput = makeUnmatchedRenderer("zh")({ unmatched_contract_count: 1, unmatched_contracts: [{ association_status: "UNKNOWN", association_reason: "ambiguous_multiple_dialog_matches" }] }, 0);
+  assert.match(zhOutput, /zh:commMediaUnmatchedAmbiguous/);
+  const limited = renderUnmatched({ unmatched_contract_count: 25, unmatched_contracts: Array.from({ length: 25 }, () => ({ association_status: "UNKNOWN", association_reason: "ambiguous_multiple_dialog_matches" })) }, 0);
+  assert.equal((limited.match(/class="comm-event"/g) || []).length, 20);
+  assert.match(limited, /en:commMediaUnmatchedLimit/);
+  const safe = renderUnmatched({ unmatched_contract_count: 1, unmatched_contracts: [{ association_status: "UNKNOWN", association_reason: "<img src=x onerror=alert(1)>" }] }, 0);
+  assert.match(safe, /en:commMediaUnmatchedGeneric/);
+  assert.doesNotMatch(safe, /<img/);
 }
