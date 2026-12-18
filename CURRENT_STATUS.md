@@ -21,8 +21,9 @@
 ## 02B.7 cross-layer regression added
 
 - PR [#293](https://github.com/yqh-core/netparse-ops-lab/pull/293): end-to-end test for batch + on-demand + JSON export. It verifies that a configured single-capture RTP-stop trust provider is never reused by batch processing, each capture remains `not_assessed`, API and export lifecycle projections match, and synthetic secret material is absent.
-- PR #293 exact head: `0953b14ffb14dafa42a02b03a94e174a424ec7da`; PR is OPEN and exact-head CI is running.
-- PR [#294](https://github.com/yqh-core/netparse-ops-lab/pull/294): rebased Windows wired-dispatch Preview quickstart and current-state handoff. Exact-head Project Integrity and Parser CI are required.
+- PR #293 exact head: `67ca901a8ea2a4d9e6f92a1f91861b5fe2f7b662`; PR is OPEN. Project Integrity #50226116940 SUCCESS; Parser CI #50226116893 is running (Python 3.10–3.13 passed; TShark oracle and TCP benchmark are in progress). Added log-sentinel assertions for provider exception paths.
+- PR [#294](https://github.com/yqh-core/netparse-ops-lab/pull/294): rebased Windows wired-dispatch Preview quickstart and current-state handoff. Project Integrity #50226039598 SUCCESS; Parser CI #50226039610 is running (Python 3.10–3.13 and TShark 5.0.0 passed; TCP scale benchmark remains in progress).
+- PR [#295](https://github.com/yqh-core/netparse-ops-lab/pull/295): adds executable Node VM tests for the actual browser export function (truncated/malformed/null/array/mismatched reports rejected; valid matching report downloaded). Exact-head Project Integrity #50226214896 SUCCESS; Parser CI #50226214845 is running.
 - PR #290: Project Integrity #50224969807 SUCCESS; Parser CI #50224969891 IN_PROGRESS (Python matrix and TShark oracle passed; TCP scale benchmark still running).
 
 ## Current P0
@@ -73,8 +74,9 @@ Important: this is the v0.3.1 TCP-focused local Preview quickstart. It is not a 
 
 ## Next execution order
 
-1. Validate and merge PR #294 after its exact-head Project Integrity and Parser CI complete.
-2. Validate PR #293 batch/on-demand/export RTP trust parity regression; fix any failures before merge.
+1. Finish PR #293 exact-head TShark and TCP benchmark checks; merge only after all gates pass.
+2. Finish PR #294 and #295 exact-head CI; merge after required gates pass.
+3. Re-sync CURRENT_STATUS.md and PROJECT_STATE_CURRENT.json after each merge.
 3. Audit provider record/log/report/export sentinel privacy coverage and integrated Finding/Evidence cardinality limits.
 4. Close 02B.7 with exact-head and main post-merge gates.
 5. Only then proceed KB-A0–A4, followed by call-centric UX-02 and UX-03/04.
