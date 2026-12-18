@@ -4,8 +4,8 @@
   "repository": "yqh-core/netparse-ops-lab",
   "main_head_after_code_merge": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
   "product_baseline": "v0.3.1 local Preview; non-production",
-  "current_work_package": "KB-A1 / separate SCTP DATA reassembly from Diameter message and transaction findings",
-  "work_package_status": "MERGED_MAIN_PARSER_CI_PENDING",
+  "current_work_package": "KB-A2 / exact rule traceability and positive-negative-unknown regression coverage",
+  "work_package_status": "READY",
   "merged_prs": [
     {
       "number": 296,
@@ -176,12 +176,12 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "Verify merge-main Parser CI #50251048237 completes SUCCESS; merge-main Project Integrity #50251046945 already SUCCESS",
-    "After main Parser CI is green, start KB-A2: add test_case_ids and synthetic source-case references for all 14 active rules; cover positive, negative, unknown, partial-capture and wrong-direction cases",
-    "KB-A2: prove exact-code and longest-prefix matching assign each diagnostic code to exactly one rule owner",
-    "KB-A3: curate 1–3 prioritized operator checks per active rule and move deeper protocol steps to expert detail",
-    "UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state recovery",
-    "Keep Windows Preview local-only, no WSL, and sync state/handoff after each completed batch"
+    "Start KB-A2: add test_case_ids and synthetic source-case references for all 14 active rules; cover positive, negative, unknown, partial-capture and wrong-direction cases",
+    "KB-A2: verify exact-code and longest-prefix matching assign each diagnostic code to exactly one rule owner; test both matched and non-matched near-neighbor codes",
+    "KB-A2: keep every active rule synthetic_regression_only until authorized field evidence is captured and reviewed; current field_confirmed=0 / production_verified=0",
+    "KB-A3: curate 1–3 prioritized operator checks per active rule and move detailed engineering steps into expert expansion",
+    "UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, capture scope/truncation clarity and filter-state recovery",
+    "Keep Windows Preview local-only, no WSL, and sync GitHub state/handoff after each completed batch"
   ],
   "closed_work_package": {
     "status": "CLOSED",
@@ -197,7 +197,7 @@
       "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
     ]
   },
-  "next_work_package": "KB-A2 / exact rule traceability and positive-negative-unknown regression coverage",
+  "next_work_package": "KB-A3 / operator-first prioritized checks for each active rule",
   "closeout": {
     "date": "2026-12-18",
     "main_post_merge_parser_ci": 50240346375,
@@ -321,7 +321,7 @@
   },
   "kb_a1": {
     "decision_document": "docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md",
-    "status": "MERGED_MAIN_PARSER_CI_PENDING",
+    "status": "CLOSED",
     "catalog_version": "1.9.0",
     "rule_count": 22,
     "active": 14,
@@ -378,7 +378,7 @@
       },
       "parser_ci": {
         "run_id": 50251048237,
-        "status": "IN_PROGRESS",
+        "status": "SUCCESS",
         "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50251048237"
       }
     }
