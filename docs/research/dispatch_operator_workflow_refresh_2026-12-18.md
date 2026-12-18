@@ -57,6 +57,6 @@
 
 ## 当前阶段与下一步
 
-截至 2026-12-18：PR #297 已增加 transport Finding/Evidence per-capture output budget；PR #298 已把通信生命周期截断事实显式展示；PR #299 已验证 RTP trust records/signatures/keys 不泄露到 API/report/export。当前唯一 02B.7 收尾项是 main post-merge Parser CI [#50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) 完成且 SUCCESS。
+截至 2026-12-18：PR #297 的 Finding/Evidence 输出预算、PR #298 的通信生命周期截断提示、PR #299 的 RTP trust 隐私负例均已合并；主分支 Parser CI [#50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) 与 Project Integrity [#50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) 全部 SUCCESS，包含 Python 3.10–3.13、TShark 5.0.0 和 10/100 MiB、分页/导出、A/B、adversarial/high-cardinality 测试。**02B.7 已正式关闭。**
 
-之后按仓库冻结顺序：02B.7 closeout → KB-A0–A4 → UX-02/UX-03/04。知识规则要简短、证据约束明确、普通通信运维可读；不要为了协议数量牺牲 TCP、SIP/SDP/RTP 生命周期可信度。
+下一步按仓库冻结顺序：KB-A0 逐条核验 21 条规则的代码触发、诊断码、测试、前置条件和反证，再做 KB-A1–A4 的规则收敛与正反例补齐，最后推进 UX-02/UX-03/04。知识规则要简短、证据约束明确、普通通信运维可读；不要为了协议数量牺牲 TCP、SIP/SDP/RTP 生命周期可信度。
