@@ -2,9 +2,9 @@
   "schema_version": 2,
   "last_updated": "2026-12-18",
   "repository": "yqh-core/netparse-ops-lab",
-  "main_head_after_code_merge": "2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4",
+  "main_head_after_code_merge": "d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec",
   "product_baseline": "v0.3.1 local Preview; non-production",
-  "current_work_package": "KB-A2 follow-up / close 16 remaining per-rule synthetic coverage gaps",
+  "current_work_package": "KB-A2 follow-up: close 16 remaining per-rule synthetic coverage gaps",
   "work_package_status": "TRACEABILITY_BASELINE_MERGED_GAPS_REMAIN",
   "merged_prs": [
     {
@@ -144,6 +144,17 @@
       "tshark_5_0_0_oracle": "SUCCESS",
       "tcp_benchmark": "SUCCESS",
       "ui_regressions": "SUCCESS"
+    },
+    "after_pr310_docs_sync": {
+      "project_integrity": {
+        "run": 50305685123,
+        "status": "SUCCESS"
+      },
+      "exact_head_project_integrity": {
+        "run": 50305617894,
+        "status": "SUCCESS"
+      },
+      "parser_ci": "Not required for docs-only PR #310; do not infer a parser-code change."
     }
   },
   "exact_head_validation": {
@@ -197,14 +208,17 @@
       "active": 14,
       "planned": 8,
       "catalog_version": "1.10.0",
-      "active_validation": "synthetic_regression_only"
+      "active_validation": "synthetic_regression_only",
+      "synthetic_source_case_mappings": 59,
+      "per_rule_category_gaps": 16,
+      "affected_active_rules": 13
     },
     "field_confirmed": 0,
     "production_verified": 0
   },
   "quickstart": "work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md",
   "research_addendum": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
-  "latest_handoff": "docs/conversations/2026-12-18_KB-A2_PostMerge与下一阶段接续纪要.md",
+  "latest_handoff": "docs/conversations/2026-12-18_KB-A2-16项规则缺口与接续纪要.md",
   "research_sources": [
     "https://www.wireshark.org/docs/wsug_html/",
     "https://www.wireshark.org/docs/man-pages/tshark.html",
@@ -569,5 +583,18 @@
     "run": 50305617894,
     "status": "SUCCESS",
     "head": "b23e443f0f9640c1ac1229ac88a057f0ec8a5f74"
-  }
+  },
+  "latest_docs_sync": {
+    "pr": 310,
+    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/310",
+    "merge_commit": "d0f1eaa8cb1e86a71f5e881937a18ea5dd680eec",
+    "status": "MERGED"
+  },
+  "next_work_package_acceptance": [
+    "All 16 missing per-rule category pairs have independently named synthetic positive/negative/unknown/partial/wrong-direction cases as applicable.",
+    "Every case verifies exact rule trigger, counterexample and evidence boundary; no blanket rule activation.",
+    "Catalog traceability test verifies test file/function/case ownership and gap closure.",
+    "Exact-head Python 3.10–3.13 Parser CI, TShark 5.0.0 oracle, Project Integrity and full TCP scale benchmark all SUCCESS.",
+    "No field-confirmed or production-verified status without authorized independent field evidence."
+  ]
 }
