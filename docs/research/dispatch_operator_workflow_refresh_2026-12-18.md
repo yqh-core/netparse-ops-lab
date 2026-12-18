@@ -88,3 +88,36 @@
 - 两类发现仍回到各自的原始帧集合；不得跨层合并证据或用缺片推断应用超时。
 
 该补充仅说明协议职责、成熟工具定位和用户操作路径，不构成市场规模/高频故障统计。现场案例与生产验证计数仍为 0。
+
+
+## 2026-12-18 晚间补充：上游产品能力与本地离线工具的边界
+
+本次复核了当前可访问的上游项目/官方文档。以下是能力对照，不把下载量、stars 或单条 issue 当作市场份额或故障率。
+
+| 项目 | 公开能力证据 | 借鉴点 | 不直接照搬的部分 |
+|---|---|---|---|
+| Wireshark / TShark | 官方手册支持离线 PCAP/PCAPNG 解码、字段过滤；TCP 分析追踪序列号/ACK 并提供 Expert 线索。 | 继续作为字段、协议值、原始帧和偏移量 oracle；在 Finding 上保留 filter/field/frame 的核验入口。 | 不重复实现通用 dissector、显示过滤器或完整 Wireshark 工作台。 |
+| HOMER 11 | 上游 README 展示 all-in-one writer/reader/coordinator/compactor、DuckDB/DuckLake/Arrow/Parquet、HEP 兼容、多节点查询和可选 VQRTCP collector。 | 将来需要跨设备/多观察点长期留存时，单独设计 HEP adapter、存储/检索服务和数据驻留 ADR；离线分析 API 保持边界清晰。 | 不把 HOMER 数据湖和 Linux/K8s 服务栈变成 Windows Preview 的强制依赖；AGPL-3.0 代码不能未经许可证评估直接复制。 |
+| VoIPmonitor | 上游 sniffer 支持 SIP/RTP/RTCP 等 VoIP 协议；文档介绍 jitter、loss、RTCP 和 E-model/MOS 指标。 | 媒体页分别呈现抓包侧序列/时间观察、RTCP endpoint-reported 指标和模型估算；每个指标必须标明来源、方向、样本范围。 | 不用单点 PCAP 推断端到端丢包，不把端点报告值冒充抓包实测，也不伪造 MOS。 |
+| Arkime | 上游定位为大规模全包捕获、索引、搜索和 PCAP 导出系统，提供 API 与会话元数据。 | 大文件/长期归档阶段可考虑可选索引适配器，保留原始 PCAP 可导出、可由 Wireshark 复核。 | 当前单机离线 Preview 不引入 Elasticsearch/OpenSearch 集群作为运行前提。 |
+
+### 直接影响本项目的产品决定
+
+1. **本地优先**：Windows 单机分析保持零外部服务依赖；TShark 作为可选 oracle，不是启动依赖。
+2. **通话中心而非报文中心**：普通用户先看到注册、呼叫、协商、媒体、释放五段业务流程；专家再下钻到帧、字段、字节偏移。
+3. **媒体指标分来源**：RTP 序列观察、RTCP 报告块、时延/抖动估计和任何模型评分分栏，不能混成一个“网络丢包率”。
+4. **跨观察点不自动拼接**：只有明确 sensor/section/interface/time scope 与身份键才允许关联；时钟未校准时标记不可比较。
+5. **输出必须可复核**：每个结论展示证据帧、方向、观察范围、截断/遗漏状态和“不足以证明什么”。
+6. **许可证隔离**：HOMER AGPL-3.0 及其他依赖在引入代码前做许可证和部署 ADR；本阶段只借鉴公开架构，不复制代码。
+
+### 本次核验来源（2026-12-18）
+
+- Wireshark TShark manual: https://www.wireshark.org/docs/man-pages/tshark
+- Wireshark display filter manual: https://www.wireshark.org/docs/man-pages/wireshark-filter.html
+- Wireshark User Guide / TCP Analysis: https://www.wireshark.org/docs/wsug_html/
+- HOMER upstream: https://github.com/sipcapture/homer
+- VoIPmonitor sniffer: https://github.com/voipmonitor/sniffer
+- VoIPmonitor project/release overview: https://sourceforge.net/projects/voipmonitor/
+- Arkime upstream: https://github.com/arkime/arkime
+
+本补充是公开能力对照，不是量化市场份额研究。历史市场研究登记仍以 docs/research 中既有九表 389 条研究基线和逐日调研记录为准。
