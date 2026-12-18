@@ -1,75 +1,63 @@
 # NetParse Ops Lab — Current Status (2026-12-18)
 
-> This is the current-session status overlay. The long historical ledger remains in `PROJECT_STATE.json`; this file and `PROJECT_STATE_CURRENT.json` supersede its older top-level snapshot when determining the live 2026-12-18 state.
+> This file is the live status overlay. `PROJECT_STATE_CURRENT.json` is the machine-readable snapshot; `PROJECT_STATE.json` remains the historical ledger. Always re-fetch current main and Actions before acting on this snapshot.
 
-## Live code baseline
+## Live main baseline
 
-- Main after PR #293 and #295 merges: `1a9dcd49fed192f2799b5db66fe47745a4b29d33`.
-- PR [#287](https://github.com/yqh-core/netparse-ops-lab/pull/287) merged: report-store packet-page and JSON export exception privacy.
-- PR #287 exact head: `8467e6034dfddfa8263148d4f4bb39259b678fdb6`.
-- Exact-head Parser CI [50220864455](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50220864455) SUCCESS; Project Integrity [50220864497](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50220864497) SUCCESS.
-- Main post-merge Project Integrity [50224375955](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50224375955) SUCCESS.
-- Main post-merge Parser CI [50224376010](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50224376010) was IN_PROGRESS at this sync; do not claim main is fully green until it completes.
+- **main HEAD:** `b71528c00c596de4a4050d54951d9a7f52f4e31a` (PR #299).
+- **PR #296** merged as `94762f0405da8b5221f1d7ba15eb468828463360`: Windows wired-dispatch Preview quickstart and mainline documentation handoff.
+- **PR #297** merged as `44888ee4fbcf907f50b7449e970c84096610d312`: unified per-capture output budget for materialized normalized transport Findings and Evidence references; stable ordering; discovered/emitted/omitted counts; batch allowances remain independent.
+- **PR #298** merged as `f202f83f4ef263c8f2bfbc641475c6ae8c406a3e`: lifecycle projection truncation is explicit for call groups, Dialogs and timeline events; bilingual UI tells operators when a call lifecycle preview is incomplete.
+- **PR #299** merged as `b71528c00c596de4a4050d54951d9a7f52f4e31a`: real synthetic signed RTP trust envelopes/signatures/key material are verified absent from API reports and streamed JSON exports; provider failure remains `not_assessed`, with private exception sentinel absent from response/export/logs.
 
-## Latest merged regression and UX work
+## Exact-head validation
 
-- PR #290 merged as `4e7ca83d5a433af59aa8cdcedeeb41697c49a6eb`: streamed JSON syntax and analysis identity validation before download. Exact-head Parser CI #50224969891 and Project Integrity #50224969807 SUCCESS.
-- PR #293 merged as `9c40f352cc90e55b1b908c731dbb0cb4233998e9`: batch + on-demand + JSON export RTP-stop trust-scope parity; provider not invoked by batch; `not_assessed` preserved; API/export lifecycle parity; sensitive sentinels excluded from report/logs. Exact-head Parser CI #50226116893 and Project Integrity #50226116940 SUCCESS.
-- PR #295 merged as `1a9dcd49fed192f2799b5db66fe47745a4b29d33`: executable Node VM browser behavior tests for malformed/truncated/non-object/mismatched JSON rejection and valid download. Exact-head Parser CI #50226214845 and Project Integrity #50226214896 SUCCESS.
-- PR #294's original docs branch is superseded by a new mainline-based documentation PR; do not use the old branch as the source of truth.
+- **PR #297** head `db2852612f2b868b03b3b5abe14188a4bc18bdb7`: Parser CI [50235226663](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50235226663) SUCCESS; Project Integrity [50235226767](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50235226767) SUCCESS.
+- **PR #298** head `b0f185cdd10fb6a5970926aba2bd892cc45ad572`: Parser CI [50237754131](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50237754131) SUCCESS; Project Integrity [50237754192](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50237754192) SUCCESS.
+- **PR #299** head `82801e71a0ec12f8c8dec2e3571d1308d629b5d3`: Parser CI [50239013094](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50239013094) SUCCESS; Project Integrity [50239013160](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50239013160) SUCCESS.
+- Exact-head Parser CI for #297–#299 passed Python 3.10–3.13 and the Wireshark/TShark 5.0.0 oracle. The long TCP benchmark passed 10 MiB full/diagnostics and inline/on-demand, near-limit 100 MiB full analysis, 100 MiB paging/full export, same-run base-vs-PR session-facts A/B, adversarial interval complexity and high-cardinality reverse/shuffled intervals.
+- **PR #298 post-merge main checks:** Parser CI [50238881955](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50238881955) SUCCESS; Project Integrity [50238882011](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50238882011) SUCCESS.
+- **PR #299 post-merge main checks:** Project Integrity [50240346387](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346387) SUCCESS; Parser CI [50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) was IN_PROGRESS at this documentation sync. Python 3.10–3.13 and TShark 5.0.0 were already SUCCESS; TCP performance steps were still running. Do not mark the mainline fully green or close 02B.7 until this run reaches SUCCESS.
 
-## Current P0
+## 02B.7 acceptance status
 
 `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7`
 
-PR #287 closes report-store SQLite/API exception redaction and suppresses stream exception details/tracebacks. Remaining DoD:
+Implementation and exact-PR gates are complete; the only final gate still open at this sync is PR #299's main post-merge Parser CI.
 
-1. Provider records, logs, reports and JSON exports: sentinel-based sensitive-field negative tests.
-2. Cross-layer `UNKNOWN`, `CANDIDATE`, `not_assessed`, ambiguous association and scope semantics consistent across Service/API/JSON/UI.
-3. Integrated Finding/Evidence/report/UI cardinality and resource-cap accounting.
-4. Streaming export client must reject incomplete JSON after a mid-stream failure; the server cannot change HTTP status after response headers have been sent.
-5. Final exact-head gates and main post-merge gates.
+- Provider/trust privacy: tests cover host-owned key bytes, signed envelope values and raw envelope serialization absent from report/API/export; provider exception sentinel absent from response/export/logs.
+- Semantic parity: earlier regression work preserves `UNKNOWN`, `CANDIDATE`, `not_assessed`, ambiguous association and capture scope across service/API/batch/on-demand/export/UI.
+- Finding/Evidence/report/UI caps: PR #297 adds 20,000 normalized transport Findings and 100,000 Evidence references per capture, with stable order, omission reasons and independent per-capture batch budgets. Existing per-TCP-Finding evidence preview remains 16 frame refs.
+- Lifecycle projection caps: PR #298 counts call-group/Dialog/event source, emitted and omitted values and displays an incomplete-preview warning instead of implying a full call history.
+- Export integrity: previous PR #290/#295 checks reject malformed, truncated or mismatched streamed JSON before download.
+- **Important limit scope:** the unified transport budget applies to normalized transport Findings already materialized by protocol projection and is enforced before report serialization. It does not by itself cap peak parser working-set memory or every legacy communication diagnostic. Existing admission, reassembly, report-store and per-projection limits remain separate and must be interpreted on their own scope.
 
-Do not start KB-A0 before 02B.7 closes.
+02B.7 should be marked CLOSED only after [main post-merge Parser CI #50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) succeeds. If it fails, fix the regression on a new branch and re-run the full exact-head gates.
 
-## Product and maturity boundary
+## Product status and operator start
 
-- v0.3.1 is a local Preview, not a production release or hosted service.
-- Knowledge base: 21 rules (13 active / 8 planned); active rules are synthetic-regression-only.
-- Field-confirmed rules: 0. Production-verified rules: 0.
-- No authorized field/production validation is claimed.
-- No WSL. Do not expose the unauthenticated preview server beyond localhost.
+- **Product:** v0.3.1 local Preview; not a hosted or production-ready system.
+- **Knowledge base:** 21 rules (13 active / 8 planned); active rules are synthetic-regression-only.
+- **Field-confirmed:** 0. **Production-verified:** 0. No field/production validation is claimed.
+- **Windows quickstart:** [QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md). Use Windows PowerShell, no WSL, localhost only at `127.0.0.1:8000`; load synthetic sample first.
+- Use only authorized PCAP/PCAPNG. Never commit raw captures, SIP identifiers, private IP inventories, credentials, signatures or keys to GitHub.
 
-## Market/tool evidence update
+## Research and product direction
 
-- Wireshark/TShark: TCP state analysis, stream following/reassembly and field filtering are mature capabilities; retain as parser/oracle reference rather than duplicating.
-- sngrep: compact SIP call-flow inspection from PCAP; retain as SIP ladder and Dialog workflow comparator.
-- HOMER: HEP capture, search, call-flow and packet drill-down; its role is ingest/search/observability, not a replacement offline PCAP decoder.
-- Product differentiation: a simple operator workflow linking call lifecycle, capture quality, evidence frames, uncertainty and 1–3 next checks.
+See [2026-12-18 open-source workflow evidence refresh](docs/research/dispatch_operator_workflow_refresh_2026-12-18.md). The current direction remains a simple operator workflow, not a feature-count race:
+1. Capture scope/quality.
+2. Find the target registration/call.
+3. Follow REGISTER and SIP Dialog/fork lifecycle.
+4. Resolve SDP revisions and media contract by Dialog/media section.
+5. Inspect directional RTP/RTCP evidence.
+6. Review release and missing/incomplete phases.
+7. Show a small number of evidence-linked findings, limitations and 1–3 next checks.
 
-See [2026-12-18 research addendum](docs/research/dispatch_operator_workflow_refresh_2026-12-18.md) and [session handoff](docs/conversations/2026-12-18_02B7_ReportStore隐私收尾与UX接续纪要.md).
+Wireshark/TShark remain the decode/field oracle; sngrep remains the SIP ladder comparator; HOMER is HEP ingest/search/observability architecture; VoIPmonitor is the RTP/RTCP quality-metric semantic comparator. Do not misrepresent endpoint-reported RTCP values as sniffer-measured packet loss, or modeled MOS as a directly observed user experience.
 
-## Fastest current use
+## Next execution
 
-Windows 10/11 + Python 3.10+:
-
-```powershell
-git clone https://github.com/yqh-core/netparse-ops-lab.git
-Set-Location .\netparse-ops-lab\work\NetParse-Ops-Lab
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-.\run_demo.ps1
-```
-
-Open http://127.0.0.1:8000. The current documented quickstart is [QUICKSTART_LOCAL_PREVIEW_2026-12-09.md](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md).
-
-Important: this is the v0.3.1 TCP-focused local Preview quickstart. It is not a production-ready wired-dispatch IMS release. Use synthetic demo data first; only use authorized, appropriately protected PCAP/PCAPNG captures. Keep the server bound to 127.0.0.1.
-
-## Next execution order
-
-1. Refresh and merge the mainline-based Windows wired-dispatch Preview quickstart/status handoff after exact-head checks.
-2. Complete integrated Finding/Evidence/report/UI cardinality and resource-cap accounting, including explicit truncation counters.
-3. Audit all provider-record/log/report/export sentinel privacy surfaces and cross-layer uncertainty/scope parity.
-4. Run exact-head CI and main post-merge CI; close 02B.7 only when all DoD items pass.
-5. After 02B.7 closes, proceed KB-A0–A4, then UX-02 and UX-03/04.
-
-- Current documentation PR: [#296](https://github.com/yqh-core/netparse-ops-lab/pull/296), created directly from main baseline `1a9dcd49fed192f2799b5db66fe47745a4b29d33`. Exact-head Project Integrity #50230964760 SUCCESS; Parser CI #50230964777 was IN_PROGRESS at last check. A later status-sync commit requires its own exact-head checks.
+1. Verify main post-merge Parser CI #50240346375 reaches SUCCESS; then close 02B.7 and update this file/state snapshot to reflect the final result.
+2. After 02B.7 is closed, execute KB-A0–A4 using the existing short-rule/strict-evidence format.
+3. Then proceed UX-02 and UX-03/04: operator-first call selection, compact lifecycle summary, traceable evidence drill-down and bounded detail expansion.
+4. Keep the Windows local Preview usable while avoiding production-readiness claims.

@@ -1,42 +1,103 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "last_updated": "2026-12-18",
-  "supersedes": "Older current-status snapshot fields in PROJECT_STATE.json; preserves historical ledger there.",
   "repository": "yqh-core/netparse-ops-lab",
-  "main_head_after_code_merge": "1a9dcd49fed192f2799b5db66fe47745a4b29d33",
+  "main_head_after_code_merge": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
+  "product_baseline": "v0.3.1 local Preview; non-production",
   "current_work_package": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
-  "merged_pr": {
-    "number": 287,
-    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/287",
-    "head": "8467e6034dfddfa8263148d4f4bb39259b678fdb6",
-    "merge_commit": "68e44f92309bdf095959cf625d0e1b656fcea8c9",
-    "summary": "Redact unexpected report-store SQLite/page/export-start errors, preflight lazy export stream, suppress exception details and tracebacks after streaming starts."
-  },
-  "exact_head_checks": {
-    "parser_ci": {
-      "run": 50220864455,
-      "status": "SUCCESS"
+  "work_package_status": "IMPLEMENTATION_AND_EXACT_HEAD_GATES_COMPLETE__MAIN_POST_MERGE_PARSER_CI_PENDING",
+  "merged_prs": [
+    {
+      "number": 296,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/296",
+      "merge_commit": "94762f0405da8b5221f1d7ba15eb468828463360",
+      "summary": "Windows wired-dispatch Preview quickstart and mainline docs handoff."
     },
-    "project_integrity": {
-      "run": 50220864497,
-      "status": "SUCCESS"
+    {
+      "number": 297,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/297",
+      "merge_commit": "44888ee4fbcf907f50b7449e970c84096610d312",
+      "head": "db2852612f2b868b03b3b5abe14188a4bc18bdb7",
+      "parser_ci": 50235226663,
+      "project_integrity": 50235226767,
+      "summary": "Per-capture normalized transport Finding/Evidence output budget with explicit counts and independent batch allowances."
     },
-    "python": "3.10–3.13 SUCCESS",
-    "tshark": "5.0.0 synthetic IMS/D1-B/LinkType/PCAPNG/IPv4-IPv6 fragment oracle SUCCESS",
-    "tcp_scale_benchmark": "SUCCESS"
-  },
+    {
+      "number": 298,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/298",
+      "merge_commit": "f202f83f4ef263c8f2bfbc641475c6ae8c406a3e",
+      "head": "b0f185cdd10fb6a5970926aba2bd892cc45ad572",
+      "parser_ci": 50237754131,
+      "project_integrity": 50237754192,
+      "summary": "Explicit SIP lifecycle truncation accounting and bilingual incomplete-preview UI warning."
+    },
+    {
+      "number": 299,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/299",
+      "merge_commit": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
+      "head": "82801e71a0ec12f8c8dec2e3571d1308d629b5d3",
+      "parser_ci": 50239013094,
+      "project_integrity": 50239013160,
+      "summary": "API/report-store/JSON-export privacy regression for raw signed RTP trust envelopes, signatures, key bytes and provider exceptions."
+    }
+  ],
   "main_post_merge_checks": {
-    "project_integrity": {
-      "run": 50224375955,
-      "status": "SUCCESS"
+    "after_pr298": {
+      "parser_ci": {
+        "run": 50238881955,
+        "status": "SUCCESS"
+      },
+      "project_integrity": {
+        "run": 50238882011,
+        "status": "SUCCESS"
+      }
     },
-    "parser_ci": {
-      "run": 50224376010,
-      "status": "IN_PROGRESS at sync"
+    "after_pr299": {
+      "parser_ci": {
+        "run": 50240346375,
+        "status": "IN_PROGRESS_AT_DOC_SYNC"
+      },
+      "project_integrity": {
+        "run": 50240346387,
+        "status": "SUCCESS"
+      },
+      "python_matrix": "3.10–3.13 SUCCESS",
+      "tshark_5_0_0_oracle": "SUCCESS",
+      "tcp_benchmark": "IN_PROGRESS_AT_DOC_SYNC"
     }
   },
+  "exact_head_validation": {
+    "pr297": {
+      "parser_ci": 50235226663,
+      "project_integrity": 50235226767,
+      "status": "SUCCESS"
+    },
+    "pr298": {
+      "parser_ci": 50237754131,
+      "project_integrity": 50237754192,
+      "status": "SUCCESS"
+    },
+    "pr299": {
+      "parser_ci": 50239013094,
+      "project_integrity": 50239013160,
+      "status": "SUCCESS"
+    }
+  },
+  "remaining_02b7": [
+    "Confirm main post-merge Parser CI run 50240346375 reaches SUCCESS; close 02B.7 only after its final benchmark step completes."
+  ],
+  "scope_limits": {
+    "unified_transport_finding_budget": {
+      "findings_per_capture": 20000,
+      "evidence_refs_per_capture": 100000,
+      "tcp_evidence_frames_per_finding": 16,
+      "enforcement": "post_protocol_projection_pre_report_serialization",
+      "covers": "materialized normalized transport Findings only",
+      "not_claimed": "does not cap peak parser working-set memory or every legacy communication diagnostic"
+    },
+    "lifecycle_preview": "call groups, Dialogs and timeline events expose source/emitted/omitted counts and truncation reasons"
+  },
   "maturity": {
-    "product": "v0.3.1 local Preview; non-production",
     "knowledge_base": {
       "total": 21,
       "active": 13,
@@ -46,62 +107,32 @@
     "field_confirmed": 0,
     "production_verified": 0
   },
-  "remaining_02b7": [
-    "Provider records/logs/reports/JSON export sensitive-field negative tests",
-    "UNKNOWN/CANDIDATE/not_assessed/ambiguous/scope parity across Service/API/export/UI",
-    "Integrated Finding/Evidence/report/UI cardinality and resource caps",
-    "Client rejects incomplete JSON after mid-stream export failure",
-    "Final 02B.7 DoD and main post-merge checks"
-  ],
+  "quickstart": "work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md",
+  "research_addendum": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
+  "latest_handoff": "docs/conversations/2026-12-18_02B7_Closeout_RTP隐私与生命周期UX接续纪要.md",
   "research_sources": [
     "https://www.wireshark.org/docs/wsug_html/",
     "https://www.wireshark.org/docs/man-pages/tshark.html",
     "https://github.com/irontec/sngrep",
-    "https://sipcapture.org/",
-    "https://help.yeastar.com/en/ycm-byoi/topics/view-and-analyze-sip-traffic-with-homer.html"
+    "https://github.com/irontec/sngrep/blob/master/TODO",
+    "https://github.com/irontec/sngrep/issues/304",
+    "https://github.com/irontec/sngrep/issues/408",
+    "https://sipcapture.github.io/homer/",
+    "https://github.com/sipcapture/homer/tree/homer11",
+    "https://www.voipmonitor.org/doc/Understanding_the_RTP_Protocol",
+    "https://www.voipmonitor.org/doc/Database_structure"
   ],
   "constraints": [
-    "No WSL",
+    "No WSL; Windows PowerShell local Preview only",
+    "Bind unauthenticated Preview to 127.0.0.1 only",
+    "Use synthetic captures first; never commit unauthorized PCAPs or secrets",
     "No field or production validation claim",
-    "Do not start KB-A0 before 02B.7 closes",
-    "Do not expose unauthenticated Preview beyond localhost"
+    "Do not start KB-A0–A4 before 02B.7 closes"
   ],
   "next_actions": [
-    "Validate and merge the mainline-based Windows wired-dispatch Preview quickstart/status handoff",
-    "Complete integrated Finding/Evidence/report/UI cardinality and resource caps with explicit truncation accounting",
-    "Audit provider record/log/report/export sentinel privacy coverage and cross-layer semantic parity",
-    "Close 02B.7 with exact-head and main post-merge gates",
-    "After 02B.7, proceed KB-A0–A4 then UX-02 and UX-03/04"
-  ],
-  "latest_02b7_regression_pr": {
-    "number": 293,
-    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/293",
-    "merge_commit": "9c40f352cc90e55b1b908c731dbb0cb4233998e9",
-    "status": "MERGED / EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS / PARSER_CI_SUCCESS",
-    "project_integrity_run": 50226116940,
-    "parser_ci_run": 50226116893,
-    "python_matrix": "3.10–3.13 SUCCESS",
-    "tshark_oracle": "5.0.0 SUCCESS",
-    "tcp_scale_benchmark": "10 MiB SUCCESS"
-  },
-  "latest_ui_behavior_test_pr": {
-    "number": 295,
-    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/295",
-    "merge_commit": "1a9dcd49fed192f2799b5db66fe47745a4b29d33",
-    "status": "MERGED / EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS / PARSER_CI_SUCCESS",
-    "project_integrity_run": 50226214896,
-    "parser_ci_run": 50226214845,
-    "python_matrix": "3.10–3.13 SUCCESS",
-    "tshark_oracle": "5.0.0 SUCCESS",
-    "tcp_scale_benchmark": "10 MiB SUCCESS"
-  },
-  "latest_docs_pr": {
-    "number": 296,
-    "url": "https://github.com/yqh-core/netparse-ops-lab/pull/296",
-    "head": "9b93284ed0d6549dba0dbce4e5cc167a03d092cc",
-    "base": "1a9dcd49fed192f2799b5db66fe47745a4b29d33",
-    "status": "OPEN / EXACT_HEAD_PROJECT_INTEGRITY_SUCCESS / PARSER_CI_IN_PROGRESS",
-    "project_integrity_run": 50230964760,
-    "parser_ci_run": 50230964777
-  }
+    "Check main post-merge Parser CI 50240346375 and close 02B.7 if all jobs succeed",
+    "Execute KB-A0–A4 with concise operator-facing rules and evidence constraints",
+    "Then implement UX-02 and UX-03/04 operator-first call workflow improvements",
+    "Keep the Windows Preview quickstart accurate and update GitHub status/handoff after each batch"
+  ]
 }

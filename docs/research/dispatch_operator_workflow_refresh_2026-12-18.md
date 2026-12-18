@@ -2,35 +2,61 @@
 
 ## 目的与证据边界
 
-本次增补用于校准 NetParse 的用户工作流，不把竞品功能数量当成需求，也不把搜索结果当成事故频率统计。已有 2026-11-27 九表 389 条研究登记、12 月 10–15 日 IMS/运营商研究仍是更广泛的历史研究基线。本文件只补充核验到的公开官方工作流。
+本次增补校准 NetParse 的用户工作流和协议工程顺序。搜索结果、GitHub stars、issue 数量均不等于市场份额或真实故障发生率。以下 sngrep issue/TODO 是公开工程案例或上游维护者自述，能说明某些边界真实存在，但不能推断普遍发生频率。核验日期：2026-12-18。
 
-## 公开来源与可复用能力
+既有 2026-11-27 九表 389 条研究登记，以及 12 月 10–15 日 IMS/运营商研究，仍是更广泛的市场与业务研究基线。本文件只追加本轮能直接核验的公开资料。
 
-| 来源 | 已核验的能力/工作流 | NetParse 取舍 |
+## 公开成熟工具：职责与可复用工作流
+
+| 来源 | 公开能力/证据 | 对 NetParse 的取舍 |
 |---|---|---|
-| [Wireshark User Guide](https://www.wireshark.org/docs/wsug_html/) | TCP 会话状态分析；SEQ/ACK analysis；stream following；TCP reassembly；过滤 | 作为字段/值/offset oracle 与专业下钻参照；不重复实现成熟的通用显示过滤器生态 |
-| [TShark manual](https://www.wireshark.org/docs/man-pages/tshark.html) | CLI 读取 PCAP/PCAPNG、协议字段解码、过滤和统计 | 固定版本用于自动化差分；生产 decoder 仍须独立 ADR，不因 oracle 通过就默认捆绑 |
-| [sngrep upstream](https://github.com/irontec/sngrep) | 按 SIP Call-ID 聚合消息、展示 ladder、支持离线 PCAP 和 live capture | 作为 SIP call-flow / Dialog 语义参照；NetParse 的差异化应是完整业务生命周期、采集质量、证据与排障建议的组合 |
-| [SIPCAPTURE / HOMER](https://sipcapture.org/) | HEP capture、SIP/RTP/RTCP、Call-Flow、搜索、统计、REST API、packet drill-down | 借鉴多点摄取、检索和 call-centric 工作流；不把 HOMER 的 ingest/data lake 误当成离线 PCAP parser |
-| [Yeastar HOMER 操作指南](https://help.yeastar.com/en/ycm-byoi/topics/view-and-analyze-sip-traffic-with-homer.html) | 通过时间范围和检索条件定位会话；检查呼叫建立、RTP 流和 QoS | 默认先定位目标通话，再看信令和媒体；避免在一个页面平铺所有原始字段 |
+| [Wireshark User Guide](https://www.wireshark.org/docs/wsug_html/) / [TShark manual](https://www.wireshark.org/docs/man-pages/tshark.html) | TCP stream following/reassembly、SEQ/ACK 专家分析、协议字段与过滤；Telephony 工作流含 VoIP Calls/RTP Player，可按通话查看 RTP stream、waveform 与媒体负载（具体播放受 codec/解密条件限制） | 继续作为字段/值/offset oracle 与专业深挖参照；不重复开发通用显示过滤器、通用 dissector 或完整 RTP Player |
+| [sngrep upstream](https://github.com/irontec/sngrep) | 以 Call-ID 分组 SIP 消息、箭头 ladder、live capture 与离线 PCAP | 作为 Call-ID/Dialog/SIP ladder 对照；NetParse 要补上跨层业务生命周期、采集质量、媒体关联、范围/不确定性和操作建议 |
+| [sngrep TODO](https://github.com/irontec/sngrep/blob/master/TODO) | 上游 TODO 明确写到：IP 分片/TCP 分段重组要求片段按序到达；TCP assembly 曾假设 PSH 表示一个完整消息，可能将多个 SIP 消息合并；长时间运行内存增长和 dialog limit 耦合仍需改善；RTCP 解析信息有待增强 | 形成回归要求：乱序 IP fragment、TCP 多消息/跨 segment Content-Length framing、重传去重、重组超时/字节上限、Dialog limit 与内部结构预算分离；不能把 PSH 当 SIP message boundary |
+| [sngrep issue #304](https://github.com/irontec/sngrep/issues/304) | 单个公开报告描述 UDP IP fragmented SIP 在某些捕获顺序下未进入 sngrep call flow；维护者讨论片段组装顺序 | 作为负向测试案例，不视为故障频率统计；区分“PCAP 可见 IP fragments”与“应用层 SIP message 已被完整解码” |
+| [sngrep issue #408](https://github.com/irontec/sngrep/issues/408) | 单个公开报告讨论 Call Flow 的消息顺序异常；后续维护讨论涉及 TCP retransmission/重复箭头和流重组边界 | SIP ladder 应保留原始 frame evidence，同时按事务/重传语义合并展示；原始包数不能直接等于业务消息数 |
+| [HOMER 11 docs](https://sipcapture.github.io/homer/) / [upstream](https://github.com/sipcapture/homer/tree/homer11) | HEP ingest、DuckLake/Parquet storage、Node/FlightSQL query service、Coordinator REST API；可选 VQRTCP QoS collector 与 SIPREC | 借鉴 HEP 摄取、索引检索、多点和 API/数据层职责；HOMER 是通信观测/存储平台，不是离线 PCAP parser 替代品。AGPL-3.0 及部署/数据驻留/授权条件需独立评估，不能未经 ADR 直接复制代码 |
+| [VoIPmonitor RTP protocol guide](https://www.voipmonitor.org/doc/Understanding_the_RTP_Protocol) / [database structure](https://www.voipmonitor.org/doc/Database_structure) | 展示 jitter、packet-loss、MOS 与 RTCP report 指标；文档区分 sniffer 根据 jitter-buffer simulation 计算的 QoS 指标，与 endpoint RTCP 报告块上报的 loss/jitter/RTT | 借鉴媒体质量的方向性与双来源展示；NetParse 必须把“抓包观察到的序列缺口”“端点 RTCP 报告值”和“模型推算 MOS”分开，不得把它们合并成一个未经解释的丢包/MOS结论 |
 
-## 对产品的具体要求
+## 产品路径：先给普通运维一条可执行的主线
 
-1. **普通运维入口以业务为中心**：先选症状/通话，再显示 REGISTER → INVITE/响应 → SDP offer/answer → RTP/RTCP → release。
-2. **证据必须可回跳**：每个判断可定位到 PCAP 文件、观察点、Section/interface、帧号、字段/偏移；不支持的证据必须明确说明。
-3. **采集质量先于根因**：方向、snaplen、filter、drop、时间戳和接口覆盖不充分时，禁止从单点缺包直接推断链路丢包。
-4. **状态不可混淆**：OBSERVED、DERIVED、CANDIDATE、UNKNOWN、not_assessed、ambiguous、scope mismatch 保持不同语义。
-5. **默认简洁**：一条主结论、少量关键证据、限制说明和 1–3 个下一步检查；完整 SIP/TCP/SDP/RTP 字段放入按需下钻。
-6. **成熟工具复用**：TShark 做字段差分；sngrep 做信令流程对照；HOMER 做 HEP/检索/多点工作流参照；VoIPmonitor 做采集和媒体质量语义参照。任何代码/二进制整合仍需版本、许可证、部署、隐私和性能 ADR。
+1. **导入与采集质量**：确认文件、观察点角色、方向、接口/Section、snaplen、过滤器、drop counter、时间戳覆盖；缺少信息时保留 UNKNOWN/limited。
+2. **定位注册与目标通话**：先按时间/端点/Call-ID 指纹筛选；避免用户先浏览几万条原始帧。
+3. **SIP 业务时间线**：REGISTER/challenge/auth retry；INVITE、100/180/183、PRACK、最终响应、ACK、CANCEL、fork/Dialog、re-INVITE/hold、BYE/响应。
+4. **SDP 媒体合同**：按 Dialog + offer/answer revision + m-line/MID + observation scope 保留身份；不能用地址/端口/时间接近度作为替代关联。
+5. **RTP/RTCP 证据**：按方向、SSRC、payload type、媒体合同展示 RTP；单独显示 RTCP SR/RR/XR 的 reporter/target 和端点上报值；未关联流保持 RTP candidate。
+6. **释放与结论**：区分成功观察、失败观察、请求未匹配、抓包不完整、未评估和输出截断。受上限影响时展示 source/emitted/omitted，不把未显示事件说成未发生。
+7. **操作建议**：每个发现默认给 1–3 个下一步采集/核查动作，并可回跳到原始帧/字段；完整协议字段与复杂关联放在按需下钻。
+
+## 从竞品研究转化的工程要求
+
+- **IP fragmentation**：无序/缺失/重叠 fragments 必须有明确重组状态、内存/时间上限；不完整就不能向 SIP 层伪装成完整消息。
+- **TCP SIP framing**：跨 TCP segments 的 SIP parser 必须按 Content-Length/transport framing 解析，PSH 不能作为消息边界；TCP retransmission 不能在业务 ladder 中伪装成另一条 SIP transaction。
+- **SIP ladder**：原始 frame evidence 不能被 UI 合并掉；用户视图要显示事务/分支，同时保留原帧数、重传和重复证据。
+- **RTP media**：SIP 200 OK ≠ RTP 双向正常；SDP contract observed ≠ endpoint received/playback. RTP sequence gap、RTCP endpoint report 和 simulated MOS 必须分来源显示。
+- **资源与截断**：内部对象限制和展示限制分开计数；为 call group、Dialog、event、Finding、Evidence 和 per-capture memory/batch budgets 各自报告 scope。
+- **隐私**：Call-ID、URI、内部 IP、SSRC、签名 envelope、签名值和密钥材料不应出现在不必要的日志或导出字段中；默认本机运行，分享前脱敏。
+
+## NetParse 的整合策略
+
+- TShark/Wireshark：作为 decoder oracle、字段/偏移差异定位工具。
+- sngrep：作为 SIP ladder/Call-ID/事务展示对照，不直接照搬其已知分片/PSH/长运行边界。
+- HOMER：作为 HEP 摄取、存储、检索、多点观测架构参照；后续如需 HEP integration，独立设计 adapter 与许可证/部署 ADR。
+- VoIPmonitor：作为媒体指标来源与展示语义参照；不复制或虚构未经充分证据支持的 MOS。
+- NetParse 的差异化：本地/离线 PCAP 快速定位 + 端到端业务生命周期 + scope-aware evidence + 清晰的 UNKNOWN/CANDIDATE/not_assessed + 简明下一步。
 
 ## 不应做的事
 
-- 不以 stars、issue 数或搜索量直接推导市场份额/故障频率。
+- 不以 stars、issue 数或搜索量推导市场份额/故障发生率。
 - 不从单观察点 packet absence 推断线路或设备丢包。
 - 不把 SIP 2xx 等同于媒体正常。
-- 不用地址/端口/时间接近度替代严格的 Dialog/SDP/MediaLeg 关联。
+- 不把 RTCP endpoint-reported loss 等同于 sniffer-observed packet loss。
+- 不把 simulated MOS 写成实测主观音质。
+- 不用地址/端口/时间近似替代 Dialog/SDP/MediaLeg 精确身份关联。
 - 不将 synthetic oracle 通过写成 field-confirmed 或 production-verified。
 
-## 结论
+## 当前阶段与下一步
 
-NetParse 的竞争力不是替代 Wireshark、sngrep 或 HOMER 的全部能力，而是把离线抓包分析、跨层/跨观察点证据、通话生命周期和面向普通运维的简洁建议串成一个可解释、可复核的流程。
+截至 2026-12-18：PR #297 已增加 transport Finding/Evidence per-capture output budget；PR #298 已把通信生命周期截断事实显式展示；PR #299 已验证 RTP trust records/signatures/keys 不泄露到 API/report/export。当前唯一 02B.7 收尾项是 main post-merge Parser CI [#50240346375](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50240346375) 完成且 SUCCESS。
+
+之后按仓库冻结顺序：02B.7 closeout → KB-A0–A4 → UX-02/UX-03/04。知识规则要简短、证据约束明确、普通通信运维可读；不要为了协议数量牺牲 TCP、SIP/SDP/RTP 生命周期可信度。
