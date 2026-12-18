@@ -1204,7 +1204,7 @@ def test_diameter_request_without_answer_and_error_result_generate_findings():
 
 
 def test_diameter_malformed_sctp_user_message_maps_to_diameter_rule():
-    malformed = b"\\x02" + bytes(19)  # Invalid Diameter version in a complete PPID 46 user message.
+    malformed = bytes([2]) + bytes(19)  # Invalid Diameter version in a complete PPID 46 user message.
     report = analyze_capture(_pcap([
         _sctp_frame("10.0.0.1", "10.0.0.2", 3868, 3868, malformed),
     ]))
