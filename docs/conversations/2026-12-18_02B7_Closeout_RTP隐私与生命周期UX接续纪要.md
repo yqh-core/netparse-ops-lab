@@ -54,7 +54,7 @@ Implementation coverage now exists for:
 
 ## Product/UX and open-source research
 
-- Windows local Preview quickstart: `work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md`; no WSL; localhost `127.0.0.1:8000); synthetic sample first.
+- Windows local Preview quickstart: `work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md`; no WSL; localhost `127.0.0.1:8000`; synthetic sample first.
 - Research addendum: `docs/research/dispatch_operator_workflow_refresh_2026-12-18.md`.
 - Current differentiation remains a small operator-led flow: capture quality → registration/call selection → SIP/Dialog lifecycle → SDP/media contract → directional RTP/RTCP evidence → release → 1–3 next checks.
 - Wireshark/TShark are field/decoder oracle; sngrep is SIP ladder comparator; HOMER is HEP capture/search/observability architecture; VoIPmonitor is media-quality semantics comparator.
