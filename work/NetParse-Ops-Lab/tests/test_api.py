@@ -995,3 +995,25 @@ def test_streaming_export_runtime_errors_do_not_echo_exception_or_traceback(monk
     assert secret not in response.text
     assert secret not in caplog.text
     assert "internal details withheld" in caplog.text.lower()
+
+
+def test_report_export_first_stream_read_sqlite_errors_are_redacted(monkeypatch):
+    import sqlite3
+    from fastapi.testclient import TestClient
+    from netparse import api as api_module
+
+    secret = "/srv/private/customer-incident/export.sqlite3: first iterator read failed"
+
+    def fail_before_first_chunk(*args, **kwargs):
+        raise sqlite3.OperationalError(secret)
+        yield b""
+
+    monkeypatch.setattr(api_module.packet_report_store, "validate", lambda *args, **kwargs: None)
+    monkeypatch.setattr(api_module.packet_report_store, "iter_export", fail_before_first_chunk)
+    with TestClient(api_module.app) as client:
+        response = client.get("/api/analysis/private-id/export")
+    assert response.status_code == 500
+    assert response.json()["detail"] == (
+        "Report export could not be started. Internal error details are withheld."
+    )
+    assert secret not in response.text
