@@ -1,6 +1,6 @@
-## 2026-12-18 · KB-A2 规则测试追溯首批实现（PR 验收中）
+## 2026-12-18 · KB-A2 规则测试追溯首批实现（PR #308 修复后复验中）
 
-- [KB-A2 规则证据追溯与测试覆盖基线](98_KB-A2_知识规则证据追溯与测试覆盖基线_2026-12-18.md)：14 条 active 规则映射实际测试函数与合成 source-case，记录逐条 coverage gaps；增加引用存在性、覆盖类型和编码归属回归。
+- [KB-A2 规则证据追溯与测试覆盖基线](98_KB-A2_知识规则证据追溯与测试覆盖基线_2026-12-18.md)：14 条 active 规则映射 59 个合成 source-case，记录 16 个逐规则 coverage gaps；增加引用存在性、覆盖类型和编码归属回归。PR #308 初始 Parser CI 发现 4 个遗留版本断言，已修复，待精确 head 重跑。
 - [有线调度通信本机 Preview 快速上手](../work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)：提供 main ZIP 下载和 Windows PowerShell 启动方式，说明旧 v0.3.1 release ZIP 的历史边界。
 - [KB-A2 接续纪要](conversations/2026-12-18_KB-A2规则追溯与Preview使用入口优化接续纪要.md)：记录本轮分支、修改范围、测试门禁和后续缺口。
 
