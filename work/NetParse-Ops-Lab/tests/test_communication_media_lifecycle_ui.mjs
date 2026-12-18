@@ -179,6 +179,35 @@ function dialog(overrides = {}) {
   assert.ok(!output.includes("en:rtpStopFindingProjectionTruncated"));
 }
 
+
+{
+  const summaryMatch = html.match(/function renderRtpStopFindingProjectionSummary\\([\\s\\S]*?\\n}\\n/);
+  assert.ok(summaryMatch, "lifecycle projection summary helper must remain independently testable");
+  function makeSummaryRenderer(language = "en") {
+    const context = {
+      lang: language,
+      t: (key) => language + ":" + key,
+      esc: (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[ch]),
+    };
+    vm.runInNewContext(summaryMatch[0] + "\\nthis.renderRtpStopFindingProjectionSummary = renderRtpStopFindingProjectionSummary;", context);
+    return context.renderRtpStopFindingProjectionSummary;
+  }
+  const lifecycle = {
+    transport_finding_projection: {
+      status: "truncated",
+      eligible_count: 0,
+      eligible_count_is_lower_bound: true,
+      inspected_dialog_count: 2000,
+      input_dialog_count: 2001,
+    },
+  };
+  assert.match(makeSummaryRenderer("en")(lifecycle), /en:rtpStopFindingDialogLimit 2000 \/ 2001 Dialogs/);
+  assert.match(makeSummaryRenderer("zh")(lifecycle), /zh:rtpStopFindingDialogLimit 2000 \/ 2001 Dialogs/);
+  assert.equal(makeSummaryRenderer("en")({ transport_finding_projection: { eligible_count_is_lower_bound: false } }), "");
+}
+
 console.log("Communication media lifecycle UI regression: exact Dialog locator, bilingual labels, frame navigation, timestamp caveat, ambiguity, XSS escaping and 50-event limit passed.");
 
 
