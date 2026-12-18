@@ -1009,8 +1009,8 @@
           "No raw PCAP, credentials, SIP identities, phone numbers or private payloads in public repository",
           "No wholesale parser rewrite or mandatory Linux/Kubernetes/search-cluster runtime"
         ],
-        "current_session_result": "2026-12-18: KB-A2 traceability baseline v1.10.0 is merged (22 rules, 14 active, 8 planned, 59 synthetic mappings). 16 per-rule category gaps across 13 active rules remain. PR #312 documents current state but Project Integrity found current_work_package missing from active_work_packages; validator fix is being applied on this branch.",
-        "next_action": "Implement the 16 rule-specific fixtures and tests, update catalog traceability, run exact-head Parser CI, fixed TShark 5.0.0 oracle, Project Integrity and full TCP scale gates. Then KB-A3 and UX-02B/UX-03."
+        "current_session_result": "2026-12-18: PR #312 merged as 09ccb81f696b8ccea8038a430912e69b2af107c8. The corrected exact-head Project Integrity rerun #50322356574 passed. Post-merge main Project Integrity #50323874483 is queued at handoff time; do not claim it passed until completed. No parser/runtime code changed and the 16 KB-A2 rule/category gaps remain open.",
+        "next_action": "Start KB-A2 code work on SIP direction and partial-capture cases first. Add deterministic named tests and catalog mappings; run exact-head Parser CI, TShark 5.0.0 oracle and Project Integrity. Continue RTP/RTCP, SCTP/Diameter, TCP; then KB-A3 and UX-02B/UX-03. Do not promote synthetic-only rules to field-confirmed or production-verified."
       }
     ],
     "milestone_status": {
