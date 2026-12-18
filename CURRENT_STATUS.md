@@ -11,6 +11,12 @@
 - Main post-merge Project Integrity [50224375955](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50224375955) SUCCESS.
 - Main post-merge Parser CI [50224376010](https://github.com/yqh-core/netparse-ops-lab/actions/runs/50224376010) was IN_PROGRESS at this sync; do not claim main is fully green until it completes.
 
+## Latest UI improvement in progress
+
+- PR [#290](https://github.com/yqh-core/netparse-ops-lab/pull/290): reject incomplete/malformed streamed JSON exports and verify report identity before download; bilingual error message and regression guard.
+- Exact-head Project Integrity #50224969807: SUCCESS.
+- Parser CI #50224969891: IN_PROGRESS at this status sync; Python 3.10–3.13 matrix is passing, TShark 5.0.0 and TCP scale benchmark are still running.
+
 ## Current P0
 
 `DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7`
@@ -40,7 +46,7 @@ Do not start KB-A0 before 02B.7 closes.
 - HOMER: HEP capture, search, call-flow and packet drill-down; its role is ingest/search/observability, not a replacement offline PCAP decoder.
 - Product differentiation: a simple operator workflow linking call lifecycle, capture quality, evidence frames, uncertainty and 1–3 next checks.
 
-See [2026-12-18 research addendum](docs/research/dispatch_operator_workflow_refresh_2026-12-18.md) and [session handoff](docs/conversations/2026-12-18_02B7_ReportStore隐私收尾与UX接续纪要.md).
+See [2026-12-18 research addendum](docs/research/dispatch_operator_workflow_refresh_2026-12-18.md), [session handoff](docs/conversations/2026-12-18_02B7_ReportStore隐私收尾与UX接续纪要.md), and [wired-dispatch Preview quickstart](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md).
 
 ## Fastest current use
 
@@ -53,7 +59,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 .\run_demo.ps1
 ```
 
-Open http://127.0.0.1:8000. The current documented quickstart is [QUICKSTART_LOCAL_PREVIEW_2026-12-09.md](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md).
+Open http://127.0.0.1:8000. The current Windows quickstart is [QUICKSTART_LOCAL_PREVIEW_2026-12-09.md](work/NetParse-Ops-Lab/docs/QUICKSTART_LOCAL_PREVIEW_2026-12-09.md); wired-dispatch workflow steps are in [QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md).
 
 Important: this is the v0.3.1 TCP-focused local Preview quickstart. It is not a production-ready wired-dispatch IMS release. Use synthetic demo data first; only use authorized, appropriately protected PCAP/PCAPNG captures. Keep the server bound to 127.0.0.1.
 
