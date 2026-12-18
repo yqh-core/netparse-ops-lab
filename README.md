@@ -1,8 +1,8 @@
-## 2026-12-18 最新执行状态：KB-A2 规则追溯首批实现，等待 PR 验收
+## 2026-12-18 最新执行状态：PR #308 已创建；修复后 CI 复验中
 
 - **当前 main 基线：** `3a1984c6175b09f5c51c5ede46f6aad989ce8ab8`；02B.7 已关闭，UX-02A 已合并，KB-A1 已关闭。
 - **当前执行主线：** KB-A2，为 14 条 active 规则建立测试函数与合成 source-case 的逐条追溯；新增 AST 引用校验、五类覆盖分布检查、exact-code / longest-prefix / 近似码边界回归。
-- **规则边界：** 目录保持 22 条（14 active / 8 planned）；active 均为 synthetic-only，现场确认 0、生产验证 0。每条规则的缺失测试类别单独列出，不把集合覆盖误称为逐条覆盖完整。
+- **规则边界：** 目录 v1.10.0 保持 22 条（14 active / 8 planned）；集合级五类覆盖已映射，但仍有 16 个逐规则类别缺口；active 仍为 synthetic-only，现场确认 0、生产验证 0。初始 PR CI 的四个旧版本断言已修复，精确 head 复验未完成。
 - **可用入口：** [Windows 有线调度 Preview 快速指南](work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md)。当前集成工作树在 `work/NetParse-Ops-Lab`；仓库 releases 下旧 v0.3.1 ZIP 只是历史快照，首次使用应下载 [main 源码 ZIP](https://github.com/yqh-core/netparse-ops-lab/archive/refs/heads/main.zip)。
 - **成熟度：** v0.3.1 local Preview / non-production。只在 Windows 本机或受控环境使用，默认绑定 127.0.0.1；不提交未经授权 PCAP/凭证，不声明生产就绪。
 - **本次研究：** Wireshark/TShark 用于字段与 Expert Info 线索；sngrep 用于 SIP ladder；HOMER 用于 HEP/多观察点检索架构；VoIPmonitor 用于 RTP/RTCP 指标语义；Arkime 用于大规模 PCAP 元数据检索参考。研究条目见 docs/research/dispatch_operator_workflow_refresh_2026-12-18.md。
