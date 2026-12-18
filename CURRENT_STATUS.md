@@ -71,3 +71,5 @@ Important: this is the v0.3.1 TCP-focused local Preview quickstart. It is not a 
 3. Audit all provider-record/log/report/export sentinel privacy surfaces and cross-layer uncertainty/scope parity.
 4. Run exact-head CI and main post-merge CI; close 02B.7 only when all DoD items pass.
 5. After 02B.7 closes, proceed KB-A0–A4, then UX-02 and UX-03/04.
+
+- Current documentation PR: [#296](https://github.com/yqh-core/netparse-ops-lab/pull/296), created directly from main baseline `1a9dcd49fed192f2799b5db66fe47745a4b29d33`. Exact-head Project Integrity #50230964760 SUCCESS; Parser CI #50230964777 was IN_PROGRESS at last check. A later status-sync commit requires its own exact-head checks.
