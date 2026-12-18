@@ -439,8 +439,8 @@
   },
   "execution": {
     "current_milestone": "KB-A2 per-rule synthetic coverage closure → KB-A3 operator-first next checks → UX-02B/UX-03; 02B.7 is closed.",
-    "current_work_package": "KB-A2-FOLLOWUP-16-PER-RULE-COVERAGE-GAPS",
-    "current_work_package_status": "Traceability baseline merged (catalog 1.10.0, 22 rules / 14 active / 8 planned, 59 synthetic source-case mappings); 16 per-rule category gaps across 13 active rules remain open. Active rules are synthetic-only; field-confirmed=0; production-verified=0.",
+    "current_work_package": "DISPATCH-IMS-KB-A2-FOLLOWUP",
+    "current_work_package_status": "IN_PROGRESS — 16 per-rule category gaps across 13 active rules remain; catalog baseline v1.10.0 merged. Field-confirmed=0; production-verified=0.",
     "next_action": "Implement the 16 missing rule/category fixtures in SIP → RTP/RTCP → SCTP/Diameter → TCP order. For each case add an independently named fixture/test, verify the rule trigger and counterexample, preserve explicit unknown/partial/wrong-direction semantics, and update the traceability catalog. Run exact-head Parser CI, TShark 5.0.0 oracle, Project Integrity and full TCP scale benchmarks; merge only after all gates pass. Then KB-A3 and UX-02B/UX-03.",
     "active_work_packages": [
       {
@@ -996,6 +996,21 @@
           "No root cause from single-point packet absence"
         ],
         "current_session_result": "Research/design only; no runtime schema or code implemented in this session. Blocked until 02B trust integration is complete."
+      },
+      {
+        "id": "DISPATCH-IMS-KB-A2-FOLLOWUP",
+        "title": "Close 16 per-rule synthetic knowledge-base coverage gaps, then KB-A3 and operator-first UX",
+        "status": "IN_PROGRESS",
+        "priority": "P0",
+        "acceptance_reference": "docs/conversations/2026-12-18_KB-A2-16项规则缺口与接续纪要.md",
+        "scope": "Close 16 rule/category gaps across 13 active rules in SIP → RTP/RTCP → SCTP/Diameter → TCP order. Add named deterministic synthetic cases with positive/negative/unknown/partial/wrong-direction evidence as applicable; preserve evidence boundaries and catalog traceability. Then KB-A3 plain-language next checks and UX-02B/UX-03 evidence navigation and scope explanations.",
+        "non_goals": [
+          "No field-confirmed or production-verified promotion from synthetic tests",
+          "No raw PCAP, credentials, SIP identities, phone numbers or private payloads in public repository",
+          "No wholesale parser rewrite or mandatory Linux/Kubernetes/search-cluster runtime"
+        ],
+        "current_session_result": "2026-12-18: KB-A2 traceability baseline v1.10.0 is merged (22 rules, 14 active, 8 planned, 59 synthetic mappings). 16 per-rule category gaps across 13 active rules remain. PR #312 documents current state but Project Integrity found current_work_package missing from active_work_packages; validator fix is being applied on this branch.",
+        "next_action": "Implement the 16 rule-specific fixtures and tests, update catalog traceability, run exact-head Parser CI, fixed TShark 5.0.0 oracle, Project Integrity and full TCP scale gates. Then KB-A3 and UX-02B/UX-03."
       }
     ],
     "milestone_status": {
@@ -5923,7 +5938,7 @@
   "latest_repository_main_project_integrity_run": 50261009642,
   "latest_repository_main_project_integrity_status": "SUCCESS",
   "latest_repository_main_source": "PR #308 merged as 2aae33c9ac9e1bd8ca3304d20d60b75a21d078c4; main Parser CI 50261009670 SUCCESS; Project Integrity 50261009642 SUCCESS.",
-  "current_work_package": "KB-A2-FOLLOWUP-16-PER-RULE-COVERAGE-GAPS",
+  "current_work_package": "DISPATCH-IMS-KB-A2-FOLLOWUP",
   "current_work_package_status": "16 per-rule category gaps remain across 13 active rules; traceability baseline merged, no field/production validation.",
   "session_state_sync_2026_12_13_d2_5_a": {
     "branch": "docs/b3-4-closeout-d2-5a-transport-plan-2026-12-13",
