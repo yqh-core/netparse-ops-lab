@@ -104,6 +104,7 @@ assert.match(html, /commCallSearchNoMatches/);
 assert.match(html, /communicationCallSearchClear.*addEventListener\('click'/);
 assert.match(html, /communicationCallSearchTimer=setTimeout\(\(\)=>\{communicationCallSearchTimer=null;renderCommunication\(\);\},120\)/, "call search re-render is debounced to keep typing responsive");
 assert.match(html, /communicationCallSearchCount.*aria-live="polite"|id="communicationCallSearchCount" class="field-meta" aria-live="polite"/);
+assert.match(html, /function showReport\(data\)[\s\S]*?communicationCallSearch\)\.value='';/, "a new analysis must not inherit a previous call search");
 assert.match(html, /\.comm-call-toolbar/);
 assert.match(html, /\.comm-call-toolbar label,\.comm-call-toolbar input\{flex-basis:100%\}/);
 
