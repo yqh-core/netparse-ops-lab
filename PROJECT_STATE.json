@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-17",
+  "last_updated": "2026-12-18",
   "project": {
     "name": "NetParse Ops Lab",
     "repository": "yqh-core/netparse-ops-lab",
@@ -7959,5 +7959,48 @@
     "parser_ci_status": "IN_PROGRESS_AT_SYNC",
     "project_integrity_run": 49977525664,
     "project_integrity_status": "SUCCESS"
+  },
+  "session_state_sync_2026_12_18_mainline": {
+    "date": "2026-12-18",
+    "main_before_sync": "2f2018c637a9a1c7aec87537877dfe9697d6a75c",
+    "docs_pr_270": {
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/270",
+      "merged": true,
+      "merge_commit": "2fb0b3b2695f05883b337b11e9f91acfbf106d7f",
+      "exact_head": "2a3a55d450b3687ff345c26f16fe7bd1f5e82b65",
+      "project_integrity_run": 50206980662,
+      "exact_head_project_integrity": "SUCCESS",
+      "scope": "Documentation-only: operator UX workflow, competitor research, evidence/privacy/UI-cap requirements, Windows preview gates and session handoff."
+    },
+    "main_after_sync": "2fb0b3b2695f05883b337b11e9f91acfbf106d7f",
+    "main_post_merge_project_integrity_run": 50209410755,
+    "main_post_merge_project_integrity_status": "QUEUED_AT_LAST_CHECK",
+    "current_engineering_p0": "DISPATCH-IMS-RTP-STOP-02B-SERVICE-TRUST-INTEGRATION / 02B.7",
+    "confirmed_completed_slices": [
+      "02B.6 RTP-stop normalized Finding projection",
+      "PR #247 bilingual UI consumption of normalized media_lifecycle.transport_findings with evidence-frame navigation",
+      "PR #248 synthetic full Service positive path through host-injected trust runtime",
+      "PR #259/#260 synthetic fail-closed trust, clock, key, collector, continuity, batch-isolation and API/JSON export parity regressions",
+      "PR #264 API error response redaction hardening",
+      "PR #263/265/266 operator-first UX: per-Dialog progressive disclosure, file input keyboard accessibility, empty-filter reset and narrow-screen layout",
+      "PR #267 bounded TCP session-card pagination"
+    ],
+    "remaining_02b7_gates": [
+      "Full end-to-end unknown/not_assessed/ambiguous parity across Service, API, JSON export and UI",
+      "Privacy review for server logs, tracebacks, provider records and report/export, not only HTTP error responses",
+      "Finding/Evidence/UI event/cardinality and high-cardinality resource caps",
+      "Final exact-head Parser CI, Project Integrity and post-merge main checks for the closing code slice"
+    ],
+    "release_boundary": {
+      "current_package": "v0.3.1 local Preview / non-production; older TCP-focused release snapshot",
+      "sip_experience_package": "NOT_READY",
+      "active_kb": "synthetic regression only",
+      "field_confirmed": 0,
+      "production_verified": 0,
+      "production_decoder": "NOT_SELECTED"
+    },
+    "next_action": "Do not add protocols or start KB-A0 yet. Read live main code/tests for the remaining 02B.7 privacy/resource/unknown parity gaps; implement one bounded code+test slice on a clean branch; run exact-head Parser CI and Project Integrity; merge only after gates pass; verify post-merge main. After Stage 02B DoD closes, start docs/91 KB-A0, then complete UX-02/03/04 and build a fresh Windows SIP Preview package.",
+    "no_wsl": true,
+    "evidence_note": "This session merged PR #270 documentation only. No runtime code was changed and no Parser CI was run for PR #270. Main post-merge Project Integrity was queued at last check; do not mark it passed until terminal result is read."
   }
 }
