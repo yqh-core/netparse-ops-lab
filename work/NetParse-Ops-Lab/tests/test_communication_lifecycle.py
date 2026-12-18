@@ -101,6 +101,8 @@ def test_lifecycle_projection_emits_ordered_events_and_exact_dialog_checks():
     )
 
     assert lifecycle["schema_version"] == "communication_lifecycle.v1"
+    assert lifecycle["status"] == "analyzed"
+    assert lifecycle["truncation"]["status"] == "complete"
     assert lifecycle["dialog_count"] == 1
     assert lifecycle["event_count"] == 8
     assert [item["frame"] for item in lifecycle["events"]] == list(range(1, 9))
@@ -226,8 +228,12 @@ def test_lifecycle_output_is_bounded_for_large_dialog_timeline():
     lifecycle = build_communication_lifecycle(
         _analysis([dialog]), observation_scope=SCOPE,
     )
+    assert lifecycle["status"] == "truncated"
+    assert lifecycle["truncation"]["status"] == "truncated"
     assert lifecycle["event_count"] == 2000
+    assert lifecycle["source_timeline_entry_count"] == 2104
     assert lifecycle["events_truncated"] == 104
+    assert lifecycle["truncation"]["events"]["omission_reasons"]["per_dialog_event_limit"] == 104
     assert lifecycle["dialogs"][0]["event_count"] == 2000
 
 def test_non_2xx_transaction_ack_does_not_satisfy_2xx_dialog_ack_check():
@@ -304,4 +310,50 @@ def test_prack_failure_is_exposed_as_failure_not_unknown():
         if item["check"] == "reliable_provisional_prack"
     )
     assert check["status"] == "FAILURE_OBSERVED"
+
+
+
+def test_dialog_limit_reports_exact_omitted_dialog_and_event_counts():
+    dialogs = [
+        _base_dialog([_event(index + 1, "OPTIONS", "OPTIONS", index + 1, f"z9hG4bK-{index}")])
+        for index in range(2001)
+    ]
+    lifecycle = build_communication_lifecycle(_analysis(dialogs), observation_scope=SCOPE)
+
+    assert lifecycle["status"] == "truncated"
+    assert lifecycle["source_dialog_count"] == 2001
+    assert lifecycle["dialog_count"] == 2000
+    assert lifecycle["dialogs_truncated"] == 1
+    assert lifecycle["event_count"] == 2000
+    assert lifecycle["events_truncated"] == 1
+    assert lifecycle["truncation"]["events"]["omission_reasons"]["dialog_limit"] == 1
+
+
+def test_call_group_limit_counts_omitted_dialogs_and_events_not_just_dialog_rows():
+    from netparse.communication_lifecycle import MAX_CALL_GROUPS
+
+    timeline = [_event(9001, "INVITE", "INVITE", 90, "z9hG4bK-last")]
+    source_dialog = _base_dialog(timeline)
+    call_groups = [
+        {
+            "call_id": f"call-{index}",
+            "dialogs": [_base_dialog([_event(index + 1, "OPTIONS", "OPTIONS", index + 1, f"z9hG4bK-{index}")])],
+        }
+        for index in range(MAX_CALL_GROUPS)
+    ]
+    call_groups.append({"call_id": "omitted-call", "dialogs": [source_dialog]})
+    analysis = _analysis([])
+    analysis["calls"]["groups"] = call_groups
+
+    lifecycle = build_communication_lifecycle(analysis, observation_scope=SCOPE)
+
+    assert lifecycle["status"] == "truncated"
+    assert lifecycle["source_call_group_count"] == MAX_CALL_GROUPS + 1
+    assert lifecycle["call_group_count"] == MAX_CALL_GROUPS
+    assert lifecycle["call_groups_truncated"] == 1
+    assert lifecycle["source_dialog_count"] == MAX_CALL_GROUPS + 1
+    assert lifecycle["dialog_count"] == MAX_CALL_GROUPS
+    assert lifecycle["dialogs_omitted_by_call_group_limit"] == 1
+    assert lifecycle["truncation"]["events"]["omission_reasons"]["call_group_limit"] == 1
+
 

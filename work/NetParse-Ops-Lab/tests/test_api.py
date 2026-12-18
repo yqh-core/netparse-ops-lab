@@ -123,6 +123,9 @@ def test_local_api_health_sample_and_uploaded_capture():
         assert '100rel' in page.text
         assert 'id="communicationScenarioFilter"' in page.text
         assert 'renderCommunication' in page.text
+        assert 'renderCommunicationLifecycleNotice' in page.text
+        assert 'Call lifecycle preview is incomplete' in page.text
+        assert '通话生命周期预览不完整' in page.text
         assert 'id="tcpMode"' in page.text
         assert 'diagnostics_only' in page.text
         assert 'Full byte-stream reconstruction (default)' in page.text

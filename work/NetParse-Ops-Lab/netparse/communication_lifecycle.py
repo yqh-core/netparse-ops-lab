@@ -342,9 +342,32 @@ def build_communication_lifecycle(
     source_frames = _source_frame_map(analysis)
     events: list[dict[str, Any]] = []
     dialogs_output: list[dict[str, Any]] = []
-    events_truncated = 0
     dialogs_truncated = 0
-    source_dialog_count = 0
+    source_call_group_count = len(call_groups)
+    source_dialog_count = sum(
+        sum(1 for dialog in (call.get("dialogs") or []) if isinstance(dialog, dict))
+        for call in call_groups if isinstance(call, dict) and isinstance(call.get("dialogs"), list)
+    )
+    source_timeline_entry_count = sum(
+        len(dialog.get("timeline") or [])
+        for call in call_groups if isinstance(call, dict)
+        for dialog in (call.get("dialogs") or [])
+        if isinstance(dialog, dict) and isinstance(dialog.get("timeline"), list)
+    )
+    call_groups_truncated = max(0, source_call_group_count - MAX_CALL_GROUPS)
+    dialogs_omitted_by_call_group_limit = sum(
+        sum(1 for dialog in (call.get("dialogs") or []) if isinstance(dialog, dict))
+        for call in call_groups[MAX_CALL_GROUPS:] if isinstance(call, dict)
+    )
+    events_truncated_by_call_group_limit = sum(
+        len(dialog.get("timeline") or [])
+        for call in call_groups[MAX_CALL_GROUPS:] if isinstance(call, dict)
+        for dialog in (call.get("dialogs") or [])
+        if isinstance(dialog, dict) and isinstance(dialog.get("timeline"), list)
+    )
+    events_truncated_by_dialog_limit = 0
+    events_truncated_by_per_dialog_limit = 0
+    events_truncated_by_total_limit = 0
     chronology = analysis.get("chronology") if isinstance(analysis.get("chronology"), dict) else {}
     time_basis = chronology.get("source", "unknown")
 
@@ -370,9 +393,11 @@ def build_communication_lifecycle(
         for dialog_index, dialog in enumerate(dialog_rows):
             if not isinstance(dialog, dict):
                 continue
-            source_dialog_count += 1
             if len(dialogs_output) >= MAX_DIALOGS:
                 dialogs_truncated += 1
+                skipped_timeline = dialog.get("timeline")
+                if isinstance(skipped_timeline, list):
+                    events_truncated_by_dialog_limit += len(skipped_timeline)
                 continue
 
             tags = dialog.get("local_or_remote_tags")
@@ -429,7 +454,7 @@ def build_communication_lifecycle(
             )
             for sequence, item in enumerate(timeline):
                 if sequence >= MAX_EVENTS_PER_DIALOG:
-                    events_truncated += len(timeline) - MAX_EVENTS_PER_DIALOG
+                    events_truncated_by_per_dialog_limit += len(timeline) - MAX_EVENTS_PER_DIALOG
                     break
                 try:
                     frame = int(item.get("frame"))
@@ -527,7 +552,7 @@ def build_communication_lifecycle(
                     per_dialog_events.append(event)
                     events.append(event)
                 else:
-                    events_truncated += 1
+                    events_truncated_by_total_limit += 1
 
             checks = _dialog_checks(timeline, reliable_rows)
             dialog_state = str(dialog.get("state") or "unknown")
@@ -560,11 +585,18 @@ def build_communication_lifecycle(
                 ],
             })
 
-    if len(call_groups) > MAX_CALL_GROUPS:
-        events_truncated += sum(
-            len((call or {}).get("dialogs") or [])
-            for call in call_groups[MAX_CALL_GROUPS:] if isinstance(call, dict)
-        )
+    events_truncated = (
+        events_truncated_by_call_group_limit
+        + events_truncated_by_dialog_limit
+        + events_truncated_by_per_dialog_limit
+        + events_truncated_by_total_limit
+    )
+    omitted_dialog_count = max(
+        0, source_dialog_count - len(dialogs_output)
+    )
+    lifecycle_truncated = bool(
+        call_groups_truncated or omitted_dialog_count or events_truncated
+    )
     dialogs_output.sort(key=lambda item: (
         item.get("initial_invite_frame") is None,
         item.get("initial_invite_frame") or 0,
@@ -572,14 +604,45 @@ def build_communication_lifecycle(
     ))
     return {
         "schema_version": SCHEMA_VERSION,
-        "status": "analyzed" if dialogs_output else "no_dialogs_observed",
+        "status": "truncated" if lifecycle_truncated else (
+            "analyzed" if dialogs_output else "no_dialogs_observed"
+        ),
         "source": "communication_analysis.calls.groups[].dialogs[].timeline",
-        "call_group_count": min(len(call_groups), MAX_CALL_GROUPS),
+        "call_group_count": min(source_call_group_count, MAX_CALL_GROUPS),
+        "source_call_group_count": source_call_group_count,
+        "call_groups_truncated": call_groups_truncated,
         "dialog_count": len(dialogs_output),
         "source_dialog_count": source_dialog_count,
+        "dialogs_truncated": omitted_dialog_count,
+        "dialogs_omitted_by_dialog_limit": dialogs_truncated,
+        "dialogs_omitted_by_call_group_limit": dialogs_omitted_by_call_group_limit,
         "event_count": len(events),
+        "source_timeline_entry_count": source_timeline_entry_count,
         "events_truncated": events_truncated,
-        "dialogs_truncated": dialogs_truncated,
+        "truncation": {
+            "status": "truncated" if lifecycle_truncated else "complete",
+            "call_groups": {
+                "source": source_call_group_count,
+                "emitted": min(source_call_group_count, MAX_CALL_GROUPS),
+                "omitted": call_groups_truncated,
+            },
+            "dialogs": {
+                "source": source_dialog_count,
+                "emitted": len(dialogs_output),
+                "omitted": omitted_dialog_count,
+            },
+            "events": {
+                "source_timeline_entries": source_timeline_entry_count,
+                "emitted": len(events),
+                "omitted_by_projection_limits": events_truncated,
+                "omission_reasons": {
+                    "call_group_limit": events_truncated_by_call_group_limit,
+                    "dialog_limit": events_truncated_by_dialog_limit,
+                    "per_dialog_event_limit": events_truncated_by_per_dialog_limit,
+                    "total_event_limit": events_truncated_by_total_limit,
+                },
+            },
+        },
         "limits": {
             "max_call_groups": MAX_CALL_GROUPS,
             "max_dialogs": MAX_DIALOGS,
