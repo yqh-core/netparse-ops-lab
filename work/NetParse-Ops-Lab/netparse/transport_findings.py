@@ -98,29 +98,42 @@ def _collect_transport_projection_lists(value: Any):
     seen_lists: set[int] = set()
     upstream_truncations = 0
 
-    def walk(node: Any) -> None:
+    def add_finding_list(records: Any) -> None:
+        if not isinstance(records, list) or not records:
+            return
+        identity = id(records)
+        if identity not in seen_lists:
+            seen_lists.add(identity)
+            finding_lists.append(records)
+
+    def walk_communication(node: Any) -> None:
         nonlocal upstream_truncations
         if isinstance(node, dict):
             for key, child in node.items():
-                # Packet summaries are supplied separately in capture-frame order
-                # so inline and on-demand modes share the exact same budget order.
-                if node is value and key == "packets":
-                    continue
                 if key == "transport_finding_projection" and isinstance(child, dict):
                     if child.get("status") == "truncated":
                         upstream_truncations += 1
                 if key == "transport_findings" and isinstance(child, list):
-                    identity = id(child)
-                    if identity not in seen_lists:
-                        seen_lists.add(identity)
-                        finding_lists.append(child)
+                    add_finding_list(child)
                     continue
-                walk(child)
+                if isinstance(child, (dict, list)):
+                    walk_communication(child)
         elif isinstance(node, list):
             for child in node:
-                walk(child)
+                if isinstance(child, (dict, list)):
+                    walk_communication(child)
 
-    walk(value)
+    # Keep the hot TCP session path shallow: stream_analysis can contain a large
+    # sequence-space model and is unrelated to normalized Finding discovery.
+    # Sessions are indexed directly; only the compact communication projection
+    # needs a recursive walk for SCTP and per-Dialog RTP Findings.
+    sessions = value.get("sessions")
+    if isinstance(sessions, list):
+        for session in sessions:
+            if isinstance(session, dict):
+                add_finding_list(session.get("transport_findings"))
+    add_finding_list(value.get("transport_findings"))
+    walk_communication(value.get("communication_analysis"))
     return finding_lists, upstream_truncations
 
 
@@ -187,8 +200,12 @@ def apply_transport_finding_budget(
     malformed_entries_removed = 0
 
     for records in finding_lists:
-        kept: list[dict[str, Any]] = []
-        for finding in records:
+        # Compact in place. Most captures stay below the generous output ceiling;
+        # avoid allocating a second list for every Finding collection on that path.
+        original_length = len(records)
+        write_index = 0
+        for read_index in range(original_length):
+            finding = records[read_index]
             if not isinstance(finding, dict):
                 malformed_entries_removed += 1
                 continue
@@ -211,16 +228,19 @@ def apply_transport_finding_budget(
             evidence_omitted_before_capture_budget += max(0, total - len(refs))
             if selected_count < len(refs):
                 evidence_omitted_by_evidence_limit += len(refs) - selected_count
-            finding["evidence_refs"] = refs[:selected_count]
+                finding["evidence_refs"] = refs[:selected_count]
             finding["evidence_truncated"] = bool(
-                finding.get("evidence_truncated")
-                or total > selected_count
+                finding.get("evidence_truncated") or total > selected_count
             )
             finding["evidence_omitted_count"] = max(0, total - selected_count)
             evidence_ref_count_emitted += selected_count
             finding_count_emitted += 1
-            kept.append(finding)
-        records[:] = kept
+
+            if write_index != read_index:
+                records[write_index] = finding
+            write_index += 1
+        if write_index < original_length:
+            del records[write_index:]
 
     def sync_projection_metadata(node: Any) -> None:
         if isinstance(node, dict):
@@ -244,7 +264,13 @@ def apply_transport_finding_budget(
             for child in node:
                 sync_projection_metadata(child)
 
-    sync_projection_metadata(report)
+    findings_removed = bool(
+        findings_omitted_by_finding_limit
+        or findings_omitted_by_evidence_limit
+        or malformed_entries_removed
+    )
+    if findings_removed:
+        sync_projection_metadata(report.get("communication_analysis"))
 
     def sync_rtp_dialog_projection_metadata(node: Any) -> None:
         if isinstance(node, dict):
@@ -284,7 +310,8 @@ def apply_transport_finding_budget(
             for child in node:
                 sync_rtp_dialog_projection_metadata(child)
 
-    sync_rtp_dialog_projection_metadata(report)
+    if findings_removed:
+        sync_rtp_dialog_projection_metadata(report.get("communication_analysis"))
 
     finding_count_omitted = finding_count_discovered - finding_count_emitted
     evidence_ref_count_omitted = evidence_ref_count_discovered - evidence_ref_count_emitted
