@@ -4,8 +4,8 @@
   "repository": "yqh-core/netparse-ops-lab",
   "main_head_after_code_merge": "b71528c00c596de4a4050d54951d9a7f52f4e31a",
   "product_baseline": "v0.3.1 local Preview; non-production",
-  "current_work_package": "UX-02A / privacy-safe call group search",
-  "work_package_status": "CLOSED",
+  "current_work_package": "KB-A1 / separate SCTP DATA reassembly from Diameter message and transaction findings",
+  "work_package_status": "READY_FOR_PR",
   "merged_prs": [
     {
       "number": 296,
@@ -70,6 +70,14 @@
       "project_integrity": 50246269901,
       "merge_main_project_integrity": 50246362786,
       "summary": "Finalized UX-02A closeout state, current main baseline and KB-A1 handoff."
+    },
+    {
+      "number": 305,
+      "url": "https://github.com/yqh-core/netparse-ops-lab/pull/305",
+      "merge_commit": "5c4b718cf5161106b0fe481890eed44f8b82f6b4",
+      "exact_head_project_integrity": 50246613045,
+      "merge_main_project_integrity": 50246680764,
+      "summary": "Marked UX-02A post-merge validation and state sync complete."
     }
   ],
   "main_post_merge_checks": {
@@ -138,7 +146,7 @@
   },
   "quickstart": "work/NetParse-Ops-Lab/docs/QUICKSTART_WIRED_DISPATCH_PREVIEW_2026-12-18.md",
   "research_addendum": "docs/research/dispatch_operator_workflow_refresh_2026-12-18.md",
-  "latest_handoff": "docs/conversations/2026-12-18_UX02A通话组定位筛选实施与接续纪要.md",
+  "latest_handoff": "docs/conversations/2026-12-18_KB-A1_SCTP-Diameter边界分离实施接续纪要.md",
   "research_sources": [
     "https://www.wireshark.org/docs/wsug_html/",
     "https://www.wireshark.org/docs/man-pages/tshark.html",
@@ -159,11 +167,13 @@
     "02B.7 is closed; continue with KB-A0–A4 before UX-02/UX-03/04"
   ],
   "next_actions": [
-    "Start KB-A1: decide whether SCTP DATA reassembly and Diameter transaction findings belong in separate knowledge rules; preserve SDP/RTP and SIP call/release evidence boundaries",
-    "Continue KB-A2: add exact/prefix code-to-rule positive/negative/unknown tests and catalog test_case_ids; keep all active rules synthetic-only",
-    "Continue KB-A3: curate 1–3 prioritized operator checks per rule and place deeper checks in expert details",
-    "Continue UX-02B/UX-03: traceable evidence-frame navigation, compact call/dialog lifecycle summary, capture scope/truncation visibility and responsive operation",
-    "Keep Windows local Preview local-only, no WSL; sync GitHub status and handoff after every completed batch"
+    "Run exact-head Parser CI for Python 3.10–3.13, inline JS/UI regressions, TShark 5.0.0 and 10/100 MiB TCP/performance gates; fix failures before merge",
+    "Run exact-head Project Integrity and merge only after both required gates succeed",
+    "After merge, verify main Parser CI and Project Integrity, then update current status and session handoff",
+    "KB-A2: add catalog test_case_ids and synthetic source-case references for all active rules; cover positive, negative and unknown/partial/wrong-direction cases",
+    "KB-A3: curate 1–3 prioritized operator checks per active rule and show deeper checks only on expert expansion",
+    "UX-02B/UX-03: traceable evidence-frame navigation, compact lifecycle summary, scope/truncation clarity and filter-state recovery",
+    "Keep Windows Preview local-only, do not use WSL, and sync GitHub after each completed batch"
   ],
   "closed_work_package": {
     "status": "CLOSED",
@@ -179,7 +189,7 @@
       "Main post-merge Parser CI, Python 3.10–3.13, TShark 5.0.0 oracle and resource/performance benchmarks all SUCCESS."
     ]
   },
-  "next_work_package": "KB-A1 / failure-domain rule boundary and overlap convergence",
+  "next_work_package": "KB-A2 / exact rule traceability and positive-negative-unknown regression coverage",
   "closeout": {
     "date": "2026-12-18",
     "main_post_merge_parser_ci": 50240346375,
@@ -189,7 +199,7 @@
     "tshark_5_0_0_oracle": "SUCCESS",
     "tcp_performance_and_resource_benchmarks": "SUCCESS"
   },
-  "main_head_at_last_sync": "31c739d936736e0d39b5e16095740ed44f1ec551",
+  "main_head_at_last_sync": "5c4b718cf5161106b0fe481890eed44f8b82f6b4",
   "kb_a0_audit": {
     "document": "docs/94_KB-A0_21条知识规则运行时与测试证据审计_2026-12-18.md",
     "catalog_version": "1.8.0",
@@ -299,6 +309,42 @@
       "run_id": 50246362786,
       "status": "SUCCESS",
       "url": "https://github.com/yqh-core/netparse-ops-lab/actions/runs/50246362786"
+    }
+  },
+  "kb_a1": {
+    "decision_document": "docs/97_KB-A1_SCTP重组与Diameter事务故障域分离_2026-12-18.md",
+    "status": "IMPLEMENTED_PENDING_GATES",
+    "catalog_version": "1.9.0",
+    "rule_count": 22,
+    "active": 14,
+    "planned": 8,
+    "active_synthetic_only": 14,
+    "field_confirmed": 0,
+    "production_verified": 0,
+    "split": {
+      "new_rule_id": "SCTP-REASS-001",
+      "new_rule_version": 1,
+      "new_rule_prefix": "IMS_SCTP_DATA_",
+      "narrowed_rule_id": "SCTP-DIA-001",
+      "old_rule_version": 1,
+      "diameter_message_prefix": "IMS_DIAMETER_MESSAGE_",
+      "protocols_separated": true,
+      "narrowed_rule_version": 2
+    },
+    "code_files": [
+      "work/NetParse-Ops-Lab/netparse/knowledge/ims_rules_v1.json",
+      "work/NetParse-Ops-Lab/netparse/communications.py",
+      "work/NetParse-Ops-Lab/web/index.html"
+    ],
+    "test_files": [
+      "work/NetParse-Ops-Lab/tests/test_ims_protocols.py",
+      "work/NetParse-Ops-Lab/tests/test_operator_first_ui.mjs"
+    ],
+    "ui": {
+      "new_filter": "Transport & reassembly / 承载与重组",
+      "diameter_filter_excludes_sctp_reassembly": true,
+      "finding_protocol_layer_visible": true,
+      "new_diagnostic_copy_zh_en": true
     }
   }
 }

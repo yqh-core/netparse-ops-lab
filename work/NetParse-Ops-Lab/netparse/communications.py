@@ -4197,18 +4197,39 @@ def build_communication_report(packets: list[Any], *, sessions: list[dict[str, A
                 ],
             })
     for incomplete in sctp_reassembly.get("incomplete_messages", [])[:200]:
-        status = incomplete.get("status")
-        communication_diagnostics.append({
-            "severity": "warning" if status != "unsupported_idata" else "info",
-            "code": "IMS_SCTP_DATA_" + str(status or "INCOMPLETE").upper(),
-            "confidence": "high" if status in {"conflicting_tsn", "tsn_gap"} else "medium",
-            "title": "SCTP DATA user message could not be fully reassembled",
-            "detail": incomplete.get("reason", "The capture does not contain a complete, unambiguous SCTP user message."),
-            "recommendation": "Check bidirectional capture completeness, DATA TSN continuity, retransmissions, stream identifiers and whether the association uses I-DATA interleaving.",
-            "standard": "RFC 4960 §§6.1–6.6; RFC 8260",
-            "evidence": incomplete.get("frame_indices", []),
-            "caveats": ["A missing fragment in this capture is not proof that the sender or receiver dropped the message."],
-        })
+        status = str(incomplete.get("status") or "incomplete").lower()
+        diameter_message_issue = status in {
+            "resource_limit_or_empty",
+            "invalid_diameter_user_message",
+            "incomplete_diameter_stream",
+        }
+        if diameter_message_issue:
+            communication_diagnostics.append({
+                "severity": "warning",
+                "code": "IMS_DIAMETER_MESSAGE_" + status.upper(),
+                "confidence": "high" if status == "invalid_diameter_user_message" else "medium",
+                "title": "Diameter user message could not be structurally decoded",
+                "detail": incomplete.get("reason", "The complete SCTP user message did not contain a complete, valid Diameter message."),
+                "recommendation": "Inspect the cited user-message frames and verify the Diameter header length, message boundary and AVP lengths/alignment before attributing the problem to a peer.",
+                "standard": "RFC 6733 §§3, 4",
+                "evidence": incomplete.get("frame_indices", []),
+                "caveats": [
+                    "The SCTP user message was reassembled, but its Diameter payload was not accepted as a complete valid message.",
+                    "A parser-level structure finding does not by itself establish which endpoint or intermediate device caused the malformed payload.",
+                ],
+            })
+        else:
+            communication_diagnostics.append({
+                "severity": "warning" if status != "unsupported_idata" else "info",
+                "code": "IMS_SCTP_DATA_" + status.upper(),
+                "confidence": "high" if status == "conflicting_tsn" else "medium",
+                "title": "SCTP DATA user message could not be fully reassembled",
+                "detail": incomplete.get("reason", "The capture does not contain a complete, unambiguous SCTP user message."),
+                "recommendation": "Check both association directions, DATA TSN continuity, B/E flags, duplicate/conflicting chunks and whether I-DATA interleaving is present.",
+                "standard": "RFC 9260 §§6.1–6.6; RFC 8260",
+                "evidence": incomplete.get("frame_indices", []),
+                "caveats": ["A missing fragment in this capture is not proof that the sender or receiver dropped the message."],
+            })
     for incomplete in tcp_sip.get("incomplete_streams", []):
         status = incomplete.get("status", "incomplete")
         severity = "error" if status == "overlap_conflict" else "warning"

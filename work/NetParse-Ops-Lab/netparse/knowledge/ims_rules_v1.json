@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "catalog_id": "wired_dispatch_ims",
-  "catalog_version": "1.8.0",
-  "updated_at": "2026-12-13",
+  "catalog_version": "1.9.0",
+  "updated_at": "2026-12-18",
   "description": "Evidence-first operator rules for wired dispatch / IMS captures. Status active means the diagnostic code is implemented in the POC, not production validated; active rules currently have synthetic regression coverage only. Planned rules do not emit findings. Additive diagnostic mappings for RFC 6337 Pattern 5 completion and reliable/unreliable SDP response sequencing are included; all active rules remain synthetic-only pending authorized field validation. Version 1.2.0 adds an evidence-scoped 491 glare diagnostic for in-dialog re-INVITE/UPDATE offers; all active rules remain synthetic-only pending authorized field validation. Version 1.3.0 adds RFC 4028 SIP 422/Min-SE retry evidence and bilingual operator guidance; all active rules remain synthetic-only pending authorized field validation. Version 1.4.0 applies the RFC 4028 90-second floor, mandatory Min-SE on observed retries, and the largest prior Min-SE by pre-Dialog Call-ID or established Dialog context; all active rules remain synthetic-only pending authorized field validation. Version 1.5.0 adds four source-backed planned/draft candidates for INVITE 2xx Contact, SDP rejected media-section port 0, Diameter Grouped/Vendor-Specific AVP context, and RTP tuple/SSRC epochs. These rules do not emit findings; all 12 existing active rules remain synthetic_regression_only pending authorized field validation. Version 1.6.0 adds RFC 3264 SDP direction-pair validation, directional RTP permission and separate RTCP eligibility for valid inactive media. Direction mismatches reuse SDP-OA-001; all active rules remain synthetic_regression_only pending authorized field validation. Version 1.7.0 adds two low-confidence RTP endpoint/PT mismatch candidate findings only when one effective active SDP section is uniquely identified; ambiguous sections and incomplete payload maps remain generic unlinked candidates. All 13 active rules have synthetic regression coverage only and require authorized field validation before production claims. Version 1.8.0 adds reason-specific operator guidance and scoped contract candidate counts to generic unlinked RTP candidates; unique endpoint/PT mismatches remain under RTP-MATCH-001. All active rules remain synthetic_regression_only pending authorized field validation.",
   "impact_model": {
     "business_severity": [
@@ -631,13 +631,48 @@
       "validation_status": "synthetic_regression_only"
     },
     {
-      "id": "SCTP-DIA-001",
+      "id": "SCTP-REASS-001",
       "version": 1,
       "status": "active",
-      "title": "SCTP DATA reassembly or Diameter request/answer has an incomplete or mismatched outcome",
+      "title": "SCTP DATA user-message reassembly is incomplete, conflicting or unsupported",
       "stage": "core_network",
       "protocols": [
-        "SCTP",
+        "SCTP"
+      ],
+      "code_prefixes": [
+        "IMS_SCTP_DATA_"
+      ],
+      "symptom": "A captured SCTP DATA user message cannot be reconstructed unambiguously from the observed chunks.",
+      "applicability": "Applies to SCTP DATA user-message reassembly only. Findings are scoped to a capture-local association generation and observed direction. I-DATA interleaving is explicitly marked unsupported in this build.",
+      "evidence_requirements": [
+        "Capture-local SCTP association generation and observed handshake scope",
+        "DATA TSN, B/E/U flags, stream identifier/sequence and contributing frame references",
+        "Observed packet direction and surrounding sequence visibility",
+        "I-DATA presence where applicable"
+      ],
+      "next_checks": [
+        "Confirm both directions of the same SCTP association are visible.",
+        "Inspect DATA TSN order, B/E flags and duplicate or conflicting TSNs around the cited frames.",
+        "Check I-DATA use, capture drops/filtering and a second observation point before attributing a missing fragment to the network."
+      ],
+      "false_positive_limits": [
+        "A bounded capture may begin or end mid-message; a fragment absent from this capture is not proof of sender/receiver loss.",
+        "I-DATA interleaving (RFC 8260) is unsupported in this build and must be reported as unsupported, not packet loss.",
+        "If INIT/INIT-ACK are not captured, association generation and handshake context remain incomplete."
+      ],
+      "standards": [
+        "RFC 9260 §§6.1–6.6",
+        "RFC 8260"
+      ],
+      "validation_status": "synthetic_regression_only"
+    },
+    {
+      "id": "SCTP-DIA-001",
+      "version": 2,
+      "status": "active",
+      "title": "Diameter message or request/answer has an incomplete or mismatched outcome",
+      "stage": "core_network",
+      "protocols": [
         "Diameter"
       ],
       "diagnostic_codes": [
@@ -645,32 +680,31 @@
         "IMS_DIAMETER_NO_ANSWER",
         "IMS_DIAMETER_INFORMATIONAL_RESULT",
         "IMS_DIAMETER_REDIRECT_INDICATION",
-        "IMS_DIAMETER_RESULT_FAILURE"
+        "IMS_DIAMETER_RESULT_FAILURE",
+        "IMS_DIAMETER_MESSAGE_RESOURCE_LIMIT_OR_EMPTY",
+        "IMS_DIAMETER_MESSAGE_INVALID_DIAMETER_USER_MESSAGE",
+        "IMS_DIAMETER_MESSAGE_INCOMPLETE_DIAMETER_STREAM"
       ],
-      "code_prefixes": [
-        "IMS_SCTP_DATA_"
-      ],
-      "symptom": "SCTP fragments are incomplete/conflicting, or a Diameter Request/Answer is missing, mismatched or returns an error-class result.",
-      "applicability": "Diameter is decoded only from complete SCTP user messages and transactions are association/application/command/identifier scoped.",
+      "symptom": "A complete SCTP user message is identified as Diameter, but Diameter message framing or the request/answer transaction is incomplete, mismatched or returns a protocol/application result.",
+      "applicability": "Applies only after a complete SCTP user message with Diameter PPID 46 is reassembled. Message structure and transactions are evaluated at the Diameter layer; transaction identity remains scoped to the capture-local SCTP association generation, Application-ID, Command-Code, Hop-by-Hop identifier and peer direction.",
       "evidence_requirements": [
-        "SCTP association generation and DATA TSN/stream evidence",
-        "Complete Diameter message boundary",
-        "Application-ID/Command-Code/Hop-by-Hop/End-to-End",
-        "Request and Answer frames/result codes"
+        "Complete SCTP PPID 46 user message and its contributing frame references",
+        "Diameter version, declared message length, Command-Code and Application-ID",
+        "Association-scoped Hop-by-Hop and End-to-End identifiers with peer direction",
+        "Request/Answer frames and sanitized Result-Code class"
       ],
       "next_checks": [
-        "Verify both-direction SCTP association visibility",
-        "Inspect TSN gaps/conflicting duplicates and I-DATA use",
-        "Check Diameter identifiers and peer reversal",
-        "Correlate Cx/Sh result with HSS/AS logs"
+        "Inspect the cited message frame and verify the Diameter header length and AVP boundaries.",
+        "Match the Answer to the Request on the same association, Application-ID, Command-Code, Hop-by-Hop identifier and reversed peer endpoints.",
+        "For an error-class Result-Code, correlate the sanitized command/result with HSS/AS or peer logs; treat 1xxx and redirect results as non-terminal."
       ],
       "false_positive_limits": [
-        "An unanswered request in a bounded capture may have an answer outside the window. Informational 1xxx and redirect results are not terminal failures."
+        "A request without an Answer in a bounded capture may have its Answer outside the capture window or at another observation point.",
+        "Informational 1xxx and redirect results are not terminal failures by themselves.",
+        "A malformed Diameter payload in one complete user message does not by itself prove an endpoint defect; verify the capture and framing evidence first."
       ],
       "standards": [
-        "RFC 4960",
-        "RFC 6733",
-        "RFC 8260",
+        "RFC 6733 §§3, 7.1",
         "3GPP TS 29.228",
         "3GPP TS 29.329"
       ],
