@@ -1310,10 +1310,12 @@ def analyze_capture(
         if findings:
             sctp_findings_by_frame[int(packet.index)] = findings
 
-    packet_findings_by_frame = {
-        frame: udp_findings_by_frame.get(frame, []) + sctp_findings_by_frame.get(frame, [])
-        for frame in sorted(set(udp_findings_by_frame) | set(sctp_findings_by_frame))
-    }
+    packet_findings_by_frame = None
+    if udp_findings_by_frame or sctp_findings_by_frame:
+        packet_findings_by_frame = {
+            frame: udp_findings_by_frame.get(frame, []) + sctp_findings_by_frame.get(frame, [])
+            for frame in sorted(set(udp_findings_by_frame) | set(sctp_findings_by_frame))
+        }
 
     # Keep SIP/SDP/RTP/RTCP association inside one capture Section/interface.
     communication_analysis = _build_scoped_communication_analysis(
@@ -1406,7 +1408,7 @@ def analyze_capture(
 
         def _sink_with_transport_findings(packet_summary):
             frame = int(packet_summary.get("index") or 0)
-            findings = packet_findings_by_frame.get(frame, [])
+            findings = packet_findings_by_frame.get(frame, []) if packet_findings_by_frame else []
             if findings:
                 packet_summary["transport_findings"] = findings
             packet_summary_sink_original(packet_summary)
